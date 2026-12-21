@@ -10,7 +10,7 @@
  * patterns bug (audit F1, fixed by G2 #2909). The
  * new-screen deck (line ~933) already applied via
  * handleCriteriaChange, and scheduled runs already
- * resolve presets at run time (resolvePresetFilter in
+ * resolve presets at run time (resolvePresetFilterFromD1 in
  * scheduledTasks) — only the presets tab boundary
  * dropped the criteria.
  *

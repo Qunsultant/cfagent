@@ -140,7 +140,6 @@ import {
   SCREEN_RUN_LOCK_SCHEMA_MIGRATION,
   DoSqliteScreenRunLock,
 } from "../src/data/doSqliteScreenRunLockAdapter";
-import { DoSqliteScreenerPresetStore } from "../src/data/doSqliteScreenerPresetAdapter";
 import { DoSqliteScreeningActivityStore } from "../src/data/doSqliteScreeningActivityAdapter";
 import { DoSqliteStockCopilotPositionStore } from "../src/data/doSqliteStockCopilotStoreAdapter";
 import {
@@ -532,8 +531,6 @@ async function driveAll(): Promise<BaseCapture[]> {
     callEnsure(new SqlScanRunStore(rec as never) as unknown as AnyStore, "ensure"));
   cap("DoSqliteScreenRunLock", "doSqliteScreenRunLockAdapter.ts", "ensureSchema() [legacy]", (rec) =>
     new DoSqliteScreenRunLock(rec as never).ensureSchema());
-  cap("DoSqliteScreenerPresetStore", "doSqliteScreenerPresetAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteScreenerPresetStore(rec as never).ensureSchema());
   cap("DoSqliteScreeningActivityStore", "doSqliteScreeningActivityAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteScreeningActivityStore(rec as never).ensureTable());
   cap("DoSqliteStockCopilotPositionStore", "doSqliteStockCopilotStoreAdapter.ts", "ensureSchema()", (rec) =>
@@ -611,7 +608,6 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSqliteRunRegistryAdapter.ts",
   "data/doSqliteScanRunAdapter.ts",
   "data/doSqliteScreenRunLockAdapter.ts",
-  "data/doSqliteScreenerPresetAdapter.ts",
   "data/doSqliteScreeningActivityAdapter.ts",
   "data/doSqliteStockCopilotStoreAdapter.ts",
   "data/doSqliteStockCopilotSurfaceAdapter.ts",
@@ -695,9 +691,9 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(56); // #7385: DoSessionQuotaAdapter capture deleted
+    expect(base.length).toBe(55); // #8015: preset DO adapter archived // #7385: DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
-    expect(actual.length).toBe(56);
+    expect(actual.length).toBe(55); // #8015
     const actualByKey = new Map(
       actual.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
     );

@@ -21,26 +21,22 @@
 import { DoSqliteAutopilotStateStore } from "./doSqliteAutopilotStateAdapter";
 import { DoSqlitePolicyVerdictStore } from "./doSqlitePolicyVerdictAdapter";
 import { DoSqliteReportConfirmationStore } from "./doSqliteReportConfirmationAdapter";
-import { DoSqliteScreenerPresetStore } from "./doSqliteScreenerPresetAdapter";
 import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,
   InMemoryReportConfirmationStore,
-  InMemoryScreenerPresetStore,
 } from "./inMemoryOrchestratorTableAdapters";
 import type {
   AutopilotStatePort,
   OrchestratorTableSqlExecutor,
   PolicyVerdictPort,
   ReportConfirmationPort,
-  ScreenerPresetPort,
 } from "./orchestratorTablePorts";
 
 export interface OrchestratorTablePorts {
   autopilot: AutopilotStatePort;
   verdicts: PolicyVerdictPort;
   confirmations: ReportConfirmationPort;
-  presets: ScreenerPresetPort;
 }
 
 /** Compose the family's ports over a host's DO storage. */
@@ -51,7 +47,6 @@ export function createOrchestratorTablePorts(
     autopilot: new DoSqliteAutopilotStateStore(sql),
     verdicts: new DoSqlitePolicyVerdictStore(sql),
     confirmations: new DoSqliteReportConfirmationStore(sql),
-    presets: new DoSqliteScreenerPresetStore(sql),
   };
 }
 
@@ -61,6 +56,5 @@ export function createInMemoryOrchestratorTablePorts(): OrchestratorTablePorts {
     autopilot: new InMemoryAutopilotStateStore(),
     verdicts: new InMemoryPolicyVerdictStore(),
     confirmations: new InMemoryReportConfirmationStore(),
-    presets: new InMemoryScreenerPresetStore(),
   };
 }

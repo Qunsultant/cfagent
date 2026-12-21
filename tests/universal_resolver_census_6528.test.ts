@@ -989,7 +989,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprapub/core/screenerFollowups.ts", "resolveScreenerFollowupConfig", "standalone", 1, "CANONICAL"],
   ["src/services/screenerPipelineJobs.ts", "resolveGoalOptionsLegSymbols", "standalone", 1, "CANONICAL"],
   ["src/services/screenerPipelineJobs.ts", "resolveGoalStockLegSymbols", "standalone", 1, "CANONICAL"],
-  ["src/services/screenerPresetResolution.ts", "resolvePresetFilter", "standalone", 1, "CANONICAL"],
+  ["src/services/screenerPresetResolution.ts", "resolvePresetFilterFromD1", "standalone", 1, "CANONICAL"],
   ["src/services/shardExecutors.ts", "resolveShardChainSource", "standalone", 1, "CANONICAL"],
   ["src/services/shardExecutors.ts", "resolveShardHostDispatch", "standalone", 1, "CANONICAL"],
   ["src/services/stageTimeouts.ts", "resolveGoalScreenAwaitDeadlineMs", "standalone", 1, "CANONICAL"],

@@ -76,3 +76,34 @@ export async function deleteD1ScreenerPreset(
     .returning({ id: masScreenerPresetsTable.id });
   return deleted.length > 0;
 }
+
+/**
+ * Issue #8015 — the run-time resolution projection (asset class +
+ * stored criteria) for (id, user) from the ONE D1 preset ledger,
+ * or null. User-scoped: another user's id reads as missing (no
+ * existence oracle), matching the CRUD discipline above.
+ */
+export async function getD1ScreenerPresetResolutionRow(
+  d1: D1Database,
+  id: string,
+  userLogin: string,
+): Promise<{ asset_class: unknown; criteria_json: unknown } | null> {
+  const db = createDrizzleD1Db(d1 as never, {
+    schema: { masScreenerPresets: masScreenerPresetsTable },
+  });
+  const rows = await db
+    .select({
+      assetClass: masScreenerPresetsTable.assetClass,
+      criteriaJson: masScreenerPresetsTable.criteriaJson,
+    })
+    .from(masScreenerPresetsTable)
+    .where(
+      and(
+        eq(masScreenerPresetsTable.id, id),
+        eq(masScreenerPresetsTable.userLogin, userLogin),
+      ),
+    )
+    .limit(1);
+  const row = rows[0];
+  return row ? { asset_class: row.assetClass, criteria_json: row.criteriaJson } : null;
+}

@@ -2,7 +2,7 @@
  * Issue #1499 (#940-E): scheduled runs reference presetId, resolved at
  * RUN time.
  *
- * - resolvePresetFilter: user-scoped lookup (another user's id reads as
+ * - resolvePresetFilterFromD1: user-scoped D1 lookup (#8015) (another user's id reads as
  *   missing), unreadable JSON, strict revalidation of stored criteria,
  *   both asset classes.
  * - Server builder: buildSchedulePayload arms presetId onto a
@@ -19,7 +19,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
+import { resolvePresetFilterFromD1 } from "../src/services/screenerPresetResolution";
+import { insertD1ScreenerPreset } from "../src/data/d1ScreenerPresetsAdapter";
+import { MockD1Database } from "./mock-d1";
 import {
   buildSchedulePayload,
   marketScreenScheduleCriteriaSchema,
@@ -30,17 +32,27 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 
-function fakePresetSql(
+// Issue #8015: resolution reads the ONE D1 ledger; the unit tests
+// inject the resolution-row reader, the service-hook tests seed a
+// real MockD1 through the D1 adapter.
+function fakePresetReader(
   rows: Record<string, { asset_class: string; criteria_json: string }>
 ) {
-  return {
-    exec: (_query: string, ...params: unknown[]) => {
-      const [id, userLogin] = params as string[];
-      const row = rows[`${id}:${userLogin}`];
-      return row ? [row] : [];
-    },
-  };
+  return async (id: string, userLogin: string) =>
+    rows[`${id}:${userLogin}`] ?? null;
 }
+
+const presetOutcome = (
+  rows: Record<string, { asset_class: string; criteria_json: string }>,
+  userLogin: string,
+  presetId: string,
+) =>
+  resolvePresetFilterFromD1(
+    null as never,
+    userLogin,
+    presetId,
+    fakePresetReader(rows),
+  );
 
 const STOCK_ROW = {
   asset_class: "stocks",
@@ -51,66 +63,58 @@ const OPTIONS_ROW = {
   criteria_json: JSON.stringify({ contractType: "CALL", minDelta: 0.2 }),
 };
 
-describe("Issue #1499 — resolvePresetFilter", () => {
-  it("returns the parser-normalized criteria for the caller's own preset", () => {
-    const sql = fakePresetSql({ "p1:alice": STOCK_ROW });
-    expect(resolvePresetFilter(sql as any, "alice", "p1")).toEqual({
+describe("Issue #1499/#8015 — resolvePresetFilterFromD1", () => {
+  it("returns the parser-normalized criteria for the caller's own preset", async () => {
+    await expect(presetOutcome({ "p1:alice": STOCK_ROW }, "alice", "p1")).resolves.toEqual({
       ok: true,
       assetClass: "stocks",
       criteria: { minRsi: 30, maxRsi: 70 },
     });
-    const options = fakePresetSql({ "p2:alice": OPTIONS_ROW });
-    expect(resolvePresetFilter(options as any, "alice", "p2")).toEqual({
+    await expect(presetOutcome({ "p2:alice": OPTIONS_ROW }, "alice", "p2")).resolves.toEqual({
       ok: true,
       assetClass: "options",
       criteria: { contractType: "CALL", minDelta: 0.2 },
     });
   });
 
-  it("a missing id and another user's id both read as 'Preset not found.'", () => {
-    const sql = fakePresetSql({ "p1:alice": STOCK_ROW });
-    expect(resolvePresetFilter(sql as any, "alice", "nope")).toEqual({
+  it("a missing id and another user's id both read as 'Preset not found.'", async () => {
+    await expect(presetOutcome({ "p1:alice": STOCK_ROW }, "alice", "nope")).resolves.toEqual({
       ok: false,
       error: "Preset not found.",
     });
-    expect(resolvePresetFilter(sql as any, "bob", "p1")).toEqual({
+    await expect(presetOutcome({ "p1:alice": STOCK_ROW }, "bob", "p1")).resolves.toEqual({
       ok: false,
       error: "Preset not found.",
     });
   });
 
-  it("unreadable JSON and criteria the strict parser rejects both fail loudly", () => {
-    const badJson = fakePresetSql({
-      "p1:alice": { asset_class: "stocks", criteria_json: "{not json" },
-    });
-    expect(resolvePresetFilter(badJson as any, "alice", "p1")).toEqual({
-      ok: false,
-      error: "Preset criteria are unreadable.",
-    });
-    const badCriteria = fakePresetSql({
-      "p1:alice": {
-        asset_class: "stocks",
-        criteria_json: JSON.stringify({ minRsi: 30, deltaMin: 0.2 }),
+  it("unreadable JSON and criteria the strict parser rejects both fail loudly", async () => {
+    await expect(
+      presetOutcome({ "p1:alice": { asset_class: "stocks", criteria_json: "{not json" } }, "alice", "p1"),
+    ).resolves.toEqual({ ok: false, error: "Preset criteria are unreadable." });
+    const resolved = await presetOutcome(
+      {
+        "p1:alice": {
+          asset_class: "stocks",
+          criteria_json: JSON.stringify({ minRsi: 30, deltaMin: 0.2 }),
+        },
       },
-    });
-    const resolved = resolvePresetFilter(badCriteria as any, "alice", "p1");
+      "alice",
+      "p1",
+    );
     expect(resolved.ok).toBe(false);
     if (!resolved.ok) expect(resolved.error).toContain("deltaMin");
   });
 
-  it("a row with an unknown asset class fails, and a throwing store fails", () => {
-    const weird = fakePresetSql({
-      "p1:alice": { asset_class: "bonds", criteria_json: "{}" },
-    });
-    expect(resolvePresetFilter(weird as any, "alice", "p1")).toEqual({
-      ok: false,
-      error: "Preset has an unknown asset class.",
-    });
-    const throwing = { exec: () => { throw new Error("boom"); } };
-    expect(resolvePresetFilter(throwing as any, "alice", "p1")).toEqual({
-      ok: false,
-      error: "Failed to load preset.",
-    });
+  it("a row with an unknown asset class fails, and a throwing store fails", async () => {
+    await expect(
+      presetOutcome({ "p1:alice": { asset_class: "bonds", criteria_json: "{}" } }, "alice", "p1"),
+    ).resolves.toEqual({ ok: false, error: "Preset has an unknown asset class." });
+    await expect(
+      resolvePresetFilterFromD1(null as never, "alice", "p1", async () => {
+        throw new Error("boom");
+      }),
+    ).resolves.toEqual({ ok: false, error: "Failed to load preset." });
   });
 });
 
@@ -238,7 +242,23 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
     };
   });
 
-  function makeService(sql: unknown) {
+  async function makeService(
+    rows: Record<string, { asset_class: string; criteria_json: string }>,
+  ) {
+    const agentDb = new MockD1Database();
+    for (const [key, row] of Object.entries(rows)) {
+      const [id, userLogin] = key.split(":");
+      await insertD1ScreenerPreset(agentDb as never, {
+        id,
+        user_login: userLogin,
+        name: id,
+        asset_class: row.asset_class,
+        criteria_json: row.criteria_json,
+        created_at: "2026-12-20T00:00:00.000Z",
+        updated_at: "2026-12-20T00:00:00.000Z",
+      });
+    }
+    env = { ...env, AGENT_DB: agentDb };
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
     const service = new ScheduledTasksService(
@@ -250,7 +270,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
       undefined,
       undefined,
       undefined,
-      { sql } as any,
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -264,7 +284,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   }
 
   it("a stocks preset's criteria reach runScreen as the run's filters", async () => {
-    const service = makeService(fakePresetSql({ "p1:preset_resolution_trader": STOCK_ROW }));
+    const service = await makeService({ "p1:preset_resolution_trader": STOCK_ROW });
     await service.autonomousMarketScreen({
       universe: "NASDAQ100",
       presetId: "p1",
@@ -274,7 +294,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   it("a missing preset fails the run loudly and never calls runScreen", async () => {
-    const service = makeService(fakePresetSql({}));
+    const service = await makeService({});
     const res = await service.autonomousMarketScreen({
       universe: "NASDAQ100",
       presetId: "gone",
@@ -285,7 +305,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   it("an options preset on a stock screen fails loudly with the mismatch", async () => {
-    const service = makeService(fakePresetSql({ "p2:preset_resolution_trader": OPTIONS_ROW }));
+    const service = await makeService({ "p2:preset_resolution_trader": OPTIONS_ROW });
     const res = await service.autonomousMarketScreen({
       universe: "NASDAQ100",
       presetId: "p2",
@@ -295,7 +315,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
     expect(res.error).toContain("options preset");
   });
 
-  it("without a sql host the run fails instead of running unfiltered", async () => {
+  it("without an AGENT_DB binding the run fails instead of running unfiltered (#8015)", async () => {
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
     const service = new ScheduledTasksService(env, orm, sessionId);

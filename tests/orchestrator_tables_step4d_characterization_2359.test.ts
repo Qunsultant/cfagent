@@ -100,7 +100,8 @@ import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/server/ro
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import { createScreenerService, ScreenerServiceError } from "../src/supra/suprares/core/screenerService";
 import type { ScreenerPresetRow } from "../src/data/orchestratorTablePorts";
-import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
+import { resolvePresetFilterFromD1 } from "../src/services/screenerPresetResolution";
+import { insertD1ScreenerPreset } from "../src/data/d1ScreenerPresetsAdapter";
 import {
   deleteCanonicalReport,
   ensureScheduledReportsTable,
@@ -169,14 +170,15 @@ function tableNames(sql: SqliteTestStorage): string[] {
 // ---------------------------------------------------------------------
 
 describe("characterization 4d [class]: ensureTables + own writes", () => {
-  it("ensureTables creates the four orchestrator-owned tables (and mas_settings), idempotently", () => {
+  it("ensureTables creates the orchestrator-owned tables (and mas_settings), idempotently; presets are D1-only (#8015)", () => {
     const { agent, sql } = makeAgent();
     agent.ensureTables();
     agent.ensureTables();
     const names = tableNames(sql);
-    for (const t of ["mas_autopilot", "mas_settings", "mas_report_confirmations", "mas_screener_presets", "mas_policy_verdicts"]) {
+    for (const t of ["mas_autopilot", "mas_settings", "mas_report_confirmations", "mas_policy_verdicts"]) {
       expect(names, t).toContain(t);
     }
+    expect(names).not.toContain("mas_screener_presets");
     const verdictCols = Array.from(sql.exec("PRAGMA table_info(mas_policy_verdicts)")).map((c: any) => String(c.name));
     expect(verdictCols).toContain("signature");
     const idx = Array.from(sql.exec("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_mas_policy_verdicts_created'"));
@@ -559,14 +561,10 @@ describe("characterization 4d [module]: screener presets", () => {
     expect((await service.presetsList({}, "alice")).presets).toEqual([]);
   });
 
-  it("resolvePresetFilter resolves own presets and hides other users' rows", async () => {
-    const { agent, sql } = makeAgent();
-    agent.ensureTables();
-    const { createOrchestratorTablePorts } = await import(
-      "../src/data/createOrchestratorTablePorts"
-    );
+  it("resolvePresetFilterFromD1 resolves own presets and hides other users' rows (#8015)", async () => {
+    const agentDb = new MockD1Database();
     const now = new Date().toISOString();
-    createOrchestratorTablePorts(sql as never).presets.insertPreset({
+    await insertD1ScreenerPreset(agentDb as never, {
       id: "preset-calls",
       user_login: "alice",
       name: "Calls",
@@ -575,15 +573,15 @@ describe("characterization 4d [module]: screener presets", () => {
       created_at: now,
       updated_at: now,
     });
-    const own = resolvePresetFilter(sql as never, "alice", "preset-calls");
+    const own = await resolvePresetFilterFromD1(agentDb as never, "alice", "preset-calls");
     expect(own.ok).toBe(true);
     if (own.ok) {
       expect(own.assetClass).toBe("options");
       expect(own.criteria).toEqual({ contractType: "CALL", minDte: 7, maxDte: 45 });
     }
-    const other = resolvePresetFilter(sql as never, "bob", "preset-calls");
+    const other = await resolvePresetFilterFromD1(agentDb as never, "bob", "preset-calls");
     expect(other).toEqual({ ok: false, error: "Preset not found." });
-    const missing = resolvePresetFilter(sql as never, "alice", "nope");
+    const missing = await resolvePresetFilterFromD1(agentDb as never, "alice", "nope");
     expect(missing).toEqual({ ok: false, error: "Preset not found." });
   });
 });

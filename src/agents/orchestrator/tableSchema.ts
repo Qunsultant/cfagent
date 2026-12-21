@@ -81,8 +81,8 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // mas_reports, referenced by report_id. Legacy rows (pre-#308) carry
   // the full payload in payload_json and are read via a fallback.
   tablePorts.confirmations.ensureSchema();
-  // Issue #1495 (#940-A): user-scoped screener presets (DO/SQLite, not KV per #415); criteria validated by the run path's strict parsers before storage.
-  tablePorts.presets.ensureSchema();
+  // Issue #8015: screener presets live in the ONE D1 ledger
+  // (mas_screener_presets); no DO table is ensured for them.
   // Append-only verdict ledger: every policy decision, its inputs, and a
   // signature produced server-side where the decision is made.
   // Issue #7223: async port — see the autopilot ensure above.

@@ -1399,3 +1399,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+### DO/in-memory screener preset adapters (#8015)
+- Date: 2026-12-20
+- Reason: parallel preset store — CRUD wrote the D1 ledger (#7838) while run-time resolution read the DO-SQLite adapter; one D1 ledger only.
+- Replacement: `src/data/d1ScreenerPresetsAdapter.ts` (CRUD + `getD1ScreenerPresetResolutionRow`); resolution in `src/services/screenerPresetResolution.ts` (`resolvePresetFilterFromD1`).
+- Consumers at deprecation: none — zero callers both ways in `src/` at archive time (ports composition, tableSchema ensure, scheduled resolution all re-pointed in the same PR; in-memory class removed with its port).
+- Archived: `archive/src/data/doSqliteScreenerPresetAdapter.deprecated.ts` (path mirrored).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

@@ -154,7 +154,7 @@ import {
   type FeedSnapshotInput,
   type FeedSnapshotReader,
 } from "./feedSnapshotStore";
-import { resolvePresetFilter } from "./screenerPresetResolution";
+import { resolvePresetFilterFromD1 } from "./screenerPresetResolution";
 import { DynamicOptionsScreener } from "../trading";
 import { OptionsDataAgent, StrategyRiskAgent, RecommendationAgent, type OptionsDataSnapshot } from "../trading";
 import { collectIvHistory, flattenWatchlistSymbols, type IvCollectionReport } from "../trading";
@@ -1837,11 +1837,16 @@ export class ScheduledTasksService {
       // sharded and the monolithic dispatch below.
       let screenFilters = options.filters;
       if (options.presetId !== undefined) {
-        const sql = this.platformDeps?.sql;
-        if (!sql) {
-          throw new Error("Preset resolution is unavailable for this scheduled screen host â€” the run cannot apply its preset, so it does not run unfiltered.");
+        // Issue #8015: presets live in the ONE D1 ledger; resolution
+        // reads AGENT_DB, the same store preset CRUD writes. An
+        // unbound DB fails the run loudly, never unfiltered.
+        const agentDb = (this.env as { AGENT_DB?: unknown })?.AGENT_DB as
+          | D1Database
+          | undefined;
+        if (!agentDb) {
+          throw new Error("Preset resolution is unavailable: the AGENT_DB binding is not bound — the run cannot apply its preset, so it does not run unfiltered.");
         }
-        const resolved = resolvePresetFilter(sql, userLogin, options.presetId);
+        const resolved = await resolvePresetFilterFromD1(agentDb, userLogin, options.presetId);
         if (!resolved.ok) {
           throw new Error(resolved.error);
         }

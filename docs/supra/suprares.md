@@ -184,3 +184,10 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+Preset singularity completed (#8015 PR 2): run-time preset
+resolution reads the same D1 ledger CRUD writes
+(`resolvePresetFilterFromD1`); the DO-SQLite and in-memory preset
+adapters are retired (DO adapter archived path-mirrored, zero
+callers both ways). An unbound AGENT_DB fails a preset-carrying
+scheduled run loudly, never unfiltered.
