@@ -65,3 +65,49 @@ left parallel.
   re-censused: 65 = 40 .ts + 2 .tsx + 20 .css + 3 .json, remaining
   slices 7-8; archive/ still 90 files. Historical docs/surveys
   still name old paths (not rewired).
+
+## Slice 6 (*Jobs executors) — stacked on slice 2 head 95f76e268
+
+Census: 14 `src/services/*Jobs.ts` outside the home. Ownership
+split by what the code computes, not its filename:
+
+- Moved to the SupraFlo home (3, SupraFlo-owned mechanism):
+  `shardJobs` -> `core/` (shard.execute planning/advance on the
+  async-job rails), `storePipelineJobs` -> `adapters/` (generic
+  `store.apply` engine stage over the dataset ports),
+  `supraFloJobs` -> `doors/` (unified SupraFlo submit/ID door).
+  Import-path lines only; barrel + doors/adapters barrels export
+  them; 40 caller/test files rewired, census pins repointed not
+  weakened.
+- Stay, product-owned (11): analyze/analyzePipeline,
+  enrich/enrichPipeline, generate/generatePipeline,
+  chainPipeline, optionsChainPipeline, optionsPipeline,
+  researchPipeline, screenerPipeline. These compute product
+  semantics (rule sets, rendering, screen/options/research
+  composition); SupraFlo executes them, it does not own them.
+  Their capability-home moves belong to their owning lanes
+  (screener CEO #5828; definitions-to-seeds under #7827
+  items 1-6 / #7951-#7956), filed as remainder on #7948, not
+  crossed here. Deep SupraFlo imports in enrich/research/
+  screener job files rewired to the `@supra/flo` barrel.
+- Adjacent *Jobs already in capability homes (8, verified, no
+  move): SupraPub deliver/deliverPipeline, SupraTap
+  feed/feedPipeline + seeds/feedJobs, SupraReg catalogue/jobs,
+  SupraTik core/jobs + doors/jobs.
+- `src/client/scheduledOptionsManager/systemJobs.ts` discrepancy
+  resolved: client-only derived view of the one externalized
+  catalogue (`config/jobCatalogue.ts`); no server duplicate
+  exists. It stays client UX, pinned by
+  `tests/job_catalogue_5880.test.ts`.
+- Census after slice 6: home 26 -> 29 files; `src/services/`
+  333 -> 330; `src/workflows/` 84, `src/agents/` 88 unchanged.
+  Remaining outside: 11 product *Jobs (above), slices 3/4/5/7/8.
+- Runtime proof (owner addendum 2026-12-20):
+  `tests/supraflo_slice6_runtime_7948.test.ts` executes the
+  moved executors through the barrel — store.apply for all 5
+  storeOf kinds (expected 5, actual 5; counts 101/99/2 each,
+  artifact refs recorded), shard advance nasdaq->etrade->yahoo
+  (1 spec each), SupraFlo submit door (exactly 1 workflow
+  create), failures by name STORE_ARTIFACT_UNREADABLE and
+  supraflo_unknown_job. Owner-Docker/D1 persisted-count proof
+  remains the live gate, not claimed here.

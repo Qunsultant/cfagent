@@ -16,7 +16,7 @@ import {
   listSupraFloJobs,
   lookupSupraFloId,
   submitSupraFloJob,
-} from "../../services/supraFloJobs";
+} from "../../supra/supraflo/doors/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
@@ -456,7 +456,7 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("../../observability/createObservabilityPorts"),
     import("@supra/sec"),
     import("../../services/executionTreeIds"),
-    import("../../services/supraFloJobs"),
+    import("../../supra/supraflo/doors/supraFloJobs"),
     import("../../config/asyncJobModes"),
   ]);
 

@@ -4,7 +4,7 @@
  *
  * Written against the UNMODIFIED implementation (the legacy
  * modules src/supra/supraflo/core/asyncJobs.ts, src/services/
- * asyncJobGate.ts, src/services/shardJobs.ts, src/agents/
+ * asyncJobGate.ts, src/supra/supraflo/core/shardJobs.ts, src/agents/
  * routes/workflowRuns.ts and src/server/routes/handlers/maintenance.ts,
  * before any of them served through the ports) and passing
  * pre-cutover; the same file must pass post-cutover unchanged,
@@ -41,7 +41,7 @@ import {
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
-import { chainRowsFromSql } from "../src/services/shardJobs";
+import { chainRowsFromSql } from "../src/supra/supraflo/core/shardJobs";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
 import { MockD1Database } from "./mock-d1";

@@ -24,6 +24,6 @@ export async function startScheduledShardedChain(args: {
   /** Injectable for tests; production passes the async-job submission port. */
   submit: (submission: AsyncJobSubmission) => Promise<{ jobId: string }>;
 }): Promise<{ jobId: string }> {
-  const { planFeedStart } = await import("../services/shardJobs");
+  const { planFeedStart } = await import("../supra/supraflo/core/shardJobs");
   return args.submit(planFeedStart(args.chain));
 }

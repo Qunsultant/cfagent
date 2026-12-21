@@ -24,7 +24,7 @@ import {
   planShardAdvance,
   type ShardChainContext,
   type ShardRow,
-} from "../src/services/shardJobs";
+} from "../src/supra/supraflo/core/shardJobs";
 import {
   buildOptionsChainJobDefinition,
   OPTIONS_CHAIN_DELIVER_STEP,

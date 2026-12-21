@@ -79,7 +79,7 @@ import {
 import { generateOptionsCsv, optionsCsvFileName } from "../trading/screenerReportCsv";
 import { getSymbolEventCalendar } from "./eventCalendar";
 import { resolvePipelinePolicy } from "@supra/set";
-import { SHARD_RETRY_BUCKET } from "./shardJobs";
+import { SHARD_RETRY_BUCKET } from "../supra/supraflo/core/shardJobs";
 import { withRetry } from "./resilience";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";
 import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
