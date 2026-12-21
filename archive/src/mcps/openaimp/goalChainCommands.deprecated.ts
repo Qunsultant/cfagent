@@ -1,4 +1,8 @@
 /**
+ * @deprecated superseded by src/supra/suprarsi/core/goalChainOps.ts (#7793 direct SupraRSI doors).
+ * Archived path-mirrored, content preserved; zero live consumers.
+ */
+/**
  * Issue #1466 ([AGENTIC] Phase 5, sub-issue of #1362) — MCP exposure
  * of the Phase 1–4 definitions.
  *
