@@ -2374,7 +2374,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/screeningProvider.ts", "etrade", 10],
   ["src/trading/screeningProvider.ts", "yahoo", 9],
   ["src/trading/screeningSchemas.ts", "etrade", 4],
-  ["src/trading/screeningSchemas.ts", "yahoo", 3],
+  ["src/trading/screeningSchemas.ts", "yahoo", 5], // #8018 INTEGRATION: dataMode envelope enum/type name the mode ids verbatim (vocabulary owned by stream B)
   ["src/trading/slack/agent.ts", "etrade", 62],
   ["src/trading/slack/agent.ts", "yahoo", 2],
   ["src/trading/stockQuoteSource.ts", "alpaca", 1],
