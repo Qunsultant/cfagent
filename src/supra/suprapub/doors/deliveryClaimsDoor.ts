@@ -32,7 +32,7 @@
  * string back apart. No joined key string exists anywhere
  * in the claims path (#6117).
  */
-import { type AsyncDeliverySuppressor, type DeliverySuppressor } from "../ports/claimStorePorts";
+import { type AsyncDeliverySuppressor } from "../ports/claimStorePorts";
 
 /** One (runId, destination) pair, structured — never a parsed key string. */
 export interface DeliveryClaimInput {
@@ -71,25 +71,25 @@ export interface DeliveryClaimsDoor {
  * seam.
  */
 export function createDeliveryClaimsDoor(
-  suppressor: DeliverySuppressor,
+  suppressor: AsyncDeliverySuppressor, // #7893 D1 only
 ): DeliveryClaimsDoor {
   return {
     async tryClaimDelivery(input) {
       return {
-        claimed: suppressor.tryClaim(input.runId, input.destination),
+        claimed: await suppressor.tryClaim(input.runId, input.destination),
         runId: input.runId,
         destination: input.destination,
       };
     },
     async wasClaimedDelivery(input) {
       return {
-        claimed: suppressor.wasClaimed(input.runId, input.destination),
+        claimed: await suppressor.wasClaimed(input.runId, input.destination),
         runId: input.runId,
         destination: input.destination,
       };
     },
     async releaseDeliveryClaim(input) {
-      suppressor.release(input.runId, input.destination);
+      await suppressor.release(input.runId, input.destination);
     },
   };
 }

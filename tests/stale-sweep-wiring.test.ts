@@ -206,12 +206,13 @@ describe("stale async-job sweep wiring (#3784)", () => {
     );
   });
 
-  it("service trigger runs an initial async-job sweep and reconciles the stored schedule", () => {
-    // The one-shot sweep leg stays on the orchestrator's onStart
-    // (additive, per-instance rows — item 5); the reconcile leg lives
-    // on ScheduledAgent's onStart (item 3).
+  it("orchestrator onStart is empty; the stored schedule reconciles on ScheduledAgent", () => {
+    // #7893: nothing deterministic runs on Orchestrator wake — the
+    // one-shot sweep leg is deleted; the stored-schedule stale
+    // sweep is the recovery path. The reconcile leg lives on
+    // ScheduledAgent's service trigger (item 3).
     const start = region("async onStart(");
-    expect(start).toContain("sweepStaleAsyncJobs");
+    expect(start).not.toContain("sweepStaleAsyncJobs");
     expect(schedulerRegion("async runServiceTriggers(")).toContain("reconcileSystemScheduleRecords");
   });
 });

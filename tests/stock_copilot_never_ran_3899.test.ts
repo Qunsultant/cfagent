@@ -304,16 +304,16 @@ describe("Issue #3899 RC1 — declaration reconciles on context write / onStart"
     expect(res.status).toBe(200);
   });
 
-  it("onStart reconciles after maintenance", async () => {
+  it("onStart does not reconcile (#7893: empty onStart; context write reconciles)", async () => {
     const { agent } = makeAgent({ AI: {}, STOCK_COPILOT_PAPER_ENABLED: "1" });
     const reconcile = vi.fn().mockResolvedValue(undefined);
     agent.internal_reconcileScheduledTasks = reconcile;
 
     await agent.onStart();
-    expect(reconcile).toHaveBeenCalledTimes(1);
+    expect(reconcile).not.toHaveBeenCalled();
   });
 
-  it("an onStart reconcile failure never fails startup", async () => {
+  it("onStart never fails startup", async () => {
     const { agent } = makeAgent({ AI: {}, STOCK_COPILOT_PAPER_ENABLED: "1" });
     agent.internal_reconcileScheduledTasks = vi
       .fn()

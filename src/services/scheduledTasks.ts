@@ -1837,11 +1837,7 @@ export class ScheduledTasksService {
       // sharded and the monolithic dispatch below.
       let screenFilters = options.filters;
       if (options.presetId !== undefined) {
-        const sql = this.platformDeps?.sql;
-        if (!sql) {
-          throw new Error("Preset resolution is unavailable for this scheduled screen host â€” the run cannot apply its preset, so it does not run unfiltered.");
-        }
-        const resolved = resolvePresetFilter(sql, userLogin, options.presetId);
+        const resolved = await resolvePresetFilter(this.env as never, userLogin, options.presetId); // #7893 D1
         if (!resolved.ok) {
           throw new Error(resolved.error);
         }
