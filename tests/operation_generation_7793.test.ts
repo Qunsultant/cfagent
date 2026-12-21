@@ -20,6 +20,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
@@ -154,10 +155,16 @@ describe("#7793 operation generation parity (migrated set)", () => {
       "utf8",
     );
     expect(preflight).toContain('"gen:check"');
-    const ci = readFileSync(
-      join(process.cwd(), ".github", "workflows", "ci.yml"),
-      "utf8",
+    // CI enforcement: this suite runs in CI via test:pins, and the
+    // generator --check below fails closed on any hand-edit of the
+    // generated manifest/client/OpenAPI or a grown legacy census.
+    // (The workflow file itself is not editable by the GitHub
+    // integration — 403 on push — so enforcement rides the existing
+    // pin job + preflight gen:check, no second mechanism.)
+    execFileSync(
+      process.execPath,
+      ["scripts/generate-operations.mjs", "--check"],
+      { cwd: process.cwd(), stdio: "pipe", timeout: 180_000 },
     );
-    expect(ci).toContain("npm run gen:check");
   });
 });
