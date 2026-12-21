@@ -14,7 +14,7 @@
  * Scopes carry over exactly from the retired static declarations in
  * mcpPermissionPorts (read/write/execute/trade per operation).
  */
-import { declareToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { declareToolScope, resolveToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Env } from "../../../types";
@@ -169,7 +169,7 @@ export function registerSupraRsiMcpTools(
   caller?: SupraRsiDoorCaller | null,
 ): void {
   for (const op of SUPRARSI_DOOR_OPERATIONS) {
-    declareToolScope(op.mcpName, op.scope);
+    if (!resolveToolScope(op.mcpName)) declareToolScope(op.mcpName, op.scope);
     server.registerTool(
       op.mcpName,
       { description: op.description, inputSchema: op.inputSchema },
