@@ -11,6 +11,7 @@
  * - Webhooks & MCP (Standardized JSON schemas)
  */
 
+import { createETradeDataProvider, type ETradeCaptureDeps } from "@supra/tap";
 import type {
   Env,
   OptionScreenerFilter,
@@ -36,12 +37,10 @@ import type { ETradeRestClient } from "../etrade/client";
 import {
   DataProviderRegistry,
   bootstrapDataProviders,
-  createETradeDataProvider,
   listCapabilityRoutes,
   listProviderConfigs,
   type DataProvider,
   type DataRunContext,
-  type ETradeCaptureDeps,
   type OptionsChainRequest,
   type Tier,
 } from "../dataProviders";

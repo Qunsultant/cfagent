@@ -48,3 +48,13 @@ Verification: `tests/orm_family_d1_7980.test.ts` — conformance per
 family against a real SQLite D1 stand-in; the family census is
 derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
+
+## E*TRADE provider slice (issue 8044)
+
+Strategy pattern: the E*TRADE adapter is one provider strategy behind the
+data-provider port; shared provenance/outcome helpers live once in
+`adapters/providers/providerEnvelope.ts`. Moved as-is from
+`src/trading/dataProviders/adapters.ts` + `src/trading/etrade/` +
+`src/services/etrade/types.ts`; imports/barrel only, behavior unchanged.
+Remainder sub-issues name broker facade/handlers, OAuth/session, and
+client/platform internals with full paths.

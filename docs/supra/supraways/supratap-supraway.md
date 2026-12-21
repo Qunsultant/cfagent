@@ -32,3 +32,11 @@ cutover are separate slices when consumers live in another PR's
 files: partial wiring is dual residency and is refused. The events
 family is reader-only by composition — no unchained writer may exist
 beside the tamper-evidence audit chain.
+
+## Way: provider code lives in the provider home (issue 8044)
+
+A data provider's strategy, config, trace, and types live in
+`src/supra/supratap/adapters/providers/<provider>/`, moved as-is whole-file,
+consumed barrel-only. The seed row (adapterKind + precedence) is the
+registration; adding/moving a provider never adds a job or a second code
+path. Orders and credentials never enter the data adapter home.

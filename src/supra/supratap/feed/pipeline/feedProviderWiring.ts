@@ -41,12 +41,12 @@ import type {
 } from "../../../../data/providerCapturePorts";
 import {
   createAlpacaDataProvider,
-  createETradeDataProviderFromEnv,
   createPublicDataProviderFromEnv,
   createYahooDataProvider,
   type DataProvider,
   type DataProviderId,
 } from "../../../../trading";
+import { createETradeDataProviderFromEnv } from "../../adapters/providers/etrade/etradeDataProvider";
 import { resolveProviderDataset } from "../../../../config/vocabulary";
 import {
   AlpacaMarketDataProvider,

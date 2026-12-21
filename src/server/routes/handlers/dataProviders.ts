@@ -61,6 +61,7 @@
  * verified/enabled into servability.
  */
 
+import { createETradeDataProviderFromEnv, verifyETradeDataProvider } from "@supra/tap";
 import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
@@ -70,8 +71,6 @@ import {
   YahooFinanceProvider,
 } from "../../../services/marketDataResearch";
 import {
-  createETradeDataProviderFromEnv,
-  verifyETradeDataProvider,
   createPublicDataProviderFromEnv,
   verifyPublicDataProvider,
   verifyYahooDataProvider,

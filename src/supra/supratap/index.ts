@@ -31,3 +31,15 @@ export const SUPRATAP_IDENTITY = {
   group: "extension",
   home: "src/supra/supratap",
 } as const;
+
+/** E*TRADE data-provider strategy (#8044) — server-side adapter home. */
+export {
+  createETradeDataProvider,
+  createETradeDataProviderFromEnv,
+  verifyETradeDataProvider,
+  type ETradeCaptureDeps,
+  type ETradeDataProviderOptions,
+  type ETradeDataSurface,
+} from "./adapters/providers/etrade/etradeDataProvider";
+export { QuoteTrace } from "./adapters/providers/etrade/quoteTrace";
+export type { ETradePortfolioResult } from "./adapters/providers/etrade/types";

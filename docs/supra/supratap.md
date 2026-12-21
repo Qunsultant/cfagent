@@ -111,3 +111,14 @@ would create dual DO+D1 residency. Design:
 `docs/architecture/design/supratap-design.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
+
+## E*TRADE data provider home (issue 8044)
+
+The E*TRADE data strategy — quotes, batch quotes, option chains, expiry
+dates, verify — lives in `src/supra/supratap/adapters/providers/etrade/`
+(`etradeDataProvider.ts`, `quoteConfig.ts`, `quoteTrace.ts`, `types.ts`),
+consumed barrel-only via `@supra/tap`. Seed identity unchanged:
+adapterKind `etrade-service`, precedence 2. Data reads only; broker/orders
+remainder (`src/services/etrade.ts`, `etradeBroker*.ts`) is SupraExe-bound,
+OAuth/session/credentials are SupraSec/SupraWho-bound — references, never
+values. Deterministic only; nothing for agents or Durable Objects.

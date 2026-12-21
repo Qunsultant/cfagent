@@ -196,6 +196,6 @@ export { MAX_SCAN_SYMBOLS } from "./options/opportunityScanner";
 // `contractKey` from legs. A named export joins the surface without that
 // collision, the same pattern as MAX_SCAN_SYMBOLS above.
 export { toLeg } from "./options/strategies/legs";
-export * from "./etrade/quoteTrace";
+export * from "../supra/supratap/adapters/providers/etrade/quoteTrace";
 export * from "./quotePolicies";
 

@@ -1,22 +1,19 @@
 # SupraTap adapters/providers/etrade/
 
-Layout: docs/supra/suprahub.md §4 standard capability layout
-(decided 2026-12-04), consumed per SW-45 (docs/supra/supraway.md):
-one barrel per capability (`src/supra/supratap/index.ts`, alias
-`@supra/tap`), one alias map, one registry (SupraReg). This folder
-is structure + verified mapping landed in #7523; code moves are
-#7553 (SupraTap separation programme), never a drive-by.
+E*TRADE DATA reads only: quotes, batch quotes, option chains, expiry
+dates, verify (#8044, #7553 etrade slice).
 
-## Purpose
-E*TRADE DATA reads only: quotes and chains. Broker half to SupraExe, screener out (#7553 etrade split).
+## Landed here
+- `etradeDataProvider.ts` — strategy behind the data-provider port,
+  moved as-is from `src/trading/dataProviders/adapters.ts`
+- `quoteConfig.ts`, `quoteTrace.ts` — moved as-is from `src/trading/etrade/`
+- `types.ts` — moved as-is from `src/services/etrade/types.ts`
+- Shared envelope: `../providerEnvelope.ts`
 
-## Verified current files moving in (paths read post-#7496, main 192d2ae85)
-- `E*TRADE half of src/trading/dataProviders/adapters.ts (createETradeDataProvider)`
-- `src/trading/etrade/client.ts data reads`
-- `src/trading/etrade/quoteConfig.ts / quoteTrace.ts`
-
-## #7553 slice
-Provider slice (etrade) of #7553, after contract + transports.
+Consumed barrel-only via `@supra/tap`. Seed: adapterKind
+`etrade-service`, precedence 2 (`src/supra/supratap/seeds/providers.ts`).
 
 ## Must NOT live here
-Neutral types named for this provider outside this folder, orders, credentials at rest (SupraSec), schedules.
+Orders/accounts/broker half (SupraExe remainder: `src/services/etrade.ts`,
+`src/server/routes/handlers/etradeBroker*.ts`), OAuth/session/credentials
+at rest (SupraSec/SupraWho; references only), schedules, agent/DO code.

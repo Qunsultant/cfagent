@@ -489,7 +489,7 @@ export class ETradeRestClient {
   /**
    * Fetches batch of quotes for multiple tickers in a single authenticated E*TRADE API request
    */
-  async fetchQuotes(symbols: string[], options?: { overrideSymbolCount?: boolean; trace?: import("./quoteTrace").QuoteTrace; onWireResponse?: (symbols: string[], payload: unknown) => void }): Promise<ETradeQuote[]> {
+  async fetchQuotes(symbols: string[], options?: { overrideSymbolCount?: boolean; trace?: import("../../supra/supratap/adapters/providers/etrade/quoteTrace").QuoteTrace; onWireResponse?: (symbols: string[], payload: unknown) => void }): Promise<ETradeQuote[]> {
     this.lastError = undefined;
     if (!symbols.length) return [];
     const envConfig = this.getEnvConfig();
@@ -498,7 +498,7 @@ export class ETradeRestClient {
       return [];
     }
     // Issue #812: structured trace for observability.
-    const { QuoteTrace } = await import("./quoteTrace");
+    const { QuoteTrace } = await import("../../supra/supratap/adapters/providers/etrade/quoteTrace");
     const trace = options?.trace || new QuoteTrace();
     trace.setNasdaqSymbols(symbols);
 
