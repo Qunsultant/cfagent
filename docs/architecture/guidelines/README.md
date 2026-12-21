@@ -39,6 +39,11 @@ answers "how should we normally handle this?"
 
 ## Initial guidelines
 
+- **[Capability residency](capability-residency.md)** — for everyone:
+  anytime code is created or modified, it moves into its appropriate
+  Supra capability folder in the same PR, consumers wired through doors,
+  old path archived with proof.
+
 - **One listing place.** Documents are referred to from the master index
   only; other documents link to the index instead of duplicating lists.
   Deviation: none for listings; a document may link directly to a document
