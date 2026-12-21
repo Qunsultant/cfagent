@@ -17,6 +17,7 @@
  * Explicitly out of scope: chain.run execution.
  */
 
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { Env } from "../../../types";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { readChainStatus } from "../../../data/createChainSchedulePorts";
@@ -194,7 +195,7 @@ export function reportsToMcpResult(
 
 function requireChainId(tool: string, chainId: unknown): string {
   if (typeof chainId !== "string" || chainId.trim().length === 0) {
-    throw new Error(`${tool}: chainId is required.`);
+    throw new BusinessError(`${tool}: chainId is required.`);
   }
   return chainId;
 }
@@ -206,7 +207,7 @@ export async function chainStatusForMcp(
   const tenantId = resolveIaaaTenant(env);
   const status = await readChainStatus(env, tenantId, chainId);
   if (status === null) {
-    throw new Error(
+    throw new BusinessError(
       "agentdb.chain.status unavailable: AgentDB is not bound.",
     );
   }
@@ -220,7 +221,7 @@ export async function jobsHistoryForMcp(
   const tenantId = resolveIaaaTenant(env);
   const jobs = await readJobHistory(env, tenantId, chainId);
   if (jobs === null) {
-    throw new Error(
+    throw new BusinessError(
       "agentdb.jobs.history unavailable: AgentDB is not bound.",
     );
   }
@@ -234,7 +235,7 @@ export async function auditHistoryForMcp(
   const tenantId = resolveIaaaTenant(env);
   const events = await readAuditHistory(env, tenantId, chainId);
   if (events === null) {
-    throw new Error(
+    throw new BusinessError(
       "agentdb.audit.history unavailable: AgentDB is not bound.",
     );
   }
@@ -248,7 +249,7 @@ export async function reportsListForMcp(
   const tenantId = resolveIaaaTenant(env);
   const reports = await readReports(env, tenantId, reportId ?? null);
   if (reports === null) {
-    throw new Error(
+    throw new BusinessError(
       "agentdb.reports.list unavailable: AgentDB is not bound.",
     );
   }
@@ -303,7 +304,7 @@ export async function traceForMcp(
   deps: TraceForMcpDeps = {},
 ): Promise<AgentDbTraceGetResult> {
   if (typeof traceId !== "string" || !TRACE_ID_SHAPE.test(traceId)) {
-    throw new Error("agentdb.trace.get: traceId must be a W3C trace id (32 lowercase hex).");
+    throw new BusinessError("agentdb.trace.get: traceId must be a W3C trace id (32 lowercase hex).");
   }
   const tenantId = deps.tenantId ?? resolveIaaaTenant(env as Env);
   const readHops = deps.readHops ?? ((id: string) => readTraceHops(env, id));

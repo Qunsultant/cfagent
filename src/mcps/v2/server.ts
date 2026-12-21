@@ -19,6 +19,7 @@ import {
 } from "../../services/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
+import type { McpScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
@@ -41,7 +42,7 @@ import { registerSupraRecMcpTools, SUPRAREC_MCP_TOOL_METADATA } from "@supra/rec
 
 export interface V2McpToolMeta {
   name: string;
-  scope: "mcp:read" | "mcp:write" | "mcp:admin";
+  scope: McpScope;
   executionMode: "sync" | "supraflo";
   description: string;
 }

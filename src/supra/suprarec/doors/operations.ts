@@ -25,6 +25,7 @@
  * stay mcp:read (static declarations in mcpPermissionPorts,
  * renamed with the tools).
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
@@ -338,7 +339,7 @@ export async function executeSupraRecOperation(
   context: RecDoorContext & { env: Env },
 ): Promise<unknown> {
   const op = findSupraRecOperation(name);
-  if (!op) throw new Error(`SupraRec operation '${name}' is not registered`);
+  if (!op) throw new BusinessError(`SupraRec operation '${name}' is not registered`);
   const parsed = op.inputSchema.parse(input ?? {}) as Record<string, unknown>;
   return RAW_EXECUTORS[op.operation](context.env, parsed, context);
 }

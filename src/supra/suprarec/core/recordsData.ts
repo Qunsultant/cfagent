@@ -9,6 +9,7 @@
  * schema per operation. No command, registry, alias or fallback
  * remains for these operations.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { requireOrm } from "../../../data/ormFacade";
@@ -97,7 +98,7 @@ export async function executeQueryTableData(
 ) {
   const allowUnlisted = (context as { allowUnlistedTables?: boolean }).allowUnlistedTables === true;
   if (!allowUnlisted && !ALLOWED_QUERY_TABLES.has(input.tableName)) {
-    throw new Error(
+    throw new BusinessError(
       `Table '${input.tableName}' is not in ALLOWED_QUERY_TABLES; sensitive audit/financial/settings tables cannot be queried via query_table_data.`,
     );
   }
@@ -132,14 +133,14 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
     if (action === "remember") {
       const key = String(input.key || "").trim();
       const value = String(input.value || "").trim();
-      if (!key || !value) throw new Error("key and value are required to remember fact");
+      if (!key || !value) throw new BusinessError("key and value are required to remember fact");
       const now = new Date().toISOString();
       await upsertD1SessionMemory(d1, key, value, now);
       context.audit("memory.remembered", "memory", { key, value });
       return { success: true, stored: true, key, value, memory: { key, value, updatedAt: now } };
     }
     if (action === "delete") {
-      if (!input.key) throw new Error("key is required to delete memory fact");
+      if (!input.key) throw new BusinessError("key is required to delete memory fact");
       const key = String(input.key).trim();
       const deleted = await deleteD1SessionMemoryKey(d1, key);
       return { success: true, deleted, key };
@@ -148,7 +149,7 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
       await clearD1SessionMemory(d1);
       return { success: true, cleared: true };
     }
-    throw new Error(`Unsupported action: ${action}`);
+    throw new BusinessError(`Unsupported action: ${action}`);
   }
   const orm = requireOrm(context.orm, "manage_session_memory");
   const action = input.action;
@@ -165,7 +166,7 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
   if (action === "remember") {
     const key = String(input.key || "").trim();
     const value = String(input.value || "").trim();
-    if (!key || !value) throw new Error("key and value are required to remember fact");
+    if (!key || !value) throw new BusinessError("key and value are required to remember fact");
     const now = new Date().toISOString();
     const existing = orm.memory.findById(key);
     const record = existing
@@ -176,7 +177,7 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
   }
 
   if (action === "delete") {
-    if (!input.key) throw new Error("key is required to delete memory fact");
+    if (!input.key) throw new BusinessError("key is required to delete memory fact");
     const key = input.key.trim();
     const deleted = orm.memory.delete(key);
     return { success: true, deleted, key };
@@ -187,7 +188,7 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
     return { success: true, cleared: true };
   }
 
-  throw new Error(`Unsupported action: ${action}`);
+  throw new BusinessError(`Unsupported action: ${action}`);
 }
 
 export async function executeGetAuditEvents(
@@ -203,7 +204,7 @@ export async function executeGetAuditEvents(
   const scanLimit = hasTimeFilter ? 1000 : limit;
   const port = await auditEventPort(context.env as unknown as { AGENT_DB?: unknown });
   if (!port) {
-    throw new Error("get_audit_events: no audit event port (AGENT_DB unbound)");
+    throw new BusinessError("get_audit_events: no audit event port (AGENT_DB unbound)");
   }
   let events = await port.findMany({
     where: where as { sessionId?: string; type?: string; agent?: string },
