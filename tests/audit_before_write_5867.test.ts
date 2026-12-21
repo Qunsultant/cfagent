@@ -23,10 +23,8 @@ import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirect
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
-import {
-  executeBizCopilotChannelIntent,
-  runBizCopilotChannelBranch,
-} from "../src/services/bizCopilotChannels";
+import { executeBizCopilotChannelIntent } from "../src/services/bizCopilotChannels";
+import { ManageChannelsCommand } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
 
 const OPERATOR = "op";
 const BIZCOPILOT_OPERATOR = "op@example.com";
@@ -287,17 +285,20 @@ describe("audit-before-write: BizCopilot path (#5867)", () => {
   it("a BizCopilot mutation writes the chain record, the route record, and the turn event", async () => {
     const w = bizWorld();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const context = await runBizCopilotChannelBranch({
-      sourceTab: "BizCopilot",
-      userText: "Disable slack for tenant acme",
-      env: {},
-      userLogin: BIZCOPILOT_OPERATOR,
-      audit: (type, payload) => audits.push({ type, payload }),
+    const context = await new ManageChannelsCommand({
       auditStore: w.auditStore,
       channels: w.channels,
       directory: w.directory,
       operators: w.operators,
-    });
+    }).execute(
+      { action: "disable", tenantId: "acme", channel: "slack" },
+      {
+        env: {},
+        actingLogin: () => BIZCOPILOT_OPERATOR,
+        audit: (type: string, _category: string, payload: Record<string, unknown>) =>
+          audits.push({ type, payload }),
+      } as never,
+    );
     expect(context.startsWith("BIZCOPILOT_CHANNEL_RESULT: ")).toBe(true);
     await expectChainRecord(w.auditStore, "update-channels", "acme", BIZCOPILOT_OPERATOR);
     expect(audits).toHaveLength(2);
@@ -312,17 +313,20 @@ describe("audit-before-write: BizCopilot path (#5867)", () => {
   it("a BizCopilot mutation with a down audit store is refused and writes nothing", async () => {
     const w = bizWorld();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const context = await runBizCopilotChannelBranch({
-      sourceTab: "BizCopilot",
-      userText: "Disable slack for tenant acme",
-      env: {},
-      userLogin: BIZCOPILOT_OPERATOR,
-      audit: (type, payload) => audits.push({ type, payload }),
+    const context = await new ManageChannelsCommand({
       auditStore: failingAuditStore(),
       channels: w.channels,
       directory: w.directory,
       operators: w.operators,
-    });
+    }).execute(
+      { action: "disable", tenantId: "acme", channel: "slack" },
+      {
+        env: {},
+        actingLogin: () => BIZCOPILOT_OPERATOR,
+        audit: (type: string, _category: string, payload: Record<string, unknown>) =>
+          audits.push({ type, payload }),
+      } as never,
+    );
     expect(context.startsWith("BIZCOPILOT_CHANNEL_ERROR: ")).toBe(true);
     expect(context).toContain("503");
     expect(context).toContain("FAILURE_COMMERCIAL_AUDIT_REQUIRED");
