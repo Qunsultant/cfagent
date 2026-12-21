@@ -7,7 +7,7 @@
  * src/services/screenerPresetResolution.ts (the run-time
  * resolution read), moved into the data layer
  * statement-for-statement, plus the table's DDL from
- * OrchestratorAgent.ensureTables (its ONE home now). Every
+ * the orchestrator agent.ensureTables (its ONE home now). Every
  * statement stays scoped by (id, user_login) or user_login —
  * the no-existence-oracle discipline is in the queries, not
  * in caller care.
