@@ -101,7 +101,18 @@ export function bindCatalogueEnum(
 
 /** The row schema inside a response schema's named array property. */
 export function rowSchemaOf(response: JsonSchema | null, property: string): JsonSchema | null {
-  if (!response || !isRecord(response.properties)) return null;
+  if (!response) return null;
+  // Coded-result doors publish success|failure unions (anyOf/oneOf):
+  // the row schema lives in the branch carrying the named array.
+  if (!isRecord(response.properties)) {
+    const branches = [...(Array.isArray(response.anyOf) ? response.anyOf : []),
+      ...(Array.isArray(response.oneOf) ? response.oneOf : [])];
+    for (const branch of branches) {
+      const found = isRecord(branch) ? rowSchemaOf(branch, property) : null;
+      if (found) return found;
+    }
+    return null;
+  }
   const arraySchema = response.properties[property];
   if (!isRecord(arraySchema) || !isRecord(arraySchema.items)) return null;
   return arraySchema.items;

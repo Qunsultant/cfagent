@@ -152,6 +152,14 @@ config; copying the platform tree into a hub image is a pin failure
 (`tests/hub_image_packaging.test.ts`), and each hub's bundle budget
 is externalized in `config/hub-image.json`.
 
+### Recovery rides the schedule, never the wake (#7893)
+
+Queued/stale async-job recovery is dispatched by the stored
+schedule through the sweep, one implementation for every host —
+never by an agent lifecycle hook. Enforcement:
+`tests/agent_onstart_empty_7893.test.ts` (agent onStart no-op pin,
+allowlist #7894/#7895 only).
+
 ## Direct generated doors (#7838, 2026-12-17)
 
 Caller -> generated door -> service, per suprahub-SW-22. The screener

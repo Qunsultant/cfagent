@@ -54,7 +54,7 @@ import {
   type ChannelPrincipal,
 } from "../../../trading";
 import { OrmReplayStore } from "@supra/sec/throttle/webhookReplay";
-import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
@@ -190,8 +190,8 @@ async function buildChannelNlqDeps(
   // through the platform ports when AGENT_DB is bound.
   const dpPorts = await buildDataProviderPorts(deps.env);
   return {
-    scanRunStore: createOptionsDiscoveryPorts({ sql, storage: deps.agentCtx?.storage }).scanRuns,
-    profileStore: createOptionsDiscoveryPorts({ sql, storage: deps.agentCtx?.storage }).strategyProfiles,
+    scanRunStore: (await buildOptionsDiscoveryPorts(deps.env, { sql, storage: deps.agentCtx?.storage })).scanRuns,
+    profileStore: (await buildOptionsDiscoveryPorts(deps.env, { sql, storage: deps.agentCtx?.storage })).strategyProfiles,
     schedulingPort: deps.nlqSchedulingPort?.(),
     discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, sql, blobStorage: deps.agentCtx?.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), ...(dpPorts.config ? { configPort: dpPorts.config } : {}), ...(dpPorts.captures ? { capturePort: dpPorts.captures } : {}) }),
     fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, sql, storage: deps.agentCtx?.storage }),

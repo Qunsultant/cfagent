@@ -355,9 +355,12 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     // (ensureSchema) instead of naming the CREATE TABLE. The
     // pin's intent (the class owns the confirmations table's
     // wiring alongside mas_settings) is unchanged.
-    expect(src("agents/orchestrator/tableSchema.ts")).toContain("createOrchestratorTablePorts(");
-    expect(src("agents/orchestrator/tableSchema.ts")).toContain(".confirmations.ensureSchema()");
+    // #7893: mas_report_confirmations DO ensure deleted (D1 only);
+    // the confirmations wiring lives in the D1 adapter composition.
+    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain("createOrchestratorTablePorts(");
+    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(".confirmations.ensureSchema()");
     expect(src("agents/orchestrator/tableSchema.ts")).toContain("mas_settings");
+    expect(src("data/createReportConfirmationPorts.ts")).toContain("createReportConfirmationAdapter(");
   });
 
   it("the Settings menu toggle writes through the real settings API", () => {
