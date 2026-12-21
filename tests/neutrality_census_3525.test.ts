@@ -3834,6 +3834,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
+  // #7793 INTEGRATION: generated operation doors/client record the
+  // migrated definitions' real addresses verbatim (provider segments
+  // in SupraSec broker-settings paths included); generated from the
+  // one definitions, descriptions not copied, no new brand usage.
+  ["src/client/v2/operationClient.generated.ts", "etrade", 40],
+  ["src/supra/suprareg/operations.generated.ts", "etrade", 112],
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
@@ -3849,12 +3855,6 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
-  // #7793 INTEGRATION: generated operation doors/client record the
-  // migrated definitions' real addresses verbatim (provider segments
-  // in SupraSec broker-settings paths included); generated from the
-  // one definitions, descriptions not copied, no new brand usage.
-  ["src/client/v2/operationClient.generated.ts", "etrade", 40],
-  ["src/supra/suprareg/operations.generated.ts", "etrade", 112],
   // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
   // variant id verbatim; naming the provider is the mode vocabulary.
   ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
