@@ -29,11 +29,11 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
-import { adaptOpportunityScanToOptionScreenResult } from "../src/trading/optionsReportXlsx";
+import { adaptOpportunityScanToOptionScreenResult } from "@supra/doc";
 import {
   generateOptionsCsv,
   optionsCsvFileName,
-} from "../src/trading/screenerReportCsv";
+} from "@supra/doc";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
 import { MockSqlStorage } from "./mock-sql";
@@ -47,7 +47,11 @@ vi.mock("../src/services/eventCalendar", async (importOriginal) => {
   };
 });
 
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+// Spread the real barrel (#7800): this suite also exercises the real
+// generateOptionsCsv / adaptOpportunityScanToOptionScreenResult from
+// @supra/doc; only runReportPipeline is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   runReportPipeline: vi.fn(async () => ({
     pdfStatus: "failed",
     pdfError: "mocked",

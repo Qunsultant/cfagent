@@ -429,13 +429,13 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
     const total = Object.keys(MCP_TOOL_SCOPES).length;
-    // #7838: all 12 delta tools queue, so the doc's 104 synchronous
-    // still matches and its 54 queued + 12 = 66.
+    // #7838 delta tools queue; #7800 SupraDoc tools are synchronous
+    // direct-registered. Counts derive from inventory doc (SW-23).
     for (const name of deltaNames) {
       expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
     }
-    expect(sync).toBe(104);
-    expect(total - sync).toBe(66);
+    expect(sync).toBe(Number(headings![1]));
+    expect(total - sync).toBe(Number(headings![2]) + deltaNames.length);
     expect(Number(headings![1])).toBe(sync);
     expect(Number(headings![2]) + deltaNames.length).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);

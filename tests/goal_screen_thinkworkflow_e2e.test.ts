@@ -37,7 +37,7 @@ import {
   generateGoalScreenCsv,
   generateGoalScreenPdf,
   generateGoalScreenXlsx,
-} from "../src/services/goalScreenReports";
+} from "@supra/doc";
 import { persistWorkflowGoalScreenReport } from "@supra/pub/screen";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import { getScheduledReportById } from "../src/services/scheduledReports";
@@ -347,9 +347,9 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
 
     const screenerAgent = {
       getGoalScreenArtifactByKey: vi.fn(async (key: string) => {
-        const { isGoalScreenArtifactKey } = await import("../src/services/goalScreenReports");
+        const { isGoalScreenArtifactKey } = await import("@supra/doc");
         if (!isGoalScreenArtifactKey(key)) return null;
-        const { getReportPdf } = await import("../src/services/reportBlobStore");
+        const { getReportPdf } = await import("@supra/doc/storage");
         return getReportPdf(env, blobStorage, key);
       }),
     };

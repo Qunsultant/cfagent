@@ -623,9 +623,9 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
 // 3. Read routes serve what the service persisted (shared SQL backend)
 // ---------------------------------------------------------------------
 describe("discovery run read routes (#126)", () => {
-  function optionsCtx(sql: FakeDiscoverySql, orm: any) {
+  function optionsCtx(sql: FakeDiscoverySql, orm: any, env: Env = makeEnv()) {
     return {
-      env: makeEnv(),
+      env,
       getOrm: () => orm,
       agentCtx: { storage: { sql } } as any,
       ensureTables: () => sql as any,
@@ -641,8 +641,11 @@ describe("discovery run read routes (#126)", () => {
 
   it("lists and fetches the persisted run for its owner; hides it from others", async () => {
     const sql = new FakeDiscoverySql();
-    const store = new SqlDiscoveryRunStore(sql, { idFactory: () => "run-routes" });
-    const service = new ScheduledTasksService(makeEnv(), makeOrm(), USER, undefined, undefined, store);
+    // #7893: discovery runs are D1-only — service and route share one
+    // env/AGENT_DB and the D1 store (no DO sql read path).
+    const env = makeEnv();
+    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb((env as any).AGENT_DB), { idFactory: () => "run-routes" });
+    const service = new ScheduledTasksService(env, makeOrm(), USER, undefined, undefined, store);
     const result = await service.autonomousStrategyDiscovery({
       requests: [VALID_REQUEST],
       trigger: "scheduled",
@@ -656,7 +659,7 @@ describe("discovery run read routes (#126)", () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
-    const ctx = optionsCtx(sql, makeOrm());
+    const ctx = optionsCtx(sql, makeOrm(), env);
 
     const listRes = await callRoute(ctx, "/api/etrade/options/discovery-runs", USER);
     expect(listRes!.status).toBe(200);

@@ -72,7 +72,7 @@ import {
   isAiSearchReportIndexingEnabled,
   type AiSearchAgentDeps,
 } from "../src/agents/aiSearchPaths";
-import { indexCanonicalReportInAiSearch } from "../src/services/reportAiSearchIndex";
+import { indexCanonicalReportInAiSearch } from "@supra/doc/storage";
 import {
   storeReportAtGeneration,
   storeReportAtGenerationWithR2,

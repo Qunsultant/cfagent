@@ -281,8 +281,8 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveFeedJobTimeouts | src/services/feedJobTimeouts.ts:133 | export function resolveFeedJobTimeouts(
 - resolveFeedJobCadenceMinutes | src/services/feedJobs.ts:275 | export function resolveFeedJobCadenceMinutes(
 - resolveFeedJobStaleMinutes | src/services/feedJobs.ts:283 | export function resolveFeedJobStaleMinutes(
-- resolveListKnob | src/services/generateJobs.ts:334 | function resolveListKnob(
-- resolveOwnerLoginKnob | src/services/generateJobs.ts:348 | function resolveOwnerLoginKnob(
+- resolveListKnob | src/supra/supradoc/core/generateJobs.ts:334 | function resolveListKnob(
+- resolveOwnerLoginKnob | src/supra/supradoc/core/generateJobs.ts:348 | function resolveOwnerLoginKnob(
 - resolveFeedExecutionDeadlineMs | src/services/jobPipelineEngine.ts:154 | export function resolveFeedExecutionDeadlineMs(
 - resolveJudgeScoreFeedbackPolicy | src/services/judgeScoreFeedback.ts:71 | export function resolveJudgeScoreFeedbackPolicy(
 - resolveMemoryConsolidationPolicy | src/services/memoryConsolidation.ts:101 | export function resolveMemoryConsolidationPolicy(
@@ -306,7 +306,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveRefundProvenance | src/services/usageBillingSurface.ts:108 | export function resolveRefundProvenance(row: RefundRecord): {
 - resolveTradingLimits | src/trading/limits.ts:215 | export function resolveTradingLimits(input: {
 - resolveDiscoveryFitGate | src/trading/options/discoveryExpression.ts:99 | export function resolveDiscoveryFitGate(
-- resolveScreenerPdfSectionConfig | src/trading/screenerReportTemplate.ts:183 | export function resolveScreenerPdfSectionConfig(
+- resolveScreenerPdfSectionConfig | src/supra/supradoc/core/renderers/screenerReportTemplate.ts:183 | export function resolveScreenerPdfSectionConfig(
 - resolveStageConfig | src/workflows/stageConfig.ts:128 | export function resolveStageConfig(env: StageConfigEnv = {}): StageConfig {
 - resolveStageRetryBudget | src/workflows/stageRunnerPorts.ts:315 | export function resolveStageRetryBudget(
 - resolveUniverseDepsFromStageInput | src/workflows/universeDepsResidency.ts:82 | export async function resolveUniverseDepsFromStageInput(
@@ -429,7 +429,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveMinutesKnob | src/services/deliverJobs.ts:461 | function resolveMinutesKnob(
 - resolveMinutesKnob | src/services/enrichJobs.ts:316 | function resolveMinutesKnob(
 - resolveMinutesKnob | src/services/feedJobs.ts:263 | function resolveMinutesKnob(
-- resolveMinutesKnob | src/services/generateJobs.ts:322 | function resolveMinutesKnob(
+- resolveMinutesKnob | src/supra/supradoc/core/generateJobs.ts:322 | function resolveMinutesKnob(
 - resolveInt | src/services/judgeScoreFeedback.ts:55 | function resolveInt(raw: string | undefined, fallback: number): number {
 - resolveBool | src/services/judgeScoreFeedback.ts:62 | function resolveBool(raw: string | undefined, fallback: boolean): boolean {
 - resolvePositiveInt | src/services/memoryConsolidation.ts:76 | function resolvePositiveInt(raw: string | undefined, fallback: number): number {

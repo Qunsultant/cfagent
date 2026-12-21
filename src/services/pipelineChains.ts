@@ -30,7 +30,7 @@ import { pipeId } from "./executionTreeIds";
 import type { IndexId } from "../trading";
 import { buildEnrichJobRegistry } from "./enrichJobs";
 import { buildAnalyzeJobRegistry } from "./analyzeJobs";
-import { buildGenerateJobRegistry } from "./generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry } from "@supra/pub/jobs";
 
 /** Refusal codes for the chain surface (named, never silent). */

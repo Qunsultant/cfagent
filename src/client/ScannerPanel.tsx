@@ -97,7 +97,7 @@ import {
   downloadScanExport,
   scanExportRunFromResult,
   scanExportRunFromStored,
-} from "./runExport";
+} from "@supra/doc/client";
 import {
   candidateToTradeContext,
   type TradeOrderContext,

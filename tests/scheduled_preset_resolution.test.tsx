@@ -29,17 +29,21 @@ import type { ScheduleFormState } from "../src/client/scheduledOptionsManager/ty
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 
+// #7893: presets resolve from D1 mas_screener_presets only.
 function fakePresetSql(
   rows: Record<string, { asset_class: string; criteria_json: string }>
 ) {
-  return {
-    exec: (_query: string, ...params: unknown[]) => {
-      const [id, userLogin] = params as string[];
-      const row = rows[`${id}:${userLogin}`];
-      return row ? [row] : [];
-    },
-  };
+  const d1 = new MockD1Database();
+  const now = new Date().toISOString();
+  for (const [key, row] of Object.entries(rows)) {
+    const [id, userLogin] = key.split(":");
+    d1.sqlite
+      .prepare("INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, userLogin, id, row.asset_class, row.criteria_json, now, now);
+  }
+  return { AGENT_DB: d1 };
 }
 
 const STOCK_ROW = {
@@ -52,38 +56,38 @@ const OPTIONS_ROW = {
 };
 
 describe("Issue #1499 — resolvePresetFilter", () => {
-  it("returns the parser-normalized criteria for the caller's own preset", () => {
+  it("returns the parser-normalized criteria for the caller's own preset", async () => {
     const sql = fakePresetSql({ "p1:alice": STOCK_ROW });
-    expect(resolvePresetFilter(sql as any, "alice", "p1")).toEqual({
+    expect(await resolvePresetFilter(sql as any, "alice", "p1")).toEqual({
       ok: true,
       assetClass: "stocks",
       criteria: { minRsi: 30, maxRsi: 70 },
     });
     const options = fakePresetSql({ "p2:alice": OPTIONS_ROW });
-    expect(resolvePresetFilter(options as any, "alice", "p2")).toEqual({
+    expect(await resolvePresetFilter(options as any, "alice", "p2")).toEqual({
       ok: true,
       assetClass: "options",
       criteria: { contractType: "CALL", minDelta: 0.2 },
     });
   });
 
-  it("a missing id and another user's id both read as 'Preset not found.'", () => {
+  it("a missing id and another user's id both read as 'Preset not found.'", async () => {
     const sql = fakePresetSql({ "p1:alice": STOCK_ROW });
-    expect(resolvePresetFilter(sql as any, "alice", "nope")).toEqual({
+    expect(await resolvePresetFilter(sql as any, "alice", "nope")).toEqual({
       ok: false,
       error: "Preset not found.",
     });
-    expect(resolvePresetFilter(sql as any, "bob", "p1")).toEqual({
+    expect(await resolvePresetFilter(sql as any, "bob", "p1")).toEqual({
       ok: false,
       error: "Preset not found.",
     });
   });
 
-  it("unreadable JSON and criteria the strict parser rejects both fail loudly", () => {
+  it("unreadable JSON and criteria the strict parser rejects both fail loudly", async () => {
     const badJson = fakePresetSql({
       "p1:alice": { asset_class: "stocks", criteria_json: "{not json" },
     });
-    expect(resolvePresetFilter(badJson as any, "alice", "p1")).toEqual({
+    expect(await resolvePresetFilter(badJson as any, "alice", "p1")).toEqual({
       ok: false,
       error: "Preset criteria are unreadable.",
     });
@@ -93,21 +97,21 @@ describe("Issue #1499 — resolvePresetFilter", () => {
         criteria_json: JSON.stringify({ minRsi: 30, deltaMin: 0.2 }),
       },
     });
-    const resolved = resolvePresetFilter(badCriteria as any, "alice", "p1");
+    const resolved = await resolvePresetFilter(badCriteria as any, "alice", "p1");
     expect(resolved.ok).toBe(false);
     if (!resolved.ok) expect(resolved.error).toContain("deltaMin");
   });
 
-  it("a row with an unknown asset class fails, and a throwing store fails", () => {
+  it("a row with an unknown asset class fails, and a throwing store fails", async () => {
     const weird = fakePresetSql({
       "p1:alice": { asset_class: "bonds", criteria_json: "{}" },
     });
-    expect(resolvePresetFilter(weird as any, "alice", "p1")).toEqual({
+    expect(await resolvePresetFilter(weird as any, "alice", "p1")).toEqual({
       ok: false,
       error: "Preset has an unknown asset class.",
     });
-    const throwing = { exec: () => { throw new Error("boom"); } };
-    expect(resolvePresetFilter(throwing as any, "alice", "p1")).toEqual({
+    const throwing = { AGENT_DB: { prepare: () => { throw new Error("boom"); } } };
+    expect(await resolvePresetFilter(throwing as any, "alice", "p1")).toEqual({
       ok: false,
       error: "Failed to load preset.",
     });
@@ -239,6 +243,10 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   function makeService(sql: unknown) {
+    // #7893: preset resolution reads D1 from env.AGENT_DB.
+    if (sql && typeof sql === "object" && "AGENT_DB" in (sql as any)) {
+      env = { ...env, AGENT_DB: (sql as any).AGENT_DB };
+    }
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
     const service = new ScheduledTasksService(

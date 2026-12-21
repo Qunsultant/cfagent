@@ -290,7 +290,7 @@ import {
 } from "../src/services/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
