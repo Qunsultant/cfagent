@@ -275,7 +275,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/client/EquityHub.tsx:459, 1207 — client replay / confirm fetch
     // - src/services/shardExecutors.ts:1122 — report key
     //   `screener:${chain.chainId}:${format}`
-    // - src/services/generateJobs.ts — format-asset key (#6087)
+    // - src/supra/supradoc/core/generateJobs.ts — format-asset key (#6087)
     //   `screener:${record.format}:${runId}${suffix}`
     // (Issue #6935 S1 removed the tenth: the publisher's per-owner
     // agent name `screener:${userLogin}` — fetchScreenerPdf reads R2
@@ -495,7 +495,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Deferred, slice 3 — derived from the report date / the definition:
     // - src/services/scheduledTasks.ts:5614, 5615 —
     //   `iv_collection:${report.date}` (run + generation)
-    // - src/services/generateJobs.ts — generationIdForGenerateJob,
+    // - src/supra/supradoc/core/generateJobs.ts — generationIdForGenerateJob,
     //   the ONE `pipeline-generate:` mint (#7174): the legacy
     //   canonical leg and the SupraDoc engine both call it, so the
     //   idempotency idiom has one home and no second mint site.
@@ -540,7 +540,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/services/analyzeJobs.ts:689 — `analyze-run-${uuid}`
     // - src/supra/suprapub/adapters/deliverJobs.ts:692 — `deliver-run-${uuid}`
     // - src/services/enrichJobs.ts:1143 — `enrich-run-${uuid}`
-    // - src/services/generateJobs.ts:869 — `generate-run-${uuid}`
+    // - src/supra/supradoc/core/generateJobs.ts:869 — `generate-run-${uuid}`
     expect(
       countAll(/`(?:feed|analyze-run|deliver-run|enrich-run|generate-run)-\$\{/g),
       "stage-leg run ids: a new one is a new stage-leg run mint outside the leaf",
