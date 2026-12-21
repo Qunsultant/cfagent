@@ -51,3 +51,7 @@ export * from "./doors/strategyProfileDoors";
 // (csv-stringify via SupraDoc tabular) and this barrel is re-exported
 // into the client bundle through trading/strategyProfileStore
 // (#7213 Buffer crash). Server consumers import the door directly.
+// #8031: optionsRoutes is NOT barrel-exported — server-only
+// (delegates to the legacy options engine handler); server
+// consumers import src/supra/suprares/doors/optionsRoutes
+// directly, same boundary as screenerDoors above.
