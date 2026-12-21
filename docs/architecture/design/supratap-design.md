@@ -50,3 +50,4 @@ derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
 
 - #8032 design note: holdings fetcher is a deterministic provider adapter (no agent, no Durable Object); config (template/products/user-agent/floors) resolves through feed-job config; failures named, empty/partial lists refused.
+- #8059 design note: provider and broker are separate seed lists in separate capability homes; every provider/broker folder has exactly one row (pin `tests/provider_broker_seed_rows_8059.test.ts`); widening `DataProviderId`/D1 seeding for descriptor rows is its own slice, no behavior change here.

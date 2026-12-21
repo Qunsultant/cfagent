@@ -83,3 +83,4 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+- #8059: broker seed list in `src/supra/supraexe/seeds/brokers.ts` — five rows (alpaca, etrade, public, tastytrade, ibkr), modes/account types evidenced by broker catalog, human approval before trade invariant, credential references only. Provider rows separate in SupraTap seeds.

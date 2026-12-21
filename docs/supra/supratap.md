@@ -113,3 +113,4 @@ would create dual DO+D1 residency. Design:
 composition root, not a hand count).
 
 - #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
+- #8059: provider seed list complete — nine rows in `src/supra/supratap/seeds/providers.ts` (`ALL_PROVIDER_SEEDS`); five selectable seeded to D1 unchanged, ishares/wikipedia configured index sources, tastytrade/ibkr registered descriptors. Broker rows are separate, in SupraExe seeds.

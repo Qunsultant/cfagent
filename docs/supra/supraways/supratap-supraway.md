@@ -34,3 +34,4 @@ family is reader-only by composition — no unchained writer may exist
 beside the tamper-evidence audit chain.
 
 - #8032: provider adapters live under `adapters/providers/<provider>/`, consumers barrel-only via `@supra/tap`; extraction method by method from outside locations, remainder archived with proof.
+- #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
