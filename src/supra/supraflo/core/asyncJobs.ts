@@ -1101,6 +1101,11 @@ export async function recoverStaleRunningAsyncJobs(
     const jobId = String(row.job_id);
     try {
       if (row.status !== "running" || typeof row.started_at !== "string") continue;
+      // #3784 invariant, now load-bearing in the sweep (#7893):
+      // a row whose clock cannot be parsed is skipped, never
+      // reaped — recovery must not fail a row the sweep skipped.
+      if (!Number.isFinite(Date.parse(row.started_at)) &&
+          !(typeof row.last_activity_at === "string" && Number.isFinite(Date.parse(row.last_activity_at)))) continue;
       if (!isHeartbeatStale(row, nowMs, reapPolicy.reapMs)) continue;
       const lastActivityAt =
         typeof row.last_activity_at === "string" && row.last_activity_at
