@@ -27,6 +27,7 @@ import {
   executePlatformCommand,
 } from "./platformCommandRegistry";
 import type { McpToolContext } from "../patterns/interfaces";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   SUPRAFLO_DOOR_OPERATIONS,
   executeSupraFloOperation,
@@ -140,7 +141,7 @@ export function createPlatformCatalogTurnTools(
       execute: async (input: Record<string, unknown>) => {
         const login = baseContext.actingLogin?.()?.trim() || undefined;
         if (!login) {
-          throw new Error(
+          throw new BusinessError(
             `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpName}' requires an active turn identity.`,
           );
         }
