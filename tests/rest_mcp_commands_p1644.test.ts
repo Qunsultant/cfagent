@@ -18,6 +18,23 @@
  * the command lacks), and commands with no REST pair.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+
+// #7793: payment routes dispatch directly to the SupraPay home
+// (executeSupraPayTool), not through the command registry. The
+// delegation pins below stub that one door entry; every other
+// SupraPay export stays real.
+const { mockExecuteSupraPayTool, actualExecuteSupraPayTool } = vi.hoisted(() => ({
+  mockExecuteSupraPayTool: vi.fn(),
+  actualExecuteSupraPayTool: { fn: null as null | ((...args: never[]) => Promise<unknown>) },
+}));
+vi.mock("@supra/pay", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@supra/pay")>();
+  actualExecuteSupraPayTool.fn = actual.executeSupraPayTool as never;
+  mockExecuteSupraPayTool.mockImplementation((...args: never[]) =>
+    actual.executeSupraPayTool(...(args as Parameters<typeof actual.executeSupraPayTool>)),
+  );
+  return { ...actual, executeSupraPayTool: mockExecuteSupraPayTool };
+});
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
@@ -37,6 +54,11 @@ import type { AuditEvent } from "../src/types";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  // Restore the real SupraPay door after a canned delegation pin.
+  mockExecuteSupraPayTool.mockReset();
+  mockExecuteSupraPayTool.mockImplementation((...args: never[]) =>
+    actualExecuteSupraPayTool.fn!(...args),
+  );
 });
 
 const req = (method: string, path: string, body?: unknown) =>
@@ -62,6 +84,16 @@ const cannedTool = (canned: Record<string, unknown>) => {
     return canned[name];
   });
   return spy;
+};
+
+/** Stub the SupraPay door: route the named tool to canned output. */
+const cannedPayTool = (canned: Record<string, unknown>) => {
+  mockExecuteSupraPayTool.mockReset();
+  mockExecuteSupraPayTool.mockImplementation(async (name: string) => {
+    if (!(name in canned)) throw new Error(`unexpected pay tool in test: ${name}`);
+    return canned[name];
+  });
+  return mockExecuteSupraPayTool;
 };
 
 describe("delegation: reduced routes execute through IMcpToolCommand", () => {
@@ -105,7 +137,7 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
 
   it("GET /payments/gateways keeps its 3-field shape from the command", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({
+    const spy = cannedPayTool({
       get_payment_gateways: {
         gateways: [{ gatewayId: "cmd-gw" }],
         agentDids: { X: "did:x" },
@@ -129,7 +161,7 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
 
   it("GET /payments/transactions maps command rows and keeps summary stats", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({
+    const spy = cannedPayTool({
       get_transactions: {
         count: 1,
         transactions: [
@@ -420,7 +452,8 @@ describe("bridge: restToolBridge dispatches by command name", () => {
     expect(memorySrc).toContain("runRestTool");
     expect(memorySrc).not.toContain("FROM mas_memory ORDER BY");
     const paymentsSrc = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
-    expect(paymentsSrc).toContain("executePlatformCommand");
+    expect(paymentsSrc).toContain("executeSupraPayTool");
+    expect(paymentsSrc).not.toContain("executePlatformCommand");
     expect(paymentsSrc).not.toContain("FROM mas_transactions ORDER BY created_at DESC LIMIT 50");
   });
 });

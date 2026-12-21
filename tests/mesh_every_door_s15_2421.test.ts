@@ -654,8 +654,12 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
     // #7838: mcp_screener_screen_run is a generated SupraRes door now,
     // no longer a mesh-door command — out of this family.
+    // #7793: the PaymentsAgent budget/overview operations are
+    // direct SupraPay doors now, no longer mesh-door commands —
+    // out of this family (chat reach above is unchanged).
+    const payDoorOps = new Set(EXPECTED_CHAT_OPS.PaymentsAgent);
     expect([
-      ...union,
+      ...union.filter((op) => !payDoorOps.has(op)),
       "run_options_strategy_screen",
       // #4066: Options Copilot stage-control door — the new command
       // joins the mesh-door family as a standalone (no census door
