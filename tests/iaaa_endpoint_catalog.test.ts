@@ -97,8 +97,8 @@ describe("API endpoint catalog", () => {
 
 describe("MCP catalogue (served)", () => {
   it("pins the served catalog sizes so drift forces a review", () => {
-    // #7838: factory 157 + 13 generated mcp_screener_* tools the
-    // v2 transport serves = 170, matching MCP_TOOL_SCOPES.
+    // #7793: factory 144 + 13 generated mcp_screener_* + 13 direct
+    // mcp_rsi_* doors the v2 transport serves = 170.
     expect(servedCatalog.tools.length).toBe(170);
     expect(servedCatalog.resources.length).toBe(14);
     expect(servedCatalog.prompts.length).toBe(5);

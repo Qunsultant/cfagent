@@ -40,7 +40,7 @@ import { resolve } from "node:path";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { ChainRunCommand } from "../src/mcps/openaimp/goalChainCommands";
+import { ChainRunCommand } from "@supra/rsi";
 import {
   chainStatusToMcpResult,
   jobsToMcpResult,
@@ -325,10 +325,11 @@ describe("registration (#1697)", () => {
   });
 
   it("leaves the pre-existing goal/chain tools registered and intact", () => {
-    expect(McpToolFactory.getTool("goal.compile")).toBeDefined();
-    expect(McpToolFactory.getTool("goal.schedule")).toBeDefined();
-    const chainRun = McpToolFactory.getTool("chain.run");
-    expect(chainRun).toBeInstanceOf(ChainRunCommand);
+    // #7793: goal/chain are direct SupraRSI doors, off the factory.
+    expect(McpToolFactory.getTool("goal.compile")).toBeUndefined();
+    expect(McpToolFactory.getTool("goal.schedule")).toBeUndefined();
+    expect(McpToolFactory.getTool("chain.run")).toBeUndefined();
+    expect(new ChainRunCommand().name).toBe("chain.run");
   });
 
   it("adds the four tools to the served MCP catalogue", () => {

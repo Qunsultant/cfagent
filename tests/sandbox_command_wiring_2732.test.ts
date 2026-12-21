@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { SandboxRunCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
+import { SandboxRunCommand } from "@supra/rsi";
 import { SandboxService } from "../src/services/sandboxAgent";
 import type { SandboxExecutionResult } from "../src/types";
 
@@ -25,7 +25,7 @@ describe("run_sandbox_command wiring (#2732, #6932 zero-DO)", () => {
   });
 
   it("source pin: SandboxRunCommand delegates to SandboxService without calling SANDBOX_AGENT DO", () => {
-    const src = read("src/mcps/openaimp/cloudflareAgentCommands.ts");
+    const src = read("src/supra/suprarsi/core/cloudflareAgentOps.ts");
     const start = src.indexOf("export class SandboxRunCommand");
     const end = src.indexOf("export class", start + 1);
     const classBody = src.slice(start, end === -1 ? undefined : end);

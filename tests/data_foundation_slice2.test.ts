@@ -770,7 +770,7 @@ describe("port purity (#1676, R1/R9)", () => {
   it("domain modules never import drizzle-orm", () => {
     for (const file of [
       "../src/agents/scheduled-agent.ts",
-      "../src/mcps/openaimp/goalChainCommands.ts",
+      "../src/supra/suprarsi/core/goalChainOps.ts",
       "../src/supra/supralin/core/shardJobReconcile.ts",
     ]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
@@ -782,7 +782,7 @@ describe("port purity (#1676, R1/R9)", () => {
 describe("executor capture via runChain (#1676)", () => {
   it("onLegOutcome receives completed + submitted legs, never skipped/unimplemented", { timeout: TEST_TIMEOUTS.dataFoundationOnLegOutcomeMs }, async () => {
     const { compileGoal } = await import("../src/orchestrate");
-    const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
+    const { runChain } = await import("@supra/rsi");
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
       budgetCents: 5000,
       budgetCapCents: 10000,
@@ -833,7 +833,7 @@ describe("executor capture via runChain (#1676)", () => {
 
   it("a throwing callback never fails the run; a failed leg is reported, later legs are not", { timeout: TEST_TIMEOUTS.dataFoundationThrowingCallbackMs }, async () => {
     const { compileGoal } = await import("../src/orchestrate");
-    const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
+    const { runChain } = await import("@supra/rsi");
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
       budgetCents: 5000,
       budgetCapCents: 10000,

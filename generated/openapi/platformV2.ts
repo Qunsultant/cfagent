@@ -40701,6 +40701,932 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/rsi/api_rsi_browser_inspect_page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect rendered web page or financial portal using Cloudflare Browser Agent */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description URL to inspect */
+                        url: string;
+                        /** @description Optional CSS selector to target */
+                        selector?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Inspect rendered web page or financial portal using Cloudflare Browser Agent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_browser_screenshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture screenshot of financial charts or brokerage confirmations using Cloudflare Browser Agent. The result's screenshotKind field states the truth: "capture" means a real browser capture; "placeholder" means Browser Rendering was unavailable and the image is a labelled placeholder illustration with no page content — never present a placeholder as a screenshot of the page. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description URL of the page/chart to screenshot */
+                        url: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Capture screenshot of financial charts or brokerage confirmations using Cloudflare Browser Agent. The result's screenshotKind field states the truth: "capture" means a real browser capture; "placeholder" means Browser Rendering was unavailable and the image is a labelled placeholder illustration with no page content — never present a placeholder as a screenshot of the page. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_dispatch_trading_webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatch HMAC-SHA256 signed trading webhook event to subscriber URL. Requires OUTBOUND_WEBHOOK_SECRET to be configured on the server: without a signing secret the webhook is NOT sent and the result is success:false — outbound webhooks are never signed with a default or fallback secret. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Event name e.g. order.executed or alert.triggered */
+                        eventType: string;
+                        /** @description Payload data dictionary */
+                        data: {
+                            [key: string]: unknown;
+                        };
+                        /** @description Optional target webhook URL */
+                        targetUrl?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Dispatch HMAC-SHA256 signed trading webhook event to subscriber URL. Requires OUTBOUND_WEBHOOK_SECRET to be configured on the server: without a signing secret the webhook is NOT sent and the result is success:false — outbound webhooks are never signed with a default or fallback secret. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_run_sandbox_command": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a shell command in a Cloudflare Linux container sandbox via SandboxService. The command executes ONLY when a container backend is bound; when none is bound, calls return executed:false with exitCode:null and an error stating the command was NOT run. Execution is never emulated and output is never fabricated — do not present a result with executed:false as command output. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Shell command to execute */
+                        command: string;
+                        /** @description Timeout in milliseconds (default: 30000) */
+                        timeoutMs?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Run a shell command in a Cloudflare Linux container sandbox via SandboxService. The command executes ONLY when a container backend is bound; when none is bound, calls return executed:false with exitCode:null and an error stating the command was NOT run. Execution is never emulated and output is never fabricated — do not present a result with executed:false as command output. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_run_quant_backtest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demonstrate a quantitative strategy calculation (Sharpe, Drawdown, Win Rate) over a SYNTHETIC generated price series — this is NOT a backtest over historical market data and says nothing about the real security. Metrics are genuinely and deterministically computed from the generated series (result carries dataSource:"synthetic"); a metric that cannot be computed from the run is returned as null, never estimated or randomised. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker symbol label for the synthetic series e.g. NVDA (selects the series' starting price only — no market data is fetched) */
+                        symbol: string;
+                        /** @enum {string} */
+                        strategy?: "sma_crossover" | "rsi_reversal" | "mean_reversion" | "breakout";
+                        /** @description Number of synthetic bars to generate (default: 100) */
+                        startBars?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Demonstrate a quantitative strategy calculation (Sharpe, Drawdown, Win Rate) over a SYNTHETIC generated price series — this is NOT a backtest over historical market data and says nothing about the real security. Metrics are genuinely and deterministically computed from the generated series (result carries dataSource:"synthetic"); a metric that cannot be computed from the run is returned as null, never estimated or randomised. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_think_trade_validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Cloudflare Think extended reasoning harness on proposed trade across 5 risk & regulatory phases */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Stock ticker e.g. NVDA */
+                        symbol: string;
+                        /** @enum {string} */
+                        action: "BUY" | "SELL";
+                        /** @description Number of shares */
+                        quantity: number;
+                        /** @enum {string} */
+                        orderType?: "MARKET" | "LIMIT" | "STOP";
+                        /** @description Optional limit price */
+                        price?: number;
+                        /** @description Optional caller-supplied account balance in USD (same input the REST route accepts; otherwise the harness resolves live broker state or fails closed INPUTS_UNAVAILABLE) */
+                        accountBalanceUSD?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Run Cloudflare Think extended reasoning harness on proposed trade across 5 risk & regulatory phases */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_execute_durable_twap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview a durable TWAP order PLAN: splits the order into slices and runs each slice through the broker order preview with Cloudflare durable checkpointing. This tool does NOT place orders and nothing fills — it returns preview drafts only (status: "previewed", executed: false). Real execution requires the human-in-the-loop order flow: etrade_preview_order followed by etrade_execute_order with an explicit human decision. Preview engine: #1734 adopts #1726 ETRADE_PREVIEW_MODE (local | broker) — mode input, session/user carrier, env, then local (legacy); broker previews slices through previewOrderRemote. Preview-only in BOTH modes. Durable resume (#2763): pass the same optional runId on a re-invocation to resume an interrupted run from its last checkpoint — checkpointed slices are not re-previewed and the result reports resumed/resumedFromStep; a corrupt or plan-mismatched checkpoint fails loud instead of silently restarting the plan. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Stock ticker e.g. NVDA */
+                        symbol: string;
+                        /** @enum {string} */
+                        action: "BUY" | "SELL";
+                        /** @description Total shares in the TWAP plan (previewed slice by slice; nothing is executed) */
+                        totalQuantity: number;
+                        /** @description Number of preview slices */
+                        slices: number;
+                        /** @description Interval in seconds between slice previews */
+                        intervalSeconds?: number;
+                        /** @description #1726 run-level ETRADE_PREVIEW_MODE override (local | broker); unset = local legacy */
+                        mode?: string;
+                        /** @description Optional durable run identity (#2763): re-invoke with the same runId to resume an interrupted TWAP preview run from its last checkpoint instead of re-previewing completed slices. Omit for a one-off run. */
+                        runId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview a durable TWAP order PLAN: splits the order into slices and runs each slice through the broker order preview with Cloudflare durable checkpointing. This tool does NOT place orders and nothing fills — it returns preview drafts only (status: "previewed", executed: false). Real execution requires the human-in-the-loop order flow: etrade_preview_order followed by etrade_execute_order with an explicit human decision. Preview engine: #1734 adopts #1726 ETRADE_PREVIEW_MODE (local | broker) — mode input, session/user carrier, env, then local (legacy); broker previews slices through previewOrderRemote. Preview-only in BOTH modes. Durable resume (#2763): pass the same optional runId on a re-invocation to resume an interrupted run from its last checkpoint — checkpointed slices are not re-previewed and the result reports resumed/resumedFromStep; a corrupt or plan-mismatched checkpoint fails loud instead of silently restarting the plan. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_goal_compile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compile a plain-text goal into a validated capability chain over the Phase 1 registry (feed → generate → store → serve → deliver, budget-capped), with any prior-plan reuse from composition memory reported with provenance. Compile output is data, not execution: it runs nothing, sends nothing, and creates no schedule. #1729: the optional `mode` input selects GOAL_COMPILE_MODE (auto | fresh, run > session > user > global env > auto); an unrecognized value fails closed to auto with a goal.config_error audit. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Plain-text goal to compile */
+                        goal: string;
+                        /** @description Declared budget in cents */
+                        budgetCents: number;
+                        /** @description Optional budget cap in cents */
+                        budgetCapCents?: number | null;
+                        /** @description #1729 run-level GOAL_COMPILE_MODE override */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Compile a plain-text goal into a validated capability chain over the Phase 1 registry (feed → generate → store → serve → deliver, budget-capped), with any prior-plan reuse from composition memory reported with provenance. Compile output is data, not execution: it runs nothing, sends nothing, and creates no schedule. #1729: the optional `mode` input selects GOAL_COMPILE_MODE (auto | fresh, run > session > user > global env > auto); an unrecognized value fails closed to auto with a goal.config_error audit. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_goal_schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synthesize a schedule/job record from a compiled chain (or from a goal compiled first). ALWAYS returns a PENDING record only: it never goes live without human confirmation, and the approval step is the only path to live. A pending record never fires, even when its cron is due. This tool creates no scheduled job, no goal-list entry, and no async job. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Plain-text goal to compile first */
+                        goal?: string;
+                        /** @description A compiled chain to synthesize */
+                        chain?: unknown;
+                        /** @description Declared budget in cents */
+                        budgetCents?: number;
+                        /** @description Optional budget cap in cents */
+                        budgetCapCents?: number | null;
+                        /** @description Cron for recurring chains */
+                        cron?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Synthesize a schedule/job record from a compiled chain (or from a goal compiled first). ALWAYS returns a PENDING record only: it never goes live without human confirmation, and the approval step is the only path to live. A pending record never fires, even when its cron is due. This tool creates no scheduled job, no goal-list entry, and no async job. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_chain_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a compiled chain: re-validates it first (registry, stages, order, budget), then reports one result per leg in order. Creates no scheduled job and performs no paid action; legs with no executor callable from the MCP context are reported as unimplemented rather than invented. A failed leg skips later legs. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description A compiled chain to run */
+                        chain?: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Run a compiled chain: re-validates it first (registry, stages, order, budget), then reports one result per leg in order. Creates no scheduled job and performs no paid action; legs with no executor callable from the MCP context are reported as unimplemented rather than invented. A failed leg skips later legs. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_run_research_job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the nightly OODA options-research engine job (`research:<runId>`) or control one stage (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`) by `(runId, stageId)`. A dispatch returns the run it started — `runId`, its job id, and the six stage rows — so name that run id in the answer. Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        trigger?: "scheduled" | "manual" | "triggered" | "copilot" | "autopilot";
+                        /** @description Optional existing runId for stage control. */
+                        runId?: string;
+                        /**
+                         * @description Optional stage id for per-stage Copilot composition.
+                         * @enum {string}
+                         */
+                        stageId?: "feed" | "enrich" | "analyze" | "generate" | "deliver" | "evaluate";
+                        /** @enum {string} */
+                        op?: "status" | "run" | "rerun" | "stop" | "resume" | "cancel";
+                    };
+                };
+            };
+            responses: {
+                /** @description Run the nightly OODA options-research engine job (`research:<runId>`) or control one stage (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`) by `(runId, stageId)`. A dispatch returns the run it started — `runId`, its job id, and the six stage rows — so name that run id in the answer. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_research_config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect or update the canonical OODA research configuration (the same store and validation the settings page and API use). `get` returns the effective config; `update` applies the given settings, refusing unknown or invalid keys by name atomically. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "get" | "update";
+                        /** @description For update: the settings to change, keyed by research setting name. */
+                        patch?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Inspect or update the canonical OODA research configuration (the same store and validation the settings page and API use). `get` returns the effective config; `update` applies the given settings, refusing unknown or invalid keys by name atomically. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rsi/api_rsi_define_pipeline_chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Define or update a declarative pipeline chain on `JobPipelineControl` over the `jobs` family stages (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`). Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Unique chain jobId (e.g. research-custom-chain). */
+                        jobId: string;
+                        name?: string;
+                        stages: ("feed" | "enrich" | "analyze" | "generate" | "deliver" | "evaluate")[];
+                        sources?: string[];
+                        datasets?: string[];
+                        cron?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Define or update a declarative pipeline chain on `JobPipelineControl` over the `jobs` family stages (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`). Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/supradoc/generate": {
         parameters: {
             query?: never;
@@ -40720,6 +41646,19 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "type": "screener",
+                     *       "formats": [
+                     *         "pdf",
+                     *         "markdown"
+                     *       ],
+                     *       "data": {
+                     *         "title": "Daily screener",
+                     *         "opportunities": []
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @enum {string} */
                         type: "screener";
@@ -40964,25 +41903,110 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocGenerateResponse"];
+                        "application/json": ({
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            fileName: string;
+                            outcomes?: {
+                                format: string;
+                                status: string;
+                                key?: string;
+                                fileName?: string;
+                                error?: string;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        }) | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Invalid input */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -41016,16 +42040,106 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocListResponse"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            assets: ({
+                                key: string;
+                                fileName: string;
+                                storedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -41063,16 +42177,102 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocGetResponse"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            fileName: string;
+                            byteLength: number;
+                            base64: string;
+                        } | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -43735,43 +44935,6 @@ export interface components {
             error: string;
             details?: unknown;
         };
-        SupraDocGenerateResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            key: string;
-            fileName: string;
-            outcomes?: components["schemas"]["SupraDocOutcome"][];
-        } | components["schemas"]["SupraDocFailure"];
-        SupraDocOutcome: {
-            format: string;
-            status: string;
-            key?: string;
-            fileName?: string;
-            error?: string;
-        };
-        SupraDocFailure: {
-            /** @enum {boolean} */
-            ok: false;
-            code: string;
-            error: string;
-        };
-        SupraDocListResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            assets: components["schemas"]["SupraDocAssetMeta"][];
-        } | components["schemas"]["SupraDocFailure"];
-        SupraDocAssetMeta: {
-            key: string;
-            fileName: string;
-            storedAt: string;
-        };
-        SupraDocGetResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            fileName: string;
-            byteLength: number;
-            base64: string;
-        } | components["schemas"]["SupraDocFailure"];
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;

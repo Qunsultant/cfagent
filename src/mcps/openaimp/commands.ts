@@ -129,21 +129,9 @@ import {
   AgenticWalletStatusCommand,
 } from "./agenticPaymentCommands";
 import {
-  BrowserInspectCommand,
-  BrowserScreenshotCommand,
-  DispatchTradingWebhookCommand,
-  SandboxRunCommand,
-  QuantBacktestCommand,
-  ThinkTradeValidationCommand,
   AISearchFinancialDocsCommand,
   AISearchAgentSearchCommand,
-  DurableTWAPOrderCommand,
 } from "./cloudflareAgentCommands";
-import {
-  ChainRunCommand,
-  GoalCompileCommand,
-  GoalScheduleCommand,
-} from "./goalChainCommands";
 import { WebFetchCommand } from "./webFetchCommands";
 import {
   AgentDbAuditHistoryCommand,
@@ -203,11 +191,6 @@ import {
   ListAnalyzeJobsCommand,
   ManageAnalyzeJobCommand,
 } from "./analyzeJobCommands";
-import {
-  RunResearchJobCommand,
-  DefinePipelineChainCommand,
-  ResearchConfigCommand,
-} from "./researchJobCommands";
 import {
   RunGenerateJobCommand,
   GetGenerateJobStatusCommand,
@@ -1443,27 +1426,14 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new AgenticWalletStatusCommand());
 
     // Nightly OODA research & runtime pipeline-chain definition (#5117)
-    self.registerTool(new RunResearchJobCommand());
-    self.registerTool(new ResearchConfigCommand());
-    self.registerTool(new DefinePipelineChainCommand());
 
     // Cloudflare Agents Advanced Capabilities (Browser, Webhooks, Sandbox, Think, AI Search, Fibers)
-    self.registerTool(new BrowserInspectCommand());
-    self.registerTool(new BrowserScreenshotCommand());
-    self.registerTool(new DispatchTradingWebhookCommand());
-    self.registerTool(new SandboxRunCommand());
-    self.registerTool(new QuantBacktestCommand());
-    self.registerTool(new ThinkTradeValidationCommand());
     self.registerTool(new AISearchFinancialDocsCommand());
     self.registerTool(new AISearchAgentSearchCommand());
-    self.registerTool(new DurableTWAPOrderCommand());
 
     // Agentic goal/chain tools (#1362 Phase 5, #1466): compiled from
     // the SAME registry + compiler + synthesis definitions the
     // planner uses. No existing tool is modified or duplicated here.
-    self.registerTool(new GoalCompileCommand());
-    self.registerTool(new GoalScheduleCommand());
-    self.registerTool(new ChainRunCommand());
 
     // AgentDB projection reads (#1546 slice 4, #1697): read-only
     // tools over the slices 1–3 projections. Registered here so

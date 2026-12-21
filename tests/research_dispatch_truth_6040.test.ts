@@ -22,7 +22,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { RunResearchJobCommand } from "../src/mcps/openaimp/researchJobCommands";
+import { RunResearchJobCommand } from "@supra/rsi";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import {
   dispatchResearchEngineRun,
@@ -122,7 +122,7 @@ describe("Issue #6040 — run_research_job reports the run it started", () => {
         { trigger: "manual" },
         mcpContext({ actingLogin: () => undefined }) as never,
       ),
-    ).rejects.toThrow(/FAILURE_RESEARCH_OWNER_MISSING/);
+    ).rejects.toThrow(/explicit owner identity/);
   });
 });
 

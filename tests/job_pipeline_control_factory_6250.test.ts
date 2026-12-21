@@ -267,7 +267,7 @@ describe("no second control construction survives (#6250)", () => {
   const srcRoot = path.resolve(__dirname, "../src");
   const files = [
     "agents/scheduledTasksPipeline.ts",
-    "mcps/openaimp/researchJobCommands.ts",
+    "supra/suprarsi/core/researchJobOps.ts",
     "services/stageInMemoryExecution.ts",
     "workflows/inMemoryWorkflowAdapter.ts",
     "workflows/jobPipelineWorkflowFlow.ts",

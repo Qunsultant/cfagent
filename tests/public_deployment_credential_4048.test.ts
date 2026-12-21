@@ -32,6 +32,7 @@ import { readFileSync } from "node:fs";
 import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { SUPRARSI_MCP_TOOL_METADATA } from "@supra/rsi";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
@@ -371,6 +372,13 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     mcp_screener_run_read: "mcp:read",
   };
   const deltaNames = Object.keys(GENERATED_SCREENER_DELTA);
+  // #7793: the 13 direct mcp_rsi_* doors replaced 13 legacy registry
+  // names the doc's 158 still lists, so they net zero against the
+  // doc total while joining the scope map under their new names.
+  const RSI_DELTA: Record<string, string> = Object.fromEntries(
+    SUPRARSI_MCP_TOOL_METADATA.map((t) => [t.name, t.scope]),
+  );
+  const rsiNames = Object.keys(RSI_DELTA);
 
   function between(startHeading: string, endHeading: string): string {
     const start = doc.indexOf(startHeading);
@@ -396,8 +404,15 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
       expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
       expect(MCP_TOOL_SCOPES[name], name).toBe(GENERATED_SCREENER_DELTA[name]);
     }
+    for (const name of rsiNames) {
+      expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
+      expect(MCP_TOOL_SCOPES[name], name).toBe(RSI_DELTA[name]);
+    }
     expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(170);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    // doc 158 + 12 screener delta + 13 rsi doors - 13 retired legacy names
+    expect(sum + deltaNames.length + rsiNames.length - 13).toBe(
+      Object.keys(MCP_TOOL_SCOPES).length,
+    );
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -409,11 +424,22 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(158);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum + deltaNames.length + rsiNames.length - 13).toBe(
+      Object.keys(MCP_TOOL_SCOPES).length,
+    );
+    // #7793 retired legacy scopes: read 1, write 5, execute 6, trade 1.
+    const RETIRED_RSI_SCOPES: Record<string, number> = {
+      "mcp:read": 1,
+      "mcp:write": 5,
+      "mcp:execute": 6,
+      "mcp:trade": 1,
+    };
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
-      // #7838 delta by scope: mcp:read 70 + 9 = 79, mcp:write 36 + 3 = 39.
-      const delta = deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length;
+      const delta =
+        deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length +
+        rsiNames.filter((name) => RSI_DELTA[name] === row.scope).length -
+        (RETIRED_RSI_SCOPES[row.scope] ?? 0);
       expect(row.count + delta, `scope ${row.scope}`).toBe(actual);
     }
   });
@@ -429,16 +455,20 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
     const total = Object.keys(MCP_TOOL_SCOPES).length;
-    // #7838: all 12 delta tools queue, so the doc's 104 synchronous
-    // still matches and its 54 queued + 12 = 66.
+    // #7838: all 12 delta tools queue. #7793: 7 retired legacy names
+    // were synchronous; the mcp_rsi_* doors classify queued, so
+    // synchronous falls 104 -> 97 and queued rises to 73.
     for (const name of deltaNames) {
       expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
     }
-    expect(sync).toBe(104);
-    expect(total - sync).toBe(66);
-    expect(Number(headings![1])).toBe(sync);
-    expect(Number(headings![2]) + deltaNames.length).toBe(total - sync);
-    expect(Number(syncInBody![1])).toBe(sync);
-    expect(Number(queuedInBody![1]) + deltaNames.length).toBe(total - sync);
+    for (const name of rsiNames) {
+      expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
+    }
+    expect(sync).toBe(97);
+    expect(total - sync).toBe(73);
+    expect(Number(headings![1]) - 7).toBe(sync);
+    expect(Number(headings![2]) + deltaNames.length + 7).toBe(total - sync);
+    expect(Number(syncInBody![1]) - 7).toBe(sync);
+    expect(Number(queuedInBody![1]) + deltaNames.length + 7).toBe(total - sync);
   });
 });

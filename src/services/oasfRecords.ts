@@ -238,7 +238,7 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.equityResearch,
     SK.marketResearch,
   ],
-  "goal-chain-mcp-commands": [
+  "suprarsi-direct-doors": [
     SK.taskDecomposition,
     SK.strategicPlanning,
     SK.workflowAutomation,

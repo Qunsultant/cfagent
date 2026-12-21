@@ -78,7 +78,7 @@
         "mcp": [
           "src/mcps/openaimp/chainJobCommands.ts",
           "src/mcps/openaimp/generateJobCommands.ts",
-          "src/mcps/openaimp/goalChainCommands.ts",
+          "src/supra/suprarsi/core/goalChainOps.ts",
           "src/mcps/openaimp/jobExecutionModeCommands.ts",
           "src/mcps/openaimp/jobStageControlCommands.ts"
         ],
@@ -914,7 +914,7 @@
         "mcp": [
           "src/mcps/openaimp/analyzeJobCommands.ts",
           "src/mcps/openaimp/enrichJobCommands.ts",
-          "src/mcps/openaimp/researchJobCommands.ts",
+          "src/supra/suprarsi/core/researchJobOps.ts",
           "src/mcps/scanner/workerScannerHandler.ts"
         ],
         "service": [

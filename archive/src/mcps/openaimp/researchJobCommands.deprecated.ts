@@ -1,4 +1,8 @@
 /**
+ * @deprecated superseded by src/supra/suprarsi/core/researchJobOps.ts (#7793 direct SupraRSI doors).
+ * Archived path-mirrored, content preserved; zero live consumers.
+ */
+/**
  * Issue #5117 (#5109 Sub-issue 5: MCP endpoints) — Platform MCP commands for
  * the nightly OODA research engine job (`research:<runId>`) and runtime
  * pipeline-chain definition (`define_pipeline_chain`):

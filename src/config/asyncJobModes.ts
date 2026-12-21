@@ -255,7 +255,6 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // Issue #5976 — the OODA config door answers inline (a store read or a
   // validated write), so it is synchronous like the job-status reads, not
   // queued: queueing a settings read would add latency with no job to wait on.
-  "research_config",
   "stock_copilot_stage_control",
   // #5739: whole-job control is immediate state/control, never a queued job.
   "stock_copilot_job_control",
@@ -363,17 +362,11 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "market_data_research",
   // Issue #3896: browser, web fetch/search, sandbox, think, and Slack/webhook
   // tools execute inline during chat turns instead of returning status:"queued".
-  "browser_inspect_page",
-  "browser_screenshot",
   "browser_scrape_tables",
   "browser_capture_page",
   "browser_snap_transaction",
   "web_fetch",
   "web_search",
-  "run_sandbox_command",
-  "run_quant_backtest",
-  "think_trade_validation",
-  "dispatch_trading_webhook",
   "slack_dispatch_transaction_snap",
   "slack_send_pre_trade_approval",
   // Issue #4741: tenant administration answers in the turn (in-process

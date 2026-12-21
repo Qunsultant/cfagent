@@ -82,7 +82,7 @@ vi.mock("../src/data/createAuditEventPorts", () => ({
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { ETradeWebhookService } from "@supra/pub";
 import { verifyHmacSha256Signature } from "@supra/sec/throttle/webhookSecurity";
-import { DispatchTradingWebhookCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
+import { DispatchTradingWebhookCommand } from "@supra/rsi";
 import { executionCardPresentation } from "../src/client/executionCard";
 import { ScheduledOptionsManager } from "../src/client/ScheduledOptionsManager";
 import type { Env } from "../src/types";

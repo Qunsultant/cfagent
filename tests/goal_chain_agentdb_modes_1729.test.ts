@@ -106,7 +106,7 @@ import {
   compileGoalForMcp,
   runChain,
   synthesizePendingForMcp,
-} from "../src/mcps/openaimp/goalChainCommands";
+} from "@supra/rsi";
 import {
   chainStatusToMcpResult,
   jobsToMcpResult,
@@ -317,7 +317,7 @@ describe("goal.compile GOAL_COMPILE_MODE wiring (#1729, G01)", () => {
     expect(omitted.reuse).not.toBeNull();
   });
 
-  it("session carrier flows end-to-end through handleMCPRequest (factory spread)", async () => {
+  it("session carrier flows through the operation context (#7793: door host seam)", async () => {
     const fake = new FakeVectorize();
     await seedMemory(fake);
     const rec = auditRecorder();
@@ -330,12 +330,10 @@ describe("goal.compile GOAL_COMPILE_MODE wiring (#1729, G01)", () => {
       audit: rec.audit,
       scopedGoalChainModes: { session: { compile: "fresh" } },
     };
-    const resp = await handleMCPRequest(
-      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "goal.compile", arguments: { goal: NASDAQ_GOAL, ...BUDGET } } },
+    const out = await new GoalCompileCommand().execute(
+      { goal: NASDAQ_GOAL, ...BUDGET },
       ctx,
     );
-    expect(resp.error).toBeUndefined();
-    const out = JSON.parse(resp.result?.content?.[0]?.text as string);
     expect(out.reuse).toBeNull();
     expect(out.chain).not.toBeNull();
   });
@@ -378,7 +376,7 @@ describe("G02 pinned: goal.schedule pending only, REST create live behind an all
     const schedules = readFileSync(resolve(__dirname, "../src/server/routes/handlers/schedules.ts"), "utf8");
     expect(schedules).toContain("creatableScheduleCallbacks");
     expect(schedules).toContain("is not allowed: POST /api/schedules/create only accepts");
-    const goalChain = readFileSync(resolve(__dirname, "../src/mcps/openaimp/goalChainCommands.ts"), "utf8");
+    const goalChain = readFileSync(resolve(__dirname, "../src/supra/suprarsi/core/goalChainOps.ts"), "utf8");
     expect(goalChain).toContain("approveSynthesizedRecord");
   });
 });

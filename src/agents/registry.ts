@@ -716,16 +716,10 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/mcps/openaimp/cloudflareAgentCommands.ts",
     status: "live",
     commands: [
-      "browser_inspect_page",
-      "browser_screenshot",
-      "dispatch_trading_webhook",
-      "run_sandbox_command",
-      "run_quant_backtest",
-      "think_trade_validation",
       "ai_search_financial_docs",
-      "execute_durable_twap",
       "ai_search_agent_search",
     ],
+    notes: "#7793: the browser/webhook/sandbox/backtest/think/TWAP operations moved to direct SupraRSI doors (mcp_rsi_* / api_rsi_*); only the AI Search commands remain in this registry family.",
     commandSources: [{ file: "src/mcps/openaimp/cloudflareAgentCommands.ts", kind: "readonly-name" }],
   },
   {
@@ -756,13 +750,27 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commandSources: [{ file: "src/mcps/openaimp/agenticPaymentCommands.ts", kind: "readonly-name" }],
   },
   {
-    id: "goal-chain-mcp-commands",
-    name: "Goal/chain MCP commands",
-    source: "src/mcps/openaimp/goalChainCommands.ts",
+    id: "suprarsi-direct-doors",
+    name: "SupraRSI direct doors",
+    source: "src/supra/suprarsi/doors/operations.ts",
     status: "live",
-    commands: ["goal.compile", "goal.schedule", "chain.run"],
-    commandSources: [{ file: "src/mcps/openaimp/goalChainCommands.ts", kind: "readonly-name" }],
-    notes: "chain.run reports unimplemented in the MCP context; the server-route binding is the recorded follow-up.",
+    commands: [],
+    toolNames: [
+      "mcp_rsi_browser_inspect_page",
+      "mcp_rsi_browser_screenshot",
+      "mcp_rsi_dispatch_trading_webhook",
+      "mcp_rsi_run_sandbox_command",
+      "mcp_rsi_run_quant_backtest",
+      "mcp_rsi_think_trade_validation",
+      "mcp_rsi_execute_durable_twap",
+      "mcp_rsi_goal_compile",
+      "mcp_rsi_goal_schedule",
+      "mcp_rsi_chain_run",
+      "mcp_rsi_run_research_job",
+      "mcp_rsi_research_config",
+      "mcp_rsi_define_pipeline_chain",
+    ],
+    notes: "#7793: 13 former command-registry operations (cloudflareAgentCommands minus AI Search, goalChainCommands, researchJobCommands) are direct SupraRSI doors generated from one operations registry; chain_run still reports unimplemented legs honestly (no executor in the door context). No new research agent was created.",
   },
   {
     id: "market-data-mcp-commands",
@@ -927,18 +935,12 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "get_pipeline_chain_status",
       "list_pipeline_chains",
       "manage_pipeline_chain",
-      // Issue #5976 — the chat/MCP door onto the one OODA configuration:
-      // `get` reads the effective config, `update` applies validated changes.
-      "research_config",
-      "run_research_job",
-      "define_pipeline_chain",
     ],
     commandSources: [
       { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
-      { file: "src/mcps/openaimp/researchJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/generateJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/deliverJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/chainJobCommands.ts", kind: "readonly-name" },
@@ -1651,8 +1653,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "get_pipeline_chain_status",
       "list_pipeline_chains",
       "manage_pipeline_chain",
-      "run_research_job",
-      "define_pipeline_chain",
+      "mcp_rsi_run_research_job",
+      "mcp_rsi_define_pipeline_chain",
     ],
     gate: "Acting-login carrier required (fail-closed without one). The door mirrors the shared operator catalogue's authority; add/remove/enable stay on the session-gated routes (#2341).",
     notes: "Addressed to the singleton \"default\" instance — the live catalogue cron fires.",
@@ -1771,7 +1773,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "browser_inspect_page / browser_screenshot drive BrowserService directly, not this class. " +
+      "mcp_rsi_browser_inspect_page / mcp_rsi_browser_screenshot drive BrowserService directly, not this class. " +
       NO_ACTING_LOGIN_CARRIER,
   },
   {
@@ -1930,7 +1932,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SandboxAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["run_sandbox_command"],
+    operations: ["mcp_rsi_run_sandbox_command"],
     gate: "No caller identity is consumed on this door: the command takes { command, timeoutMs } only, on every door (input parity with the A2A dispatch and the onRequest /run handler).",
     notes:
       "A catalog command, not a mesh-door command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command resolves the class on SANDBOX_AGENT (service instance 'sandbox') and calls runCommand, so the turn's sandbox reach lands on the class. Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
@@ -1948,7 +1950,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SandboxAgent",
     door: "mcp",
     status: "exposed",
-    operations: ["run_sandbox_command"],
+    operations: ["mcp_rsi_run_sandbox_command"],
     gate: "MCP permission scope mcp:execute (#1744) at the /mcp route + executor; the command itself consumes no caller identity (input parity: { command, timeoutMs } only).",
     notes:
       "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand resolves this class on the SANDBOX_AGENT binding (service instance 'sandbox') and returns its runCommand result unchanged; a missing binding answers in the same honest shape from the command itself. The class delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",

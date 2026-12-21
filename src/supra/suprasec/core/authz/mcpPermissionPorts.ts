@@ -244,9 +244,23 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   foss_alpaca_account: "mcp:read",
   foss_alpaca_positions: "mcp:read",
   foss_alpaca_orders: "mcp:read",
-  browser_inspect_page: "mcp:read",
   ai_search_financial_docs: "mcp:read",
   ai_search_agent_search: "mcp:read",
+  // #7793: direct SupraRSI doors (mcp_rsi_*), scopes carried over
+  // exactly from the retired legacy registry declarations.
+  mcp_rsi_browser_inspect_page: "mcp:read",
+  mcp_rsi_browser_screenshot: "mcp:execute",
+  mcp_rsi_dispatch_trading_webhook: "mcp:execute",
+  mcp_rsi_run_sandbox_command: "mcp:execute",
+  mcp_rsi_run_quant_backtest: "mcp:execute",
+  mcp_rsi_think_trade_validation: "mcp:execute",
+  mcp_rsi_execute_durable_twap: "mcp:trade",
+  mcp_rsi_goal_compile: "mcp:write",
+  mcp_rsi_goal_schedule: "mcp:write",
+  mcp_rsi_chain_run: "mcp:execute",
+  mcp_rsi_run_research_job: "mcp:write",
+  mcp_rsi_research_config: "mcp:write",
+  mcp_rsi_define_pipeline_chain: "mcp:write",
   "agentdb.chain.status": "mcp:read",
   "agentdb.jobs.history": "mcp:read",
   "agentdb.audit.history": "mcp:read",
@@ -308,8 +322,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   manage_referrals: "mcp:write",
   manage_external_ads: "mcp:write",
   manage_session_memory: "mcp:write",
-  "goal.compile": "mcp:write",
-  "goal.schedule": "mcp:write",
   // #2341 (mesh S5): firing a goal changes state (and is budget-gated
   // inside ScheduledAgent/PaymentsAgent); the trigger itself moves no money.
   trigger_scheduled_goal: "mcp:write",
@@ -352,9 +364,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #5976: the one OODA configuration — `get` reads, `update` writes, so the
   // tool carries the write scope (the narrower read-only door would let an
   // update through under a read grant).
-  research_config: "mcp:write",
-  run_research_job: "mcp:write",
-  define_pipeline_chain: "mcp:write",
   // #2351 (mesh S7): the BrowserAgent/SlackAgent doors' deliveries —
   // each posts a snap to the configured Slack destination (an
   // outbound side effect; no caller-supplied webhook is accepted).
@@ -388,12 +397,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   stock_copilot_remediate_gaps: "mcp:write",
   // execute (7)
   execute_nlq: "mcp:execute",
-  "chain.run": "mcp:execute",
-  run_sandbox_command: "mcp:execute",
-  run_quant_backtest: "mcp:execute",
-  dispatch_trading_webhook: "mcp:execute",
-  think_trade_validation: "mcp:execute",
-  browser_screenshot: "mcp:execute",
   // payments (9)
   draft_payment: "mcp:payments",
   confirm_payment_draft: "mcp:payments",
@@ -444,7 +447,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // moves a risk ceiling, so it belongs behind the same scope.
   trading_limits: "mcp:trade",
   foss_alpaca_place_order: "mcp:trade", // #1906 deprecated alias, same scope as canonical
-  execute_durable_twap: "mcp:trade",
   // #2349 (mesh S6): the TradingAgent door's proposal commands —
   // preview-only (a proposal is a pending-approval preview, never a
   // placed order), in the trade scope alongside etrade_preview_order.

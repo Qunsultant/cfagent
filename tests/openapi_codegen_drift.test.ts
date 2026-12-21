@@ -159,7 +159,8 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
       totalTools: number;
     };
     expect(catJson.v2Tools.some((t) => t.name === "v2_submit_job")).toBe(true);
-    expect(catJson.platformTools.some((t) => t.name === "run_research_job")).toBe(true);
+    expect(catJson.v2Tools.some((t) => t.name === "mcp_rsi_run_research_job")).toBe(true);
+    expect(catJson.platformTools.some((t) => t.name === "run_research_job")).toBe(false);
     expect(catJson.scannerTools.some((t) => t.name === "screen_options")).toBe(true);
     expect(catJson.totalTools).toBeGreaterThan(150);
 
@@ -183,8 +184,9 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
     const toolNames = new Set((mcpJson.result?.tools ?? []).map((t) => t.name));
     expect(toolNames.has("v2_submit_job")).toBe(true);
     expect(toolNames.has("v2_health")).toBe(true);
-    expect(toolNames.has("run_research_job")).toBe(true);
-    expect(toolNames.has("research_config")).toBe(true);
+    expect(toolNames.has("mcp_rsi_run_research_job")).toBe(true);
+    expect(toolNames.has("mcp_rsi_research_config")).toBe(true);
+    expect(toolNames.has("run_research_job")).toBe(false);
     expect(toolNames.size).toBeGreaterThan(150);
   });
 });

@@ -72,7 +72,7 @@ vi.mock("../src/data/createJobPipelinePorts", async (importOriginal) => {
 import {
   DefinePipelineChainCommand,
   RunResearchJobCommand,
-} from "../src/mcps/openaimp/researchJobCommands";
+} from "@supra/rsi";
 
 describe("Issue #5288 — Wire define_pipeline_chain onto shared durable stores & addressable execution", () => {
   it("defines a chain addressable by run_research_job across invocations via shared durable stores", async () => {

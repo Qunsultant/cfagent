@@ -1989,7 +1989,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/chainJobCommands.ts", "etrade", 3],
   ["src/mcps/openaimp/chainJobCommands.ts", "nasdaq", 2],
   ["src/mcps/openaimp/chainJobCommands.ts", "yahoo", 3],
-  ["src/mcps/openaimp/cloudflareAgentCommands.ts", "etrade", 32],
+  // #7793 INTEGRATION: the TWAP/think/webhook operations moved
+  // verbatim from cloudflareAgentCommands.ts (32) into the SupraRSI
+  // home (25 + 2 context carrier lines = 27, shrink); code
+  // identifiers naming the provider services they call.
+  ["src/supra/suprarsi/core/cloudflareAgentOps.ts", "etrade", 25],
+  ["src/supra/suprarsi/ports/context.ts", "etrade", 2],
   ["src/mcps/openaimp/commands.ts", "alpaca", 3],
   ["src/mcps/openaimp/commands.ts", "etrade", 28],
   ["src/mcps/openaimp/deliverJobCommands.ts", "alpaca", 3],

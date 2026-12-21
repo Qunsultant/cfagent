@@ -20,6 +20,7 @@ import { describe, it, expect } from "vitest";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRARSI_MCP_TOOL_METADATA } from "@supra/rsi";
 import {
   MCP_SCOPES,
   MCP_TOOL_SCOPES,
@@ -71,13 +72,14 @@ describe("MCP tool scope declarations (#1744)", () => {
   it("declarations cover the sensitive tools with their strict scopes", () => {
     expect(MCP_TOOL_SCOPES["etrade_execute_order"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["alpaca_place_order"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["execute_durable_twap"]).toBe("mcp:trade");
+    // #7793: TWAP/chain scopes are declared by the SupraRSI registry.
+    expect(SUPRARSI_MCP_TOOL_METADATA.find((t) => t.name === "mcp_rsi_execute_durable_twap")?.scope).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["draft_payment"]).toBe("mcp:payments");
     expect(MCP_TOOL_SCOPES["confirm_payment_draft"]).toBe("mcp:payments");
     expect(MCP_TOOL_SCOPES["get_audit_events"]).toBe("mcp:admin");
     expect(MCP_TOOL_SCOPES["list_database_tables"]).toBe("mcp:admin");
     expect(MCP_TOOL_SCOPES["query_table_data"]).toBe("mcp:admin");
-    expect(MCP_TOOL_SCOPES["chain.run"]).toBe("mcp:execute");
+    expect(SUPRARSI_MCP_TOOL_METADATA.find((t) => t.name === "mcp_rsi_chain_run")?.scope).toBe("mcp:execute");
     expect(MCP_TOOL_SCOPES["execute_nlq"]).toBe("mcp:execute");
     expect(MCP_TOOL_SCOPES["manage_session_memory"]).toBe("mcp:write");
     expect(MCP_TOOL_SCOPES["agentdb.reports.list"]).toBe("mcp:read");

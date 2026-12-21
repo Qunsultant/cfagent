@@ -45,6 +45,7 @@ import {
   mcpInputToScreenerInput,
 } from "../../supra/suprares/doors/screenerRoutes";
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
+import { SUPRARSI_DOOR_OPERATIONS } from "@supra/rsi";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -155,9 +156,29 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7793: the direct SupraRSI doors (mcp_rsi_*) join the catalog the
+ * same way — discovered through this server, executed directly by
+ * executeMCPTool, never registered as platform commands.
+ */
+for (const op of SUPRARSI_DOOR_OPERATIONS) {
+  if (!resolveToolScope(op.mcpName)) declareToolScope(op.mcpName, op.scope);
+}
+
+export const GENERATED_RSI_TOOLS: MCPToolDefinition[] = SUPRARSI_DOOR_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
+export function isGeneratedRsiTool(name: string): boolean {
+  return SUPRARSI_DOOR_OPERATIONS.some((op) => op.mcpName === name);
+}
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_RSI_TOOLS,
 ];
 
 /**
@@ -390,6 +411,34 @@ export async function executeMCPTool(
       throw err;
     }
     return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
+  }
+  const rsiOp = SUPRARSI_DOOR_OPERATIONS.find((op) => op.mcpName === toolName);
+  if (rsiOp) {
+    // Direct consumption (#7793): caller -> SupraRSI door -> core.
+    // Identity comes only from the acting-login carrier; research
+    // operations fail closed without it inside the door.
+    const actingLogin = context.actingLogin?.()?.trim();
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    const output = await rsiOp.handler(
+      context.env,
+      (args ?? {}) as Record<string, unknown>,
+      actingLogin ? { userLogin: actingLogin } : null,
+      {
+        orm: context.orm,
+        sessionId: context.sessionId,
+        audit: context.audit,
+        actingLogin: context.actingLogin,
+        scopedGoalChainModes: context.scopedGoalChainModes,
+      },
+    );
+    return output.data;
   }
   return executePlatformCommand(toolName, args, context);
 }
