@@ -849,7 +849,7 @@ export interface SupraPayExecutionInput {
   storage?: McpToolContext["storage"];
   asyncJobId?: string;
   signal?: AbortSignal;
-  readSettingRaw?: McpToolContext["readSettingRaw"];
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   audit: McpToolContext["audit"];
   submitJob?: (job: AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
   getJob?: (jobId: string) => unknown | Promise<unknown>;
