@@ -122,15 +122,37 @@ OpenAPI and catalogue — see the way file for the rule and evidence,
 not restated here.
 
 Paths follow the resource-path grammar (supravia-SW-10, #7925):
-plural noun collections under the capability slug, methods carry
-the verb, identity in the path, allowlisted colon custom methods,
-declared singletons — generated from the registry entry's typed
-resource declaration, never hand-spelled. Full standard:
+`/api/v2/<slug>` mount, plural noun collections, methods carry
+the verb, identity in the path, allowlisted colon custom methods
+on the plural collection, format extensions for binary
+representations, views as queries — generated from the registry
+entry's typed resource declaration, never hand-spelled. The
+screener reference conforms with zero violations and zero
+grandfathered entries. Full standard:
 [`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
 "Resource-path grammar"; enforcement is the census pin
 `tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener
-reference conforms).
+reference zero-violation pin).
+
+Screener legacy exit (#7949, merged with the #7838 full-stack
+generated screener): the one definition in SupraRes doors carries
+persona/audience/scope (PDP enforced at both doors) and generates
+REST + all 13 MCP tools + OpenAPI + SupraReg catalogue + typed
+client; execution is the SupraRes service
+(`core/screenerService.ts`) called directly with typed
+`(input, userLogin)` — no legacy dispatch, no platform command,
+no fabricated Request. The emptied legacy preset handler and the
+superseded door/dispatch modules are archived losslessly, and the
+Durable Object chain serves no screener operation. The generated typed client rides CLO's CI generation mechanism
+(#8005/#8072, open at this split) — no parallel screener-only
+generator is landed here; consumers use the typed platform client
+on conforming paths until that mechanism lands. The dispatch pin
+proves authenticated handler outcomes for all 13 doors. The
+grammar census covers all mounts; remaining grandfathered
+violations are externalized in `config/grammar-grandfathered.json`
+(516 entries, zero screener) with owners named on #7949 — the
+platform-wide zero remains open programme work, not claimed here.
 
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path

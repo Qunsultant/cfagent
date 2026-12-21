@@ -328,7 +328,7 @@ first applied as the named gate in #7131.
 
 
 A completed run is visible through the one D1 read path. Intent: the
-Stock Hub and `GET /api/screener/latest` show the runs the engine
+EquityHub and `GET /api/v2/screener/runs` show the runs the engine
 wrote, with no second store and no silent empty. Determinism: the
 read resolves the stored body before parsing it — a D1 row whose body
 is an R2 pointer (empty `body`, `body_r2_key` set) resolves the R2

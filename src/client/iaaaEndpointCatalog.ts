@@ -19,7 +19,7 @@
  *   opsAuditWorkerApi, platform.ts for /mcp/v2) are inventoried
  *   here the same way — method + auth verified from each handler
  *   branch, never from the explorer data.
- * - MCP tab: served from GET /api/v2/mcp/catalog (#6438) — this module
+ * - MCP tab: served from GET /api/v2/mcp/catalogs (#6438) — this module
  *   does not duplicate tool/resource/prompt entries. Server
  *   capabilities the served catalogue lacks are reported as gaps,
  *   never invented into the catalog.
@@ -1214,12 +1214,12 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
   {
     id: "mcp-catalog",
     method: "GET",
-    path: "/api/v2/mcp/catalog",
+    path: "/api/v2/mcp/catalogs",
     aliases: [],
     kind: "http",
     auth: "session-or-apikey",
     authNote: "Session or valid API key (Bearer); returns the live Worker-served MCP catalogue (tools, resources, prompts, server metadata) built from McpToolFactory.",
-    source: "src/server/routes/platform.ts branch: path === /api/v2/mcp/catalog -> src/mcps/openaimp/catalog.ts",
+    source: "src/server/routes/platform.ts branch: path === /api/v2/mcp/catalogs -> src/mcps/openaimp/catalog.ts",
   },
   {
     id: "mcp-scanner",
@@ -2118,7 +2118,7 @@ export interface CorrelationRow {
 }
 
 const MCP_TRANSPORT_SOURCE =
-  "src/server/routes/platform.ts /mcp branch serves Worker-hosted MCP via src/mcps/openaimp/workerHandler.ts; GET /api/v2/mcp/catalog (served catalogue, issue 6438)";
+  "src/server/routes/platform.ts /mcp branch serves Worker-hosted MCP via src/mcps/openaimp/workerHandler.ts; GET /api/v2/mcp/catalogs (served catalogue, issue 6438)";
 
 const MCP_UNMAPPED_NOTE =
   "No worker HTTP route in the API catalog is this tool's handler; the tool executes inside the agent behind the MCP transport.";
@@ -2132,7 +2132,7 @@ const MCP_UNMAPPED_NOTES: Record<string, string> = {
 
 /**
  * Build the per-tool correlation rows from the served catalogue's tool
- * names (#6438). The panel fetches GET /api/v2/mcp/catalog and calls this
+ * names (#6438). The panel fetches GET /api/v2/mcp/catalogs and calls this
  * with the served names, so a newly registered tool gets its transport
  * and unmapped rows with no edit here. The one shares-source row
  * (get_audit_events) is static — it is the only mapping — and stays in
@@ -2172,7 +2172,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa-overview",
     right: "get_audit_events",
     relation: "shares-source",
-    source: "src/supra/suprasec/core/audit/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/v2/mcp/catalog (served catalogue, issue 6438)",
+    source: "src/supra/suprasec/core/audit/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/v2/mcp/catalogs (served catalogue, issue 6438)",
     note: "Both read the same audit store, but they are not one handler — and the MCP tool is gated by the transport's session-or-key check, not by the overview route's platform-admin rule.",
   },
   // Event to endpoint: emitted events cite their emitting endpoints.

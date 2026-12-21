@@ -311,7 +311,7 @@ SupraRes (screen definitions), SupraTap (universes, provider data,
 broker positions), SupraFlo (run execution), SupraTik (schedules),
 SupraRec (run records), SupraDoc (reports), SupraSrv (report serve),
 SupraPub (delivery), SupraExp (EquityHub surface), and the substrate
-and shared capabilities. Its 12 operations are defined once in the
+and shared capabilities. Its 13 operations are defined once in the
 SupraRes registry (`src/supra/suprares/doors/screenerRoutes.ts`) and
 generate `/api/v2/screener/<operation>`, `api_screener_*`,
 `mcp_screener_*`, catalogue, OpenAPI, client types, SupraReg
@@ -339,10 +339,10 @@ field).
 | `presets_create` | `POST /api/v2/screener/presets` (`201`) | write | Sync | Preset record |
 | `presets_delete` | `DELETE /api/v2/screener/presets/{id}` | write | Sync | Preset record removed, audit event kept |
 | `report_regenerate` | `POST /api/v2/screener/report:regenerate` | write | Sync generation over the latest run record through SupraDoc | Report artifact recorded; served via SupraSrv |
-| `report_pdf` | `GET /api/v2/screener/report.pdf` | read | Sync, binary | Serves the recorded PDF artifact |
-| `report_xlsx` | `GET /api/v2/screener/report.xlsx` | read | Sync, binary | Serves the recorded XLSX artifact |
-| `report_csv` | `GET /api/v2/screener/report.csv` | read | Sync, binary | Serves the recorded CSV artifact |
-| `latest` | `GET /api/v2/screener/runs/latest` | read | Sync | Latest run record, the one envelope |
+| `report_pdf` | `GET /api/v2/screener/reports.pdf` | read | Sync, binary | Serves the recorded PDF artifact |
+| `report_xlsx` | `GET /api/v2/screener/reports.xlsx` | read | Sync, binary | Serves the recorded XLSX artifact |
+| `report_csv` | `GET /api/v2/screener/reports.csv` | read | Sync, binary | Serves the recorded CSV artifact |
+| `latest` | `GET /api/v2/screener/runs?view=latest` | read | Sync | Latest run record, the one envelope |
 | `history` | `GET /api/v2/screener/runs` | read | Sync | Run records, newest first, the one envelope |
 | `tasks` | `GET /api/v2/screener/tasks` | read | Sync | Task ledger records for screener runs |
 
