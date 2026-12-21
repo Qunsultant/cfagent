@@ -48,3 +48,5 @@ Verification: `tests/orm_family_d1_7980.test.ts` — conformance per
 family against a real SQLite D1 stand-in; the family census is
 derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
+
+- #8032 design note: holdings fetcher is a deterministic provider adapter (no agent, no Durable Object); config (template/products/user-agent/floors) resolves through feed-job config; failures named, empty/partial lists refused.
