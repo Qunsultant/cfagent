@@ -125,3 +125,9 @@ SupraWay is not a capability and has no folder).
 Outcome shapes are Rec-owned; capabilities record through the port
 into the one event log, never a capability-local ledger or table.
 Enforcement: `tests/suprapub_wiring_c_7890.test.ts`.
+
+### The DO-exit adapter way (suprarec-SW-DOEXIT)
+
+SupraRec persistence adapters live in `src/supra/suprarec/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts`, `src/supra/suprarec/adapters/d1RunRegistryAdapter.ts`, `src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts`, `src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.

@@ -306,3 +306,7 @@ landed-vs-open evidence in this document.
 ## Research schedule run (#7798)
 
 `executeResearchScheduleRun` lives in `src/supra/suprapub/adapters/researchScheduleRun.ts`, consumed via `@supra/pub/research` beside research publish/report dispatch (#7579). SupraTik fires it; scheduling ownership stays SupraTik. The report-confirmation TTL default is SupraSet's managed setting (`report_confirmation_ttl_ms`, default `REPORT_CONFIRMATION_TTL_MS_DEFAULT`) — no agent-owned constant remains.
+
+## Delivery claims D1-only (#7893)
+
+Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLazySupraPubSuppressor`, fail-closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.

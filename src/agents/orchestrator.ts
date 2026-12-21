@@ -3,7 +3,7 @@ import { createResearchTaskLedgerFromD1 } from "../data/createResearchTaskLedger
 import { runResearchTaskRecoverySweep } from "../services/researchTaskRecoverySweep";
 import {
   ETradeWebhookService,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
   fetchSlackPost,
 } from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
@@ -77,7 +77,7 @@ import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
 import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 
@@ -101,7 +101,8 @@ import {
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
 import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
 import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
@@ -144,7 +145,7 @@ import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
-import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
+import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
@@ -176,7 +177,6 @@ import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
 import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
-import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
 import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../services/scheduledTasks";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 // Issue #308: the single generate→store seam + canonical report bodies.
@@ -1219,7 +1219,7 @@ export class OrchestratorAgent extends PortThink {
         getOrm: () => this.getOrm(),
         getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
       }),
-      deliverySuppressor: createDeliverySuppressor(createSqlDeliverySuppressionStore(() => this.ensureTables())), // Issue #2913 (G6): durable suppression — one claims table shared by every context built here (lazy store).
+      deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
       serviceMembershipStore: wiredMembershipStore(this.env),
       notifyStuckRun: async (info) => {
         // Issue #5083 (S4) — the stuck-running alert routes
@@ -1683,93 +1683,62 @@ export class OrchestratorAgent extends PortThink {
     }
   }
 
-  // Issue #2496 (Mesh Improvement S1): the in-flight openaimp MCP
-  /** Cloudflare Agents lifecycle: initialize SQLite and recover durable work. */
-  async onStart(props?: Record<string, unknown>): Promise<void> {
-    this.ensureTables();
+  /**
+   * Issue #7893 — onStart is empty, by design. Mars 2026-12-17:
+   * "get rid of this on start activity we don't want anything in
+   * on start. at all." The nine deterministic legs that ran here
+   * on every instance wake now live where they belong:
+   * - table ensure: lazy request-time ensure (ensureTables) for
+   *   the DO-backed doors that remain (slices 6/7/9); every table
+   *   family already has a D1 home in the Drizzle schema.
+   * - async-job queued/stale recovery + stale sweep: SupraFlo
+   *   functions on the stored-schedule sweep trigger (#6503).
+   * - legacy screen-schedule migration + IV adoption: the
+   *   authenticated maintenance path in onRequest; unowned
+   *   baseline cleanup: the scheduled callbacks.
+   * - copilot reconcile + declared-task prune: config-change
+   *   reconcile (reconcileScheduledTasks + context-change path).
+   * - alarm retirement + legacy chat lift: no zero-inventory
+   *   proof yet, so gated behind the managed setting
+   *   `orchestrator.legacyOnStartLegsEnabled` (default OFF) in
+   *   runLegacyOnStartLegs; removal tracked in #7897.
+   * - framework queue indexes: the lazy table ensure.
+   * Pinned by tests/agent_onstart_empty_7893.test.ts.
+   */
+  override async onStart(): Promise<void> {}
 
+  /**
+   * Issue #7893 — the gated legacy legs (see onStart above).
+   * Runs only when an operator explicitly enables the managed
+   * setting (default OFF); called from the authenticated request
+   * path, never on wake. Each leg best-effort, isolated.
+   * Removal after zero-inventory proof: #7897.
+   */
+  private async runLegacyOnStartLegs(): Promise<void> {
+    const enabled = resolveLegacyOnStartLegsEnabled({
+      managed: readScheduleManagedSetting(
+        this.ctx.storage.sql as never,
+        LEGACY_ONSTART_LEGS_SETTING_KEY,
+      ),
+      env: (this.env as unknown as Record<string, unknown>)[
+        LEGACY_ONSTART_LEGS_ENV_VAR
+      ],
+    });
+    if (!enabled) return;
     try {
-      // Issue #7506 (fix) — retirement lives in the SupraTik service (SRP).
+      // Issue #7506 — retirement lives in the SupraTik service.
       await retireAsyncJobAlarmsOnStart({
         recoverQueued: () => this.recoverQueuedAsyncJobs(),
         listSchedules: () => this.listSchedules(),
         cancelSchedule: (id) => this.cancelSchedule(id),
       });
     } catch (error) {
-      structuredLog.error("orchestrator.on_start_queued_async_jobs_reschedule_failed", {
-        message: "[OrchestratorAgent][onStart] Could not reschedule queued async jobs:",
+      structuredLog.error("orchestrator.legacy_async_job_alarm_retirement_failed", {
+        message: "[OrchestratorAgent] Legacy async-job alarm retirement failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
-
-    // Issue #3907: fail fast the orphaned `running` rows whose
-    // executor died with the DO — same seam as the queued
-    // recovery above, its own try/catch so a bad row never fails
-    // startup.
     try {
-      await this.recoverStaleRunningAsyncJobs();
-    } catch (error) {
-      structuredLog.error("orchestrator.on_start_stale_running_async_jobs_recovery_failed", {
-        message: "[OrchestratorAgent][onStart] Could not recover stale running async jobs:",
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-
-    try {
-      // A newly initialized Agent has only an opaque DO id, not its account
-      // owner. Never use that id as an E*TRADE login. Authenticated requests
-      // perform the one-time migration away from app-created baseline jobs.
-      const context = await this.getScreenerExecutionContext();
-      if (context?.userLogin) {
-        await this.migrateLegacyScreenSchedules(context);
-        // Issue #3121 #4238: the armed IV history collection alarm
-        // rides the same path as a record-only adoption (never armed
-        // or cancelled here) so the home can list it.
-        // (SupraTik phase 1, item 6: ensureStrategyScanSchedule
-        // moved to ScheduledAgent's onStart with the dispatch; the
-        // legacy migration and the IV adoption stay here — both are
-        // host-bound to this host's alarms.)
-        await this.ensureIvHistoryCollectionRecord(context);
-      } else await this.removeUnownedBaselineSchedules();
-    } catch (schedErr) {
-      structuredLog.warn("orchestrator.on_start_legacy_schedule_reconciliation_failed", {
-        message: "[OrchestratorAgent][onStart] Legacy maintenance schedule reconciliation failed:",
-        error: schedErr instanceof Error ? schedErr.message : String(schedErr),
-      });
-    }
-
-    try {
-      // Issue #3784: run the stale-async-job sweep once, on the same
-      // maintenance path as the #618 ledger sweep. Session-scoped
-      // (this instance's mas_async_jobs rows), so no screener context
-      // is needed. Best-effort: a sweep problem never blocks startup.
-      // The recurring sweep itself is a stored schedule now (issue
-      // #6503): the reconcile on ScheduledAgent's onStart seeds it,
-      // it does not arm here.
-      // (SupraTik phase 1, item 6: the #618 ledger-sweep one-shot
-      // that used to run here moved to ScheduledAgent's onStart with
-      // the job's home — the ledger sweep targets shared tables, so
-      // a second one-shot here would be pure duplication.)
-      await this.sweepStaleAsyncJobs();
-    } catch (sweepErr) {
-      structuredLog.warn("orchestrator.on_start_stale_async_job_sweep_failed", {
-        message: "[OrchestratorAgent][onStart] Stale async-job sweep setup failed:",
-        error: sweepErr instanceof Error ? sweepErr.message : String(sweepErr),
-      });
-    }
-
-    try {
-      // Issue #3121 (SupraTik phase 1, item 3) — retire this
-      // instance's old system-schedule alarms (token-renewal,
-      // retention, nightly-research, the two sweeps, the watchdog).
-      // The reconcile that seeds + re-arms those six now runs on
-      // ScheduledAgent's onStart; it only sees its own host's
-      // alarms, so without this leg the old alarms here would keep
-      // firing through the item-2/3 shims alongside the new arms.
-      // Best-effort: a retirement failure cancels nothing, and the
-      // next start retries. (The missed-schedule watchdog one-shot
-      // that used to run here moved to ScheduledAgent's onStart
-      // with the watchdog itself.)
       const retired = await retireSystemScheduleAlarms({
         store: createD1UnifiedSchedulePorts({
           d1: this.env.AGENT_DB,
@@ -1787,60 +1756,22 @@ export class OrchestratorAgent extends PortThink {
           { resolveFloor: () => resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds },
         ),
       });
-      structuredLog.info("orchestrator.on_start_system_schedule_alarms_retired", {
-        message: "[OrchestratorAgent][onStart] System schedule alarms retired.",
+      structuredLog.info("orchestrator.legacy_system_schedule_alarms_retired", {
+        message: "[OrchestratorAgent] System schedule alarms retired.",
         cancelled: retired.cancelled,
       });
     } catch (retireErr) {
-      structuredLog.warn("orchestrator.on_start_system_schedule_alarms_retire_failed", {
-        message: "[OrchestratorAgent][onStart] System schedule alarm retirement failed:",
+      structuredLog.warn("orchestrator.legacy_system_schedule_alarm_retirement_failed", {
+        message: "[OrchestratorAgent] System schedule alarm retirement failed:",
         error: retireErr instanceof Error ? retireErr.message : String(retireErr),
       });
     }
-
     try {
-      // Issue #686: residual legacy-session lift (see
-      // liftLegacyChatMessages). Best-effort: never blocks startup.
       await this.liftLegacyChatMessages();
     } catch (liftErr) {
-      structuredLog.warn("orchestrator.on_start_legacy_session_lift_failed", {
-        message: "[OrchestratorAgent][onStart] Legacy session lift failed:",
+      structuredLog.warn("orchestrator.legacy_session_lift_failed", {
+        message: "[OrchestratorAgent] Legacy session lift failed:",
         error: liftErr instanceof Error ? liftErr.message : String(liftErr),
-      });
-    }
-
-    try {
-      // Issue #2280: the framework alarm queue (cf_agents_jobs) has no index
-      // on time, so every alarm scans it. Create the seek indexes last: the
-      // schedule reconciliation above has forced the framework table to
-      // exist by touching the queue, and the framework creates it lazily.
-      // Best-effort: a failure never blocks startup; the next start retries.
-      ensureFrameworkQueueIndexes(this.ctx.storage.sql);
-    } catch (idxErr) {
-      structuredLog.warn("orchestrator.on_start_framework_queue_index_failed", {
-        message: "[OrchestratorAgent][onStart] Framework queue index setup failed:",
-        error: idxErr instanceof Error ? idxErr.message : String(idxErr),
-      });
-    }
-
-    // Issue #3899 (RC1): a cold start that lands AFTER the execution
-    // context exists (a redeploy, an eviction) must re-evaluate the
-    // declaration against it — the onStart reconcile is the
-    // best-effort arm for that path. Best-effort: a failure never
-    // blocks startup.
-    await this.reconcileCopilotScheduledTasks();
-
-    try {
-      // Issue #5890 — cancel superseded declared-task occurrence
-      // alarms (the same occurrence armed twice by racing reconciles).
-      // Think's wake reconcile runs after onStart and re-arms anything
-      // the prune wrongly cancels, so this can only converge, never
-      // strand a task. Best-effort: a failure never blocks startup.
-      await this.pruneSupersededDeclaredTaskAlarms();
-    } catch (pruneErr) {
-      structuredLog.warn("orchestrator.on_start_declared_task_prune_failed", {
-        message: "[OrchestratorAgent][onStart] Superseded declared-task alarm prune failed:",
-        error: pruneErr instanceof Error ? pruneErr.message : String(pruneErr),
       });
     }
   }
@@ -2099,8 +2030,9 @@ export class OrchestratorAgent extends PortThink {
   // declarations moved to ScheduledAgent's getScheduledTasks (superseded by ScheduledAgent.getScheduledTasks). This
   // host declares nothing now: Think cancels the schedule of a task
   // it no longer sees, so the old per-user copilot/observe tasks
-  // retire when each orchestrator instance reconciles (the onStart
-  // `reconcileCopilotScheduledTasks` leg below drives that). The
+  // retire when each orchestrator instance reconciles (the
+  // config-change reconcile drives that; #7893 removed the
+  // onStart reconcile leg). The
   // cycle/observe execution never moved — it runs through the
   // orchestrator's `executeCopilotCycle` entry point (copilot) and
   // the observe handler on ScheduledAgent.
@@ -2383,7 +2315,18 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private ensureTables() {
-    return ensureOrchestratorTables(this.ctx.storage.sql);
+    const sql = ensureOrchestratorTables(this.ctx.storage.sql);
+    // Issue #7893: the framework queue seek indexes (#2280) moved
+    // here from onStart — lazy request-time DDL beside the table
+    // ensure, best-effort (the framework creates cf_agents_jobs
+    // lazily; until it exists this throws and is ignored, the
+    // next ensure retries). Dies with the DO alarm queue.
+    try {
+      ensureFrameworkQueueIndexes(sql);
+    } catch {
+      // Framework queue table absent yet; retry on next ensure.
+    }
+    return sql;
   }
 
   /**
@@ -2428,10 +2371,9 @@ export class OrchestratorAgent extends PortThink {
     return recoverQueuedAsyncJobs(undefined, undefined, this.asyncJobsContext());
   }
 
-  // Issue #3907: extracted to ../supra/supraflo/core/asyncJobs.ts (recoverStaleRunningAsyncJobs);
-  private async recoverStaleRunningAsyncJobs(): Promise<{ examined: number; failed: number }> {
-    return recoverStaleRunningAsyncJobs(undefined, undefined, this.asyncJobsContext());
-  }
+  // Issue #7893: stale-running recovery is SupraFlo's, folded
+  // into the stored-schedule sweep (sweepStaleAsyncJobs) — the
+  // onStart wrapper is deleted, nothing recovers on wake.
 
   // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (getAsyncJob);
   private getAsyncJob(jobId: string): Promise<AsyncJobRecord | undefined> {
@@ -2460,7 +2402,9 @@ export class OrchestratorAgent extends PortThink {
   // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
-  // a read. Armed from onStart beside the #618 ledger sweep.
+  // a read. Fired by the stored schedule (#6503); #7893 folded
+  // queued/stale recovery into that sweep — nothing arms or
+  // recovers on wake.
   // Issue #3121 #4242: the method records its own run
   // (recordScheduleCallbackRun, the #3394 wrapper, mirroring the
   // ledger sweep) — before this slice, SDK firings of the sweep left
@@ -2479,8 +2423,9 @@ export class OrchestratorAgent extends PortThink {
   // Issue #3788: extracted to ./orchestrator/scheduleWatchdog.ts
   // (watchdogMissedSchedules) — the scheduled callback that flags
   // durable schedules whose last callback run is older than their
-  // expected tick + grace. Armed from onStart on the same 15-minute
-  // tick as the #3784 sweep: one tick implementation, two consumers.
+  // expected tick + grace. Fired by the stored schedule on the
+  // same tick as the #3784 sweep: one tick implementation, two
+  // consumers.
   /**
    * Issue #3121 (SupraTik phase 1, item 3) — DEPRECATED: the
    * missed-schedule watchdog moved to ScheduledAgent (same method
@@ -2602,12 +2547,12 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportConfirmation);
-  private getReportConfirmation(id: string): any | null {
+  private getReportConfirmation(id: string): Promise<any | null> {
     return getReportConfirmation(undefined, undefined, this.reportDispatchContext(), id);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (decideReportConfirmation);
-  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): void {
+  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): Promise<void> {
     return decideReportConfirmation(undefined, undefined, this.reportDispatchContext(), id, status, decidedBy);
   }
 
@@ -2758,11 +2703,7 @@ export class OrchestratorAgent extends PortThink {
 
   /** The claims door over this instance's durable claims store (#4438). */
   private deliveryClaimsDoor(): DeliveryClaimsDoor {
-    return createDeliveryClaimsDoor(
-      createDeliverySuppressor(
-        createSqlDeliverySuppressionStore(() => this.ensureTables()),
-      ),
-    );
+    return createDeliveryClaimsDoor(createLazySupraPubSuppressor(this.env)); // #7893 D1 only
   }
 
   async deliverWorkflowScreenOutcome(
@@ -3633,6 +3574,12 @@ export class OrchestratorAgent extends PortThink {
       await storage.put(SCREENER_EXECUTION_CONTEXT_KEY, context);
       try {
         await this.migrateLegacyScreenSchedules(context);
+        // Issue #7893: IV history record adoption moved here from
+        // onStart — the authenticated maintenance path is its
+        // documented home (record-only, never arms or cancels).
+        await this.ensureIvHistoryCollectionRecord(context);
+        // Issue #7893: gated legacy legs (default OFF, #7897).
+        await this.runLegacyOnStartLegs();
       } catch (scheduleError) {
         // Authentication-context persistence must not make unrelated API
         // routes fail if Durable Object schedule registration is unavailable.

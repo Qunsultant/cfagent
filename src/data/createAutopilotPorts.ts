@@ -5,8 +5,8 @@
  *
  * This is the ONLY module besides the adapters that may touch the
  * AGENT_DB binding for mas_autopilot / mas_policy_verdicts rows, and
- * the one place env-specific wiring lives: callers pass env + (when
- * they have one) a DO sql handle, and the root resolves per store.
+ * the one place env-specific wiring lives: callers pass env only
+ * (#7893 — no DO sql handle, no DO fallback).
  * It is also the ONLY place that reads the in-memory-mode setting
  * (#7224): no other code path may select an in-memory adapter.
  *
@@ -19,21 +19,18 @@
  *     operator asked for in-memory processing. In-memory state is
  *     lost on isolate restart — the mode must never serve live
  *     traffic unless the operator enabled it.
- *  2. D1 (per-store #6609 rollback lever `<STORE>_D1_ENABLED=false`
- *     → DO; default D1 when AGENT_DB is bound).
- *  3. DO adapter when the lever is off or AGENT_DB is unbound.
- *  4. Neither a D1 binding nor a sql handle → fail closed (throw).
- * There is NO silent fallback to in-memory: with the mode off, an
- * unbound AGENT_DB resolves to the DO adapter (or throws), never to
- * an in-memory twin.
+ *  2. D1 when AGENT_DB is bound (#7893: the per-store
+ *     `<STORE>_D1_ENABLED` rollback levers and the DO adapters
+ *     are deleted).
+ *  3. AGENT_DB unbound → fail closed (throw).
+ * There is NO silent fallback: with the mode off, an unbound
+ * AGENT_DB throws — never a DO adapter, never an in-memory twin.
  *
- * D1 is the only home for data: the DO adapter is the lever-off
- * fallback for transition, not a second home — DO rows are legacy
- * data being vacated.
+ * D1 is the only home for data.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   IN_MEMORY_MODE_ENV_VAR,
-  IN_MEMORY_MODE_SETTING_KEY,
   resolveInMemoryMode,
 } from "../config/inMemoryProcessingMode";
 import {
@@ -44,23 +41,17 @@ import {
   createD1PolicyVerdictDb,
   D1PolicyVerdictAdapter,
 } from "./d1PolicyVerdictAdapter";
-import { DoSqliteAutopilotStateStore } from "./doSqliteAutopilotStateAdapter";
-import { DoSqlitePolicyVerdictStore } from "./doSqlitePolicyVerdictAdapter";
 import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,
 } from "./inMemoryOrchestratorTableAdapters";
-import { createSettingsPort } from "./createSettingsPorts";
 import type {
   AutopilotStatePort,
-  OrchestratorTableSqlExecutor,
   PolicyVerdictPort,
 } from "./orchestratorTablePorts";
 
 export interface AutopilotPortsEnv {
   AGENT_DB?: unknown;
-  AUTOPILOT_D1_ENABLED?: string;
-  POLICY_VERDICTS_D1_ENABLED?: string;
   PROCESSING_IN_MEMORY_ENABLED?: string;
 }
 
@@ -69,47 +60,16 @@ export interface AutopilotPorts {
   verdicts: PolicyVerdictPort;
 }
 
-/** D1 when the lever is not exactly "false" (default D1). */
-export function autopilotD1Enabled(env: AutopilotPortsEnv): boolean {
-  return env.AUTOPILOT_D1_ENABLED !== "false";
-}
-
-/** D1 when the lever is not exactly "false" (default D1). */
-export function policyVerdictsD1Enabled(env: AutopilotPortsEnv): boolean {
-  return env.POLICY_VERDICTS_D1_ENABLED !== "false";
-}
+// #7893: AUTOPILOT_D1_ENABLED / POLICY_VERDICTS_D1_ENABLED rollback levers deleted — D1 is the only home, no DO fallback.
 
 /**
- * The managed in-memory-mode value (mas_settings), or null when
- * unreadable (no sql handle, table absent, any read failure) — a
- * failed managed read falls through to the env carrier, never on.
- * The readScheduleManagedSetting shape (try/catch → null), inline
- * so the data layer does not import a service.
+ * Whether in-memory processing is explicitly enabled: env
+ * carrier > default OFF (#7893: the DO mas_settings managed
+ * read is deleted). The ONLY in-memory selection check.
  */
-function readManagedInMemoryMode(
-  sql: OrchestratorTableSqlExecutor | null | undefined,
-): string | null {
-  if (!sql) return null;
-  try {
-    return createSettingsPort(sql as never).get(IN_MEMORY_MODE_SETTING_KEY);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Whether in-memory processing is explicitly enabled: managed
- * setting > env carrier > default OFF. The ONLY in-memory
- * selection check in the codebase.
- */
-export function inMemoryModeEnabled(
-  env: AutopilotPortsEnv,
-  sql?: OrchestratorTableSqlExecutor | null,
-): boolean {
-  return resolveInMemoryMode({
-    managed: readManagedInMemoryMode(sql),
-    env: env[IN_MEMORY_MODE_ENV_VAR],
-  });
+export function inMemoryModeEnabled(env: AutopilotPortsEnv): boolean {
+  // #7893: env carrier only — the DO mas_settings managed read is deleted.
+  return resolveInMemoryMode({ managed: null, env: env[IN_MEMORY_MODE_ENV_VAR] });
 }
 
 // Memoized D1 adapters per AGENT_DB binding: the autopilot ports()
@@ -163,28 +123,17 @@ function inMemoryAutopilotPorts(): AutopilotPorts {
  * always supplies sql, so it never throws there; the handler path
  * calls inside its existing try/catch.
  */
-export function createAutopilotPorts(
-  env: AutopilotPortsEnv,
-  sql?: OrchestratorTableSqlExecutor | null,
-): AutopilotPorts {
-  if (inMemoryModeEnabled(env, sql)) return inMemoryAutopilotPorts();
+export function createAutopilotPorts(env: AutopilotPortsEnv): AutopilotPorts {
+  if (inMemoryModeEnabled(env)) return inMemoryAutopilotPorts();
   const binding = env.AGENT_DB as object | undefined;
-  const autopilot =
-    binding && autopilotD1Enabled(env)
-      ? d1AutopilotStateAdapter(binding)
-      : sql
-        ? new DoSqliteAutopilotStateStore(sql)
-        : null;
-  const verdicts =
-    binding && policyVerdictsD1Enabled(env)
-      ? d1PolicyVerdictAdapter(binding)
-      : sql
-        ? new DoSqlitePolicyVerdictStore(sql)
-        : null;
-  if (!autopilot || !verdicts) {
-    throw new Error(
-      "No autopilot store available: AGENT_DB is unbound and no DO sql handle was supplied",
-    );
+  if (!binding) {
+    // #7893 fail closed: no DO fallback, no lever.
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "autopilot/verdicts D1-only, AGENT_DB unbound, no DO fallback (#7893)",
+    });
   }
-  return { autopilot, verdicts };
+  return {
+    autopilot: d1AutopilotStateAdapter(binding),
+    verdicts: d1PolicyVerdictAdapter(binding),
+  };
 }
