@@ -95,6 +95,7 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("GET /revenue returns the SupraSoc revenue summary (#7793 direct core)", async () => {
     const { sql, orm, audit } = setup();
     const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, {
+      env: { AGENT_DB: new MockD1Database() },
       getOrm: () => orm,
       ensureTables: () => sql,
       audit,
