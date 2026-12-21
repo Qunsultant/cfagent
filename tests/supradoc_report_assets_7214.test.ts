@@ -114,23 +114,23 @@ describe("SupraDoc report-asset seam (#7214)", () => {
     expect(generated!.fileName).not.toBe("caller-chosen.pdf");
   });
 
-  it("generate fails closed (null) for a non-run-result input — never a throw", async () => {
+  it("generate fails closed (coded failure) for a non-run-result input — never a throw", async () => {
     const { env } = makeSeamEnv();
     const generated = await generateSupraDocReportAsset(env as any, {
       type: "screener",
       data: { rows: [] },
       userLogin: "svc-background",
     } as any);
-    expect(generated).toBeNull();
+    expect(generated).toMatchObject({ ok: false, code: "SUPRADOC_GENERATION_FAILED" });
   });
 
-  it("generate fails closed (null) when the store is unbound", async () => {
+  it("generate fails closed (coded failure) when the store is unbound", async () => {
     const generated = await generateSupraDocReportAsset({} as any, {
       type: "screener",
       data: screenerResult(),
       userLogin: "svc-background",
     } as any);
-    expect(generated).toBeNull();
+    expect(generated).toMatchObject({ ok: false, code: "SUPRADOC_GENERATION_FAILED" });
   });
 
   it("list is owner-scoped and get requires the row owner to match the caller", async () => {

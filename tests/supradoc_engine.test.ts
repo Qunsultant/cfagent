@@ -364,7 +364,7 @@ describe("screener generation", () => {
     }
   });
 
-  it("fails the document-only format by name when no document model can be built (json is the stored form, so it still renders)", async () => {
+  it("markdown renders canonically with no document model (#7800 advertised format; json is the stored form)", async () => {
     const result = await generateReport(
       screenerRequest(["json", "markdown"], {
         analyzedArtifact: { not: "an analyzed artifact" },
@@ -375,8 +375,8 @@ describe("screener generation", () => {
     // json is the stored form (the canonical payload envelope) — it
     // renders from title/summary/result with no document model.
     expect(byFormat.get("json")!.status).toBe("generated");
-    expect(byFormat.get("markdown")!.status).toBe("failed");
-    expect(byFormat.get("markdown")!.error).toMatch(/markdown/);
+    expect(byFormat.get("markdown")!.status).toBe("generated");
+    expect(byFormat.get("markdown")!.body as string).toContain("#");
   });
 });
 

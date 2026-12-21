@@ -546,17 +546,40 @@ export async function buildUnifiedV2McpCatalog() {
   let platformTools: Array<{ name: string; description: string; inputSchema: unknown; scope: string | null }> = [];
   let resources: unknown[] = [];
   let prompts: unknown[] = [];
+  let server: { name: string; title: string; version: string; protocolVersion: string } | null = null;
   try {
     const { buildMcpCatalog } = await import("../openaimp/catalog");
     const cat = buildMcpCatalog();
     platformTools = cat.tools;
     resources = cat.resources;
     prompts = cat.prompts;
+    server = cat.server;
   } catch {
     // Pure Node environment without Worker runtime dependencies returns core v2 + scanner tools.
   }
 
+  // Issue #7800 live fix: the one catalogue endpoint also serves the
+  // served-catalogue shape every client surface parses
+  // (src/client/mcpCatalog.ts: server + tools + resources + prompts).
+  // The unified fields below stay for discovery consumers; without
+  // server/tools the MCP Explorer failed "invalid catalogue payload
+  // (server is not an object)" while tools/list worked.
+  const emptySchema = { type: "object", properties: {} };
+  const tools = [
+    ...platformTools,
+    ...V2_MCP_TOOL_METADATA.map((t) => ({
+      name: t.name, description: t.description, inputSchema: emptySchema, scope: t.scope,
+    })),
+    ...SCANNER_MCP_TOOL_METADATA.map((t) => ({
+      name: t.name, description: t.description, inputSchema: emptySchema, scope: null,
+    })),
+  ].filter((t, i, all) => all.findIndex((x) => x.name === t.name) === i);
   return {
+    server: server ?? {
+      name: "openaimp", title: "Multi-Agent Studio Enterprise MCP Server",
+      version: "1.0.0", protocolVersion: "2024-11-05",
+    },
+    tools,
     endpoints: [
       { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2" },
       { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },

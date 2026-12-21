@@ -347,3 +347,11 @@ audit-report family (`agent_chain_audit` + `agent_reports` projection
 in `src/data/auditReport*`) and the scheduled-report fanout seam
 (`src/services/scheduledReports.ts`) are not storage modules and remain
 named follow-on extractions, not silently claimed here.
+
+Live generation (#7800, 2026-12-21): every advertised format renders
+from the canonical payload (markdown included, all types); generation
+stamps its own timestamp when the payload carries none; failures return
+coded per-format outcomes; existing platform data generates by
+runId/reportId reference resolved owner-scoped from the canonical row.
+Proof: `tests/supradoc_live_generation_7800.test.ts` (generate → store →
+list → retrieve, exact live payload).

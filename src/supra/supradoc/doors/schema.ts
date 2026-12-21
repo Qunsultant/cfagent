@@ -4,9 +4,10 @@ import { z } from "zod";
 export const SUPRADOC_TYPES = ["screener","options","research","opportunity-hunt","goal-screen","discovery"] as const;
 export const SUPRADOC_FORMAT_LIST = ["pdf","xlsx","csv","json","markdown","ux","chat"] as const;
 const rec = z.record(z.string(), z.unknown());
-const base = { title: z.string().min(1).optional(), summary: z.string().optional() };
+const base = { title: z.string().min(1).optional(), summary: z.string().optional(), runId: z.string().min(1).optional(), reportId: z.string().min(1).optional() };
 export const SupraDocDataByType = {
-  screener: z.object({ ...base, opportunities: z.array(rec) }).passthrough(),
+  screener: z.object({ ...base, opportunities: z.array(rec).optional() }).passthrough()
+    .refine(d=>d.opportunities||d.runId||d.reportId,{message:"screener data requires opportunities, or runId/reportId referencing existing platform data"}),
   options: z.object({ ...base, scannedAt: z.string().optional(), generatedAt: z.string().optional(), contracts: z.array(rec).optional(), opportunities: z.array(rec).optional() }).passthrough()
     .refine(d=>d.scannedAt||d.generatedAt||d.contracts||d.opportunities,{message:"options data requires scannedAt, generatedAt, contracts, or opportunities"}),
   research: z.object({ ...base, runId: z.string().min(1), ideas: z.array(rec) }).passthrough(),
@@ -42,7 +43,7 @@ export const SupraDocGenerateMcpInput = z.object({
 export const SupraDocGetInput = z.object({ key: z.string().min(1) });
 export const SupraDocListInput = z.object({ limit: z.number().int().min(1).max(200).optional() });
 /** Response contracts: same one schema home as inputs; V2 route and MCP share these shapes. */
-export const SupraDocFailure = z.object({ ok: z.literal(false), code: z.string(), error: z.string() });
+export const SupraDocFailure = z.object({ ok: z.literal(false), code: z.string(), error: z.string(), outcomes: z.array(z.object({ format: z.string(), status: z.string(), key: z.string().optional(), fileName: z.string().optional(), error: z.string().optional() })).optional() }).passthrough();
 export const SupraDocOutcome = z.object({ format: z.string(), status: z.string(), key: z.string().optional(), fileName: z.string().optional(), error: z.string().optional() });
 export const SupraDocGenerateResponse = z.union([
   z.object({ ok: z.literal(true), key: z.string(), fileName: z.string(), outcomes: z.array(SupraDocOutcome).optional() }).passthrough(),
@@ -95,6 +96,7 @@ export const SUPRADOC_ERROR_HTTP: Readonly<Record<string, SupraDocHttpStatus>> =
   SUPRADOC_INPUT_INVALID: 400,
   SUPRADOC_FORMAT_NOT_IN_CATALOGUE: 400,
   SUPRADOC_GENERATION_FAILED: 500,
+  SUPRADOC_RUN_DATA_UNAVAILABLE: 404,
   SUPRADOC_SCHEDULE_NOT_LANDED: 501,
   SUPRADOC_PUBLISH_NOT_LANDED: 501,
   SUPRADOC_QUEUE_NOT_LANDED: 501,

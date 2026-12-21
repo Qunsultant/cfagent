@@ -167,3 +167,7 @@ storage symbols are defined only inside `src/supra/supradoc/`, moved
 storage/index/config modules are gone live and archived path-mirrored
 with successor markers, and outside consumers import only through
 `@supra/doc/storage` / `@supra/doc/client`.
+
+Way (#7800 live fix): a format the door advertises must render from the
+canonical payload or refuse by name with per-format outcomes — never a
+generic swallowed failure after acceptance.

@@ -42,6 +42,9 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   const cfg = getV2FoundationConfig();
 
   const app = createUnifiedOpenApiHono<V2HonoEnv>({
+    // Issue #7800: SupraDoc coded outcomes, never generic invalid_request.
+    validationCodeFor: (path) =>
+      path.startsWith("/api/v2/supradoc/") ? "SUPRADOC_INPUT_INVALID" : "invalid_request",
     notFoundCode: "route_not_found",
     notFoundPrefix: "No v2 route",
   });
@@ -86,6 +89,8 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
 
   // Unified MCP catalog endpoint spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`.
   const V2McpCatalogResponseSchema = z.object({
+    server: z.object({ name: z.string(), title: z.string(), version: z.string(), protocolVersion: z.string() }),
+    tools: z.array(z.record(z.string(), z.unknown())),
     endpoints: z.array(z.record(z.string(), z.unknown())),
     v2Tools: z.array(z.record(z.string(), z.unknown())),
     platformTools: z.array(z.record(z.string(), z.unknown())),
