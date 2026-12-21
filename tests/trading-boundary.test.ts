@@ -31,22 +31,12 @@ function isTradingInternal(spec: string, importerFile: string): string | null {
 }
 
 /**
- * Issue #7213 — SERVER-ONLY exception to the boundary.
- *
- * `trading/screenerReportCsv` and `trading/optionsReportXlsx` import the
- * Node-only csv-stringify (via supra/supradoc/core/tabular.ts). They were
- * removed from the barrel in #7213 because the barrel is imported by
- * client panels, and a barrel re-export dragged csv-stringify into the
- * client bundle, where its import-time `Buffer.from` blanked the whole
- * app (`Buffer is not defined`). Server code imports these two modules
- * directly; the exception is deliberate, pinned here, and covers ONLY
- * these two modules. Adding another module to this list is a boundary
- * change: record the reason in the same PR.
+ * Issue #7213's server-only exception retired in #7800: the two
+ * csv-stringify renderers (screenerReportCsv, optionsReportXlsx)
+ * moved into the SupraDoc home, so no module outside src/trading
+ * needs a trading-internal import for them — the boundary has no
+ * exceptions.
  */
-const SERVER_ONLY_MODULES = new Set([
-  "trading/screenerReportCsv",
-  "trading/optionsReportXlsx",
-]);
 
 function* sourceFiles(dir: string): Generator<string> {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -73,7 +63,7 @@ describe("trading boundary (issue #290)", () => {
       SPECIFIER_RE.lastIndex = 0;
       while ((m = SPECIFIER_RE.exec(text)) !== null) {
         const internal = isTradingInternal(m[1], file);
-        if (internal && !SERVER_ONLY_MODULES.has(internal.split(path.sep).join("/"))) {
+        if (internal) {
           violations.push(`${path.relative(SRC, file)} -> ${internal}`);
         }
       }
@@ -108,8 +98,9 @@ describe("trading boundary (issue #290)", () => {
       "DEFAULT_SCREENER_CONFIG",
       "defaultRegistry",
       "buildTypeRollup",
-      "generateScreenerPdf",
-      "screenerPdfFileName",
+      // Issue #7800: generateScreenerPdf / screenerPdfFileName moved
+      // to the SupraDoc home; external code reads them through
+      // @supra/doc, so they no longer join this boundary surface.
       // Issue #5824 (#4437 slice 3a): the screener analyze
       // application grades factors through the index.
       "computeFactorGrades",
