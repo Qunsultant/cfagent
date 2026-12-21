@@ -69,6 +69,7 @@ export interface RsiDoorOperation {
     env: Env,
     input: Record<string, unknown>,
     caller?: SupraRsiDoorCaller | null,
+    deps?: Partial<SupraRsiDoorDeps>,
   ) => Promise<RsiOutput>;
 }
 
@@ -115,14 +116,15 @@ function define(impl: RsiOperationImpl, scope: McpScope): RsiDoorOperation {
     path: "/api/v2/rsi/" + apiNameFor(operation),
     inputSchema: impl.zodSchema,
     outputSchema: rsiOutputSchema,
-    handler: async (env, input, caller) => ({
+    handler: async (env, input, caller, deps) => ({
       operation,
       apiName: apiNameFor(operation),
       mcpName: mcpNameFor(operation),
-      data: await impl.execute(
-        input as never,
-        supraRsiDoorDeps(env, caller),
-      ),
+      data: await impl.execute(input as never, {
+        ...supraRsiDoorDeps(env, caller),
+        ...deps,
+        env,
+      }),
     }),
   };
 }
