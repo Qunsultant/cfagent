@@ -464,7 +464,7 @@ function stringField(value: Record<string, unknown> | null, name: string): strin
  * inline bodies inside the generated artifact (the canonical
  * record holds the whole document, addressable by report id).
  * A canonical report id is a mas_reports row id, not a blob
- * key — /api/v2/screener/report.pdf takes a blob key — so the
+ * key — /api/v2/screener/reports.pdf takes a blob key — so the
  * collation must not fabricate a per-format key from it. The
  * downloadable references for a generic run are the shard
  * outcome's reportId + the generated artifact id, not pdfKey /

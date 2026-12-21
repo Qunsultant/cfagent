@@ -104,16 +104,16 @@ function authedReq(path: string, method = "GET", body?: unknown): Request {
 describe("Worker Broker / Screener / Watchlists / ETrade API routes (#6883)", () => {
   it("rejects unauthenticated requests before DO forwarding", async () => {
     const { env, forwarded } = await createTestEnv();
-    const res = await worker.fetch(new Request("https://app.example.com/api/screener/presets"), env);
+    const res = await worker.fetch(new Request("https://app.example.com/api/v2/screener/presets"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
-  it("handles /api/screener/presets CRUD in Worker + D1 with zero DO forwards", async () => {
+  it("handles /api/v2/screener/presets CRUD in Worker + D1 with zero DO forwards", async () => {
     const { env, forwarded } = await createTestEnv();
 
     const createRes = await worker.fetch(
-      authedReq("/api/screener/presets", "POST", {
+      authedReq("/api/v2/screener/presets", "POST", {
         name: "Growth",
         assetClass: "stocks",
         criteria: { minMarketCap: 1000000000 },
@@ -123,12 +123,12 @@ describe("Worker Broker / Screener / Watchlists / ETrade API routes (#6883)", ()
     expect(createRes.status).toBe(201);
     const created = (await createRes.json()) as { preset: { id: string } };
 
-    const listRes = await worker.fetch(authedReq("/api/screener/presets"), env);
+    const listRes = await worker.fetch(authedReq("/api/v2/screener/presets"), env);
     expect(listRes.status).toBe(200);
     const listBody = (await listRes.json()) as { presets: Array<{ id: string }> };
     expect(listBody.presets).toHaveLength(1);
 
-    const delRes = await worker.fetch(authedReq(`/api/screener/presets/${created.preset.id}`, "DELETE"), env);
+    const delRes = await worker.fetch(authedReq(`/api/v2/screener/presets/${created.preset.id}`, "DELETE"), env);
     expect(delRes.status).toBe(200);
 
     expect(forwarded).toHaveLength(0);

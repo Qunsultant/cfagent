@@ -1586,8 +1586,10 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new SlackSendPreTradeApprovalCommand());
     self.registerTool(new SlackDispatchTransactionSnapCommand());
 
-    // #7838: stock screen is mcp_screener_screen_run, generated from the
-    // SupraRes registry — no platform command for this operation.
+    // #7838/#7949: the 12 screener tools are generated from the
+    // one SupraRes registry (GENERATED_SCREENER_TOOLS in
+    // index.ts) and execute the service directly — no platform
+    // command registration for these operations.
 
     // Agent Mesh #2581: the chat turn's options strategy
     // screen as a mesh door command over the door layer's
