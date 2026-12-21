@@ -311,6 +311,8 @@ describe("registry vs MCP catalog (#2322)", () => {
           if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
             literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
           }
+        } else if (source.kind === "direct-tool") {
+          for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);
         } else {
           for (const m of src.matchAll(/DeprecatedToolAlias\("([^"]+)"/g)) literals.add(m[1]);
         }
