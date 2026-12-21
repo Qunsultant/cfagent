@@ -50,3 +50,14 @@ derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
 
 - #8032 design note: holdings fetcher is a deterministic provider adapter (no agent, no Durable Object); config (template/products/user-agent/floors) resolves through feed-job config; failures named, empty/partial lists refused.
+## Index-list job design (#8045)
+
+GoF shape, no ceremony: Template Method (core skeleton), Strategy
+(provider fetch behind one port), Adapter (Wikipedia HTML, Nasdaq
+listings, iShares holdings under #8040), Factory (seed adapterKind
+→ strategy, unknown/unbound refuse named), Composite (sector group
+under sp500; russell3000 union leaf). Door: one Zod schema in
+`doors/indexListDoors.ts` generates API + MCP surfaces; seed rows
+are definitions/data only; SupraFlo executes. Retry/breaker/floor
+stay where they already live (Nasdaq breaker, producer floor) — no
+new decorator layer.

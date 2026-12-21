@@ -34,3 +34,10 @@ family is reader-only by composition — no unchained writer may exist
 beside the tamper-evidence audit chain.
 
 - #8032: provider adapters live under `adapters/providers/<provider>/`, consumers barrel-only via `@supra/tap`; extraction method by method from outside locations, remainder archived with proof.
+## Index-list refresh way (#8045)
+
+Provider is seed data: add a provider by seed row (adapterKind,
+indices, freshnessDays) + one strategy adapter in
+`adapters/providers/<provider>/`; the job skeleton never changes.
+Working outside code moves in as-is whole-file; consumers use the
+@supra/tap barrel (door via @supra/tap/doors, server-only).

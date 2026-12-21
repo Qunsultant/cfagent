@@ -2160,8 +2160,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/marketStream.ts", "alpaca", 19],
   ["src/services/marketStream.ts", "yahoo", 16],
   ["src/services/meteredPaymentGate.ts", "etrade", 1],
-  ["src/services/nasdaqListings.ts", "etrade", 2],
-  ["src/services/nasdaqListings.ts", "nasdaq", 13],
+  ["src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts", "etrade", 2],
+  ["src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts", "nasdaq", 13],
   ["src/services/oasfRecords.ts", "etrade", 2],
   ["src/services/optionsAuthFreshness.ts", "etrade", 21],
   ["src/services/optionsAuthFreshness.ts", "yahoo", 1],
@@ -3757,7 +3757,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/feedJobs.ts", "public.com", 4],
   ["src/supra/supratap/seeds/feedJobs.ts", "alpaca", 9],
   ["src/supra/supratap/seeds/feedJobs.ts", "yahoo", 40],
-  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 22],
+  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 23],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "etrade", 2],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "yahoo", 2],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "nasdaq", 1],
@@ -3845,6 +3845,18 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
   ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
+  // #8045 INTEGRATION: index-list job move-in — provider adapter home,
+  // strategy port, barrel, seed adapterKind (feedJobs nasdaq 22->23 is
+  // the "nasdaq-listings" seed identity), and three-document sync name
+  // the provider because naming it is the adapter/seed's job. Nasdaq
+  // listings rows moved path-only from src/services/nasdaqListings.ts.
+  ["docs/architecture/design/supratap-design.md", "nasdaq", 2],
+  ["docs/architecture/transition/deprecations.md", "nasdaq", 1],
+  ["docs/supra/supratap.md", "nasdaq", 1],
+  ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/ports/indexListStrategy.ts", "nasdaq", 2],
+  ["src/services/nasdaqListings.ts", "nasdaq", 3],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.

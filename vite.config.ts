@@ -52,6 +52,7 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
+      { find: "@supra/tap/doors", replacement: configPath("./src/supra/supratap/doors/index.ts") },
       { find: "@supra/tap/commands", replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts") },
       { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
       { find: "@supra/tap/seeds", replacement: configPath("./src/supra/supratap/seeds/index.ts") },
@@ -247,6 +248,7 @@ export default defineConfig({
     // load. The stub only provides the base class; tests never instantiate one.
     alias: {
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
+      "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
       "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
       "@supra/tap/seeds": configPath("./src/supra/supratap/seeds/index.ts"),

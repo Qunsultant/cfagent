@@ -4,3 +4,5 @@
  * Outside code imports SupraTap only through the @supra/tap barrel.
  */
 export const SUPRATAP_ADAPTERS = [] as const;
+export * from "./providers/wikipedia/indexHtmlFetcher";
+export * from "./providers/nasdaq/nasdaqListings";
