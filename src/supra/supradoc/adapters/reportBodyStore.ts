@@ -33,6 +33,7 @@ import {
   resolveReportBodyStorePolicy,
   type ReportBodyStorePolicy,
 } from "../config/reportBodyStore";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
@@ -228,7 +229,7 @@ export function createReportBodyStore(
     },
 
     async put(reportId: string, body: string, r2Key?: string | null): Promise<void> {
-      if (!store) throw new Error("REPORTS_BUCKET is not bound");
+      if (!store) throw new BusinessError("REPORTS_BUCKET is not bound");
       await store.put(r2Key ?? reportBodyR2Key(reportId), body, {
         contentType: "application/json",
       });
@@ -237,7 +238,7 @@ export function createReportBodyStore(
     },
 
     async remove(reportId: string, r2Key?: string | null): Promise<void> {
-      if (!store) throw new Error("REPORTS_BUCKET is not bound");
+      if (!store) throw new BusinessError("REPORTS_BUCKET is not bound");
       await store.delete(r2Key ?? reportBodyR2Key(reportId));
       absentUntil.delete(reportId);
     },
