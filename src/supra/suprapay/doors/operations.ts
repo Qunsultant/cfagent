@@ -19,6 +19,7 @@
  * Scope is mcp:payments for every operation, exactly as before.
  */
 import { z } from "zod";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   declareToolScope,
@@ -68,7 +69,7 @@ function define(args: {
   inputSchema: z.ZodTypeAny;
 }): PayDoorOperation {
   const handler = SUPRAPAY_HANDLERS[args.servedName];
-  if (!handler) throw new Error(`SupraPay operation ${args.servedName} has no core handler`);
+  if (!handler) throw new BusinessError(`SupraPay operation ${args.servedName} has no core handler`);
   return {
     operation: args.operation,
     apiName: apiNameFor(args.operation),

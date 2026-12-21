@@ -11,6 +11,7 @@
  * serves them any more.
  */
 import { requireOrm } from "../../../data/ormFacade";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import { McpSystemFacade } from "../../../patterns/facade";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../../../agents/did";
@@ -170,7 +171,7 @@ export async function executeDraftPayment(input: any, context: McpToolContext) {
   const orm = requireOrm(context.orm, "draft_payment");
   const amount = Number(input.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error("amount is required and must be a positive number");
+    throw new BusinessError("amount is required and must be a positive number");
   }
   const currency = (input.currency || "USD").toUpperCase();
   const customer = (input.customer || "").trim();
@@ -182,7 +183,7 @@ export async function executeDraftPayment(input: any, context: McpToolContext) {
       ? "stripe"
       : String(input.gateway);
   if (createMode === "rest" && !isSupportedGateway(gatewayInput)) {
-    throw new Error(
+    throw new BusinessError(
       `Unsupported payment gateway: "${gatewayInput}". Supported gateways: ${SUPPORTED_GATEWAYS.join(", ")}.`,
     );
   }
@@ -271,7 +272,7 @@ export async function executeConfirmPaymentDraft(
   const { draftId, decision, note } = input;
   const tx = orm.transactions.findById(draftId);
   if (!tx) {
-    throw new Error(`Draft ${draftId} not found in transactions repository`);
+    throw new BusinessError(`Draft ${draftId} not found in transactions repository`);
   }
   const confirmMode = computePaymentsModeForCommand(context, "confirm", input.mode, "mcp");
 
@@ -729,7 +730,7 @@ export async function executeAgenticWalletStatus(input: { action?: "status" | "s
       const raw = input.limitUSD !== undefined ? input.limitUSD : input.limit;
       const limit = Number(raw);
       if (raw === undefined || !Number.isFinite(limit) || limit < 0) {
-        throw new Error("Invalid limitUSD. Must be non-negative number.");
+        throw new BusinessError("Invalid limitUSD. Must be non-negative number.");
       }
       paymentService.setAutoApproveLimit(limit);
       context.audit("agentic_payment.limit_updated", "payments", { limitUSD: limit });
@@ -870,7 +871,7 @@ export async function executeSupraPayTool(
 ): Promise<any> {
   const handler = SUPRAPAY_HANDLERS[toolName];
   if (!handler) {
-    throw new Error(`MCP Tool '${toolName}' is not registered`);
+    throw new BusinessError(`MCP Tool '${toolName}' is not registered`);
   }
   const facade = new McpSystemFacade(input.env, input.orm, input.sessionId);
   const context = {

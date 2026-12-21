@@ -11,6 +11,7 @@
  * zero Durable Object MCP state or endpoints.
  */
 import { tool, type ToolSet } from "ai";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   chatNlqConfigErrorEvent,
   resolveChatNlqTurnMode,
@@ -106,7 +107,7 @@ export function createPlatformCatalogTurnTools(
       execute: async (input: Record<string, unknown>) => {
         const login = baseContext.actingLogin?.()?.trim() || undefined;
         if (!login) {
-          throw new Error(
+          throw new BusinessError(
             `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpName}' requires an active turn identity.`,
           );
         }
@@ -136,7 +137,7 @@ export function createPlatformCatalogTurnTools(
       execute: async (input: Record<string, unknown>) => {
         const login = baseContext.actingLogin?.()?.trim() || undefined;
         if (!login) {
-          throw new Error(
+          throw new BusinessError(
             `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
           );
         }
