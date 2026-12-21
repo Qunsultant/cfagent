@@ -3849,8 +3849,9 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
-  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
-  // variant id verbatim; naming the provider is the mode vocabulary.
+  // #8018 INTEGRATION (union with main): the v2 client seam carries
+  // the same mode ids + variant id verbatim; naming the provider is
+  // the mode vocabulary.
   ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
 ];
 
