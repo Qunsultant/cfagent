@@ -398,6 +398,17 @@ jobs:
             ' 2>&1 || true)
             IN_QUEUE=$(echo "$after" | jq -r '.data.node.isInMergeQueue // false' 2>/dev/null || echo false)
             if [ "$IN_QUEUE" != "true" ]; then
+              # Issue #7725 — enrollment race: the rollup read green, but the
+              # queue rejected the enqueue because a required status check
+              # was still in progress (UNPROCESSABLE). That rejection is
+              # pending, not failure: the check that was in progress will
+              # complete and its completion re-fires enrollment (the
+              # watchdog path). Classify it pending and exit green; every
+              # other not-queued outcome still fails red below.
+              if echo "$enqueue" | grep -qi "UNPROCESSABLE" && echo "$enqueue" | grep -qi "is in progress"; then
+                echo "::notice::PR #$pr_number enrollment raced a required status check still in progress (UNPROCESSABLE) — classified pending, not failure; the next gate completion retries enrollment."
+                return 0
+              fi
               echo "::error::PR #$pr_number is not in the merge queue after the enrollment attempt. Enqueue response: $enqueue State: $after"
               FAILED=1
               return 0

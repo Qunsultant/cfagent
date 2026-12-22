@@ -20,3 +20,9 @@ Provider slice (alpaca) of #7553, after contract + transports.
 
 ## Must NOT live here
 Neutral types named for this provider outside this folder, orders, credentials at rest (SupraSec), schedules.
+
+## Provider boundary (#8055, owner 2026-12-20)
+Provider = supplies data, **read-only**: quotes, bars, options chains. SupraTap owns ingestion: this adapter fetches and normalizes; stored copy is the read path.
+Seed/catalogue: alpaca-market-data, precedence 1 (paper first) (SupraReg owns identity/precedence; seeds in `src/supra/supratap/seeds/providers.ts`).
+Current code outside until move-in: `src/trading/alpaca/optionsData.ts`, Alpaca half of `src/services/marketDataResearch.ts`. Owning slice: alpaca move-in slice in flight; #7553.
+Never here: orders, positions, balances, account credentials at rest (SupraSec, references only), schedules, execution. Broker half of Alpaca, if any, lives under `adapters/brokers/alpaca/` — same company twice, never one file both.

@@ -9,10 +9,21 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
   const deployPath = path.resolve(__dirname, "../.github/workflows/deploy.yml");
   const fixerPath = path.resolve(__dirname, "../.github/workflows/self-heal-fixer-nocopilot.yml");
 
-  it("expands .github/CODEOWNERS to protect critical governance and control files", () => {
-    expect(existsSync(codeownersPath)).toBe(true);
-    const content = readFileSync(codeownersPath, "utf-8");
-
+  it("retires .github/CODEOWNERS by rename to archive (#7725)", () => {
+    // Owner decision 2026-12-13: every lane authors through the single
+    // OpenAIMP account, so code-owner review would be self-review and
+    // cannot gate merges. The file is retired by rename (gitops §22),
+    // never deleted; cicd.md's ownership table is the record and the
+    // Policy Gate is the enforcement. Lane-mapped CODEOWNERS returns
+    // only under #4078 if per-lane identities ever exist.
+    expect(existsSync(codeownersPath)).toBe(false);
+    const archivedPath = path.resolve(
+      __dirname,
+      "../archive/.github/CODEOWNERS",
+    );
+    expect(existsSync(archivedPath)).toBe(true);
+    const content = readFileSync(archivedPath, "utf-8");
+    expect(content).toContain("RETIRED");
     expect(content).toContain("/.github/ @OpenAIMP");
     expect(content).toContain("/scripts/ci/ @OpenAIMP");
     expect(content).toContain("/AGENTS.md @OpenAIMP");

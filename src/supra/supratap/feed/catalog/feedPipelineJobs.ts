@@ -1188,7 +1188,17 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
     // the fetch set).
     if (!symbolsMode && ctx.shardKey && deps.indexRefresh) {
       const existingList = await deps.universeStore.latest(effectiveUniverse!);
-      if (!existingList || existingList.symbols.length === 0) {
+      // #7146 — a fresh list below the configured member floor
+      // hydrates before the partition read too: partitioning a
+      // partial universe would silently scan only that partial
+      // set, exactly the below-floor defect the runner hydration
+      // now refuses. The refresh's own floor guard fails named.
+      const floor = deps.indexRefresh.minMembersByIndex?.[effectiveUniverse!] ?? 0;
+      if (
+        !existingList ||
+        existingList.symbols.length === 0 ||
+        (floor > 0 && existingList.symbols.length < floor)
+      ) {
         try {
           // Issue #3992 — the step-level hydration carries the
           // same refresh bound the runners apply (#3992 PR-2):

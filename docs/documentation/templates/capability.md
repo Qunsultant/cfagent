@@ -4,7 +4,7 @@ hub: <hub>
 owner: <lane>
 status: draft
 version: 0.1.0
-standards: [TOGAF-10, C4, OpenAPI-3.1, OWASP-ASVS]
+standards: [TOGAF-10, C4, OpenAPI-3.1, OWASP-ASVS, ISTQB-CTFL-4, ISO-IEC-IEEE-29119, IEEE-1012]
 links:
   master-entry: ../../index.md
   plans: ../../plans/<hub>-plans.md
@@ -66,6 +66,20 @@ limits/quotas, STRIDE summary traced to the hub architecture document.
 
 Governing SupraWay(s) and catalogue entry; standards from the metadata
 header and how conformance is evidenced.
+
+## Quality assurance
+
+Per the quality assurance standard
+(`../../architecture/standards/quality-assurance-standard.md`):
+
+- Integrity tier: i1 routine | i2 important | i3 critical — harm if wrong:
+- Test catalogue link (generated) and mirrored home
+  `tests/supra/<capability>/`:
+- Minimum test types present for the tier (component; integration and
+  contract; negative/security, property, journey, independent review):
+- Aspect standards conformed (catalogue rows) with evidence links, or
+  waiver with owner and expiry:
+- Nightly full-suite and verdict record links:
 
 ## Dependencies
 
