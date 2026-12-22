@@ -1,3 +1,10 @@
+# RETIRED 2026-12-20 (#7725) — archived from .github/CODEOWNERS.
+# Retirement per owner decision 2026-12-13: every lane authors through the
+# single OpenAIMP account, so code-owner review would be self-review and
+# cannot gate merges; the Policy Gate is the enforcement and cicd.md's
+# ownership table is the record. If per-lane GitHub identities ever exist,
+# CODEOWNERS returns as a real gate under #4078. Original content follows.
+#
 # CODEOWNERS — cfagent issue #1487, #2556.
 #
 # Owner review is required for the paths that define or enforce

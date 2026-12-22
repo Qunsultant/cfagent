@@ -1,4 +1,15 @@
 /**
+ * Issue #7725 — the enrollment race is pending, not failure.
+ *
+ * The rollup can read green while a required status check is still in
+ * progress (the compliance-gate race named in the workflow header).
+ * `enqueuePullRequest` then rejects with UNPROCESSABLE ("Required
+ * status check ... is in progress"). That rejection is the race, not a
+ * genuine failure: the in-progress check will complete and its
+ * completion re-fires enrollment. Pin 7725-P01 holds the classification:
+ * the race exits green with a notice; every other not-queued outcome
+ * still fails red (5930-P01/P02 unchanged).
+ *
  * Issue #5930 — an enrollment check that passes must mean the PR is queued.
  *
  * The 2026-11-20 stall: `auto-merge: enroll` reported pass while
@@ -53,5 +64,25 @@ describe("5930-P02 an accepted-then-dropped entry is an eviction", () => {
     expect(settle.indexOf("FAILED=1")).toBeLessThan(
       settle.indexOf("is enrolled in the merge queue."),
     );
+  });
+});
+
+describe("7725-P01 the enqueue race is pending, not failure", () => {
+  it("classifies the UNPROCESSABLE in-progress rejection before the generic failure", () => {
+    const notQueued = workflow.slice(
+      workflow.indexOf('if [ "$IN_QUEUE" != "true" ]; then'),
+    );
+    expect(notQueued).toContain('grep -qi "UNPROCESSABLE"');
+    expect(notQueued).toContain('grep -qi "is in progress"');
+    expect(notQueued).toContain("classified pending, not failure");
+    // The race branch returns green before the generic failure sets FAILED.
+    const raceBranch = notQueued.slice(
+      0,
+      notQueued.indexOf("is not in the merge queue after the enrollment attempt"),
+    );
+    expect(raceBranch).toContain("return 0");
+    expect(raceBranch).not.toContain("FAILED=1");
+    // Genuine failures still fail red.
+    expect(notQueued).toContain("FAILED=1");
   });
 });

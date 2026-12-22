@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-20 — #7725 retires .github/CODEOWNERS
+
+- File: `.github/CODEOWNERS` → `archive/.github/CODEOWNERS` (rename only, gitops §22: never deleted). GitHub reads CODEOWNERS only from `.github/`, the repo root, or `docs/`, so the archived copy routes no reviews.
+- Date: 2026-12-20
+- Reason: Owner decision 2026-12-13. Every lane authors through the single OpenAIMP account, so a code-owner review would be self-review, which GitHub does not count; "Require review from Code Owners" cannot be enabled without blocking all merges. The file recorded itself as a review-routing signal, not a gate.
+- Replacement: the Policy Gate is the enforcement; cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate under #4078.
+- Consumers at deprecation: zero — no workflow reads CODEOWNERS and no ruleset rule depends on it (cicd.md, recorded honestly).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-20 — #8016 archives redundant vocabulary duplicates
 
 - Files: `archive/config/vocabulary.deprecated.json`, `archive/src/data/sectorIds.deprecated.ts`, `archive/src/trading/sectorIds.deprecated.ts`

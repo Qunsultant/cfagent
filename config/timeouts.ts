@@ -125,6 +125,18 @@ export interface TestTimeouts {
   unidirectionalDoBoundaryTransitiveImportMs: number;
   /** universal_resolver_census_6528.test.ts — "no test-only or scripts-only resolver is counted as production". */
   universalResolverCensusMs: number;
+  /** commercial_url_catalog_2846.test.ts — full-tree commercial path literal scan (2846). Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
+  commercialUrlCatalogScanMs: number;
+  /** console_migration_ratchet_3515.test.ts — "no file exceeds its pinned ceiling; new files must be at zero". Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
+  consoleMigrationRatchetCeilingMs: number;
+  /** screener_execution_context_single_definition_6714.test.ts — "exactly one ScreenerExecutionContext definition exists in src/, at the canonical file, exported". Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
+  screenerExecutionContextSingleDefinitionMs: number;
+  /** orchestrator-actor-cutover.test.ts — "route parity across the golden corpus, now on the real class" (#8088 mock-D1 heaviness). Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
+  orchestratorActorCutoverRouteParityMs: number;
+  /** universal_context_census_6528.test.ts — "no test-only *Context definition exists". Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
+  universalContextCensusMs: number;
+  /** one_way_census_7048.test.ts — "capability descriptors validate against the one SupraReg Zod schema". Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
+  oneWayCapabilityDescriptorsMs: number;
 }
 
 /**
@@ -171,6 +183,12 @@ export const TEST_TIMEOUT_DEFAULTS: TestTimeouts = {
   unidirectionalDoBoundaryBannedImportsMs: 120_000,
   unidirectionalDoBoundaryTransitiveImportMs: 300_000,
   universalResolverCensusMs: 120_000,
+  commercialUrlCatalogScanMs: 120_000,
+  consoleMigrationRatchetCeilingMs: 120_000,
+  screenerExecutionContextSingleDefinitionMs: 120_000,
+  orchestratorActorCutoverRouteParityMs: 120_000,
+  universalContextCensusMs: 120_000,
+  oneWayCapabilityDescriptorsMs: 120_000,
 };
 
 /**
@@ -214,6 +232,12 @@ export const TEST_TIMEOUT_KNOBS: Record<keyof TestTimeouts, string> = {
   unidirectionalDoBoundaryBannedImportsMs: "TEST_TIMEOUT_UNIDIRECTIONAL_DO_BOUNDARY_BANNED_IMPORTS_MS",
   unidirectionalDoBoundaryTransitiveImportMs: "TEST_TIMEOUT_UNIDIRECTIONAL_DO_BOUNDARY_TRANSITIVE_IMPORT_MS",
   universalResolverCensusMs: "TEST_TIMEOUT_UNIVERSAL_RESOLVER_CENSUS_MS",
+  commercialUrlCatalogScanMs: "TEST_TIMEOUT_COMMERCIAL_URL_CATALOG_SCAN_MS",
+  consoleMigrationRatchetCeilingMs: "TEST_TIMEOUT_CONSOLE_MIGRATION_RATCHET_CEILING_MS",
+  screenerExecutionContextSingleDefinitionMs: "TEST_TIMEOUT_SCREENER_EXECUTION_CONTEXT_SINGLE_DEFINITION_MS",
+  orchestratorActorCutoverRouteParityMs: "TEST_TIMEOUT_ORCHESTRATOR_ACTOR_CUTOVER_ROUTE_PARITY_MS",
+  universalContextCensusMs: "TEST_TIMEOUT_UNIVERSAL_CONTEXT_CENSUS_MS",
+  oneWayCapabilityDescriptorsMs: "TEST_TIMEOUT_ONE_WAY_CAPABILITY_DESCRIPTORS_MS",
 };
 
 /**
