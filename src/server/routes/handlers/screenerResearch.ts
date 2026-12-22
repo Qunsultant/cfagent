@@ -975,7 +975,7 @@ export async function handleScreenerResearchRoutes(
     if (path.endsWith("/adaptation/candidates/generate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { generateChallengersFromProposals } = await import("../../../services/proposalChallengerBridge");
-      const result = generateChallengersFromProposals(deps.getOrm?.() as DatabaseORM, userLogin);
+      const result = await generateChallengersFromProposals(deps.getOrm?.() as DatabaseORM, userLogin, deps.env as { AGENT_DB?: D1Database });
       return Response.json({
         success: true,
         created: result.created,
@@ -1285,7 +1285,7 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const limitParam = Number(url.searchParams.get("limit") || 50);
       const { buildScreeningActivityFeed } = await import("../../../services/screeningActivity");
-      const feed = buildScreeningActivityFeed(deps.getOrm?.() as DatabaseORM, userLogin, limitParam);
+      const feed = await buildScreeningActivityFeed(deps.getOrm?.() as DatabaseORM, userLogin, limitParam, deps.env as { AGENT_DB?: D1Database });
       return Response.json({ count: feed.length, feed });
     }
 
@@ -1440,7 +1440,7 @@ export async function handleScreenerResearchRoutes(
       const limitParam = Number(url.searchParams.get("limit") || 20);
       const limit = Math.max(1, Math.min(Math.floor(limitParam) || 20, 100));
       const { listReselectionProposals } = await import("../../../services/strategyBankReselection");
-      const proposals = listReselectionProposals(deps.getOrm?.() as DatabaseORM, userLogin, limit);
+      const proposals = await listReselectionProposals(deps.getOrm?.() as DatabaseORM, userLogin, limit, deps.env as { AGENT_DB?: D1Database });
       return Response.json({ proposals });
     }
 

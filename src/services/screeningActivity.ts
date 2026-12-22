@@ -86,11 +86,12 @@ export function listScreeningActivity(
  * promotions (Phase 5's promotion records), newest first. Each source
  * is read independently — one broken source never hides the others.
  */
-export function buildScreeningActivityFeed(
+export async function buildScreeningActivityFeed(
   sql: SqlExec,
   userLogin: string,
   limit = 100,
-): ScreeningActivityFeedItem[] {
+  env?: { AGENT_DB?: D1Database },
+): Promise<ScreeningActivityFeedItem[]> {
   const capped = Math.max(1, Math.min(Math.floor(limit) || 100, 500));
   const items: ScreeningActivityFeedItem[] = [];
 
@@ -106,7 +107,7 @@ export function buildScreeningActivityFeed(
   }
 
   try {
-    for (const row of listReselectionProposals(sql, userLogin, capped)) {
+    for (const row of await listReselectionProposals(sql, userLogin, capped, env)) {
       const p = row.proposal;
       items.push({
         id: row.id,
