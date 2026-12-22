@@ -62,7 +62,7 @@ import {
 import { transitionProvider } from "../src/trading/dataProviders/lifecycle";
 import { DataProviderRegistry } from "../src/trading/dataProviders/registry";
 import { MockSqlStorage } from "./mock-sql";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { Env } from "../src/types";
 
 const RUN = { runId: "run-nasdaq-1378", tenantId: "test-tenant", userLogin: "tester" };

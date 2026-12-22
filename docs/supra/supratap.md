@@ -167,3 +167,18 @@ They currently sit under `adapters/providers/alpaca/` from #8196, which
 predates this correction; moving them is code work outside the document
 change that recorded the decision. Orders, lifecycle, and fills are
 SupraExe; credentials stay SupraSec references.
+Alpaca data reads (options contracts/snapshots/chains, OCC symbol codec)
+live in `src/supra/supratap/adapters/providers/alpaca/`, moved as-is from
+`src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
+server-only `@supra/tap/providers/alpaca` alias, registered against seed
+adapterKind `alpaca-market-data` precedence 1. Orders/fills/account stay
+trading/SupraExe; credentials stay SupraSec. The Alpaca class inside
+`src/services/marketDataResearch.ts` remains a named #7553 remainder.
+Provider homes (#8046, #7553): Nasdaq listings, Public data reads, and
+Yahoo data-mode live in `adapters/providers/{nasdaq,public,yahoo}/`,
+moved as-is from services/config; `providerStrategies.ts` resolves the
+seed adapterKind (public precedence 3, yahoo-finance 4,
+nasdaq-listings 5) to its strategy home. Consumers import via
+`@supra/tap` only. Remainder named: Yahoo fetch halves in
+marketDataResearch/dataProviders adapters and Public trading
+(`publicTrading.ts`, trading boundary) stay #7553 slices.

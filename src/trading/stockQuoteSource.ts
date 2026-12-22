@@ -20,7 +20,7 @@
  *     the hard cap it is given.
  */
 import type { BrokerQuote, StockScreenerFilter, StockScreenResult } from "../types";
-import type { NasdaqStockListing } from "../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { ITradingPlatform } from "./interfaces";
 
 /** What the stock screen needs from a broker: one quote per symbol. */
@@ -128,7 +128,7 @@ export async function resolveUniverseSymbols(
   id: string,
   cap: number,
 ): Promise<{ symbols: string[]; universeSize: number; truncated: boolean; listings: NasdaqStockListing[]; provenanceLabel: string }> {
-  const { fetchAllUsStockListings, listingProvenanceLabel } = await import("../services/nasdaqListings");
+  const { fetchAllUsStockListings, listingProvenanceLabel } = await import("@supra/tap");
   const { resolveUniverse } = await import("./universes");
   const listings = await fetchAllUsStockListings();
   const resolved = resolveUniverse(id as never, listings);

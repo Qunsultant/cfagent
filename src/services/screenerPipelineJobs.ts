@@ -56,7 +56,7 @@ import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { CircuitBreaker } from "../breakers/breakerPorts";
 import type { FeedJobDefinition } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
-import type { NasdaqStockListing } from "../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type {
   GoalScreenCommand,
   WorkflowJobCommand,

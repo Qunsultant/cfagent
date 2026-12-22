@@ -1432,6 +1432,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
 - Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
 - Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+## 2026-12-20 — SupraTap Yahoo/Nasdaq/Public provider homes (#8046)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/services/nasdaqListings.ts`, `src/services/publicData.ts`, `src/config/yahooDataMode.ts` → `archive/src/services/*.deprecated.ts`, `archive/src/config/yahooDataMode.deprecated.ts`.
+- Date: 2026-12-20
+- Reason: provider code lives in SupraTap standardized homes (owner direction 2026-12-20; #7553 programme); moved as-is, behavior unchanged.
+- Replacement: `src/supra/supratap/adapters/providers/{nasdaq/nasdaqListings,public/publicData,yahoo/yahooDataMode}.ts` behind `@supra/tap`; strategy registry `providerStrategies.ts` keyed by seed adapterKind.
+- Consumers at deprecation: none on old paths — all repointed to barrel in same PR, pinned by `tests/supratap_providers_ynp_8046.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
 
 ## 2026-12-21 — Options Copilot doors out of Orchestrator (#8127, 6b of #7466)
