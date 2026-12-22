@@ -9,17 +9,17 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MOVED: Array<[string, string]> = [
-  ["src/supra/supraaud/ports/auditLogPorts.ts", "src/supra/supraaud/ports/auditLogPorts.ts"],
-  ["src/supra/supraaud/ports/auditPolicyPorts.ts", "src/supra/supraaud/ports/auditPolicyPorts.ts"],
-  ["src/supra/supraaud/adapters/d1AuditAdapter.ts", "src/supra/supraaud/adapters/d1AuditAdapter.ts"],
-  ["src/supra/supraaud/adapters/d1AuditEventAdapter.ts", "src/supra/supraaud/adapters/d1AuditEventAdapter.ts"],
-  ["src/supra/supraaud/adapters/d1AuditPolicyAdapter.ts", "src/supra/supraaud/adapters/d1AuditPolicyAdapter.ts"],
-  ["src/supra/supraaud/adapters/inMemoryAuditPolicyAdapter.ts", "src/supra/supraaud/adapters/inMemoryAuditPolicyAdapter.ts"],
-  ["src/supra/supraaud/adapters/createAuditEventPorts.ts", "src/supra/supraaud/adapters/createAuditEventPorts.ts"],
-  ["src/supra/supraaud/adapters/createAuditPolicyPorts.ts", "src/supra/supraaud/adapters/createAuditPolicyPorts.ts"],
-  ["src/supra/supraaud/core/auditGate.ts", "src/supra/supraaud/core/auditGate.ts"],
-  ["src/supra/supraaud/core/auditChainVerification.ts", "src/supra/supraaud/core/auditChainVerification.ts"],
-  ["src/supra/supraaud/core/auditTamperAlert.ts", "src/supra/supraaud/core/auditTamperAlert.ts"],
+  ["src/data/auditLogPorts.ts", "src/supra/supraaud/ports/auditLogPorts.ts"],
+  ["src/data/auditPolicyPorts.ts", "src/supra/supraaud/ports/auditPolicyPorts.ts"],
+  ["src/data/d1AuditAdapter.ts", "src/supra/supraaud/adapters/d1AuditAdapter.ts"],
+  ["src/data/d1AuditEventAdapter.ts", "src/supra/supraaud/adapters/d1AuditEventAdapter.ts"],
+  ["src/data/d1AuditPolicyAdapter.ts", "src/supra/supraaud/adapters/d1AuditPolicyAdapter.ts"],
+  ["src/data/inMemoryAuditPolicyAdapter.ts", "src/supra/supraaud/adapters/inMemoryAuditPolicyAdapter.ts"],
+  ["src/data/createAuditEventPorts.ts", "src/supra/supraaud/adapters/createAuditEventPorts.ts"],
+  ["src/data/createAuditPolicyPorts.ts", "src/supra/supraaud/adapters/createAuditPolicyPorts.ts"],
+  ["src/services/auditGate.ts", "src/supra/supraaud/core/auditGate.ts"],
+  ["src/services/auditChainVerification.ts", "src/supra/supraaud/core/auditChainVerification.ts"],
+  ["src/services/auditTamperAlert.ts", "src/supra/supraaud/core/auditTamperAlert.ts"],
 ];
 
 function walk(dir: string): string[] {
