@@ -225,3 +225,11 @@ monetization on, a sync run refuses coded 402 by name.
 **Options Copilot doors home (#8127, 6b of #7466):** the options strategy screen door and options stage-control door live in `src/supra/suprares/doors/optionsStrategyDoor.ts` and `src/supra/suprares/doors/optionsStageControlDoor.ts` — moved verbatim out of the Orchestrator folder (thin-wrapper rule: the agent owns no copilot doors). The existing MCP tools (`run_options_strategy_screen`, `options_copilot_stage_control`) consume them unchanged: same names, schemas, acting-identity gate, HITL and audit. Server-only doors, direct import (screenerDoors precedent), not barrel-exported. Originals archived path-mirrored under `archive/src/agents/orchestrator/*.deprecated.ts`; zero old-path consumers pinned by `tests/options_doors_home_8127.test.ts`.
 
 Both tools are direct MCP doors (`optionsCopilotMcpTools.ts`, server.registerTool on the one MCP server, catalogue derived from the SupraRes operations registry) — no platform command, no registry besides SupraReg (#8127 fix round, Mars 2026-12-21).
+## Providers vs brokers (#8055, owner 2026-12-20)
+
+SupraRes carries both folders: `adapters/providers/<name>/`
+(read-only data screens consume, served from SupraTap stored copies)
+and `adapters/brokers/<name>/` (broker/account selection research
+targets; execution is SupraExe after human approval). Standard
+structure complete incl. `seeds/`. Pin:
+`tests/provider_broker_structure_pin_8055.test.ts`.
