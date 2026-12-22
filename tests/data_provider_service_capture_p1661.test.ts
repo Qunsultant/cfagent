@@ -39,7 +39,7 @@ import {
   listCapturesByRun,
 } from "../src/trading/dataProviders/captureStore";
 import { MockSqlStorage } from "./mock-sql";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 
 const RUN = { runId: "run-service-capture-1661", tenantId: "test-tenant", userLogin: "tester" };
 

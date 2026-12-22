@@ -3836,11 +3836,11 @@ const BASELINE: Array<[string, string, number]> = [
   // the "nasdaq-listings" seed identity), and three-document sync name
   // the provider because naming it is the adapter/seed's job. Nasdaq
   // listings rows moved path-only from src/services/nasdaqListings.ts.
-  ["docs/architecture/design/supratap-design.md", "nasdaq", 2],
-  ["docs/architecture/transition/deprecations.md", "nasdaq", 1],
-  ["docs/supra/supratap.md", "nasdaq", 1],
+  ["docs/architecture/design/supratap-design.md", "nasdaq", 3],
+  ["docs/architecture/transition/deprecations.md", "nasdaq", 3],
+  ["docs/supra/supratap.md", "nasdaq", 4],
   ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
-  ["src/supra/supratap/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/index.ts", "nasdaq", 3],
   ["src/supra/supratap/ports/indexListStrategy.ts", "nasdaq", 2],
   ["src/services/nasdaqListings.ts", "nasdaq", 3],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
@@ -3884,7 +3884,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
   ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
   // #8055 INTEGRATION: provider/broker folder boundary READMEs and design doc name each provider/broker because naming it is the adapter home's job; distinction by source stated in adapters READMEs.
-  ["docs/architecture/design/supratap-design.md", "yahoo", 1],
+  ["docs/architecture/design/supratap-design.md", "yahoo", 2],
   ["src/supra/suprares/adapters/brokers/alpaca/README.md", "alpaca", 3],
   ["src/supra/suprares/adapters/brokers/etrade/README.md", "etrade", 3],
   ["src/supra/suprares/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 3],
@@ -3905,6 +3905,15 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/adapters/providers/nasdaq/README.md", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/public/README.md", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/public/README.md", "nasdaq", 1],
+  // #8046 INTEGRATION: Yahoo/Nasdaq/Public provider move-in: adapter homes, strategy registry, and three-document sync name the provider because naming it is the adapter home's job.
+  ["docs/architecture/transition/deprecations.md", "yahoo", 2],
+  ["docs/supra/supratap.md", "yahoo", 3],
+  ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
+  ["src/supra/supratap/adapters/providers/providerStrategies.ts", "nasdaq", 1],
+  ["src/supra/supratap/adapters/providers/public/publicData.ts", "etrade", 15],
+  ["src/supra/supratap/adapters/providers/public/publicData.ts", "public.com", 2],
+  ["src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts", "yahoo", 2],
+  ["src/supra/supratap/index.ts", "yahoo", 2],
 ];
 
 
