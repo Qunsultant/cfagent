@@ -40,7 +40,7 @@
  * MCP carriage is slice 3 (#6173).
  *
  * platformId is left unset at this boundary: no platform id
- * registry exists in code (docs/agentic-org/platforms.md is a
+ * registry exists in code (docs/supra/hubs/README.md is a
  * federated org model with no code registry), and inventing an
  * id would be a second system. runId / agentRunId /
  * workspaceId / connectionId / externalAccountId are likewise

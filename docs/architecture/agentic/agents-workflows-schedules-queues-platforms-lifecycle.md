@@ -631,7 +631,7 @@ cluster and consumed by the independent copilot agent track
 
 The engine as a shared platform product is the **Generic workflow
 capability** — issue #3700, a Technology Platform product
-(platforms.md §3: generic workflow execution belongs to the
+(hubs/README.md §3: generic workflow execution belongs to the
 Technology Platform's shared runtime, not to any one lane's
 platform). **Partial**: the engine is Live in pipeline use
 (§4.1); the product registration and the family adoptions below
@@ -1395,9 +1395,9 @@ there is no second telemetry world.
 
 ## 12. Platforms and products
 
-### 12.1 The platform model (platforms.md)
+### 12.1 The platform model (hubs/README.md)
 
-`docs/agentic-org/platforms.md` is the owning account of the
+`docs/supra/hubs/README.md` is the owning account of the
 platform model; this section conforms to it and cites it rather
 than restating it. In its terms: the enterprise is a federation
 of executive-owned domain platforms over a shared enterprise
@@ -1430,7 +1430,7 @@ evidence, plan and delegate bounded work, use tools, evaluate
 outcomes, and propose its next action—while deterministic
 systems enforce authority and exact rules."
 
-**TBD (flagged, not resolved).** platforms.md is a proposal
+**TBD (flagged, not resolved).** hubs/README.md is a proposal
 document. This document treats filed issues as the operative
 record of what exists; whether and when the proposal itself is
 adopted as ratified is the owner's to state — **TBD**.
@@ -1500,7 +1500,7 @@ Data Studio over §2 area 7's foundation and §12.2's knowledge
 product.
 
 **TBD (flagged, not resolved).** The dashboard-and-Studios
-layer is defined by #3774, not by platforms.md. Whether the
+layer is defined by #3774, not by hubs/README.md. Whether the
 platform model document gains the operator-surface layer, or
 the layer stays issue-defined, is a decision to record —
 **TBD**.
@@ -1510,7 +1510,7 @@ Security & trust Platform (owner: CISO):
 The Security and trust platform covers threat analysis,
 permission assessment, suspicious-agent detection,
 authorized containment coordination, and security-control
-validation — platforms.md §2: NIST CSF; ISO/IEC 27001;
+validation — hubs/README.md §2: NIST CSF; ISO/IEC 27001;
 zero-trust architecture; threat modeling; secure
 development practices. Standing rule: security findings
 cannot be overruled by an agent seeking release or
@@ -1585,9 +1585,9 @@ The Finance & capital (CFO) rows below were updated 2026-11-13; their statuses a
 Data & knowledge (CDO):
 
 The Data and knowledge platform provides the shared data and
-knowledge services every other platform builds on — platforms.md
+knowledge services every other platform builds on — hubs/README.md
 §2: DAMA-DMBOK as the foundation; data contracts; domain-oriented
-data products; provenance and semantic modelling; platforms.md §3
+data products; provenance and semantic modelling; hubs/README.md §3
 names the Data Platform as the shared provision. The platform
 leads data acquisition and normalization in the trading value
 stream and is measured on freshness, completeness, reconciliation
@@ -1618,7 +1618,7 @@ Legal & obligation (CLO):
 The Legal & obligation platform covers legal-operations
 coordination, legal issue identification, contract and
 obligation analysis, legal research support, and the governed
-improvement of legal-support processes — platforms.md §2: CLOC
+improvement of legal-support processes — hubs/README.md §2: CLOC
 Core 12 for legal operations; contract lifecycle management;
 matter management; jurisdiction-specific legal playbooks;
 preservation and information-governance procedures. Standing
@@ -1642,7 +1642,7 @@ The CBO platform commercializes the four screener families — stock, goal, opti
 strategy — behind one payment gate. The screeners themselves are not CBO products:
 the Unified Goal Screener is a Technology Platform product (#1972) and the Options
 Screener programme is a Finance & capital product (#2528); the rows below are the
-commercial products that price, entitle, and operate those screens. platforms.md §2
+commercial products that price, entitle, and operate those screens. hubs/README.md §2
 defines this platform (BIZBOK capabilities and value streams; Business Model Canvas;
 commercial experiment design; measured on validated demand, realized contribution,
 partner benefit, and forecast calibration). The entity model of record is
@@ -1709,7 +1709,7 @@ draft addresses.
 Organization & strategy (CEO):
 
 The Organization & strategy platform is the CEO platform —
-platforms.md §2: Balanced Scorecard and strategy maps; OKRs
+hubs/README.md §2: Balanced Scorecard and strategy maps; OKRs
 for bounded objectives; enterprise operating-model design;
 COSO ERM for risk-informed strategy; COBIT for governance of
 information and technology. It synthesizes organizational
@@ -1717,7 +1717,7 @@ state, compares strategic scenarios, coordinates executive
 objectives, identifies dependencies, proposes portfolio
 allocation, routes reserved decisions, and monitors outcomes.
 The CEO platform is the coordinator in the federated model
-(platforms.md §1): one shared architecture, control plane,
+(hubs/README.md §1): one shared architecture, control plane,
 and evidence plane, with each executive owning domain
 outcomes. Its rows below are coordination programmes owned
 in the CEO lane; the platform products those programmes
@@ -1742,7 +1742,7 @@ The CEO rows below were added 2026-11-11; their statuses are as of that date.
 Operations & service delivery (COO):
 
 The Operations & service delivery platform is the COO platform —
-platforms.md §2: APQC Process Classification Framework for process
+hubs/README.md §2: APQC Process Classification Framework for process
 inventory; BPMN for process models; ITIL for service management;
 Lean / Theory of Constraints for flow; SRE practices for technical
 service reliability. Its capabilities are to coordinate approved
