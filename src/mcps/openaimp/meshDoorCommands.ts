@@ -157,13 +157,13 @@ import {
   runOptionsStrategyScreenViaDoor,
   type MeshOptionsStrategyDoorInput,
   type MeshOptionsStrategyScreenResult,
-} from "../../agents/orchestrator/meshOptionsStrategyDoor";
+} from "../../supra/suprares/doors/optionsStrategyDoor";
 import {
   controlOptionsStageViaDoor,
   meshOptionsStageControlDoorContextFromMcp,
   type OptionsStageControlDoorInput,
   type OptionsStageControlDoorResult,
-} from "../../agents/orchestrator/meshOptionsStageControlDoor";
+} from "../../supra/suprares/doors/optionsStageControlDoor";
 import {
   OPTIONS_PIPELINE_STAGES,
   type OptionsPipelineStage,

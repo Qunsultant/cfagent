@@ -27,7 +27,7 @@ import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runOptionsStrategyScreenViaDoor,
   type MeshOptionsStrategyDoorSeams,
-} from "../src/agents/orchestrator/meshOptionsStrategyDoor";
+} from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import {
   goldenTask,

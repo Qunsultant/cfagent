@@ -61,7 +61,7 @@ import {
   controlOptionsStage,
   OptionsStageControlError,
 } from "../src/workflows/optionsStageControl";
-import { controlOptionsStageViaDoor } from "../src/agents/orchestrator/meshOptionsStageControlDoor";
+import { controlOptionsStageViaDoor } from "../src/supra/suprares/doors/optionsStageControlDoor";
 import { OptionsCopilotStageControlCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";

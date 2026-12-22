@@ -48,7 +48,7 @@ import {
   OptionsStageControlError,
 } from "../src/workflows/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { runOptionsStrategyScreenViaDoor } from "../src/agents/orchestrator/meshOptionsStrategyDoor";
+import { runOptionsStrategyScreenViaDoor } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

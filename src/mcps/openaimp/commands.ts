@@ -1596,7 +1596,7 @@ export const McpToolFactory = PlatformCommandRegistry;
     // Agent Mesh #2581: the chat turn's options strategy
     // screen as a mesh door command over the door layer's
     // options-strategy service
-    // (src/agents/orchestrator/meshOptionsStrategyDoor.ts) —
+    // (src/supra/suprares/doors/optionsStrategyDoor.ts) —
     // the path the prompt steers options strategy screens to:
     // structured constraints in, the existing evaluation
     // engine's ranked candidates out (direct return; the

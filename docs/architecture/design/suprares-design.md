@@ -15,3 +15,7 @@ Strangler plan: adapters land first (this slice), consumers async-ify onto them 
 ## Run-form contract (#8103)
 
 The generated run form's picked properties, the page form data, and the wire payload are one field set derived from the operation schema: delivery selection (pushToSlack, generatePdf) is presented in the form, caller formData is projected to declared properties before RJSF/AJV validation, and buildStockScreenRunPayload builds both form data and POST body. The builder is hand-typed residue until the generated typed client (CLO #8005) replaces the seam; the #8103 pin fails in CI if a builder field is not declared in the strict door schema.
+
+## Options Copilot doors home (#8127)
+
+Design: deterministic copilot doors are capability code, not agent code. The two options doors moved verbatim from `src/agents/orchestrator/` to `src/supra/suprares/doors/`; only relative import depth changed. The shared mesh-door identity gate (`MeshDoorError`/`requireActingLogin`) still resolves from `meshDoors.ts` until the General leg (6c, #8128) rehomes the shared mesh surface — named residue, not a second implementation. No new MCP tool, no command registry; existing tools unchanged.

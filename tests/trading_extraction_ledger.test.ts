@@ -205,8 +205,8 @@ const PINNED_NAMED_REEXPORTS = [
 const CONSTRUCTION_LEDGER: Record<string, number> = {
   "agents/nlq/execution.ts": 2,
   "supra/supraflo/core/asyncJobs.ts": 2,
-  "agents/orchestrator/meshOptionsStageControlDoor.ts": 1,
-  "agents/orchestrator/meshOptionsStrategyDoor.ts": 1,
+  "supra/suprares/doors/optionsStageControlDoor.ts": 1,
+  "supra/suprares/doors/optionsStrategyDoor.ts": 1,
   "server/routes/handlers/etradeBroker.ts": 21,
   "server/routes/handlers/etradeOptions.ts": 6,
   "server/routes/handlers/etradeOptionsNoView.ts": 1,
