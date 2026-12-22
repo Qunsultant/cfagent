@@ -6,6 +6,7 @@
  * Superseded by `D1IndexListStore` in `src/data/d1IndexListAdapter.ts`.
  */
 import type { IndexId, IndexMember } from "../trading";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
   IndexListArtifact,
   IndexListSqlExecutor,
@@ -23,9 +24,7 @@ export class SqlIndexListStore implements IndexListStore {
   ) {}
 
   private retired(): never {
-    throw new Error(
-      "DO index-list storage is retired; compose the D1 IndexListStore instead",
-    );
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE");
   }
 
   async store(_input: {
