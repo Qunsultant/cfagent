@@ -1,6 +1,6 @@
-// Affected-test CI selection (SupraPod, owner directive 2026-12-14):
-// only necessary tests per PR, full suite fail-safe. Pins classify()
-// fallback rules and selectAffected() union semantics on a fixture tree.
+// Affected-test CI selection (#8168, Venus 2026-12-22): affected-only
+// per PR via import graph. Full-suite fallbacks commented out; pin
+// tests commented out (excluded from selection, not archived).
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs CI script, no types
 import { classify, selectAffected, shardPartition } from "../scripts/ci/select-affected-tests.mjs";
 
-describe("classify: fail-safe full fallback", () => {
+describe("classify: affected-only, no full fallback (#8168)", () => {
   it("src/tests/docs diff is affected", () => {
     expect(classify(["src/foo.ts", "tests/foo.test.ts", "docs/x.md"]).mode).toBe("affected");
   });
@@ -17,17 +17,17 @@ describe("classify: fail-safe full fallback", () => {
     "tsconfig.json", "vite.config.ts", "config/quality-gates.json",
     "scripts/ci/policy_gate.py", "src/config/genesisConfig.ts",
     "drizzle/0001.sql", "public/app.js", "unknown/file.xyz",
-  ])("cross-cutting/unknown %s forces full", (p) => {
-    expect(classify(["src/foo.ts", p]).mode).toBe("full");
+  ])("cross-cutting/unknown %s still affected-only", (p) => {
+    expect(classify(["src/foo.ts", p]).mode).toBe("affected");
   });
-  it("schedule and dispatch are always full; empty diff is full", () => {
-    expect(classify(["src/foo.ts"], "schedule").mode).toBe("full");
-    expect(classify(["src/foo.ts"], "workflow_dispatch").mode).toBe("full");
-    expect(classify([]).mode).toBe("full");
+  it("schedule/dispatch/empty diff never force full", () => {
+    expect(classify(["src/foo.ts"], "schedule").mode).toBe("affected");
+    expect(classify(["src/foo.ts"], "workflow_dispatch").mode).toBe("affected");
+    expect(classify([]).mode).toBe("affected");
   });
 });
 
-describe("selectAffected: importers + textual census refs + changed tests", () => {
+describe("selectAffected: transitive importers + changed tests, pins excluded", () => {
   const root = mkdtempSync(join(tmpdir(), "affected-ci-"));
   const put = (rel: string, body: string) => {
     mkdirSync(join(root, rel, ".."), { recursive: true });
@@ -43,10 +43,10 @@ describe("selectAffected: importers + textual census refs + changed tests", () =
   put("tests/unrelated.test.ts", "export {};");
   put("tests/changed.test.ts", "export {};");
 
-  it("selects transitive importers and fs-reference census tests, not unrelated", () => {
+  it("selects transitive importers, excludes pin/census tests and unrelated", () => {
     const got = selectAffected(["src/core.ts"], root);
     expect(got).toContain("tests/direct.test.ts");
-    expect(got).toContain("tests/census.test.ts");
+    expect(got).not.toContain("tests/census.test.ts");
     expect(got).not.toContain("tests/unrelated.test.ts");
     expect(got).not.toContain("tests/alias.test.ts");
   });
