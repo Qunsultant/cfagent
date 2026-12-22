@@ -3784,9 +3784,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/d1ProviderConfigAdapter.ts", "alpaca", 2],
   ["src/data/doSqliteProviderConfigAdapter.deprecated.ts", "alpaca", 2],
   ["src/data/inMemoryProviderConfigAdapter.ts", "alpaca", 2],
-  ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 2] // #8127: OPTIONS_STRATEGY_BROKER_IDS catalogue line,
+  // #8127 INTEGRATION: OPTIONS_STRATEGY_BROKER_IDS lives in the
+  // SupraReg broker catalogue — the canonical home for broker ids,
+  // naming providers is its job; the options door's local broker
+  // list was removed in the same PR (door rows shrink).
+  ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "public.com", 1],
-  ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 2] // #8127: OPTIONS_STRATEGY_BROKER_IDS catalogue line,
+  ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprareg/catalogue/brokers.ts", "tastytrade", 1],
   ["src/supra/suprareg/catalogue/index.ts", "alpaca", 1],
