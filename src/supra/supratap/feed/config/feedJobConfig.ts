@@ -56,14 +56,14 @@ import {
   type FeedJobTimeouts,
 } from "./feedJobTimeouts";
 import {
-  ETF_EXCLUDE_SYMBOLS,
-  INDEX_REFRESH_INDICES,
-  WIKIPEDIA_INDEX_USER_AGENT,
-} from "../../../../services/indexListJob";
-import {
   ISHARES_HOLDINGS_PRODUCTS,
   ISHARES_HOLDINGS_URL_TEMPLATE,
 } from "../../adapters/providers/ishares/holdingsCsvFetcher";
+import { INDEX_REFRESH_INDICES } from "../../core/indexListJob";
+import {
+  ETF_EXCLUDE_SYMBOLS,
+  WIKIPEDIA_INDEX_USER_AGENT,
+} from "../../adapters/providers/wikipedia/indexHtmlFetcher";
 
 export type FeedJobConfigSource = "env" | "d1" | "file";
 

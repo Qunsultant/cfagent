@@ -1408,3 +1408,10 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
 - Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Index-list job/provider homes (#8045)
+
+- Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
+- Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
+- Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+- Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
