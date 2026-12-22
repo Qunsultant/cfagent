@@ -22,11 +22,8 @@ import {
   resolveAgentCapabilityManifest,
   type CapabilityState,
 } from "../actors/capabilityManifest";
-import {
-  PlatformCommandRegistry,
-  executePlatformCommand,
-} from "./platformCommandRegistry";
-import type { McpToolContext } from "../patterns/interfaces";
+import { executeMcpTool } from "./mcpToolDispatch";
+import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
 export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
@@ -86,15 +83,21 @@ export function computeStockCopilotMcpActivation(deps: {
 }
 
 /**
- * Builds the `tool_openaimp_<name>` ToolSet directly from
- * `PlatformCommandRegistry` for in-process chat-turn execution, without
- * `this.mcp` (`cf_agents_mcp_servers` SQLite table) or `/mcp` HTTP loopback.
+ * Builds the `tool_openaimp_<name>` ToolSet directly from the
+ * explicit tool array the composition root supplies
+ * (PLATFORM_MCP_TOOLS, #7827 item 6 / #7829 — no registry state,
+ * no registration side effect) for in-process chat-turn execution,
+ * without `this.mcp` (`cf_agents_mcp_servers` SQLite table) or
+ * `/mcp` HTTP loopback. Coordination: #7793 owns restoring agent
+ * consumption through the built-in MCP client; until then the turn
+ * executes these handlers directly, gated per call.
  */
 export function createPlatformCatalogTurnTools(
   baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
+  platformTools: readonly IMcpToolCommand[],
 ): ToolSet {
   const tools: ToolSet = {};
-  for (const command of PlatformCommandRegistry.getAllTools()) {
+  for (const command of platformTools) {
     const key = `${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`;
     tools[key] = tool({
       description: command.description,
@@ -106,7 +109,7 @@ export function createPlatformCatalogTurnTools(
             `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
           );
         }
-        return executePlatformCommand(command.name, input, {
+        return executeMcpTool(platformTools, command.name, input, {
           env: baseContext.env,
           orm: baseContext.orm,
           sessionId: baseContext.sessionId,

@@ -43,9 +43,9 @@
  * the retry reports duplicate with exactly one row.
  */
 
-import { createCanonicalReportStorePorts } from "../../../data/createCanonicalReportStorePorts";
-import type { CanonicalReportStoreSqlExecutor } from "../../../data/canonicalReportStorePorts";
-import { DuplicateUsageEventError } from "../../../data/canonicalReportStorePorts";
+import { createCanonicalReportStorePorts } from "@supra/doc/storage";
+import type { CanonicalReportStoreSqlExecutor } from "@supra/doc/storage";
+import { DuplicateUsageEventError } from "@supra/doc/storage";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";

@@ -13,7 +13,7 @@
  * preview or placement into a failure. The caller keeps its own result; a
  * console warning names the lost trace.
  */
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

@@ -1,11 +1,18 @@
-/** Issue #7743 — catalogue: job picker. */
+/** #7953 — job picker DERIVED from feed job seeds (SupraTap seeds
+ * home). SupraFlo executes, SupraTik schedules; universe is a run
+ * input. Job-definition-spec families (screener/feed/research/
+ * opportunity-hunt, now in supraflo/seeds/jobDefinitionCatalog)
+ * cannot be derived here yet: that module cycles through
+ * jobDefinitionParamRegistry -> trading barrel -> pipeline jobs
+ * -> @supra/tap at module load (re-proven 2026-12-18,
+ * FEED_PIPELINE_CATALOG undefined); tracked as #7827 remainder,
+ * not a literal copy here. */
+import { FEED_JOB_SEEDS } from "../../supratap/seeds/feedJobs";
 import { picker, type PickerEntry } from "./types";
 
-export const JOBS: readonly PickerEntry[] = [
-  picker("job", "feed-pull", "Feed pull", "Standalone feed job family.", "feed", 1),
-  picker("job", "stock-screen", "Stock screen", "Stock screener job.", "screen", 2),
-  picker("job", "options-screen", "Options screen", "Options screener job.", "screen", 3),
-  picker("job", "goal-screen", "Goal screen", "Goal screen job.", "screen", 4),
-  picker("job", "ooda-research", "OODA research", "Nightly OODA research job.", "research", 5),
-  picker("job", "opportunity-hunt", "Opportunity Hunt", "Opportunity Hunt job.", "research", 6),
-];
+const JOB_KIND = "job" as const;
+export const JOBS: readonly PickerEntry[] = FEED_JOB_SEEDS.map((s, i) =>
+  picker(JOB_KIND, s.jobId, s.label,
+    `Feed job ${s.sourceId} x ${s.dataset}; universe is a run input.`,
+    `feed:${s.dataset}`, i + 1),
+);

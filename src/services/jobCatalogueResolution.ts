@@ -39,7 +39,7 @@ import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForId,
   jobCatalogueEntryForOperation,
-} from "../config/jobCatalogue";
+} from "../supra/supraflo/seeds/jobCatalogue";
 
 /** The shapes a schedule, alarm, record or goal definition arrives in. */
 export type JobCatalogueIdValue =

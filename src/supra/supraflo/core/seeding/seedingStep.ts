@@ -42,6 +42,8 @@ export function registerSeedingStep(
         definitionsTotal: counts.definitionsTotal,
         retiredDisabled: counts.retiredDisabled,
         areas: counts.areas,
+        seedSets: counts.seedSets,
+        settingsSeeded: counts.settingsSeeded,
         driftBefore: counts.driftBefore,
       },
       descriptor: `seeded ${counts.providersAdded} providers, ${counts.routesAdded} routes, ${counts.definitionsWritten} definitions, disabled ${counts.retiredDisabled} retired`,

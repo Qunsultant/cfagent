@@ -1,17 +1,24 @@
 /**
  * Issue #7654 — spine seed rows: the rows migrations used to
  * INSERT (0001/0002/0004 + recreate_seeds), now seed-file data
- * the one seeding mechanism inserts empty->insert. Migration is
+ * the one seeding mechanism smart-seeds. Migration is
  * DDL-only; these rows land only through seeding, verified by
  * count per area. Values copied verbatim from the retired
  * migration inserts (pristine state unchanged).
  */
+import { DEFAULT_PROVIDER_SEEDS } from "../../supratap/seeds/providers";
+import { DEFAULT_CAPABILITY_ROUTES } from "./capabilityRoutes";
+
 export type SeedCell = string | number | null;
 
 export interface SpineSeedArea {
   name: string;
   table: string;
   columns: readonly string[];
+  /** Primary-key columns (smart-seeding row identity, #7827 item 5). */
+  pk: readonly string[];
+  /** Columns excluded from the content hash and from seed updates (timestamps). */
+  volatileColumns?: readonly string[];
   rows: readonly (readonly SeedCell[])[];
 }
 
@@ -26,6 +33,7 @@ const T0 = "2026-11-25T00:00:00.000Z";
 export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   {
     name: "tenants", table: "tenants",
+    pk: ["id"],
     columns: ["id", "kind", "display_name", "created_at"],
     rows: [
       ["iros", "real", "IROS", "2026-12-08T00:00:00.000Z"],
@@ -34,6 +42,7 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
   {
     name: "platforms", table: "platforms",
+    pk: ["id"],
     columns: ["id", "display_name", "created_at"],
     rows: [
       ["supralab", "SupraLab", "2026-12-08T00:00:00.000Z"],
@@ -42,6 +51,7 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
   {
     name: "users", table: "users",
+    pk: ["tenant_id", "user_login"],
     columns: ["tenant_id", "user_login", "internal_user_id", "display_name", "email", "created_at"],
     rows: [
       ["primary", "system", "system", "System (unattributed collection)", null, "2026-12-10T00:00:00.000Z"],
@@ -50,16 +60,19 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
   {
     name: "referralRules", table: "agent_referral_rules",
+    pk: ["id"],
     columns: ["id", "earn_amount_usd", "vesting_delay_ms", "redemption_scope", "updated_at_ms"],
     rows: [["default", 0.5, 604800000, "pay-per-run", 0]],
   },
   {
     name: "freeRunAllowances", table: "agent_free_run_allowances",
+    pk: ["family"],
     columns: ["family", "runs", "updated_at_ms"],
     rows: [["stock", 10, 0], ["goal", 10, 0], ["options", 10, 0], ["strategy", 10, 0]],
   },
   {
     name: "approvedFreeQuotas", table: "agent_approved_free_quotas",
+    pk: ["family"],
     columns: ["family", "cap_runs", "updated_at_ms", "updated_by"],
     rows: [
       ["stock", 10, 0, null], ["goal", 10, 0, null],
@@ -68,11 +81,13 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
   {
     name: "approvedFreeQuotaSettings", table: "agent_approved_free_quota_settings",
+    pk: ["id"],
     columns: ["id", "window_kind", "at_limit_action", "updated_at_ms", "updated_by"],
     rows: [["default", "month", "upgrade_or_buy_credits", 0, null]],
   },
   {
     name: "products", table: "agent_products",
+    pk: ["id"],
     columns: ["id", "name", "kind", "description", "created_at_ms", "updated_at_ms", "rank"],
     rows: [
       ["prod-per-run-stock", "stock", "per_run", null, 0, 0, null],
@@ -84,6 +99,7 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
   {
     name: "referralCodeRules", table: "agent_referral_code_rules",
+    pk: ["id"],
     columns: [
       "id", "product_id", "issuer", "runs_per_code", "reusable",
       "expiry_days", "attribution_mode", "max_redemptions_per_code",
@@ -97,6 +113,7 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
   {
     name: "schedules", table: "unified_schedules",
+    pk: ["id"],
     columns: SCHEDULE_COLUMNS,
     rows: [
       ["daily-qa-sweep", "goal", "active", null, "qa.run_sweep", '{"budgetCents":500,"cron":"0 6 * * *","enabled":true,"id":"daily-qa-sweep","name":"Daily QA sweep","operation":"qa.run_sweep"}', null, null, null, null, T0, T0],
@@ -116,8 +133,82 @@ export const SPINE_SEED_AREAS: readonly SpineSeedArea[] = [
   },
 ];
 
-/** The seed row store port: count + insert, nothing else. */
+/** One live seed-area row with its one-table provenance. */
+export interface SeedRowRecord {
+  /** Row identity: PK cell values joined (smart-seeding id). */
+  id: string;
+  cells: readonly SeedCell[];
+  seedHash: string | null;
+  operatorModified: boolean;
+}
+
+/**
+ * The seed row store port (#7827 item 5): smart-seeding reads/
+ * writes against the same table operator rows live in —
+ * list with provenance, put seed row + provenance, delete a
+ * removed seed row, stamp provenance on a row another store
+ * wrote (definitions). Count/insert remain for verification.
+ */
 export interface SeedRowStore {
   count(table: string): Promise<number>;
   insertRows(area: SpineSeedArea): Promise<void>;
+  listSeedRows(area: SpineSeedArea): Promise<SeedRowRecord[]>;
+  putSeedRow(area: SpineSeedArea, cells: readonly SeedCell[], hash: string, version: number): Promise<void>;
+  deleteSeedRow(area: SpineSeedArea, id: string): Promise<void>;
+  stampSeedProvenance(table: string, pkColumn: string, pkValue: string, hash: string, version: number): Promise<void>;
+  listSeedProvenance(table: string, pkColumn: string): Promise<Array<{ id: string; seedHash: string | null; operatorModified: boolean }>>;
 }
+
+/** Row identity from PK cells (unit-separator joined). */
+export function seedRowId(area: SpineSeedArea, cells: readonly SeedCell[]): string {
+  return area.pk.map((col) => String(cells[area.columns.indexOf(col)] ?? "")).join("\u001f");
+}
+
+/**
+ * Provider + capability-route seed areas as row areas (#7827
+ * item 5): the same smart-seeding mechanism as spine areas,
+ * one table each with provenance. Row data is derived from the
+ * one canonical lists (SupraTap provider seeds, SupraReg
+ * capability-route bindings) — never a second copy. Timestamps
+ * are volatile: excluded from the content hash and preserved
+ * on seed update, so operator enablement (which rewrites
+ * enabled/updated_at) reads as drift and is preserved.
+ */
+
+export const PROVIDER_SEED_AREA: SpineSeedArea = {
+  name: "providers",
+  table: "agent_data_providers",
+  pk: ["id"],
+  volatileColumns: ["created_at", "updated_at"],
+  columns: [
+    "id", "adapter_kind", "lifecycle_state", "enabled", "precedence",
+    "credential_ref", "config_json", "created_at", "updated_at",
+  ],
+  rows: DEFAULT_PROVIDER_SEEDS.map((seed) => [
+    seed.id, seed.adapterKind, seed.lifecycleState ?? "registered",
+    seed.enabled ? 1 : 0, seed.precedence, seed.credentialRef ?? null,
+    JSON.stringify(seed.config ?? {}), T0, T0,
+  ]),
+};
+
+export const CAPABILITY_ROUTE_SEED_AREA: SpineSeedArea = {
+  name: "capabilityRoutes",
+  table: "agent_data_provider_routes",
+  pk: ["capability"],
+  volatileColumns: ["created_at", "updated_at"],
+  columns: [
+    "capability", "primary_provider_id", "gap_fill_provider_id",
+    "min_tier", "created_at", "updated_at",
+  ],
+  rows: DEFAULT_CAPABILITY_ROUTES.map((route) => [
+    route.capability, route.primaryProviderId,
+    route.gapFillProviderId ?? null, route.minTier ?? "freemium", T0, T0,
+  ]),
+};
+
+/** Every row seed area smart seeding provisions, FK order. */
+export const ALL_SEED_ROW_AREAS: readonly SpineSeedArea[] = [
+  ...SPINE_SEED_AREAS,
+  PROVIDER_SEED_AREA,
+  CAPABILITY_ROUTE_SEED_AREA,
+];

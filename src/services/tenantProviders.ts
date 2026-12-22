@@ -32,9 +32,19 @@ import { DATA_PROVIDER_IDS, isStockScreenProvider, type StockScreenProvider } fr
 import type { TenantProviders } from "../data/commercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
 import { codedMessage } from "../outcomes/outcomeAspects";
+import {
+  SCREENER_DATA_MODES,
+  type ScreenerDataModeId,
+} from "../supra/suprareg/catalogue/modes";
+import { PROVIDER_DEFINITIONS, BROKER_DEFINITIONS, type ExecutionBrokerId } from "../supra/supratap/seeds/providers";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 
-export const BROKER_IDS = ["etrade", "alpaca", "public", "tastytrade"] as const;
-export type BrokerId = (typeof BROKER_IDS)[number];
+/** #7827 item 1 — selectable brokers DERIVED from the one definition
+ * list (execution adapter registered); registered-only brokers stay unselectable. */
+export const BROKER_IDS = BROKER_DEFINITIONS.filter(
+  (d) => d.executionAdapter,
+).map((d) => d.id) as unknown as readonly ExecutionBrokerId[];
+export type BrokerId = ExecutionBrokerId;
 
 /**
  * Issue #3751: the ONE provider-identity map — the home of record
@@ -54,20 +64,19 @@ export interface ProviderIdentity {
   readonly displayName: string;
 }
 
-export const DATA_PROVIDER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> = {
-  etrade: { id: "etrade", displayName: "E*TRADE" },
-  public: { id: "public", displayName: "Public.com" },
-  yahoo: { id: "yahoo", displayName: "Yahoo Finance" },
-  nasdaq: { id: "nasdaq", displayName: "Nasdaq Listings" },
-  alpaca: { id: "alpaca", displayName: "Alpaca" },
-};
+export const DATA_PROVIDER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> =
+  Object.fromEntries(
+    PROVIDER_DEFINITIONS.filter((d) => d.adapterBacked).map((d) => [
+      d.id, { id: d.id, displayName: d.displayName },
+    ]),
+  );
 
-export const BROKER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> = {
-  etrade: { id: "etrade", displayName: "E*TRADE" },
-  alpaca: { id: "alpaca", displayName: "Alpaca" },
-  public: { id: "public", displayName: "Public.com" },
-  tastytrade: { id: "tastytrade", displayName: "Tastytrade" },
-};
+export const BROKER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> =
+  Object.fromEntries(
+    BROKER_DEFINITIONS.filter((d) => d.executionAdapter).map((d) => [
+      d.id, { id: d.id, displayName: d.displayName },
+    ]),
+  );
 
 /** Identity for a data-provider id; undefined for an unknown id (never a guessed brand). */
 export function dataProviderIdentity(id: string): ProviderIdentity | undefined {
@@ -172,7 +181,7 @@ export async function resolveTenantBroker(env: unknown): Promise<BrokerId> {
   // from DB rows), so the same guard as the stored selection applies:
   // a default that is not a known broker id falls back to the platform default.
   const fallback = DEFAULT_TENANT_PROVIDERS.brokerId;
-  return stored ?? (isBrokerId(fallback) ? fallback : "alpaca");
+  return stored ?? (isBrokerId(fallback) ? fallback : (vocabularyDefaults().broker as BrokerId));
 }
 
 /**
@@ -327,12 +336,11 @@ export async function resolveScreenProviderForRun(env: unknown): Promise<StockSc
   return isStockScreenProvider(providers.dataProviderId) ? providers.dataProviderId : null;
 }
 
-/** #7838 follow-on (owner 2026-12-18): screener data modes.
- * "broker-yahoo" — Yahoo market data with the tenant broker as
- * execution context. "yahoo-only" — Yahoo market data, no broker
- * involved in the run at all (zero broker calls). Absent mode: the
- * explicit provider option, else the tenant-resolved provider. */
-export type ScreenerDataMode = "broker-yahoo" | "yahoo-only";
+/** #7838 follow-on (owner 2026-12-18): screener data modes, defined
+ * once in the SupraReg catalogue (catalogue/modes.ts
+ * SCREENER_DATA_MODES, #8016). Absent mode: the explicit provider
+ * option, else the tenant-resolved provider. */
+export type ScreenerDataMode = ScreenerDataModeId;
 
 export async function resolveManualScreenProviders(
   env: unknown,
@@ -348,10 +356,11 @@ export async function resolveManualScreenProviders(
   | { ok: false; response: Response }
 > {
   const providers = await resolveEffectiveTenantProviders(env);
-  const dataMode: ScreenerDataMode | null =
-    claimed.dataMode === "broker-yahoo" || claimed.dataMode === "yahoo-only"
-      ? claimed.dataMode
-      : null;
+  const dataMode: ScreenerDataMode | null = SCREENER_DATA_MODES.some(
+    (mode) => mode.id === claimed.dataMode,
+  )
+    ? (claimed.dataMode as ScreenerDataMode)
+    : null;
   if (claimed.dataMode !== undefined && claimed.dataMode !== "" && dataMode === null) {
     return { ok: false, response: providerMismatchResponse(String(claimed.dataMode), providers.dataProviderId) };
   }

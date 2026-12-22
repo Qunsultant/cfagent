@@ -1,8 +1,8 @@
-/** Issue #7743 — catalogue: index picker. */
+/** #7827 item 1 — index projection of the one universe picker. */
+import { UNIVERSE_DEFINITIONS } from "../../supratap/seeds/universes";
 import { picker, type PickerEntry } from "./types";
 
-export const INDEXES: readonly PickerEntry[] = [
-  picker("index", "nasdaq100", "Nasdaq-100", "Index definition.", "index", 1),
-  picker("index", "sp500", "S&P 500", "Index definition.", "index", 2),
-  picker("index", "dow30", "Dow 30", "Index definition.", "index", 3),
-];
+export const INDEXES: readonly PickerEntry[] = UNIVERSE_DEFINITIONS
+  .filter((d) => d.kind !== "sector")
+  .map((d, i) => picker("index", d.id, d.label ?? d.id,
+    `Index definition via ${d.source}.`, `index:${d.source}`, i + 1));

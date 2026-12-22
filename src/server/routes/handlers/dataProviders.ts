@@ -100,6 +100,7 @@ import {
   type ProviderVerifier,
   type FetchOutcomeRecorder,
 } from "../../../trading";
+import type { ProviderDefinitionId } from "../../../supra/supratap/seeds/providers";
 import type { ProviderConfigStore } from "../../../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
 import type {
@@ -157,7 +158,7 @@ import {
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
 } from "../../../services/analyzePipelineJobs";
-import { GENERATE_JOB_CODES } from "../../../services/generateJobs";
+import { GENERATE_JOB_CODES } from "@supra/doc";
 import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
@@ -664,7 +665,7 @@ function feedDatasetStoreFor(
  */
 async function feedViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<unknown> {
   const def = (await feedRegistryFor(deps)).forSource(providerId);
   if (!def) return null;
@@ -996,7 +997,7 @@ function feedRunViewFromArtifacts(
  */
 async function feedJobsViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<FeedJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   const all = door
@@ -1015,7 +1016,7 @@ async function feedJobsViewFor(
  */
 async function feedJobsFromList(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
   all: FeedJobSurfaceView[] | null,
 ): Promise<FeedJobSurfaceView[]> {
   let rows: FeedJobSurfaceView[];
@@ -1043,7 +1044,7 @@ async function feedJobsFromList(
 
 async function catalogFeedJobSurfaceViews(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<FeedJobSurfaceView[]> {
   const rows = await buildCatalogFeedJobSurfaceViews({
     providerId,
@@ -1068,7 +1069,7 @@ async function catalogFeedJobSurfaceViews(
  * pipeline-only fields are null (unknown) rather than fabricated.
  */
 export async function buildCatalogFeedJobSurfaceViews(input: {
-  providerId: DataProviderId;
+  providerId: ProviderDefinitionId;
   registry: FeedJobRegistry;
   datasetStore: FeedDatasetStore | null;
   nowMs: number;
@@ -1097,7 +1098,7 @@ export async function buildCatalogFeedJobSurfaceViews(input: {
  */
 async function enrichJobsViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<EnrichJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
@@ -1113,7 +1114,7 @@ async function enrichJobsViewFor(
  */
 async function analyzeJobsViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<AnalyzeJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
@@ -1129,7 +1130,7 @@ async function analyzeJobsViewFor(
  */
 async function generateJobsViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<GenerateJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
@@ -1145,7 +1146,7 @@ async function generateJobsViewFor(
  */
 async function deliverJobsViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<DeliverJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
@@ -1161,7 +1162,7 @@ async function deliverJobsViewFor(
  */
 async function pipelineChainsViewFor(
   deps: DataProviderRoutesDeps,
-  providerId: DataProviderId,
+  providerId: ProviderDefinitionId,
 ): Promise<PipelineChainSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
@@ -1419,7 +1420,7 @@ export async function handleDataProviderRoutes(
       deps.configPort
         ? deps.configPort.listCapabilityRoutes()
         : listCapabilityRoutes(deps.sql!);
-    const readConfig = async (id: DataProviderId) =>
+    const readConfig = async (id: ProviderDefinitionId) =>
       deps.configPort
         ? deps.configPort.getProviderConfig(id)
         : getProviderConfig(deps.sql!, id);
@@ -1468,7 +1469,7 @@ export async function handleDataProviderRoutes(
     }
     if (request.method === "GET" && oneMatch) {
       const id = decodeURIComponent(oneMatch[1]);
-      const record = await readConfig(id as DataProviderId);
+      const record = await readConfig(id as ProviderDefinitionId);
       if (!record) {
         return Response.json({ error: `Unknown data provider "${id}".` }, { status: 404 });
       }

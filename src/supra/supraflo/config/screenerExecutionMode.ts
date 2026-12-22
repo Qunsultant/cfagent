@@ -14,7 +14,7 @@
  */
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
 import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
-import { jobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../seeds/jobDefinitionCatalog";
 
 export const SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR = "SCREENER_DEFAULT_EXECUTION_MODE";
 

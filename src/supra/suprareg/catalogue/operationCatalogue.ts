@@ -47,8 +47,10 @@ import {
   deriveSupraSecMcpToolName,
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
+import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
 import { SUPRASET_ALL_DOOR_OPERATIONS } from "@supra/set";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
+import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import {
   defineOperation,
@@ -80,6 +82,24 @@ const tikOperations = (): OperationDeclaration[] =>
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
       source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
+    }),
+  );
+
+const tapOperations = (): OperationDeclaration[] =>
+  SUPRATAP_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supratap",
+      slug: "tap",
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
     }),
   );
 
@@ -158,6 +178,22 @@ const docOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const socOperations = (): OperationDeclaration[] =>
+  SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprasoc",
+      slug: "soc",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: "write",
+      method: "post",
+      path: `/api/v2/soc/bizcopilot/${op.name.replace(/^manage_/, "")}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprasoc/doors/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
+    }),
+  );
 
 const setOperations = (): OperationDeclaration[] =>
   SUPRASET_ALL_DOOR_OPERATIONS.map((op) =>
@@ -200,12 +236,14 @@ const linOperations = (): OperationDeclaration[] =>
  */
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
+  ...tapOperations(),
   ...pubOperations(),
   ...secOperations(),
   ...screenerOperations(),
   ...setOperations(),
   ...linOperations(),
   ...docOperations(),
+  ...socOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

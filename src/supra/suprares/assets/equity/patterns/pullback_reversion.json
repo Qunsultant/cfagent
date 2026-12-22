@@ -62,7 +62,14 @@
         "Mean reversion needs a catalyst or support level, not just an oversold reading."
       ],
       "note": "SMA windows (20/50) are signature-fixed in v1 — only rsiMax is a parameter; they become parameters if P1 promotes them.",
-      "source": "src/trading/setupCatalog.ts pullback_reversion + src/workflows/stockPatternCatalog.ts"
+      "source": "src/supra/suprares/seeds/setups.ts (derived projection; #7955)",
+      "description": "A possible reversal or rebound after a sharp move — price stretched from its mean.",
+      "assetClass": "stock",
+      "setupIndicators": [
+        "rsi",
+        "sma20_distance",
+        "sma50"
+      ]
     }
   },
   "gates": {

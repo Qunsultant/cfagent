@@ -90,7 +90,8 @@ export {
 } from "./core/settingsContract";
 export { parseStartupGateEnabled } from "./core/startupGateSettings";
 // Port, adapter, door service.
-export type { SupraSetSettingsStore } from "./ports/settingsStore";
+export type { SupraSetSettingsStore, SettingSeedRow } from "./ports/settingsStore";
+export { SUPRASET_GLOBAL_SEED_SETTINGS } from "./seeds/index";
 export { createSupraSetSettingsStore } from "./adapters/d1SettingsStore";
 export {
   SupraSetDoorRefusal,
@@ -206,8 +207,19 @@ export {
   SUPRASET_DOOR_OPERATIONS,
   SUPRASET_API_ENDPOINTS,
   SUPRASET_MCP_TOOLS,
+  SUPRASET_SETTINGS_FAMILY_OPERATIONS,
+  SUPRASET_ALL_DOOR_OPERATIONS,
+  SUPRASET_MCP_TOOL_METADATA,
+  SUPRASET_DOOR_ENTRY,
+  supraSetOperation,
   SupraSetDoorCatalogueSchema,
   supraSetDoorCatalogue,
-  SUPRASET_REGISTRY_ENTRY,
   type SupraSetDoorCatalogue,
-} from "./doorCatalogue";
+  type SupraSetDoorOperation,
+} from "./doors/operations";
+// #7829: registry binding owned by SupraReg (one registry).
+// Direct leaf import, never the @supra/reg barrel: the barrel
+// reaches seed handlers/catalog routes -> workflows ->
+// jobPipelineConfig -> @supra/set, a cycle that left
+// JobPipelineError undefined at class-definition time (#7827).
+export { SUPRASET_REGISTRY_ENTRY } from "../suprareg/core/capabilityBindings";

@@ -20,7 +20,7 @@
  */
 
 import { fetchYahooDailyCloses } from "./betaService";
-import { MARKET_DATA_RESEARCH_UNIVERSE } from "./marketDataResearch";
+import { getCuratedStockBySymbol } from "../config/curatedStockUniverse";
 
 export type CorrelationSource = "measured" | "proxy-sector" | "unknown";
 
@@ -38,9 +38,22 @@ export const CORRELATION_MIN_OBSERVATIONS = 60;
 
 type ClosesFetcher = (symbol: string) => Promise<Map<string, number> | null>;
 
+/** Curated subsector labels → parent sector (#7956: one curated
+ * list; correlation/concentration compare at parent-sector grain,
+ * as the retired profile table did). */
+const SECTOR_PARENT: Record<string, string> = {
+  Semiconductors: "Technology",
+  "Financial / Crypto": "Financial",
+  "Technology / Fintech": "Technology",
+  "Financial / Fintech": "Financial",
+  "Consumer Discretionary / EV": "Consumer Discretionary",
+  "Broad Market ETF": "Index ETF",
+  "Broad Market Index": "Index ETF",
+};
+
 export function sectorOf(symbol: string): string | null {
-  const profile = MARKET_DATA_RESEARCH_UNIVERSE[symbol.toUpperCase()];
-  return profile?.sector ?? null;
+  const sector = getCuratedStockBySymbol(symbol)?.sector;
+  return sector ? (SECTOR_PARENT[sector] ?? sector) : null;
 }
 
 /**

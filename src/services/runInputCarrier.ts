@@ -16,7 +16,7 @@
  * resolved job's registered source — the carrier selects a job, it
  * never re-points a job at another provider.
  */
-import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../supra/supraflo/seeds/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { bindJobDefinitionParams, type JobDefinitionParams } from "./jobDefinitionParamBinders";
 import { buildJobConfigFromSpec, type RawJobConfig } from "./jobDefinitionSpecBuilder";

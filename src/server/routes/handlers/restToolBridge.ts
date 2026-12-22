@@ -1,7 +1,7 @@
 /**
  * #1644 (parent #1638, doc §8): the REST → IMcpToolCommand bridge.
  *
- * Reduced REST handlers execute through the command registry instead of
+ * Reduced REST handlers execute through the explicit domain tool array instead of
  * re-implementing the query: one execution path per command, with the
  * route keeping only transport concerns (body/query parsing, REST-contract
  * defaults, response shaping, error-status mapping) and its position in
@@ -10,14 +10,22 @@
  * Two context shapes, one rule: a command reduced here MUST NOT read
  * context.env or context.facade (verified per command in the #1644 issue
  * map). Commands that need the facade (e.g. get_payment_gateways) go
- * through executePlatformCommand from src/services/platformCommandRegistry.ts, which builds a real
- * McpSystemFacade from the route's env — see payments.ts. This bridge is
- * for the env-free commands only, so route contexts that carry no env
+ * through executeDomainMcpTool with an explicit McpSystemFacade
+ * supplied by the route — see payments.ts. This bridge is for the
+ * env-free commands only, so route contexts that carry no env
  * (schema, ads/revenue, audit, memory) need no new required fields and
  * existing test literals keep typechecking.
+ *
+ * #7827 item 6 / #7829: dispatch is direct over the explicit
+ * DOMAIN_MCP_TOOLS array — no PlatformCommandRegistry state, and
+ * importing this module registers nothing.
  */
-import { PlatformCommandRegistry } from "../../../services/platformCommandRegistry";
-import "../../../services/platformDomainCommands";
+import { DOMAIN_MCP_TOOLS } from "../../../services/platformDomainCommands";
+import { DetailedBusinessError } from "../../../outcomes/outcomeAspects";
+import {
+  executeMcpToolCommand,
+  findMcpTool,
+} from "../../../services/mcpToolDispatch";
 import type { DatabaseORM } from "../../../orm";
 import type { McpToolContext } from "../../../patterns/interfaces";
 
@@ -42,7 +50,7 @@ export interface RestToolParts {
 /**
  * Build the tool context for a reduced route. The env cast is contained
  * here by design: env-free commands never read it, and any future
- * facade-reading reduction must use executePlatformCommand instead of this bridge.
+ * facade-reading reduction must use executeDomainMcpTool instead of this bridge.
  */
 export function restToolContext(parts: RestToolParts): McpToolContext {
   return {
@@ -65,5 +73,9 @@ export async function runRestTool(
   input: Record<string, unknown>,
   parts: RestToolParts
 ): Promise<unknown> {
-  return PlatformCommandRegistry.executeTool(name, input, restToolContext(parts));
+  const command = findMcpTool(DOMAIN_MCP_TOOLS, name);
+  if (!command) {
+    throw new DetailedBusinessError("FAILURE_UNEXPECTED_ERROR", `MCP Tool '${name}' is not registered`);
+  }
+  return executeMcpToolCommand(command, input, restToolContext(parts));
 }

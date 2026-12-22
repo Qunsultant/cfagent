@@ -27,7 +27,7 @@ import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 
 import { recordOptionsRun } from "../agents/optionsRuns";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import type { Env } from "../types";
 import {
   classifyChainFreshness,

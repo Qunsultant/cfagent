@@ -82,7 +82,14 @@
         "Breakouts fail — size for the false-breakout case, not the continuation.",
         "Check earnings and catalysts inside the holding window before entry."
       ],
-      "source": "src/trading/setupCatalog.ts trend_breakout + src/workflows/stockPatternCatalog.ts"
+      "source": "src/supra/suprares/seeds/setups.ts (derived projection; #7955)",
+      "description": "Price and volume moving with the prevailing trend — new highs on expanding volume.",
+      "assetClass": "stock",
+      "setupIndicators": [
+        "sma50",
+        "volume_ratio",
+        "high_52w_distance"
+      ]
     }
   },
   "gates": {

@@ -1,22 +1,39 @@
-/** Issue #7743 — catalogue: mode picker. */
+/** #7954 — mode picker DERIVED from SupraReg seed definitions.
+ * #8016: the typed mode axes (broker / screener-data / screen modes)
+ * are defined once in the same seed home (../seeds/pickers.ts) and
+ * derived here; every consumer derives from these lists. */
+import {
+  BROKER_MODE_DEFINITIONS,
+  MODE_DEFINITIONS,
+  SCREENER_DATA_MODE_DEFINITIONS,
+  SCREEN_MODE_DEFINITIONS,
+  type ModeSeedDefinition,
+} from "../seeds/pickers";
 import { picker, type PickerEntry } from "./types";
 
-export const MODES: readonly PickerEntry[] = [
-  picker("mode", "ads", "ads", "Mode family ads; switches externalized in config.", "mode", 1),
-  picker("mode", "payments", "payments", "Mode family payments; switches externalized in config.", "mode", 2),
-  picker("mode", "apiIngress", "apiIngress", "Mode family apiIngress; switches externalized in config.", "mode", 3),
-  picker("mode", "asyncJob", "asyncJob", "Mode family asyncJob; switches externalized in config.", "mode", 4),
-  picker("mode", "chatNlq", "chatNlq", "Mode family chatNlq; switches externalized in config.", "mode", 5),
-  picker("mode", "etrade", "etrade", "Mode family etrade; switches externalized in config.", "mode", 6),
-  picker("mode", "goalChain", "goalChain", "Mode family goalChain; switches externalized in config.", "mode", 7),
-  picker("mode", "httpDelivery", "httpDelivery", "Mode family httpDelivery; switches externalized in config.", "mode", 8),
-  picker("mode", "jobList", "jobList", "Mode family jobList; switches externalized in config.", "mode", 9),
-  picker("mode", "knowledge", "knowledge", "Mode family knowledge; switches externalized in config.", "mode", 10),
-  picker("mode", "memory", "memory", "Mode family memory; switches externalized in config.", "mode", 11),
-  picker("mode", "marketData", "marketData", "Mode family marketData; switches externalized in config.", "mode", 12),
-  picker("mode", "nlq", "nlq", "Mode family nlq; switches externalized in config.", "mode", 13),
-  picker("mode", "otel", "otel", "Mode family otel; switches externalized in config.", "mode", 14),
-  picker("mode", "screener", "screener", "Mode family screener; switches externalized in config.", "mode", 15),
-  picker("mode", "schedule", "schedule", "Mode family schedule; switches externalized in config.", "mode", 16),
-  picker("mode", "trading", "trading", "Mode family trading; switches externalized in config.", "mode", 17),
-];
+export const MODES: readonly PickerEntry[] = MODE_DEFINITIONS.map((d, i) =>
+  picker("mode", d.id, d.shortName, d.description, d.capability, i + 1),
+);
+
+export interface ModeEntry {
+  id: string;
+  label: string;
+  description: string;
+}
+
+const modeEntries = <const D extends readonly ModeSeedDefinition[]>(defs: D) =>
+  defs.map((d) => ({ id: d.id, label: d.label, description: d.description })) as unknown as {
+    readonly [K in keyof D]: { id: D[K]["id"]; label: string; description: string };
+  };
+
+/** Broker account modes a job may select (the vocabulary `mode` axis). */
+export const BROKER_MODES = modeEntries(BROKER_MODE_DEFINITIONS);
+export type BrokerModeId = (typeof BROKER_MODES)[number]["id"];
+
+/** Screener data modes: which data/broker combination a screen run uses. */
+export const SCREENER_DATA_MODES = modeEntries(SCREENER_DATA_MODE_DEFINITIONS);
+export type ScreenerDataModeId = (typeof SCREENER_DATA_MODES)[number]["id"];
+
+/** Screen execution modes. */
+export const SCREEN_MODES = modeEntries(SCREEN_MODE_DEFINITIONS);
+export type ScreenModeId = (typeof SCREEN_MODES)[number]["id"];

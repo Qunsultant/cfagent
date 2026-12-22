@@ -11,7 +11,7 @@
  * - Honest status reporting: returns `delivered`, `not_configured`, `disabled`, or `failed` per channel.
  */
 
-import { vocabularyDefaults } from "../../../config/vocabulary";
+import { vocabularyDefaults } from "../../supraflo/seeds/vocabulary";
 import { createDeliverChannelSenders } from "./deliverJobs";
 import { getStoredEmailDestination, resolveEmailDestination } from "./userEmailDestination";
 import { channelDisabledError, resolveTenantChannelGate } from "../core/tenantChannelGate";

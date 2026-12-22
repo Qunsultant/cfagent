@@ -15,10 +15,12 @@ import {
   type CapabilityMatrixRow,
 } from "../client/workflowsFaqData";
 
-import { defaultRegistry } from "../trading";
+import { listFileDefinitions } from "@supra/reg/seeding";
 
-/** Live strategy-catalog size, derived from the server registry so published counts cannot drift (issue #29). */
-const STRATEGY_CATALOG_COUNT = defaultRegistry.list().length;
+/** Live strategy-catalog size, derived from the canonical seed
+ * definitions the registry is built from (#29; #7952: reading the
+ * trading barrel at module top was an import-cycle TDZ). */
+const STRATEGY_CATALOG_COUNT = listFileDefinitions("strategy", "options").length;
 
 export interface PlatformWorkflowSummary {
   id: string;

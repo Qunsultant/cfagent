@@ -8,7 +8,7 @@
  * Nothing is defaulted here — a spec that failed validation never reaches
  * this function.
  */
-import type { JobDefinitionSpec, JobStageSpec } from "../config/jobDefinitionCatalog";
+import type { JobDefinitionSpec, JobStageSpec } from "../supra/supraflo/seeds/jobDefinitionCatalog";
 import type { JobExecutionMode } from "../data/jobPipelinePorts";
 import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
 

@@ -24,7 +24,7 @@
  * rebase onto #7215).
  */
 import type { ScheduleListKind } from "../config/scheduleListModes";
-import { jobCatalogueEntryForCallback } from "../config/jobCatalogue";
+import { jobCatalogueEntryForCallback } from "../supra/supraflo/seeds/jobCatalogue";
 import { isSeededFeedJobId } from "@supra/tap/seeds";
 
 /** The fields classification reads — never the whole record. */

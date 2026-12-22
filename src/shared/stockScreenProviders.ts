@@ -1,27 +1,28 @@
 /**
- * Leaf module (#7964): the stock-screen provider ids, defined once
- * in neutral src/shared/ with zero imports so both trading and
- * schema/door modules derive from it directly — neither side
- * enters the other's barrel, so no import cycle can leave
- * STOCK_SCREEN_PROVIDERS undefined at module-evaluation time
- * (trading barrel → suprares doors → trading barrel did exactly that).
+ * Issue #8016 — the stock-screen provider list, DERIVED from the one
+ * SupraReg catalogue definition: a provider that may serve a stock
+ * screen declares the `stockScreen` capability in
+ * src/supra/suprareg/catalogue/providers.ts, and this module reads
+ * that declaration. The former hand-narrowed literal list here was a
+ * redundant duplicate of the catalogue and is gone; this module
+ * remains only as the import seam for consumers outside stream B's
+ * scope (door schema, generated sections), which migrate to the
+ * catalogue import in their own streams.
  *
- * Issue #3990 — the providers a stock screen may run on: the four
- * that serve quotes. The listings-only provider is excluded by
- * design (it serves the universe listing, never a run's quotes).
- * Issue #5516 derives the type from this one list.
+ * Issue #3990/#4431 semantics preserved: the listings-only provider
+ * is excluded (it serves the universe listing, never a run's quotes),
+ * and a run naming a non-screen provider refuses by name instead of
+ * screening another provider's data.
  */
-export const STOCK_SCREEN_PROVIDERS = ["etrade", "yahoo", "alpaca", "public"] as const;
-export type StockScreenProvider = (typeof STOCK_SCREEN_PROVIDERS)[number];
+import {
+  STOCK_SCREEN_PROVIDER_IDS,
+  type StockScreenProviderId,
+} from "../supra/suprareg/catalogue/providers";
 
-/**
- * Issue #4431 (S5/N3): the stock-screen provider guard — the four
- * ids a stock-screen run can name. Any other data-provider id
- * (notably `nasdaq`, a listings feed, not a screen provider) is
- * not a screen provider: a run that would name it refuses with
- * FAILURE_NO_SCREENING_PROVIDER instead of screening another
- * provider's data.
- */
+export const STOCK_SCREEN_PROVIDERS: readonly StockScreenProviderId[] =
+  STOCK_SCREEN_PROVIDER_IDS;
+export type StockScreenProvider = StockScreenProviderId;
+
 export function isStockScreenProvider(value: unknown): value is StockScreenProvider {
   return (STOCK_SCREEN_PROVIDERS as readonly unknown[]).includes(value);
 }

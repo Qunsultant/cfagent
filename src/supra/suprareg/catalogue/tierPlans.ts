@@ -1,8 +1,7 @@
-/** Issue #7743 — catalogue: tierPlan picker. */
+/** #7954 — tierPlan picker DERIVED from SupraReg seed definitions. */
+import { TIER_PLAN_DEFINITIONS } from "../seeds/pickers";
 import { picker, type PickerEntry } from "./types";
 
-export const TIER_PLANS: readonly PickerEntry[] = [
-  picker("tierPlan", "free", "Free", "Free plan.", "plan", 1),
-  picker("tierPlan", "pay-per-use", "PayPerUse", "Pay per use / credits.", "plan", 2),
-  picker("tierPlan", "subscribed", "Subscribed", "Subscription plan.", "plan", 3),
-];
+export const TIER_PLANS: readonly PickerEntry[] = TIER_PLAN_DEFINITIONS.map((d, i) =>
+  picker("tierPlan", d.id, d.shortName, d.description, d.capability, i + 1),
+);

@@ -33,7 +33,7 @@ import {
   researchEngineJobId,
   type ResearchEvaluationStorePort,
 } from "../workflows/researchDataPorts";
-import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../supra/supraflo/seeds/jobDefinitionCatalog";
 import { bindJobDefinitionParams } from "./jobDefinitionParamBinders";
 import { buildJobConfigFromSpec, type JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
 import { runWithResearchRunId, type PublishEntry } from "./researchTriggers";

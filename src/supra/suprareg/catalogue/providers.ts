@@ -1,14 +1,27 @@
-/** Issue #7743 — catalogue: provider picker. */
+/** #7827 item 1 — provider picker DERIVED from the one provider/broker
+ * definition list (SupraTap seeds); never a second literal list.
+ * #8016: capability tokens are drawn from ./capabilities.ts; a provider
+ * that may serve a stock-screen run declares the `stockScreen`
+ * capability on its seed definition, and the stock-screen provider
+ * list derives from that declaration. */
+import { PROVIDER_DEFINITIONS } from "../../supratap/seeds/providers";
 import { picker, type PickerEntry } from "./types";
+import { providerCapabilities } from "./capabilities";
 
-export const PROVIDERS: readonly PickerEntry[] = [
-  picker("provider", "alpaca", "Alpaca", "Quotes and options chains; paper precedence.", "quotes+optionsChains+historicalBars", 1),
-  picker("provider", "etrade", "E*TRADE", "Quotes and options chains.", "quotes+optionsChains", 2),
-  picker("provider", "public", "Public.com", "Registered provider descriptor.", "quotes", 3, "registered"),
-  picker("provider", "tastytrade", "tastytrade", "Broker data provider.", "quotes", 4, "registered"),
-  picker("provider", "ibkr", "IBKR", "Broker data provider via MCP.", "quotes", 5, "registered"),
-  picker("provider", "yahoo", "Yahoo Finance", "Bars, fundamentals, news; no trading.", "historicalBars+fundamentals+news", 6),
-  picker("provider", "nasdaq", "Nasdaq Listings", "Listings and screen universe; no trading.", "screenUniverse+listings", 7),
-  picker("provider", "ishares", "iShares", "ETF holdings and universes; no trading.", "holdings+screenUniverse", 8),
-  picker("provider", "wikipedia", "Wikipedia", "Reference/index constituents; no trading.", "reference", 9, "registered"),
-];
+export const PROVIDERS: readonly PickerEntry[] = PROVIDER_DEFINITIONS.map((d) =>
+  picker("provider", d.id, d.displayName, d.description, d.capability,
+    d.precedence, d.lifecycleState === "registered" ? "registered" : "configured"),
+);
+
+export type ProviderSlug = (typeof PROVIDER_DEFINITIONS)[number]["id"];
+
+/** Ids of providers declaring the stockScreen capability. Type-level
+ * spelling only — the runtime list below is derived from the seed
+ * definitions and pinned equal to this type by
+ * tests/vocabulary_singularity_8016.test.ts. */
+export type StockScreenProviderId = "alpaca" | "etrade" | "public" | "yahoo";
+
+/** Providers declaring the stockScreen capability, in definition order. */
+export const STOCK_SCREEN_PROVIDER_IDS: readonly StockScreenProviderId[] = PROVIDERS
+  .filter((provider) => providerCapabilities(provider).includes("stockScreen"))
+  .map((provider) => provider.id as StockScreenProviderId);

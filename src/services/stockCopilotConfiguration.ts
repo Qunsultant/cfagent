@@ -14,6 +14,7 @@ import type { IndexListStore } from "../data/indexListPorts";
 import type { IndexId } from "../trading";
 import { resolveStoredIndexList } from "./indexListConsumer";
 import { INDEX_REFRESH_INDICES } from "./indexListJob";
+import { UNIVERSE_DEFINITIONS } from "../supra/supratap/seeds/universes";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   SANDBOX_STRATEGY_IDS,
@@ -45,12 +46,16 @@ export const DEFAULT_COPILOT_STRATEGIES: readonly SandboxStrategyId[] = [
  * index's members. `DOW`/`SP500` fall back to the tracking ETF rather than an
  * invented membership — a small, honest universe beats a fabricated 30/500.
  */
-export const INDEX_PRESETS: Record<"NASDAQ100" | "SP100" | "SP500" | "DOW", IndexId> = {
-  NASDAQ100: "nasdaq100",
-  SP100: "sp100",
-  SP500: "sp500",
-  DOW: "dow",
-};
+/** #7956 — preset spellings selected here; alias → id derived from
+ * the one universe definition list, never restated. */
+const INDEX_PRESET_SPELLINGS = ["NASDAQ100", "SP100", "SP500", "DOW"] as const;
+export const INDEX_PRESETS: Record<(typeof INDEX_PRESET_SPELLINGS)[number], IndexId> =
+  Object.fromEntries(
+    INDEX_PRESET_SPELLINGS.map((spelling) => [
+      spelling,
+      UNIVERSE_DEFINITIONS.find((d) => d.alias === spelling)?.id,
+    ]),
+  ) as Record<(typeof INDEX_PRESET_SPELLINGS)[number], IndexId>;
 
 export type IndexPresetName = keyof typeof INDEX_PRESETS;
 

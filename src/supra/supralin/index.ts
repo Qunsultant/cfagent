@@ -55,8 +55,20 @@ export {
   SUPRALIN_DOOR_OPERATIONS,
   SUPRALIN_API_ENDPOINTS,
   SUPRALIN_MCP_TOOLS,
-  SUPRALIN_REGISTRY_ENTRY,
+  SUPRALIN_MCP_TOOL_METADATA,
+  supraLinOperation,
   type SupraLinDoorCatalogue,
-} from "./doorCatalogue";
+  type SupraLinDoorOperation,
+} from "./doors/operations";
+// #7829: registry binding owned by SupraReg (one registry).
+// Direct leaf import, never the @supra/reg barrel: the barrel
+// reaches seed handlers/catalog routes -> workflows ->
+// jobPipelineConfig -> @supra/set, a cycle that left
+// JobPipelineError undefined at class-definition time (#7827).
+export { SUPRALIN_REGISTRY_ENTRY } from "../suprareg/core/capabilityBindings";
 export { registerSupraLinMcpTools } from "./mcp/reconcileTools";
 export { SUPRALIN_IDENTITY } from "./core/identity";
+export { D1AdaptationAuditStore } from "./adapters/d1AdaptationAuditAdapter";
+export { D1ComparisonLedgerStore } from "./adapters/d1ComparisonLedgerAdapter";
+export { D1OutcomeTrackingStore } from "./adapters/d1OutcomeTrackingAdapter";
+export { D1UsageEventStore } from "./adapters/d1UsageEventAdapter";

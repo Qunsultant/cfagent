@@ -1,6 +1,9 @@
-/** Issue #7743 — catalogue: strategy picker. */
+/** #7827 item 1 — strategy picker DERIVED from SupraRes seed definitions
+ * (one strategy home; screener surface untouched). */
+import { listFileDefinitions } from "../../suprares/seeds/definitions";
 import { picker, type PickerEntry } from "./types";
 
-export const STRATEGIES: readonly PickerEntry[] = [
-  picker("strategy", "options-strategies", "Options strategies", "Options strategy catalogue (SupraRes assets).", "strategy", 1),
-];
+export const STRATEGIES: readonly PickerEntry[] = listFileDefinitions("strategy")
+  .map((d, i) => picker("strategy", d.id, d.name,
+    `${d.kind} strategy definition (SupraRes assets).`, `strategy:${d.kind}`, i + 1,
+    d.status === "active" ? "configured" : "registered"));

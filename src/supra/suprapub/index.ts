@@ -37,6 +37,7 @@ export {
 } from "./core/suppression";
 export {
   createSupraPubSuppressor,
+  createLazySupraPubSuppressor,
   hasDurableClaimStore,
 } from "./core/suppressor";
 export {
@@ -330,3 +331,9 @@ export {
   type ScreenerDeliveryConfigStatus,
   checkScreenerDeliveryConfig,
 } from "./core/screenerDeliveryConfig";
+// #7829: registry binding owned by SupraReg (one registry).
+// Direct leaf import, never the @supra/reg barrel: the barrel
+// reaches seed handlers/catalog routes -> workflows ->
+// jobPipelineConfig -> @supra/set, a cycle that left
+// JobPipelineError undefined at class-definition time (#7827).
+export { SUPRAPUB_REGISTRY_ENTRY } from "../suprareg/core/capabilityBindings";

@@ -1,16 +1,26 @@
-/** Issue #7743 — catalogue: sector picker. */
+/** #7827 item 1 — sector projection of the one universe definition
+ * list (SupraTap seeds): the 11 GICS sectors in GICS code order.
+ * #8016: the picker id is the sector slug; the stored `sector-<slug>`
+ * spelling is the seed definition id itself, never restated. */
+import { SECTOR_DEFINITIONS } from "../../supratap/seeds/universes";
 import { picker, type PickerEntry } from "./types";
 
-export const SECTORS: readonly PickerEntry[] = [
-  picker("sector", "communication-services", "communication-services", "Sector communication-services.", "sector", 1),
-  picker("sector", "consumer-discretionary", "consumer-discretionary", "Sector consumer-discretionary.", "sector", 2),
-  picker("sector", "consumer-staples", "consumer-staples", "Sector consumer-staples.", "sector", 3),
-  picker("sector", "energy", "energy", "Sector energy.", "sector", 4),
-  picker("sector", "financials", "financials", "Sector financials.", "sector", 5),
-  picker("sector", "health-care", "health-care", "Sector health-care.", "sector", 6),
-  picker("sector", "industrials", "industrials", "Sector industrials.", "sector", 7),
-  picker("sector", "information-technology", "information-technology", "Sector information-technology.", "sector", 8),
-  picker("sector", "materials", "materials", "Sector materials.", "sector", 9),
-  picker("sector", "real-estate", "real-estate", "Sector real-estate.", "sector", 10),
-  picker("sector", "utilities", "utilities", "Sector utilities.", "sector", 11),
-];
+export const SECTORS: readonly PickerEntry[] = SECTOR_DEFINITIONS.map((d, i) =>
+  picker("sector", d.id.replace(/^sector-/, ""), d.gicsName ?? d.id,
+    `GICS sector ${d.gicsName}.`, "sector", i + 1),
+);
+
+export type SectorSlug = (typeof SECTORS)[number]["id"];
+
+/** Stored sector-list spelling (`sector-<slug>`), the seed id. */
+export type SectorId = `sector-${SectorSlug}`;
+
+/** All sector keys, in GICS code order. */
+export const SECTOR_IDS: SectorId[] = SECTOR_DEFINITIONS.map(
+  (d) => d.id as SectorId,
+);
+
+/** Wikipedia GICS Sector cell value per sector key. */
+export const SECTOR_GICS_NAME: Record<SectorId, string> = Object.fromEntries(
+  SECTOR_DEFINITIONS.map((d) => [d.id, d.gicsName]),
+) as Record<SectorId, string>;

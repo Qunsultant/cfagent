@@ -2,6 +2,142 @@
 export interface SeedSetEntry { id: string; owner: string; dependencies: readonly string[]; version: number; path: string; }
 export const SEED_INDEX: readonly SeedSetEntry[] = [
   {
+    "id": "supradoc-seeds",
+    "owner": "supradoc",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/supradoc/seeds/index.ts"
+  },
+  {
+    "id": "supraexp-seeds",
+    "owner": "supraexp",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/supraexp/seeds/index.ts"
+  },
+  {
+    "id": "supraflo-seeds",
+    "owner": "supraflo",
+    "dependencies": [
+      "suprareg",
+      "supratap",
+      "suprapub",
+      "suprapod"
+    ],
+    "version": 1,
+    "path": "src/supra/supraflo/seeds/index.ts"
+  },
+  {
+    "id": "suprakno-seeds",
+    "owner": "suprakno",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprakno/seeds/index.ts"
+  },
+  {
+    "id": "supramkt-seeds",
+    "owner": "supramkt",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/supramkt/seeds/index.ts"
+  },
+  {
+    "id": "suprapay-seeds",
+    "owner": "suprapay",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprapay/seeds/index.ts"
+  },
+  {
+    "id": "suprapod-seeds",
+    "owner": "suprapod",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprapod/seeds/index.ts"
+  },
+  {
+    "id": "suprapub-seeds",
+    "owner": "suprapub",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprapub/seeds/index.ts"
+  },
+  {
+    "id": "suprareg-seeds",
+    "owner": "suprareg",
+    "dependencies": [],
+    "version": 1,
+    "path": "src/supra/suprareg/seeds/index.ts"
+  },
+  {
+    "id": "suprares-seeds",
+    "owner": "suprares",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprares/seeds/index.ts"
+  },
+  {
+    "id": "suprasec-seeds",
+    "owner": "suprasec",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprasec/seeds/index.ts"
+  },
+  {
+    "id": "supraset-seeds",
+    "owner": "supraset",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/supraset/seeds/index.ts"
+  },
+  {
+    "id": "suprasku-seeds",
+    "owner": "suprasku",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprasku/seeds/index.ts"
+  },
+  {
+    "id": "suprasoc-seeds",
+    "owner": "suprasoc",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprasoc/seeds/index.ts"
+  },
+  {
+    "id": "suprasub-seeds",
+    "owner": "suprasub",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprasub/seeds/index.ts"
+  },
+  {
     "id": "supratap-seeds",
     "owner": "supratap",
     "dependencies": [
@@ -9,5 +145,14 @@ export const SEED_INDEX: readonly SeedSetEntry[] = [
     ],
     "version": 1,
     "path": "src/supra/supratap/seeds/index.ts"
+  },
+  {
+    "id": "supratik-seeds",
+    "owner": "supratik",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/supratik/seeds/index.ts"
   }
 ];

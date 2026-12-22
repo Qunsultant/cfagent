@@ -2,7 +2,7 @@
  * Issue #7654 — capability routes are SupraReg registry bindings
  * (moved from the SupraTap seed file, #7523): the ONE canonical
  * list of the five capability routes the stock/options screeners
- * run. The seeding mechanism (SupraReg) inserts them empty->insert
+ * run. The seeding mechanism (SupraReg) smart-seeds them
  * into agent_data_provider_routes; SupraFlo executes. No route
  * for `news`: nothing serves it yet, resolution fails explicitly.
  */

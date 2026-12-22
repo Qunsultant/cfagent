@@ -93,8 +93,8 @@ import { checkAuditGate } from "../../../services/auditGate";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import "../../../services/platformDomainCommands";
+import { executeDomainMcpTool } from "../../../services/platformDomainCommands";
+import { McpSystemFacade } from "../../../patterns/facade";
 import { runRestTool } from "./restToolBridge";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
@@ -386,9 +386,12 @@ export async function handlePaymentsRoutes(
   // data is identical; the route keeps its 3-field shape (the command's
   // extra `count` is presentation the route does not carry).
   if ((path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) && request.method === "GET") {
-    const out = await executePlatformCommand("get_payment_gateways", {}, {
+    const out = await executeDomainMcpTool("get_payment_gateways", {}, {
       env: deps.env,
       orm: getOrBuildOrm(),
+      // #7829: payment doors carry the system facade explicitly
+      // (checkout/refund/gateway status), as the former executor built it.
+      facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
       sessionId,
       audit: (type, agent, payload) => deps.audit(type, agent, payload),
       // #1744: in-process platform call — the REST route's own auth
@@ -763,7 +766,7 @@ export async function handlePaymentsRoutes(
       // fails closed to "rest" with a payment.config_error audit.
       const createMode = resolvePaymentsRouteMode(universal, deps, "create", body.mode, "rest");
 
-      const out = await executePlatformCommand("draft_payment", {
+      const out = await executeDomainMcpTool("draft_payment", {
         amount,
         currency,
         customer,
@@ -779,6 +782,7 @@ export async function handlePaymentsRoutes(
       }, {
         env: deps.env,
         orm: getOrBuildOrm(),
+        facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
         sessionId,
         audit: (type, agent, payload) => deps.audit(type, agent, payload),
         // #1744: in-process platform call — see get_payment_gateways above.
@@ -985,7 +989,7 @@ export async function handlePaymentsRoutes(
 
       let out: any;
       try {
-        out = await executePlatformCommand("confirm_payment_draft", {
+        out = await executeDomainMcpTool("confirm_payment_draft", {
           draftId,
           decision,
           note,
@@ -993,6 +997,7 @@ export async function handlePaymentsRoutes(
         }, {
           env: deps.env,
           orm: getOrBuildOrm(),
+          facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
           sessionId,
           audit: (type, agent, payload) => deps.audit(type, agent, payload),
           // #1744: in-process platform call — see get_payment_gateways above.

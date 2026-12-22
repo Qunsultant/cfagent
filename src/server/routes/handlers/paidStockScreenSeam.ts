@@ -133,6 +133,7 @@ export async function submitPaidStockScreenOrNull(
     return Response.json(
       {
         error: "monetization_enabled_workflow_required",
+        code: "monetization_enabled_workflow_required",
         detail:
           "Monetization is on: stock screens must go through the payment workflow via async workflow submission (async: true) or the paid submission route.",
       },

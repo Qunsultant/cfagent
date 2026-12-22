@@ -21,9 +21,9 @@ import {
   type JobDefinitionParameter,
   type JobDefinitionSpec,
   type JobParameterSettingRef,
-} from "../config/jobDefinitionCatalog";
-import { resolveEnumSource, resolveParamDerivation } from "../config/jobDefinitionParamRegistry";
-import { VOCABULARY_CODES, resolveValue } from "../config/vocabulary";
+} from "../supra/supraflo/seeds/jobDefinitionCatalog";
+import { resolveEnumSource, resolveParamDerivation } from "../supra/supraflo/seeds/jobDefinitionParamRegistry";
+import { VOCABULARY_CODES, resolveValue } from "../supra/supraflo/seeds/vocabulary";
 import type { JobExecutionMode } from "../data/jobPipelinePorts";
 import type { DataProviderCapability } from "../trading";
 import { assertExecutionModeSupported, resolveExecutionMode } from "../supra/supraflo/config/jobPipelineConfig";

@@ -156,8 +156,13 @@ export {
   supraSecDoorCatalogue,
   supraSecMcpToolName,
   supraSecOperation,
-  SUPRASEC_REGISTRY_ENTRY,
   type SupraSecDoorCatalogue,
   type SupraSecOperation,
-} from "./doorCatalogue";
+} from "./doors/operations";
+// #7829: registry binding owned by SupraReg (one registry).
+// Direct leaf import, never the @supra/reg barrel: the barrel
+// reaches seed handlers/catalog routes -> workflows ->
+// jobPipelineConfig -> @supra/set, a cycle that left
+// JobPipelineError undefined at class-definition time (#7827).
+export { SUPRASEC_REGISTRY_ENTRY } from "../suprareg/core/capabilityBindings";
 export * from "./core/seedingDispatch";

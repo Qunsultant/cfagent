@@ -1,7 +1,7 @@
 /**
  * Issue #7654 — the startup gate, every target (Docker,
  * Miniflare, SupraFlo R2): migration (DDL-only, SupraPod) ->
- * seeding (empty->insert, SupraReg mechanism) -> serve.
+ * seeding (smart seeding, SupraReg mechanism) -> serve.
  *
  * Issue #7857 — liveness/readiness split. The gate originally
  * gated /api/v2/health itself with no timeout: a hung
@@ -22,14 +22,14 @@
  *    a gate that runs before seeding, so config file + env is
  *    the mechanism (named loose end in #7857).
  */
+import { DetailedBusinessError } from "../../../outcomes/outcomeAspects";
 import {
   resolveStartupGateConfig,
   startupGatePollDelayMs,
   type StartupGateConfig,
 } from "../../../config/startupGateConfig";
-import { runMigrationJob } from "@supra/pod";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
-import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
+import { SEEDING_JOB_ID } from "@supra/reg";
+import { MIGRATION_JOB_ID } from "@supra/pod";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -56,6 +56,8 @@ export interface StartupGateResult {
   definitionsTotal?: number;
   areas?: unknown;
   stages?: StartupStageTiming[];
+  /** Ledger run ids of the dispatched migration/seeding jobs. */
+  runIds?: Record<string, string>;
 }
 
 /** Stage log line (#7882): which stage, counts, timing — always. */
@@ -95,41 +97,66 @@ export type StartupGateRunner = (
   env: Record<string, unknown> & { AGENT_DB?: unknown },
 ) => Promise<StartupGateResult>;
 
+/** One dispatched startup job's outcome (the dispatch door's shape). */
+export interface StartupJobDispatchOutcome {
+  jobId: string;
+  runId: string;
+  state: string;
+  error?: string;
+}
+export type StartupJobDispatch = (
+  jobId: string,
+) => Promise<StartupJobDispatchOutcome>;
+
+/**
+ * #7827 item 3: startup migration+seeding are dispatched as
+ * jobs through the one pipeline door — SupraFlo executes them
+ * on the configured residency (R2 workflow by default) with
+ * recorded stages and one ledger row per run. No direct
+ * function calls bypassing the ledger. A non-completed run
+ * refuses by name; readiness then reports failed, never ready.
+ */
+export async function dispatchStartupJobs(
+  dispatch: StartupJobDispatch,
+  timeoutMs: number = FILE_DEFAULTS.timeoutMs,
+): Promise<StartupGateResult> {
+  const stages: StartupStageTiming[] = [];
+  const runIds: Record<string, string> = {};
+  for (const [stage, jobId] of [
+    ["migration", MIGRATION_JOB_ID],
+    ["seeding", SEEDING_JOB_ID],
+  ] as const) {
+    const started = Date.now();
+    const outcome = await withStageTimeout(stage, timeoutMs, () => dispatch(jobId));
+    if (outcome.state !== "completed") {
+      throw new DetailedBusinessError("FAILURE_ASYNC_JOB_FAILED",
+        `STARTUP_JOB_FAILED job=${jobId} state=${outcome.state} runId=${outcome.runId}${outcome.error ? ` error=${outcome.error}` : ""}`,
+      );
+    }
+    runIds[stage] = outcome.runId;
+    const timing = { stage, durationMs: Date.now() - started };
+    stages.push(timing);
+    logStartupStage({ ...timing, phase: "done" });
+  }
+  return { state: "ready", stages, runIds };
+}
+
 const defaultRunner: StartupGateRunner = async (env) => {
   const { AGENT_DB: agentDb } = env;
   if (!agentDb) return { state: "skipped-unbound" };
   const cfg = resolveStartupGateConfig(env);
-  const stages: StartupStageTiming[] = [];
-  const timed = async <T,>(stage: string, run: () => Promise<T>, counts: (r: T) => Record<string, number>): Promise<T> => {
-    const started = Date.now();
-    const result = await withStageTimeout(stage, cfg.timeoutMs, run);
-    const timing = { stage, durationMs: Date.now() - started, counts: counts(result) };
-    stages.push(timing);
-    logStartupStage({ ...timing, phase: "done" });
-    return result;
-  };
-  const migration = await timed("migration", () => runMigrationJob(env),
-    (r) => ({ migrations: r.migrations, statements: r.statements, applied: r.applied.length }));
-  const stores = createJobPipelineStoresFromD1(agentDb as never);
-  const envStrings = Object.fromEntries(
-    Object.entries(env).filter(([, v]) => typeof v === "string"),
-  ) as Record<string, string | undefined>;
-  const seeding = await timed("seeding",
-    () => runSeedingJob(seedingStepDepsForHost(env, stores.definitions, envStrings)),
-    (r) => ({ providers: r.providersTotal, routes: r.routesTotal, definitions: r.definitionsTotal, retiredDisabled: r.retiredDisabled }));
-  for (const area of seeding.areas as unknown as Array<Record<string, unknown>>) {
-    logStartupStage({
-      stage: `seeding:${String(area.name)}`, phase: "done", durationMs: 0,
-      counts: { expected: Number(area.expected ?? 0), inserted: Number(area.inserted ?? 0), after: Number(area.after ?? 0) },
-    });
-  }
-  return {
-    state: "ready",
-    appliedMigrations: migration.applied,
-    definitionsTotal: seeding.definitionsTotal,
-    areas: seeding.areas,
-    stages,
-  };
+  // Lazy import: the dispatcher composes the pipeline host,
+  // which imports this capability's barrel — a static import
+  // would cycle at load time. Same one dispatch door every
+  // other trigger uses (runPipelineJob).
+  const { getPipelineDispatcher } = await import(
+    "../../../agents/pipelineDispatcher"
+  );
+  const dispatcher = getPipelineDispatcher(env as never);
+  return dispatchStartupJobs(
+    (jobId) => dispatcher.runPipelineJob(jobId, { trigger: "manual" }),
+    cfg.timeoutMs,
+  );
 };
 
 // #7882 zero coupling: startup jobs run once (single-flight
@@ -145,6 +172,7 @@ export interface StartupGateState {
   definitionsTotal?: number;
   areas?: unknown;
   stages?: StartupStageTiming[];
+  runIds?: Record<string, string>;
   error?: string;
   recordedAtIso?: string;
 }
@@ -216,6 +244,7 @@ export function runStartupJobsOnce(
         definitionsTotal: result.definitionsTotal,
         areas: result.areas,
         stages: result.stages,
+        runIds: result.runIds,
       });
       return result;
     } catch (err) {

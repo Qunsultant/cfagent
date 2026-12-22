@@ -1,10 +1,7 @@
-/** Issue #7743 — catalogue: channel picker. */
+/** #7954 — channel picker DERIVED from SupraReg seed definitions. */
+import { CHANNEL_DEFINITIONS } from "../seeds/pickers";
 import { picker, type PickerEntry } from "./types";
 
-export const CHANNELS: readonly PickerEntry[] = [
-  picker("channel", "email", "Email", "Delivery by email.", "delivery", 1),
-  picker("channel", "slack", "Slack", "Delivery to a Slack channel.", "delivery", 2),
-  picker("channel", "webhook", "Webhook", "Delivery to a webhook URL.", "delivery", 3),
-  picker("channel", "chat", "Chat", "Delivery in chat.", "delivery", 4),
-  picker("channel", "ui", "UI", "Delivery in the app UI.", "delivery", 5),
-];
+export const CHANNELS: readonly PickerEntry[] = CHANNEL_DEFINITIONS.map((d, i) =>
+  picker("channel", d.id, d.shortName, d.description, d.capability, i + 1),
+);

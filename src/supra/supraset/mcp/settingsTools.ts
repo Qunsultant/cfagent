@@ -11,6 +11,7 @@
  * are platform-admin only.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { DetailedBusinessError } from "../../../outcomes/outcomeAspects";
 import type { V2CallerState } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../../types";
 import {
@@ -30,7 +31,10 @@ import {
 } from "../config/stockCopilotSchemas";
 import { ResearchConfigPatchSchema } from "../config/researchSchemas";
 import { SettingsChangeNotificationSchema } from "../config/notificationSchemas";
-import { supraSetDoorCatalogue } from "../doorCatalogue";
+import {
+  SUPRASET_DOOR_OPERATIONS,
+  supraSetDoorCatalogue,
+} from "../doors/operations";
 import { resolveSupraSet } from "../service/settingsService";
 
 function jsonToolResult(payload: unknown) {
@@ -77,37 +81,17 @@ export function registerSupraSetMcpTools(
   env: Env,
   caller: V2CallerState,
 ): void {
-  server.registerTool(
-    "set_door_catalogue",
-    {
-      description: "SupraSet door catalogue (settings estate, API + MCP surfaces).",
-      inputSchema: SupraSetEmptyInputSchema,
-    },
-    async () => jsonToolResult({ ok: true, ...supraSetDoorCatalogue() }),
-  );
-
-  server.registerTool(
-    "set_get_setting",
-    {
-      description: "Read one global managed setting from D1 mas_settings (null when absent).",
-      inputSchema: ManagedSettingKeyParamsSchema,
-    },
-    async (args) => {
+  const handlers: Record<string, (args: any) => Promise<any>> = {
+    set_door_catalogue: async () =>
+      jsonToolResult({ ok: true, ...supraSetDoorCatalogue() }),
+    set_get_setting: async (args) => {
       const services = resolveSupraSet(env);
       if (!services) return jsonToolResult(STORE_UNAVAILABLE);
       const value = await services.settings.get(args.key);
       return jsonToolResult({ ok: true, key: args.key, value });
     },
-  );
 
-  server.registerTool(
-    "set_write_setting",
-    {
-      description:
-        "Write one global managed setting (platform-admin only; the adaptation kill switch is never writable here — use the SupraSec governance tool).",
-      inputSchema: ManagedSettingWriteSchema,
-    },
-    async (args) => {
+    set_write_setting: async (args) => {
       if (!(await isV2PlatformAdmin(env, caller.session?.internalUserId))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -146,16 +130,8 @@ export function registerSupraSetMcpTools(
       }
       return jsonToolResult({ ok: true, key: args.key, value: args.value });
     },
-  );
 
-  server.registerTool(
-    "set_get_copilot_setting",
-    {
-      description:
-        "Read one per-login stock-copilot setting (own login, or platform admin; null when absent — the default applies).",
-      inputSchema: CopilotSettingParamsSchema,
-    },
-    async (args) => {
+    set_get_copilot_setting: async (args) => {
       if (!(await mayActForLogin(env, caller, args.login))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -170,16 +146,8 @@ export function registerSupraSetMcpTools(
         defaulted: value === null,
       });
     },
-  );
 
-  server.registerTool(
-    "set_write_copilot_setting",
-    {
-      description:
-        "Write one per-login stock-copilot setting (own login, or platform admin).",
-      inputSchema: StockCopilotSettingWriteSchema,
-    },
-    async (args) => {
+    set_write_copilot_setting: async (args) => {
       if (!(await mayActForLogin(env, caller, args.login))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -194,28 +162,14 @@ export function registerSupraSetMcpTools(
         defaulted: false,
       });
     },
-  );
 
-  server.registerTool(
-    "set_get_report_dispatch_hitl",
-    {
-      description: "Read the report-dispatch HITL flag (default ON).",
-      inputSchema: SupraSetEmptyInputSchema,
-    },
-    async () => {
+    set_get_report_dispatch_hitl: async () => {
       const services = resolveSupraSet(env);
       if (!services) return jsonToolResult(STORE_UNAVAILABLE);
       return jsonToolResult({ enabled: await services.getReportDispatchHitl() });
     },
-  );
 
-  server.registerTool(
-    "set_write_report_dispatch_hitl",
-    {
-      description: "Set the report-dispatch HITL flag (platform-admin only).",
-      inputSchema: ReportDispatchHitlSchema,
-    },
-    async (args) => {
+    set_write_report_dispatch_hitl: async (args) => {
       if (!(await isV2PlatformAdmin(env, caller.session?.internalUserId))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -224,15 +178,8 @@ export function registerSupraSetMcpTools(
       await services.setReportDispatchHitl(args.enabled);
       return jsonToolResult({ enabled: args.enabled });
     },
-  );
 
-  server.registerTool(
-    "set_get_report_confirmation_ttl",
-    {
-      description: "Read the report-confirmation TTL in ms (default 24h).",
-      inputSchema: SupraSetEmptyInputSchema,
-    },
-    async () => {
+    set_get_report_confirmation_ttl: async () => {
       const services = resolveSupraSet(env);
       if (!services) return jsonToolResult(STORE_UNAVAILABLE);
       const ttlMs = await services.getReportConfirmationTtlMs();
@@ -241,16 +188,8 @@ export function registerSupraSetMcpTools(
         defaulted: ttlMs === REPORT_CONFIRMATION_TTL_MS_DEFAULT,
       });
     },
-  );
 
-  server.registerTool(
-    "set_write_report_confirmation_ttl",
-    {
-      description:
-        "Set the report-confirmation TTL in ms (platform-admin only; positive integer).",
-      inputSchema: ReportConfirmationTtlWriteSchema,
-    },
-    async (args) => {
+    set_write_report_confirmation_ttl: async (args) => {
       if (!(await isV2PlatformAdmin(env, caller.session?.internalUserId))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -259,29 +198,14 @@ export function registerSupraSetMcpTools(
       await services.setReportConfirmationTtlMs(args.ttlMs);
       return jsonToolResult({ ttlMs: args.ttlMs, defaulted: false });
     },
-  );
 
-  server.registerTool(
-    "set_get_research_config",
-    {
-      description: "Read the effective research config (stored overrides over defaults).",
-      inputSchema: SupraSetEmptyInputSchema,
-    },
-    async () => {
+    set_get_research_config: async () => {
       const services = resolveSupraSet(env);
       if (!services) return jsonToolResult(STORE_UNAVAILABLE);
       return jsonToolResult(await services.readResearchConfig());
     },
-  );
 
-  server.registerTool(
-    "set_write_research_config",
-    {
-      description:
-        "Write a research-config patch (platform-admin only; unknown keys are refused and nothing is written).",
-      inputSchema: ResearchConfigPatchSchema,
-    },
-    async (args) => {
+    set_write_research_config: async (args) => {
       if (!(await isV2PlatformAdmin(env, caller.session?.internalUserId))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -297,16 +221,8 @@ export function registerSupraSetMcpTools(
       }
       return jsonToolResult(config);
     },
-  );
 
-  server.registerTool(
-    "set_notify_settings_changed",
-    {
-      description:
-        "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection; own login, or platform admin).",
-      inputSchema: SettingsChangeNotificationSchema,
-    },
-    async (args) => {
+    set_notify_settings_changed: async (args) => {
       if (!(await mayActForLogin(env, caller, args.login))) {
         return jsonToolResult(FORBIDDEN);
       }
@@ -315,5 +231,17 @@ export function registerSupraSetMcpTools(
       await services.handleSettingsChange(args);
       return jsonToolResult({ ok: true, accepted: true });
     },
-  );
+  };
+  // #7829: registration generated from the operations table —
+  // name, description and inputSchema derive from the one door
+  // definition; handlers above are the direct capability functions.
+  for (const op of SUPRASET_DOOR_OPERATIONS) {
+    const handler = handlers[op.name];
+    if (!handler) throw new DetailedBusinessError("FAILURE_UNEXPECTED_ERROR", `DOOR_HANDLER_MISSING: ${op.name}`);
+    server.registerTool(
+      op.name,
+      { description: op.description, inputSchema: op.inputSchema },
+      handler,
+    );
+  }
 }

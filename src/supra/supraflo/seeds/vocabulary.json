@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "note": "Issue #5515/#7952/#7956/#8016 \u2014 provider, broker, universe and sector axes are GENERATED from the one definition lists in src/supra/supratap/seeds/providers.ts and universes.ts; dataset and mode axes derive from the SupraReg catalogue (capabilities/modes, themselves seed-derived); this file holds only the remaining axes (exchange, asset), conflations and the provider x dataset matrix. Defaults are externalized operator configuration in config/vocabulary.json (#5516/#8016).",
+  "axes": {
+    "exchange": [
+      {
+        "id": "all",
+        "label": "All exchanges",
+        "aliases": [
+          "ALL"
+        ]
+      },
+      {
+        "id": "nasdaq",
+        "label": "NASDAQ",
+        "aliases": [
+          "NASDAQ"
+        ]
+      },
+      {
+        "id": "nyse",
+        "label": "NYSE",
+        "aliases": [
+          "NYSE"
+        ]
+      },
+      {
+        "id": "amex",
+        "label": "AMEX",
+        "aliases": [
+          "AMEX"
+        ]
+      }
+    ],
+    "asset": [
+      {
+        "id": "equity",
+        "label": "Equity"
+      },
+      {
+        "id": "options",
+        "label": "Options"
+      }
+    ]
+  },
+  "providerDatasets": [
+    {
+      "provider": "yahoo",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "yahoo",
+      "dataset": "fundamentals"
+    },
+    {
+      "provider": "yahoo",
+      "dataset": "historicalBars"
+    },
+    {
+      "provider": "yahoo",
+      "dataset": "news"
+    },
+    {
+      "provider": "etrade",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "etrade",
+      "dataset": "optionsChains"
+    },
+    {
+      "provider": "alpaca",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "alpaca",
+      "dataset": "optionsChains"
+    },
+    {
+      "provider": "public",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "public",
+      "dataset": "optionsChains"
+    },
+    {
+      "provider": "nasdaq",
+      "dataset": "screenUniverse"
+    }
+  ],
+  "conflations": [
+    {
+      "axis": "universe",
+      "value": "TECH",
+      "pointer": {
+        "axis": "sector",
+        "value": "sector-information-technology"
+      },
+      "message": "TECH is a sector, not a universe (#5515). Use universe nasdaq100, or sector sector-information-technology."
+    },
+    {
+      "axis": "universe",
+      "value": "nasdaq",
+      "pointer": {
+        "axis": "provider",
+        "value": "nasdaq"
+      },
+      "message": "nasdaq is a data provider (it serves the listings dataset), not a universe (#5515). Use universe nasdaq100, or provider nasdaq."
+    }
+  ]
+}

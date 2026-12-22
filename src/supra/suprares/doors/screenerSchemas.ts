@@ -23,11 +23,10 @@
 import { z } from "zod";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { masScreenerPresets } from "../../../data/drizzleSchema";
-import { screenerUniverseSpellings } from "../../../config/vocabulary";
+import { screenerUniverseSpellings } from "../../supraflo/seeds/vocabulary";
 import {
   optionScreenerFilterFields,
   stockScreenerFilterFields,
-  UNIVERSES,
   type UniverseId,
 } from "../../../trading";
 import { STOCK_SCREEN_PROVIDERS } from "../../../shared/stockScreenProviders";
@@ -489,7 +488,7 @@ export const ScreenerLimitQuerySchema = z.strictObject({
 /* MCP mcp_screener_screen_run input (generated tool schema)                  */
 /* ------------------------------------------------------------------ */
 
-const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
+const SCREEN_UNIVERSE_IDS = screenerUniverseSpellings() as UniverseId[]; // #7956 derived, no barrel read at module top
 
 /**
  * The MCP tool's input, defined here once with the operation it

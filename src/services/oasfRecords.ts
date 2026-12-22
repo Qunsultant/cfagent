@@ -207,12 +207,14 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
 
 /**
  * Registry tool family → OASF skill classes, for the MCP server
- * record. Only families that own McpToolFactory catalog tools
+ * record. Only families that own PLATFORM_MCP_TOOLS catalog tools
  * belong here (mcpCommandOwners()); a catalog tool whose family is
  * missing here fails generation loudly.
  */
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // #7466: SupraSoc BizCopilot direct doors (account/channel admin).
+  "suprasoc-bizcopilot-doors": [SK.taskManagement, SK.teamMessaging, SK.paymentsIntegration],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,

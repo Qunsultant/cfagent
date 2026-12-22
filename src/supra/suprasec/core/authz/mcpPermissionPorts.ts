@@ -60,7 +60,7 @@
  *   route auth: the scope gate composes with them.
  *
  * CHOKE POINTS (all use this gate; no tool execution bypasses it)
- * - McpToolFactory.executeTool (JSON-RPC sync path, REST bridge,
+ * - executePlatformMcpTool (JSON-RPC sync path, REST bridge,
  *   job executor) — principal from context, defaulting to system
  *   for in-process platform callers whose route layer already
  *   authenticated; unknown tools keep the pre-existing
@@ -471,6 +471,9 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // own routes; the platform-privilege scope, so the GAP-4 adapter
   // restricts it to roles holding audit:read / audit:export / role:assign.
   manage_tenants: "mcp:admin",
+  // Issue #7466: account/channel administration — same platform-privilege scope.
+  manage_accounts: "mcp:admin",
+  manage_channels: "mcp:admin",
 };
 
 /**
