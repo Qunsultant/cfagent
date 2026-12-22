@@ -951,12 +951,14 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
 /* run_options_strategy_screen (#2581)                                 */
 /* ------------------------------------------------------------------ */
 
-const SCREEN_UNIVERSE_IDS = ["NASDAQ100","SP500","SP100","RUSSELL2000","TECH","ETF","LEV_ETF","ALL"] as const;
+// Issue #8016: derived from the one catalogue universe definition
+// (via the trading registry table); TECH is a sector, not a universe.
+const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
 
 export class RunOptionsStrategyScreenCommand implements IMcpToolCommand<MeshOptionsStrategyDoorInput> {
   readonly name = "run_options_strategy_screen";
   readonly description =
-    "Screen options strategies over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity.";
+    "Screen options strategies over a named universe (NASDAQ100, SP100, SP500, RUSSELL2000, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     universe: z
       .enum(SCREEN_UNIVERSE_IDS.filter((u) => u !== "ALL") as [UniverseId, ...UniverseId[]])

@@ -55,8 +55,12 @@ describe("screener Yahoo modes (#7838)", () => {
     expect(StockScreenRequestSchema.parse({ dataMode: "yahoo-only" }).dataMode).toBe("yahoo-only");
     expect(StockScreenRequestSchema.parse({ dataMode: "broker-yahoo" }).dataMode).toBe("broker-yahoo");
     const ui = readFileSync("src/client/EquityHub.tsx", "utf8");
-    expect(ui).toContain("Broker + Yahoo");
-    expect(ui).toContain("Yahoo only");
+    // #8016: mode labels are defined once in the SupraReg catalogue;
+    // the UI derives its options from SCREENER_DATA_MODES.
+    expect(ui).toContain("SCREENER_DATA_MODES");
     expect(ui).toContain("yahoo-only");
+    const modes = readFileSync("src/supra/suprareg/catalogue/modes.ts", "utf8");
+    expect(modes).toContain("Broker + Yahoo");
+    expect(modes).toContain("Yahoo only");
   });
 });

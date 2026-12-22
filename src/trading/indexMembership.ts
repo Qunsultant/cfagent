@@ -67,7 +67,7 @@ import {
   screenUniverse,
   type QuoteScreenerDeps,
 } from "./screenerPipeline";
-import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "../data/sectorIds";
+import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "../supra/suprareg/catalogue/sectors";
 
 // Issue #6733 — the sector vocabulary lives in the leaf
 // ../data/sectorIds (no imports), re-exported here so existing
