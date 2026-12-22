@@ -4,7 +4,7 @@
   "note": "Generated census baseline — never hand-edit. Rows only shrink: regenerate in the PR that removes a row.",
   "counts": {
     "contextTypes": 96,
-    "localLists": 28
+    "localLists": 26
   },
   "contextTypes": [
     "AgentAspectContext@src/aspects/loggingAspect.ts",
@@ -117,7 +117,6 @@
     "src/server/routes/handlers/screenerResearch.ts:[email,slack,webhook]",
     "src/services/shardJobs.ts:[etrade,nasdaq,yahoo]",
     "src/services/tenantProviders.ts:[alpaca,etrade,public,tastytrade]",
-    "src/shared/stockScreenProviders.ts:[alpaca,etrade,public,yahoo]",
     "src/supra/supradoc/doors/schema.ts:[chat,email,slack,webhook]",
     "src/supra/supraflo/core/asyncJobs.ts:[email,slack,webhook]",
     "src/supra/suprapub/adapters/deliverJobs.ts:[email,slack,webhook]",
@@ -126,7 +125,6 @@
     "src/supra/suprapub/doors/operations.ts:[email,slack,webhook]",
     "src/supra/suprapub/doors/sendDoors.ts:[email,slack,webhook]",
     "src/supra/suprareg/core/capabilityRoutes.ts:[alpaca,etrade,nasdaq,yahoo]",
-    "src/trading/dataProviders/contract.ts:[alpaca,etrade,nasdaq,public,yahoo]",
     "src/trading/optionsReportScope.ts:[email,slack,ui,webhook]",
     "src/trading/screeningSchemas.ts:[alpaca,etrade,nasdaq,public,yahoo]",
     "src/trading/screeningSchemas.ts:[alpaca,etrade,public]",
