@@ -1538,7 +1538,7 @@ merged as #3826 and #3843; #3781 itself was auto-closed by
 #3824's merge. The Emergency-Authority Register is a draft
 artifact, not a product: DRAFT, not adopted, owner decisions
 D1–D13 pending
-(`docs/architecture/security/emergency-authority-register.md`).
+(`docs/architecture/security/todo/records/emergency-authority-register.md`).
 The operator surface over these products is Sec Studio,
 defined in the Platform of Platforms table above (Filed,
 #3774).

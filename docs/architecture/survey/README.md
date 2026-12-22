@@ -77,9 +77,9 @@ canonical location are indexed here, not copied again:
 - `docs/compliance/system-duplicates-scan-1717.md` + appendices (a–q) —
   system-wide duplicate/overlap scan, #1717 (owner-directed location:
   `docs/compliance/`).
-- `docs/architecture/security/gate-coverage-inventory-1754.md` — gate-coverage
+- `docs/architecture/security/todo/records/gate-coverage-inventory-1754.md` — gate-coverage
   inventory, #1754.
-- `docs/architecture/security/secrets-inventory-and-rotation-policy.md` —
+- `docs/architecture/security/sechub-architecture.md` —
   secrets inventory and rotation policy, #2686 / #768.
 
 ## Related (other repo)
