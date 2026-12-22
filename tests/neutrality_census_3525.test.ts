@@ -3902,6 +3902,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/adapters/providers/nasdaq/README.md", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/public/README.md", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/public/README.md", "nasdaq", 1],
+  // #8031 INTEGRATION: the options door delegates execution to the
+  // existing provider options handler; its identifier and import
+  // path are named verbatim (2 lines). Prose mentions neutralized.
+  ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
 ];
 
 
