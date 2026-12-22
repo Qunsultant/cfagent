@@ -14,7 +14,7 @@
  * rides the turn context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   RunFeedJobCommand,
   GetFeedJobStatusCommand,
@@ -149,7 +149,7 @@ async function makeContext(withIdentity = true) {
 
 describe("feed-job copilot tools (#3535)", () => {
   it("the catalog carries the four feed-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = platformMcpToolDefinitions().map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).

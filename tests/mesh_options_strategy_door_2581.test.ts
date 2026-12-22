@@ -21,7 +21,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { executeMCPTool } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
@@ -123,7 +123,7 @@ async function runDoorTool(h: Harness, args: Record<string, unknown>) {
 
 describe("issue #2581 — run_options_strategy_screen catalog registration", () => {
   it("is registered in the factory with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("run_options_strategy_screen")).toBeDefined();
+    expect(getPlatformMcpTool("run_options_strategy_screen")).toBeDefined();
     expect(MCP_TOOL_SCOPES.run_options_strategy_screen).toBe("mcp:write");
     // 83 through #2581; 84 since #2731 (web_search); 85 since #2760 (web_fetch);
     // 87 since #3513; 88 since #3588 (stock_copilot_introspect); 90 since #3514

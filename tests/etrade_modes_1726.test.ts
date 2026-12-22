@@ -13,7 +13,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { BrowserService } from "../src/services/browserAgent";
@@ -53,7 +53,7 @@ function setup() {
 }
 
 async function previewDraft(mcpContext: any, symbol = "PLTR") {
-  const previewCmd = McpToolFactory.getTool("etrade_preview_order");
+  const previewCmd = getPlatformMcpTool("etrade_preview_order");
   return previewCmd.execute({ symbol, orderAction: "BUY", quantity: 10 }, mcpContext);
 }
 
@@ -122,7 +122,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
   });
 
   it("rejects a did:agent: caller with the REST 403 message and status", async () => {
-    const execCmd = McpToolFactory.getTool("etrade_execute_order");
+    const execCmd = getPlatformMcpTool("etrade_execute_order");
     const agentCtx = { ...ctx.mcpContext, sessionId: "did:agent:openaimp:trading" };
     const err = await execCmd.execute({ orderId: "ord_missing", decision: "approved" }, agentCtx).catch((e: any) => e);
     expect(err).toBeInstanceOf(Error);
@@ -131,7 +131,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
   });
 
   it("rejects an unknown draft with the REST 404 message and status", async () => {
-    const execCmd = McpToolFactory.getTool("etrade_execute_order");
+    const execCmd = getPlatformMcpTool("etrade_execute_order");
     const err = await execCmd.execute({ orderId: "ord_nope123", decision: "approved" }, ctx.mcpContext).catch((e: any) => e);
     expect(err.message).toContain("Order draft 'ord_nope123' not found");
     expect(err.status).toBe(404);
@@ -141,7 +141,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
     const placeSpy = stubBrokerPlacement();
     try {
       const draft = await previewDraft(ctx.mcpContext);
-      const execCmd = McpToolFactory.getTool("etrade_execute_order");
+      const execCmd = getPlatformMcpTool("etrade_execute_order");
       await execCmd.execute({ orderId: draft.orderId, decision: "approved" }, ctx.mcpContext);
       const err = await execCmd.execute({ orderId: draft.orderId, decision: "approved" }, ctx.mcpContext).catch((e: any) => e);
       expect(err.message).toContain("Only 'previewed' drafts may be executed");
@@ -152,7 +152,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
   });
 
   it("rejects a rejected decision on an unknown draft with 404 (gate runs before rejection)", async () => {
-    const execCmd = McpToolFactory.getTool("etrade_execute_order");
+    const execCmd = getPlatformMcpTool("etrade_execute_order");
     const err = await execCmd.execute({ orderId: "ord_nope123", decision: "rejected" }, ctx.mcpContext).catch((e: any) => e);
     expect(err.status).toBe(404);
   });
@@ -161,7 +161,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
     const placeSpy = stubBrokerPlacement();
     try {
       const draft = await previewDraft(ctx.mcpContext);
-      const execCmd = McpToolFactory.getTool("etrade_execute_order");
+      const execCmd = getPlatformMcpTool("etrade_execute_order");
       const executed = await execCmd.execute({ orderId: draft.orderId, decision: "approved" }, ctx.mcpContext);
       expect(executed.success).toBe(true);
       expect(executed.status).toBe("executed");
@@ -176,7 +176,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
 
   it("rejection marks the draft rejected and audits order_rejected", async () => {
     const draft = await previewDraft(ctx.mcpContext);
-    const execCmd = McpToolFactory.getTool("etrade_execute_order");
+    const execCmd = getPlatformMcpTool("etrade_execute_order");
     const result = await execCmd.execute({ orderId: draft.orderId, decision: "rejected" }, ctx.mcpContext);
     expect(result.status).toBe("rejected");
     expect(ctx.orm.trades?.findById(draft.orderId)?.status).toBe("rejected");
@@ -191,7 +191,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
     const snapSpy = vi.spyOn(BrowserService.prototype, "sendTransactionSnapToSlack").mockResolvedValue(undefined as any);
     try {
       const keyedCtx = { ...ctx.mcpContext, env: { ...mockEnv, ETRADE_CONSUMER_KEY: "key", ETRADE_MCP_SERVER_URL: undefined, ET_API_KEY: undefined } };
-      const execCmd = McpToolFactory.getTool("etrade_execute_order");
+      const execCmd = getPlatformMcpTool("etrade_execute_order");
       const executed = await execCmd.execute({ orderId: draft.orderId, decision: "approved" }, keyedCtx);
       expect(remoteSpy).toHaveBeenCalled();
       expect(executed.executionId).toBe("remote-1");
@@ -212,7 +212,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("scan screened mode in MCP fails loud (ScreenerAgent is not bound in MCP context)", async () => {
-    const cmd = McpToolFactory.getTool("etrade_market_scan");
+    const cmd = getPlatformMcpTool("etrade_market_scan");
     const err = await cmd.execute({ mode: "screened" }, ctx.mcpContext).catch((e: any) => e);
     expect(err.message).toMatch(/screened.*not available in MCP context/i);
   });
@@ -223,7 +223,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
       lastPrice: 50, change: 1, changePercent: 2, marketCap: 1_000_000_000,
     }]);
     try {
-      const cmd = McpToolFactory.getTool("etrade_market_scan");
+      const cmd = getPlatformMcpTool("etrade_market_scan");
       const res = await cmd.execute({ mode: "listings", limit: 5 }, ctx.mcpContext);
       expect(res.stocks.length).toBeGreaterThanOrEqual(1);
       expect(ctx.auditMock).toHaveBeenCalledWith("etrade.market_scanned", "trading", expect.any(Object));
@@ -233,21 +233,21 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("quote rest mode defaults a missing symbol to NVDA and skips the MCP audit", async () => {
-    const cmd = McpToolFactory.getTool("etrade_get_quote");
+    const cmd = getPlatformMcpTool("etrade_get_quote");
     const quote = await cmd.execute({ mode: "rest" }, ctx.mcpContext);
     expect(quote.symbol).toBe("NVDA");
     expect(ctx.auditMock).not.toHaveBeenCalledWith("etrade.quote_fetched", "trading", expect.any(Object));
   });
 
   it("quote mcp mode keeps the legacy audit", async () => {
-    const cmd = McpToolFactory.getTool("etrade_get_quote");
+    const cmd = getPlatformMcpTool("etrade_get_quote");
     const quote = await cmd.execute({ symbol: "AAPL", mode: "mcp" }, ctx.mcpContext);
     expect(quote.symbol).toBe("AAPL");
     expect(ctx.auditMock).toHaveBeenCalledWith("etrade.quote_fetched", "trading", expect.any(Object));
   });
 
   it("quote rest mode honors a TEST/PROD environment override (PROD takes the live path, which refuses without live creds)", async () => {
-    const cmd = McpToolFactory.getTool("etrade_get_quote");
+    const cmd = getPlatformMcpTool("etrade_get_quote");
     // Sandbox (no env override) returns a quote; PROD flips isLive on,
     // and the live path refuses without live credentials — the refusal
     // itself proves the override was honored (the sandbox path would
@@ -269,7 +269,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("an invalid switch value fails closed to the legacy path and audits etrade.config_error", async () => {
-    const cmd = McpToolFactory.getTool("etrade_get_quote");
+    const cmd = getPlatformMcpTool("etrade_get_quote");
     const quote = await cmd.execute({ symbol: "AAPL", mode: "bogus" }, ctx.mcpContext);
     expect(quote.symbol).toBe("AAPL");
     expect(ctx.auditMock).toHaveBeenCalledWith("etrade.quote_fetched", "trading", expect.any(Object));
@@ -277,7 +277,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("positions rest mode returns the spread REST envelope, not the reshaped MCP envelope", async () => {
-    const cmd = McpToolFactory.getTool("etrade_get_positions");
+    const cmd = getPlatformMcpTool("etrade_get_positions");
     const res = await cmd.execute({ mode: "rest" }, ctx.mcpContext);
     expect(res.account).toBeDefined();
     expect(Array.isArray(res.positions)).toBe(true);
@@ -286,7 +286,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("positions mcp mode keeps the legacy reshaped envelope", async () => {
-    const cmd = McpToolFactory.getTool("etrade_get_positions");
+    const cmd = getPlatformMcpTool("etrade_get_positions");
     const res = await cmd.execute({ mode: "mcp" }, ctx.mcpContext);
     expect(res.totalPortfolioValue).toBeDefined();
     expect(res.positionsCount).toBeDefined();
@@ -309,7 +309,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
     // pre-existing contract strings, untouched by this slice. The 502
     // assertion above is unchanged — intent unchanged: credential
     // failure surfaced as 502.
-    const cmd = McpToolFactory.getTool("etrade_account_discovery");
+    const cmd = getPlatformMcpTool("etrade_account_discovery");
     const err = await cmd.execute({ mode: "rest" }, ctx.mcpContext).catch((e: any) => e);
     expect(err.status).toBe(502);
     expect(err.message).toMatch(/not configured for account|OAuth Token Missing/);
@@ -318,7 +318,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   it("discovery rest mode returns {count, accounts} without asOf when accounts exist", async () => {
     const accountsSpy = vi.spyOn(ETradeService.prototype, "fetchAccountsRemote").mockResolvedValue([{ accountId: "a1" } as any]);
     try {
-      const cmd = McpToolFactory.getTool("etrade_account_discovery");
+      const cmd = getPlatformMcpTool("etrade_account_discovery");
       const res = await cmd.execute({ mode: "rest" }, ctx.mcpContext);
       expect(res).toHaveProperty("count", 1);
       expect(res).toHaveProperty("accounts");
@@ -332,7 +332,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
     const accountsSpy = vi.spyOn(ETradeService.prototype, "fetchAccountsRemote").mockResolvedValue([]);
     const errSpy = vi.spyOn(ETradeService.prototype, "getLastError").mockReturnValue("OAuth expired");
     try {
-      const cmd = McpToolFactory.getTool("etrade_account_discovery");
+      const cmd = getPlatformMcpTool("etrade_account_discovery");
       const err = await cmd.execute({ mode: "rest" }, ctx.mcpContext).catch((e: any) => e);
       expect(err.status).toBe(502);
       expect(err.message).toContain("OAuth expired");
@@ -343,7 +343,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("status rest mode threads the requested environment (PROD override changes the reported environment)", async () => {
-    const cmd = McpToolFactory.getTool("etrade_auth_status");
+    const cmd = getPlatformMcpTool("etrade_auth_status");
     const mcpStatus = await cmd.execute({ mode: "mcp" }, ctx.mcpContext);
     expect(mcpStatus.environment).toBe("paper");
     const restStatus = await cmd.execute({ mode: "rest", environment: "PROD" }, ctx.mcpContext);
@@ -351,7 +351,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("preview local mode rejects option legs loudly instead of dropping them silently", async () => {
-    const cmd = McpToolFactory.getTool("etrade_preview_order");
+    const cmd = getPlatformMcpTool("etrade_preview_order");
     const err = await cmd.execute({
       symbol: "SPY", orderAction: "BUY", quantity: 1, orderType: "LIMIT", limitPrice: 5,
       optionLegs: [{ securityType: "OPTN", symbol: "SPY", quantity: 1 }],
@@ -361,7 +361,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   });
 
   it("preview broker mode returns a broker draft and audits its payload hash", async () => {
-    const cmd = McpToolFactory.getTool("etrade_preview_order");
+    const cmd = getPlatformMcpTool("etrade_preview_order");
     const preview = await cmd.execute({ symbol: "AMD", orderAction: "BUY", quantity: 20, mode: "broker" }, ctx.mcpContext);
     expect(preview.orderId).toMatch(/^ord_/);
     expect(preview.status).toBe("previewed");

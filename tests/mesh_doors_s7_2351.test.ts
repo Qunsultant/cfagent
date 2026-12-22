@@ -24,7 +24,7 @@
  *   successful deliveries;
  * - no acting identity (absent, blank, or the retired "default"
  *   literal) fails closed BEFORE any stub is resolved or called;
- * - the five turn commands are registered in McpToolFactory and
+ * - the five turn commands are listed in PLATFORM_MCP_TOOLS and
  *   each declares exactly one scope (#1744);
  * - the queued async-job path carries the acting identity into a
  *   batch-C command exactly as batches A/B established (#2341).
@@ -52,7 +52,7 @@ import {
   SlackSendPreTradeApprovalCommand,
   SlackDispatchTransactionSnapCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { executePlatformMcpTool, getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 import {
@@ -452,7 +452,7 @@ describe("mesh door commands batch C (#2351)", () => {
       slack_dispatch_transaction_snap: "mcp:write",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      expect(getPlatformMcpTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });
@@ -580,6 +580,9 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
     schedule: vi.fn(async () => ({})),
     audit: vi.fn(),
     getOrm: () => orm,
+    // #7829: composition-root executor binding (no registry).
+    executeMcpTool: (toolName: string, args: any, input: any) =>
+      executePlatformMcpTool(toolName, args, input),
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
     nlqStockScreenPort: () => ({}),

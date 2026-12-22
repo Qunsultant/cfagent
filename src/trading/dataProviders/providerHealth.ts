@@ -283,7 +283,7 @@ export function aggregateProviderHealthFromRecords(
 export function aggregateProviderHealth(
   sql: SqlStorage,
   tenantId: string,
-  providerId: DataProviderId,
+  providerId: string,
   now: number = Date.now()
 ): ProviderHealth {
   return aggregateProviderHealthFromRecords(
@@ -300,7 +300,7 @@ export function aggregateProviderHealth(
 export async function aggregateProviderHealthViaPort(
   port: ProviderCaptureStore,
   tenantId: string,
-  providerId: DataProviderId,
+  providerId: string,
   now: number = Date.now()
 ): Promise<ProviderHealth> {
   return aggregateProviderHealthFromRecords(

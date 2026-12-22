@@ -34,6 +34,7 @@ import {
   createAsyncCapabilityStepRegistry,
 } from "../src/services/asyncCapabilitySteps";
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb } from "./async-job-test-db";
@@ -68,6 +69,13 @@ function makeHarness() {
     SCREENER_WEBHOOK_URL: "https://example.com/hook",
   };
   harnessCtx.getOrm = () => orm as never;
+  // #7827 item 6 / #7829: the harness is this suite's composition
+  // root — bind the mcp.tool executor port exactly as the
+  // orchestrator does (direct gated dispatch over the explicit
+  // PLATFORM_MCP_TOOLS array; no registry). Unbound, mcp.tool jobs
+  // refuse by name (MCP_TOOL_EXECUTOR_NOT_BOUND).
+  harnessCtx.executeMcpTool = (toolName, args, input) =>
+    executePlatformMcpTool(toolName, args, input);
   harnessCtx.routeRequest = vi.fn(async () => new Response("ok", { status: 200 })) as never;
   harnessCtx.followupReportPort = () => ({
     getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),

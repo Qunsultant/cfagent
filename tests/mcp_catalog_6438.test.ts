@@ -25,9 +25,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   GENERATED_SCREENER_TOOLS,
+  GENERATED_SUPRASOC_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
@@ -123,18 +124,23 @@ function validCatalogPayload(): ServedMcpCatalog {
 describe("mcp catalog 6438 — the served catalogue is the served registry", () => {
   it("served tools are exactly the MCP_TOOLS registry (names, descriptions, schemas)", () => {
     const catalog = buildMcpCatalog();
-    const factory = McpToolFactory.getToolDefinitions();
+    const factory = platformMcpToolDefinitions();
     expect(sortedNames(catalog.tools.map((t) => t.name))).toEqual(
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated screener tools (count derived from SCREENER_OPERATIONS), never platform commands.
+    // the generated door tools (screener, count derived from
+    // SCREENER_OPERATIONS; SupraSoc BizCopilot #7466), never platform
+    // commands (#7793 shrink-only).
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
     expect(
       sortedNames(catalog.tools.map((t) => t.name).filter(
         (n) => !factory.some((t) => t.name === n),
       )),
-    ).toEqual(sortedNames(GENERATED_SCREENER_TOOLS.map((t) => t.name)));
+    ).toEqual(sortedNames([
+      ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
+      ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
+    ]));
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);
@@ -339,7 +345,7 @@ describe("mcp catalog 6438 — REST catalogue is the generated view (#7056)", ()
 
 describe("mcp catalog 6438 — IAAA gaps name no registered openaimp tool", () => {
   it("no MCP gap item is a registered tool (scanner tools excepted — a separate server)", () => {
-    const registered = new Set(McpToolFactory.getToolDefinitions().map((t) => t.name));
+    const registered = new Set(platformMcpToolDefinitions().map((t) => t.name));
     const scanner = new Set(["screen_options", "scanner_status", "get_scan_job", "list_scan_jobs"]);
     const stale = IAAA_CATALOG_GAPS.filter(
       (gap) => gap.area === "mcp" && !scanner.has(gap.item) && registered.has(gap.item),

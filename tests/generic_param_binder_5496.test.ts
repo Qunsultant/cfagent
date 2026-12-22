@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 
 describe("5496 generic declarative parameter binder", () => {

@@ -40,6 +40,11 @@ const supraFiles = [
   ...walk("src/supra/suprareg", /\.(ts|tsx)$/),
   ...walk("src/supra/suprares", /\.(ts|tsx)$/),
 ].filter((f) => !f.includes(".deprecated."));
+// #7530 DO-exit: src/supra/suprares/adapters/ holds the data-layer
+// D1 adapters (portable ANSI SQL per the portable-SQL standard),
+// not catalog code. The ORM-only / zero-DO catalog pins (b)/(e)
+// scope to the catalog path, i.e. supraFiles minus adapters/.
+const catalogPathFiles = supraFiles.filter((f) => !f.includes("/adapters/"));
 
 describe("catalog Supra home conformance (#7558)", () => {
   it("(d) homes exist with the confirmed folder names", () => {
@@ -123,7 +128,7 @@ describe("catalog Supra home conformance (#7558)", () => {
   it("(b) ORM-only: no inline SQL in suprareg/suprares", () => {
     const sqlPattern =
       /\b(SELECT|INSERT INTO|UPDATE\s+\w+\s+SET|DELETE FROM|CREATE TABLE|ALTER TABLE)\b/;
-    const offenders = supraFiles.filter((f) =>
+    const offenders = catalogPathFiles.filter((f) =>
       sqlPattern.test(readFileSync(f, "utf8")),
     );
     expect(offenders).toEqual([]);
@@ -134,13 +139,17 @@ describe("catalog Supra home conformance (#7558)", () => {
     expect(adapter).toContain("drizzle-orm");
   });
 
-  it("(c) kind alignment ships as migration 0012 in fleet numbering", () => {
+  it("(c) kind alignment: migration 0012 structure-only, backfill in seeding (#7827 item 2)", () => {
     const sql = readFileSync(
       "src/data/migrations/0012_catalog_kind_equity_7558.sql",
       "utf8",
     );
-    expect(sql).toContain("SET `kind` = 'equity'");
-    expect(sql).toContain("WHERE `kind` = 'stock'");
+    // Migrations carry no DML; the stock->equity backfill runs in
+    // the seeding job's legacy transforms, count-verified.
+    expect(sql.replace(/--.*$/gm, "")).not.toMatch(/\b(INSERT|UPDATE|DELETE|REPLACE)\b/);
+    const transforms = readFileSync("src/data/legacySeedTransforms.ts", "utf8");
+    expect(transforms).toContain("SET `kind` = 'equity'");
+    expect(transforms).toContain("WHERE `kind` = 'stock'");
     const journal = JSON.parse(
       readFileSync("src/data/migrations/meta/_journal.json", "utf8"),
     ) as { entries: Array<{ idx: number; tag: string }> };
@@ -156,7 +165,7 @@ describe("catalog Supra home conformance (#7558)", () => {
   });
 
   it("(e) zero DO in the catalog path", () => {
-    for (const file of supraFiles) {
+    for (const file of catalogPathFiles) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toContain("DurableObject");
       expect(text, file).not.toContain("OrchestratorAgent");

@@ -51,7 +51,7 @@ import {
   type ChatTurnHelpersDeps,
 } from "../src/agents/orchestrator/chatTurnHelpers";
 import { executeMCPTool, MCP_TOOLS } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { meshTraceStoreForEnv } from "../src/data/createMeshTracePorts";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
 import type { AsyncJobRecord, AsyncJobSubmission, Env } from "../src/types";
@@ -345,7 +345,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     ]) {
       expect(native[nativeName], `native turn tool ${nativeName}`).toBeDefined();
     }
-    for (const command of McpToolFactory.getAllTools()) {
+    for (const command of PLATFORM_MCP_TOOLS) {
       expect(native[command.name], `native set must not adapt ${command.name}`).toBeUndefined();
       expect(
         native[`${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`],
@@ -357,7 +357,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     // its SDK-namespaced discovered key — execute_nlq included
     // (the CHAT_NLQ_MODE gate restricts it separately, below).
     const merged = drive.mergedTools();
-    for (const command of McpToolFactory.getAllTools()) {
+    for (const command of PLATFORM_MCP_TOOLS) {
       expect(
         merged[`${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`],
         `merged turn tool ${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`,

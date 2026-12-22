@@ -25,7 +25,7 @@ import {
   type BaseBreakoutSpec,
   type PriceBar,
 } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 
 const SESSION = { startMinuteEt: 570, endMinuteEt: 960, extendedHours: false };
 
@@ -313,7 +313,7 @@ describe("#3887 — the continuation state machine", () => {
 
 describe("#3887 — the tool surface", () => {
   it("the ladder tool declares baseBreakout and keeps fixedGrid the default", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_bracket_ladder")!;
+    const tool = getPlatformMcpTool("alpaca_place_bracket_ladder")!;
     const properties = (zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>;
     expect(properties.entry_mode.enum).toEqual(["fixedGrid", "baseBreakout"]);
     expect(tool.description).toContain("bracket ladder");

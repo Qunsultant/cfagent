@@ -16,7 +16,7 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   BROKER_TOOL_TO_GENERIC_CAPABILITY,
@@ -30,7 +30,7 @@ import type { StockCopilotPromptCapability } from "../src/agents/prompts/stockCo
 describe("neutral broker tools (issue 6509)", () => {
   it("P01: every neutral tool exists and is permissioned", () => {
     for (const name of Object.values(NEUTRAL_BROKER_TOOL_NAMES)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      expect(getPlatformMcpTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBeTruthy();
     }
   });

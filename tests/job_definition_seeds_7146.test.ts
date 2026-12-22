@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { listJobDefinitionSpecs } from "../src/config/jobDefinitionCatalog";
+import { listJobDefinitionSpecs } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,

@@ -34,7 +34,7 @@ import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 const COMBOS = [
@@ -272,7 +272,7 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
 
 describe("RCA residuals (#3839)", () => {
   it("refuses an Alpaca GTC bracket before broker contact", async () => {
-    const cmd = McpToolFactory.getTool("alpaca_place_order")!;
+    const cmd = getPlatformMcpTool("alpaca_place_order")!;
     const res = await cmd.execute(
       {
         symbol: "AAPL",

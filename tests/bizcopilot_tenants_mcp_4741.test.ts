@@ -22,7 +22,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, PLATFORM_MCP_TOOLS, executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import {
   BIZCOPILOT_TENANT_TOOL_ACTIONS,
   ManageTenantsCommand,
@@ -207,11 +207,11 @@ async function runTool(
 
 describe("registration (#4741)", () => {
   it("registers manage_tenants in the factory, exactly once", () => {
-    const command = McpToolFactory.getTool("manage_tenants");
+    const command = getPlatformMcpTool("manage_tenants");
     expect(command).toBeDefined();
     expect(command).toBeInstanceOf(ManageTenantsCommand);
     expect(command!.name).toBe("manage_tenants");
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names.filter((n) => n === "manage_tenants")).toHaveLength(1);
   });
 
@@ -234,7 +234,7 @@ describe("registration (#4741)", () => {
   });
 
   it("carries the six-action enum in the schema", () => {
-    const command = McpToolFactory.getTool("manage_tenants")!;
+    const command = getPlatformMcpTool("manage_tenants")!;
     expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["action"]);
     expect(
       ((zodSchemaToJsonSchema(command.zodSchema) as any).properties as Record<string, { enum?: string[] }>)["action"]?.enum,
@@ -387,7 +387,7 @@ describe("permission coverage (#4741)", () => {
     const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const mockEnv = { AI: {}, ORCHESTRATOR_AGENT: {}, AGENT_SESSIONS: {} } as unknown as Env;
     await expect(
-      McpToolFactory.executeTool(
+      executePlatformMcpTool(
         "manage_tenants",
         { action: "list" },
         {

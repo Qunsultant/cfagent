@@ -90,8 +90,9 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
       expect(m.version).toBeGreaterThan(previous);
       previous = m.version;
       expect(m.tag.length).toBeGreaterThan(0);
-      // #7654: retired seed migrations are comment-only DDL.
-      if (!["0001_seeds","0002_restore_stock_market_screen","0004_spine_default_parents","0007_job_definition_seeds"].includes(m.tag)) {
+      // #7654/#7827 item 2: retired seed/backfill migrations are
+      // comment-only (structure-only; data lands via seeding).
+      if (!["0001_seeds","0002_restore_stock_market_screen","0004_spine_default_parents","0007_job_definition_seeds","0012_catalog_kind_equity_7558"].includes(m.tag)) {
         expect(m.statements.length).toBeGreaterThan(0);
       }
     }
@@ -137,7 +138,8 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its DDL creates schedule_watchdog_first_seen + goal_firing_markers.
     // #6118 S4 — version 12 (0011 join tables) runs too; its rebuilds
     // drop the three JSON FK columns and create the three join tables.
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    // #7827 item 5 — version 15 adds seed provenance columns.
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

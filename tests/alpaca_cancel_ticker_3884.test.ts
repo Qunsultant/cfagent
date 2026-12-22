@@ -17,7 +17,7 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { cancelTickerOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
 import { resolveTradingLimits } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -172,7 +172,7 @@ describe("#3884 — records and surfaces", () => {
   });
 
   it("the tool is registered on the trade scope and declares the shared filter", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_ticker");
+    const tool = getPlatformMcpTool("alpaca_cancel_ticker");
     expect(tool).toBeDefined();
     expect(resolveToolScope("alpaca_cancel_ticker")).toBe("mcp:trade");
     const properties = Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties);

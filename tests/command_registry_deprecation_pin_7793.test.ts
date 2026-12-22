@@ -37,11 +37,17 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * Shrink 2026-12-20 (#7800 SupraDoc direct MCP registration): the three
+ * report-asset command registrations left commands.ts; SupraDoc tools
+ * register directly from the capability home through one adapter call
+ * site, so self.registerTool sites drop 157 -> 155 and the baseline
+ * ratchets 166 -> 164 in the same PR.
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (155) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (9) = 164. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
@@ -71,19 +77,10 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
-const DIRECT_REGISTRATION_BASELINE = 2;
+const REGISTRATION_BASELINE = 0; // #7827/#7829: registry retired, explicit PLATFORM_MCP_TOOLS array
+const DIRECT_REGISTRATION_BASELINE = 0;
 
-const REGISTRY_CONSUMER_ALLOWLIST = [
-  "src/mcps/openaimp/commands.ts",
-  "src/mcps/openaimp/index.ts",
-  "src/mcps/scanner/workerScannerHandler.ts",
-  "src/server/routes/handlers/payments.ts",
-  "src/server/routes/handlers/restToolBridge.ts",
-  "src/services/platformDomainCommands.ts",
-  "src/services/platformTurnTools.ts",
-  "src/supra/supraflo/core/asyncJobs.ts",
-];
+const REGISTRY_CONSUMER_ALLOWLIST: string[] = []; // #7827: zero registry consumers
 
 const AGENT_TURN_TOOLS_ALLOWLIST = [
   "src/agents/orchestrator.ts",
@@ -96,16 +93,10 @@ const AGENT_TURN_TOOLS_ALLOWLIST = [
  * and the built-in MCP client. Shrink-only; retired when
  * manage_session_memory moves behind its capability door (#7793).
  */
-const AGENT_COMMAND_FACTORY_ALLOWLIST = ["src/agents/mcpAdapter.ts"];
+const AGENT_COMMAND_FACTORY_ALLOWLIST: string[] = []; // #7827: mcpAdapter uses getPlatformMcpTool
 
 /** Files importing executePlatformCommand — exact, shrink-only. */
-const EXECUTE_PLATFORM_COMMAND_ALLOWLIST = [
-  "src/mcps/openaimp/index.ts",
-  "src/mcps/scanner/workerScannerHandler.ts",
-  "src/server/routes/handlers/payments.ts",
-  "src/services/platformTurnTools.ts",
-  "src/supra/supraflo/core/asyncJobs.ts",
-];
+const EXECUTE_PLATFORM_COMMAND_ALLOWLIST: string[] = []; // #7827: executePlatformMcpTool replaces it
 
 function walk(dir: string): string[] {
   const out: string[] = [];

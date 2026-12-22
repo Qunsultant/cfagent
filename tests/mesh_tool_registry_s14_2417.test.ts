@@ -5,7 +5,7 @@
  *
  * S1's suite (tests/mesh_registry_s1_2322.test.ts) pins the
  * registry's shape: family list, command accounting against the live
- * McpToolFactory catalog, and the MAS tool set. This suite pins the
+ * PLATFORM_MCP_TOOLS catalog, and the MAS tool set. This suite pins the
  * STATUSES — the G11 claim. A status is only as honest as the fact
  * under it, so each non-live status is pinned to that fact:
  *
@@ -76,7 +76,7 @@ import {
   getToolFamily,
   type MeshToolFamilyStatus,
 } from "../src/agents/registry";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -161,10 +161,12 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "account-binding-mcp-commands": "live",
   // #7838: generated SupraRes screener doors (non-factory toolNames).
   "generated-screener-doors": "live",
+  // #7466: SupraSoc BizCopilot direct doors (non-factory toolNames).
+  "suprasoc-bizcopilot-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {
-  it("records exactly the 25 expected families, no more, no fewer", () => {
+  it("records exactly the 26 expected families, no more, no fewer", () => {
     expect(MESH_TOOL_FAMILIES.map((f) => f.id).sort()).toEqual(
       Object.keys(EXPECTED_STATUS).sort(),
     );
@@ -176,8 +178,8 @@ describe("tool family status table (#2417)", () => {
     }
   });
 
-  it("every family carrying McpToolFactory commands is live (the catalog is the evidence)", () => {
-    const catalog = new Set(McpToolFactory.getAllTools().map((t) => t.name));
+  it("every family carrying PLATFORM_MCP_TOOLS commands is live (the catalog is the evidence)", () => {
+    const catalog = new Set(PLATFORM_MCP_TOOLS.map((t) => t.name));
     // #3935 retired the one recorded exception: web-search's provider
     // chain is keyless-first, so a catalog command now implies a live
     // backend for every command-carrying family, with no carve-out.
@@ -233,7 +235,7 @@ describe("degraded status evidence (#2417)", () => {
 
   it("web-search: the command is registered, and the keyless-first chain is the recorded backend fact (#2731, #3935)", () => {
     // The surface is live: web_search is in the factory catalog.
-    const catalog = new Set(McpToolFactory.getAllTools().map((t) => t.name));
+    const catalog = new Set(PLATFORM_MCP_TOOLS.map((t) => t.name));
     expect(catalog.has("web_search")).toBe(true);
     // The backend fact the live status rests on (#3935): a provider
     // chain, free/keyless first, whose keyless member needs no
@@ -278,7 +280,7 @@ describe("absent status evidence (#2417)", () => {
   // now be false, so the pin's job is done by the status table.
 
   it("web-fetch: live since #2760 — the web_fetch tool is in the catalog and its defining modules name it", () => {
-    const catalog = new Set(McpToolFactory.getAllTools().map((t) => t.name));
+    const catalog = new Set(PLATFORM_MCP_TOOLS.map((t) => t.name));
     expect(catalog.has("web_fetch")).toBe(true);
     // The family's defining modules exist and carry the tool: the
     // command names it, the service implements the fetch behind it.
@@ -294,7 +296,7 @@ describe("absent status evidence (#2417)", () => {
     expect([...(family!.toolNames ?? [])].sort()).toEqual(
       ["activate_skill", "read_skill_resource", "run_skill_script"].sort(),
     );
-    const catalog = new Set(McpToolFactory.getAllTools().map((t) => t.name));
+    const catalog = new Set(PLATFORM_MCP_TOOLS.map((t) => t.name));
     for (const name of family!.toolNames ?? []) {
       expect(catalog.has(name), name).toBe(false);
     }

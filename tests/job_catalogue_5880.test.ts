@@ -72,7 +72,7 @@ import {
   jobCatalogueEntryForFormJob,
   creatableJobCatalogueEntries,
   type JobCatalogueFile,
-} from "../src/config/jobCatalogue";
+} from "../src/supra/supraflo/seeds/jobCatalogue";
 import { OPERATION_CATALOG, plannerPrompt, validateSteps } from "../src/orchestrate";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { jobCatalogueIdOf } from "../src/services/jobCatalogueResolution";
@@ -95,7 +95,7 @@ import { DECLARED_TASK_CALLBACK } from "../src/services/unifiedScheduleManagemen
 
 const here = dirname(fileURLToPath(import.meta.url));
 const catalogueJson = JSON.parse(
-  readFileSync(join(here, "..", "config/job-catalogue.json"), "utf8"),
+  readFileSync(join(here, "..", "src/supra/supraflo/seeds/job-catalogue.json"), "utf8"),
 ) as JobCatalogueFile;
 const modalSource = readFileSync(
   join(here, "..", "src/client/scheduledOptionsManager/ScheduleFormModal.tsx"),

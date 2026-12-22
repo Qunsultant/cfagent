@@ -33,7 +33,7 @@ import { chatNlqTurnGate } from "../src/agents/orchestrator/meshMcpClient";
 import { handlerDispatch, makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { MockSqlStorage } from "./mock-sql";
 import { createMAS } from "../src/agents/mas";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { getWorkersAIModel, resolveAiModelName } from "../src/agents/model";
 import { REST_APIS_CATALOG } from "../src/client/restEndpointsData";
 
@@ -81,8 +81,8 @@ describe("#658 R2 — tool surface parity (native set + runtime discovery)", () 
     expect(harnessNames).toEqual(liveNames);
   });
 
-  it("every canonical McpToolFactory command is present by name", async () => {
-    const canonical = McpToolFactory.getAllTools().map((c) => c.name);
+  it("every canonical PLATFORM_MCP_TOOLS command is present by name", async () => {
+    const canonical = PLATFORM_MCP_TOOLS.map((c) => c.name);
     expect(canonical.length).toBeGreaterThan(0);
     // #2496: catalog commands reach the turn by runtime DISCOVERY
     // from the openaimp server, under tool_openaimp_<name> keys;

@@ -3,7 +3,7 @@
  * #7523 — cold-database run-path proof.
  *
  * Empty D1 -> real migrations (DDL-only, #7654) -> seeding
- * job inserts every area (empty->insert, verified) -> FK
+ * job inserts every area (smart-seeded, verified) -> FK
  * enforcement ON -> D1 limits enforced (100 bound params, 2 MB
  * value) -> seeding job through the engine -> feed job against a
  * cold 101-member universe -> chain -> deliver with no input.
@@ -34,7 +34,7 @@ import { JobPipelineControl } from "../src/services/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, runDeliverJob, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { buildFeedJobRegistry, ensureFeedPipelineJobs, type FeedJobDefinition, type FeedStepDeps } from "@supra/tap";
 import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
@@ -48,7 +48,10 @@ import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/t
 import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 
 const MIG = path.resolve(__dirname, "../src/data/migrations");
-const T0 = Date.parse("2026-12-11T12:00:00.000Z");
+// Time-invariant: the feed staleness guard reads the real clock, so a
+// fixed T0 rots (the 2026-12-11 snapshot went stale on 2026-12-21 and
+// turned shard 3 red on main, blocking unrelated merges).
+const T0 = Date.now() - 3600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = Array.from({ length: 101 }, (_, i) => `S${i}`);
 const FEED_ID = "yahoo-quotes";
@@ -63,6 +66,8 @@ class ColdD1 extends MockD1Database {
       "0002_restore_stock_market_screen.sql", "0003_schedule_tick_history.sql",
       "0004_spine_default_parents.sql", "0005_useful_princess_powerful.sql",
       "0007_job_definition_seeds.sql", "0008_async_jobs_d1_ledger_7505.sql",
+      // #7827 item 5: seed provenance columns (fully migrated cold DB).
+      "20261218202000_supraset_seed_provenance_7827.sql",
     ]) {
       this.sqlite.exec(readFileSync(path.join(MIG, f), "utf8").replaceAll("--> statement-breakpoint", ";"));
     }
@@ -110,7 +115,7 @@ async function makeCold() {
   const deliveryStore = new D1DeliveryDatasetStore(createD1DeliveryDatasetDb(db));
   const universes = new D1IndexListStore(createD1IndexListDb(db));
   await universes.store({
-    index: "nasdaq100", snapshotDate: "2026-12-11",
+    index: "nasdaq100", snapshotDate: iso(T0).slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia", sourceLabel: "Wikipedia (index table)",
     derivedFromHoldings: false, nowIso: iso(T0 - 3600_000),
@@ -190,7 +195,7 @@ describe("#7523 cold database run path", () => {
     const seedDispatch = await h.control.runJob(SEEDING_JOB_ID, { trigger: "manual" });
     const seedOutcome = await seedDispatch.completion!;
     expect(seedOutcome.state).toBe("completed");
-    expect(h.d1.count("agent_data_providers")).toBe(5);
+    expect(h.d1.count("agent_data_providers")).toBe(9);
     expect(h.d1.count("agent_data_provider_routes")).toBe(5);
     expect(h.d1.count("job_run_records", `WHERE job_id='${SEEDING_JOB_ID}'`)).toBe(1);
 

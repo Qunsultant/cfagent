@@ -22,7 +22,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import {
   GOAL_COMPOSITION_STEPS,
   buildScreenerJobDefinition,

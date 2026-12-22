@@ -1,90 +1,54 @@
 /**
- * Screener universe registry (issue #270).
- *
- * Universes are selectors over the live listings directory, never stored
- * ticker arrays. The exact selected listing snapshot is then passed into
- * quote acquisition once for each run.
- *
- * The listings directory is not market data (just "which symbols exist"),
- * so using it for universe membership is consistent with the E*TRADE-only
- * quote policy (#261). All prices/quotes come from E*TRADE (+ Yahoo history).
+ * #7956 — screener universe PROJECTION. Universes are defined once
+ * in `src/supra/supratap/seeds/universes.ts` (22); this module
+ * derives the screener family (the `screener` subset, submitted
+ * under historical upper-case spellings) plus `ALL`, which is a
+ * shard plan, not a universe. Selectors over the live listings
+ * directory, never stored ticker arrays.
  */
-
 import type { NasdaqStockListing } from "../services/nasdaqListings";
+import {
+  UNIVERSES as CATALOGUE_UNIVERSES,
+  type UniverseSlug,
+} from "../supra/suprareg/catalogue/universes";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
+import { SCREENER_UNIVERSE_DEFINITIONS, ALL_UNIVERSES_SHARD_PLAN } from "../supra/supratap/seeds/universes";
+
+export { ALL_UNIVERSES_SHARD_PLAN };
 
 export type UniverseId =
-  | "NASDAQ100"
-  | "SP100"
-  | "SP500"
-  | "RUSSELL2000"
-  | "ETF"
-  | "LEV_ETF"
-  | "ALL";
+  | "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
 
 export interface UniverseDef {
   id: UniverseId;
   name: string;
   description: string;
-  /** Default max symbols to quote (E*TRADE load control). */
   defaultMaxSymbols: number;
-  /** Shardable: included when user selects ALL. */
   shardable: boolean;
 }
 
 function buildUniverses(): Record<UniverseId, UniverseDef> {
   const d = DEFAULT_SCREENER_CONFIG.universes.defaultMaxSymbols;
-  return {
-  NASDAQ100: {
-    id: "NASDAQ100",
-    name: "Nasdaq-100",
-    description: "Top 100 Nasdaq listings by market cap",
-    defaultMaxSymbols: d.NASDAQ100,
-    shardable: true,
-  },
-  SP100: {
-    id: "SP100",
-    name: "S&P 100",
-    description: "Top 100 US listings by market cap (mega-cap)",
-    defaultMaxSymbols: d.SP100,
-    shardable: true,
-  },
-  SP500: {
-    id: "SP500",
-    name: "S&P 500",
-    description: "Top 500 US listings by market cap",
-    defaultMaxSymbols: d.SP500,
-    shardable: true,
-  },
-  RUSSELL2000: {
-    id: "RUSSELL2000",
-    name: "Russell 2000",
-    description: "US small-caps: market-cap ranks 1001–3000",
-    defaultMaxSymbols: d.RUSSELL2000,
-    shardable: true,
-  },
-  ETF: {
-    id: "ETF",
-    name: "ETFs",
-    description: "Exchange-traded funds",
-    defaultMaxSymbols: d.ETF,
-    shardable: true,
-  },
-  LEV_ETF: {
-    id: "LEV_ETF",
-    name: "Leveraged ETFs",
-    description: "2x/3x leveraged index, sector, and vol products",
-    defaultMaxSymbols: d.LEV_ETF,
-    shardable: true,
-  },
-  ALL: {
-    id: "ALL",
-    name: "All universes",
-    description: "Auto-sharded into parallel per-universe runs",
-    defaultMaxSymbols: d.ALL,
-    shardable: false,
-  },
-  };
+  const entries = SCREENER_UNIVERSE_DEFINITIONS.map((def) => {
+    const id = def.alias as UniverseId;
+    return [id, {
+      id,
+      name: def.pickerLabel,
+      description: def.description ?? "",
+      defaultMaxSymbols: d[id],
+      shardable: true,
+    }] as const;
+  });
+  return Object.fromEntries([
+    ...entries,
+    [ALL_UNIVERSES_SHARD_PLAN, {
+      id: ALL_UNIVERSES_SHARD_PLAN,
+      name: "All universes",
+      description: "Auto-sharded into parallel per-universe runs",
+      defaultMaxSymbols: d[ALL_UNIVERSES_SHARD_PLAN],
+      shardable: false,
+    }],
+  ]) as Record<UniverseId, UniverseDef>;
 }
 
 export const UNIVERSES: Record<UniverseId, UniverseDef> = buildUniverses();

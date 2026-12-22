@@ -162,11 +162,11 @@ function providerConfigSuite(
   makeStore: () => Promise<ProviderConfigStore>
 ) {
   describe(`provider config port — ${label}`, () => {
-    it("bootstrap seeds the five providers and the default routes", async () => {
+    it("bootstrap seeds the nine census providers (#7827 item 1) and the default routes", async () => {
       const store = await makeStore();
       const first = await store.bootstrapDataProviders();
       await store.seedCapabilityRoutes();
-      expect(first).toHaveLength(5);
+      expect(first).toHaveLength(9);
       // Five default routes (providerConfigPorts
       // DEFAULT_CAPABILITY_ROUTES).
       expect((await store.listCapabilityRoutes()).length).toBe(5);
@@ -179,6 +179,10 @@ function providerConfigSuite(
         "public",
         "yahoo",
         "nasdaq",
+        "tastytrade",
+        "ibkr",
+        "ishares",
+        "wikipedia",
       ]);
       const quotes = await store.getCapabilityRoute("quotes");
       expect(quotes?.primaryProviderId).toBe("alpaca");
@@ -211,7 +215,7 @@ function providerConfigSuite(
       ]);
       const second = await store.bootstrapDataProviders();
       await store.seedCapabilityRoutes();
-      expect(second).toHaveLength(5);
+      expect(second).toHaveLength(9);
       expect((await store.getCapabilityRoute("quotes"))?.minTier).toBe(
         "premium"
       );
@@ -669,7 +673,7 @@ describe("#2303 structural pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns for all three tables", () => {

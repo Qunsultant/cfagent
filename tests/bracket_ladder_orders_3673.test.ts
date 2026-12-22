@@ -7,7 +7,7 @@ import {
   cancelBracketLadder,
   type BracketLadderSpec,
 } from "../src/services/bracketLadder";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 describe("Issue #3673 — TOS-style Multi-Bracket Ladder & Grid Orders", () => {
@@ -314,7 +314,7 @@ describe("Issue #3673 — TOS-style Multi-Bracket Ladder & Grid Orders", () => {
     });
   });
 
-  describe("McpToolFactory Integration", () => {
+  describe("PLATFORM_MCP_TOOLS Integration", () => {
     const mockEnv: Env = {
       APP_BASE_URL: "https://agent.openaimp.com",
       ORCHESTRATOR_AGENT: {} as any,
@@ -362,14 +362,14 @@ describe("Issue #3673 — TOS-style Multi-Bracket Ladder & Grid Orders", () => {
       });
     });
 
-    it("registers and executes alpaca_place_bracket_ladder via McpToolFactory", async () => {
+    it("registers and executes alpaca_place_bracket_ladder via PLATFORM_MCP_TOOLS", async () => {
       const context = {
         env: mockEnv,
         sessionId: "sess_ladder",
         audit: vi.fn(),
       };
 
-      const result = await McpToolFactory.executeTool(
+      const result = await executePlatformMcpTool(
         "alpaca_place_bracket_ladder",
         {
           symbol: "AAPL",
@@ -398,14 +398,14 @@ describe("Issue #3673 — TOS-style Multi-Bracket Ladder & Grid Orders", () => {
       );
     });
 
-    it("registers and executes alpaca_cancel_bracket_ladder via McpToolFactory", async () => {
+    it("registers and executes alpaca_cancel_bracket_ladder via PLATFORM_MCP_TOOLS", async () => {
       const context = {
         env: mockEnv,
         sessionId: "sess_cancel_ladder",
         audit: vi.fn(),
       };
 
-      const result = await McpToolFactory.executeTool(
+      const result = await executePlatformMcpTool(
         "alpaca_cancel_bracket_ladder",
         {
           order_ids: ["mcp_order_1", "mcp_order_2"],

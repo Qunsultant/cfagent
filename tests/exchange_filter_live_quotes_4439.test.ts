@@ -26,7 +26,7 @@ import {
 } from "../src/trading/screenerPipeline";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { createYahooStockScreener } from "../src/services/screeningRuntime";
-import { YFINANCE_MARKET_UNIVERSE } from "../src/config/curatedStockUniverse";
+import { CURATED_STOCK_UNIVERSE } from "../src/config/curatedStockUniverse";
 import type {
   DataProvider,
   DataRunContext,
@@ -348,7 +348,7 @@ describe("goal-screen Yahoo leg threads the exchange (#4439)", () => {
     const result = await screener.screenMarkets({ exchange: "NYSE" });
 
     const nyse = new Set(
-      YFINANCE_MARKET_UNIVERSE.filter((i) => i.exchange === "nyse").map((i) =>
+      CURATED_STOCK_UNIVERSE.filter((i) => i.exchange === "nyse").map((i) =>
         i.symbol.toUpperCase()
       )
     );

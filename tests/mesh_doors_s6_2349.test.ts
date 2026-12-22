@@ -32,7 +32,7 @@
  * - a report asset get shapes the stored asset as the A2A door does
  *   and an unknown key is an honest typed error, never an empty
  *   success;
- * - the seven turn commands are registered in McpToolFactory and
+ * - the seven turn commands are listed in PLATFORM_MCP_TOOLS and
  *   each declares exactly one scope (#1744);
  * - the queued async-job path carries the acting identity into a
  *   batch-B command exactly as batch A established (#2341).
@@ -59,10 +59,11 @@ import {
   GetTradingAccountsCommand,
   GetTradingPositionsCommand,
   GetTradingQuoteCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
+const ListReportAssetsCommand = class { name="list_report_assets"; execute=(i:any,c:any)=>supraDocMcpTools[0].execute(i,c); };
+const GetReportAssetCommand = class { name="get_report_asset"; execute=(i:any,c:any)=>supraDocMcpTools[1].execute(i,c); };
+import { executePlatformMcpTool, getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 import {
@@ -578,7 +579,7 @@ describe("mesh door commands batch B (#2349)", () => {
     const { env, reports } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
     const err = await new ListReportAssetsCommand().execute({}, ctx).catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
+    // #7800 direct tool: coded identity refusal, no command layer.
     expect(err.code).toBe("identity_required");
     expect(reports.calls).toEqual([]);
   });
@@ -628,7 +629,7 @@ describe("mesh door commands batch B (#2349)", () => {
       get_report_asset: "mcp:read",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      expect(getPlatformMcpTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });
@@ -764,6 +765,9 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
     schedule: vi.fn(async () => ({})),
     audit: vi.fn(),
     getOrm: () => orm,
+    // #7829: composition-root executor binding (no registry).
+    executeMcpTool: (toolName: string, args: any, input: any) =>
+      executePlatformMcpTool(toolName, args, input),
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
     nlqStockScreenPort: () => ({}),

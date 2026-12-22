@@ -31,7 +31,7 @@ import {
   etradeAuctionPriceType,
 } from "../src/trading/etrade/platform";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
@@ -120,7 +120,7 @@ describe("#4671 — one vocabulary across the ticket, the wire and the registry"
   });
 
   it("the MCP place-order schema offers the auction values (one enum, not a copy)", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_order")!;
+    const tool = getPlatformMcpTool("alpaca_place_order")!;
     const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any) as any).properties.time_in_force.enum as string[];
     for (const value of TIME_IN_FORCE_VALUES) expect(enumValues).toContain(value);
   });

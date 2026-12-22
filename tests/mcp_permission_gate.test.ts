@@ -12,7 +12,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
 import type { ObservabilitySink } from "../src/observability/observabilityPorts";
@@ -127,7 +127,7 @@ describe("factory choke point (#1744)", () => {
 
   it("denies a restricted principal before the command runs", async () => {
     await expect(
-      McpToolFactory.executeTool("draft_payment", {}, {
+      executePlatformMcpTool("draft_payment", {}, {
         env: mockEnv,
         orm,
         sessionId: "session_1",
@@ -140,7 +140,7 @@ describe("factory choke point (#1744)", () => {
   });
 
   it("allows a held scope through the factory", async () => {
-    const out = await McpToolFactory.executeTool("list_database_tables", {}, {
+    const out = await executePlatformMcpTool("list_database_tables", {}, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -153,7 +153,7 @@ describe("factory choke point (#1744)", () => {
 
   it("unknown tools keep the existing not-registered error (lookup precedes the gate)", async () => {
     await expect(
-      McpToolFactory.executeTool("no_such_tool", {}, {
+      executePlatformMcpTool("no_such_tool", {}, {
         env: mockEnv,
         orm,
         sessionId: "session_1",
@@ -187,7 +187,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
     // (its choke point is the server-side gate — the JSON-RPC
     // describe below); the adapter remains the in-process choke
     // point and is driven directly here.
-    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("draft_payment")!, {
+    const tool = McpAgentToolAdapter.adapt(getPlatformMcpTool("draft_payment")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -228,7 +228,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
   it("allows a held scope through the adapter", async () => {
     const { McpAgentToolAdapter } = await import("../src/agents/mcpAdapter");
     const { McpSystemFacade } = await import("../src/patterns/facade");
-    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("list_database_tables")!, {
+    const tool = McpAgentToolAdapter.adapt(getPlatformMcpTool("list_database_tables")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",

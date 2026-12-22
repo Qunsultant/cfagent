@@ -24,7 +24,7 @@ import {
 } from "../src/trading/screenerPipeline";
 import { acquireUniverse } from "../src/trading/screenerPipeline";
 import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
-import { YFINANCE_MARKET_UNIVERSE } from "../src/config/curatedStockUniverse";
+import { CURATED_STOCK_UNIVERSE } from "../src/config/curatedStockUniverse";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";
 
@@ -121,13 +121,13 @@ describe("characterization: screenerPipeline yahoo mode (pre-#1317 behaviour)", 
 
   it("the universe listing is the curated universe as listings", () => {
     const listings = yahooUniverseListings();
-    expect(listings.length).toBe(YFINANCE_MARKET_UNIVERSE.length);
+    expect(listings.length).toBe(CURATED_STOCK_UNIVERSE.length);
     expect(listings.length).toBeGreaterThan(0);
     for (const l of listings) {
       expect(typeof l.symbol).toBe("string");
       expect(typeof l.companyName).toBe("string");
     }
-    const curated = new Map(YFINANCE_MARKET_UNIVERSE.map((c) => [c.symbol, c]));
+    const curated = new Map(CURATED_STOCK_UNIVERSE.map((c) => [c.symbol, c]));
     for (const l of listings) {
       expect(curated.has(l.symbol)).toBe(true);
     }

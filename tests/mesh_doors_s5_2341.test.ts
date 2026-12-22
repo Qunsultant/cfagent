@@ -19,7 +19,7 @@
  *   propagates with its reason;
  * - a trigger returns ScheduledAgent's real tick outcome (a
  *   budget-denied tick surfaces as errors, never as success);
- * - the four turn commands are registered in McpToolFactory and each
+ * - the four turn commands are listed in PLATFORM_MCP_TOOLS and each
  *   declares exactly one scope (#1744);
  * - the turn adapter stamps the acting identity into the queued job
  *   payload server-side, and the async-job executor threads it back
@@ -39,7 +39,7 @@ import {
   CheckPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { executePlatformMcpTool, getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 import {
@@ -392,7 +392,7 @@ describe("mesh door commands (#2341)", () => {
       get_payments_overview: "mcp:payments",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      expect(getPlatformMcpTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });
@@ -537,6 +537,9 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
     schedule: vi.fn(async () => ({})),
     audit: vi.fn(),
     getOrm: () => orm,
+    // #7829: composition-root executor binding (no registry).
+    executeMcpTool: (toolName: string, args: any, input: any) =>
+      executePlatformMcpTool(toolName, args, input),
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
     nlqStockScreenPort: () => ({}),

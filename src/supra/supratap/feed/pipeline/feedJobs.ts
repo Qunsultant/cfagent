@@ -34,7 +34,8 @@
  * contract violations throw (unknown job id — a caller bug).
  */
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../../config/tenantDefaults";
-import { resolveProviderDataset } from "../../../../config/vocabulary";
+import { UNIVERSE_DEFINITIONS } from "../../seeds/universes";
+import { resolveProviderDataset } from "../../../supraflo/seeds/vocabulary";
 import {
   HISTORY_BAR_LIMIT,
   classifyNewsSentiment,
@@ -50,7 +51,7 @@ import {
   type QuoteResult,
   type YahooDailyBar,
 } from "../../../../trading";
-import { SECTOR_IDS } from "../../../../data/sectorIds";
+import { SECTOR_IDS } from "../../../suprareg/catalogue/sectors";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
@@ -74,7 +75,7 @@ import {
   normalizeJobRunKind,
   normalizeJobRunTrigger,
 } from "../../../../data/jobRunRecordPorts";
-import { executeIndexListRefreshJob } from "../../../../services/indexListJob";
+import { executeIndexListRefreshJob } from "../../core/indexListJob";
 import { withVerificationAspect } from "../../../supraflo/core/verificationAspect";
 import {
   artifactToMembership,
@@ -92,7 +93,7 @@ import {
 // imports the leaf directly so the engine never pulls in this module.
 import { FEED_JOB_CODES, type FeedJobCode } from "../catalog/feedJobCodes";
 export { FEED_JOB_CODES, type FeedJobCode };
-import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { IndexListFetchService } from "../../core/indexListProducer";
 import type { BrokerOptionChain, Env } from "../../../../types";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
@@ -188,24 +189,11 @@ export function resolveRunUniverse(
  * feed job (russell2000/1000/3000, tech, etf, lev_etf) keep the
  * honest raw-id fallback below — no label is invented for them.
  */
-export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> = {
-  nasdaq100: "Nasdaq-100",
-  sp100: "S&P 100",
-  sp500: "S&P 500",
-  dow: "Dow Jones Industrial Average",
-  sp400: "S&P MidCap 400",
-  "sector-energy": "Energy",
-  "sector-materials": "Materials",
-  "sector-industrials": "Industrials",
-  "sector-consumer-discretionary": "Consumer Discretionary",
-  "sector-consumer-staples": "Consumer Staples",
-  "sector-health-care": "Health Care",
-  "sector-financials": "Financials",
-  "sector-information-technology": "Information Technology",
-  "sector-communication-services": "Communication Services",
-  "sector-utilities": "Utilities",
-  "sector-real-estate": "Real Estate",
-};
+/** #7827 item 1 — derived from the one universe definition list. */
+export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    UNIVERSE_DEFINITIONS.filter((d) => d.label).map((d) => [d.id, d.label as string]),
+  );
 
 /**
  * #3930 — the display label for a run's universe: the
@@ -285,7 +273,7 @@ export class FeedJobRegistry {
   }
 
   /** The job maintaining a source's dataset, if one is registered. */
-  forSource(sourceId: DataProviderId): FeedJobDefinition | undefined {
+  forSource(sourceId: string): FeedJobDefinition | undefined {
     return this.list().find((j) => j.sourceId === sourceId);
   }
 }

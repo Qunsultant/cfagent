@@ -38,7 +38,7 @@ vi.mock("../src/trading", async (importOriginal) => {
 
 import { replaceOrderViaSelectedBroker } from "../src/services/brokerOrderReplace";
 import { BrokerOrderReplaceCommand } from "../src/mcps/openaimp/brokerOrderCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 
@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe("5766-P01 the tool is available and synchronous", () => {
   it("is registered, gated as a trade, and never queued", () => {
-    const tool = McpToolFactory.getTool("broker_order_replace");
+    const tool = getPlatformMcpTool("broker_order_replace");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("broker_order_replace");
     expect(MCP_TOOL_SCOPES.broker_order_replace).toBe("mcp:trade");

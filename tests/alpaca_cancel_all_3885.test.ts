@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { cancelAllOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
 import { createInMemoryCancelPreviewStore, CANCEL_ALL_PREVIEW_TTL_MS } from "../src/services/cancelPreviewStore";
 import { resolveTradingLimits } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -222,7 +222,7 @@ describe("#3885 — records and surfaces", () => {
   });
 
   it("the tool is registered on the trade scope with a confirm token", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_all");
+    const tool = getPlatformMcpTool("alpaca_cancel_all");
     expect(tool).toBeDefined();
     expect(resolveToolScope("alpaca_cancel_all")).toBe("mcp:trade");
     expect(Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties)).toContain("confirm");

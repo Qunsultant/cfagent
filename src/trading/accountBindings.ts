@@ -15,16 +15,16 @@ import {
 } from "../config/accountBindings";
 import {
   applyBrokerRegistryPatch,
-  buildDefaultRegistryWithHosted,
+  buildDefaultBrokerRegistry,
   DEFAULT_ASSET_TYPES,
   type BrokerAssetAccountRegistry,
   type BrokerAssetAccountRegistryPatch,
   type BrokerRegistryEntry,
 } from "../config/brokerRegistry";
-import { IBKR_CONFIG } from "../config/ibkr";
+import { BROKER_DEFINITIONS, type BrokerDefinitionId } from "../supra/supratap/seeds/providers";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import type { BrokerAccount } from "../types";
-import { isBrokerId, type BrokerId, type TradingType } from "./brokerCatalog";
+import type { TradingType } from "./brokerCatalog";
 
 export {
   applyBrokerRegistryPatch,
@@ -35,11 +35,11 @@ export {
 };
 
 /**
- * Seeds the default registry from `BROKER_CATALOG` (#3855) plus the hosted
- * MCP broker and `ACCOUNT_TYPES`.
+ * Seeds the default registry from the one broker definition list
+ * (#7952: execution + registry-only brokers) and `ACCOUNT_TYPES`.
  */
 export function buildDefaultBrokerAssetAccountRegistry(): BrokerAssetAccountRegistry {
-  return buildDefaultRegistryWithHosted(IBKR_CONFIG);
+  return buildDefaultBrokerRegistry();
 }
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number] | (string & {});
@@ -50,7 +50,7 @@ export type AccountBindingScope = (typeof ACCOUNT_BINDING_SCOPES)[number];
  * `BrokerId` values, the hosted MCP broker, and any
  * custom broker configured in the runtime registry (#5097).
  */
-export type AccountBindingBroker = BrokerId | typeof IBKR_CONFIG.serverId | (string & {});
+export type AccountBindingBroker = BrokerDefinitionId | (string & {});
 
 /**
  * The fundamental 4-element account binding tuple { broker, mode, accountType, accountId }
@@ -116,7 +116,7 @@ export function isAccountBindingBroker(
   if (registry) {
     return registry.brokers.some((b) => b.id === normalized && b.enabled);
   }
-  return normalized === IBKR_CONFIG.serverId || isBrokerId(normalized);
+  return BROKER_DEFINITIONS.some((d) => d.id === normalized);
 }
 
 export function isAccountType(

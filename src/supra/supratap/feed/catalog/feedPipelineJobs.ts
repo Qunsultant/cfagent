@@ -39,7 +39,7 @@ import type {
   FeedOptionsChainRow,
 } from "../ports/feedDatasetPorts";
 import type { FeedProviderWiringDeps } from "../pipeline/feedProviderWiring";
-import { resolveProviderDataset } from "../../../../config/vocabulary";
+import { resolveProviderDataset } from "../../../supraflo/seeds/vocabulary";
 import {
   buildFeedJobRegistry,
   buildFeedStatus,
@@ -60,7 +60,7 @@ import {
   INDEX_REFRESH_INDICES,
   executeIndexListRefreshJob,
   type IndexListJobResult,
-} from "../../../../services/indexListJob";
+} from "../../core/indexListJob";
 import {
   FEED_JOB_SEEDS,
   RETIRED_FEED_JOB_ALIASES,
@@ -73,7 +73,7 @@ import {
   withFeedDeadline,
   type FeedJobTimeouts,
 } from "../config/feedJobTimeouts";
-import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { IndexListFetchService } from "../../core/indexListProducer";
 import type {
   JobDefinition,
   JobDefinitionStore,

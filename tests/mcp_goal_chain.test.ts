@@ -26,7 +26,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { compileGoal } from "../src/orchestrate";
 import { VectorMemory } from "../src/memory/vector-memory";
 import {
@@ -164,9 +164,9 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
     }
     // Factory definitions and the JSON-RPC list agree, and no tool
     // name was duplicated by registration.
-    expect(McpToolFactory.getTool("goal.compile")).toBeDefined();
-    expect(McpToolFactory.getTool("goal.schedule")).toBeDefined();
-    expect(McpToolFactory.getTool("chain.run")).toBeDefined();
+    expect(getPlatformMcpTool("goal.compile")).toBeDefined();
+    expect(getPlatformMcpTool("goal.schedule")).toBeDefined();
+    expect(getPlatformMcpTool("chain.run")).toBeDefined();
   });
 });
 

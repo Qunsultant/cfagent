@@ -73,10 +73,9 @@ describe("catalog file definitions (JSON first)", () => {
         onDisk.push(file.replace(/\.json$/, ""));
       }
     }
-    expect(tombstones.sort()).toEqual([
-      "long_call.deprecated.json",
-      "short_put.deprecated.json",
-    ]);
+    // #7827: tombstones archive-moved path-mirrored (gitops §22);
+    // none remain in the live assets tree.
+    expect(tombstones).toEqual([]);
     expect(onDisk.sort()).toEqual([...FILE_DEFINITION_IDS].sort());
     for (const id of FILE_DEFINITION_IDS) {
       expect(getFileDefinition(id)?.id).toBe(id);

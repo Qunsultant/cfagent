@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { brokerOptions, providerOptions } from "../src/client/vocabularyOptions";
-import { axisIds, getVocabulary, setVocabulary, type Vocabulary } from "../src/config/vocabulary";
+import { axisIds, getVocabulary, setVocabulary, type Vocabulary } from "../src/supra/supraflo/seeds/vocabulary";
 
 afterEach(() => setVocabulary(null));
 

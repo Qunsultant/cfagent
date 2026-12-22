@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { AISearchAgentSearchCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import * as aiSearchPaths from "../src/agents/aiSearchPaths";
 import type { AiSearchAgentSearchResult } from "../src/agents/aiSearchPaths";
@@ -216,9 +216,9 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
   });
 
   it("is registered in the chat command set exactly once, with the mcp:read scope declared", () => {
-    const cmd = McpToolFactory.getTool("ai_search_agent_search");
+    const cmd = getPlatformMcpTool("ai_search_agent_search");
     expect(cmd).toBeInstanceOf(AISearchAgentSearchCommand);
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names.filter((n) => n === "ai_search_agent_search")).toHaveLength(1);
     expect(MCP_TOOL_SCOPES["ai_search_agent_search"]).toBe("mcp:read");
   });

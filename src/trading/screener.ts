@@ -11,21 +11,19 @@ import type { StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeQ
 import type { IMarketScreener } from "./interfaces";
 import { type NasdaqStockListing } from "../services/nasdaqListings";
 import { acquireUniverse, type NasdaqUniverseSeam } from "./screenerPipeline";
-import { SECTOR_GICS_NAME, type SectorId } from "../data/sectorIds";
+import { SECTOR_GICS_NAME, type SectorId } from "../supra/suprareg/catalogue/sectors";
 
 import {
   CURATED_STOCK_UNIVERSE,
-  YFINANCE_MARKET_UNIVERSE,
   getCuratedStockListings,
   getCuratedStockUniverse,
   setCuratedStockUniverse,
   getCuratedStockBySymbol,
   type CuratedStockSecurity,
-  type YFinanceSecurityDefinition,
 } from "../config/curatedStockUniverse";
 
-export type { CuratedStockSecurity, YFinanceSecurityDefinition };
-export { CURATED_STOCK_UNIVERSE, YFINANCE_MARKET_UNIVERSE, getCuratedStockListings, getCuratedStockUniverse, setCuratedStockUniverse, getCuratedStockBySymbol };
+export type { CuratedStockSecurity };
+export { CURATED_STOCK_UNIVERSE, getCuratedStockListings, getCuratedStockUniverse, setCuratedStockUniverse, getCuratedStockBySymbol };
 
 export function inferSectorFromCompanyName(name: string): string | undefined {
   if (!name) return undefined;

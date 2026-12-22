@@ -25,7 +25,7 @@
  * resolver contract so the dead field cannot silently come back.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import {
   screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,

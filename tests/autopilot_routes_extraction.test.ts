@@ -9,7 +9,7 @@
  * non-matching paths return null (the orchestrator keeps routing).
  *
  * The policy-verdict pipeline stays behind the context's
- * evaluateAndRecordAutopilotVerdict() (owner: OrchestratorAgent) — the route
+ * evaluateAndRecordAutopilotVerdict() (owner: src/services/autopilotPolicy.ts) — the route
  * shell never inlines the policy engine, the balance snapshot, or the
  * mas_policy_verdicts insert.
  */
@@ -23,6 +23,7 @@ import {
 } from "../src/server/routes/handlers/autopilot";
 import { DEFAULT_AUTOPILOT_LIMITS } from "../src/services/riskPolicyEngine";
 import { upsertAccountBinding } from "../src/services/accountBindings";
+import { createAutopilotPorts } from "../src/data/createAutopilotPorts";
 
 /**
  * Issue #5100 (F3 of #5094): the evaluate endpoint resolves the bound
@@ -48,17 +49,6 @@ async function boundEnv(): Promise<Record<string, unknown>> {
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const makeSql = (tables: Record<string, any[]>, opts: { throwOn?: string[] } = {}) =>
-  ({
-    exec: (query: string, ..._params: unknown[]) => {
-      for (const t of opts.throwOn ?? []) if (query.includes(t)) throw new Error(`no such table: ${t}`);
-      for (const [table, rows] of Object.entries(tables)) {
-        if (query.includes(table)) return rows;
-      }
-      return [];
-    },
-  }) as any;
-
 const state0: AutopilotState = {
   running: false,
   killSwitch: false,
@@ -72,7 +62,6 @@ const state0: AutopilotState = {
 
 const baseCtx = (overrides: Partial<AutopilotRouteDeps> = {}): AutopilotRouteDeps =>
   ({
-    ensureTables: () => makeSql({}),
     audit: vi.fn(),
     getAutopilotState: async () => ({ ...state0 }),
     writeAutopilotState: vi.fn(async (patch: Record<string, unknown>) => ({ ...state0, ...patch })),
@@ -138,18 +127,28 @@ describe("handleAutopilotRoutes behavior", () => {
   });
 
   it("GET /autopilot returns state, engine tag, and recent verdicts", async () => {
-    const rows = [{ id: "v9", symbol: "NVDA", action: "BUY" }];
-    const ctx = baseCtx({ ensureTables: () => makeSql({ mas_policy_verdicts: rows }) });
+    // #7893: verdicts read from D1 only (no DO sql handle).
+    const env = { AGENT_DB: new MockD1Database() };
+    await createAutopilotPorts(env as never).verdicts.insertVerdict({
+      id: "v9", sessionId: "s1", symbol: "NVDA", action: "BUY", quantity: 1,
+      notional: null, mode: "paper", dryRun: true, passed: true,
+      executionAllowed: true, requiresApproval: false, bindingRule: null,
+      detail: "ok", limitsJson: "{}", projectionsJson: "{}", findingsJson: "[]",
+      signature: "sig", signingKeyId: "k1", proposerDid: "did:x",
+      authorizerDid: "did:x", createdAt: "2026-12-05T10:00:00.000Z",
+    } as never);
+    const ctx = baseCtx({ env: env as never });
     const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.running).toBe(false);
     expect(body.engine).toBe("riskPolicyEngine");
-    expect(body.recentVerdicts).toEqual(rows);
+    expect(body.recentVerdicts).toHaveLength(1);
+    expect(body.recentVerdicts[0]).toMatchObject({ id: "v9", symbol: "NVDA", action: "BUY" });
   });
 
-  it("GET /autopilot tolerates a missing verdicts table (empty list)", async () => {
-    const ctx = baseCtx({ ensureTables: () => makeSql({}, { throwOn: ["mas_policy_verdicts"] }) });
+  it("GET /autopilot tolerates an unbound verdicts store (empty list)", async () => {
+    const ctx = baseCtx({ env: {} as never });
     const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1");
     const body = await res!.json();
     expect(body.recentVerdicts).toEqual([]);

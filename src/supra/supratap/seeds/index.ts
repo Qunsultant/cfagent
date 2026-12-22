@@ -10,6 +10,7 @@
  */
 export * from "./providers";
 export * from "./feedJobs";
+export * from "./universes";
 
 /** #7827 seed set registration: generated SupraReg index entry. */
 export const SEED_SET = {

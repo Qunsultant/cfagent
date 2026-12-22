@@ -1,65 +1,45 @@
 /**
- * Issue #2496 — self-registration proof in miniature (programme
- * rule 2 acceptance): a command added to McpToolFactory appears in
- * the chat turn's discovered tool set with NO change to turn code.
+ * Issue #2496 / #7829 — explicit-array proof in miniature: a
+ * command added as one PLATFORM_MCP_TOOLS entry (plus its scope
+ * declaration) appears in the chat turn's generated tool set with
+ * NO change to turn code. There is no registry and no registration
+ * side effect to discover it from: the composition root supplies
+ * the array, turn tools are generated from it.
  *
- * The only "change" this test makes is a factory registration —
- * the same act as adding a command to the static registration
- * block in src/mcps/openaimp/commands.ts. Everything else is the
- * production composition: SDK MCPClientManager discovery over the
- * production loopback carrier into the real /mcp route, and the
- * turn's merged set composed the way Think composes it
- * (getTools() native set + the manager's discovered set).
- *
- * Module-load order mirrors production: the factory module is
- * loaded and the registration happens BEFORE the server module
- * (src/mcps/openaimp/index.ts, whose MCP_TOOLS catalog snapshot is
- * taken at load) is imported — exactly how a deploy-time
- * registration lands in the catalog. The factory itself is a static
- * import (commands.ts does not import the server catalog, so the
- * snapshot still happens after registration); only the server
- * modules stay dynamic, because a static import would evaluate
- * them — and take the snapshot — before the registration could
- * happen. The factory import is static rather than dynamic for a
- * measured reason: evaluating it inside the test body costs ~15s
- * against the 25s test budget (RCA #6100 — the import, not the
- * assertions, is what times out). This file intentionally shares no
- * harness with the main #2496 suite.
+ * This test makes exactly that one change — a probe entry appended
+ * to the explicit array, the same act as adding a command to
+ * PLATFORM_MCP_TOOLS in src/mcps/openaimp/commands.ts — and drives
+ * the production turn-tool generation with it. The production
+ * estate itself stays probe-free (asserted below).
  */
 import { describe, expect, it } from "vitest";
 import { MCPClientManager } from "agents/mcp/client";
 import { z } from "zod";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS, getPlatformMcpTool } from "../src/mcps/openaimp/commands";
+import { declareToolScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { findMcpTool } from "../src/services/mcpToolDispatch";
 import { MockSqlStorage } from "./mock-sql";
 import type { AsyncJobSubmission, Env } from "../src/types";
 
 const PROBE_TOOL = "mesh_probe_ping_2496";
 const PROBE_KEY = `tool_openaimp_${PROBE_TOOL}`;
 
-describe("issue #2496 — self-registration: a new factory command reaches the turn unaided", () => {
-  it("registering a command in McpToolFactory is sufficient — no turn-code change", async () => {
-    // 1. Register a brand-new command on the factory (statically
-    // imported above). The registration itself must happen here,
-    // before the server modules load below — the factory import is
-    // static only because evaluating it inside the test body costs
-    // ~15s against the 25s budget (RCA #6100).
-    McpToolFactory.registerTool(
-      {
-        name: PROBE_TOOL,
-        description: "Self-registration probe command (issue #2496 test fixture).",
-        zodSchema: z.object({ note: z.string().optional() }),
-        execute: async () => ({ ok: true, probe: PROBE_TOOL }),
-      } as never,
-      // Registration declares the tool's permission scope, as a
-      // real command's registration does (statically via
-      // MCP_TOOL_SCOPES, or here via the registerTool scope arg).
-      "mcp:read",
-    );
-    expect(McpToolFactory.getTool(PROBE_TOOL)).toBeDefined();
+describe("issue #2496/#7829 — explicit array: a new tool entry reaches the turn unaided", () => {
+  it("one explicit-array entry is sufficient — no turn-code change", async () => {
+    // 1. The one change: a probe entry in the explicit array plus
+    // its permission-scope declaration (#1744).
+    const probeTool = {
+      name: PROBE_TOOL,
+      description: "Explicit-array probe command (issue #2496 test fixture).",
+      zodSchema: z.object({ note: z.string().optional() }),
+      execute: async () => ({ ok: true, probe: PROBE_TOOL }),
+    } as never;
+    declareToolScope(PROBE_TOOL, "mcp:read");
+    const platformTools = [...PLATFORM_MCP_TOOLS, probeTool];
+    expect(findMcpTool(platformTools, PROBE_TOOL)).toBe(probeTool);
+    expect(getPlatformMcpTool(PROBE_TOOL)).toBeUndefined();
 
-    // 2. Only now load the server + route + discovery + turn
-    //    assembly (the server's catalog snapshot now includes the
-    //    probe command, as a deploy-time registration would).
+    // 2. Load the route + turn assembly (production composition).
     const { handleMcpChatNlqRoutes } = await import("../src/server/routes/handlers/mcpChatNlq");
     const { createOpenaimpMcpFetch, ensureOpenaimpMcpConnection } = await import(
       "../src/agents/orchestrator/meshMcpClient"
@@ -106,7 +86,7 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       nlqSchedulingPort: () => ({}) as never,
     };
 
-    // #6771: DO /mcp loopback retired; turn tools are built directly from PlatformCommandRegistry.
+    // #7829: turn tools are generated from the explicit array supplied here.
     const { createPlatformCatalogTurnTools } = await import("../src/services/platformTurnTools");
     let currentLogin: string | undefined = "alice";
     const discovered = createPlatformCatalogTurnTools({
@@ -123,7 +103,7 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       },
       getJob: () => undefined,
       listJobs: () => [],
-    }) as Record<string, unknown>;
+    }, platformTools) as Record<string, unknown>;
     expect(discovered[PROBE_KEY]).toBeDefined();
     const native = createTurnTools(
       undefined,
@@ -147,7 +127,10 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       "req-probe",
     ) as Record<string, unknown>;
     expect(native[PROBE_TOOL]).toBeUndefined();
-    expect(native[PROBE_KEY]).toBeDefined();
+    // Native turn tools are generated from the production array,
+    // which has no probe entry — the probe reaches the turn only
+    // through the supplied explicit array above.
+    expect(native[PROBE_KEY]).toBeUndefined();
 
     // Think's merge (native spread first, discovered second) puts
     // the probe in the turn's usable set, unchanged turn code.

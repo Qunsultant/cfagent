@@ -39,7 +39,7 @@ import {
   setCachedQuote,
 } from "../services/quoteCache";
 import {
-  YFINANCE_MARKET_UNIVERSE,
+  CURATED_STOCK_UNIVERSE,
   getCuratedStockBySymbol,
   type CuratedStockSecurity,
 } from "../config/curatedStockUniverse";
@@ -74,7 +74,7 @@ import {
 } from "./dataProviders/registry";
 import { computeScreeningIndicators } from "./screeningIndicators";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import type { YahooTechnicals } from "./technicals";
 import {
   computeFactorGrades,
@@ -1487,7 +1487,7 @@ export async function fetchYahooQuotes(
  * listings. Membership only — prices always come from live quotes.
  */
 export function yahooUniverseListings(): NasdaqStockListing[] {
-  return YFINANCE_MARKET_UNIVERSE.map((item) => ({
+  return CURATED_STOCK_UNIVERSE.map((item) => ({
     symbol: item.symbol,
     companyName: item.companyName,
     exchange: item.exchange,

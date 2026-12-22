@@ -33,7 +33,7 @@ import {
   resolveProviderDataset,
   setVocabulary,
   type Vocabulary,
-} from "../src/config/vocabulary";
+} from "../src/supra/supraflo/seeds/vocabulary";
 import {
   buildFeedJobRegistry,
   type FeedJobDefinition,

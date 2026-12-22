@@ -25,7 +25,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
-import { createInMemoryCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
+import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { Env, X402PaymentProof } from "../src/types";
 import { AGENT_DIDS } from "../src/agents/did";
 import {
@@ -33,7 +33,7 @@ import {
   PaidMarketResearchCommand,
   AgenticWalletStatusCommand,
 } from "../src/mcps/openaimp/agenticPaymentCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { planNLQ, executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -523,8 +523,8 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
   });
 
   describe("6. Paid MCP Tools Integration", () => {
-    it("registers paid MCP commands in McpToolFactory", () => {
-      const tools = McpToolFactory.getAllTools();
+    it("registers paid MCP commands in PLATFORM_MCP_TOOLS", () => {
+      const tools = PLATFORM_MCP_TOOLS;
       const names = tools.map((t) => t.name);
 
       expect(names).toContain("paid_options_screener");

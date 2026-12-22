@@ -26,7 +26,7 @@
  *    fallback, symbol singular fallback.
  */
 import { describe, expect, it } from "vitest";
-import { resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { resolveJobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { canonicalJson, sha256Hex } from "../src/data/providerCapturePorts";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { buildRunDetail } from "../src/services/runDetails";

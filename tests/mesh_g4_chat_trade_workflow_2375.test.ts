@@ -93,7 +93,7 @@ import {
   DecideTradeApprovalCommand,
   GetTradeApprovalStatusCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
@@ -442,9 +442,9 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
   });
 
   it("the three commands are registered in the factory, each declaring exactly one scope (#1744)", () => {
-    expect(McpToolFactory.getTool("start_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("decide_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("get_trade_approval_status")).toBeDefined();
+    expect(getPlatformMcpTool("start_trade_approval")).toBeDefined();
+    expect(getPlatformMcpTool("decide_trade_approval")).toBeDefined();
+    expect(getPlatformMcpTool("get_trade_approval_status")).toBeDefined();
     expect(MCP_TOOL_SCOPES["start_trade_approval"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["decide_trade_approval"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["get_trade_approval_status"]).toBe("mcp:read");

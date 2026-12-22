@@ -47,7 +47,7 @@ import {
   type DataProvider,
   type DataProviderId,
 } from "../../../../trading";
-import { resolveProviderDataset } from "../../../../config/vocabulary";
+import { resolveProviderDataset } from "../../../supraflo/seeds/vocabulary";
 import {
   AlpacaMarketDataProvider,
   YahooFinanceProvider,

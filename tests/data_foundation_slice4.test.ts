@@ -39,7 +39,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { ChainRunCommand } from "../src/mcps/openaimp/goalChainCommands";
 import {
   chainStatusToMcpResult,
@@ -309,11 +309,11 @@ const NEW_TOOLS = [
 describe("registration (#1697)", () => {
   it("registers exactly the four new read tools, each once", () => {
     for (const name of NEW_TOOLS) {
-      const tool = McpToolFactory.getTool(name);
+      const tool = getPlatformMcpTool(name);
       expect(tool, `${name} registered`).toBeDefined();
       expect(tool!.name).toBe(name);
     }
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     for (const name of NEW_TOOLS) {
       expect(names.filter((n) => n === name)).toHaveLength(1);
     }
@@ -325,9 +325,9 @@ describe("registration (#1697)", () => {
   });
 
   it("leaves the pre-existing goal/chain tools registered and intact", () => {
-    expect(McpToolFactory.getTool("goal.compile")).toBeDefined();
-    expect(McpToolFactory.getTool("goal.schedule")).toBeDefined();
-    const chainRun = McpToolFactory.getTool("chain.run");
+    expect(getPlatformMcpTool("goal.compile")).toBeDefined();
+    expect(getPlatformMcpTool("goal.schedule")).toBeDefined();
+    const chainRun = getPlatformMcpTool("chain.run");
     expect(chainRun).toBeInstanceOf(ChainRunCommand);
   });
 
@@ -532,7 +532,7 @@ describe("tenancy (#1697, R7)", () => {
 
   it("tool input schemas carry no tenant field", () => {
     for (const name of NEW_TOOLS) {
-      const tool = McpToolFactory.getTool(name)!;
+      const tool = getPlatformMcpTool(name)!;
       expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenantId");
     }
   });

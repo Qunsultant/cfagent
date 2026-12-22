@@ -46,6 +46,8 @@ import {
 } from "../src/agents/scheduledTasksPipeline";
 import type { SqlStorage } from "../src/orm";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import type { AsyncDeliverySuppressor } from "@supra/pub";
 
 const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;
@@ -456,19 +458,24 @@ describe("deliver suppression, re-homed (#3943)", () => {
   });
 
   it("the host injects a suppressor backed by the durable claims table", async () => {
-    const { ctx, sql } = makeHostContext();
+    // #7893: the durable claims table is D1 mas_delivery_claims;
+    // the host suppressor is the async D1 suppressor.
+    const d1 = new MockD1Database();
+    const { ctx } = makeHostContext({ AGENT_DB: d1 } as never);
     const deps = deliverStepDepsForScheduledAgent(undefined, undefined, ctx);
     expect(deps.suppressor).toBeDefined();
-    const suppressor = deps.suppressor as DeliverySuppressor;
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
+    const suppressor = deps.suppressor as AsyncDeliverySuppressor;
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
     // A second deps object built from the same host sees the
     // claim — the store is the host's durable table, not a
     // fresh in-memory set.
     const again = deliverStepDepsForScheduledAgent(undefined, undefined, ctx);
-    expect((again.suppressor as DeliverySuppressor).wasClaimed("run-1", "slack")).toBe(
+    expect(await (again.suppressor as AsyncDeliverySuppressor).wasClaimed("run-1", "slack")).toBe(
       true,
     );
-    const rows = sql.exec("SELECT run_id, destination FROM mas_delivery_claims") as {
+    const rows = d1.sqlite
+      .prepare("SELECT run_id, destination FROM mas_delivery_claims")
+      .all() as {
       run_id: string;
       destination: string;
     }[];

@@ -8,7 +8,7 @@
  *    fundamentals / news. No fourth spelling creeps in.
  *  - The provider-config store (mas_data_providers) round-trips a config
  *    record (write → read, update → read, §17.3), holds credential
- *    REFERENCES only, and seeds the five providers in the owner
+ *    REFERENCES only, and seeds the nine census providers (#7827 item 1) in the owner
  *    precedence order (alpaca 1, etrade 2, public 3, yahoo 4, nasdaq 5 — #7743)
  *    with lifecycle states reflecting reality: the existing four are
  *    "configured", public is "registered" (descriptor only, no adapter).
@@ -319,7 +319,7 @@ describe("provider-config store (issue #1118)", () => {
     expect(getProviderConfig(sql, "yahoo")?.lifecycleState).toBe("verified");
   });
 
-  it("seeds the five providers in owner precedence order with honest lifecycle states", () => {
+  it("seeds the nine census providers (#7827 item 1) in owner precedence order with honest lifecycle states", () => {
     const sql = seededStore();
     const rows = listProviderConfigs(sql);
     expect(rows.map((r) => r.id)).toEqual([
@@ -328,8 +328,12 @@ describe("provider-config store (issue #1118)", () => {
       "public",
       "yahoo",
       "nasdaq",
+      "tastytrade",
+      "ibkr",
+      "ishares",
+      "wikipedia",
     ]);
-    expect(rows.map((r) => r.precedence)).toEqual([1, 2, 3, 4, 5]);
+    expect(rows.map((r) => r.precedence)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const byId = new Map(rows.map((r) => [r.id, r]));
     // Existing providers exist and are configured; none is silently "enabled".
     for (const id of ["etrade", "yahoo", "nasdaq", "alpaca"] as const) {
@@ -350,7 +354,7 @@ describe("provider-config store (issue #1118)", () => {
   it("seeding is idempotent", () => {
     const sql = seededStore();
     seedProviderConfigs(sql);
-    expect(listProviderConfigs(sql)).toHaveLength(5);
+    expect(listProviderConfigs(sql)).toHaveLength(9);
   });
 
   it("lifecycle + enabled transitions read back", () => {

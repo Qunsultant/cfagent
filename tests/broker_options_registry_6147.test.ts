@@ -30,7 +30,7 @@ describe("Issue #6147 (S1, item 3) — registry-derived broker picker with execu
   it("6147-S1-P02: the four catalog brokers stay selectable from the registry", () => {
     const options = brokerOptionsFromRegistry(buildDefaultBrokerAssetAccountRegistry());
     const ids = options.map((opt) => opt.id);
-    expect(ids).toEqual(["etrade", "alpaca", "public", "tastytrade", "ibkr"]);
+    expect(ids).toEqual(["alpaca", "etrade", "public", "tastytrade", "ibkr"]); // #7952 precedence order from the one definition list
     for (const opt of options.filter((o) => o.id !== "ibkr")) {
       expect(opt.selectable).toBe(true);
       expect(opt.unavailableReason).toBeUndefined();

@@ -18,12 +18,12 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS, platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 describe("mcp inputSchema derived 7055 — one zod schema, generated inputSchema", () => {
   it("no registered tool carries a hand-written jsonSchema", () => {
-    const offenders = McpToolFactory.getAllTools()
+    const offenders = PLATFORM_MCP_TOOLS
       .filter((tool) => "jsonSchema" in tool)
       .map((tool) => tool.name);
     expect(offenders).toEqual([]);
@@ -31,10 +31,10 @@ describe("mcp inputSchema derived 7055 — one zod schema, generated inputSchema
 
   it("advertised inputSchema equals the zod-derived schema for every tool", () => {
     const defs = new Map(
-      McpToolFactory.getToolDefinitions().map((d) => [d.name, d.inputSchema]),
+      platformMcpToolDefinitions().map((d) => [d.name, d.inputSchema]),
     );
     const mismatches: string[] = [];
-    for (const tool of McpToolFactory.getAllTools()) {
+    for (const tool of PLATFORM_MCP_TOOLS) {
       const derived = zodSchemaToJsonSchema(tool.zodSchema);
       try {
         expect(defs.get(tool.name)).toEqual(derived);
@@ -46,7 +46,7 @@ describe("mcp inputSchema derived 7055 — one zod schema, generated inputSchema
   });
 
   it("every derived inputSchema is an object schema with properties", () => {
-    for (const tool of McpToolFactory.getAllTools()) {
+    for (const tool of PLATFORM_MCP_TOOLS) {
       const derived = zodSchemaToJsonSchema(tool.zodSchema) as Record<
         string,
         unknown

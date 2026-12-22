@@ -6,7 +6,7 @@
  * code/config facts, never a second source of truth: every fact it
  * records is pinned here against the source that owns it —
  * wrangler.jsonc (DO + workflow bindings), src/a2a/ (cards +
- * resolutions, imported live), the McpToolFactory runtime catalog
+ * resolutions, imported live), the PLATFORM_MCP_TOOLS runtime catalog
  * plus the per-module command-name literals, and the agent/workflow
  * class declarations in source. If any of those move, this suite
  * fails and the registry must be updated in the same PR (gitops §7
@@ -32,7 +32,7 @@ import {
 } from "../src/agents/registry";
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/doors/screenerNames";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -282,13 +282,13 @@ describe("registry vs A2A cards and resolutions (#2322)", () => {
 // ---------------------------------------------------------------------------
 
 describe("registry vs MCP catalog (#2322)", () => {
-  it("every McpToolFactory tool is accounted for by exactly one registry family, and vice versa", () => {
-    const factoryNames = McpToolFactory.getAllTools().map((t) => t.name).sort();
+  it("every PLATFORM_MCP_TOOLS tool is accounted for by exactly one registry family, and vice versa", () => {
+    const factoryNames = PLATFORM_MCP_TOOLS.map((t) => t.name).sort();
     const owners = mcpCommandOwners();
-    // #7838: generated screener doors are catalog tools owned by the
-    // generated-screener-doors family (toolNames), not factory commands.
-    const generated = MESH_TOOL_FAMILIES.filter(
-      (f) => f.id === "generated-screener-doors",
+    // #7838/#7466: direct doors are catalog tools owned by their
+    // *-doors family (toolNames), not factory commands.
+    const generated = MESH_TOOL_FAMILIES.filter((f) =>
+      f.id.endsWith("-doors"),
     ).flatMap((f) => f.toolNames ?? []);
     expect([...owners.keys()].sort()).toEqual(
       [...factoryNames, ...generated].sort(),
@@ -311,6 +311,8 @@ describe("registry vs MCP catalog (#2322)", () => {
           if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
             literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
           }
+        } else if (source.kind === "direct-tool") {
+          for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);
         } else {
           for (const m of src.matchAll(/DeprecatedToolAlias\("([^"]+)"/g)) literals.add(m[1]);
         }

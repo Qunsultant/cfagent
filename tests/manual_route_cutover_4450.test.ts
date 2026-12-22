@@ -36,7 +36,7 @@ import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
 } from "../src/services/optionsPipelineJobs";
-import { getReportPdf } from "../src/services/reportBlobStore";
+import { getReportPdf } from "@supra/doc/storage";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import {

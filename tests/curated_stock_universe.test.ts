@@ -5,7 +5,6 @@ import {
   setCuratedStockUniverse,
   getCuratedStockBySymbol,
   getCuratedStockListings,
-  YFINANCE_MARKET_UNIVERSE,
 } from "../src/config/curatedStockUniverse";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import curatedJson from "../src/config/curatedStockUniverse.json";
@@ -101,9 +100,8 @@ describe("Externalized Curated Stock Universe", () => {
       expect(getCuratedStockBySymbol("TEST1")).toBeUndefined();
     });
 
-    it("maintains backward compatibility alias YFINANCE_MARKET_UNIVERSE", () => {
-      expect(YFINANCE_MARKET_UNIVERSE).toBe(CURATED_STOCK_UNIVERSE);
-      expect(YFINANCE_MARKET_UNIVERSE.length).toBe(CURATED_STOCK_UNIVERSE.length);
+    it("has one curated list home (#7956: no YFINANCE alias)", () => {
+      expect(getCuratedStockUniverse().length).toBe(CURATED_STOCK_UNIVERSE.length);
     });
   });
 

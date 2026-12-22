@@ -1338,35 +1338,17 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/business/recommendation-engine-rationalization.md", "etrade", 5],
   ["docs/architecture/reference/cfpay.md", "public.com", 3],
   ["docs/architecture/reference/tabbed-browsing.md", "etrade", 1],
-  ["docs/architecture/security/security-analysis.md", "etrade", 1],
-  ["docs/architecture/security/api-security.md", "etrade", 3],
-  ["docs/architecture/security/audit-store-bounded-backend-1760.md", "etrade", 1],
-  ["docs/architecture/security/authn.md", "etrade", 2],
-  ["docs/architecture/security/authz.md", "etrade", 5],
-  ["docs/architecture/security/design.md", "etrade", 3],
-  ["docs/architecture/security/do-rows-read-rca-2280.md", "etrade", 1],
-  ["docs/architecture/security/iaaa-admin-bootstrap-genesis.md", "etrade", 8],
-  ["docs/architecture/security/iaaa-github-end-to-end-defaults.md", "etrade", 3],
-  ["docs/architecture/security/iaaa-google-defaults.md", "etrade", 1],
-  ["docs/architecture/security/iaaa-lifecycle-wiring-1758.md", "etrade", 6],
-  ["docs/architecture/security/iaaa-login-key-cutover-1759.md", "etrade", 5],
-  ["docs/architecture/security/iaaa-pdp-architecture-1755.md", "etrade", 1],
-  ["docs/architecture/security/iaaa-provider-onboarding.md", "etrade", 1],
-  ["docs/architecture/security/identity-lifecycle.md", "etrade", 4],
-  ["docs/architecture/security/mcp-security.md", "etrade", 2],
-  ["docs/architecture/security/per-user-email-destination-488.md", "etrade", 1],
-  ["docs/architecture/security/rsi-infosec-764-p0-verification.md", "alpaca", 1],
-  ["docs/architecture/security/rsi-infosec-764-p0-verification.md", "etrade", 1],
-  ["docs/architecture/security/security-workflow.md", "etrade", 7],
-  ["docs/architecture/security/service-tokens-2681.md", "etrade", 1],
-  ["docs/architecture/security/sessionstore-resource-measurement-1819.md", "etrade", 6],
-  ["docs/architecture/security/step-up-windows-3102.md", "etrade", 1],
-  ["docs/architecture/security/tool-attribution-audit-1763.md", "etrade", 10],
-  ["docs/architecture/security/unenabled-orchestrations-1771.md", "alpaca", 1],
-  ["docs/architecture/security/unenabled-orchestrations-1771.md", "etrade", 1],
-  ["docs/architecture/security/user-request-quota-2842.md", "etrade", 5],
-  ["docs/architecture/security/workflow-security.md", "etrade", 3],
-  ["docs/architecture/security/zero-trust.md", "etrade", 1],
+  ["docs/architecture/security/sechub-architecture.md", "etrade", 37],
+  ["docs/architecture/security/todo/records/audit-store-bounded-backend-1760.md", "etrade", 1],
+  ["archive/docs/architecture/security/do-rows-read-rca-2280.md", "etrade", 1],
+  ["docs/architecture/design/sechub-design.md", "etrade", 69],
+  ["docs/architecture/security/todo/other-lane/per-user-email-destination-488.md", "etrade", 1],
+  ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "alpaca", 1],
+  ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "etrade", 1],
+  ["docs/architecture/security/todo/measurements/sessionstore-resource-measurement-1819.md", "etrade", 6],
+  ["docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "etrade", 10],
+  ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "alpaca", 1],
+  ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "etrade", 1],
   ["docs/architecture/server-refactor-contract.md", "etrade", 9],
   ["docs/architecture/standards/options-gof-grasp-solid-3186.md", "etrade", 3],
   ["docs/architecture/standards/standards.md", "etrade", 1],
@@ -1514,13 +1496,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/agentic/mcp-server-inventory.md", "yahoo", 2],
   ["docs/architecture/code/10-mcp-standards.md", "etrade", 1],
   ["docs/architecture/code/13-structure-and-file-organization.md", "etrade", 6],
-  ["docs/architecture/security/etrade.md", "etrade", 38],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "alpaca", 1],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "etrade", 1],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "yahoo", 1],
-  ["docs/architecture/security/vendor-risk-1774.md", "alpaca", 1],
-  ["docs/architecture/security/vendor-risk-1774.md", "etrade", 1],
-  ["docs/architecture/security/vendor-risk-1774.md", "public.com", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "alpaca", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "etrade", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "yahoo", 1],
+  ["docs/architecture/security/sechub-architecture.md", "alpaca", 7],
+  ["docs/architecture/security/sechub-architecture.md", "public.com", 1],
   // #3135 INTEGRATION: the token-mapping doc names the layout file
   // TradeHub.tsx by its registered name (a data-bearing
   // identifier) in the scope list and Used-by columns; neutralizing
@@ -1565,7 +1545,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator.ts", "etrade", 20],
   ["src/supra/supraflo/core/asyncJobs.ts", "etrade", 12],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
-  ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
+  // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
+  ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
@@ -1784,7 +1765,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/portfolioRiskApi.ts", "alpaca", 1],
   ["src/client/portfolioRiskApi.ts", "etrade", 14],
   ["src/client/router.ts", "etrade", 2],
-  ["src/client/runExport.ts", "etrade", 9],
+  ["src/supra/supradoc/client/runExport.ts", "etrade", 9],
   // #7402 S3: the scan-history legs went neutral, so the two remaining
   // lines are the saved-profiles surface, which stays on its legacy
   // path until the profiles store gains a D1 home.
@@ -1857,8 +1838,8 @@ const BASELINE: Array<[string, string, number]> = [
   // the hardcoded platform name inside the provider. This is the value that
   // replaces a hardcode, so the row is a replacement, not a new brand use.
   ["src/config/researchJobConfig.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "yahoo", 3],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "etrade", 1],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "yahoo", 3],
   ["src/config/restTwinsModes.ts", "alpaca", 1],
   ["src/config/restTwinsModes.ts", "etrade", 3],
   // #7221 INTEGRATION: the trades in-memory mode resolver names the
@@ -2146,7 +2127,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/goalDrivenScreen.ts", "yahoo", 1],
   ["src/services/goalGather.ts", "etrade", 10],
   ["src/services/goalGather.ts", "yahoo", 19],
-  ["src/services/goalScreenReports.ts", "yahoo", 2],
+  ["src/supra/supradoc/core/renderers/goalScreenReports.ts", "yahoo", 2],
   ["src/services/goalScreenWorkflowSubmission.ts", "etrade", 1],
   ["src/services/goalScreenWorkflowSubmission.ts", "yahoo", 2],
   ["src/services/hedgeProposals.ts", "etrade", 10],
@@ -2160,8 +2141,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/marketStream.ts", "alpaca", 19],
   ["src/services/marketStream.ts", "yahoo", 16],
   ["src/services/meteredPaymentGate.ts", "etrade", 1],
-  ["src/services/nasdaqListings.ts", "etrade", 2],
-  ["src/services/nasdaqListings.ts", "nasdaq", 13],
+  ["src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts", "etrade", 2],
+  ["src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts", "nasdaq", 13],
   ["src/services/oasfRecords.ts", "etrade", 2],
   ["src/services/optionsAuthFreshness.ts", "etrade", 21],
   ["src/services/optionsAuthFreshness.ts", "yahoo", 1],
@@ -2337,8 +2318,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/options/strategyEngine.ts", "yahoo", 1],
   ["src/trading/options/syntheticChains.ts", "etrade", 7],
   ["src/trading/options/unifiedOptionsService.ts", "etrade", 40],
-  ["src/trading/optionsReportPdf.ts", "etrade", 2],
-  ["src/trading/optionsReportXlsx.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/optionsReportPdf.ts", "etrade", 2],
+  ["src/supra/supradoc/core/renderers/optionsReportXlsx.ts", "etrade", 1],
   ["src/trading/optionsScreener.ts", "etrade", 17],
   ["src/trading/platformHistory.ts", "yahoo", 24],
   ["src/trading/quotePolicies.ts", "etrade", 6],
@@ -2358,18 +2339,18 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/shared/stockScreenProviders.ts", "alpaca", 1],
   ["src/shared/stockScreenProviders.ts", "nasdaq", 1],
   ["src/trading/screenerPipeline.ts", "yahoo", 83],
-  ["src/trading/screenerReportCsv.ts", "etrade", 1],
-  ["src/trading/screenerReportPdf.ts", "alpaca", 3],
-  ["src/trading/screenerReportPdf.ts", "etrade", 7],
-  ["src/trading/screenerReportPdf.ts", "yahoo", 13],
-  ["src/trading/screenerReportTemplate.ts", "etrade", 1],
-  ["src/trading/screenerReportXlsx.ts", "etrade", 6],
-  ["src/trading/screenerReportXlsx.ts", "yahoo", 7],
+  ["src/supra/supradoc/core/renderers/screenerReportCsv.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "alpaca", 3],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "etrade", 7],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "yahoo", 13],
+  ["src/supra/supradoc/core/renderers/screenerReportTemplate.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "etrade", 6],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "yahoo", 7],
   ["src/trading/screeningIndicators.ts", "etrade", 3],
   ["src/trading/screeningProvider.ts", "etrade", 10],
   ["src/trading/screeningProvider.ts", "yahoo", 9],
   ["src/trading/screeningSchemas.ts", "etrade", 4],
-  ["src/trading/screeningSchemas.ts", "yahoo", 3],
+  ["src/trading/screeningSchemas.ts", "yahoo", 5], // #8018 INTEGRATION: dataMode envelope enum/type name the mode ids verbatim (vocabulary owned by stream B)
   ["src/trading/slack/agent.ts", "etrade", 62],
   ["src/trading/slack/agent.ts", "yahoo", 2],
   ["src/trading/stockQuoteSource.ts", "alpaca", 1],
@@ -2542,13 +2523,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/privacy/assessment/assessment-01.md", "yahoo", 2],
   ["docs/architecture/product/assessment/assessment-01.md", "etrade", 3],
   ["docs/architecture/scheduling/3121-s0-inventory.md", "etrade", 9],
-  ["docs/architecture/security/assessment-02.md", "etrade", 1],
-  ["docs/architecture/security/assessment/assessment-01.md", "etrade", 5],
-  ["docs/architecture/security/assessment/assessment-01.md", "yahoo", 1],
-  ["docs/architecture/security/gate-coverage-inventory-1754.md", "alpaca", 1],
-  ["docs/architecture/security/gate-coverage-inventory-1754.md", "etrade", 11],
-  ["docs/architecture/security/secrets-inventory-and-rotation-policy.md", "alpaca", 6],
-  ["docs/architecture/security/secrets-inventory-and-rotation-policy.md", "etrade", 4],
+  ["docs/architecture/security/todo/records/assessment-02.md", "etrade", 1],
+  ["docs/architecture/security/todo/records/assessment-01.md", "etrade", 5],
+  ["docs/architecture/security/todo/records/assessment-01.md", "yahoo", 1],
+  ["docs/architecture/security/todo/records/gate-coverage-inventory-1754.md", "alpaca", 1],
+  ["docs/architecture/security/todo/records/gate-coverage-inventory-1754.md", "etrade", 11],
   ["docs/architecture/standards/assessment/assessment-01.md", "etrade", 2],
   ["docs/architecture/survey/1976-data-foundation-survey.md", "etrade", 1],
   ["docs/architecture/survey/1976-step5-sessionstore-audit.md", "etrade", 30],
@@ -2627,7 +2606,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/data/neutrality-census.md", "twelvedata", 1],
   ["docs/operations/data/neutrality-census.md", "webull", 1],
   ["docs/operations/data/neutrality-census.md", "yahoo", 1],
-  ["docs/plans/IAAA-945-spec.md", "etrade", 2],
+  ["docs/plans/sechub-plans.md", "etrade", 3],
   ["docs/plans/UX/baseline/token-coverage.json", "etrade", 2],
   ["docs/architecture/UX/ux-token-architecture-plan.md", "etrade", 2],
   ["docs/plans/architecture-audit-1.md", "alpaca", 3],
@@ -2666,7 +2645,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/rsi-ceo-cycle-record-2026-11-05-broker-parity.md", "alpaca", 9],
   ["docs/plans/rsi-ceo-cycle-record-2026-11-05-broker-parity.md", "etrade", 9],
   ["docs/plans/rsi-data-plan-2026-10-20.md", "etrade", 3],
-  ["docs/plans/rsi-infosec-plan-2026-10-20.md", "etrade", 1],
   ["docs/plans/rsi-tech-plan-2026-10-20.md", "etrade", 1],
   ["docs/plans/rsi-tech-plan-2026-10-20.md", "yahoo", 1],
   ["docs/plans/pr_3719_body.md", "alpaca", 3],
@@ -2779,7 +2757,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/enterprise/assessment/screener.md", "nasdaq", 11],
   ["docs/architecture/enterprise/iros-system-analysis.md", "nasdaq", 3],
   ["docs/architecture/infrastructure/infrastructure.md", "nasdaq", 1],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "nasdaq", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "nasdaq", 1],
   ["docs/business/valueprop/goal-screener-01.md", "nasdaq", 1],
   ["docs/collaboration.md", "nasdaq", 1],
   ["docs/compliance/facts-n-findings-01.md", "nasdaq", 1],
@@ -2833,7 +2811,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],
   ["src/trading/screenerPipeline.ts", "nasdaq", 32],
-  ["src/trading/screenerReportXlsx.ts", "nasdaq", 3],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "nasdaq", 3],
   ["src/trading/screeningProvider.ts", "nasdaq", 1],
   ["src/trading/screeningSchemas.ts", "nasdaq", 2],
   ["src/trading/universes.ts", "nasdaq", 3],
@@ -3131,7 +3109,6 @@ const BASELINE: Array<[string, string, number]> = [
   // The same PR shrinks slack/agent.ts 81->80, voice/agent.ts 31->17,
   // nlq/execution.ts 82->78 and the matrix (etrade 82->81, alpaca 63->59) by
   // routing the channel labels through brokerPresentation.
-  ["src/config/channelBrokers.ts", "etrade", 2],
   ["src/trading/channelBroker.ts", "etrade", 3],
   // #5178 (S-U7 ledger): the styles.css ledger entry names its heaviest
   // consumer file verbatim — TradeHub.tsx. The filename is the
@@ -3523,11 +3500,11 @@ const BASELINE: Array<[string, string, number]> = [
   // #7505 INTEGRATION: generated migration 0008 snapshot carries the same
   // four schema-default literals; no new provider-brand usage.
   ["src/data/migrations/meta/0008_snapshot.json", "etrade", 4],
-  // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
-  // etrade rows split routeDispatch 39 + doorCatalogue 3.
+  // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home.
+  // #7829: doorCatalogue deleted; its 3 etrade handler names now ride
+  // the dispatch handler array in routeDispatch (39+3=42, net zero).
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
-  ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
-  ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
+  ["src/supra/supravia/routeDispatch.ts", "etrade", 42],
   // Baseline update (#7424, 2026-12-11): schema file 0010's snapshot
   // is the same Drizzle Kit generation (renumbered to the next free
   // number at the v3 rebase: main carries 0007/0008/0009), so the same four `DEFAULT 'etrade'`
@@ -3673,7 +3650,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/jelly_roll.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/leaps_call.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/leaps_put.json", "etrade", 1],
-  ["src/supra/suprares/assets/options/strategies/long_call.deprecated.json", "etrade", 1],
+  ["archive/src/supra/suprares/assets/options/strategies/long_call.deprecated.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/long_call_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/long_call_condor.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/long_guts.json", "etrade", 1],
@@ -3706,7 +3683,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/short_call_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_call_condor.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_guts.json", "etrade", 1],
-  ["src/supra/suprares/assets/options/strategies/short_put.deprecated.json", "etrade", 1],
+  ["archive/src/supra/suprares/assets/options/strategies/short_put.deprecated.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_put_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_put_condor.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_straddle.json", "etrade", 1],
@@ -3718,7 +3695,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/synthetic_short_stock.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/unbalanced_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/unbalanced_condor.json", "etrade", 1],
-  ["src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts", "etrade", 1],
+  ["archive/src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts", "etrade", 1],
   // Baseline update (#7523, 2026-12-10): one seeding place. 15 new rows
   // + 5 raises, all dispositioned INTEGRATION — naming the provider is
   // the file's job. The seed files ARE the provider/job registry (the
@@ -3742,10 +3719,10 @@ const BASELINE: Array<[string, string, number]> = [
   // (the parameterized Yahoo quotes job) and the seeding inventory
   // etrade 1 / alpaca 1 / yahoo 1 / nasdaq 1 (the 5 provider seeds).
   // Totals move 1644/13292 -> 1659/13316.
-  ["src/supra/supratap/seeds/providers.ts", "etrade", 6],
-  ["src/supra/supratap/seeds/providers.ts", "alpaca", 4],
-  ["src/supra/supratap/seeds/providers.ts", "yahoo", 2],
-  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 2],
+  ["src/supra/supratap/seeds/providers.ts", "etrade", 19],
+  ["src/supra/supratap/seeds/providers.ts", "alpaca", 12],
+  ["src/supra/supratap/seeds/providers.ts", "yahoo", 4],
+  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 4],
   // Baseline update (#7654, 2026-12-12): provider x dataset
   // renames + routes to SupraReg + spine seed rows. Disposition
   // INTEGRATION — naming the provider is the seed file's job:
@@ -3757,7 +3734,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/feedJobs.ts", "public.com", 4],
   ["src/supra/supratap/seeds/feedJobs.ts", "alpaca", 9],
   ["src/supra/supratap/seeds/feedJobs.ts", "yahoo", 40],
-  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 22],
+  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 23],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "etrade", 2],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "yahoo", 2],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "nasdaq", 1],
@@ -3807,33 +3784,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/doSqliteProviderConfigAdapter.deprecated.ts", "alpaca", 2],
   ["src/data/inMemoryProviderConfigAdapter.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 1],
-  ["src/supra/suprareg/catalogue/brokers.ts", "public.com", 1],
   ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 1],
-  ["src/supra/suprareg/catalogue/brokers.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprareg/catalogue/brokers.ts", "tastytrade", 1],
   ["src/supra/suprareg/catalogue/index.ts", "alpaca", 1],
   ["src/supra/suprareg/catalogue/index.ts", "yahoo", 1],
   ["src/supra/suprareg/catalogue/index.ts", "nasdaq", 1],
-  ["src/supra/suprareg/catalogue/indexes.ts", "nasdaq", 1],
-  ["src/supra/suprareg/catalogue/modes.ts", "etrade", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "etrade", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "public.com", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "alpaca", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "interactive brokers / ibkr", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "tastytrade", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "yahoo", 1],
-  ["src/supra/suprareg/catalogue/providers.ts", "nasdaq", 1],
-  ["src/supra/suprareg/catalogue/routes.ts", "alpaca", 4],
-  // #7743 disposition: catalogue routes name primary + gap-fill
-  // providers by design (quotes/optionsChains gap-fill rows).
-  ["src/supra/suprareg/catalogue/routes.ts", "etrade", 2],
-  ["src/supra/suprareg/catalogue/routes.ts", "yahoo", 5],
-  ["src/supra/suprareg/catalogue/routes.ts", "nasdaq", 2],
-  ["src/supra/suprareg/catalogue/serviceDefaults.ts", "etrade", 1],
-  ["src/supra/suprareg/catalogue/serviceDefaults.ts", "alpaca", 21],
-  ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
-  ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
-  ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
@@ -3845,10 +3800,82 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
   ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
+  // #8045 INTEGRATION: index-list job move-in — provider adapter home,
+  // strategy port, barrel, seed adapterKind (feedJobs nasdaq 22->23 is
+  // the "nasdaq-listings" seed identity), and three-document sync name
+  // the provider because naming it is the adapter/seed's job. Nasdaq
+  // listings rows moved path-only from src/services/nasdaqListings.ts.
+  ["docs/architecture/design/supratap-design.md", "nasdaq", 2],
+  ["docs/architecture/transition/deprecations.md", "nasdaq", 1],
+  ["docs/supra/supratap.md", "nasdaq", 1],
+  ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/ports/indexListStrategy.ts", "nasdaq", 2],
+  ["src/services/nasdaqListings.ts", "nasdaq", 3],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
+  // variant id verbatim; naming the provider is the mode vocabulary.
+  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
+  // #8016/#7827 composition INTEGRATION: screener-data mode labels
+  // moved catalogue/modes.ts -> suprareg/seeds/pickers.ts (yahoo 6,
+  // same rows); StockScreenProviderId type-level spelling in the
+  // derived provider projection (runtime list derived + pinned).
+  ["src/supra/suprareg/seeds/pickers.ts", "yahoo", 6],
+  ["src/supra/suprareg/catalogue/providers.ts", "etrade", 1],
+  ["src/supra/suprareg/catalogue/providers.ts", "alpaca", 1],
+  ["src/supra/suprareg/catalogue/providers.ts", "yahoo", 1],
+  // #8016 INTEGRATION: mode axes and the provider x dataset matrix
+  // name providers by design in their one seed home (rows below);
+  // the catalogue projections are brand-free derived views.
+  // Baseline update (#7827 item 1, 2026-12-18): seed singularity.
+  // Disposition INTEGRATION — the seed definition home names the
+  // providers it defines (9-provider census; catalogue literal
+  // rows for brokers/providers/routes/universes shrink to derived
+  // projections in the same change). yahoo/nasdaq 2 -> 3 is the
+  // ProviderDefinitionId union line in the one definition file.
+  ["src/supra/supratap/seeds/providers.ts", "public.com", 5],
+  ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 6],
+  ["src/supra/supratap/seeds/providers.ts", "tastytrade", 19],
+  ["src/supra/supratap/seeds/universes.ts", "nasdaq", 2],
+  // Baseline update (#7827 integration, 2026-12-18): seed-home
+  // singularity transfers, disposition INTEGRATION (seed
+  // definitions naming the providers/brokers they define is
+  // their job; no new brand usage, net mentions shrink):
+  // - researchServices.ts rows are the serviceDefaults.ts rows
+  //   moved verbatim (1/21/20/11); catalogue/serviceDefaults is
+  //   now a brand-free derived projection, its rows removed.
+  // - pickers.ts etrade 1 is the catalogue/modes.ts row moved
+  //   (mode-family id); modes projection brand-free, row removed.
+  // - job-catalogue.json moved byte-identical config/ ->
+  //   supraflo/seeds/ (config/ was outside census scope);
+  //   vocabulary.json moved config/ -> supraflo/seeds/ and
+  //   shrank (etrade 6->2, alpaca 8->4, yahoo 6->4, nasdaq
+  //   10->7) as provider/broker/universe axes generated from
+  //   the one definition lists.
+  // - catalogue projections (brokers public/ibkr, indexes,
+  //   providers, routes, universes) are brand-free derived
+  //   views; their zero-actual baseline rows are removed in
+  //   the same change (shrink-only ratchet).
+  ["src/supra/suprares/seeds/researchServices.ts", "etrade", 1],
+  ["src/supra/suprares/seeds/researchServices.ts", "alpaca", 21],
+  ["src/supra/suprares/seeds/researchServices.ts", "yahoo", 20],
+  ["src/supra/suprares/seeds/researchServices.ts", "nasdaq", 11],
+  ["src/supra/suprareg/seeds/pickers.ts", "etrade", 1],
+  ["src/supra/supraflo/seeds/job-catalogue.json", "etrade", 1],
+  ["src/supra/supraflo/seeds/job-catalogue.json", "nasdaq", 1],
+  ["src/supra/supraflo/seeds/vocabulary.json", "etrade", 2],
+  ["src/supra/supraflo/seeds/vocabulary.json", "alpaca", 4],
+  ["src/supra/supraflo/seeds/vocabulary.json", "yahoo", 4],
+  ["src/supra/supraflo/seeds/vocabulary.json", "nasdaq", 7],
+  // Baseline update (#7952, 2026-12-18): broker execution +
+  // presentation + guidance blocks moved INTO the one definition
+  // file from trading/brokerCatalog.ts + brokerPresentation.ts
+  // (both now brand-free projections; their rows shrink to zero
+  // actual). Disposition INTEGRATION — naming the broker is the
+  // definition home's job; net brand mentions shrink.
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

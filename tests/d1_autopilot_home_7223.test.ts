@@ -42,17 +42,13 @@ import {
   ensurePolicyVerdictSchema,
 } from "../src/data/d1PolicyVerdictAdapter";
 import {
-  autopilotD1Enabled,
   createAutopilotPorts,
   inMemoryModeEnabled,
-  policyVerdictsD1Enabled,
 } from "../src/data/createAutopilotPorts";
 import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,
 } from "../src/data/inMemoryOrchestratorTableAdapters";
-import { DoSqliteAutopilotStateStore } from "../src/data/doSqliteAutopilotStateAdapter";
-import { DoSqlitePolicyVerdictStore } from "../src/data/doSqlitePolicyVerdictAdapter";
 import {
   agentAutopilotState,
   agentPolicyVerdicts,
@@ -181,7 +177,7 @@ function schemaColumns(table: unknown): string[] {
 
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);
@@ -314,53 +310,21 @@ describe("autopilot D1 home (#7223)", () => {
     expect(stateCols).not.toContain("session_id");
   });
 
-  it("the per-store lever resolves D1 by default and DO on \"false\"", () => {
+  it("D1 only: no lever, unbound fails closed (#7893)", () => {
     const mock = new MockD1Database();
-    const sql = {} as never;
-    expect(autopilotD1Enabled({})).toBe(true);
-    expect(autopilotD1Enabled({ AUTOPILOT_D1_ENABLED: "false" })).toBe(false);
-    expect(policyVerdictsD1Enabled({})).toBe(true);
-    expect(
-      policyVerdictsD1Enabled({ POLICY_VERDICTS_D1_ENABLED: "false" }),
-    ).toBe(false);
-
-    // D1 when bound and the lever is on (default).
-    const d1 = createAutopilotPorts({ AGENT_DB: mock as any }, sql);
+    const d1 = createAutopilotPorts({ AGENT_DB: mock as any });
     expect(d1.autopilot).toBeInstanceOf(D1AutopilotStateAdapter);
     expect(d1.verdicts).toBeInstanceOf(D1PolicyVerdictAdapter);
-
-    // DO when the lever is off, per store, independently.
-    const mixed = createAutopilotPorts(
-      { AGENT_DB: mock as any, AUTOPILOT_D1_ENABLED: "false" },
-      sql,
-    );
-    expect(mixed.autopilot).toBeInstanceOf(DoSqliteAutopilotStateStore);
-    expect(mixed.verdicts).toBeInstanceOf(D1PolicyVerdictAdapter);
-
-    // DO when AGENT_DB is unbound — never a throw, never in-memory.
-    const unbound = createAutopilotPorts({}, sql);
-    expect(unbound.autopilot).toBeInstanceOf(DoSqliteAutopilotStateStore);
-    expect(unbound.verdicts).toBeInstanceOf(DoSqlitePolicyVerdictStore);
-
-    // Neither a D1 binding nor a sql handle: fail closed with a clear error.
-    expect(() => createAutopilotPorts({})).toThrow(
-      /No autopilot store available/,
-    );
+    expect(() => createAutopilotPorts({})).toThrow(/settings store is unavailable/i); // #7893 BusinessError businessMessage; reason names AGENT_DB unbound
   });
 
   it("in-memory mode is OFF by default and never selected silently", () => {
     const mock = new MockD1Database();
-    const sql = {} as never;
-    expect(inMemoryModeEnabled({}, sql)).toBe(false);
-    expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "yes" }, sql)).toBe(false);
-    expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "false" }, sql)).toBe(false);
-
-    // Unbound + mode off resolves to the DO adapter, never in-memory.
-    const unbound = createAutopilotPorts({}, sql);
-    expect(unbound.autopilot).not.toBeInstanceOf(InMemoryAutopilotStateStore);
-    expect(unbound.verdicts).not.toBeInstanceOf(InMemoryPolicyVerdictStore);
-    // Bound + mode off resolves to D1, never in-memory.
-    const d1 = createAutopilotPorts({ AGENT_DB: mock as any }, sql);
+    expect(inMemoryModeEnabled({})).toBe(false);
+    expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "yes" })).toBe(false);
+    expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "false" })).toBe(false);
+    expect(() => createAutopilotPorts({})).toThrow(/settings store is unavailable/i); // #7893 BusinessError businessMessage; reason names AGENT_DB unbound
+    const d1 = createAutopilotPorts({ AGENT_DB: mock as any });
     expect(d1.autopilot).not.toBeInstanceOf(InMemoryAutopilotStateStore);
     expect(d1.verdicts).not.toBeInstanceOf(InMemoryPolicyVerdictStore);
   });
@@ -372,42 +336,18 @@ describe("autopilot D1 home (#7223)", () => {
       AGENT_DB: mock as any,
       PROCESSING_IN_MEMORY_ENABLED: "true",
     };
-    expect(inMemoryModeEnabled(env, sql)).toBe(true);
-    const ports = createAutopilotPorts(env, sql);
+    expect(inMemoryModeEnabled(env)).toBe(true);
+    const ports = createAutopilotPorts(env);
     expect(ports.autopilot).toBeInstanceOf(InMemoryAutopilotStateStore);
     expect(ports.verdicts).toBeInstanceOf(InMemoryPolicyVerdictStore);
     // One pair per isolate: repeated resolution returns the SAME twins,
     // so state written through one ports() call is visible to the next.
-    expect(createAutopilotPorts(env, sql)).toBe(ports);
+    expect(createAutopilotPorts(env)).toBe(ports);
   });
 
-  it("in-memory mode ON via the managed setting selects the twins; managed wins over env", async () => {
-    const mock = new MockD1Database();
-    // SqlStorage-shaped handle over node:sqlite (same shape as the
-    // conformance suite's double), with a mas_settings row for the key.
-    const storage = new SqliteTestStorage();
-    storage.sqlite.exec(
-      "CREATE TABLE IF NOT EXISTS mas_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)",
-    );
-    storage.sqlite
-      .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
-      .run(IN_MEMORY_MODE_SETTING_KEY, "true", "2026-12-05T10:00:00.000Z");
-    const sql = storage as never;
-
-    // Managed "true" wins even when the env carrier says "false".
-    const env = {
-      AGENT_DB: mock as any,
-      PROCESSING_IN_MEMORY_ENABLED: "false",
-    };
-    expect(inMemoryModeEnabled(env, sql)).toBe(true);
-    const ports = createAutopilotPorts(env, sql);
-    expect(ports.autopilot).toBeInstanceOf(InMemoryAutopilotStateStore);
-    expect(ports.verdicts).toBeInstanceOf(InMemoryPolicyVerdictStore);
-    // State persists across ports() calls through the shared pair.
-    await ports.autopilot.putValue("k", "v1", "2026-12-05T10:00:00.000Z");
-    expect(
-      await createAutopilotPorts(env, sql).autopilot.getValue("k"),
-    ).toBe("v1");
+  it("in-memory mode managed DO read is deleted; env carrier only (#7893)", () => {
+    expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "false" })).toBe(false);
+    expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "true" })).toBe(true);
   });
 
   it("no file outside the composition roots selects the in-memory twins (#7224 pin, scoped)", () => {
@@ -446,8 +386,8 @@ describe("autopilot D1 home (#7223)", () => {
       path.resolve(__dirname, "../src/data/createAutopilotPorts.ts"),
       "utf8",
     );
-    expect(root).toContain("inMemoryModeEnabled(env, sql)");
-    expect(root).toContain("IN_MEMORY_MODE_SETTING_KEY");
+    expect(root).toContain("inMemoryModeEnabled(env)");
+    expect(root).not.toContain("createSettingsPort");
   });
 
   it("the D1 runtime ensure helpers are no-ops once pre-deployed (#7331)", async () => {
@@ -463,7 +403,7 @@ describe("autopilot D1 home (#7223)", () => {
     const markers = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all();
-    expect(markers).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(markers).toHaveLength(15); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 15 (seed provenance) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

@@ -27,6 +27,20 @@ import {
 } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
 import { GENERATED_SQL_MIGRATIONS, splitSqlBreakpoints } from "../src/data/migrations/index.deprecated";
+import { runLegacySeedTransforms, type LegacyTransformDb } from "../src/supra/suprareg/seeding/legacyTransforms";
+
+/** Adapt node:sqlite to the seeding transform's D1-shaped handle. */
+function transformDb(db: DatabaseSync): LegacyTransformDb {
+  return {
+    prepare: (sql: string) => ({
+      bind: (...params: unknown[]) => ({
+        run: async () => db.prepare(sql).run(...(params as never[])),
+        first: async <T>() => (db.prepare(sql).get(...(params as never[])) ?? null) as T | null,
+        all: async <T>() => db.prepare(sql).all(...(params as never[])) as T[],
+      }),
+    }),
+  };
+}
 
 type Table = Parameters<typeof getTableConfig>[0];
 
@@ -50,7 +64,7 @@ function columnNames(table: Table): string[] {
 }
 
 describe("S3 key atomization census pin (#6117)", () => {
-  it("migration 0006 preserves 124 legacy run rows and atomizes their instance keys", () => {
+  it("migration 0006 (structure) + seeding transform preserves 124 legacy run rows and atomizes their instance keys (#7827 item 2)", async () => {
     const db = new DatabaseSync(":memory:");
     db.exec(`
       CREATE TABLE job_pipeline_definitions (
@@ -148,6 +162,18 @@ describe("S3 key atomization census pin (#6117)", () => {
     for (const statement of splitSqlBreakpoints(migration!.sql)) {
       db.exec(statement);
     }
+    // Structure only: new tables exist empty, legacy retained.
+    expect(db.prepare("SELECT COUNT(*) AS count FROM job_pipeline_instances").get()).toEqual({ count: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS count FROM job_pipeline_instances_6117_legacy").get()).toEqual({ count: 124 });
+    // Seeding reproduces the transform incl. key-splitting,
+    // count-verifies, then drops the legacy tables.
+    const legacyTables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE '%_6117_legacy'").all() as Array<{ name: string }>;
+    const counts = await runLegacySeedTransforms(transformDb(db));
+    // One transform per retained legacy table (derived, not a literal).
+    expect(counts.transforms).toHaveLength(legacyTables.length);
+    expect(counts.transforms.every((t) => t.expected === t.actual && t.dropped)).toBe(true);
+    expect(counts.transforms.find((t) => t.table === "job_pipeline_instances")).toMatchObject({ expected: 124, actual: 124 });
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE '%_6117_legacy'").all()).toEqual([]);
 
     const rows = db.prepare(
       "SELECT job_id, run_key FROM job_pipeline_instances ORDER BY job_id",

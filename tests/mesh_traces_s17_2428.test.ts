@@ -419,9 +419,9 @@ describe("issue #2428 — agentdb.trace.get read surface", () => {
   });
 
   it("is registered in the catalog with exactly one read scope", async () => {
-    const { McpToolFactory } = await import("../src/mcps/openaimp/commands");
+    const { PLATFORM_MCP_TOOLS } = await import("../src/mcps/openaimp/commands");
     const { MCP_TOOL_SCOPES } = await import("@supra/sec/authz/mcpPermissionPorts");
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names).toContain("agentdb.trace.get");
     expect(MCP_TOOL_SCOPES["agentdb.trace.get"]).toBe("mcp:read");
   });

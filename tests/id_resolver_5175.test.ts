@@ -26,7 +26,7 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import { ResolveIdCommand } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
@@ -332,14 +332,14 @@ describe("5175-S5-P05 resolve_id is in every pinned tool registry", () => {
   const read = (relative: string) => readFileSync(join(repoRoot, relative), "utf8");
 
   it("is factory-registered with the mcp:read scope and synchronous", () => {
-    expect(McpToolFactory.getTool("resolve_id")).toBeDefined();
+    expect(getPlatformMcpTool("resolve_id")).toBeDefined();
     expect(MCP_TOOL_SCOPES["resolve_id"]).toBe("mcp:read");
     expect(isSynchronousMcpTool("resolve_id")).toBe(true);
-    const definitions = McpToolFactory.getToolDefinitions();
+    const definitions = platformMcpToolDefinitions();
     expect(definitions.some((tool) => tool.name === "resolve_id")).toBe(true);
   });
 
   it("is named in the tool-attribution audit doc", () => {
-    expect(read("docs/architecture/security/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
+    expect(read("docs/architecture/security/todo/records/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
   });
 });

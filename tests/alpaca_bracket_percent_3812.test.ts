@@ -24,7 +24,7 @@ vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
 
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { computeBracketExits, BracketPercentError } from "../src/trading/bracketPercent";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
 import { DEFAULT_TENANT_PROVIDERS_STATE } from "../src/client/tenantProviders";
@@ -139,7 +139,7 @@ describe("Alpaca order tools accept percent exits (#3812)", () => {
 
   it("preview with a user limit produces a bracket draft with absolute legs", async () => {
     installFetch(alpacaFetchStub());
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = getPlatformMcpTool("alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     const draft = await cmd!.execute(
       {
@@ -168,7 +168,7 @@ describe("Alpaca order tools accept percent exits (#3812)", () => {
 
   it("preview without a user limit prices the bracket off the live quote", async () => {
     installFetch(alpacaFetchStub({ quote: 100 }));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = getPlatformMcpTool("alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     const draft = await cmd!.execute(
       { symbol: "AAPL", action: "BUY", quantity: 10, orderType: "LIMIT", takeProfitPercent: 4, stopLossPercent: 2 },
@@ -182,7 +182,7 @@ describe("Alpaca order tools accept percent exits (#3812)", () => {
 
   it("preview refuses a half-specified percent bracket", async () => {
     installFetch(alpacaFetchStub());
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = getPlatformMcpTool("alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     await expect(
       cmd!.execute(
@@ -194,7 +194,7 @@ describe("Alpaca order tools accept percent exits (#3812)", () => {
 
   it("place converts take_profit_pct/stop_loss_pct from limit_price and sends a bracket", async () => {
     const calls = installFetch(alpacaFetchStub());
-    const cmd = McpToolFactory.getTool("alpaca_place_order");
+    const cmd = getPlatformMcpTool("alpaca_place_order");
     const orm = makeOrm("trader_session_001");
     const res = await cmd!.execute(
       {
@@ -220,7 +220,7 @@ describe("Alpaca order tools accept percent exits (#3812)", () => {
 
   it("place refuses percent exits without a positive limit", async () => {
     installFetch(alpacaFetchStub());
-    const cmd = McpToolFactory.getTool("alpaca_place_order");
+    const cmd = getPlatformMcpTool("alpaca_place_order");
     const orm = makeOrm("trader_session_001");
     const res = await cmd!.execute(
       { symbol: "AAPL", qty: 10, side: "buy", type: "market", take_profit_pct: 4, stop_loss_pct: 2 },

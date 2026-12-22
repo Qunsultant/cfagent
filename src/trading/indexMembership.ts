@@ -67,7 +67,8 @@ import {
   screenUniverse,
   type QuoteScreenerDeps,
 } from "./screenerPipeline";
-import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "../data/sectorIds";
+import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "../supra/suprareg/catalogue/sectors";
+import { UNIVERSE_DEFINITIONS, SECTOR_DEFINITIONS } from "../supra/supratap/seeds/universes";
 
 // Issue #6733 — the sector vocabulary lives in the leaf
 // ../data/sectorIds (no imports), re-exported here so existing
@@ -96,19 +97,10 @@ export function isSectorIndex(index: string): index is SectorId {
 }
 
 /** Select Sector SPDR cross-check ticker per sector (State Street). */
-export const SECTOR_SPDR_ETF: Record<SectorId, string> = {
-  "sector-energy": "XLE",
-  "sector-materials": "XLB",
-  "sector-industrials": "XLI",
-  "sector-consumer-discretionary": "XLY",
-  "sector-consumer-staples": "XLP",
-  "sector-health-care": "XLV",
-  "sector-financials": "XLF",
-  "sector-information-technology": "XLK",
-  "sector-communication-services": "XLC",
-  "sector-utilities": "XLU",
-  "sector-real-estate": "XLRE",
-};
+/** #7827 item 1 — derived from the one universe definition list. */
+export const SECTOR_SPDR_ETF: Record<SectorId, string> = Object.fromEntries(
+  SECTOR_DEFINITIONS.map((d) => [d.id, d.spdrEtf]),
+) as Record<SectorId, string>;
 
 /**
  * Indexes this port serves. `sp100` is the S&P 100 (100 names).
@@ -252,30 +244,10 @@ export const DEFAULT_MAX_AGE_DAYS: Record<"wikipedia" | "holdings", number> = {
  * File default only: the feed-job config overrides per index
  * (`feedJob:minMembers:<index>`, env > D1 row > this table).
  */
-export const INDEX_MIN_MEMBERS: Record<IndexId, number> = {
-  dow: 15,
-  sp500: 250,
-  sp100: 50,
-  nasdaq100: 50,
-  sp400: 200,
-  russell2000: 1000,
-  russell1000: 500,
-  russell3000: 1500,
-  tech: 10,
-  etf: 10,
-  lev_etf: 10,
-  "sector-energy": 10,
-  "sector-materials": 10,
-  "sector-industrials": 10,
-  "sector-consumer-discretionary": 10,
-  "sector-consumer-staples": 10,
-  "sector-health-care": 10,
-  "sector-financials": 10,
-  "sector-information-technology": 10,
-  "sector-communication-services": 10,
-  "sector-utilities": 10,
-  "sector-real-estate": 10,
-};
+/** #7827 item 1 — derived from the one universe definition list. */
+export const INDEX_MIN_MEMBERS: Record<IndexId, number> = Object.fromEntries(
+  UNIVERSE_DEFINITIONS.map((d) => [d.id, d.minMembers]),
+) as Record<IndexId, number>;
 
 // ---------------------------------------------------------------------------
 // HTML table parsing (Wikipedia adapter)

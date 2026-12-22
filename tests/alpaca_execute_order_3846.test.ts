@@ -17,7 +17,7 @@ vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
 
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 const PAPER_ENV = {
@@ -77,7 +77,7 @@ describe("alpaca_execute_order (#3846)", () => {
   it("preview persists a draft and execute submits the same bracket terms", async () => {
     const calls = installFetch();
     const orm = makeOrm();
-    const preview = await McpToolFactory.getTool("alpaca_preview_order")!.execute(
+    const preview = await getPlatformMcpTool("alpaca_preview_order")!.execute(
       {
         symbol: "AAPL",
         action: "BUY",
@@ -94,7 +94,7 @@ describe("alpaca_execute_order (#3846)", () => {
     expect(stored?.status).toBe("previewed");
     expect(stored?.previewNotes).toContain("bracket");
 
-    const executed = await McpToolFactory.getTool("alpaca_execute_order")!.execute(
+    const executed = await getPlatformMcpTool("alpaca_execute_order")!.execute(
       { orderId: preview.orderId, decision: "approved" },
       ctx(orm),
     );
@@ -114,11 +114,11 @@ describe("alpaca_execute_order (#3846)", () => {
   it("alpaca_place_order with an orderId settles the same stored draft", async () => {
     installFetch();
     const orm = makeOrm();
-    const preview = await McpToolFactory.getTool("alpaca_preview_order")!.execute(
+    const preview = await getPlatformMcpTool("alpaca_preview_order")!.execute(
       { symbol: "AAPL", action: "BUY", quantity: 5, orderType: "LIMIT", limitPrice: 100 },
       ctx(orm),
     );
-    const executed = await McpToolFactory.getTool("alpaca_place_order")!.execute(
+    const executed = await getPlatformMcpTool("alpaca_place_order")!.execute(
       { orderId: preview.orderId, decision: "approved" },
       ctx(orm),
     );
@@ -128,7 +128,7 @@ describe("alpaca_execute_order (#3846)", () => {
 
   it("refuses an unknown draft and a non-previewed draft", async () => {
     const orm = makeOrm();
-    const missing = await McpToolFactory.getTool("alpaca_execute_order")!.execute(
+    const missing = await getPlatformMcpTool("alpaca_execute_order")!.execute(
       { orderId: "alp_ord_missing" },
       ctx(orm),
     );
@@ -148,7 +148,7 @@ describe("alpaca_execute_order (#3846)", () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    const stale = await McpToolFactory.getTool("alpaca_execute_order")!.execute(
+    const stale = await getPlatformMcpTool("alpaca_execute_order")!.execute(
       { orderId: "alp_ord_done" },
       ctx(orm),
     );

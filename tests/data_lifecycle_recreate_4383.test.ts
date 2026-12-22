@@ -60,6 +60,8 @@ const OP = "op";
 const OP_ID = "00000000-0000-4000-8000-0000000000a1";
 const ALICE = "alice";
 const BOB = "bob";
+// #7827: seed DML left the migrations for the seeding job, so the
+// catalogue carries no seed entries any more.
 const LEGACY_SEED_CODE =
   D1_CATALOGUE_ENTRIES.find((e) => e.kind === "seed")?.code ?? "";
 
@@ -746,7 +748,7 @@ describe("recreate, tenant scope (#4383)", () => {
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
   }, TEST_TIMEOUTS.d1RecreateRetryMs);
 
-  it("a failed seed can be re-selected by passing its code (failedCodes)", async () => {
+  it("catalogue carries no seed entries; failedCodes naming none selects nothing (#7827)", async () => {
     const world = await makeWorld();
     // Healthy store (after a full run): nothing is selected — until
     // the client names the failed seed, which re-selects it alone.
@@ -766,8 +768,10 @@ describe("recreate, tenant scope (#4383)", () => {
       tenantId: "tenant-a",
       failedCodes: [LEGACY_SEED_CODE],
     });
-    expect(body.d1.selected).toHaveLength(1);
-    expect(body.d1.selected[0].code).toBe(LEGACY_SEED_CODE);
+    // Seeds live in the seeding job now, not the recreate
+    // catalogue: there is no seed code to re-select.
+    expect(LEGACY_SEED_CODE).toBe("");
+    expect(body.d1.selected).toHaveLength(0);
   });
 });
 

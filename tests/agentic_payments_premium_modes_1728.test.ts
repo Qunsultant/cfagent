@@ -77,7 +77,7 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
       approvedPremiumCatalogue.getApprovedPrice(family),
   };
 });
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import {
   DraftPaymentCommand,
   ConfirmPaymentDraftCommand,
@@ -561,7 +561,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     expect(await approvedPremiumCatalogue.getApprovedPrice("options-scan")).toBe(
       APPROVED_PREMIUM_PRICES["options-scan"],
     );
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names).toContain("paid_options_screener");
     expect(names).toContain("paid_market_research");
     expect(names).not.toContain("paid_stock_signals");

@@ -122,7 +122,7 @@ export class DataProviderTierError extends Error {
 }
 
 export class DataProviderRegistry {
-  private providers = new Map<DataProviderId, DataProvider>();
+  private providers = new Map<string, DataProvider>();
 
   register(provider: DataProvider): void {
     if (this.providers.has(provider.id)) {
@@ -131,7 +131,7 @@ export class DataProviderRegistry {
     this.providers.set(provider.id, provider);
   }
 
-  get(id: DataProviderId): DataProvider | undefined {
+  get(id: string): DataProvider | undefined {
     return this.providers.get(id);
   }
 
@@ -141,9 +141,9 @@ export class DataProviderRegistry {
 
   /** The servable provider registered under `id` for `capability`, or undefined. */
   private servable(
-    id: DataProviderId,
+    id: string,
     capability: DataProviderCapability,
-    configsById: Map<DataProviderId, ProviderConfigRecord>
+    configsById: Map<string, ProviderConfigRecord>
   ): DataProvider | undefined {
     const config = configsById.get(id);
     if (!config) return undefined;

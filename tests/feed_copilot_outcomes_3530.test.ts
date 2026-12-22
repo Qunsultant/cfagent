@@ -23,7 +23,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   RunFeedJobCommand,
   GetFeedJobScheduleCommand,
@@ -452,7 +452,7 @@ async function makeScheduleContext(withIdentity = true) {
 
 describe("feed-job schedule copilot tools (#3530 slice B)", () => {
   it("the catalog carries both schedule tools with sibling scopes", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = platformMcpToolDefinitions().map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).

@@ -71,34 +71,27 @@ import type {
   MarketDataResearchCompanyFundamentals,
 } from "../../types";
 import type { NasdaqStockListing } from "../../services/nasdaqListings";
-
-/** The five owner-set provider ids, in owner precedence order. */
-export const DATA_PROVIDER_IDS = [
-  "alpaca",
-  "etrade",
-  "public",
-  "yahoo",
-  "nasdaq",
-] as const;
-export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
+import { PROVIDER_DEFINITIONS, type AdapterProviderId } from "../../supra/supratap/seeds/providers";
+import { DATASETS, type DatasetId } from "../../supra/suprareg/catalogue/capabilities";
 
 /**
- * Issue #3990 — the taxonomy split. A data provider is either a
- * BROKER (etrade, public, alpaca: quote data AND trading — a broker
- * may also be a data source, registered with its declared
- * capabilities) or PURE (yahoo, nasdaq: symbols, delayed quotes,
- * technicals, fundamentals, sentiment — no trading). The two lists
- * are derived from this map, never hand-maintained twice: a sixth
- * provider adds one line here and appears in exactly one list.
+ * #7827 item 1 — adapter-backed provider ids DERIVED from the one
+ * provider/broker definition list (SupraTap seeds), precedence order.
+ * Registered-only providers are in the census/seed but not selectable
+ * until an adapter lands. (#8016: this is the same set the provider x
+ * dataset matrix names; capabilities below derive from DATASETS.)
  */
+export const DATA_PROVIDER_IDS = PROVIDER_DEFINITIONS.filter(
+  (d) => d.adapterBacked,
+).map((d) => d.id) as unknown as readonly AdapterProviderId[];
+export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
+
+
 export type DataProviderKind = "broker" | "pure";
-export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> = {
-  etrade: "broker",
-  public: "broker",
-  yahoo: "pure",
-  nasdaq: "pure",
-  alpaca: "broker",
-} as const;
+export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> =
+  Object.fromEntries(
+    PROVIDER_DEFINITIONS.filter((d) => d.adapterBacked).map((d) => [d.id, d.kind]),
+  ) as Record<DataProviderId, DataProviderKind>;
 export const BROKER_DATA_PROVIDER_IDS = DATA_PROVIDER_IDS.filter(
   (id) => DATA_PROVIDER_KINDS[id] === "broker",
 );
@@ -106,16 +99,11 @@ export const PURE_DATA_PROVIDER_IDS = DATA_PROVIDER_IDS.filter(
   (id) => DATA_PROVIDER_KINDS[id] === "pure",
 );
 
-/** The capability vocabulary every provider declares from. */
-export const DATA_PROVIDER_CAPABILITIES = [
-  "quotes",
-  "optionsChains",
-  "screenUniverse",
-  "historicalBars",
-  "fundamentals",
-  "news",
-] as const;
-export type DataProviderCapability = (typeof DATA_PROVIDER_CAPABILITIES)[number];
+/** The capability vocabulary every provider declares from (catalogue datasets). */
+export const DATA_PROVIDER_CAPABILITIES: readonly DatasetId[] = DATASETS.map(
+  (dataset) => dataset.id,
+);
+export type DataProviderCapability = DatasetId;
 
 /**
  * Offering tiers (E5, issue #1202). A capability ROUTE carries the

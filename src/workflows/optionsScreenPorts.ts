@@ -33,7 +33,7 @@ import type { ETradeOptionChain, OptionScreenFetchError, OptionScreenerFilter } 
 import type { OptionsCanonicalStore, UnifiedOptionsRunRecord } from "../services/optionsServeRecord";
 import { recordUnifiedOptionsRun } from "../services/optionsServeRecord";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
-import type { CanonicalReportStoreSeam } from "../services/generateJobs";
+import type { CanonicalReportStoreSeam } from "@supra/doc";
 import {
   OPTIONS_CANONICAL_LEG_REASONS,
   recordUnifiedOptionsRunThroughLeg,

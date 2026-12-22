@@ -21,7 +21,7 @@ import {
   validateAdvancedOrder,
   validateReplaceOrder,
 } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MockSqlStorage } from "./mock-sql";
 
 describe("#3892 — one registry, every type", () => {
@@ -170,7 +170,7 @@ describe("#3892 — the copilot enumerates per broker", () => {
   });
 
   it("the trading_limits tool returns the enumeration", async () => {
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = getPlatformMcpTool("trading_limits")!;
     const payload = (await tool.execute(
       {},
       { env: {} as any, orm: { getSql: () => new MockSqlStorage() } as any, sessionId: "s1" } as any,
@@ -180,7 +180,7 @@ describe("#3892 — the copilot enumerates per broker", () => {
   });
 
   it("the placeable-type enum is DERIVED from the registry, not a second list", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_order")!;
+    const tool = getPlatformMcpTool("alpaca_place_order")!;
     const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>).type.enum as string[];
     const expected = ADVANCED_ORDER_TYPES.filter(
       (entry) =>

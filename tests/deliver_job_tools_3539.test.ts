@@ -15,7 +15,7 @@
  * context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   RunDeliverJobCommand,
   GetDeliverJobStatusCommand,
@@ -50,7 +50,7 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
@@ -238,7 +238,7 @@ async function runChainToGenerate(stub: { runPipelineJob: (jobId: string) => Pro
 
 describe("deliver-job copilot tools (#3539)", () => {
   it("the catalog carries the four deliver-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = platformMcpToolDefinitions().map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
