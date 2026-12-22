@@ -68,9 +68,14 @@ const RUN = {
 
 describe("stock report format status vocabulary (#2911)", () => {
   it("passes a recorded vocabulary status through unchanged", () => {
-    for (const status of ["generated", "failed", "missing", "never-attempted", "skipped"] as const) {
+    for (const status of ["failed", "missing", "never-attempted", "skipped"] as const) {
       expect(resolveStockReportFormatStatus({ status })).toBe(status);
     }
+    // #7146: "generated" is trusted only with a stored key.
+    expect(
+      resolveStockReportFormatStatus({ status: "generated", key: "screener:pdf:a" }),
+    ).toBe("generated");
+    expect(resolveStockReportFormatStatus({ status: "generated" })).toBe("missing");
   });
 
   it("a stored key with no recorded status is generated", () => {
