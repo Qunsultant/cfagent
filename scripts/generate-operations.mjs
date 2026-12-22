@@ -357,7 +357,10 @@ try {
     " * Regenerate with `npm run gen:operations`.\n" +
     " */\n" +
     'import { platformApiClient } from "./apiClient";\n' +
-    'import type { operations as GeneratedOperations } from "../../../generated/openapi/platformV2";\n\n' +
+    // The emitted path is relative to the generated client's home
+    // (src/client/v2), not to this script: generated/ is the
+    // .dockerignore-allowlisted tree (#7474).
+    `import type { operations as GeneratedOperations } from "${["..", "..", "..", "generated", "openapi", "platformV2"].join("/")}";\n\n` +
     "export type OperationApiClient = typeof platformApiClient;\n\n" +
     "type OperationBody<Op extends keyof GeneratedOperations> =\n" +
     '  GeneratedOperations[Op] extends { requestBody: { content: { "application/json": infer B } } }\n' +
