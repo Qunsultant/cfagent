@@ -327,3 +327,23 @@ and the no-second-engine constraint of this PR.
 
 ## Standalone input door (owner ruling 2026-12-15)
 One input path: canonical payload -> SupraDoc core. Doors over it: MCP `generate_report_asset`/`list_report_assets`/`get_report_asset` (agents/Copilot/Autopilot), V2 `/api/v2/supradoc/generate|assets|assets/{key}` (UX/external), same one Zod schema, per-type data contract for all 6 types, formats selectable subset of 7. Optional schedule (SupraTik), publish channels (SupraPub), payment mode entitled/pay-to-publish/pay-to-send (SupraPay), queue-ready envelope (SupraQue). Runs in-process today; SupraFlo job registration later consumes the same stage shape (generate -> store -> serve-register -> publish). Substrate SupraSec/Reg/Set/Rec/Who + shared SupraQue/Tik/Via/Pub/Srv/Pay/Flo via ports; extraction map in ports. Serve seed home: `src/supra/suprasrv/`.
+
+## Storage residency (#7800 storage slice, 2026-12-20)
+
+Report storage, indexing and storage configuration live in the SupraDoc
+home, not in `src/services/`, `src/data/` or `src/config/`: body/blob
+stores, semantic + AI-search indexing, parent-screen store and the
+canonical-report store adapters in `src/supra/supradoc/adapters/`; the
+canonical-report ports in `src/supra/supradoc/ports/`; body-store policy
+and generator modes in `src/supra/supradoc/config/`; the canonical leg,
+report timestamp and format-status vocabulary in
+`src/supra/supradoc/core/`. Outside consumers import storage only
+through `@supra/doc/storage` (client-safe vocabulary through
+`@supra/doc/client`). Old paths are archived path-mirrored under
+`archive/`; `tests/supradoc_singularity_7800.test.ts` censuses
+generation + storage residency. Consumers remain outside the home by
+design — they consume the capability, they do not live in it. The
+audit-report family (`agent_chain_audit` + `agent_reports` projection
+in `src/data/auditReport*`) and the scheduled-report fanout seam
+(`src/services/scheduledReports.ts`) are not storage modules and remain
+named follow-on extractions, not silently claimed here.

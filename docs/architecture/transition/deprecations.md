@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-20 — #8016 archives redundant vocabulary duplicates
+
+- Files: `archive/config/vocabulary.deprecated.json`, `archive/src/data/sectorIds.deprecated.ts`, `archive/src/trading/sectorIds.deprecated.ts`
+- Date: 2026-12-20
+- Reason: redundant duplicate definitions of the sector/vocabulary axes; the surviving home is the SupraReg catalogue (`src/supra/suprareg/catalogue/*`). Unique code (selector logic, defaults config) moved/stayed, never archived.
+- Replacement: catalogue sectors/vocabulary derivation; consumers migrated to catalogue imports (zero callers of the sector leaves, both ways, verified in the #8016 PR). In-place stubs remain only because the snapshot push cannot delete files.
+- Consumers at deprecation: none for the sector leaves; `config/vocabulary.json` defaults remain live operator configuration.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-13 — #7606 moves the deprecated orchestrator delegations out of the agent file
 
 - File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)
@@ -1399,3 +1408,19 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — SupraDoc storage/index/config residency (#7800)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/config/{reportBodyStore,reportGeneratorModes}.ts`, `src/services/{reportBodyStore,reportBlobStore,reportAiSearchIndex,reportSemanticIndex,parentScreenReportStore,canonicalReportLeg,reportTimestamp,stockReportFormatStatus}.ts`, `src/data/{canonicalReportPorts,canonicalReportStorePorts,createCanonicalReportStorePorts,doSqliteCanonicalReportStoreAdapter,inMemoryCanonicalReportStoreAdapters}.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-20
+- Reason: SupraDoc singularity — report storage, indexing and storage configuration are SupraDoc code and live in the SupraDoc home; `src/services/`, `src/data/` and `src/config/` held them as parallel residency.
+- Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
+- Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Index-list job/provider homes (#8045)
+
+- Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
+- Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
+- Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+- Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.

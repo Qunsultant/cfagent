@@ -136,7 +136,7 @@ same PR. Reference example: `supraways/supraexp-supraway.md` with
 
 ### Cross-cutting ways (index series)
 
-22 cross-cutting ways: suprahub-SW-1…suprahub-SW-22, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
+23 cross-cutting ways: suprahub-SW-1…suprahub-SW-23, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
 
 ### Singular responsibility and implementation way (suprahub-SW-1)
 
@@ -566,6 +566,45 @@ Composition design: [`../architecture/design/full-stack-design.md`](../architect
 | SW-74 | suprahub-SW-19 | The RSI governed loop way |
 | SW-75 | suprahub-SW-20 | The fleet coordination way |
 | SW-76 | suprahub-SW-21 | The quality way |
+| SW-77 | suprahub-SW-22 | The direct full-stack generated way |
+| SW-78 | suprahub-SW-23 | The pin-discipline way |
+
+### The pin-discipline way (suprahub-SW-23)
+
+**Pattern:** a pin proves an invariant, never a snapshot. Every pin/census
+derives its expected set from the one source of truth — the SupraReg
+catalogue, the capability registry, `config/pin-registry.json`, or the
+capability home itself — generated at test time, never a hand-maintained
+count, list, or path table copied into the test. The assertion states the
+invariant (exactly one implementation/home/door; zero occurrences outside
+the owning home; every catalogue entry resolves) so adding a legitimate
+entry through the source passes without editing the pin, and a second
+parallel path fails by construction. A pin that must be edited for every
+legitimate change is drift: fix the pin to derive, in the same PR.
+**Intent:** end recurring pin-fix churn — pins fail only on real design
+violations, never on stale numbers.
+**Determinism:** deterministic — expected set is a pure function of the
+catalogue/registry/home; same source, same verdict.
+**Dispatch:** triggered (PR/merge-group) + manual (Tier 1 local).
+**Residency:** R2 workflow (CI) + R1 sync-host (local before push).
+**Exec mode:** full pin + census set locally before every push
+(`npm run preflight`, suprahub-SW-21), not only affected subsets; census
+and ratchet suites live in the full suite, so a change adding counted
+sites runs them locally too.
+**Attendance:** unattended in CI; attended diagnosis on failure.
+**Evidence:** preflight/pin run naming suites and counts, pin-registry
+entry for every pin/census, PR naming the invariant each new pin proves.
+**Enforcement:** Policy Gate check (n) (`scripts/ci/policy_gate.py`,
+run by CI and by `npm run preflight`) rejects added literal-count
+pins (>=2) and hand-maintained expected lists in pin/census suites
+and new census suites showing no derivation, unless the file names
+its fixed source with a `pin-source:` marker; pin-registry catalogue
+test enforces every pin/census is registered with triggers; existing
+literal pins ratchet out on touch; **a pin failure is a design question first** — diagnose
+whether code or pin contradicts the agreed design, fix the wrong side,
+never flip a pin to match behavior contradicting the design for CI green
+(suprahub-SW-1/SW-12). Implementation fact: pin registry, preflight, and Policy Gate
+check (n) with proving tests in `tests/policy_gate_guards.test.ts`.
 
 ## 3. Per-capability ways
 

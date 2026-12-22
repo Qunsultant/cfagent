@@ -94,6 +94,17 @@ Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/
 
 registerSupraTikMcpTools declares each operation scope via SupraSec declareToolScope (mcp:read/mcp:write from registry), so scope enforcement resolves mcp_tik_* instead of no declared scope. Caller propagation, field-complete outputs, generated UI, legacy removal remain sequential.
 
+## onStart evacuation (#7893)
+
+Copilot schedule reconcile + superseded declared-task prune are
+config-change triggered (`reconcileScheduledTasks`, context-change
+path), not wake-triggered. Legacy alarm retirement
+(async-job + system-schedule) left onStart behind the managed
+setting `orchestrator.legacyOnStartLegsEnabled` (default OFF,
+UX-controllable) pending zero-inventory proof; removal #7897
+(inventory via #7506). ScheduledAgent's own onStart legs are
+#7894 (COO/TekHub).
+
 ## ScheduledAgent onStart evacuation (#7894)
 
 ScheduledAgent has no onStart legs. The 11 wake legs converted to SupraTik service triggers: runServiceTriggers in src/supra/supratik/core/serviceTriggers.ts, invoked by the cron service schedule before onCron and callable as a config/operator trigger. Tables leg deleted: schedule settings move to D1 unified_schedule_settings (migration 20261217144600_schedule_settings_d1_7894, no-copy, starts empty), schedule tasks in unified_schedules. Async recover/stale/sweep run as one sweep in the service trigger, not duplicated per wake. Heartbeat alarm is interim residue until the SupraTik no-DO alarm plane (#7605); removal condition: alarm plane owns heartbeat, then delete ensureHeartbeatAlarm leg. Fleet pin: ScheduledAgent removed from onStart allowlist. Cutover report required before merge/switch: settings reset to defaults under no-copy, sync DO settings readers are the switch gate.
@@ -121,3 +132,7 @@ New api_tik doors schedule_controls_get and schedule_controls_update backed by D
 ## #7865 legacy schedules routes archive (2026-12-18)
 
 Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* doors are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.
+
+## #7979 autopilot service + close-out ratchet (2026-12-20)
+
+Autopilot policy envelope moved from the Orchestrator agent folder to the service layer (`src/services/autopilotPolicy.ts`, env+audit deps only, D1 ports env-only fail-closed, no DO fallback); SupraTik monthly evaluation and Worker route dispatch consume the service directly. Deprecated alarm forwarding shims remain: deletion still requires the post-deploy alarm inventory proof (#7506/#7897), named in the close-out ratchet pin with exact remaining DO counts. Orchestrator is not yet deletable.

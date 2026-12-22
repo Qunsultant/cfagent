@@ -183,3 +183,30 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## Stock Screener v2 E2E run leg (#8018, 2026-12-20)
+
+The v2 page run failed before any screen started: the body carries
+the `dataMode` envelope claim (declared on the door schema), but the
+one strict request parser (`parseStockScreenRequest`) did not declare
+it, so every run refused 400 unknown-field — hidden behind a generic
+Failed banner because most run-path codes were absent from the outcome
+catalog. The parser now declares/splits `dataMode` like
+`providerId`/`brokerId`; every run-path failure (audience, ledger,
+provider, quota, already-running, paid seam, broker listings/support)
+carries a catalogued code the page surfaces by name. Delivery is no
+longer hardcoded off: defaults live in
+`config/stock-screener-delivery.json` (leaf
+`src/config/stockScreenerDelivery.ts`), the form carries the UX
+selection, and the server resolves envelope > settings > env > policy
+default (#6761) on both the v2 door and the broker screen route. The
+page calls through one client seam
+(`stockScreenerV2Client.ts`) until the generated typed client (CLO
+#8005) replaces it. Proof: `tests/stock_screener_v2_e2e_8018.test.ts`
+(authenticated dispatch, recorded history, report download, delivery
+spec, coded legs). Live localhost proof owed (deploys paused);
+paid-mode UX on the v2 page remains the commercial boundary — with
+monetization on, a sync run refuses coded 402 by name.
+**DO-exit D1 adapters (#7530):** `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+
+**Run-form delivery fields (#8103):** the Stock Screener v2 generated run form presents the delivery selection (pushToSlack, generatePdf) picked from the operation schema alongside universe/providerId/dataMode; generated section views project caller formData to the form schema's declared properties, so an undeclared key can never block submit as an additional property. Page form data and wire body come from the one typed builder (buildStockScreenRunPayload), pinned against the strict door schema, parser, AJV form validation, and dispatch-recorded run in tests/stock_screener_v2_run_form_8103.test.ts. Live page proof owed (deploys paused).

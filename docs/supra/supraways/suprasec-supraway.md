@@ -18,3 +18,25 @@ The way is defined by #7320; its mechanism is the identity resolver + the door's
 SupraSec contains no agentic code: no agent classes, no Durable Objects, no SessionStore, no chat/turn logic. Deterministic responsibilities (identity, membership, sessions, credentials, claims, audit, genesis config) live in D1 tables and deterministic config, consumed through ports/doors. Anything agentic found in security code is thinned to nothing — deterministic ownership extracted into SupraSec, the agentic remainder deprecated in place, never moved into SupraSec. SessionStore is the worked example (#7385): emptied completely, proven to own nothing deterministic, then deleted with no `.deprecated.ts` and no replacement agent; zero inbound callers and zero outbound calls.
 
 **Intent:** security decisions are deterministic and auditable; no think code owns security state. **Determinism:** deterministic. **Dispatch:** doors/ports only. **Residency:** D1. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** grep for the session-store binding across src/ and wrangler.jsonc is empty; wrangler migration v17 deletes the class.
+
+### The table-ownership way — no projections (suprasec-SW-3)
+
+Owner ruling 2026-12-17: **no projections, no read-models.** Every table
+has exactly one owner (capability/hub and database, named in the
+table-ownership registry, #7911). Non-owners consume the owner's data
+through `api_<slug>_`/`mcp_<slug>_` doors only — never by direct table
+access across a hub boundary, never by keeping a synced local copy, and
+never through a shared writable table. Duplicated table copies are a
+transition state with a named exit slice, never the end state. Census
+evidence (#7911): all 36 SecHub tables are currently re-exported from
+the SupraHub schema into `sechubdb`, so standalone mode carries two
+writable copies with divergence risk until ownership is assigned and
+non-owner access moves to doors.
+
+**Intent:** one owner per table; doors are the only cross-hub data path.
+**Determinism:** deterministic — ownership is registry-declared, not
+inferred. **Dispatch:** doors only. **Residency:** owning hub's database.
+**Exec mode:** n/a. **Attendance:** n/a. **Evidence:** table-ownership
+registry + census pin (every table once, one write owner, no
+projection/read-model tables); Policy Gate failure on cross-boundary
+direct table access.

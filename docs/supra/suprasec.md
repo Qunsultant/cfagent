@@ -171,3 +171,6 @@ none is adopted by this record:
 - **PIP** (policy information): shared — Zitadel identity attributes
   (store-all, #5160), our membership/subscription/quota data.
 - **Authentication**: Zitadel candidate; oauth4webapi + jose stay.
+
+
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm

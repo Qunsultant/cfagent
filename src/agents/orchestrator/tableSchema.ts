@@ -14,7 +14,6 @@ import { ensureSharedTable, ensurePromotionsIndex, ensureTransactionTenantColumn
 import { ensureAsyncJobTables } from "../../supra/supraflo/index";
 import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
 import { ensureMasRetentionIndexes } from "../../services/masRetentionIndexes";
-import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
 import { createOrmPorts } from "../../data/createOrmPorts";
 import type { AgentContext } from "agents";
 
@@ -55,7 +54,6 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // state, report confirmations (with the probed #308
   // report_id migration), screener presets, policy verdicts
   // (with its created-at index).
-  const tablePorts = createOrchestratorTablePorts(sql);
   // Autopilot policy state (autopilot Phase 1): server-owned run state,
   // limits, kill switch, and daily order budget. Previously all four lived in
   // browser localStorage, so a reload cleared the kill switch and a second
@@ -63,7 +61,7 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // Issue #7223: the two moved ports are async now — the DO adapters'
   // ensureSchema bodies run synchronously when called (no await inside),
   // so void preserves the legacy ensure order exactly.
-  void tablePorts.autopilot.ensureSchema();
+  // #7893: mas_autopilot DO ensure removed (D1 only, createAutopilotPorts fail-closed).
   // Server-owned settings (issue #277): per-key runtime flags readable by
   // the agent and writable through the /trading/settings routes.
   // Issue #2390 (step 4g, gate G-7 ruled): the mas_settings DDL
@@ -80,92 +78,18 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // fileName / title); the report bytes themselves live once in
   // mas_reports, referenced by report_id. Legacy rows (pre-#308) carry
   // the full payload in payload_json and are read via a fallback.
-  tablePorts.confirmations.ensureSchema();
+  // #7893: mas_report_confirmations DO ensure removed (D1 only).
   // Issue #1495 (#940-A): user-scoped screener presets (DO/SQLite, not KV per #415); criteria validated by the run path's strict parsers before storage.
-  tablePorts.presets.ensureSchema();
+  // #7893: mas_screener_presets DO ensure removed (D1 only).
   // Append-only verdict ledger: every policy decision, its inputs, and a
   // signature produced server-side where the decision is made.
   // Issue #7223: async port — see the autopilot ensure above.
-  void tablePorts.verdicts.ensureSchema();
-  ensureSharedTable(sql, "mas_referrals");
-  ensureSharedTable(sql, "mas_ads");
+  // #7893: mas_policy_verdicts DO ensure removed (D1 only).
+  // #7893: mas_referrals/mas_ads DO ensures removed (marketplace D1 only, buildMarketplacePorts fail-closed).
 
   ensureSharedTable(sql, "mas_watchlists");
 
-  // Seed default sponsor offers if ads table is empty.
-  // Issue #2359 (#1976 step 4d): the count + inserts serve
-  // through the step-3a ads repository port (the table's port
-  // home) instead of raw statements here. The count==0 gate
-  // makes the port's insert-or-throw equivalent to the legacy
-  // INSERT OR IGNORE: the loop only runs on an empty table,
-  // so no conflicting row can exist.
-  try {
-    const ads = createOrmPorts(sql).ads;
-    if (ads.count() === 0) {
-      const now = new Date().toISOString();
-      const seedAds = [
-        {
-          id: "ad_workers_ai",
-          title: "Cloudflare Workers AI",
-          tagline: "Run state-of-the-art models (GLM-4.7, Llama 3.3) on serverless GPUs with zero cold starts.",
-          sponsor: "Cloudflare",
-          badge: "FLAGSHIP PARTNER",
-          url: "https://developers.cloudflare.com/workers-ai/",
-          cta_text: "Deploy in 60s →",
-          accent_color: "#f38020",
-        },
-        {
-          id: "ad_ai_search",
-          title: "Cloudflare AI Search",
-          tagline: "Build enterprise RAG pipelines with native auto-chunking, Vectorize indexes, and real-time semantic retrieval.",
-          sponsor: "Cloudflare AI",
-          badge: "FEATURED TOOL",
-          url: "https://developers.cloudflare.com/ai-search/",
-          cta_text: "Explore Docs →",
-          accent_color: "#38bdf8",
-        },
-        {
-          id: "ad_durable_objects",
-          title: "Durable Objects SQLite",
-          tagline: "Strongly consistent transactional databases running natively at the edge for stateful AI agents.",
-          sponsor: "Cloudflare Platform",
-          badge: "INFRASTRUCTURE",
-          url: "https://developers.cloudflare.com/durable-objects/",
-          cta_text: "Learn More →",
-          accent_color: "#a855f7",
-        },
-        {
-          id: "ad_openaimp",
-          title: "OpenAIMP Agent Studio",
-          tagline: "Scale autonomous multi-agent workflows with real-time LLM Judge routing and persistent memory.",
-          sponsor: "OpenAIMP",
-          badge: "SPONSOR",
-          url: "https://agent.openaimp.com",
-          cta_text: "Join Program →",
-          accent_color: "#10b981",
-        },
-      ];
-
-      for (const ad of seedAds) {
-        ads.create({
-          id: ad.id,
-          title: ad.title,
-          tagline: ad.tagline,
-          sponsor: ad.sponsor,
-          badge: ad.badge,
-          url: ad.url,
-          ctaText: ad.cta_text,
-          accentColor: ad.accent_color,
-          impressions: 0,
-          clicks: 0,
-          createdAt: now,
-        });
-      }
-    }
-  } catch {
-    // Ignore if seeding fails
-  }
-
+  // #7893: DO ads seeding deleted (D1 ensureD1Marketplace seeds).
   ensureSharedTable(sql, "mas_transactions");
   // Issue #3182: tenant column on pre-existing tables.
   ensureTransactionTenantColumn(sql);
