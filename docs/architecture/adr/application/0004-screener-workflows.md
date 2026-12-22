@@ -15,7 +15,7 @@ request dies mid-scan. The ABoK Target State Blueprint (§19,
 Top-10 item 1; `docs/architecture/blueprint/abok-target-blueprint.md`
 §12 "Adoption of Cloudflare Workflows for Long-Running Screener
 Pipelines", Status Approved — note: this is the blueprint's own
-numbering, NOT `docs/architecture/adr/0003-messaging-port.md`
+numbering, NOT `docs/architecture/adr/integration/0003-messaging-port.md`
 (ADR-0003 in the registry is the queue-backed messaging port;
 cite ADRs by full filename, never by number alone) directs
 migrating multi-step screening runs to Cloudflare Workflows with
