@@ -35,7 +35,7 @@ describe("4426-P01 the decision is recorded and indexed", () => {
   });
 
   it("is listed in the ADR index", () => {
-    expect(index).toContain("| [0031](0031-legacy-chain-per-stage-scheduling.md) |");
+    expect(index).toContain("| [scheduling/0031](scheduling/0031-legacy-chain-per-stage-scheduling.md) |");
   });
 });
 
