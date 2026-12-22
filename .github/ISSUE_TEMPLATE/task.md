@@ -182,7 +182,7 @@ Title each sub-issue `[Full-stack] <area>`. The parent closes only when every ar
 | FS-7 Agentic capabilities (channels, tools, schedules, workflows, copilots/autopilot) | | | |
 | FS-8 Release & operations (build/release/run, rollout/rollback) | | | |
 
-### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/agentic-org/platforms.md` §1–§2)
+### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/supra/hubs/README.md` §1–§2)
 
 | ID | Domain / platform | Applies to this change? (yes + note / no) |
 |---|---|---|
@@ -276,7 +276,7 @@ Regression risk + pins preserving existing behavior:
 
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
-- [ ] `docs/agentic-org/platforms.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/supra/hubs/README.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )

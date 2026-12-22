@@ -1,3 +1,14 @@
+# Deprecated — superseded by `docs/supra/hubs/README.md`
+
+> **Deprecated 2026-12-22** (documentation reorganization slice 2,
+> Qunsultant/cfagent#8051): this document was consolidated into
+> `docs/supra/hubs/README.md` — hub terminology replaces platform terminology —
+> and archived path-mirrored here. Do not edit this copy; the
+> successor named above is the live document. Content below is the
+> original, unchanged.
+
+---
+
 I recommend a **federated** agentic operating model: each executive owns a domain platform, all platforms share an enterprise architecture and control plane, and every platform improves through a governed evidence-to-change loop.
 
 Do not assign one framework to each executive and treat the mapping as complete. Each platform needs several complementary elements:
