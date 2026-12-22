@@ -386,6 +386,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // matched.
   const idResolveResponse = await handleIdResolveRoutes(execution, universal, {
     ensureTables: () => deps.ensureTables(),
+    db: deps.env?.AGENT_DB,
   }, request, url, path, sessionId);
   if (idResolveResponse) return idResolveResponse;
 

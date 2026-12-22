@@ -26,6 +26,7 @@ import {
   type DoSqliteScreenRunLockOptions,
 } from "./doSqliteScreenRunLockAdapter";
 import { InMemoryScreenRunLock } from "./inMemoryScreenRunLockAdapter";
+import { D1ScreenRunLock } from "@supra/rec";
 import type {
   ScreenRunLockPort,
   ScreenRunLockSqlExecutor,
@@ -82,4 +83,11 @@ export function createScreenRunLockPort(
 /** Compose the in-memory lock port (test doubles). */
 export function createInMemoryScreenRunLockPort(): ScreenRunLockPort {
   return new InMemoryScreenRunLock();
+}
+
+/** #7530 DO-exit: async D1 lock root (AGENT_DB). Production screen
+ *  admission already moved to the D1 slot claim (#5828); new lock
+ *  consumers compose here, never over DO storage. */
+export function createD1ScreenRunLockPort(db: D1Database): D1ScreenRunLock {
+  return new D1ScreenRunLock(db);
 }
