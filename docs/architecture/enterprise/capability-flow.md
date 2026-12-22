@@ -11,12 +11,18 @@ yet — that is an enablement gap, not an acceptable unused state.
 
 ## Reading the diagram
 
-- Green, thick border: must-enabled base capability, wired today.
-- Green fill, red dashed border: must-enabled base capability whose home is
-  not wired yet. The capability must exist and be enabled for the platform to
-  work; its logic still lives outside its Supra home.
-- Plain: extension capability, wired today.
-- Grey dashed: defined only, no consumer imports the home yet.
+State is carried by color, label, and border style together, so the
+diagram stays readable in color and in print:
+- Dark green fill, white text, thick solid border, labelled MUST-ENABLED:
+  must-enabled base capability, wired today.
+- Orange fill, black text, thick dashed border, labelled MUST-ENABLED /
+  NOT WIRED: must-enabled base capability whose home is not wired yet. The
+  capability must exist and be enabled for the platform to work; its logic
+  still lives outside its home.
+- Blue fill, white text, thin solid border, labelled WIRED: extension
+  capability, used today.
+- Light grey fill, black text, thin dashed border, labelled NOT USED:
+  defined only, unused, no consumer imports the home yet.
 - The user appears exactly once. Every return path (result, notification,
   document download) leads back to that one user node.
 
@@ -24,48 +30,50 @@ yet — that is an enablement gap, not an acceptable unused state.
 
 ```mermaid
 flowchart TD
-  SKU[SupraSku product master, codes, lifecycle]:::mustUnused --> SUB[SupraSub subscription, entitlement, billing]:::mustUnused
-  SUB --> PAY[SupraPay price gate, charge, credits, receipt]:::mustUnused
+  SKU[SupraSku product master, codes, lifecycle — MUST-ENABLED / NOT WIRED]:::mustUnused --> SUB[SupraSub subscription, entitlement, billing — MUST-ENABLED / NOT WIRED]:::mustUnused
+  SUB --> PAY[SupraPay price gate, charge, credits, receipt — MUST-ENABLED / NOT WIRED]:::mustUnused
   SKU --> PAY
-  U[USER] --> EXP[SupraExp experience shell, user interface]:::must
-  EXP --> VIA[SupraVia ingress, named doors]:::must
-  VIA --> WHO[SupraWho who executes, actor and tenant]:::must
-  WHO --> SEC[SupraSec identity, access, policy, audit]:::must
-  SEC --> SET[SupraSet one configuration, platform context]:::must
-  SET --> REG[SupraReg one registry, catalogue]:::must
+  U[USER] --> EXP[SupraExp experience shell, user interface — MUST-ENABLED]:::must
+  EXP --> VIA[SupraVia ingress, named doors — MUST-ENABLED]:::must
+  VIA --> WHO[SupraWho who executes, actor and tenant — MUST-ENABLED]:::must
+  WHO --> SEC[SupraSec identity, access, policy, audit — MUST-ENABLED]:::must
+  SEC --> SET[SupraSet one configuration, platform context — MUST-ENABLED]:::must
+  SET --> REG[SupraReg one registry, catalogue — MUST-ENABLED]:::must
   REG --> PAY
-  PAY -->|covered or paid| TIK[SupraTik scheduling, when work starts]:::must
-  TIK -->|dispatches directly, does not use SupraQue today| FLO[SupraFlo only executor, workflows]:::must
-  QUE[SupraQue queues, events, dead-letter]:::must -->|event triggers| FLO
-  FLO --> TAP[SupraTap data ingestion, providers and brokers]:::must
-  TAP --> RES[SupraRes screening and research]:::must
-  RES --> REC[SupraRec one ledger, run records]:::must
-  RES --> KNO[SupraKno knowledge and report stores]
-  REC --> LIN[SupraLin lineage and trace]
-  RES --> DOC[SupraDoc document generation]:::must
-  DOC --> SRV[SupraSrv serve stored and historical artifacts on request]:::unused
+  PAY -->|covered or paid| TIK[SupraTik scheduling, when work starts — MUST-ENABLED]:::must
+  TIK -->|dispatches directly, does not use SupraQue today| FLO[SupraFlo only executor, workflows — MUST-ENABLED]:::must
+  QUE[SupraQue queues, events, dead-letter — MUST-ENABLED]:::must -->|event triggers| FLO
+  FLO --> TAP[SupraTap one data door: providers and brokers, batch/micro-batch/real-time — MUST-ENABLED]:::must
+  TAP -->|batch, micro-batch, real-time| RES[SupraRes screening and research — MUST-ENABLED]:::must
+  TAP -->|real-time| EXE
+  RES --> REC[SupraRec one ledger, run records — MUST-ENABLED]:::must
+  RES --> KNO[SupraKno knowledge and report stores — WIRED]:::wired
+  REC --> LIN[SupraLin lineage and trace — WIRED]:::wired
+  RES --> DOC[SupraDoc document generation — MUST-ENABLED]:::must
+  DOC --> SRV[SupraSrv serve stored and historical artifacts on request — NOT USED]:::unused
   KNO --> SRV
   SRV -->|authorized pull| EXP
-  DOC --> PUB[SupraPub delivery and publishing]:::must
+  DOC --> PUB[SupraPub delivery and publishing — MUST-ENABLED]:::must
   PUB -->|retry envelope| QUE
   PUB -->|notification, links resolve through SupraSrv| U
-  RES --> SIM[SupraSim simulation before capital]:::unused
-  SIM --> AUD[SupraAud performance verdicts]:::unused
-  RES --> CAP[SupraCap capital allocation and sizing]:::unused
-  CAP --> PRE[SupraPre pre-execution risk refusal]:::unused
-  PRE -->|human approval| EXE[SupraExe broker orders and fills]
-  EXE --> REV[SupraRev revenue reporting]:::unused
-  PUB --> SOC[SupraSoc social and referrals]
-  SOC --> MKT[SupraMkt marketing and marketplace]:::unused
-  FLO --> BOX[SupraBox isolated sandbox]:::unused
-  BOX --> RSI[SupraRSI improvement lifecycle]:::unused
-  RSI --> SYN[SupraSyn tool and code synthesis]:::unused
-  RSI --> IVV[SupraIVV independent verification]:::unused
+  RES --> SIM[SupraSim simulation before capital — NOT USED]:::unused
+  SIM --> AUD[SupraAud performance verdicts — NOT USED]:::unused
+  RES --> CAP[SupraCap capital allocation and sizing — NOT USED]:::unused
+  CAP --> PRE[SupraPre pre-execution risk refusal — NOT USED]:::unused
+  PRE -->|human approval| EXE[SupraExe order placement, lifecycle, fills — WIRED]:::wired
+  EXE --> REV[SupraRev revenue reporting — NOT USED]:::unused
+  PUB --> SOC[SupraSoc social and referrals — WIRED]:::wired
+  SOC --> MKT[SupraMkt marketing and marketplace — NOT USED]:::unused
+  FLO --> BOX[SupraBox isolated sandbox — NOT USED]:::unused
+  BOX --> RSI[SupraRSI improvement lifecycle — NOT USED]:::unused
+  RSI --> SYN[SupraSyn tool and code synthesis — NOT USED]:::unused
+  RSI --> IVV[SupraIVV independent verification — NOT USED]:::unused
   POD[SupraPod base platform composition, not a capability] -.-> EXP
-  WAY[SupraWay pattern catalogue, not a capability]:::unused -.-> REG
-  classDef must fill:#c8f7c5,stroke:#1a7f1a,stroke-width:3px
-  classDef mustUnused fill:#c8f7c5,stroke:#c00,stroke-width:3px,stroke-dasharray:5
-  classDef unused fill:#ddd,stroke:#999,stroke-dasharray:5
+  WAY[SupraWay pattern catalogue, not a capability — NOT USED]:::unused -.-> REG
+  classDef must fill:#14532d,stroke:#052e16,stroke-width:3px,color:#ffffff
+  classDef mustUnused fill:#f59e0b,stroke:#7c2d12,stroke-width:3px,stroke-dasharray:6,color:#000000
+  classDef wired fill:#1d4ed8,stroke:#172554,stroke-width:1px,color:#ffffff
+  classDef unused fill:#e5e7eb,stroke:#374151,stroke-width:1px,stroke-dasharray:4,color:#000000
 ```
 
 ## How the flow works
@@ -82,7 +90,7 @@ issues the receipt, and compensates credits when paid work cannot start.
 The chain SupraSku to SupraSub to SupraPay must be enabled before any paid
 screen can run. Today these three homes have no wired consumer; the logic
 still lives outside the homes. Closing that gap is enablement work, and the
-diagram marks it red-dashed so it cannot be mistaken for optional.
+diagram marks it MUST-ENABLED / NOT WIRED in orange with a thick dashed border so it cannot be mistaken for optional.
 
 ### The user enters through the experience shell
 
@@ -108,13 +116,42 @@ work runs there or as a stateless function, never in an agent.
 
 ### Data in, research, records
 
-SupraTap ingests data through provider and broker adapters — the distinction
-is by source: public provider feeds versus data through a brokerage account —
-normalizes it, and stores it. SupraRes consumes that data to screen, rank,
-and collate opportunities. Every run is recorded in SupraRec, the one ledger
-of run records; SupraKno holds knowledge and report stores; SupraLin traces
-lineage from result back to inputs. Latest and history read the run record,
-never a recomputation.
+SupraTap is the one data door (owner decision 2026-12-22). Providers live
+only in `supratap/adapters/providers/` (Yahoo, Nasdaq, iShares, Wikipedia —
+public feeds) and brokers only in `supratap/adapters/brokers/` (Alpaca,
+E*TRADE, Tastytrade, IBKR, Public — data through a brokerage account): no
+broker under providers, no provider under brokers, and no provider/broker
+adapters in SupraRes or SupraExe. SupraTap normalizes and stores what it
+ingests and serves three modes through the one door: batch (stored copies,
+the research default), micro-batch (a batch of one, near-real-time
+refresh), and real-time (live data; execution always, research on demand).
+The consumer chooses the mode, never the adapter, and never fetches a
+source directly. SupraRes consumes that data to screen, rank, and collate
+opportunities; SupraExe consumes real-time data to price and validate
+orders. Every run is recorded in SupraRec, the one ledger of run records;
+SupraKno holds knowledge and report stores; SupraLin traces lineage from
+result back to inputs. Latest and history read the run record, never a
+recomputation. Homes and modes are defined in
+`docs/architecture/design/supratap-design.md`.
+
+### Ownership and consumption matrix
+
+Capability documents state each capability's own row; this matrix is the
+one place the rows meet. Design documents state the flow between them.
+
+| Capability | Owns | Does not own | Consumes |
+|---|---|---|---|
+| SupraTap | Provider/broker adapters, batch/micro-batch/real-time data, normalization, stored copies, data doors | Research, sizing, risk, orders | SupraReg metadata, SupraWho account, SupraSec credential references |
+| SupraRes | Screens, strategies, opportunities, collation, latest/history | Adapters, orders | SupraTap batch/micro-batch/real-time |
+| SupraExe | Order placement, lifecycle, fills, asset-type execution rules | Adapters, sizing, risk limits | SupraTap real-time, SupraCap sizing, SupraPre clearance, human approval |
+| SupraCap | Allocation and position sizing within mandate | Adapters, risk refusal, orders | SupraRes output, SupraTap data |
+| SupraPre | Risk limits, circuit breakers, refusal by name | Sizing, adapters, orders | SupraCap sizing, SupraTap real-time |
+| SupraReg | Catalogue definitions, selection metadata | Adapters, data, execution | Capability definitions |
+| SupraWho | Who executes, tenant, selected account and mode | Permission, adapters, data | SupraSec identity |
+| SupraSec | Permission, policy, credential references/custody | Adapters, data, context carriage | SupraWho context |
+| SupraSet | Configuration, one platform context | Definitions, adapters, data | SupraReg definitions |
+| SupraTik | When work starts, dispatch | Execution, adapters, research | SupraReg job catalogue |
+| SupraFlo | Workflow execution, runs, retry, lifecycle | Adapters, research, scheduling | SupraTik dispatch, capability doors |
 
 ### Documents: generated, served, published
 
@@ -169,7 +206,7 @@ is the pattern catalogue; neither is an ownable capability.
 | SupraTik | Scheduling, when work starts | Must-enabled base, wired |
 | SupraQue | Queues, events, dead-letter | Must-enabled base, wired |
 | SupraFlo | Only executor, workflows | Must-enabled base, wired |
-| SupraTap | Data ingestion, providers and brokers | Must-enabled base, wired |
+| SupraTap | One data door: provider/broker adapters, batch/micro-batch/real-time | Must-enabled base, wired |
 | SupraRes | Screening and research | Must-enabled base, wired |
 | SupraRec | One ledger, run records | Must-enabled base, wired |
 | SupraDoc | Document generation | Must-enabled base, wired |
@@ -177,7 +214,7 @@ is the pattern catalogue; neither is an ownable capability.
 | SupraKno | Knowledge and report stores | Extension, wired |
 | SupraLin | Lineage and trace | Extension, wired |
 | SupraSoc | Social and referrals | Extension, wired |
-| SupraExe | Broker orders and fills | Extension, wired narrowly |
+| SupraExe | Order placement, lifecycle, fills; consumes SupraTap real-time, no adapters | Extension, wired narrowly |
 | SupraSrv | Serve stored and historical artifacts on request | Defined only |
 | SupraSim | Simulation before capital | Defined only |
 | SupraAud | Performance verdicts | Defined only |

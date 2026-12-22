@@ -53,3 +53,8 @@ Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
 before trade). Same company twice, never one file both.
 Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+## Way: provider code moves in as-is (issue 8043)
+
+Working provider code moves whole into `adapters/providers/<provider>/`,
+imports/barrel only, no rewrite in the move PR; existing tests prove
+behaviour unchanged; superseded location archived mirrored with marker.

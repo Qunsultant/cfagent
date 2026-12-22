@@ -451,6 +451,20 @@ Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
 before trade). Same company twice, never one file both.
 Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+
+### Generated criteria form way (suprares-SW-24)
+
+The criteria form is generated from the one filter field definition,
+never hand-defined per panel. Intent: every server filter field is
+editable in the client by construction, and a field added to the
+vocabulary fails the parity pin until its form descriptor lands.
+Determinism: deterministic. Dispatch: any. Residency: client.
+Mechanism: `src/supra/suprares/components/screenerFilterFields.ts`
+(one descriptor per field, `satisfies Record<keyof …Filter, …>`) +
+the one generated `ScreenerCriteriaPanel`; stock/options panels are
+thin bindings. Enforcement:
+`tests/screener_filter_parity_8015.test.ts` (client fields == server
+fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
 ## Options one-definition doors (#8031, 2026-12-20)
 
 Options operations follow the screener reference: one definition
@@ -463,3 +477,13 @@ delegates to the existing options engine; no new logic outside
 `src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
 (parity, catalogue=definitions, OpenAPI, named refusal,
 structure pin).
+OODA/hunt context way (#7743): research consumers resolve the
+one PlatformContext through the SupraRes doors barrel
+(`@supra/res/doors`); universe/sector/provider selections come
+from the SupraReg catalogue and refuse named on mismatch.
+No consumer constructs its own context or list; deterministic
+code in `src/supra/suprares/`, routes/services delegate only,
+nothing for agents/Durable Objects. Enforcement:
+`tests/research_platform_context_7743.test.ts`,
+`tests/suprares_structure_7743.test.ts`, census ratchet
+`tests/platform_context_catalogue_census_7758.test.ts`.

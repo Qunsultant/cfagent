@@ -27,7 +27,7 @@ describe("classify: affected-only, no full fallback (#8168)", () => {
   });
 });
 
-describe("selectAffected: transitive importers + changed tests, pins excluded", () => {
+describe("selectAffected: depth-bounded importers + changed tests, pins excluded", () => {
   const root = mkdtempSync(join(tmpdir(), "affected-ci-"));
   const put = (rel: string, body: string) => {
     mkdirSync(join(root, rel, ".."), { recursive: true });
@@ -36,6 +36,8 @@ describe("selectAffected: transitive importers + changed tests, pins excluded", 
   put("tsconfig.json", JSON.stringify({ compilerOptions: { paths: { "@supra/sec": ["./src/supra/suprasec/index.ts"] } } }));
   put("src/core.ts", "export const x = 1;");
   put("src/mid.ts", "import { x } from './core'; export const y = x;");
+  put("src/far.ts", "import { y } from './mid'; export const z = y;");
+  put("tests/far.test.ts", "import { z } from '../src/far';");
   put("src/supra/suprasec/index.ts", "export const s = 1;");
   put("tests/direct.test.ts", "import { y } from '../src/mid';");
   put("tests/alias.test.ts", "import { s } from '@supra/sec';");
@@ -43,12 +45,21 @@ describe("selectAffected: transitive importers + changed tests, pins excluded", 
   put("tests/unrelated.test.ts", "export {};");
   put("tests/changed.test.ts", "export {};");
 
-  it("selects transitive importers, excludes pin/census tests and unrelated", () => {
+  it("selects importers within the depth bound, excludes pin/census tests and unrelated", () => {
     const got = selectAffected(["src/core.ts"], root);
     expect(got).toContain("tests/direct.test.ts");
     expect(got).not.toContain("tests/census.test.ts");
     expect(got).not.toContain("tests/unrelated.test.ts");
     expect(got).not.toContain("tests/alias.test.ts");
+  });
+  it("depth bound stops unbounded closure (full suite in disguise, #8168)", () => {
+    // core -> mid (1) -> direct.test (2, in bound);
+    // core -> mid -> far -> far.test (3, beyond default bound 2).
+    const bounded = selectAffected(["src/core.ts"], root);
+    expect(bounded).toContain("tests/direct.test.ts");
+    expect(bounded).not.toContain("tests/far.test.ts");
+    const deeper = selectAffected(["src/core.ts"], root, 3);
+    expect(deeper).toContain("tests/far.test.ts");
   });
   it("resolves tsconfig aliases and includes changed test files", () => {
     const got = selectAffected(["src/supra/suprasec/index.ts", "tests/changed.test.ts"], root);

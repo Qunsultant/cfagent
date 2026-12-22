@@ -16,6 +16,7 @@
  * time), never this root.
  */
 import { DoSqliteRunRegistryStore } from "./doSqliteRunRegistryAdapter";
+import { D1RunRegistryStore } from "@supra/rec";
 import { InMemoryRunRegistryStore } from "./inMemoryRunRegistryAdapter";
 import type {
   RunRegistryRecordPort,
@@ -39,5 +40,14 @@ export function createRunRegistryPorts(
 /** Compose the family's ports over the in-memory adapter (tests). */
 export function createInMemoryRunRegistryPorts(): RunRegistryPorts {
   const store = new InMemoryRunRegistryStore();
+  return { record: store, resolve: store };
+}
+
+/** #7530 DO-exit: async D1 composition root (AGENT_DB). Consumers
+ *  that can await compose here; the sync DO root above remains only
+ *  for sync hosts until they move. */
+export interface D1RunRegistryPorts { record: D1RunRegistryStore; resolve: D1RunRegistryStore; }
+export function createD1RunRegistryPorts(db: D1Database): D1RunRegistryPorts {
+  const store = new D1RunRegistryStore(db);
   return { record: store, resolve: store };
 }
