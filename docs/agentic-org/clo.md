@@ -762,10 +762,10 @@ protected records, or act externally without authorization.
 
 ### Capability programs owned
 
-CLO-arsi owns, under the Composable Platform Program (parent #7665; 31 capability
-programs filed and linked): **SupraPre #7691 (GRCHub)**.
+CLO-arsi owns, under the Composable Platform Program (parent #7665; 32 capability
+programs filed and linked): **SupraPre #7691, SupraAud #7667, SupraIVV #7770 (GRCHub; SupraAud/SupraIVV owner ruling 2026-12-17)**.
 
-Coordinates with: CISO (security governance), all lanes (compliance surfaces). Where a capability is another lane's, this role
+Coordinates with: CISO (security governance; SupraAud/SupraIVV assurance boundary), COO (SupraExe execution under SupraPre limits), all lanes (compliance surfaces). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
 before building a shared surface, and files improvement sub-issues under that
 capability's program rather than building in parallel.

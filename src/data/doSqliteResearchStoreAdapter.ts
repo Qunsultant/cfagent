@@ -16,7 +16,6 @@ import type {
   ResearchRunRef,
   ResearchSettingsPort,
   ResearchStoreSqlExecutor,
-  ResearchTaskStorePort,
 } from "./researchStorePorts";
 import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
@@ -51,60 +50,6 @@ export class DoSqliteResearchSettingsStore implements ResearchSettingsPort {
       value,
       now
     );
-  }
-}
-
-export class DoSqliteResearchTaskStore implements ResearchTaskStorePort {
-  constructor(private readonly sql: ResearchStoreSqlExecutor) {}
-
-  ensureSchema(): void {
-    // Issue #577: durable task ledger store (key/value, same idiom as
-    // research_settings — table is created in code, no wrangler migration).
-    this.sql.exec(doTableSql("research_task_store"));
-  }
-
-  get(key: string): string | null {
-    try {
-      const rows = Array.from(
-        this.sql.exec("SELECT value FROM research_task_store WHERE key = ?", key)
-      ) as Array<{ value?: unknown }>;
-      const v = rows[0]?.value;
-      return typeof v === "string" ? v : null;
-    } catch {
-      return null;
-    }
-  }
-
-  set(key: string, value: string): void {
-    const now = new Date().toISOString();
-    // DELETE+INSERT (not INSERT OR REPLACE) keeps MockSqlStorage compatible.
-    this.sql.exec("DELETE FROM research_task_store WHERE key = ?", key);
-    this.sql.exec(
-      "INSERT INTO research_task_store (key, value, updated_at) VALUES (?, ?, ?)",
-      key,
-      value,
-      now
-    );
-  }
-
-  delete(key: string): void {
-    this.sql.exec("DELETE FROM research_task_store WHERE key = ?", key);
-  }
-
-  list(prefix: string): Array<{ key: string; value: string }> {
-    try {
-      const rows = Array.from(
-        this.sql.exec(
-          "SELECT key, value FROM research_task_store WHERE key LIKE ?",
-          `${prefix}%`
-        )
-      ) as Array<{ key?: unknown; value?: unknown }>;
-      return rows
-        .filter((r) => typeof r.key === "string" && typeof r.value === "string")
-        .map((r) => ({ key: r.key as string, value: r.value as string }));
-    } catch {
-      return [];
-    }
   }
 }
 

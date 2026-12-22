@@ -820,10 +820,10 @@ make commitments, or deploy without the required authorization.
 
 ### Capability programs owned
 
-COO-spr9 owns, under the Composable Platform Program (parent #7665; 31 capability
-programs filed and linked): **SupraExe #7673, SupraTik #7675 (OpsHub; SupraTik owner, TekHub stewards runtime)**.
+COO-spr9 owns, under the Composable Platform Program (parent #7665; 32 capability
+programs filed and linked): **SupraExe #7673, SupraTik #7675, SupraPub #7678, SupraDoc #7679, SupraSrv #7779 (OpsHub; TekHub stewards SupraTik/SupraDoc/SupraPub runtimes; SupraDoc/SupraPub owner ruling 2026-12-17)**.
 
-Coordinates with: CTO (runtime), CFO (door claim), CISO (#7421). Where a capability is another lane's, this role
+Coordinates with: CTO (runtime stewardship), CLO (SupraPre limits on SupraExe), CFO (door claim), CISO (#7421). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
 before building a shared surface, and files improvement sub-issues under that
 capability's program rather than building in parallel.

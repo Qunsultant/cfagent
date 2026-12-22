@@ -57,11 +57,10 @@ catalogue is derived from the registry. No hand-registered `pub_*`
 tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
 by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
 descriptors today; a real delivery-send door (with its authorization
-design) is a mandatory slice-6 item. The tekhub worker serving
-`/api/v2/pub/door` is internal-only (no published port, no subdomain,
-`workers_dev: false`); authentication is enforced at the suprahub
-composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
-caller) — pinned in the same test.
+design) is a mandatory slice-6 item. The worker serving `/api/v2/pub/door` is internal-only (no published
+port, no subdomain, `workers_dev: false`); authentication is enforced
+at the composition entry (401 without a caller) — pinned in the same
+test.
 
 **Intent:** channels stay interchangeable transports so the delivery
 contract never forks per channel. **Determinism:** deterministic registry

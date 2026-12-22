@@ -768,10 +768,10 @@ without the required authorization.
 
 ### Capability programs owned
 
-CTO-mbshr owns, under the Composable Platform Program (parent #7665; 31 capability
-programs filed and linked): **SupraFlo #7674, SupraQue #7676, SupraVia #7677, SupraPub #7678, SupraDoc #7679, SupraSet #7680, SupraReg #7681 (TekHub; Set/Reg substrate stewardship). SupraWho #7682 transferred to SecHub/CISO-bhdm by owner ratification 2026-12-15**.
+CTO-mbshr owns, under the Composable Platform Program (parent #7665; 32 capability
+programs filed and linked): **SupraFlo #7674, SupraQue #7676, SupraVia #7677, SupraSet #7680, SupraReg #7681 (TekHub; Set/Reg substrate stewardship; runtime stewardship of OpsHub-owned SupraTik/SupraDoc/SupraPub). SupraWho #7682 transferred to SecHub/CISO-bhdm by owner ratification 2026-12-15; SupraPub #7678 and SupraDoc #7679 transferred to OpsHub/COO-spr9 by owner ruling 2026-12-17**.
 
-Coordinates with: COO (SupraTik runtime stewardship), CIO (SupraSet/Reg/Tap seeding), CISO (SupraWho identity boundary). Where a capability is another lane's, this role
+Coordinates with: COO (SupraTik/SupraDoc/SupraPub runtime stewardship), CIO (SupraSet/Reg/Tap seeding), CISO (SupraWho identity boundary). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
 before building a shared surface, and files improvement sub-issues under that
 capability's program rather than building in parallel.

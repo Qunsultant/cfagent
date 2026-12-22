@@ -1,4 +1,6 @@
 import { screenerEventsQueue } from "../config/screenerEventsQueue";
+import { createResearchTaskLedgerFromD1 } from "../data/createResearchTaskLedger";
+import { runResearchTaskRecoverySweep } from "../services/researchTaskRecoverySweep";
 import {
   ETradeWebhookService,
   createLazySupraPubSuppressor,
@@ -1835,10 +1837,34 @@ export class OrchestratorAgent extends PortThink {
       });
       return { userLogin: null, researchSwept: 0, screenerSwept: 0, researchPruned: 0, screenerPruned: 0 };
     }
+    // Issue #7895 — research recovery is the bounded D1 service
+    // sweep (researchTaskRecoverySweep), fired by this SupraTik
+    // maintenance dispatch. No ResearchAgent DO call: the ledger
+    // lives in D1 and the sweep runs against it directly. The
+    // sweep closes stale records as interrupted and prunes
+    // terminal records past retention in the same bounded run.
     let researchSwept = 0;
+    let researchPruned = 0;
     try {
-      const research = this.getResearchAgent(userLogin);
-      if (research) researchSwept = (await research.sweepStaleResearchTasks()).length;
+      const ledger = createResearchTaskLedgerFromD1(this.env);
+      if (!ledger) {
+        structuredLog.warn("orchestrator.research_sweep_d1_unbound", {
+          message: `[OrchestratorAgent] Research task sweep skipped for ${userLogin}: D1 ledger unbound (no AGENT_DB binding)`,
+          userLogin,
+        });
+      } else {
+        const sweep = await runResearchTaskRecoverySweep(ledger);
+        researchSwept = sweep.recovered.length;
+        researchPruned = sweep.pruned.length;
+        if (sweep.remaining > 0) {
+          structuredLog.warn("orchestrator.research_sweep_bound_reached", {
+            message: `[OrchestratorAgent] Research task sweep bound reached for ${userLogin}: ${sweep.remaining} stale record(s) remain for the next sweep`,
+            userLogin,
+            remaining: sweep.remaining,
+            limit: sweep.limit,
+          });
+        }
+      }
     } catch (error) {
       structuredLog.warn("orchestrator.stale_research_sweep_failed", {
         message: `[OrchestratorAgent] Stale research sweep failed for ${userLogin}:`,
@@ -1856,19 +1882,9 @@ export class OrchestratorAgent extends PortThink {
         error: error instanceof Error ? error.message : String(error),
       });
     }
-    // Issue #635: retention pruning rides the same maintenance path,
-    // in its own isolated legs — a prune failure never affects sweeps.
-    let researchPruned = 0;
-    try {
-      const research = this.getResearchAgent(userLogin);
-      if (research) researchPruned = (await research.pruneExpiredResearchTasks()).length;
-    } catch (error) {
-      structuredLog.warn("orchestrator.research_retention_prune_failed", {
-        message: `[OrchestratorAgent] Research retention prune failed for ${userLogin}:`,
-        userLogin,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+    // Issue #635/#7895: research retention pruning rides the
+    // bounded sweep above (same run); the screener prune keeps
+    // its own isolated leg — a prune failure never affects sweeps.
     let screenerPruned = 0;
     try {
       screenerPruned = (await this.getScreenerDoors(userLogin).pruneExpiredScreenerTasks()).length;
