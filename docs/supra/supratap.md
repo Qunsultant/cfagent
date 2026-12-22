@@ -6,22 +6,34 @@
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
-SupraTap owns market-data ingestion and normalization: providers, feeds,
-universes/index lists, and feature inputs. It holds provider data and its
-stored copies — the platform's local copy of what a provider said. A read
-serves from that copy; a read never fetches.
+SupraTap is the one data door. It owns market-data ingestion and
+normalization: provider adapters, broker adapters, feeds, universes/index
+lists, and feature inputs, in batch, micro-batch (a batch of one), and
+real-time modes. It holds stored copies — the platform's local copy of what
+a source said. Consumers read through SupraTap's doors in the mode they
+choose; a consumer never fetches a source directly.
 
 SupraTap does not evaluate strategies. It provides the data that screens,
 research, and evaluation consume.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Provider adapters, broker adapters, batch/micro-batch/real-time data, normalization, stored copies, data doors | Research, sizing, risk refusal, order placement |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Ingestion contract
 
-1. **One provider, one adapter.** Each provider is reached through its
-   adapter; the adapter normalizes to the platform's shape. A surface must
-   not carry a private provider client.
-2. **A stored copy is the read path.** Ingestion persists the provider's data
-   as the platform's local copy (the feed-dataset store). Reads serve from
-   the copy; a read never fetches live.
+1. **One source, one adapter, one home.** Providers live only in
+   `adapters/providers/`; brokers live only in `adapters/brokers/`. Each
+   source is reached through its adapter, which normalizes to the platform's
+   shape. A surface must not carry a private source client.
+2. **Three modes, one door.** Batch serves stored copies; micro-batch (a
+   batch of one) refreshes near-real-time through SupraTap; real-time serves
+   live data through SupraTap. Ingestion persists stored copies (the
+   feed-dataset store) in every mode.
 3. **Universes are data, not queries.** Index lists and universes are stored
    artifacts (one per index and snapshot date), refreshed by the feed job's
    universe-hydration step.
@@ -30,19 +42,21 @@ research, and evaluation consume.
 
 ## 2. Ingestion on main
 
-Providers, feeds, and universes are live. Provider adapters run in Workers;
+Providers, brokers, feeds, and universes are live through SupraTap adapters;
 canonical structured records live in D1; raw and larger artifacts live in R2;
 Queues decouple ingest; AI Search/Vectorize serve only as derived
 projections. The point-in-time feature store is incomplete.
 
 ## 3. Boundaries
 
-- **SupraTap vs SupraRes:** SupraTap provides data and universes. SupraRes
-  screens and researches over them. A screen never fetches its own data.
+- **SupraTap vs SupraRes:** SupraTap provides data and universes in batch,
+  micro-batch, and real-time modes. SupraRes screens and researches over
+  them, mostly batch, real-time on demand. A screen never fetches a source
+  directly and carries no provider/broker adapters.
 - **SupraTap vs SupraSim:** SupraTap does not evaluate strategies.
   Evaluation is SupraSim's, over SupraTap's stored copies.
 - **SupraTap vs SupraKno:** SupraTap holds the stored copies of provider
-  data. SupraKno holds the searchable institutional record. A stored copy is
+  and broker data. SupraKno holds the searchable institutional record. A stored copy is
   data; the searchable record is memory.
 - **SupraTap vs SupraFlo:** Feed pulls run as SupraFlo jobs (parameterized
   feed jobs, R2 by default). SupraTap owns the provider shape; SupraFlo owns
@@ -75,8 +89,8 @@ that reader's validation, not copied into this document as a second list.
 
 | Product | Complete features | Evidence |
 |---|---|---|
-| Provider adapters | One adapter per provider; normalized platform shape | Workers provider adapters, supralab.md §3 |
-| Feed dataset store | Stored copies as the read path; reads never fetch | D1 canonical records; R2 raw/larger artifacts |
+| Provider and broker adapters | One adapter per source, one home each; batch/micro-batch/real-time; normalized platform shape | SupraTap adapters, supralab.md §3 |
+| Feed dataset store | Stored copies for batch reads; micro-batch/real-time through the SupraTap door | Canonical records; raw/larger artifacts |
 | Universes/index lists | Stored artifacts per (index, snapshotDate); feed-job hydration | `mas_index_lists`, supralab.md §3 |
 | Decoupled ingest | Queues decouple ingest from consumption | Queues, supralab.md §3 |
 
@@ -130,17 +144,29 @@ freshnessDays; seeded to D1). The door is one Zod definition in
 `doors/indexListDoors.ts` generating `api_tap_index_list_refresh`
 and `mcp_tap_index_list_refresh` (identical remainder); execution
 on SupraFlo via the existing feed universe jobs. No command layer.
-- #8059: provider seed list complete — nine rows in `src/supra/supratap/seeds/providers.ts` (`ALL_PROVIDER_SEEDS`); five selectable seeded to D1 unchanged, ishares/wikipedia configured index sources, tastytrade/ibkr registered descriptors. Broker rows are separate, in SupraExe seeds.
-## Providers vs brokers (#8055, owner 2026-12-20)
+- #8059 seed rows predate the 2026-12-22 decision: the provider seed list
+  still carries broker names and broker rows still sit in SupraExe seeds.
+  Correcting the seed lists to the one-home model is code work, named here
+  so the current state is not mistaken for the decision.
+## Providers vs brokers (owner decision 2026-12-22, supersedes #8055)
 
-Provider = supplies data, read-only (`adapters/providers/<name>/`).
-Broker = holds account and executes (`adapters/brokers/<name>/`
-distinction here; execution home SupraExe). Every broker is also a
-provider, not vice versa; same company twice, never one file both.
-Credentials SupraSec references only; identity SupraWho; catalogue
-SupraReg. Pin: `tests/provider_broker_structure_pin_8055.test.ts`.
-## Alpaca provider adapter home (issue 8043)
+Providers only in `adapters/providers/` (Yahoo, Nasdaq, iShares,
+Wikipedia — public feeds). Brokers only in `adapters/brokers/` (Alpaca,
+E*TRADE, Tastytrade, IBKR, Public — data through a brokerage account). No
+broker under providers, no provider under brokers, and no provider/broker
+adapters in SupraRes or SupraExe. SupraRes consumes SupraTap batch,
+micro-batch, and real-time; SupraExe consumes SupraTap real-time.
+Credentials are SupraSec references only; identity and selected account
+are SupraWho; catalogue metadata is SupraReg. Homes and modes are defined
+in `docs/architecture/design/supratap-design.md`.
+## Alpaca adapter home (issue 8043, corrected 2026-12-22)
 
+Alpaca is a broker. Its data reads (options contracts/snapshots/chains,
+OCC symbol codec) belong in `src/supra/supratap/adapters/brokers/alpaca/`.
+They currently sit under `adapters/providers/alpaca/` from #8196, which
+predates this correction; moving them is code work outside the document
+change that recorded the decision. Orders, lifecycle, and fills are
+SupraExe; credentials stay SupraSec references.
 Alpaca data reads (options contracts/snapshots/chains, OCC symbol codec)
 live in `src/supra/supratap/adapters/providers/alpaca/`, moved as-is from
 `src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
