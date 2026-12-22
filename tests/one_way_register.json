@@ -304,7 +304,7 @@
     },
     {
       "name": "SupraAud",
-      "ownerHub": "SecHub",
+      "ownerHub": "GRCHub",
       "layer": "RSI & Evolution",
       "classification": "extension",
       "home": "src/supra/supraaud",
@@ -578,7 +578,7 @@
     },
     {
       "name": "SupraPub",
-      "ownerHub": "TekHub",
+      "ownerHub": "OpsHub",
       "layer": "Orchestration Core",
       "classification": "base",
       "home": "src/supra/suprapub",
@@ -639,7 +639,7 @@
     },
     {
       "name": "SupraDoc",
-      "ownerHub": "TekHub",
+      "ownerHub": "OpsHub",
       "layer": "Orchestration Core",
       "classification": "base",
       "home": "src/supra/supradoc",
@@ -1045,7 +1045,7 @@
     },
     {
       "name": "SupraIVV",
-      "ownerHub": "SecHub",
+      "ownerHub": "GRCHub",
       "layer": "Safety & Audit",
       "classification": "extension",
       "home": "src/supra/supraivv",
