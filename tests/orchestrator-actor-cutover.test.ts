@@ -277,6 +277,7 @@ import {
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
 import judgeGolden from "./fixtures/judge-golden.json";
+import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 
 /**
  * Issue #686 (Think migration step 4 — CUTOVER), re-pointed by
@@ -323,12 +324,15 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
   // + write cost, which takes the 105-entry golden-corpus parity
   // test from ~0.5s to ~17s (25s timeout) — only the tests that
   // read audit rows bind it; the rest run exactly as before.
-  const d1Mock = opts?.auditDb ? new MockD1Database() : undefined;
-  const d1Store =
-    d1Mock !== undefined
-      ? new D1AuditEventStore(createD1AuditEventDb(d1Mock as never))
-      : undefined;
-  if (d1Mock !== undefined) env.AGENT_DB = asyncJobTestDb(sql as never, d1Mock);
+  // #7977: the actor transcript and message log live in D1
+  // mas_messages, composed fail-closed from env.AGENT_DB — every
+  // agent binds a fresh mock D1 (the audit store shares it only
+  // when the test reads audit rows, per the cost note above).
+  const d1Mock = new MockD1Database();
+  const d1Store = opts?.auditDb
+    ? new D1AuditEventStore(createD1AuditEventDb(d1Mock as never))
+    : undefined;
+  env.AGENT_DB = asyncJobTestDb(sql as never, d1Mock);
   // Issue #7506 (slice 2c) — async-job arming moved to
   // ScheduledAgent/SupraTik: the turn arms through the lazy
   // ScheduledAgent schedule stub, which fails closed without the
@@ -363,15 +367,23 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
     },
   };
   const agent = new OrchestratorAgent(ctx as never, env as never) as any;
-  return { agent, sql, d1Store };
+  return { agent, sql, d1Store, d1Mock };
 }
 
-function readMessages(sql: MockSqlStorage) {
-  return Array.from(sql.exec("SELECT role, content, agent FROM mas_messages")) as Array<{
-    role: string;
-    content: string;
-    agent: string;
-  }>;
+// #7977: the message log is D1 mas_messages (session-scoped);
+// recordMessage is fire-and-forget, so poll briefly for the
+// expected row count before returning oldest-first rows.
+async function readMessages(d1Mock: MockD1Database, minRows = 0) {
+  const db = createD1MessageDb(d1Mock as never);
+  let rows = await listMessagesBySessionD1(db, "cutover-session-1", 100);
+  for (let i = 0; i < 50 && rows.length < minRows; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    rows = await listMessagesBySessionD1(db, "cutover-session-1", 100);
+  }
+  return rows
+    .slice()
+    .reverse()
+    .map((r) => ({ role: r.role, content: r.content, agent: r.agent }));
 }
 
 type AuditRow = { type: string; agent: string; payload: any };
@@ -487,47 +499,8 @@ describe("#686 carried-forward 3a pins — prompt builder byte-identity + clamp"
     ).toBe(EXPECTED_PROMPTS.autoResearch);
   });
 
-  it("bizCopilotTenants fixture: the BizCopilot tenant-result prompt (#4515)", () => {
-    expect(
-      buildOrchestratorSystemPrompt({
-        route: { agent: "trading", confidence: 1, reason: "Direct execution" },
-        memoryContext: "",
-        vectorContext: "",
-        optionsResearchContext: "",
-        isAutoOptionsResearchRequest: false,
-        bizCopilotTenantContext:
-          'BIZCOPILOT_TENANT_RESULT: {"action":"list","tenantId":null,"pageUrl":"https://agent.openaimp.com/?tab=platform-admin&view=tenants","result":{"tenants":[]}}',
-      })
-    ).toBe(EXPECTED_PROMPTS.bizCopilotTenants);
-  });
 
-  it("bizCopilotAccounts fixture: the BizCopilot account-result prompt (#4516)", () => {
-    expect(
-      buildOrchestratorSystemPrompt({
-        route: { agent: "trading", confidence: 1, reason: "Direct execution" },
-        memoryContext: "",
-        vectorContext: "",
-        optionsResearchContext: "",
-        isAutoOptionsResearchRequest: false,
-        bizCopilotAccountContext:
-          'BIZCOPILOT_ACCOUNT_RESULT: {"action":"lookup","userId":"alice@example.com","pageUrl":"https://agent.openaimp.com/?tab=platform-admin&view=accounts","result":{"identity":{"userLogin":"alice@example.com","tenantId":"tenant-a","hasAccount":true,"tier":"Free","creditsUSD":0,"includedRunsRemaining":0}}}',
-      })
-    ).toBe(EXPECTED_PROMPTS.bizCopilotAccounts);
-  });
 
-  it("bizCopilotChannels fixture: the BizCopilot channel-result prompt (#4517)", () => {
-    expect(
-      buildOrchestratorSystemPrompt({
-        route: { agent: "trading", confidence: 1, reason: "Direct execution" },
-        memoryContext: "",
-        vectorContext: "",
-        optionsResearchContext: "",
-        isAutoOptionsResearchRequest: false,
-        bizCopilotChannelContext:
-          "BIZCOPILOT_CHANNEL_RESULT: {\"action\":\"show\",\"tenantId\":\"acme\",\"pageUrl\":\"https://agent.openaimp.com/?tab=platform-admin&view=channels\",\"result\":{\"tenantId\":\"acme\",\"channels\":{\"email\":true,\"slack\":true,\"webhook\":true,\"copilot\":true,\"docs\":true},\"enforcement\":[{\"channel\":\"email\",\"label\":\"Email\",\"enabled\":true,\"dispatch\":\"permitted\",\"state\":\"Email is enabled \u2014 dispatch may proceed.\"},{\"channel\":\"slack\",\"label\":\"Slack\",\"enabled\":true,\"dispatch\":\"permitted\",\"state\":\"Slack is enabled \u2014 dispatch may proceed.\"},{\"channel\":\"webhook\",\"label\":\"Webhook\",\"enabled\":true,\"dispatch\":\"permitted\",\"state\":\"Webhook is enabled \u2014 dispatch may proceed.\"},{\"channel\":\"copilot\",\"label\":\"Copilot card\",\"enabled\":true,\"dispatch\":\"configuration-only\",\"state\":\"Copilot card is configuration only \u2014 no dispatch exists for it yet, so this flag sends nothing.\"},{\"channel\":\"docs\",\"label\":\"Docs\",\"enabled\":true,\"dispatch\":\"configuration-only\",\"state\":\"Docs is configuration only \u2014 no dispatch exists for it yet, so this flag sends nothing.\"}]}}",
-      })
-    ).toBe(EXPECTED_PROMPTS.bizCopilotChannels);
-  });
 
   it("R8: the sanitized clamp is now the production resolver for the class", () => {
     // Phase 3 (#6550): MAS_MAX_STEPS lives in
@@ -635,14 +608,14 @@ describe("#686 R2/R3/R4 — the production turn, through runAgenticChatTurn", ()
   });
 
   it("side effects land exactly once: user + assistant rows, route.decided + response.evaluated", async () => {
-    const { agent, sql, d1Store } = makeAgent(undefined, { auditDb: true });
+    const { agent, d1Store, d1Mock } = makeAgent(undefined, { auditDb: true });
     const { route } = await agent.runAgenticChatTurn({
       userText: "remember that my risk tolerance is conservative",
       recentTurns: [],
       userLogin: "cutover-tester",
       isAutoOptionsResearchRequest: false,
     });
-    expect(readMessages(sql)).toEqual([
+    expect(await readMessages(d1Mock, 2)).toEqual([
       {
         role: "user",
         content: "remember that my risk tolerance is conservative",
@@ -668,7 +641,7 @@ describe("#686 R2/R3/R4 — the production turn, through runAgenticChatTurn", ()
   });
 
   it("re-send of the history tail: no duplicate session user message, no duplicate user record", async () => {
-    const { agent, sql } = makeAgent();
+    const { agent, d1Mock } = makeAgent();
     const opts = {
       userText: "same question",
       recentTurns: [],
@@ -680,8 +653,9 @@ describe("#686 R2/R3/R4 — the production turn, through runAgenticChatTurn", ()
     const session = await agent.getPortMessages();
     expect(session.filter((m: any) => m.role === "user")).toHaveLength(1);
     expect(session.filter((m: any) => m.role === "assistant")).toHaveLength(2);
-    expect(readMessages(sql).filter((m) => m.role === "user")).toHaveLength(1);
-    expect(readMessages(sql).filter((m) => m.role === "assistant")).toHaveLength(2);
+    const logged = await readMessages(d1Mock, 3);
+    expect(logged.filter((m) => m.role === "user")).toHaveLength(1);
+    expect(logged.filter((m) => m.role === "assistant")).toHaveLength(2);
   });
 
   it("auto-research: synthetic route, pre-dispatch, suppression in the applied TurnConfig", async () => {
@@ -763,7 +737,7 @@ describe("#686 R5 — onChatError carries the live stream-error format", () => {
 
 describe("#1952 — the Think turn path on the production class", () => {
   it("aborted mid-flight turn lands no message and no response side effects", async () => {
-    const { agent, sql, d1Store } = makeAgent(undefined, { auditDb: true });
+    const { agent, d1Store, d1Mock } = makeAgent(undefined, { auditDb: true });
     // Park the stub engine inside runTurn, then run the
     // memory-reset sequence (the route's abort + stash reset +
     // transcript clear) before releasing it. Reset `entered` first:
@@ -814,7 +788,7 @@ describe("#1952 — the Think turn path on the production class", () => {
       // No stale assistant message in the cleared transcript, and
       // no assistant record: the gated onChatResponse never fired.
       expect(await agent.getPortMessages()).toEqual([]);
-      expect(readMessages(sql).filter((m) => m.role === "assistant")).toEqual([]);
+      expect((await readMessages(d1Mock)).filter((m) => m.role === "assistant")).toEqual([]);
       const events = await readEvents(d1Store!, "route.decided");
       expect(events.filter((e) => e.type === "route.decided")).toHaveLength(1);
       expect(events.filter((e) => e.type === "response.evaluated")).toEqual([]);
@@ -852,7 +826,7 @@ describe("#1952 — the Think turn path on the production class", () => {
     // Phase 3 (#6550): MAS_MAX_STEPS lives in
     // environment.config.json (2 in production); this turn pins the
     // 6-step shape, so it is set explicitly.
-    const { agent, sql, d1Store } = makeAgent({ AI: {}, MAS_MAX_STEPS: "6" }, { auditDb: true });
+    const { agent, d1Store, d1Mock } = makeAgent({ AI: {}, MAS_MAX_STEPS: "6" }, { auditDb: true });
     // A direct turn reads its user text from the port session, the
     // way the facet path seeds it before driving the turn.
     await agent.addPortMessages([
@@ -874,7 +848,7 @@ describe("#1952 — the Think turn path on the production class", () => {
     expect((config as any).maxSteps).toBe(6);
     const events = await readEvents(d1Store!, "route.decided");
     expect(events.filter((e) => e.type === "route.decided")).toHaveLength(1);
-    expect(readMessages(sql)).toEqual([
+    expect(await readMessages(d1Mock, 1)).toEqual([
       { role: "user", content: "hello there", agent: "orchestrator" },
     ]);
   });

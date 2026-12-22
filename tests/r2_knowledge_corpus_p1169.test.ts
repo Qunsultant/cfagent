@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,

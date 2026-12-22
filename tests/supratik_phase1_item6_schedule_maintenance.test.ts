@@ -217,7 +217,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     expect(sweep).toHaveBeenCalledWith({ userLogin: "owner" });
   });
 
-  it("orchestrator onStart no longer arms the scan or sweeps the ledger — but still migrates + adopts IV", async () => {
+  it("orchestrator onStart is empty: no scan arm, no ledger sweep, no migrate/IV on wake (#7893)", async () => {
     const d1 = new MockD1Database();
     const storageMap = new Map<string, unknown>([
       ["screener:execution-context", { userLogin: "octocat", environment: "PROD" }],
@@ -276,18 +276,15 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
 
     await agent.onStart();
 
-    // Host-bound legs stay: the legacy migration + the IV adoption.
-    expect(migrate).toHaveBeenCalledTimes(1);
-    expect(migrate).toHaveBeenCalledWith({ userLogin: "octocat", environment: "PROD" });
-    expect(adoptIv).toHaveBeenCalledTimes(1);
-    expect(adoptIv).toHaveBeenCalledWith({ userLogin: "octocat", environment: "PROD" });
+    // #7893: nothing deterministic runs on wake — migration + IV
+    // adoption run on the authenticated maintenance path, not onStart.
+    expect(migrate).not.toHaveBeenCalled();
+    expect(adoptIv).not.toHaveBeenCalled();
     // Moved legs are gone from this host's onStart.
     expect(arm).not.toHaveBeenCalled();
     expect(clean).not.toHaveBeenCalled();
-    // The ledger-sweep one-shot moved with the job's home; the
-    // async sweep one-shot stays (session-scoped, additive).
     expect(sweepLedger).not.toHaveBeenCalled();
-    expect(sweepAsync).toHaveBeenCalledTimes(1);
+    expect(sweepAsync).not.toHaveBeenCalled(); // #7893: stored-schedule sweep is the trigger
   });
 
   it("migrateLegacyScreenSchedules stays on the orchestrator (source pin)", () => {
@@ -304,8 +301,9 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     );
     const start = orchestrator.indexOf("async onStart(");
     expect(start).toBeGreaterThan(-1);
-    const onStart = orchestrator.slice(start, start + 12000);
-    expect(onStart).toContain("await this.migrateLegacyScreenSchedules(context);");
+    const onStart = orchestrator.slice(start, orchestrator.indexOf("}", start) + 1); // #7893 empty body
+    expect(onStart).not.toContain("migrateLegacyScreenSchedules"); // #7893: maintenance path, not wake
+    expect(orchestrator).toContain("await this.migrateLegacyScreenSchedules(context);");
   });
 
   it("the orchestrator's ensureStrategyScanSchedule is a forwarding shim (source pin)", () => {
@@ -332,7 +330,8 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     );
     const start = orchestrator.indexOf("async onStart(");
     expect(start).toBeGreaterThan(-1);
-    const onStart = orchestrator.slice(start, start + 12000);
-    expect(onStart).toContain("await this.ensureIvHistoryCollectionRecord(context);");
+    const onStart = orchestrator.slice(start, orchestrator.indexOf("}", start) + 1); // #7893 empty body
+    expect(onStart).not.toContain("ensureIvHistoryCollectionRecord"); // #7893: maintenance path, not wake
+    expect(orchestrator).toContain("await this.ensureIvHistoryCollectionRecord(context);");
   });
 });

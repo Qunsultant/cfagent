@@ -18,8 +18,8 @@ import {
   type SupraDocGenerateStepDeps,
 } from "../src/supra/supradoc/core/generateApply";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import { GenerateJobRegistry } from "../src/services/generateJobs";
-import type { GenerateJobDefinition } from "../src/services/generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
+import type { GenerateJobDefinition } from "@supra/doc";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type {
@@ -558,7 +558,7 @@ describe("writer seam", () => {
     expect(body.formats.every((f) => typeof f.sha256 === "string")).toBe(true);
   });
 
-  it("records no key when no blob store is wired (inline bodies remain the only copy)", async () => {
+  it("keeps key with inline bytes when no blob store is wired (#7800)", async () => {
     const result = await generateReport(screenerRequest(["json"]));
     const written = await writeSupraDocReport(
       {
@@ -567,7 +567,8 @@ describe("writer seam", () => {
       { request: screenerRequest(["json"]), result },
     );
     expect(written.canonical).toBeNull();
-    expect(written.outcomes[0].key).toBeUndefined();
+    expect(written.outcomes[0].key).toBe("report:json:screener:gen-screener-1");
+    expect((written.outcomes[0] as { inlineBase64?: string }).inlineBase64).toBeTruthy();
     expect(written.outcomes[0].status).toBe("generated");
   });
 

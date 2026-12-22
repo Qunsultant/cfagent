@@ -507,15 +507,9 @@ const DELEGATED_METHODS = [
   // orchestrator/asyncJobs.ts (sweepStaleAsyncJobs), armed from
   // onStart beside the #618 ledger sweep.
   "sweepStaleAsyncJobs",
-  // autopilot
-  "marketDateKey",
-  "readAutopilotStateRaw",
-  "getAutopilotState",
-  "writeAutopilotState",
-  "incrementAutopilotOrdersToday",
-  "fetchBrokerBalanceSnapshot",
-  "openNotionalForSymbol",
-  "evaluateAndRecordAutopilotVerdict",
+  // autopilot: wrappers deleted #7979 — policy is the service
+  // src/services/autopilotPolicy.ts, consumed directly by Worker
+  // route dispatch / SupraTik evaluation; no class delegation remains.
   // reportDispatch
   "readSettingRaw",
   "writeSetting",
@@ -639,17 +633,22 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // D1-first autopilot root (createAutopilotPorts) instead of
     // the DO-only family root — the marker's intent is unchanged;
     // the composition moved to the D1 home's root.
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       "createAutopilotPorts(",
     );
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       ".verdicts",
     );
+    // #7893: confirmations are D1-only — the DO table ports leg is
+    // deleted; the module composes through the D1 confirmation store.
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      "createOrchestratorTablePorts(",
+      "createReportConfirmationInD1(",
     );
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      ".confirmations",
+      "reportConfirmationStore",
+    );
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).not.toContain(
+      "createOrchestratorTablePorts(",
     );
     // #2337 (#1976 step 2) pin update: the extracted module now
     // composes the discovery-run / IV stores through the data
@@ -657,8 +656,9 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // stores directly — the marker's intent (this module owns
     // the store composition for its callbacks) is unchanged;
     // the construction form moved behind the ports.
+    // #7893: sync DO composition root deleted; async D1 builder.
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
-      "createOptionsDiscoveryPorts(",
+      "buildOptionsDiscoveryPorts(",
     );
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
       ".discoveryRuns",

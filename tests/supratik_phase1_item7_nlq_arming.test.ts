@@ -353,14 +353,14 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     expect(() => ctx.routeRequest()).toThrow("async-job port is not wired on this host");
   });
 
-  it("ScheduledAgent's nlqPortsContext ensureTables creates mas_reports on this host", async () => {
+  it("ScheduledAgent's nlqPortsContext ensureTables does not create mas_reports (#7893 D1 only)", async () => {
     const { agent, sql } = makeScheduledHarness();
     const returned = (agent as any).nlqPortsContext().ensureTables();
     expect(returned).toBe(sql);
     const rows = sql.exec(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='mas_reports'",
     ) as Array<Record<string, unknown>>;
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(0); // reports live in D1 agent_reports, no DO mas_reports ensure
   });
 
   it("the orchestrator's NLQ scheduling port arms remotely, never on its own SDK", async () => {
