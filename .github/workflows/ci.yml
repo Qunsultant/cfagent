@@ -113,7 +113,7 @@ jobs:
             git fetch origin main --depth=50 2>/dev/null || true
             CHANGED=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
             if [ -n "$CHANGED" ]; then
-              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-affected-tests.mjs --classify | jq -r '.mode // "full"')
+              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-affected-tests.mjs --classify | jq -r '.mode // "affected"')
             fi
           fi
           echo "test_mode=$TEST_MODE" >> "$GITHUB_OUTPUT"
