@@ -174,8 +174,10 @@ server-only `@supra/tap/providers/alpaca` alias, registered against seed
 adapterKind `alpaca-market-data` precedence 1. Orders/fills/account stay
 trading/SupraExe; credentials stay SupraSec. The Alpaca class inside
 `src/services/marketDataResearch.ts` remains a named #7553 remainder.
-Provider homes (#8046, #7553): Nasdaq listings, Public data reads, and
-Yahoo data-mode live in `adapters/providers/{nasdaq,public,yahoo}/`,
+Adapter homes (#8046, #7553): Nasdaq listings and Yahoo data-mode live
+in `adapters/providers/{nasdaq,yahoo}/`; Public is a broker, so its data
+reads live in `adapters/brokers/public/` (one home per source, brokers
+never under providers),
 moved as-is from services/config; `providerStrategies.ts` resolves the
 seed adapterKind (public precedence 3, yahoo-finance 4,
 nasdaq-listings 5) to its strategy home. Consumers import via

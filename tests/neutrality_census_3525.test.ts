@@ -3941,8 +3941,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/transition/deprecations.md", "yahoo", 2],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "nasdaq", 1],
-  ["src/supra/supratap/adapters/providers/public/publicData.ts", "etrade", 15],
-  ["src/supra/supratap/adapters/providers/public/publicData.ts", "public.com", 2],
+  ["src/supra/supratap/adapters/brokers/public/publicData.ts", "etrade", 15],
+  ["src/supra/supratap/adapters/brokers/public/publicData.ts", "public.com", 2],
   ["src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts", "yahoo", 2],
   ["src/supra/supratap/index.ts", "yahoo", 2],
   // #8046 INTEGRATION: provider homes docs union after rebase

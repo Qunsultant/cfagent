@@ -138,11 +138,12 @@ changed. Server-only alias `@supra/tap/providers/alpaca` (root barrel is
 client-safe and optionsData imports feed knobs from it — root re-export
 would cycle). Boundary: data reads only; execution and credentials are
 not SupraTap.
-## Provider strategy registry (#8046)
+## Adapter strategy registry (#8046)
 
 Seed row is the parameter: `adapterKind` + precedence from
 `seeds/providers.ts` resolve through
 `adapters/providers/providerStrategies.ts` to one strategy home per
-provider (Template Method job + Strategy fetch/parse + Adapter wire
-shape + Factory from seed). Nasdaq/Public/Yahoo modules moved whole,
+source (Template Method job + Strategy fetch/parse + Adapter wire
+shape + Factory from seed). Nasdaq/Yahoo provider modules and the Public
+broker module (`adapters/brokers/public/`, never providers/) moved whole,
 behavior unchanged; old locations archived mirrored with ledger.

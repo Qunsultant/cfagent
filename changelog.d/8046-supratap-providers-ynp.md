@@ -1,2 +1,2 @@
 ### Changed
-- SupraTap provider homes (#8046): Nasdaq listings, Public data reads, and Yahoo data-mode moved as-is into `src/supra/supratap/adapters/providers/{nasdaq,public,yahoo}/`, strategy registry keyed by seed adapterKind, barrel-only consumers, old locations archived with ledger.
+- SupraTap adapter homes (#8046): Nasdaq listings and Yahoo data-mode moved as-is into `src/supra/supratap/adapters/providers/{nasdaq,yahoo}/`; Public data reads into `src/supra/supratap/adapters/brokers/public/` (Public is a broker, never a provider). Strategy registry keyed by seed adapterKind, barrel-only consumers, old locations archived with ledger. No new Durable Object or agent logic; deterministic code moved out of services/config into its Supra home.

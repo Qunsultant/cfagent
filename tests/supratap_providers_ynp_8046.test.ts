@@ -5,11 +5,11 @@ import { join } from "node:path";
 const root = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 
-describe("SupraTap Yahoo/Nasdaq/Public provider homes (#8046)", () => {
-  it("provider code lives in SupraTap adapter homes, old locations archived", () => {
+describe("SupraTap Yahoo/Nasdaq provider + Public broker homes (#8046)", () => {
+  it("adapter code lives in SupraTap homes: providers under providers/, Public (broker) under brokers/, old locations archived", () => {
     for (const p of [
       "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
-      "src/supra/supratap/adapters/providers/public/publicData.ts",
+      "src/supra/supratap/adapters/brokers/public/publicData.ts",
       "src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts",
       "archive/src/services/nasdaqListings.deprecated.ts",
       "archive/src/services/publicData.deprecated.ts",

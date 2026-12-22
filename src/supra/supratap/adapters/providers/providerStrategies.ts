@@ -16,7 +16,7 @@ export interface ProviderStrategy {
 }
 
 const HOMES: Record<string, string> = {
-  public: "src/supra/supratap/adapters/providers/public/publicData.ts",
+  public: "src/supra/supratap/adapters/brokers/public/publicData.ts",
   "yahoo-finance": "src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts",
   "nasdaq-listings": "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
 };
