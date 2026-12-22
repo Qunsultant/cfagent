@@ -257,7 +257,7 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
   // already carries its helper this way) for the five binding columns.
   ["src/data/doSqlitePolicyVerdictAdapter.ts", 6],
   ["src/data/doSqliteReportConfirmationAdapter.ts", 9],
-  ["src/data/doSqliteScreenerPresetAdapter.ts", 6],
+  // #8015: preset DO adapter archived; presets are D1-only.
   // 21 at step 4d; 22 since #2528 slice 1: the canonical
   // backfill's updateBody UPDATE (artifact-key merge on
   // redelivery) lives in the data layer, behind the port.
@@ -650,7 +650,8 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts"] },
   mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts"] },
-  mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
+  // #8015: DO preset adapter archived; D1 raw-SQL writer in the SupraRes home remains.
+  mas_screener_presets: { layer: ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
   usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/supra/supralin/adapters/d1UsageEventAdapter.ts"] },
   research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
   research_task_store: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },

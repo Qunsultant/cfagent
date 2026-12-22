@@ -196,7 +196,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) plus the #8135 deprecated copy", () => {
+  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) and the #8015 preset-adapter archive, plus the #8135 deprecated copy", () => {
     // pin-source: fixed historical baseline 115 write / 120 read = 235
     // (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store
     // funnel). #7800 moved doSqliteCanonicalReportStoreAdapter out of
@@ -223,9 +223,10 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(115 - moved.write + deprecatedCopy.write);
-    expect(read).toBe(120 - moved.read + deprecatedCopy.read);
-    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read);
+    // #8015: DO screener-preset adapter archived (2 write / 3 read leave the census; presets D1-only).
+    expect(write).toBe(115 - moved.write + deprecatedCopy.write - 2);
+    expect(read).toBe(120 - moved.read + deprecatedCopy.read - 3);
+    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read - 5);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {

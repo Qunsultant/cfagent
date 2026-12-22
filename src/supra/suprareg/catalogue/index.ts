@@ -40,6 +40,7 @@ export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId, type SectorSlug } from "./
 export type { UniverseSlug } from "./universes";
 export * from "./routes";
 export * from "./serviceDefaults";
+export * from "./screenerPresets"; // #8015 default preset definitions
 export {
   ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,
   MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,
