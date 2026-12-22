@@ -119,7 +119,7 @@ Related issues (all verified OPEN live): #3285 vocabulary unification, #3286 Wor
 - D-17 Workflow Runs HTTP 500 exact throwing line (handler structure verified; exact line not identified) → #3286 OPEN (diagnosis step) — open.
 - D-18 ScreenerTaskLedger written but no reader found → #4356 OPEN as a programme scope-check (does the ledger need a reader, or is it dead code to retire via #3944's op? — decide inside #4356, do not file separately) — open.
 - D-19 Stock Copilot cycle's own screen path (loop runs no screens — verified absence) → #4148 OPEN as a recorded design fact (loop is trading, not screening; the chat screen surface is N5) — open, no work.
-- D-20 mas_run_units does not exist (zero hits) → #2870 OPEN as a recorded design fact — **CORRECTED 2026-11-13 (§H): ADR 0027 explicitly REJECTED creating it** (docs/architecture/adr/0027-one-stage-runner-contract.md:90). Units live in the checkpoint ledger. Not a gap; no action.
+- D-20 mas_run_units does not exist (zero hits) → #2870 OPEN as a recorded design fact — **CORRECTED 2026-11-13 (§H): ADR 0027 explicitly REJECTED creating it** (docs/architecture/adr/application/0027-one-stage-runner-contract.md:90). Units live in the checkpoint ledger. Not a gap; no action.
 
 ## E. Other parked / out-of-scope / deferred items (19)
 - E-1 Workflow Runs HTTP 500 second sub-issue (drafted, never filed; failures 2026-11-05 ×2, 2026-11-06) → #3286 OPEN (existing home). The candidate second sub-issue is DROPPED as a duplicate of #3286 (D4 alignment outcome; #3286 was filed 2026-11-05 for the same symptom with scope re-check → diagnose → fix). The draft's evidence (third failure 2026-11-06 + fail-soft-per-store handler analysis) is to be attached to #3286 as a comment at implementation time, not filed as a new issue. NOT folded into #4356 (distinct per #4356's body).
@@ -278,7 +278,7 @@ DROPPED as duplicate (D4): the Workflow Runs 500 second sub-issue under #2528 �
 - **S3 writer half** — `persistScreenerReportCanonical` accepts criteria (reportDispatch.ts:323, 385-386).
 - **Q2 mode recording** — `executionMode` hardcoded on the job definition (screenerPipelineJobs.ts:419-424).
 - **NLQ direct runScreen** — gone since #4278 (engine-routed via `runChatScreenViaWorkflow`, nlqPorts.ts:276, 300-304).
-- **mas_run_units absence** — ADR 0027 decision (adr/0027-one-stage-runner-contract.md:90), not a gap.
+- **mas_run_units absence** — ADR 0027 decision (adr/application/0027-one-stage-runner-contract.md:90), not a gap.
 - **#4359/#4360/#4361 merged** — PRs #4396 (534e8903) / #4397 (08ccad30, the RCA head itself) / #4414 (80c7cf56), all on main.
 - **S4d in-agent watchdog sweep** — #3788 (scheduleWatchdog.ts, 15-min SDK alarm); only the external cron is missing.
 - **Q3 gate/free mechanics** — with two corrections: Free allowance is now evaluated BEFORE the grant (nativeMonetization.ts:543-560, superseding the #3245 grant-first order); free runs require a wired counter ("no data means no free runs, never a guessed allowance", :522-526).

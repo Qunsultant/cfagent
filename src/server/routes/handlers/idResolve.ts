@@ -22,8 +22,7 @@
  * it does not.
  */
 import type { SqlStorage } from "../../../orm";
-import { createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
-import { lookupRunIdInD1 } from "../../../data/d1WorkerApiQueryAdapter";
+import { createD1RunRegistryPorts, createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
 import { toIdResolution } from "../../../services/idResolution";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
@@ -57,12 +56,15 @@ export async function handleIdResolveRoutes(
     if (id === null || id.trim() === "") {
       return Response.json({ error: "Missing required query parameter: id" }, { status: 400 });
     }
+    if (deps.db) {
+      // #7530 DO-exit: D1 (AGENT_DB) is the registry home; resolve
+      // there first.
+      const resolve = createD1RunRegistryPorts(deps.db).resolve;
+      return Response.json(toIdResolution(id, await resolve.resolveId(id)));
+    }
     if (deps.ensureTables) {
       const resolve = createRunRegistryPorts(deps.ensureTables()).resolve;
       return Response.json(toIdResolution(id, resolve.resolveId(id)));
-    }
-    if (deps.db) {
-      return Response.json(toIdResolution(id, await lookupRunIdInD1(deps.db, id)));
     }
     return Response.json(toIdResolution(id, { found: false, id }));
   } catch (err) {

@@ -10,8 +10,14 @@
 //
 // Affected set = union of:
 //   1. changed behavior test files themselves
-//   2. behavior tests that (transitively) import a changed module
-//      (reverse import graph, relative + tsconfig path aliases)
+//   2. behavior tests that import a changed module within
+//      `affectedTestMaxDepth` hops (reverse import graph, relative +
+//      tsconfig path aliases; depth externalized in
+//      config/quality-gates.json). Unbounded transitive closure through
+//      hub modules selects ~the whole suite (2,154 tests measured
+//      2026-12-22 on PRs #8204/#8201/#8203), which is the full-suite
+//      fallback in disguise and times out Fast gates at 30 min;
+//      typecheck covers transitive compile breakage beyond the bound.
 //
 // Usage:
 //   node scripts/ci/select-affected-tests.mjs --classify
@@ -30,6 +36,18 @@ export function fullThreshold(root) {
     if (Number.isFinite(cfg.affectedTestFullThreshold)) return cfg.affectedTestFullThreshold;
   } catch { /* fall through to default */ }
   return 600;
+}
+
+// Import-graph depth bound for affected selection (#8168), externalized
+// in config/quality-gates.json (`affectedTestMaxDepth`).
+export function maxDepth(root) {
+  try {
+    const cfg = JSON.parse(readFileSync(join(root, "config/quality-gates.json"), "utf8"));
+    if (Number.isFinite(cfg.affectedTestMaxDepth) && cfg.affectedTestMaxDepth >= 1) {
+      return Math.floor(cfg.affectedTestMaxDepth);
+    }
+  } catch { /* fall through to default */ }
+  return 2;
 }
 
 // COMMENTED OUT (#8168): full-suite fallback patterns.
@@ -109,7 +127,7 @@ function resolveImport(spec, fromFile, fileSet, aliases) {
 
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
 
-export function selectAffected(changed, root) {
+export function selectAffected(changed, root, depthOverride) {
   const files = [...walk("src", root), ...walk("tests", root)];
   const fileSet = new Set(files);
   const aliases = loadAliases(root);
@@ -128,19 +146,27 @@ export function selectAffected(changed, root) {
 
   const pins = pinTestSet(root);
   const selected = new Set();
-  const queue = [];
+  let frontier = [];
   for (const p of changed) {
     if (isTest(p) && fileSet.has(p) && !isPinTest(p, pins)) selected.add(p);
-    if (fileSet.has(p)) queue.push(p);
+    if (fileSet.has(p)) frontier.push(p);
   }
-  // Transitive importers of every changed module.
-  const seen = new Set(queue);
-  while (queue.length) {
-    const cur = queue.shift();
-    for (const imp of importers.get(cur) ?? []) {
-      if (isTest(imp) && !isPinTest(imp, pins)) selected.add(imp);
-      if (!seen.has(imp)) { seen.add(imp); queue.push(imp); }
+  // Importers of every changed module, bounded to `affectedTestMaxDepth`
+  // hops (#8168): unbounded closure through hub modules re-selects the
+  // full suite and times out Fast gates.
+  const bound = Number.isFinite(depthOverride) && depthOverride >= 1
+    ? Math.floor(depthOverride)
+    : maxDepth(root);
+  const seen = new Set(frontier);
+  for (let depth = 0; depth < bound && frontier.length; depth++) {
+    const next = [];
+    for (const cur of frontier) {
+      for (const imp of importers.get(cur) ?? []) {
+        if (isTest(imp) && !isPinTest(imp, pins)) selected.add(imp);
+        if (!seen.has(imp)) { seen.add(imp); next.push(imp); }
+      }
     }
+    frontier = next;
   }
   // COMMENTED OUT (#8168): pin-registry triggers + textual-reference
   // selection (existed to pull in fs-reading pin/census suites).
@@ -199,6 +225,7 @@ function main(argv) {
   let tests = [];
   if (mode === "affected") {
     tests = selectAffected(changed, root);
+    reason += `, depth<=${maxDepth(root)}, tests=${tests.length}`;
     // COMMENTED OUT (#8168): size-threshold full fallback.
   }
   const shardIdx = argv.indexOf("--shard");
