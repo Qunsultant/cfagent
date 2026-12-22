@@ -1,5 +1,5 @@
 /**
- * DEPRECATED (gitops section 22) — superseded by
+ * @deprecated (gitops section 22) — superseded by
  * src/supra/suprares/doors/optionsStageControlDoor.ts (Qunsultant/cfagent#8127, 6b of #7466).
  * Zero consumers; retained path-mirrored for audit only.
  * Do not import.

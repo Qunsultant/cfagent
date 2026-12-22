@@ -41,7 +41,7 @@ describe("options copilot doors home (#8127)", () => {
     for (const old of OLD_HOMES) expect(existsSync(old), old).toBe(false);
     for (const archived of ARCHIVED) {
       expect(existsSync(archived), archived).toBe(true);
-      expect(readFileSync(archived, "utf8")).toContain("DEPRECATED (gitops section 22)");
+      expect(readFileSync(archived, "utf8")).toContain("@deprecated (gitops section 22)");
     }
   });
 
