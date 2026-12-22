@@ -96,8 +96,8 @@ import {
   stampScheduleProvenance,
 } from "../../../services/consolidatedScheduling";
 import { runStorageRetention } from "@supra/sec/audit/storageRetention";
-import { createAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { createAuditPolicyAdapter } from "@supra/aud";
+import { auditEventPort } from "@supra/aud";
 // #7216: the D1 retention bundle (messages/memory/settings ports,
 // job-outcomes prune, report-body keys, D1 snapshot) — the
 // retention pass's D1 legs.
@@ -108,17 +108,17 @@ import {
   pruneJobOutcomesD1,
   resolveRetentionD1,
 } from "../../../data/d1RetentionAdapters";
-import { pruneAuditChainForTenant } from "../../../data/auditPolicyPorts";
+import { pruneAuditChainForTenant } from "@supra/aud";
 import { createProfileAdapter } from "../../../data/createProfilePorts";
 import { createOrmPorts } from "../../../data/createOrmPorts";
 import { loadIdpProfileConfig, loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
-import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
+import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "@supra/aud";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   verifyStoredAuditChainAndAlertCheckpointedD1,
   verifyStoredAuditChainAndAlertCheckpointedD1Async,
   type CheckpointedTamperAlertResult,
-} from "../../../services/auditChainVerification";
+} from "@supra/aud";
 import { settingReadFromSql, settingWriteFromSql } from "../../../services/screeningFlags";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import { pruneJobOutcomes } from "../../../services/jobOutcomes";

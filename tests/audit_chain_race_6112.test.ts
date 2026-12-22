@@ -23,13 +23,13 @@ import {
   createD1AuditPolicyDb,
   D1AuditPolicyAdapter,
   ensureAuditPolicySchema,
-} from "../src/data/d1AuditPolicyAdapter";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+} from "@supra/aud";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 import {
   verifyAuditChain,
   type AuditPolicyPort,
-} from "../src/data/auditPolicyPorts";
-import { appendAuditChainBestEffort } from "../src/services/auditGate";
+} from "@supra/aud";
+import { appendAuditChainBestEffort } from "@supra/aud";
 import { OBS_AUDIT_CHAIN_APPEND_FAILED } from "../src/observability/otelMessages";
 
 async function makeD1Store(): Promise<{ port: AuditPolicyPort }> {

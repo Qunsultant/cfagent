@@ -19,7 +19,7 @@ import {
   parseAuditChainVerificationRecord,
   readAuditChainWindow,
   verifyStoredAuditChainAndAlertCheckpointed,
-} from "../src/services/auditChainVerification";
+} from "@supra/aud";
 import { settingReadFromSql, settingWriteFromSql } from "../src/services/screeningFlags";
 import { handleAuditRoutes, type AuditRouteDeps } from "../src/server/routes/handlers/audit";
 

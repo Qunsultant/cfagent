@@ -64,7 +64,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo root).

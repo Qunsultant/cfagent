@@ -28,7 +28,7 @@ import {
   getMarketplacePortsForMcp,
   listD1CatalogueTableMetadata,
 } from "../../services/workerMcpResources";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
 import {

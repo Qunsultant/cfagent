@@ -133,7 +133,7 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // No repository port can express a rowid window (the where-language
   // cannot address rowid; that extension is #4751's later slice), and the
   // checkpoint itself is written through the settings port, not here.
-  ["src/services/auditChainVerification.ts", 1, "issue #2437 audit-chain window read: bounded rowid-window SELECT over the instance's own mas_events; no port expresses a rowid window"],
+  ["src/supra/supraaud/core/auditChainVerification.ts", 1, "issue #2437 audit-chain window read: bounded rowid-window SELECT over the instance's own mas_events; no port expresses a rowid window"],
 ];
 
 /** The step-4c families: zero above-layer sites remain. */

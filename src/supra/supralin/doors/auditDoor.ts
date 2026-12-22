@@ -9,7 +9,7 @@
  * throws — fail closed, no DO fallback: the DO table is frozen
  * history. Fire-and-forget semantics stay at the call site.
  */
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { parseTraceparent } from "../../../observability/observabilityPorts";
 import {
   resolveAttributionEnvelope,

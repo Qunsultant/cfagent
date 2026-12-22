@@ -19,8 +19,8 @@ import {
   recordTamperAlert,
   verifyStoredAuditChainAndAlert,
   verifyAndAlertD1Chain,
-} from "../src/services/auditTamperAlert";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+} from "@supra/aud";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 
 function makeOrm() {
   const sql = new MockSqlStorage();

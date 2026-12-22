@@ -3,7 +3,7 @@
  * the one store to D1.
  *
  * The canonical audit store is the IAAA audit store: the contract in
- * src/data/auditLogPorts.ts, the pure model + single write path
+ * src/supra/supraaud/ports/auditLogPorts.ts, the pure model + single write path
  * recordAuditEvent in src/supra/suprasec/core/audit/iaaaAudit.ts, the wiring
  * createWiredAuditStore in src/supra/suprasec/core/audit/iaaaAuditStore.ts, backed by
  * the D1 `iaaa_audit_events` table (migration 0104) — one store, one
@@ -26,7 +26,7 @@ import {
   createD1AuditDb,
   D1AuditStore,
   ensureIaaaAuditSchema,
-} from "../src/data/d1AuditAdapter";
+} from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { classifyAuditFailure, isAuditedSuccess, recordAuditEvent, shouldBlockAction, verifyChain, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
@@ -101,7 +101,7 @@ describe("S5 single-sourcing (structural pin, D1 — #7080)", () => {
     "utf8",
   );
   const d1AdapterSrc = readFileSync(
-    new URL("../src/data/d1AuditAdapter.ts", import.meta.url),
+    new URL("../src/supra/supraaud/adapters/d1AuditAdapter.ts", import.meta.url),
     "utf8",
   );
 

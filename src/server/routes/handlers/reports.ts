@@ -52,7 +52,7 @@ import {
   type ScheduledJobOutcomeInput,
 } from "../../../observability/scheduledJobOutcomes";
 import { parseTraceparent } from "../../../observability/observabilityPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 

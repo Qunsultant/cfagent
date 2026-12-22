@@ -12,7 +12,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { DML_CATALOGUE } from "../src/data/schemaComponent/dmlCatalogue";
 import { executeDmlSql } from "../src/data/schemaComponent/dmlExecutor";
 import { diagnoseAuditChain, recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";

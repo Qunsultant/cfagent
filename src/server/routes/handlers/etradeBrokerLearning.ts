@@ -25,7 +25,7 @@ import {
 } from "../../../observability/scheduledJobOutcomes";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "@supra/pub";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 
 /**
  * Issue Qunsultant/cfagent#2037 — the reflection job's outcome

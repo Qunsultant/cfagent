@@ -15,12 +15,12 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   verifyStoredAuditChainAndAlertCheckpointedD1,
-} from "../src/services/auditChainVerification";
-import { verifyStoredAuditChainAndAlertD1 } from "../src/services/auditTamperAlert";
+} from "@supra/aud";
+import { verifyStoredAuditChainAndAlertD1 } from "@supra/aud";
 import type { AuditEvent } from "../src/types";
 
 function makeD1() {
