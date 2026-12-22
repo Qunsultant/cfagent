@@ -115,7 +115,7 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // #7882 zero coupling: trigger runs jobs once; readiness reads state.
     const jobsResponse = await startupJobsTriggerResponse(request, env as unknown as Record<string, unknown>);
     if (jobsResponse) return jobsResponse;
-    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
+    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>, request);
     if (gateResponse) return gateResponse;
 
     // Issue #329: static assets never need a session, but `run_worker_first`
