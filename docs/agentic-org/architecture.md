@@ -3,7 +3,7 @@ Below are two companion documents you can give your agents:
 - `design.md`: how to discover, specify, and validate product and system behavior.
 - `architecture.md`: how to structure, secure, operate, and evolve the implementation.
 
-Both explicitly depend on your existing `documentation.md` policy. They do not replace it.
+Both explicitly depend on your existing `docs/documentation/impact-and-synchronization.md` policy. They do not replace it.
 
 The governing principle is **evidence**: frameworks guide decisions, but implemented controls, tests, independent reviews, and observed outcomes establish whether requirements are met.
 
@@ -21,7 +21,7 @@ These documents define a proposed target and implementation policy—not a claim
 | Primary coordinator | CTO |
 | Co-owners | CAIO, CDO, CISO, COO |
 | Independent verification | Evaluation and designated reviewers |
-| Governing documentation | Existing `documentation.md` |
+| Governing documentation | Existing `docs/documentation/impact-and-synchronization.md` |
 | Status | Proposed target; current-state claims require evidence |
 
 Begin with repository inspection. Reuse sound components and migrate incrementally.
@@ -493,7 +493,7 @@ Support accepted, rejected, blocked, and inconclusive outcomes.
 
 ## 19. Documentation and governance integration
 
-Apply `documentation.md` to every task.
+Apply `docs/documentation/impact-and-synchronization.md` to every task.
 
 Maintain canonical:
 
@@ -528,7 +528,7 @@ Do not enable later-stage autonomy merely because its code exists.
 
 ## 21. First assignment to the agent fleet
 
-> Read `AGENTS.md`, the existing `documentation.md`, `design.md`, and `architecture.md`. Assess current implementation against them and return a requirement-to-evidence matrix.
+> Read `AGENTS.md`, the existing `docs/documentation/impact-and-synchronization.md`, `design.md`, and `architecture.md`. Assess current implementation against them and return a requirement-to-evidence matrix.
 >
 > Identify conflicts, missing decisions, and the smallest useful vertical slice. Produce issue-sized work with named owners, acceptance criteria, evaluations, risks, and recovery plans.
 >
@@ -542,4 +542,4 @@ Do not enable later-stage autonomy merely because its code exists.
 
 These documents are successfully adopted when agents can demonstrate one complete, authorized improvement cycle:
 
-> A real problem produces a versioned hypothesis; a bounded candidate is implemented; independent evidence accepts or rejects it; authorized rollout is observed; and the result informs the next decision—with the design, architecture, roadmap, and improvement record accurately synchronized under `documentation.md`.
+> A real problem produces a versioned hypothesis; a bounded candidate is implemented; independent evidence accepts or rejects it; authorized rollout is observed; and the result informs the next decision—with the design, architecture, roadmap, and improvement record accurately synchronized under `docs/documentation/impact-and-synchronization.md`.
