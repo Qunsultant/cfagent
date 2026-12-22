@@ -83,17 +83,23 @@ export function bindCatalogueEnum(
 ): JsonSchema {
   if (!isRecord(schema.properties) || !isRecord(schema.properties[property])) return schema;
   const original = schema.properties[property];
+  // The operation schema's own `enum` must go: RJSF optionsList
+  // prefers `enum` over `oneOf`, so keeping both renders raw enum
+  // values (or a blank selection when the form value is spelled
+  // for the catalogue list) and the catalogue labels never reach
+  // the surface. oneOf const/title carries value + label and
+  // still validates against exactly the canonical list.
+  const { enum: _enum, enumNames: _enumNames, ...rest } = original;
   return {
     ...schema,
     properties: {
       ...schema.properties,
       [property]: {
-        ...original,
-        // No bare `enum`: RJSF renders enum values as labels and
-        // ignores enumNames, so catalogue labels would never reach
-        // the surface. oneOf const/title carries value + label and
-        // still validates against exactly the canonical list.
-        oneOf: options.map((option) => ({ const: option.value, title: option.label })),
+        ...rest,
+        oneOf: options.map((option) => ({
+          const: option.value,
+          title: option.label?.trim() ? option.label : option.value,
+        })),
       },
     },
   };

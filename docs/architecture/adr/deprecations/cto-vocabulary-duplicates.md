@@ -46,9 +46,9 @@ The one catalogue definition in SupraReg, derived consumers everywhere
 else (Qunsultant/cfagent#8080), with the singularity pin-enforced so a
 second definition fails CI rather than drifting. Client panels consume the
 generated definition (see
-[`cto-hand-built-criteria-panels.md`](cto-hand-built-criteria-panels.md));
+[`cto-hand-built-criteria-panels.md`](../deprecations/cto-hand-built-criteria-panels.md));
 preset vocabulary follows the same definition (see
-[`cto-preset-adapters.md`](cto-preset-adapters.md)).
+[`cto-preset-adapters.md`](../deprecations/cto-preset-adapters.md)).
 
 ## Zero-caller proof
 

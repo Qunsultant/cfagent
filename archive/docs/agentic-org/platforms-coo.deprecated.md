@@ -1,3 +1,14 @@
+# Deprecated — superseded by `docs/supra/hubs/opshub.md`
+
+> **Deprecated 2026-12-22** (documentation reorganization slice 2,
+> Qunsultant/cfagent#8051): this document was consolidated into
+> `docs/supra/hubs/opshub.md` — hub terminology replaces platform terminology —
+> and archived path-mirrored here. Do not edit this copy; the
+> successor named above is the live document. Content below is the
+> original, unchanged.
+
+---
+
 # Operations platform — COO lane
 
 Owner lane: COO-spr9 (`lane:coo-spr9`). Companion to the fleet operating plan

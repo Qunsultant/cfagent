@@ -40,7 +40,7 @@ this report lives in `docs/compliance/`, not the usual
   `blueprint/blueprint-01.md`, `blueprint/abok-target-blueprint.md` (gap section
   mined, rows F-54–F-56), `strategy/strategy-01.md`, `plan/plan-01.md`,
   `evolution/evolution-01.md`, `technical/cloudflare-01.md`,
-  `reference/tabbed-browsing.md`, `adr/0001-derived-stable-identity.md` (see
+  `reference/tabbed-browsing.md`, `adr/security/0001-derived-stable-identity.md` (see
   code/overall-01 concern row F-44 instead),
   `security/iaaa-admin-bootstrap-genesis.md` (incident follow-up mined, row
   F-14), `security/email-communications.md` (proposed preferences model mined,

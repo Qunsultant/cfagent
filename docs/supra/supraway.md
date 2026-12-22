@@ -822,7 +822,7 @@ those standards where necessary").
 - SupraStack updates: `docs/supra/`.
 
 (All paths verified to exist 2026-12-01. The investment platform already
-lives in `docs/agentic-org/platforms.md` — CIO, Investment and portfolio
+lives in `docs/supra/hubs/README.md` — CIO, Investment and portfolio
 platform; CFO row covers FinOps and investment appraisal. The
 platform-plan already lives in
 `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
@@ -852,7 +852,7 @@ per enhancement.
 - Operational excellence: anomalies discovered/resolved to ensure
   consistency across the platform.
 - Platform improvements / enhancements / optimizations / consolidation:
-  one of everything, `platforms.md`, `docs/supra`.
+  one of everything, `hubs/README.md`, `docs/supra`.
 
 ## 8. How SupraStack gets improved
 
@@ -1186,7 +1186,7 @@ not resolve.
   OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
   §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
   SOLID, GRASP, 15-factor, AOP, OTEL).
-- Platforms and gaps: `docs/agentic-org/platforms.md` (investment
+- Platforms and gaps: `docs/supra/hubs/README.md` (investment
   platform: CIO row). Target architecture:
   `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad

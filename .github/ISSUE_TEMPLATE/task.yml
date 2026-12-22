@@ -593,7 +593,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        ### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/agentic-org/platforms.md` §1–§2)
+        ### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/supra/hubs/README.md` §1–§2)
 
         | ID | Domain / platform | Applies to this change? (yes + note / no) |
         |---|---|---|
@@ -623,7 +623,7 @@ body:
     id: domain_declaration
     attributes:
       label: Domain declaration
-      description: "Name every domain the change touches; platform names verbatim from docs/agentic-org/platforms.md §1–§2. Answer every row: yes + note, or no."
+      description: "Name every domain the change touches; platform names verbatim from docs/supra/hubs/README.md §1–§2. Answer every row: yes + note, or no."
       placeholder: |
         D-1 Research: <yes + note / no>
         D-2 Trading: <yes + note / no>
@@ -817,7 +817,7 @@ body:
       label: Per-doc conformance checklist
       description: "Check each doc after writing its applies (evidence) or N/A (reason) answer in the textarea below."
       options:
-        - label: "`docs/agentic-org/platforms.md` — answered below"
+        - label: "`docs/supra/hubs/README.md` — answered below"
           required: true
         - label: "`docs/architecture/enterprise/ADD.md` — answered below"
           required: true
@@ -838,7 +838,7 @@ body:
       label: Per-doc conformance answers
       description: "For each doc, write applies (evidence: …) or N/A (reason: …)."
       placeholder: |
-        docs/agentic-org/platforms.md — applies (evidence: ) / N/A (reason: )
+        docs/supra/hubs/README.md — applies (evidence: ) / N/A (reason: )
         docs/architecture/enterprise/ADD.md — applies (evidence: ) / N/A (reason: )
         docs/architecture/standards/standards.md — applies (evidence: ) / N/A (reason: )
         docs/agents/gitops.md — applies (evidence: ) / N/A (reason: )

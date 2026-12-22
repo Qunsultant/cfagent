@@ -4,7 +4,7 @@
 - Date: 2026-11-18
 - Owner: Mars; author lane #CBO-mlops
 - Issue: #5343
-- ADR: [ADR 0034](../adr/0034-cbo-api-layer.md) (the decision record; this
+- ADR: [ADR 0034](../adr/application/0034-cbo-api-layer.md) (the decision record; this
   doc is the full detail behind it)
 - Design base: `origin/main` at `46b6537d6` (2026-11-18). All file:line
   citations were re-verified against this base unless marked otherwise.

@@ -121,13 +121,13 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   entry `src/server.ts`), middleware (the IAAA/Hono middleware chain
   — there is no middleware directory; the layer is the chain, not a
   folder), data layer (`src/data/`, ports/adapters).
-- Decisions: [ADR 0034](../adr/0034-cbo-api-layer.md) (CBO lane, #5343),
+- Decisions: [ADR 0034](../adr/application/0034-cbo-api-layer.md) (CBO lane, #5343),
   D11 portability rule — per-piece verdicts (Hono, zod, jose,
   chanfana, Drizzle, MCP SDK compliant; API Shield optional edge
   adapter only; `@cloudflare/workers-oauth-provider` out for the
   shared-server role). One API server (#5387) and one MCP server
   (#5386), one security model (IAAA).
-- Canonical endpoints ([ADR 0034](../adr/0034-cbo-api-layer.md) D12):
+- Canonical endpoints ([ADR 0034](../adr/application/0034-cbo-api-layer.md) D12):
   the one MCP server is served at `https://mcp.openaimp.com/mcp`
   and the one API server is served at `https://api.openaimp.com/api`.
   DNS/route setup is part of the one-server build scope.
@@ -275,7 +275,7 @@ entry here, newest first:
   containerized per architectural layer (services, API, MCPs,
   frontend, backend, middleware, data layer), runnable on Cloudflare
   Workers and in Docker (multi-cloud, cloud-agnostic) — decisions in
-  [ADR 0034](../adr/0034-cbo-api-layer.md) (D11), container shape owned
+  [ADR 0034](../adr/application/0034-cbo-api-layer.md) (D11), container shape owned
   by #5277 (issue #5399).
 - 2026-11-09 — Agentic architecture: agents, workflows, schedules,
   queues, platforms and lifecycle target architecture added —
