@@ -36,7 +36,7 @@ import { PortThinkWorkflow } from "./portThinkWorkflow";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../../../types";
-import { createFormatAssetStore } from "../../../services/reportBlobStore";
+import { createFormatAssetStore } from "@supra/doc/storage";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobPipelineStoresFromD1,
@@ -54,7 +54,7 @@ import {
 } from "../../../data/buildDataProviderPorts";
 import { resolveUniverseDepsFromStageInput } from "../../../workflows/universeDepsResidency";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
-import { stageQueueSendFromEnv } from "../../../workflows/stageQueueTransport";
+import { stageQueueSendFromEnv } from "./stageQueueTransport";
 import { envStrings as envStringsFromEnv } from "../../../workflows/envStrings";
 import { createPipelineStepRegistry } from "../../../services/enrichPipelineJobs";
 import {
@@ -67,7 +67,7 @@ import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-} from "../../../services/generateJobs";
+} from "@supra/doc";
 import type { GenerateStepDeps } from "../../../services/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "@supra/pub/jobs";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
@@ -121,7 +121,7 @@ import type { JobRunOutcome } from "../../../services/jobPipelineEngine";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../../../observability/meshTrace";
-import { storeParentScreenReportCanonical } from "../../../services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerCollationTailDeps } from "../../../workflows/screenerCollation";
 import { screenCommandFromArtifact } from "../../../workflows/screenerCollation";
 

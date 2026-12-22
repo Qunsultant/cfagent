@@ -102,6 +102,14 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Client progress display, not a scheduler: it never starts work.",
   },
   {
+    file: "src/supra/supradoc/client/runExport.ts",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Browser download spacing delay between consecutive export downloads so popup blockers do not suppress the second file; moved out of src/client into the SupraDoc client entry in #7800, which brought it inside this census scan.",
+    supratikPath: "A client-side awaitable delay inside one download action: it starts no work and arms nothing.",
+  },
+  {
     file: "src/supra/supratik/core/asyncJobsHost.ts",
     kind: "sdk-schedule",
     count: 1,
@@ -385,7 +393,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik's screener queue consumer (queues screener-events and screener-events-delivery, each with its dead-letter queue).",
   },
   {
-    file: "src/workflows/stageQueueTransport.ts",
+    file: "src/supra/supraflo/adapters/stageQueueTransport.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",
@@ -539,7 +547,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A sleep inside a drain loop: it waits for turns to finish, it never arms or re-drives work on a cadence.",
   },
   {
-    file: "src/services/nasdaqListings.ts",
+    file: "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -676,7 +684,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The one recurring cycle outside the scheduler: a market-data refresh loop, not a schedule — it re-drives its own refresh, it never arms a schedule row or dispatches a job.",
   },
   {
-    file: "src/services/reportBodyStore.ts",
+    file: "src/supra/supradoc/adapters/reportBodyStore.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

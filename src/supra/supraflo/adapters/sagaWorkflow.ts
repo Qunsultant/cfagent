@@ -98,7 +98,7 @@ import {
   type SagaParams,
   type SagaWorkflowStep,
 } from "../../../workflows/sagaWorkflowFlow";
-import { createStageBoundaryEmitter } from "../../../workflows/stageBoundaryEmitter";
+import { createStageBoundaryEmitter } from "./stageBoundaryEmitter";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

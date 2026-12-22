@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { generateStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { generateStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import {

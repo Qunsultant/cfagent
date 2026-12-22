@@ -172,7 +172,7 @@ import { postJournalBestEffort } from "../../../services/journalPosting";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { createWorkflowPorts, type WorkflowEnv } from "../../../workflows/createWorkflowPorts";
 import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
-import { createStageBoundaryEmitter } from "../../../workflows/stageBoundaryEmitter";
+import { createStageBoundaryEmitter } from "./stageBoundaryEmitter";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

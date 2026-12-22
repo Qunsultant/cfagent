@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { storeParentScreenReportCanonical } from "../src/services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import {
   getCanonicalReport,
   listScheduledReports,
