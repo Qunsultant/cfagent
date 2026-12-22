@@ -471,6 +471,9 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // own routes; the platform-privilege scope, so the GAP-4 adapter
   // restricts it to roles holding audit:read / audit:export / role:assign.
   manage_tenants: "mcp:admin",
+  // Issue #7466: account/channel administration — same platform-privilege scope.
+  manage_accounts: "mcp:admin",
+  manage_channels: "mcp:admin",
 };
 
 /**

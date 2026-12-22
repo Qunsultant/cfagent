@@ -10,3 +10,4 @@
  * no deep imports into capability internals.
  */
 export { SUPRAEXE_IDENTITY } from "./core/identity";
+export { createD1LadderStateStore } from "./adapters/d1LadderStateAdapter";

@@ -20,7 +20,7 @@
  *   null on bad input / unbound AGENT_DB / store error).
  */
 import { scrubFailureMessage } from "../../../trading";
-import { createFormatAssetStore } from "../../../services/reportBlobStore";
+import { createFormatAssetStore } from "./reportBlobStore";
 import {
   storeReportAtGeneration,
   type CanonicalStoreResult,
@@ -92,11 +92,12 @@ export async function writeSupraDocReport(
       continue;
     }
     if (putFormat === null) {
-      // No blob store: no key is recorded; the inline body in the
-      // canonical row remains the only copy.
-      const { key: _key, ...rest } = outcome;
-      void _key;
-      outcomes.push(rest);
+      // Issue #7800: no blob store (Docker/local) — keep the key and
+      // carry bytes inline in the canonical row so generate/get work
+      // identically; previously key was cleared and generate failed.
+      const bytes = bodyBytes(outcome.body);
+      let binary = ""; bytes.forEach((b) => { binary += String.fromCharCode(b); });
+      outcomes.push({ ...outcome, inlineBase64: btoa(binary) } as never);
       continue;
     }
     try {
@@ -129,6 +130,7 @@ export async function writeSupraDocReport(
       ...(o.fileName ? { fileName: o.fileName } : {}),
       ...(o.sha256 ? { sha256: o.sha256 } : {}),
       ...(o.error ? { error: o.error } : {}),
+      ...((o as {inlineBase64?:string}).inlineBase64 ? { inlineBase64: (o as {inlineBase64?:string}).inlineBase64 } : {}),
       ...(o.chat ? { chat: o.chat } : {}),
       ...(o.verified !== undefined ? { verified: o.verified } : {}),
     })),
