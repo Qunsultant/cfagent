@@ -17,7 +17,7 @@
  *
  * Pins:
  *  - stockCriteriaToFilter: default/empty -> {}; enabled numerics ->
- *    numbers; minMarketCapB converts billions -> dollars (x1e9);
+ *    numbers; minMarketCap converts billions -> dollars (x1e9);
  *    a toggled-off criterion is omitted even with a value; a select
  *    left on "any" is omitted (server treats "any" as no constraint)
  *  - panel renders all seven criterion rows; a toggled-off row's input
@@ -84,7 +84,7 @@ describe("Issue #1496 — stockCriteriaToFilter", () => {
       minRsi: { enabled: true, value: "30" },
       maxRsi: { enabled: true, value: "70" },
       minVolume: { enabled: true, value: "100000" },
-      minMarketCapB: { enabled: true, value: "10" },
+      minMarketCap: { enabled: true, value: "10" },
       maxPeRatio: { enabled: true, value: "25" },
     };
     expect(stockCriteriaToFilter(criteria)).toEqual({
@@ -212,7 +212,7 @@ describe("responsive criteria layout", () => {
       "stock-criteria-minRsi",
       "stock-criteria-maxRsi",
       "stock-criteria-minVolume",
-      "stock-criteria-minMarketCapB",
+      "stock-criteria-minMarketCap",
       "stock-criteria-maxPeRatio",
       "stock-criteria-rsiFilter",
       "stock-criteria-momentum",
