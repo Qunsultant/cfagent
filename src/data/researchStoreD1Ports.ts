@@ -1,8 +1,9 @@
 /**
  * Issue #6892 — the async D1 twin of the ResearchAgent-private store
- * ports (`researchStorePorts.ts`): FOUR ports, one per table the
- * research stage bodies own (research_settings, research_task_store,
- * research_runs, research_evaluations). Same methods, same
+ * ports (`researchStorePorts.ts`): one port per table the
+ * research stage bodies own (research_settings,
+ * research_runs, research_evaluations). The task ledger left
+ * this family in #7895 (D1 `research_tasks`). Same methods, same
  * projections, same orders — but async, because D1 is async, and the
  * rows live in D1, so workflow residency can read and write them
  * with no DO sql handle. The DO tables are frozen and unread.
@@ -15,7 +16,7 @@
  * one definition, not a copy.
  *
  * FAIL-SOFT READS ARE CONTRACT, carried over from the DO ports:
- * the settings/task reads return null / [] on any storage error
+ * the settings reads return null / [] on any storage error
  * (including a not-yet-created table); the run/evaluation reads
  * keep the legacy shape (their callers wrap in try/catch, so those
  * ports may throw — insert-or-throw per ADR D-E.1).
@@ -48,25 +49,6 @@ export interface ResearchSettingsPortAsync {
    *  statement pair, kept verbatim); updated_at is stamped inside
    *  the operation. */
   set(key: string, value: string): Promise<void>;
-}
-
-// ---------------------------------------------------------------------------
-// research_task_store — the KV behind the durable ResearchTaskLedger.
-// ---------------------------------------------------------------------------
-
-export interface ResearchTaskStorePortAsync {
-  /** The table's ONE DDL home. Ensure-style; idempotent. */
-  ensureSchema(): Promise<void>;
-  /** FAIL-SOFT: the stored value, or null when absent OR on any
-   *  storage error (including a not-yet-created table). */
-  get(key: string): Promise<string | null>;
-  /** DELETE+INSERT overwrite; updated_at stamped inside. */
-  set(key: string, value: string): Promise<void>;
-  /** Delete the key's row (no-op when absent). */
-  delete(key: string): Promise<void>;
-  /** FAIL-SOFT: rows whose key starts with `prefix`, in storage
-   *  order; [] on any storage error. */
-  list(prefix: string): Promise<Array<{ key: string; value: string }>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -112,10 +94,10 @@ export interface ResearchEvaluationPortAsync {
 
 export interface ResearchStorePortsAsync {
   settings: ResearchSettingsPortAsync;
-  tasks: ResearchTaskStorePortAsync;
   runs: ResearchRunPortAsync;
   evaluations: ResearchEvaluationPortAsync;
-  /** Ensure all four tables (the legacy ensureTables order:
-   *  settings, runs, evaluations, tasks). */
+  /** Ensure the tables (settings, runs, evaluations). The task
+   *  ledger left this family in #7895: it lives in D1
+   *  `research_tasks` behind ResearchTaskLedgerStore. */
   ensureSchema(): Promise<void>;
 }
