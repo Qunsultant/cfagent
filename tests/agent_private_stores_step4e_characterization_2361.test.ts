@@ -9,8 +9,9 @@
  * Pins, by area:
  *
  *  ResearchAgent tables (research_settings / research_runs /
- *  research_evaluations / research_task_store):
- *   - ensureTables creates exactly the four agent-private tables,
+ *  research_evaluations; research_task_store retired by #7895 —
+ *  the task ledger is D1 research_tasks):
+ *   - ensureTables creates exactly the three agent-private tables,
  *     idempotently, and NEVER any shared-schema (mas_*) table — the
  *     R-7 property from step 3a in its observable form: this agent's
  *     storage setup touches only its own tables.
@@ -162,7 +163,8 @@ function makeResearchAgent(
   sql = new SqliteTestStorage(),
   env: Record<string, unknown> = {},
 ): ResearchAgent {
-  return new ResearchAgent(makeCtx(sql), env as any);
+  // #7895: the task ledger is D1-owned; the agent delegates to it.
+  return new ResearchAgent(makeCtx(sql), { AGENT_DB: new MockD1Database(), ...env } as any);
 }
 
 /** The lock module's callback shape, bound to a storage double. */
@@ -209,7 +211,7 @@ function reportFixture(over: Record<string, unknown> = {}): any {
 }
 
 describe("characterization 4e: ResearchAgent's private tables", () => {
-  it("ensureTables creates exactly the four agent-private tables, idempotently, and no shared-schema tables", () => {
+  it("ensureTables creates exactly the three agent-private tables, idempotently, and no shared-schema tables (#7895: research_task_store retired)", () => {
     const sql = new SqliteTestStorage();
     const agent = makeResearchAgent(sql);
     (agent as any).ensureTables();
@@ -219,20 +221,22 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
       "research_settings",
       "research_runs",
       "research_evaluations",
-      "research_task_store",
     ]) {
       expect(names).toContain(t);
     }
+    // #7895: the DO task-store table is frozen history; the agent
+    // no longer creates it — the ledger lives in D1 research_tasks.
+    expect(names).not.toContain("research_task_store");
     // R-7 observable form: nothing from the shared ORM schema appears.
     expect(names.some((n) => n.startsWith("mas_"))).toBe(false);
     expect(names.some((n) => n.startsWith("screener"))).toBe(false);
   });
 
-  it("discovery-marker and task stores are fail-soft before any ensure (missing table reads as empty)", () => {
+  it("discovery-marker store is fail-soft before any ensure; the D1 ledger reads empty (#7895)", async () => {
     const agent = makeResearchAgent();
     expect((agent as any).discoveryMarkerStore().get("anything")).toBeNull();
-    expect((agent as any).taskStore().get("anything")).toBeNull();
-    expect((agent as any).taskStore().list("research:task:")).toEqual([]);
+    expect(await agent.getResearchTask("anything")).toBeNull();
+    expect(await agent.listResearchTasks()).toEqual([]);
   });
 
   it("discovery-marker writes are single-row overwrites carrying an updated_at stamp", () => {
@@ -272,6 +276,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     const agent = makeResearchAgent();
     (agent as any).ensureTables();
     const first = await agent.createResearchTask({
+      trigger: "manual",
       kind: "goal_discovery",
       userLogin: "alice",
       idempotencyKey: "char-1",
@@ -292,13 +297,21 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     expect(begun?.status).toBe("running");
     const beaten = await agent.heartbeatResearchTask(first.task.id);
     expect(beaten?.status).toBe("running");
-    const evaluation = evaluateResearchOutcome({
-      status: "produced",
-      ideaCount: 2,
-      evaluatedCount: 2,
-      minIdeas: 1,
-      checks: [],
-    } as any);
+    const evaluation = evaluateResearchOutcome(
+      {
+        reportRunId: "run-1",
+        previousRunId: "run-0",
+        expectedTrigger: "manual",
+        expectedUserLogin: "alice",
+        reportTrigger: "manual",
+        reportUserLogin: "alice",
+        summary: "2 ideas",
+        ideas: 2,
+        watchlist: 0,
+        rejected: 0,
+      },
+      "2026-10-20T21:06:00.000Z"
+    );
     const done = await agent.completeResearchTask(first.task.id, {
       path: "agent",
       reportRunId: "run-1",
@@ -314,6 +327,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     const agent = makeResearchAgent();
     (agent as any).ensureTables();
     const a = await agent.createResearchTask({
+      trigger: "manual",
       kind: "goal_discovery",
       userLogin: "alice",
       idempotencyKey: "char-fail",
@@ -324,6 +338,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     expect(failed?.status).toBe("escalated");
 
     const b = await agent.createResearchTask({
+      trigger: "manual",
       kind: "goal_discovery",
       userLogin: "alice",
       idempotencyKey: "char-stale",
@@ -333,10 +348,13 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     // A negative threshold makes "staleness" a pure function of stored
     // state (any recorded heartbeat is older than now + 1ms) — no
     // wall-clock waiting, no flakiness.
-    const stale = await agent.findStaleResearchTasks(-1);
-    expect(stale.map((t) => t.id)).toEqual([b.task.id]);
-    const swept = await agent.sweepStaleResearchTasks(-1);
-    expect(swept.map((t) => t.id)).toEqual([b.task.id]);
+    // #7895: staleness + recovery run in the sweep service over
+    // the D1 ledger, not on the agent.
+    const ledger = (agent as any).taskLedger();
+    const stale = await ledger.findStale(-1);
+    expect(stale.map((t: any) => t.id)).toEqual([b.task.id]);
+    const { recovered: swept } = await ledger.sweepStale(-1);
+    expect(swept.map((t: any) => t.id)).toEqual([b.task.id]);
     expect((await agent.getResearchTask(b.task.id))?.status).toBe("escalated");
   });
 

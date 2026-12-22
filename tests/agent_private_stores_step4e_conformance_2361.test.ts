@@ -101,28 +101,12 @@ describe("conformance 4e: ResearchStore ports", () => {
         expect(ports.settings.get("other")).toBe("x");
       });
 
-      it("tasks: fail-soft reads, set/get/delete, prefix list in write order", () => {
+      it("tasks port retired (#7895): the aggregate carries no task store", () => {
         const ports = make();
-        expect(ports.tasks.get("missing")).toBeNull();
-        expect(ports.tasks.list("research:task:")).toEqual([]);
-        ports.ensureSchema();
-        ports.tasks.set("research:task:a", "1");
-        ports.tasks.set("research:task:b", "2");
-        ports.tasks.set("research:idem:a", "a");
-        expect(ports.tasks.get("research:task:a")).toBe("1");
-        expect(ports.tasks.list("research:task:")).toEqual([
-          { key: "research:task:a", value: "1" },
-          { key: "research:task:b", value: "2" },
-        ]);
-        // Overwrite keeps one row; the ledger-facing delete removes it.
-        ports.tasks.set("research:task:a", "1b");
-        expect(ports.tasks.list("research:task:")).toHaveLength(2);
-        expect(ports.tasks.get("research:task:a")).toBe("1b");
-        ports.tasks.delete("research:task:a");
-        expect(ports.tasks.get("research:task:a")).toBeNull();
-        expect(ports.tasks.list("research:task:")).toEqual([
-          { key: "research:task:b", value: "2" },
-        ]);
+        // The task ledger is D1 research_tasks behind
+        // ResearchTaskLedgerStore; the KV tasks port is gone from
+        // both aggregates (DO adapter deprecated, frozen history).
+        expect("tasks" in ports).toBe(false);
       });
 
       it("runs: replace upserts by run_id; report feed is newest-first; refs scan in write order", () => {
@@ -265,7 +249,7 @@ describe("conformance 4e: R-7 counting pins", () => {
     expect(lockCounting.statements).toEqual([]);
   });
 
-  it("the research family's ensureSchema creates exactly its four private tables and no shared-schema table", () => {
+  it("the research family's ensureSchema creates exactly its three private tables and no shared-schema table (#7895 retired research_task_store)", () => {
     const inner = new SqliteTestStorage();
     const counting = new CountingStorage(inner);
     const ports = createResearchStorePorts(counting as any);
@@ -278,7 +262,6 @@ describe("conformance 4e: R-7 counting pins", () => {
       "research_evaluations",
       "research_runs",
       "research_settings",
-      "research_task_store",
     ]);
     // Idempotent: a second ensure creates nothing new.
     ports.ensureSchema();
@@ -287,7 +270,6 @@ describe("conformance 4e: R-7 counting pins", () => {
       "research_evaluations",
       "research_runs",
       "research_settings",
-      "research_task_store",
     ]);
   });
 
