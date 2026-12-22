@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-20 — #8016 archives redundant vocabulary duplicates
+
+- Files: `archive/config/vocabulary.deprecated.json`, `archive/src/data/sectorIds.deprecated.ts`, `archive/src/trading/sectorIds.deprecated.ts`
+- Date: 2026-12-20
+- Reason: redundant duplicate definitions of the sector/vocabulary axes; the surviving home is the SupraReg catalogue (`src/supra/suprareg/catalogue/*`). Unique code (selector logic, defaults config) moved/stayed, never archived.
+- Replacement: catalogue sectors/vocabulary derivation; consumers migrated to catalogue imports (zero callers of the sector leaves, both ways, verified in the #8016 PR). In-place stubs remain only because the snapshot push cannot delete files.
+- Consumers at deprecation: none for the sector leaves; `config/vocabulary.json` defaults remain live operator configuration.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-13 — #7606 moves the deprecated orchestrator delegations out of the agent file
 
 - File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)

@@ -31,3 +31,16 @@ derived invariant (SW-23): every door-home declaration export is
 aggregated, every catalogue entry traces to a declaration, every
 literal `registerTool` name in a capability home is catalogued.
 Added 2026-12-20 by #7793 foundation slice.
+
+### Vocabulary singularity way (suprareg-SW-2) — one vocabulary definition, derived everywhere
+
+Pattern: sectors, universes, providers, brokers, modes and capabilities
+are defined once in `src/supra/suprareg/catalogue/*`. Every other
+surface derives — the server vocabulary reader, client pickers, door
+enums, feed matrix, trading registry tables. A redundant duplicate
+definition is deprecated in place and archived path-mirrored with
+zero-caller proof both ways; unique code moves to its one home, never
+archives. Defaults stay externalized configuration, not code literals.
+
+Enforcement: `tests/vocabulary_singularity_8016.test.ts` (zero-duplicate
+pin, #8016) plus the axis pins in `tests/vocabulary_5515.test.ts`.
