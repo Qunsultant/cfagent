@@ -1,3 +1,4 @@
+/** @deprecated superseded by D1 adapter; archived #7531 */
 /**
  * Retired DO-SQLite index-list adapter (#7298 / #6116).
  * Superseded by `D1IndexListStore` in `src/data/d1IndexListAdapter.ts`.
