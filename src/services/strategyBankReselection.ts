@@ -39,6 +39,7 @@ import {
 } from "./researchScheduleGuard";
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../config/researchJobConfig";
 import { DoSqliteReselectionStore } from "../data/doSqliteReselectionAdapter";
+import { D1ReselectionStore } from "../supra/suprares/adapters/d1ReselectionAdapter";
 import type {
   ReselectionActiveEntry,
   ReselectionLogEntry,
@@ -326,7 +327,11 @@ function store(sql: ReselectionSqlExecutor): ReselectionStore {
   return new DoSqliteReselectionStore(sql);
 }
 
-export function ensureStrategyBankProposalTable(sql: any): void {
+/** #7530 DO-exit: AGENT_DB-bound hosts serve reselection from D1. */
+export interface ReselectionEnv { AGENT_DB?: D1Database }
+
+export async function ensureStrategyBankProposalTable(sql: any, env?: ReselectionEnv): Promise<void> {
+  if (env?.AGENT_DB) return; // D1 schema pre-deploy
   store(sql).ensureTable();
 }
 
@@ -335,25 +340,29 @@ export function ensureStrategyBankProposalTable(sql: any): void {
  * log. This writes ONLY to mas_strategy_bank_proposals — the weights
  * table is never touched here (Phase 5 owns promotion).
  */
-export function recordReselectionProposal(
+export async function recordReselectionProposal(
   sql: any,
   userLogin: string,
-  proposal: ReselectionProposal
-): string {
-  ensureStrategyBankProposalTable(sql);
+  proposal: ReselectionProposal,
+  env?: ReselectionEnv
+): Promise<string> {
+  await ensureStrategyBankProposalTable(sql, env);
   const id = `sbp-${
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   }`;
-  store(sql).insertProposal(id, userLogin, proposal);
+  if (env?.AGENT_DB) await new D1ReselectionStore(env.AGENT_DB).insertProposal(id, userLogin, proposal);
+  else store(sql).insertProposal(id, userLogin, proposal);
   return id;
 }
 
-export function listReselectionProposals(
+export async function listReselectionProposals(
   sql: any,
   userLogin: string,
-  limit = 20
-): Array<{ id: string; regime: string; createdAt: string; proposal: ReselectionProposal }> {
+  limit = 20,
+  env?: ReselectionEnv
+): Promise<Array<{ id: string; regime: string; createdAt: string; proposal: ReselectionProposal }>> {
+  if (env?.AGENT_DB) return new D1ReselectionStore(env.AGENT_DB).listProposals(userLogin, limit);
   return store(sql).listProposals(userLogin, limit);
 }
