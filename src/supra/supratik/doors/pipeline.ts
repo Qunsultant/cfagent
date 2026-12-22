@@ -432,7 +432,7 @@ export const scheduledAgentPipelineService = {
       /** Issue #4781 S2 — per-stage retry bucket. */
       stageRetryBuckets?: Record<
         string,
-        import("../../../workflows/stageRunnerPorts").StageRetryBucket
+        import("../../supraflo/ports/stageRunnerPorts").StageRetryBucket
       >;
       /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
       stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;

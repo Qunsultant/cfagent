@@ -4,7 +4,7 @@
  * evaluate for run Y", "cancel all stages") and dispatch uniformly across one,
  * some, or all stages through the J-stack control plane.
  */
-import { RESEARCH_PIPELINE_STAGES } from "../workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
 
 export type AgenticStageOp =
   | "run"

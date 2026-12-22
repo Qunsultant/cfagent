@@ -8,12 +8,12 @@
 
 import { ACCOUNT_TYPES } from "./accountBindings";
 import { isRetryBucketName, RETRY_BUCKET_NAMES } from "@supra/set";
-import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
+import type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
 
 // Issue #6466 part 4 — re-exported so the execution view (and any other
 // reader of the effective retry-bucket table) names the bucket type from the
 // one job-config module instead of reaching into the stage-runner ports.
-export type { StageRetryBucket } from "../workflows/stageRunnerPorts";
+export type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
 
 export type ResearchStorageMode = "durable" | "in-memory";
 export type ResearchAccountType = (typeof ACCOUNT_TYPES)[number];

@@ -32,7 +32,7 @@ import { OPTIONS_STRATEGY_BROKER_IDS } from "../../suprareg/catalogue/brokers";
 import {
   OPTIONS_PIPELINE_STAGES,
   type OptionsPipelineStage,
-} from "../../../workflows/stageRuntimeIds";
+} from "../../supraflo/core/stageRuntimeIds";
 import {
   meshOptionsStrategyDoorContextFromMcp,
   runOptionsStrategyScreenViaDoor,

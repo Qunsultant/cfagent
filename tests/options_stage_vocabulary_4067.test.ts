@@ -14,9 +14,9 @@ import {
   OPTIONS_ADDRESSABLE_STAGES,
   OPTIONS_DISPLAY_STAGES,
   OPTIONS_PIPELINE_STAGES,
-} from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/core/stageRuntimeIds";
 import { WORKFLOW_CATALOG } from "../src/workflows/workflowCatalog";
-import { stageMessage } from "../src/workflows/stageMessage";
+import { stageMessage } from "../src/supra/supraflo/core/stageMessage";
 
 const EIGHT = [
   "plan",
@@ -106,7 +106,7 @@ describe("options stage vocabulary (#4067)", () => {
 
   it("no stale stage mapping remains in stageRuntimeIds.ts", () => {
     const source = readFileSync(
-      new URL("../src/workflows/stageRuntimeIds.ts", import.meta.url),
+      new URL("../src/supra/supraflo/core/stageRuntimeIds.ts", import.meta.url),
       "utf8",
     );
     // The #3186 mappings are gone: persistCanonicalResults never

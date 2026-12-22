@@ -62,7 +62,7 @@ import {
   readOptionsWorkflowRun,
   startOptionsScreenWorkflow,
 } from "../src/workflows/optionsWorkflowHost";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 

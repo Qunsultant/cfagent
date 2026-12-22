@@ -12,7 +12,7 @@ import {
   resolvePipelinePolicy,
   validatePipelinePolicySetting,
 } from "@supra/set";
-import { stageMaxParallel, type StageRunnerStage } from "../src/workflows/stageRunnerPorts";
+import { stageMaxParallel, type StageRunnerStage } from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 describe("#6333 engine constants externalized through pipeline policy", () => {
   it("defaults: stage deadline 600s, parallel cap 4", () => {

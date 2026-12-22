@@ -78,9 +78,9 @@ import {
   stageMessage,
   type StageMessage,
   type StockStageId,
-} from "./stageMessage";
-import { stageAnalysisKey } from "./stageRuntimeIds";
-import { STAGE_IDS_BY_FAMILY, type StageFamily } from "./stageMessage";
+} from "../supra/supraflo/core/stageMessage";
+import { stageAnalysisKey } from "../supra/supraflo/core/stageRuntimeIds";
+import { STAGE_IDS_BY_FAMILY, type StageFamily } from "../supra/supraflo/core/stageMessage";
 import { maxAttemptsForStage, resolveStageConfig } from "../supra/supraflo/core/stageConfig";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

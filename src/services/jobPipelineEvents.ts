@@ -16,7 +16,7 @@ import {
   type MessageEnvelope,
   type MessagePublisher,
 } from "../messaging/messagingPorts";
-import { stageIdempotencyKey } from "../workflows/stageMessage";
+import { stageIdempotencyKey } from "../supra/supraflo/core/stageMessage";
 import { stageActionEventId } from "./executionTreeIds";
 import type { JobRunState } from "../data/jobPipelinePorts";
 import { createStructuredLogger } from "../observability/structuredLogger";

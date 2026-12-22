@@ -42,9 +42,9 @@ import {
   STAGE_FAMILIES,
   STAGE_IDS_BY_FAMILY,
   stageMessage,
-} from "../src/workflows/stageMessage";
+} from "../src/supra/supraflo/core/stageMessage";
 import { WORKFLOW_CATALOG } from "../src/workflows/workflowCatalog";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 const OPTIONS_PIPELINE_STAGES = [
   "plan",
