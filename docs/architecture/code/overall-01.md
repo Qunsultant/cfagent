@@ -101,7 +101,7 @@ The scoring matrix below prioritizes all core functional modules based on their 
 * **Areas of Concern:**
   1. *OAuth Token Cache Invalidation:* Race conditions in refreshing E*TRADE access tokens leading to mid-flight `AUTH_003` authorization failures.
   2. *PDP Bypasses:* Direct endpoint invocation in `server.ts` missing `iaaaGates.ts` middleware wrapping.
-  3. *Derived Identity Collisions:* Cryptographic collisions or mapping bugs in derived stable identity calculation (`docs/architecture/adr/0001-derived-stable-identity.md`).
+  3. *Derived Identity Collisions:* Cryptographic collisions or mapping bugs in derived stable identity calculation (`docs/architecture/adr/security/0001-derived-stable-identity.md`).
 
 ---
 
@@ -232,7 +232,7 @@ The scoring matrix below prioritizes all core functional modules based on their 
                                                     +-------------------+
 ```
 
-* **Identity & Authentication:** Managed by `src/security/iaaaLogin.ts`, `publicOAuth.ts` (GitHub/Google OIDC), and derived stable identities (`docs/architecture/adr/0001-derived-stable-identity.md`).
+* **Identity & Authentication:** Managed by `src/security/iaaaLogin.ts`, `publicOAuth.ts` (GitHub/Google OIDC), and derived stable identities (`docs/architecture/adr/security/0001-derived-stable-identity.md`).
 * **Authorization (PDP):** Policy Decision Point seam (`iaaaPdpSeam.ts`) evaluates access control rules before allowing access to administrative or trading routes.
 * **Credential Vault:** E*TRADE OAuth consumer keys and access tokens reside strictly in encrypted Durable Object state (`SessionStore`) or Cloudflare Secrets (`wrangler secret`), never in plain text KV or environment variables.
 

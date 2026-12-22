@@ -755,7 +755,7 @@ decision is recorded and no piece is stopped:**
   the orchestrator audit route (`POST /api/audit/event`, the same
   `mas_events` sink the T2 events use), SDK schedule objects passed in
   as data. This follows the ADR 0006 port-first spine
-  (`docs/architecture/adr/0006-cloudflare-feature-flags.md`: zero
+  (`docs/architecture/adr/platform/0006-cloudflare-feature-flags.md`: zero
   Cloudflare types in the core interface, no env lookups in business
   logic). S1 adds no feature flag and invents no second flag spine.
 - **AOP.** Externalized config: S1 adds no decision-values.

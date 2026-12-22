@@ -465,3 +465,15 @@ the one generated `ScreenerCriteriaPanel`; stock/options panels are
 thin bindings. Enforcement:
 `tests/screener_filter_parity_8015.test.ts` (client fields == server
 fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
+## Options one-definition doors (#8031, 2026-12-20)
+
+Options operations follow the screener reference: one definition
+in `src/supra/suprares/doors/optionsRoutes.ts` generates
+`/api/v2/options/screens`, `api_options_<operation>`,
+`mcp_options_<operation>`, OpenAPI and catalogue. Deterministic
+door only — nothing built for agents or Durable Objects; the
+thin agent consumes the MCP door like any caller. Execution
+delegates to the existing options engine; no new logic outside
+`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
+(parity, catalogue=definitions, OpenAPI, named refusal,
+structure pin).

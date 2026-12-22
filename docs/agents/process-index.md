@@ -19,7 +19,7 @@
 - [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions.
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
-- [`engineering-process.md`](engineering-process.md) — engineering process.
+- [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, pins, framework vs product vs capability, derived invariants and generated census over hand-maintained lists.
 - [`fleet-memory-consolidation-review-plan.md`](fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.
 - [`governance-checklist.md`](governance-checklist.md) — governance checklist.
 - [`../architecture/cicd/github-platform-policies.md`](../architecture/cicd/github-platform-policies.md) — GitHub platform policies register: every GitHub-side policy the repo depends on, verified daily (governance row 13).

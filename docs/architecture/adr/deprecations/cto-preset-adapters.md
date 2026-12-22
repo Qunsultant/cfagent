@@ -47,7 +47,7 @@ defined once in SupraReg, seeded into system scope in
 only, never preset definitions. No default preset set exists yet; the
 proposed list lives with #8015. Vocabulary inside presets follows the one
 catalogue definition (see
-[`cto-vocabulary-duplicates.md`](cto-vocabulary-duplicates.md)).
+[`cto-vocabulary-duplicates.md`](../deprecations/cto-vocabulary-duplicates.md)).
 
 ## Zero-caller proof
 
