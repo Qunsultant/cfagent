@@ -1424,3 +1424,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
 - Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
 - Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
+### Hand-defined screener criteria panels (#8015)
+- Date: 2026-12-20
+- Reason: panels hand-defined filter fields (stock 7/29, options 22/29) — a second drifting definition of the filter vocabulary.
+- Replacement: one definition `src/supra/suprares/components/screenerFilterFields.ts` (29+29) + generated `ScreenerCriteriaPanel.tsx`; panel files are thin bindings.
+- Consumers at deprecation: none for the retired field lists/`extra` carry/renamed IV state — grep-verified in `src/`; parity pin `tests/screener_filter_parity_8015.test.ts`.
+- Archived: none — unique logic moved into the generated panel, never archived.
+- ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
+- Deletion condition: n/a (replaced in place).

@@ -3851,6 +3851,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/vocabulary.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/vocabulary.ts", "yahoo", 4],
   ["src/supra/suprareg/catalogue/vocabulary.ts", "nasdaq", 5],
+  // #8015 INTEGRATION: the generated criteria form's exchange
+  // descriptor carries the server filter enum value verbatim
+  // (exchange: ALL/NASDAQ/NYSE/AMEX in screeningSchemas.ts);
+  // naming the exchange is the field's job.
+  ["src/supra/suprares/components/screenerFilterFields.ts", "nasdaq", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
