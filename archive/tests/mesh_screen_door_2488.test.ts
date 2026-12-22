@@ -38,14 +38,14 @@ import {
 } from "../src/agents/orchestrator/meshMcpClient";
 import { makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { executeMCPTool } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   CHAT_NLQ_MODE_SWITCH,
   resolveChatNlqMode,
 } from "../src/config/chatNlqModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
-import { resolveValue } from "../src/config/vocabulary";
+import { resolveValue } from "../src/supra/supraflo/seeds/vocabulary";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { MeshScreenDoorSeams } from "../src/agents/orchestrator/meshScreenDoor";
 import {
@@ -379,7 +379,7 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
     const drive = await makeTurnDrive({ login: LOGIN, sql: new MockSqlStorage() });
     // Discovered and wired — just not callable by the model.
     expect(drive.tools["tool_openaimp_execute_nlq"]).toBeDefined();
-    expect(McpToolFactory.getTool("execute_nlq")).toBeDefined();
+    expect(getPlatformMcpTool("execute_nlq")).toBeDefined();
     const gate = chatNlqTurnGate({
       toolNames: Object.keys(drive.tools),
       context: { env: {} as Env },
@@ -426,7 +426,7 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
 
 describe("issue #2488 — mcp_screener_screen_run catalog registration", () => {
   it("is registered in the factory with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("mcp_screener_screen_run")).toBeDefined();
+    expect(getPlatformMcpTool("mcp_screener_screen_run")).toBeDefined();
     expect(MCP_TOOL_SCOPES.mcp_screener_screen_run).toBe("mcp:write");
     // 83 through #2581; 84 since #2731 (web_search); 85 since #2760 (web_fetch);
     // 87 since #3513; 88 since #3588 (stock_copilot_introspect); 90 since #3514

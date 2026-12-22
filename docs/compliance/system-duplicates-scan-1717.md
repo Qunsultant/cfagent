@@ -35,7 +35,7 @@ IAAA implementation was previously CTO-lane-only with this lane assurance-only.
 The owner has now directed remediation of IAAA enforcement gaps AS PART OF THIS
 PROGRAM — that is the authorization for this program to carry those slices:
 (a) legacy-session PDP exemption (close it or bound it with an explicit
-expiry/migration rule; source `docs/architecture/security/authz.md` §6/§8);
+expiry/migration rule; source `docs/architecture/security/sechub-architecture.md` §6/§8);
 (b) numeric revocation-propagation targets per trigger plus tests proving each
 (also #945 adoption Q6); (c) obligation/advice channel, or an explicit documented
 decision that ad-hoc gates stand; (d) authn gaps — TOTP/WebAuthn/magic links as a

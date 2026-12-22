@@ -1,6 +1,20 @@
-# AI Multi-Agent Assistant — Cloudflare Agents SDK
+# SupraHub — SupraLab's vendor-independent multi-agent platform
 
-An enterprise multi-agent assistant built with the Cloudflare Agents SDK, Workers AI, and Cloudflare AI Search. Features an **LLM Judge** router, specialized sub-agent tools (RAG Search, Payment Intent Drafting, Task Drafting, and Durable SQLite Memory), streaming WebSocket responses, and a read-only **Natural Language Query (NLQ)** analytics engine.
+SupraHub is SupraLab's multi-cloud, port-first platform of composable
+capabilities (SupraFlo workflows, SupraTap data, SupraReg registry and
+seeding, SupraTik scheduling, SupraSec security, and the rest of the
+`src/supra/<capability>/` homes; see `docs/supra/`). This repository is
+the SupraHub composition: an enterprise multi-agent assistant with an
+**LLM Judge** router, specialized sub-agent tools, streaming WebSocket
+responses, and a read-only **Natural Language Query (NLQ)** analytics
+engine.
+
+The platform is vendor-independent by design: capabilities build on
+ports and adapters, and any one cloud is a deployment option, not the
+architecture. The current deployment adapter runs on Cloudflare
+(Agents SDK, Workers AI, and Cloudflare AI Search); the setup steps
+below name that adapter's factual identifiers where they are the
+actual steps.
 
 ## Key Capabilities
 
@@ -17,6 +31,14 @@ An enterprise multi-agent assistant built with the Cloudflare Agents SDK, Worker
 | **Enterprise Security** | Constant-time HMAC OAuth state verification with replay protection, Cross-Site WebSocket Hijacking (CSWSH) origin validation, and XSS-safe user script injection |
 
 ## Architecture
+
+SupraHub capabilities live one per home under `src/supra/<capability>/`
+behind a single barrel each; composition, agents, and client surfaces
+consume them through those defined access points. Durable data lives
+in D1, configuration is externalized and seeded, and workflows run on
+the one SupraFlo engine. The diagram below is the current deployment
+adapter's shape, not the platform contract.
+
 
 ```
 Browser (React 19 + Vite) 
@@ -90,28 +112,22 @@ npm run check      # Runs both typecheck and build
 ## Project Structure
 
 ```
-ai-search-agent/
-├── src/
-│   ├── server.ts           # Worker entry point & DO routing
-│   ├── types.ts            # Domain types (Env, Session, Audit, NLQ)
-│   ├── session.ts          # Session management & constant-time HMAC
-│   ├── oauth.ts            # GitHub OAuth flow & glassmorphic pages
-│   ├── agents/
-│   │   ├── orchestrator.ts # Master Orchestrator DO (SQLite, streaming, APIs)
-│   │   ├── judge.ts        # LLM Judge (routing & response evaluation)
-│   │   ├── mas.ts          # Unified sub-agent tools (search, payments, tasks, memory)
-│   │   ├── nlq.ts          # Natural Language Query planner & SQLite executor
-│   │   ├── search.ts       # Standalone Knowledge Search agent
-│   │   ├── payments.ts     # Standalone Payment Drafting agent
-│   │   ├── tasks.ts        # Standalone Task Drafting agent
-│   │   └── memory.ts       # Standalone Memory agent
-│   └── client/
-│       ├── main.tsx        # React 19 entry
-│       ├── Chat.tsx        # Multi-tab UI (Chat, NLQ Analytics, Inspector)
-│       └── styles.deprecated.css  # Dark-mode glassmorphic design system
-├── wrangler.jsonc          # Worker, DO SQLite migration, KV & AI bindings
-├── vite.config.ts          # Vite configuration
-└── package.json            # Scripts & dependencies
+src/
+├── supra/            # SupraHub capabilities, one home each
+│   ├── supraflo/     #   workflow engine (jobs, stages, runs)
+│   ├── supratap/     #   data providers, feeds, universes
+│   ├── suprareg/     #   registry, catalogue, seeding engine
+│   ├── supratik/     #   scheduling
+│   ├── suprasec/     #   security, identity, authorization
+│   └── …             #   every capability: docs/supra/<capability>.md
+├── agents/           # thin agent shells over capability APIs
+├── client/           # React 19 + Vite surfaces
+├── data/             # D1 adapters, migrations, ORM foundation
+├── server/           # explicit method+path route handlers
+└── trading/          # trading domain services
+docs/supra/           # capability documentation (source of truth)
+wrangler.jsonc        # current deployment adapter configuration
+package.json          # scripts & dependencies
 ```
 
 ## Releases

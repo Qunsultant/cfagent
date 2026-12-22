@@ -6,6 +6,35 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-20 — #8016 archives redundant vocabulary duplicates
+
+- Files: `archive/config/vocabulary.deprecated.json`, `archive/src/data/sectorIds.deprecated.ts`, `archive/src/trading/sectorIds.deprecated.ts`
+- Date: 2026-12-20
+- Reason: redundant duplicate definitions of the sector/vocabulary axes; the surviving home is the SupraReg catalogue (`src/supra/suprareg/catalogue/*`). Unique code (selector logic, defaults config) moved/stayed, never archived.
+- Replacement: catalogue sectors/vocabulary derivation; consumers migrated to catalogue imports (zero callers of the sector leaves, both ways, verified in the #8016 PR). In-place stubs remain only because the snapshot push cannot delete files.
+- Consumers at deprecation: none for the sector leaves; `config/vocabulary.json` defaults remain live operator configuration.
+## 2026-12-18 — #7829 retires doorCatalogue + platformCommandRegistry indirection
+
+- Files (archived path-mirrored, `@deprecated` superseded-by marker):
+  `archive/src/supra/suprasec/doorCatalogue.deprecated.ts`,
+  `archive/src/supra/supraset/doorCatalogue.deprecated.ts`,
+  `archive/src/supra/supravia/doorCatalogue.deprecated.ts`,
+  `archive/src/supra/supralin/doorCatalogue.deprecated.ts`,
+  `archive/src/services/platformCommandRegistry.deprecated.ts`.
+- Date: 2026-12-18
+- Reason: Issue #7829 (sub-issue of #7827 item 6): door catalogues were a
+  second literal list beside the doors, and the command registry was mutable
+  registration state populated by import side effects.
+- Replacement: capability `doors/operations.ts` tables with explicit
+  method+path (SupraSet, SupraLin; SupraSec/SupraPub/SupraTik already),
+  SupraVia catalogue derived from dispatch handler references, SupraReg
+  `core/capabilityBindings.ts`, explicit `PLATFORM_MCP_TOOLS` /
+  `DOMAIN_MCP_TOOLS` arrays, stateless gated dispatch in
+  `src/services/mcpToolDispatch.ts`. Agent-turn consumption through the
+  built-in MCP client remains #7793.
+- Consumers at deprecation: zero (both-ways grep proof in #7829).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-13 — #7606 moves the deprecated orchestrator delegations out of the agent file
 
 - File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)
@@ -1239,7 +1268,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-12-11 — #7543 one live options catalog source (slice 2 of #6606)
 
-- Files deprecated by rename: `src/client/options/strategyLibrary.ts` → `strategyLibrary.deprecated.ts`; `src/trading/options/strategies/catalog.ts` → `catalog.deprecated.ts`; `src/shared/optionsStrategyVocabulary.ts` → `optionsStrategyVocabulary.deprecated.ts`; setup-catalog options families extracted to `src/trading/setupCatalogOptionsFamilies.deprecated.ts`; OODA arms extracted to `src/services/researchStructureArms.deprecated.ts`; `scripts/generate-options-catalog.ts` → `generate-options-catalog.deprecated.ts`; generated pages `public/strategies/long_call.html` / `short_put.html` → `.deprecated.html`.
+- Files deprecated by rename: `src/client/options/strategyLibrary.ts` → `strategyLibrary.deprecated.ts`; `src/trading/options/strategies/catalog.ts` → `catalog.deprecated.ts`; `src/shared/optionsStrategyVocabulary.ts` → `optionsStrategyVocabulary.deprecated.ts`; setup-catalog options families extracted to `archive/src/trading/setupCatalogOptionsFamilies.deprecated.ts`; OODA arms extracted to `archive/src/services/researchStructureArms.deprecated.ts`; `scripts/generate-options-catalog.ts` → `generate-options-catalog.deprecated.ts`; generated pages `public/strategies/long_call.html` / `short_put.html` → `.deprecated.html`.
 - Date: 2026-12-11
 - Reason: Issue #7543 makes the 73 canonical JSON definitions (D1 via CatalogService, Worker-native API) the one live source; every former representation retires in the same slice, no shims, no alias maps.
 - Replacement: `src/client/catalog` barrel (cached view), `src/trading/options/strategies` barrel (runtime registry), `src/shared/catalog` barrel (derived vocabulary), `src/server/catalog` barrel (Worker handler).
@@ -1399,3 +1428,19 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — SupraDoc storage/index/config residency (#7800)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/config/{reportBodyStore,reportGeneratorModes}.ts`, `src/services/{reportBodyStore,reportBlobStore,reportAiSearchIndex,reportSemanticIndex,parentScreenReportStore,canonicalReportLeg,reportTimestamp,stockReportFormatStatus}.ts`, `src/data/{canonicalReportPorts,canonicalReportStorePorts,createCanonicalReportStorePorts,doSqliteCanonicalReportStoreAdapter,inMemoryCanonicalReportStoreAdapters}.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-20
+- Reason: SupraDoc singularity — report storage, indexing and storage configuration are SupraDoc code and live in the SupraDoc home; `src/services/`, `src/data/` and `src/config/` held them as parallel residency.
+- Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
+- Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Index-list job/provider homes (#8045)
+
+- Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
+- Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
+- Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+- Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.

@@ -1,0 +1,3 @@
+### Added
+
+- **Screener end-to-end contract pin (Qunsultant/cfagent#7131):** one deterministic, mocked-provider test suite (`tests/stockscr_e2e_contract_7131.test.ts`) proves the user path feed catalogue resolution → seeded stable dispatch identity → latest/history parent collation with child opportunities merged → PDF/XLSX/CSV artifact honesty. Two legs are pinned as named expected failures awaiting the #7146 artifact-honesty fix (PR #7923): a recorded "generated" status with no stored key still surfaces as generated on main today. Tests only; no `src/` change, no network, no Durable Objects.

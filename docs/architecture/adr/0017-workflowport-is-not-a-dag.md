@@ -5,7 +5,7 @@
 - Deciders: owner, #CISO-bhdm
 - Issue: #1884 (stated for #1819's consolidated process doc)
 - Implementing PR: #1890 (main commit, when merged)
-- Related: docs/architecture/security/sessionstore-resource-process-1819.md §4,
+- Related: docs/architecture/security/todo/measurements/sessionstore-resource-process-1819.md §4,
   `src/workflows/workflowPorts.ts`
 
 ## Context

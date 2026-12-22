@@ -1,4 +1,5 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
@@ -1158,7 +1159,7 @@ export function StockHub({
                             <Stack gap="1">
                               <strong>
                                 {new Date(run.timestamp).toLocaleString()} ·{" "}
-                                {(run.universe || "nasdaq100").toUpperCase()}
+                                {(run.universe || vocabularyDefaults().universe).toUpperCase()}
                               </strong>
                               <span className="ui-meta">
                                 {run.sector && run.sector !== "ALL" ? `${run.sector} sector · ` : ""}
@@ -1205,7 +1206,7 @@ export function StockHub({
                           {selectedAutoRun.matchedCount} matched of {selectedAutoRun.totalScanned} scanned
                         </span>
                         <span className="ui-meta">
-                          {(selectedAutoRun.universe || "nasdaq100").toUpperCase()}
+                          {(selectedAutoRun.universe || vocabularyDefaults().universe).toUpperCase()}
                           {selectedAutoRun.sector && selectedAutoRun.sector !== "ALL" ? ` · ${selectedAutoRun.sector}` : ""}
                           {" · "}
                           {selectedAutoRun.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}

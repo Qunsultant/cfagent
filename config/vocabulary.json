@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "note": "Issue #8016 \u2014 externalized defaults only. Vocabulary axes, conflations and the provider x dataset matrix are defined once in the SupraReg catalogue (src/supra/suprareg/catalogue/*) and derived by src/config/vocabulary.ts; the former axes in this file were a redundant duplicate definition, archived at archive/config/vocabulary.deprecated.json (surviving home: SupraReg catalogue). Defaults remain operator configuration here.",
+  "defaults": {
+    "provider": "alpaca",
+    "broker": "alpaca",
+    "mode": "paper",
+    "asset": "equity",
+    "universe": "nasdaq100"
+  }
+}

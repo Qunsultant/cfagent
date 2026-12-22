@@ -160,13 +160,20 @@
    "triggers": []
   },
   {
+   "test": "tests/do_exit_zero_do_pin_7533.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
     "src/actors/cfAgentsAdapter.ts",
     "src/agentic/chainExecutor.ts",
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
@@ -355,7 +362,7 @@
    "kind": "census",
    "triggers": [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/data/canonicalReportStorePorts.ts",
@@ -619,7 +626,6 @@
     "config/auto-merge.json",
     "config/brand.json",
     "config/builtin-scheduled-goals.json",
-    "config/channel-brokers.json",
     "config/commercial-defaults.json",
     "config/deployment-rollout.json",
     "config/genesis.json",
@@ -637,7 +643,7 @@
     "config/shard-pacing.json",
     "config/social-rewards.json",
     "config/system-schedules.json",
-    "config/vocabulary.json",
+    "src/supra/supraflo/seeds/vocabulary.json",
     "config/watchdogs.json",
     "config/webhook-endpoints.json",
     "src/actors/actorPorts.ts",
