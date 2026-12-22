@@ -2,7 +2,7 @@
  * Issue #1499 (#940-E): scheduled runs reference presetId, resolved at
  * RUN time.
  *
- * - resolvePresetFilter: user-scoped lookup (another user's id reads as
+ * - resolvePresetFilter: user-scoped D1 lookup (#7893/#8015; another user's id reads as
  *   missing), unreadable JSON, strict revalidation of stored criteria,
  *   both asset classes.
  * - Server builder: buildSchedulePayload arms presetId onto a
@@ -20,6 +20,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
+import { insertD1ScreenerPreset } from "../src/data/d1ScreenerPresetsAdapter";
+import { MockD1Database } from "./mock-d1";
 import {
   buildSchedulePayload,
   marketScreenScheduleCriteriaSchema,
@@ -29,7 +31,6 @@ import type { ScheduleFormState } from "../src/client/scheduledOptionsManager/ty
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { MockD1Database } from "./mock-d1";
 
 // #7893: presets resolve from D1 mas_screener_presets only.
 function fakePresetSql(
@@ -242,11 +243,23 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
     };
   });
 
-  function makeService(sql: unknown) {
-    // #7893: preset resolution reads D1 from env.AGENT_DB.
-    if (sql && typeof sql === "object" && "AGENT_DB" in (sql as any)) {
-      env = { ...env, AGENT_DB: (sql as any).AGENT_DB };
+  async function makeService(
+    rows: Record<string, { asset_class: string; criteria_json: string }>,
+  ) {
+    const agentDb = new MockD1Database();
+    for (const [key, row] of Object.entries(rows)) {
+      const [id, userLogin] = key.split(":");
+      await insertD1ScreenerPreset(agentDb as never, {
+        id,
+        user_login: userLogin,
+        name: id,
+        asset_class: row.asset_class,
+        criteria_json: row.criteria_json,
+        created_at: "2026-12-20T00:00:00.000Z",
+        updated_at: "2026-12-20T00:00:00.000Z",
+      });
     }
+    env = { ...env, AGENT_DB: agentDb };
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
     const service = new ScheduledTasksService(
@@ -258,7 +271,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
       undefined,
       undefined,
       undefined,
-      { sql } as any,
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -272,7 +285,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   }
 
   it("a stocks preset's criteria reach runScreen as the run's filters", async () => {
-    const service = makeService(fakePresetSql({ "p1:preset_resolution_trader": STOCK_ROW }));
+    const service = await makeService({ "p1:preset_resolution_trader": STOCK_ROW });
     await service.autonomousMarketScreen({
       universe: "NASDAQ100",
       presetId: "p1",
@@ -282,7 +295,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   it("a missing preset fails the run loudly and never calls runScreen", async () => {
-    const service = makeService(fakePresetSql({}));
+    const service = await makeService({});
     const res = await service.autonomousMarketScreen({
       universe: "NASDAQ100",
       presetId: "gone",
@@ -293,7 +306,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   it("an options preset on a stock screen fails loudly with the mismatch", async () => {
-    const service = makeService(fakePresetSql({ "p2:preset_resolution_trader": OPTIONS_ROW }));
+    const service = await makeService({ "p2:preset_resolution_trader": OPTIONS_ROW });
     const res = await service.autonomousMarketScreen({
       universe: "NASDAQ100",
       presetId: "p2",
@@ -303,7 +316,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
     expect(res.error).toContain("options preset");
   });
 
-  it("without a sql host the run fails instead of running unfiltered", async () => {
+  it("without an AGENT_DB binding the run fails instead of running unfiltered (#8015)", async () => {
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
     const service = new ScheduledTasksService(env, orm, sessionId);
