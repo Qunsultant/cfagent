@@ -1,6 +1,6 @@
 # SupraDoc SupraWays — how to build, optimize, and consume SupraDoc
 
-Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`).
+Capability: SupraDoc.
 Design record: [`docs/architecture/design/supradoc-design.md`](../../../architecture/design/supradoc-design.md).
 Capability definition: [`docs/supra/supradoc.md`](../supradoc.md).
 Catalogue: [`docs/supra/supraway.md`](../supraway.md).
