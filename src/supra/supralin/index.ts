@@ -60,3 +60,7 @@ export {
 } from "./doorCatalogue";
 export { registerSupraLinMcpTools } from "./mcp/reconcileTools";
 export { SUPRALIN_IDENTITY } from "./core/identity";
+export { D1AdaptationAuditStore } from "./adapters/d1AdaptationAuditAdapter";
+export { D1ComparisonLedgerStore } from "./adapters/d1ComparisonLedgerAdapter";
+export { D1OutcomeTrackingStore } from "./adapters/d1OutcomeTrackingAdapter";
+export { D1UsageEventStore } from "./adapters/d1UsageEventAdapter";

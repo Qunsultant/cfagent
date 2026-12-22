@@ -19,9 +19,6 @@ import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
 import { actorGateway } from "../services/cloudflareActorGateway";
 import { copilotRegistrationForSourceTab } from "../services/copilotChannels";
-import { runBizCopilotTenantBranch } from "../services/bizCopilotTenants";
-import { runBizCopilotAccountBranch } from "../services/bizCopilotAccounts";
-import { runBizCopilotChannelBranch } from "../services/bizCopilotChannels";
 import type { JobOutcomeInput } from "../data/jobOutcomePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import {
@@ -41,11 +38,6 @@ import { DatabaseORM } from "../orm";
 import { PaymentGatewayService, normalizeGateway, isWebhookGateway, isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "../services/payments";
 import { computePortfolioRisk, aggregatePortfolioRisk, resolvePositionsSnapshot, evaluatePostTradeTotals, type CandidateGreekContribution } from "../services/portfolioRisk";
 import { ETradeThinkHarness } from "../services/thinkHarness";
-import {
-  type OrderIntent,
-  type PolicyVerdict,
-  type PolicyVerdictAttestation,
-} from "../services/riskPolicyEngine";
 import { assessPortfolioConcentration } from "../services/portfolioConcentration";
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../services/positionSizing";
 import { generateHedgeProposals } from "../services/hedgeProposals";
@@ -74,7 +66,7 @@ import {
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
-import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
+import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../services/accountBindings";
 import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
@@ -154,7 +146,7 @@ import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryP
 import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
 import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
-import { AUTOPILOT_STATE_KEY, marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
+import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
@@ -1243,15 +1235,6 @@ export class OrchestratorAgent extends PortThink {
             : { error: result.slack.error ?? result.email.error ?? result.code }),
         });
       },
-    };
-  }
-
-  private autopilotContext(): AutopilotDeps {
-    return {
-      env: this.env,
-      ensureTables: () => this.ensureTables(),
-      getOrm: () => this.getOrm(),
-      audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
 
@@ -2475,26 +2458,6 @@ export class OrchestratorAgent extends PortThink {
   // a page reload. Policy decisions are recorded with a server-side signature.
   // ---------------------------------------------------------------------------
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (marketDateKey);
-  private marketDateKey(now: Date = new Date()): string {
-    return marketDateKey(now);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (readAutopilotStateRaw);
-  private async readAutopilotStateRaw(): Promise<Record<string, any>> {
-    return readAutopilotStateRaw(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState);
-  private async getAutopilotState() {
-    return getAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (writeAutopilotState);
-  private async writeAutopilotState(patch: Record<string, unknown>) {
-    return writeAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, patch);
-  }
-
   // #7577 named exceptions only: screening-flags, ND/NLQ gates (own slices).
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
   private readSettingRaw(key: string): string | null {
@@ -2802,39 +2765,6 @@ export class OrchestratorAgent extends PortThink {
     return sendReportWebhook(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
   }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday);
-  private async incrementAutopilotOrdersToday(): Promise<void> {
-    return incrementAutopilotOrdersToday(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (fetchBrokerBalanceSnapshot);
-  private async fetchBrokerBalanceSnapshot(userLogin: string, requestedEnv: unknown): Promise<unknown | null> {
-    return fetchBrokerBalanceSnapshot(undefined, undefined, this.autopilotContext(), userLogin, requestedEnv);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (openNotionalForSymbol);
-  // async since #7221 — the notional reads the D1 trades home
-  // through the port, scoped by the caller's session key + login.
-  private async openNotionalForSymbol(symbol: string, sessionId: string, userLogin: string): Promise<number | null> {
-    return openNotionalForSymbol(undefined, undefined, this.autopilotContext(), symbol, sessionId, userLogin);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (evaluateAndRecordAutopilotVerdict);
-  private async evaluateAndRecordAutopilotVerdict(params: {
-    userLogin: string;
-    requestedEnv: unknown;
-    sessionId: string;
-    intent: OrderIntent;
-    draftId?: string | null;
-    dryRun?: boolean;
-    /** Issue #5100 (F3 of #5094): the validated binding resolution,
-     *  recorded on the verdict. (The resolved context, not just the
-     *  tuple — the verdict also carries the binding scope + source.) */
-    binding?: ExecutionAccountContext;
-  }): Promise<{ verdict: PolicyVerdict; attestation: PolicyVerdictAttestation }> {
-    return evaluateAndRecordAutopilotVerdict(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, params);
-  }
-
   private recordMessage(role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") {
     // #7977: message log lives in D1 mas_messages (same row shape);
     // fire-and-forget so a failed write never fails execution, and
@@ -3127,21 +3057,9 @@ export class OrchestratorAgent extends PortThink {
       }
     }
 
-    // Issue #4515 (BizCopilot slice 1): the BizCopilot tenant
-    // branch — the auto-options-research branch's shape. The
-    // branch lives in src/services/bizCopilotTenants.ts (the
-    // orchestrator stays within its #992 size budget); the
-    // deterministic outcome below is narrated by the model.
-    const bizCopilotTenantContext = await runBizCopilotTenantBranch({ sourceTab, userText, env: this.env, userLogin,
-      audit: (type, payload) => this.audit(type, "orchestrator", payload) });
-
-    // Issue #4516 (BizCopilot slice 2): the account branch, same shape as the tenant branch above (see src/services/bizCopilotAccounts.ts).
-    const bizCopilotAccountContext = await runBizCopilotAccountBranch({ sourceTab, userText, env: this.env, userLogin,
-      getOrm: () => this.getOrm(), audit: (type, payload) => this.audit(type, "orchestrator", payload) });
-
-    // Issue #4517 (BizCopilot slice 3): the channel branch, same shape as the branches above (see src/services/bizCopilotChannels.ts).
-    const bizCopilotChannelContext = await runBizCopilotChannelBranch({ sourceTab, userText, env: this.env, userLogin,
-      audit: (type, payload) => this.audit(type, "orchestrator", payload) });
+    // Issue #7466: BizCopilot tenant/account/channel administration
+    // runs only through the manage_tenants / manage_accounts /
+    // manage_channels MCP tools — no deterministic branch in the turn.
 
     const { memoryContext, vectorContext } = await this.assembleGrounding(userText);
     // #2488/#2496: the CHAT_NLQ_MODE gate at the Think layer. The
@@ -3188,7 +3106,7 @@ export class OrchestratorAgent extends PortThink {
       });
     }
     const chatExecSetting = await this.readSettingRawD1("stock_copilot:chat_execution_mode", userLogin);
-    const apState = await this.getAutopilotState();
+    const apState = await getAutopilotState(undefined, undefined, { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) }, AUTOPILOT_STATE_KEY);
     const copilotExecutionMode: "autonomous" | "hitl" =
       chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
         ? "autonomous"
@@ -3295,16 +3213,9 @@ export class OrchestratorAgent extends PortThink {
         // the gate; its steering stays the flagged-off default.
         chatNlqEnabled: nlqGate.mode === "on",
         copilotExecutionMode,
-        // Issue #4515: the BizCopilot tenant outcome, when the
-        // branch executed — the model narrates it, nothing else.
-        bizCopilotTenantContext,
-        // Issue #4516: the BizCopilot account outcome — the model narrates it, nothing else.
-        bizCopilotAccountContext,
-        // Issue #4517: the BizCopilot channel outcome — the model narrates it, nothing else.
-        bizCopilotChannelContext,
       }),
       maxSteps: this.maxSteps,
-      ...(isAutoOptionsResearchRequest || bizCopilotTenantContext || bizCopilotAccountContext || bizCopilotChannelContext
+      ...(isAutoOptionsResearchRequest
         ? { activeTools: [] as string[] }
         : nlqGate.activeTools
           ? { activeTools: nlqGate.activeTools }

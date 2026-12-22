@@ -32,7 +32,6 @@ import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
@@ -59,6 +58,7 @@ import { handleWorkflowRunsRoutes } from "../../server/routes/handlers/workflowR
 import { handleKnowledgeCorpusRoutes } from "../../server/routes/handlers/knowledgeCorpus";
 import { handleSearchHubRoutes } from "../../server/routes/handlers/searchHub";
 import { handleAutopilotRoutes } from "../../server/routes/handlers/autopilot";
+import { AUTOPILOT_STATE_KEY, evaluateAndRecordAutopilotVerdict as evaluateAutopilotVerdictService, getAutopilotState as getAutopilotStateService, incrementAutopilotOrdersToday as incrementAutopilotOrdersService, writeAutopilotState as writeAutopilotStateService } from "../../services/autopilotPolicy";
 import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryReset";
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
@@ -179,10 +179,6 @@ export interface RouteRequestDeps {
    *  production notifier from env, deferred through the DO
    *  context's waitUntil (see below). */
   notifySettingsChanged?: SettingsChangeNotifier;
-  getAutopilotState: AutopilotRouteDeps["getAutopilotState"];
-  writeAutopilotState: AutopilotRouteDeps["writeAutopilotState"];
-  incrementAutopilotOrdersToday: EtradeBrokerRouteDeps["incrementAutopilotOrdersToday"];
-  evaluateAndRecordAutopilotVerdict: AutopilotRouteDeps["evaluateAndRecordAutopilotVerdict"];
   autonomousMarketScreen: SchedulesRouteDeps["autonomousMarketScreen"];
   autoRenewETradeTokens: SchedulesRouteDeps["autoRenewETradeTokens"];
   persistScreenerReportCanonical: EtradeBrokerRouteDeps["persistScreenerReportCanonical"];
@@ -208,6 +204,9 @@ export interface RouteRequestDeps {
 export async function routeRequest(deps: RouteRequestDeps, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  // Qunsultant/cfagent#7979: autopilot is a service, not agent
+  // surface — route dispatch calls it with env + audit only.
+  const autopilotDeps = { env: deps.env, audit: (type: Parameters<RouteRequestDeps["audit"]>[0], agent: Parameters<RouteRequestDeps["audit"]>[1], payload: Record<string, unknown>) => deps.audit(type, agent, payload) };
   const sql = deps.ensureTables();
   const sessionId = deps.sessionKey();
   // #7838: the SupraRes screener service — legacy screener paths
@@ -479,13 +478,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // in the sequential matching sequence (between the audit handler and
   // the Persistent Memory endpoint); a non-null return matched.
   const autopilotResponse = await handleAutopilotRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     // #5061: verdict-trend thresholds come from the deployment env.
     env: deps.env,
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getAutopilotState: () => deps.getAutopilotState(),
-    writeAutopilotState: (patch) => deps.writeAutopilotState(patch),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    writeAutopilotState: (patch) => writeAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, patch),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
   }, request, url, path, sessionId);
   if (autopilotResponse) return autopilotResponse;
 
@@ -723,9 +721,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   }, request, url, path, sessionId);
@@ -749,9 +747,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   });
@@ -809,9 +807,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   }, request, url, path, sessionId);

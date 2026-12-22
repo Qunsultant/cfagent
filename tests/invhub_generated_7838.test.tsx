@@ -50,8 +50,11 @@ const FIXTURE_DOC = {
                     title: "Data mode",
                     enum: ["broker-yahoo", "yahoo-only"],
                   },
+                  pushToSlack: { type: "boolean", title: "Push to Slack" },
+                  generatePdf: { type: "boolean", title: "Generate PDF" },
                   internalOnlyField: { type: "string" },
                 },
+                additionalProperties: false,
                 required: ["universe"],
               },
             },
@@ -142,7 +145,11 @@ describe("InvHub generated registry (#7838)", () => {
     });
     const properties = derived.formSchema?.properties as Record<string, any>;
     // Presentation subset of the operation schema; nothing invented.
-    expect(Object.keys(properties)).toEqual(["universe", "providerId", "dataMode"]);
+    // #8103: delivery selection presented too — omitting it made
+    // AJV refuse the page form data as additional properties.
+    expect(Object.keys(properties)).toEqual([
+      "universe", "providerId", "dataMode", "pushToSlack", "generatePdf",
+    ]);
     const universeLabels = properties.universe.oneOf.map((o: any) => o.title);
     const providerLabels = properties.providerId.oneOf.map((o: any) => o.title);
     expect(universeLabels).toContain("Nasdaq-100");

@@ -240,7 +240,7 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
 /** The step-4d families: zero above-layer sites remain. */
 const STEP4D_SERVICE_FILES = [
   "src/services/scheduledReports.ts",
-  "src/agents/orchestrator/autopilot.ts",
+  "src/services/autopilotPolicy.ts",
   "src/supra/suprares/core/screenerPresetService.ts",
   "src/server/routes/handlers/reports.ts",
   "src/server/routes/handlers/autopilot.ts",

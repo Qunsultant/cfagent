@@ -1354,10 +1354,14 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetRevenueSummaryCommand());
     self.registerTool(new ManageSessionMemoryCommand());
     self.registerTool(new GetAuditEventsCommand());
-    // Issue #4741 (BizCopilot, umbrella #4514): the tenant-administration
-    // tool — the MCP primary path through chat via the LLM; the
-    // deterministic branch in src/services/bizCopilotTenants.ts stays
-    // as the option for exact commands.
+    // Issue #7466 (BizCopilot out of Orchestrator, parent #7456):
+    // tenant administration via manage_tenants — the only chat path
+    // via the LLM; the deterministic branches in the Orchestrator turn
+    // are deleted, executors reused verbatim. Account/channel
+    // administration (manage_accounts/manage_channels) is NOT
+    // registered here: #7793 shrink-only — those operations live in
+    // the SupraSoc capability service with direct doors
+    // (src/supra/suprasoc/doors/bizCopilotMcpTools.ts).
     self.registerTool(new ManageTenantsCommand());
 
     // E*TRADE Trading & Screening Commands
