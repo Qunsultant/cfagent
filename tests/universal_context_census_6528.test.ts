@@ -310,7 +310,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/client/components/ui/ContextStrip.tsx", "ContextStripProps", "security", "UI component prop type, not a context (recount §1.3)"],
   ["src/client/options/OptionsResearchPanel.tsx", "ChainContextValue", "security", "shape of counted ChainContext (OptionsResearchPanel.tsx:503), not a separate definition (recount §1.3)"],
   ["src/client/platformContextStore.ts", "PlatformContextResponse", "security", "underlying type of counted PlatformContext, not a separate definition (recount §1.3)"],
-  ["src/config/jobDefinitionParamRegistry.ts", "ParamDerivationContext", "security", "domain-internal parameter object (job param registry), not a counted context (recount §1.3)"],
+  ["src/supra/supraflo/seeds/jobDefinitionParamRegistry.ts", "ParamDerivationContext", "security", "domain-internal parameter object (job param registry), not a counted context (recount §1.3)"],
   ["src/data/providerCapturePorts.ts", "ResolvedRunContext", "security", "domain-internal parameter object (provider capture), not a counted context (recount §1.3)"],
   ["src/messaging/messagingPorts.ts", "JobContext", "security", "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)"],
   ["src/observability/aspects.ts", "ObservabilityAspectContext", "security", "domain-internal parameter object (observability aspects), not a counted context (recount §1.3)"],
@@ -398,7 +398,7 @@ const MODES_FILES: string[] = [
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",
-  "src/config/reportGeneratorModes.ts",
+  "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
   "src/config/runLedgerModes.ts",
   "src/config/scheduleListModes.ts",
@@ -413,11 +413,10 @@ const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
   "config/builtin-scheduled-goals.json",
-  "config/channel-brokers.json",
   "config/commercial-defaults.json",
   "config/deployment-rollout.json",
   "config/idp-profile.json",
-  "config/job-catalogue.json",
+  "src/supra/supraflo/seeds/job-catalogue.json",
   "config/lifecycle-defaults.json",
   "config/options-reports.json",
   "config/order-capabilities.json",
@@ -433,8 +432,9 @@ const CONFIG_JSON_FILES: string[] = [
   "config/hub-image.json", // #7879 per-hub Docker image budgets
   "config/shard-pacing.json",
   "config/social-rewards.json",
+  "config/stock-screener-delivery.json", // #8018 v2 delivery defaults
   "config/system-schedules.json",
-  "config/vocabulary.json",
+  "config/vocabulary.json", // #8016 defaults-only operator config
   "config/watchdogs.json",
   "config/webhook-endpoints.json",
 ];
@@ -444,9 +444,9 @@ const MISC_CONFIG: Array<[string, string]> = [
   ["src/config/genesisConfig.ts", "GenesisConfig"], // #7385: SessionQuotaConfig deleted with the agent; genesis config is its deterministic remainder
   ["src/config/platformContext.ts", "PlatformContextCacheLimits"],
   ["src/config/commercialDefaults.ts", "CommercialDefaults"],
-  ["src/config/jobCatalogue.ts", "JobCatalogueFile"],
-  ["src/config/jobCatalogue.ts", "JobCatalogueEntry"],
-  ["src/config/jobCatalogue.ts", "JobCatalogueAgent"],
+  ["src/supra/supraflo/seeds/jobCatalogue.ts", "JobCatalogueFile"],
+  ["src/supra/supraflo/seeds/jobCatalogue.ts", "JobCatalogueEntry"],
+  ["src/supra/supraflo/seeds/jobCatalogue.ts", "JobCatalogueAgent"],
   ["src/config/tradingAgentConfig.ts", "TradingAgentConfig"],
   ["src/config/researchJobConfig.ts", "ResearchJobConfig"],
   ["src/config/brokerRegistry.ts", "BrokerRegistryEntry"],
@@ -458,8 +458,7 @@ const MISC_CONFIG: Array<[string, string]> = [
   ["src/config/lifecycleDefaults.ts", "LifecycleDefaults"],
   ["src/config/profileLimits.ts", "ProfileLimits"],
   ["src/supra/suprasec/config/sessionLimits.ts", "SessionLimits"], // #7666 slice 1: moved from src/config/ into the SupraSec home
-  ["src/config/vocabulary.ts", "Vocabulary"],
-  ["src/config/channelBrokers.ts", "ChannelBrokersConfig"],
+  ["src/supra/supraflo/seeds/vocabulary.ts", "Vocabulary"],
   ["src/config/idpProfile.ts", "IdpProfileConfigShape"],
   ["src/config/orderCapabilities.ts", "OrderCapabilities"],
   ["src/config/shardPacing.ts", "ShardPacing"],
@@ -741,9 +740,11 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(27) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json;
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(27);
+    // Invariant: listed config JSON == config JSON on disk; the one
+    // seed-home JSON (job-catalogue) is listed beside them.
+    expect(CONFIG_JSON_FILES.filter((f) => f.startsWith("config/")).length).toBe(jsonOnDisk.length);
+    expect(CONFIG_JSON_FILES.length).toBe(jsonOnDisk.length + 1);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

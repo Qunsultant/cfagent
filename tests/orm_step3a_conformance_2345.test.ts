@@ -35,6 +35,7 @@ import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 
 import { DatabaseORM, verifyStoredAuditChain } from "../src/orm";
+import { ensureScheduledReportsTable } from "../src/services/scheduledReports";
 import { createOrmPorts, type OrmPorts } from "../src/data/createOrmPorts";
 import { createMarketplacePorts } from "../src/data/createMarketplacePorts";
 import { createInMemoryMarketplacePorts } from "../src/data/inMemoryMarketplaceAdapter";
@@ -138,6 +139,9 @@ function freshDoPorts(): { ports: OrmPorts; orm: DatabaseORM; storage: SqliteTes
   const storage = new SqliteTestStorage();
   const orm = new DatabaseORM(storage as never);
   orm.initializeSchema("sess-conf");
+  // #7893: production no longer ensures DO mas_reports (D1 only);
+  // the do-sqlite port contract harness creates it explicitly.
+  ensureScheduledReportsTable(storage as never);
   return { ports: createOrmPorts(storage as never), orm, storage };
 }
 
@@ -412,6 +416,13 @@ async function freshMarketplace(
     const storage = new SqliteTestStorage();
     const orm = new DatabaseORM(storage as never);
     orm.initializeSchema("sess-conf");
+    // #7893: production DO marketplace seeding is deleted (D1
+    // ensureD1Marketplace seeds); seed the do-sqlite residency
+    // explicitly so the cross-residency contract compares equal data.
+    const seed = marketplaceSeedData(new Date().toISOString());
+    for (const row of seed.categories) orm.categories.create(row as never);
+    for (const row of seed.externalAds) orm.externalAds.create(row as never);
+    for (const row of seed.ads) orm.ads.create(row as never);
     return { mp: createMarketplacePorts(storage as never), orm };
   }
   if (residency === "in-memory") {
@@ -614,7 +625,7 @@ describe("migration 0021 (marketplace to D1)", () => {
   it("is registered exactly once and all versions are unique", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
   });
 
   const parityCases = [

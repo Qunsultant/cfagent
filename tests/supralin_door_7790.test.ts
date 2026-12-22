@@ -43,8 +43,11 @@ describe("supralin door (#7790)", () => {
       "registerV2SupraLinRoutes(app)",
     );
     const server = readFileSync("src/mcps/v2/server.ts", "utf8");
-    for (const tool of SUPRALIN_MCP_TOOLS) expect(server).toContain(`"${tool}"`);
+    // #7829: metadata + registration generated from operations, no literals.
+    expect(server).toContain("SUPRALIN_MCP_TOOL_METADATA");
     expect(server).toContain("registerSupraLinMcpTools(server, env, caller)");
+    const ops = readFileSync("src/supra/supralin/doors/operations.ts", "utf8");
+    for (const tool of SUPRALIN_MCP_TOOLS) expect(ops).toContain(`name: "${tool}"`);
   });
 
   it("operation schemas are field-level strict", () => {

@@ -46,7 +46,7 @@ import {
   setJobCatalogue,
   creatableJobCatalogueEntries,
   type JobCatalogueFile,
-} from "../src/config/jobCatalogue";
+} from "../src/supra/supraflo/seeds/jobCatalogue";
 import { cadenceNeedsOptIn } from "../src/client/scheduledOptionsManager/format";
 import { validateScheduleCriteriaClient } from "../src/client/scheduledOptionsManager/payloadBuilders";
 import {

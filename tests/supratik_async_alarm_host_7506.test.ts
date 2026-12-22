@@ -91,7 +91,7 @@ describe("#7506 async-job alarm retirement", () => {
   it("source pins: Orchestrator async arming is remote, retirement is a SupraTik service call, shims stay until proven", () => {
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
     const ctx = orch.slice(orch.indexOf("private asyncJobsContext()"));
-    const body = ctx.slice(0, ctx.indexOf("private autopilotContext()"));
+    const body = ctx.slice(0, ctx.indexOf("reportDispatchContext()"));
     expect(body).toContain("this.scheduledAgentSchedule().schedule(when, callback, payload, options)");
     expect(body).not.toContain("this.schedule(when");
     // Retirement runs on onStart, as one SupraTik service call — the

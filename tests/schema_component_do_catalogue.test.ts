@@ -76,7 +76,7 @@ import {
   DoSqliteAnalyzedDatasetStore,
 } from "../src/data/doSqliteAnalyzedDatasetAdapter";
 import { DoSqliteAutopilotStateStore } from "../src/data/doSqliteAutopilotStateAdapter";
-import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
+import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
 import { DoSqliteChallengerStore } from "../src/data/doSqliteChallengerAdapter";
 import { DoSqliteComparisonLedgerStore } from "../src/data/doSqliteComparisonLedgerAdapter";
 import {
@@ -577,7 +577,7 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSqliteAnalyzedDatasetAdapter.ts",
   "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteAutopilotStateAdapter.ts",
-  "data/doSqliteCanonicalReportStoreAdapter.ts",
+  "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteChallengerAdapter.ts",
   "data/doSqliteComparisonLedgerAdapter.ts",
   "data/doSqliteDeliveryDatasetAdapter.ts",

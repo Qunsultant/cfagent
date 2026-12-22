@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { createPlatformCatalogTurnTools, OPENAIMP_MCP_TOOL_PREFIX } from "../src/services/platformTurnTools";
 import type { Env } from "../src/types";
 
@@ -43,7 +43,7 @@ describe("DO MCP removal (#6771)", () => {
       sessionId: "turn-session",
       actingLogin: () => undefined,
       audit: () => {},
-    }) as Record<string, { execute: (input: never, opts: never) => Promise<unknown> }>;
+    }, PLATFORM_MCP_TOOLS) as Record<string, { execute: (input: never, opts: never) => Promise<unknown> }>;
 
     expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}list_database_tables`]).toBeDefined();
     expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}stock_copilot_status`]).toBeDefined();

@@ -6,7 +6,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
-import { resolveChannelBroker, resolveNoSelectionBroker } from "../src/trading";
+import { resolveChannelBroker } from "../src/trading";
 import { executeNLQQueryAsync } from "../src/agents/nlq/execution";
 import type { Env } from "../src/types";
 
@@ -251,15 +251,11 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
     expect(channelBroker.presentation.label).toBe("Alpaca");
   });
 
-  it("the configured policy decides the no-selection broker, and an unknown legacy id never guesses", () => {
-    // Shipped policy: the one platform default (#3937/#5147).
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "platform", legacyDefaultBroker: "etrade" }, "alpaca")).toBe("alpaca");
-    // Explicit escape hatch: the pre-#5147 per-channel broker.
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "legacy", legacyDefaultBroker: "etrade" }, "alpaca")).toBe("etrade");
-    // A typo in the escape hatch falls back to the platform default.
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "legacy", legacyDefaultBroker: "tradier" }, "alpaca")).toBe("alpaca");
-    // An unrecognised policy is treated as "platform".
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "bogus", legacyDefaultBroker: "etrade" }, "public")).toBe("public");
+  it("no legacy channel fallback home remains (#7952)", async () => {
+    const { existsSync } = await import("node:fs");
+    expect(existsSync("src/config/channelBrokers.ts")).toBe(false);
+    expect(existsSync("config/channel-brokers.json")).toBe(false);
+    expect(existsSync("archive/src/config/channelBrokers.deprecated.ts")).toBe(true);
   });
 
   it("an id outside the catalogue renders the name-free fallback, never E*TRADE", async () => {

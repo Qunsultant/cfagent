@@ -49,7 +49,7 @@ import {
 } from "../src/workflows/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
 import { runOptionsStrategyScreenViaDoor } from "../src/agents/orchestrator/meshOptionsStrategyDoor";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";
@@ -838,7 +838,7 @@ describe("options copilot stage control (#4066)", () => {
   });
 
   it("the stage-control command is registered with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("options_copilot_stage_control")).toBeDefined();
+    expect(getPlatformMcpTool("options_copilot_stage_control")).toBeDefined();
     expect(MCP_TOOL_SCOPES.options_copilot_stage_control).toBe("mcp:write");
   });
 });

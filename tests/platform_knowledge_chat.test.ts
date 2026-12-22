@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { searchPlatformKnowledge, PLATFORM_WORKFLOWS_KNOWLEDGE } from "../src/services/platformKnowledge";
-import { McpToolFactory, QueryPlatformKnowledgeCommand, KnowledgeSearchCommand } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, QueryPlatformKnowledgeCommand, KnowledgeSearchCommand } from "../src/mcps/openaimp/commands";
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { handlerDispatch, makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { McpSystemFacade } from "../src/patterns/facade";
@@ -108,8 +108,8 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
   });
 
   describe("2. MCP Command: QueryPlatformKnowledgeCommand", () => {
-    it("is registered in McpToolFactory", () => {
-      const tool = McpToolFactory.getTool("query_platform_knowledge");
+    it("is listed in PLATFORM_MCP_TOOLS", () => {
+      const tool = getPlatformMcpTool("query_platform_knowledge");
       expect(tool).toBeDefined();
       expect(tool?.name).toBe("query_platform_knowledge");
     });

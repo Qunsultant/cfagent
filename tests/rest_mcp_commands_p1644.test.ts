@@ -3,10 +3,10 @@
  * execution methods directly — one execution path per command.
  *
  * Pins, per reduced command:
- *  (a) DELEGATION: the route dispatches through McpToolFactory.executeTool
- *      (proven by spying on executeTool and returning canned command
- *      output — on pre-refactor code the spy is never called, so these
- *      tests are the TDD Red for this slice);
+ *  (a) DELEGATION: the route dispatches the DOMAIN_MCP_TOOLS handler
+ *      directly (#7829 explicit array, gated dispatch — proven by
+ *      spying on the handler's execute and returning canned command
+ *      output);
  *  (b) CONTRACT: with a real DatabaseORM over MockSqlStorage, the route
  *      response shapes are preserved exactly (shaping, clamps, filters,
  *      stats) before and after the refactor.
@@ -20,7 +20,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { DOMAIN_MCP_TOOLS, executeDomainMcpTool } from "../src/services/platformDomainCommands";
+import { findMcpTool } from "../src/services/mcpToolDispatch";
 import { runRestTool } from "../src/server/routes/handlers/restToolBridge";
 import { handleSchemaRoutes } from "../src/server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes } from "../src/server/routes/handlers/adsRevenueReferrals";
@@ -54,13 +55,17 @@ const setup = () => {
   return { sql, orm, audit };
 };
 
-/** Spy executeTool: route the named tool to canned output, nothing else. */
+/** Spy the named domain handler: route it to canned output, nothing else. */
 const cannedTool = (canned: Record<string, unknown>) => {
-  const spy = vi.spyOn(McpToolFactory, "executeTool");
-  spy.mockImplementation(async (name: string) => {
-    if (!(name in canned)) throw new Error(`unexpected tool in test: ${name}`);
-    return canned[name];
-  });
+  const spy = vi.fn();
+  for (const name of Object.keys(canned)) {
+    const tool = findMcpTool(DOMAIN_MCP_TOOLS, name);
+    if (!tool) throw new Error(`unexpected tool in test: ${name}`);
+    vi.spyOn(tool, "execute").mockImplementation(async (input: unknown, context: unknown) => {
+      spy(name, input, context);
+      return canned[name];
+    });
+  }
   return spy;
 };
 
@@ -396,11 +401,11 @@ describe("bridge: restToolBridge dispatches by command name", () => {
     const mock = new MockD1Database();
     const ctx = { env: { AGENT_DB: mock }, orm, sessionId: "s1", audit };
     const out = await runRestTool("get_revenue_summary", {}, ctx);
-    const direct = await McpToolFactory.executeTool("get_revenue_summary", {}, ctx as never);
+    const direct = await executeDomainMcpTool("get_revenue_summary", {}, ctx as never);
     expect(out).toEqual(direct);
   });
 
-  it("rejects an unregistered tool name like the factory", async () => {
+  it("rejects an unknown tool name by name", async () => {
     const { sql, orm, audit } = setup();
     await expect(runRestTool("no_such_tool", {}, { orm, sessionId: "s1", audit })).rejects.toThrow(
       "MCP Tool 'no_such_tool' is not registered"
@@ -420,7 +425,7 @@ describe("bridge: restToolBridge dispatches by command name", () => {
     expect(memorySrc).toContain("runRestTool");
     expect(memorySrc).not.toContain("FROM mas_memory ORDER BY");
     const paymentsSrc = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
-    expect(paymentsSrc).toContain("executePlatformCommand");
+    expect(paymentsSrc).toContain("executeDomainMcpTool");
     expect(paymentsSrc).not.toContain("FROM mas_transactions ORDER BY created_at DESC LIMIT 50");
   });
 });

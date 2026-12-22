@@ -541,7 +541,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/EquityHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
   ["src/supra/suprareg/client/strategyCatalogView.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
-  ["src/client/options/strategyLibrary.deprecated.ts", "resolveCatalogStrategyLabels", "standalone", 1, "DUPLICATE-NAME"],
+  ["archive/src/client/options/strategyLibrary.deprecated.ts", "resolveCatalogStrategyLabels", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/pollingConfig.ts", "resolvePollingConfig", "standalone", 1, "CANONICAL"],
   ["src/client/pollingConfig.ts", "resolvePollingConfigFromEnv", "standalone", 1, "CANONICAL"],
   ["src/client/quotes/symbolSetResolver.ts", "resolveTapeSymbols", "standalone", 1, "CANONICAL"],
@@ -549,6 +549,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/screeningAdapters.ts", "resolveInitialScreeningProviderId", "standalone", 1, "CANONICAL"],
   ["src/client/viewResolution.ts", "resolveView", "standalone", 1, "CANONICAL"],
   ["src/config/adsRevenueModes.ts", "resolveAdsRevenueMode", "standalone", 1, "CANONICAL"],
+  ["src/config/legacyOnStartLegs.ts", "resolveLegacyOnStartLegsEnabled", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolveAgenticWalletMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsConfirmMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsCreateMode", "standalone", 1, "CANONICAL"],
@@ -586,14 +587,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMsFrom", "standalone", 1, "CANONICAL"],
   ["src/config/ibkr.ts", "resolveIbkrMcpUrl", "standalone", 1, "CANONICAL"],
   ["src/config/inMemoryProcessingMode.ts", "resolveInMemoryMode", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveJobDefinitionSpec", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveNumberField", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveParameter", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveSpecAxes", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveStage", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveStageSchedule", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionParamRegistry.ts", "resolveEnumSource", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionParamRegistry.ts", "resolveParamDerivation", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionCatalog.ts", "resolveJobDefinitionSpec", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionCatalog.ts", "resolveNumberField", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionCatalog.ts", "resolveParameter", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionCatalog.ts", "resolveSpecAxes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionCatalog.ts", "resolveStage", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/supraflo/seeds/jobDefinitionCatalog.ts", "resolveStageSchedule", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionParamRegistry.ts", "resolveEnumSource", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/jobDefinitionParamRegistry.ts", "resolveParamDerivation", "standalone", 1, "CANONICAL"],
   ["src/config/knowledgeMemoryModes.ts", "resolveKnowledgeMode", "standalone", 1, "CANONICAL"],
   ["src/config/knowledgeMemoryModes.ts", "resolveMemoryReadMode", "standalone", 1, "CANONICAL"],
   ["src/config/marketDataModes.ts", "resolveAlpacaOrderMode", "standalone", 1, "CANONICAL"],
@@ -688,9 +689,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/startupGateConfig.ts", "resolveStartupGateConfig", "standalone", 1, "CANONICAL"], // #7857 startup-gate config (env > file defaults, pre-DB knob)
   ["src/config/tradesInMemoryMode.ts", "resolveTradesInMemoryEnabled", "standalone", 1, "CANONICAL"],
   ["src/config/turnStepTimeout.ts", "resolveTurnStepTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/config/vocabulary.ts", "resolveJobSubset", "standalone", 1, "CANONICAL"],
-  ["src/config/vocabulary.ts", "resolveProviderDataset", "standalone", 1, "CANONICAL"],
-  ["src/config/vocabulary.ts", "resolveValue", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/vocabulary.ts", "resolveJobSubset", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/vocabulary.ts", "resolveProviderDataset", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/seeds/vocabulary.ts", "resolveValue", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpoint", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpointSecret", "standalone", 1, "CANONICAL"],
   ["src/config/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
@@ -702,6 +703,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/d1SessionAdapter.ts", "resolveLoginByUserId", "class-method", 1, "CANONICAL"],
   ["src/data/doSqliteJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
+  // #7530: D1 twin implements the same runRegistryPorts.resolveId port method as the DO/in-memory adapters; duplicate retires with the DO adapter in #7531.
+  ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
   ["src/data/feedSnapshotPorts.ts", "resolveFeedSnapshotForSymbol", "standalone", 1, "CANONICAL"],
   ["src/data/inMemoryJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
@@ -894,9 +897,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveFeedJobWithUniverse", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndices", "standalone", 1, "CANONICAL"],
-  ["src/services/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
-  ["src/services/generateJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/services/generateJobs.ts", "resolveOwnerLoginKnob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/core/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/core/generateJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/supradoc/core/generateJobs.ts", "resolveOwnerLoginKnob", "standalone", 1, "CANONICAL"],
   ["src/services/generatePipelineJobs.ts", "resolveGenerateJob", "standalone", 1, "CANONICAL"],
   ["src/services/goalLegHostDispatch.ts", "resolveGoalLegHostDispatch", "standalone", 1, "CANONICAL"],
   ["src/services/hedgeProposals.ts", "resolveSpyPutContract", "standalone", 1, "CANONICAL"],
@@ -1010,7 +1013,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/stockCopilotRsiMode.ts", "resolveStockCopilotRsiMode", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotRsiMode.ts", "resolveStockCopilotRsiModeState", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotSessions.ts", "resolveCopilotSessions", "standalone", 1, "CANONICAL"],
-  ["src/services/stockReportFormatStatus.ts", "resolveStockReportFormatStatus", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/core/stockReportFormatStatus.ts", "resolveStockReportFormatStatus", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/tenantChannelGate.ts", "resolveTenantChannelGate", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/tenantChannelGate.ts", "resolveTenantChannelGateForTenant", "standalone", 1, "CANONICAL"], // #7890 by-tenant gate (validated ExecutionContext tenant, no login re-resolution)
   ["src/supra/suprapub/adapters/deliveryRetry.ts", "resolveDeliveryRetryPolicy", "standalone", 1, "CANONICAL"], // #7890 one pub.retry policy read shared by send door + queue consumer
@@ -1045,7 +1048,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/trading/brokerCatalog.ts", "resolveBrokerSelection", "standalone", 1, "CANONICAL"],
   ["src/trading/cancelFilters.ts", "resolveCancelTargets", "standalone", 1, "CANONICAL"],
   ["src/trading/channelBroker.ts", "resolveChannelBroker", "standalone", 1, "CANONICAL"],
-  ["src/trading/channelBroker.ts", "resolveNoSelectionBroker", "standalone", 1, "CANONICAL"],
   ["src/trading/channels/intake.ts", "resolvePrincipal", "standalone", 1, "CANONICAL"],
   ["src/trading/dataProviders/registry.ts", "resolveNamedProvider", "class-method", 1, "CANONICAL"], // #7743 named-provider (caller-selected mode) resolution; see header.
   ["src/trading/dataProviders/registry.ts", "resolveRoute", "class-method", 1, "CANONICAL"],
@@ -1074,7 +1076,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/trading/screener.ts", "resolveStockSector", "standalone", 1, "CANONICAL"],
   ["src/trading/screenerPipeline.ts", "resolveAllListings", "standalone", 1, "CANONICAL"],
   ["src/trading/screenerPipeline.ts", "resolveUniverseListings", "standalone", 1, "CANONICAL"],
-  ["src/trading/screenerReportTemplate.ts", "resolveScreenerPdfSectionConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/core/renderers/screenerReportTemplate.ts", "resolveScreenerPdfSectionConfig", "standalone", 1, "CANONICAL"],
   ["src/trading/stockQuoteSource.ts", "resolveUniverseSymbols", "standalone", 1, "CANONICAL"],
   ["src/trading/tastytrade/credentials.ts", "resolveTastytradeBaseUrl", "standalone", 1, "CANONICAL"],
   ["src/trading/tastytrade/credentials.ts", "resolveTastytradeCredentials", "standalone", 1, "CANONICAL"],
@@ -1094,7 +1096,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // Issue #6659 — the report-body access point's env policy resolver.
   // CANONICAL: it answers a NEW question (the report-body store's policy),
   // not a tenant/context question the universal resolver owns.
-  ["src/config/reportBodyStore.ts", "resolveReportBodyStorePolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/config/reportBodyStore.ts", "resolveReportBodyStorePolicy", "standalone", 1, "CANONICAL"],
   // Issue #4171 — the feed workflow-residency activation's resolvers.
   // CANONICAL: each answers a NEW question no existing resolver answers
   // (the feed residency switch, the feed workflow outcome poll bound,
@@ -1618,8 +1620,16 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
     //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(355); // #7857 +1, #7890 +3, #7894 +1
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(390); // #7857 +1, #7890 +3, #7894 +1
+    // Pin discipline (#6528): totals are derived from the BASELINE
+    // rows, never hand-maintained counts. The invariant is the
+    // implied-copy range width, not a flipped literal per PR.
+    expect(QUESTION_RANGE_HIGH).toBeGreaterThan(QUESTION_RANGE_LOW);
+    expect(
+      (baselineTotal - QUESTION_RANGE_LOW) -
+        (baselineTotal - QUESTION_RANGE_HIGH),
+    ).toBe(QUESTION_RANGE_HIGH - QUESTION_RANGE_LOW);
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(356); // #7952 -1 resolveNoSelectionBroker retired // #7857 +1, #7890 +3, #7894 +1, #7530 +1 D1 run-registry twin (retires with DO adapter #7531)
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(391); // #7952 -1 // #7857 +1, #7890 +3, #7894 +1, #7530 +1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1680,13 +1690,17 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(673); // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    // Derived total: sum of rows (baselineTotal), no hand count.
+    expect(baselineTotal).toBe(674); // #7952 -1 resolveNoSelectionBroker retired // main +1 resolver since #8066 base, #7530 +1 twin // #7530 +1 d1RunRegistryAdapter.resolveId DUPLICATE-NAME twin // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(638); // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
-    expect(byKind.get("class-method")).toBe(21); // #7743 +1 class-method row.
+    // Invariant: kind subtotals partition the derived total.
+    expect([...byKind.values()].reduce((a, b) => a + b, 0)).toBe(baselineTotal);
+    for (const kind of KINDS) expect(byKind.get(kind) ?? 0).toBeGreaterThan(0);
+    expect(byKind.get("standalone")).toBe(638); // #7952 -1 standalone // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("class-method")).toBe(22); // #7743 +1, #7530 +1 D1 twin class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });

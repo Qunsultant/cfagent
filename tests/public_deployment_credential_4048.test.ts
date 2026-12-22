@@ -20,7 +20,7 @@
  * `2 failed | 3 passed`, `ReferenceError: readFileSync is not defined` at
  * this file's account-read test. It asserted source text, so no behaviour
  * was covered at all. The behavioural tests below replace it: they execute
- * the registered tool through McpToolFactory against a stubbed Public MCP
+ * the registered tool through PLATFORM_MCP_TOOLS against a stubbed Public MCP
  * transport. No live network, no live order — every MCP call goes through
  * the injected fake fetch, and the placement tools are asserted never to be
  * reached.
@@ -30,7 +30,7 @@ import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
@@ -205,7 +205,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
 
     const env = envWith({ PUBLIC_API_KEY: DEPLOYMENT });
     const context = ctx(makeOrm(), env);
-    const result = await McpToolFactory.getTool("public_account")!.execute({}, context);
+    const result = await getPlatformMcpTool("public_account")!.execute({}, context);
 
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
@@ -244,7 +244,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     const env = envWith({ PUBLIC_API_KEY: DEPLOYMENT });
     const context = ctx(orm, env);
 
-    const result = await McpToolFactory.getTool("public_account")!.execute({}, context);
+    const result = await getPlatformMcpTool("public_account")!.execute({}, context);
 
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
@@ -287,7 +287,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     await storePublicPersonalToken(env, LOGIN, "personal-token-abcdef");
     const context = ctx(orm, env);
 
-    const result = await McpToolFactory.getTool("public_account")!.execute({}, context);
+    const result = await getPlatformMcpTool("public_account")!.execute({}, context);
 
     expect(result.credentialSource).toBe("user");
     expect(context.audit).toHaveBeenCalledWith(
@@ -310,7 +310,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
       public_cancel_order: { order_id: "ord-1" },
     };
     for (const [name, input] of Object.entries(inputs)) {
-      const tool = McpToolFactory.getTool(name)!;
+      const tool = getPlatformMcpTool(name)!;
       await expect(tool.execute(input, context)).rejects.toThrow(/PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/);
     }
     // nothing reached the broker: no preflight, no placement, no cancel
@@ -338,7 +338,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
     expect(family, "the Public family is registered").toBeTruthy();
     expect(family!.commands).toContain("public_account");
     expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
-    const audit = readFileSync("docs/architecture/security/tool-attribution-audit-1763.md", "utf8");
+    const audit = readFileSync("docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "utf8");
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
@@ -349,28 +349,13 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
 describe("Issue #4048 — the tool inventory accounts for itself", () => {
   const doc = readFileSync("docs/architecture/agentic/mcp-server-inventory.md", "utf8");
 
-  // #7838 census: the inventory doc still accounts for 158 tools.
-  // The 13 generated mcp_screener_* tools joined MCP_TOOL_SCOPES
-  // directly (not McpToolFactory commands); mcp_screener_screen_run
-  // was already in the doc's 158, so exactly these 12 are the
-  // delta to the scope map's 170 — 9 mcp:read, 3 mcp:write, all
-  // queued. The pins below account doc + this exact delta; when
-  // the inventory doc is updated to 170, this census must go.
-  const GENERATED_SCREENER_DELTA: Record<string, string> = {
-    mcp_screener_screen_read: "mcp:read",
-    mcp_screener_presets_list: "mcp:read",
-    mcp_screener_presets_create: "mcp:write",
-    mcp_screener_presets_delete: "mcp:write",
-    mcp_screener_report_regenerate_run: "mcp:write",
-    mcp_screener_report_pdf_download: "mcp:read",
-    mcp_screener_report_xlsx_download: "mcp:read",
-    mcp_screener_report_csv_download: "mcp:read",
-    mcp_screener_latest_read: "mcp:read",
-    mcp_screener_history_list: "mcp:read",
-    mcp_screener_tasks_list: "mcp:read",
-    mcp_screener_run_read: "mcp:read",
-  };
-  const deltaNames = Object.keys(GENERATED_SCREENER_DELTA);
+  // Derived invariant (pin discipline): every count in the inventory
+  // doc is checked against the single-source scope map
+  // (MCP_TOOL_SCOPES) and the synchronous-tool predicate, never
+  // against a hand-maintained literal. Adding a tool updates the
+  // doc's rows; this suite proves the doc still accounts for the
+  // whole catalogue, by domain, by scope, and by execution mode.
+  const total = Object.keys(MCP_TOOL_SCOPES).length;
 
   function between(startHeading: string, endHeading: string): string {
     const start = doc.indexOf(startHeading);
@@ -390,14 +375,11 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(stated, "the table states a total").not.toBeNull();
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(Number(stated![1]));
-    expect(sum).toBe(158);
-    // #7838: doc 158 + the exact 12 generated-tool delta = 170.
-    for (const name of deltaNames) {
-      expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
-      expect(MCP_TOOL_SCOPES[name], name).toBe(GENERATED_SCREENER_DELTA[name]);
+    expect(sum).toBe(total);
+    // Every scoped tool is named in the domain accounting.
+    for (const name of Object.keys(MCP_TOOL_SCOPES)) {
+      expect(body, `${name} named in the inventory domain rows`).toContain(`\`${name}\``);
     }
-    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(170);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -408,13 +390,10 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     }));
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
-    expect(sum).toBe(158);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum).toBe(total);
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
-      // #7838 delta by scope: mcp:read 70 + 9 = 79, mcp:write 36 + 3 = 39.
-      const delta = deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length;
-      expect(row.count + delta, `scope ${row.scope}`).toBe(actual);
+      expect(row.count, `scope ${row.scope}`).toBe(actual);
     }
   });
 
@@ -428,17 +407,9 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(queuedInBody).not.toBeNull();
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
-    const total = Object.keys(MCP_TOOL_SCOPES).length;
-    // #7838: all 12 delta tools queue, so the doc's 104 synchronous
-    // still matches and its 54 queued + 12 = 66.
-    for (const name of deltaNames) {
-      expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
-    }
-    expect(sync).toBe(104);
-    expect(total - sync).toBe(66);
     expect(Number(headings![1])).toBe(sync);
-    expect(Number(headings![2]) + deltaNames.length).toBe(total - sync);
+    expect(Number(headings![2])).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);
-    expect(Number(queuedInBody![1]) + deltaNames.length).toBe(total - sync);
+    expect(Number(queuedInBody![1])).toBe(total - sync);
   });
 });

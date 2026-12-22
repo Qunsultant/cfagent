@@ -2,11 +2,13 @@
 /**
  * Issue #6769 (Epic #6765, Slice 2 — FS-3 Services):
  * Verifies shared services (`goalChainRunner`, `agentScheduleTool`,
- * `PlatformCommandRegistry`, `platformDomainCommands`, `workerMcpResources`)
- * are decoupled from Durable Objects so:
+ * `platformDomainCommands`, `workerMcpResources`) are decoupled
+ * from Durable Objects so:
  * 1. `ScheduledAgent`, `restToolBridge.ts`, and `payments.ts` have zero imports
  *    from `src/mcps/` or `mcpAdapter.ts`.
- * 2. `McpToolFactory === PlatformCommandRegistry` (single GoF Command registry).
+ * 2. #7829: no command registry exists — DOMAIN_MCP_TOOLS (services)
+ *    and PLATFORM_MCP_TOOLS (mcps) are explicit arrays, dispatch is
+ *    direct and gated, importing a module registers nothing.
  * 3. `executeMCPTool` and `readMCPResource` operate statelessly in the Worker
  *    over D1 (`AGENT_DB`) when `orm` is omitted, and fail honestly with
  *    `MissingOrmError` on DO-SQLite-only URIs.
@@ -16,9 +18,11 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { MissingOrmError } from "../src/data/ormFacade";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { executeMCPTool, readMCPResource } from "../src/mcps/openaimp/index";
-import { PlatformCommandRegistry } from "../src/services/platformCommandRegistry";
+import { DOMAIN_MCP_TOOLS } from "../src/services/platformDomainCommands";
+import { findMcpTool } from "../src/services/mcpToolDispatch";
+import { existsSync } from "node:fs";
 import { createAgentScheduleManagementTool } from "../src/services/agentScheduleTool";
 import { runChain } from "../src/services/goalChainRunner";
 import { compileGoal } from "../src/orchestrate";
@@ -84,11 +88,17 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     expect(paymentsSrc).not.toContain("mcps/");
   });
 
-  it("unifies McpToolFactory and PlatformCommandRegistry as a single GoF Command registry", () => {
-    expect(McpToolFactory).toBe(PlatformCommandRegistry);
-    expect(PlatformCommandRegistry.getTool("list_database_tables")).toBeDefined();
-    expect(PlatformCommandRegistry.getTool("get_payment_gateways")).toBeDefined();
-    expect(PlatformCommandRegistry.getTool("manage_categories")).toBeDefined();
+  it("has no command registry: explicit tool arrays, direct dispatch (#7829)", () => {
+    expect(existsSync("src/services/platformCommandRegistry.ts")).toBe(false);
+    expect(
+      existsSync("archive/src/services/platformCommandRegistry.deprecated.ts"),
+    ).toBe(true);
+    expect(findMcpTool(DOMAIN_MCP_TOOLS, "list_database_tables")).toBeDefined();
+    expect(findMcpTool(DOMAIN_MCP_TOOLS, "get_payment_gateways")).toBeDefined();
+    expect(getPlatformMcpTool("manage_categories")).toBeDefined();
+    // One estate, no duplicate names within it.
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("executes D1-backed MCP tools and resources without a Durable Object ORM", async () => {

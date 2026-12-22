@@ -4,7 +4,7 @@
  *
  * The generator (src/services/oasfRecords.ts) derives OASF v1.1.0
  * records from the two existing sources of truth — the mesh
- * registry + A2A agent cards, and the McpToolFactory catalog — and
+ * registry + A2A agent cards, and the PLATFORM_MCP_TOOLS catalog — and
  * from nothing else. These pins fail when a source moves without
  * the generator's pinned mapping tables following: a new card, a
  * new capability, a new catalog tool, or a new owning family must

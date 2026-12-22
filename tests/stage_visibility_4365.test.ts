@@ -27,7 +27,7 @@ import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
   resolveJobDefinitionSpec,
-} from "../src/config/jobDefinitionCatalog";
+} from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import {
   SCREENER_NODE_KINDS,
   SCREENER_NODE_STEPS,

@@ -36,7 +36,7 @@ import {
   ROUTE_SCHEMA_NAMES,
   routeComponentSchemas,
 } from "../src/api/routeSchemas";
-import { screenerUniverseSpellings } from "../src/config/vocabulary";
+import { screenerUniverseSpellings } from "../src/supra/supraflo/seeds/vocabulary";
 import { StockScreenRequestSchema } from "../src/supra/suprares/doors/screenerSchemas";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 

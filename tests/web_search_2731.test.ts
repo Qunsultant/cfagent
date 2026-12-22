@@ -25,7 +25,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { WebSearchCommand } from "../src/mcps/openaimp/webSearchCommands";
 import {
@@ -82,7 +82,7 @@ afterEach(() => {
 
 describe("web_search catalog registration (#2731)", () => {
   it("is registered in the factory with the mcp:read scope", () => {
-    expect(McpToolFactory.getTool("web_search")).toBeDefined();
+    expect(getPlatformMcpTool("web_search")).toBeDefined();
     expect(MCP_TOOL_SCOPES.web_search).toBe("mcp:read");
   });
 

@@ -27,7 +27,7 @@ import {
   tradingLimitTickerSettingKey,
 } from "../src/trading";
 import { handleBrokerLimitRoutes } from "../src/server/routes/handlers/brokerLimits";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 
@@ -366,14 +366,14 @@ describe("#3888 — the read surface", () => {
 
 describe("#3888 — the trading_limits tool", () => {
   it("is registered on the trade scope", () => {
-    expect(McpToolFactory.getTool("trading_limits")).toBeDefined();
+    expect(getPlatformMcpTool("trading_limits")).toBeDefined();
     expect(resolveToolScope("trading_limits")).toBe("mcp:trade");
   });
 
   it("resolves the caller's own settings and audits the read", async () => {
     const sql = new MockSqlStorage();
     const audits: Array<{ type: string; payload: any }> = [];
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = getPlatformMcpTool("trading_limits")!;
     const result = (await tool.execute(
       { symbol: "AAPL" },
       {
@@ -395,7 +395,7 @@ describe("#3888 — the trading_limits tool", () => {
   it("applies a change through the tool and audits it", async () => {
     const sql = new MockSqlStorage();
     const audits: Array<{ type: string; payload: any }> = [];
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = getPlatformMcpTool("trading_limits")!;
     const result = (await tool.execute(
       { symbol: "MSFT", apply: { key: "maxRungsPerLadder", value: 2 } },
       {
@@ -415,7 +415,7 @@ describe("#3888 — the trading_limits tool", () => {
   });
 
   it("refuses a change when the session has no settings store", async () => {
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = getPlatformMcpTool("trading_limits")!;
     const result = (await tool.execute(
       { apply: { key: "maxRungsPerLadder", value: 2 } },
       { env: {} as any, orm: {} as any, sessionId: "s1" } as any,

@@ -49,7 +49,7 @@ import {
   resolveBackfillTenant,
 } from "@supra/lin";
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
-import { InMemoryUsageEventStore } from "../src/data/inMemoryCanonicalReportStoreAdapters";
+import { InMemoryUsageEventStore } from "@supra/doc/storage";
 import {
   METER_RECEIPTS_BY_TENANT_SQL,
   METER_RECEIPTS_SQL,
@@ -59,7 +59,7 @@ import {
 import { computeRevenueSummaryFromRows } from "../src/data/marketplacePorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import type { UsageEventDetailRow } from "../src/data/canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import { parseArgs, summarizeInstance } from "../scripts/backfill-usage-events-mirror.mjs";
 
@@ -113,7 +113,7 @@ describe("3185-B01 migration creates the mirror", () => {
 
   it("registers Drizzle schema + seed migrations in ascending order", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     const tags = DRIZZLE_MIGRATIONS.map((m) => m.tag);
     expect(new Set(tags).size).toBe(tags.length);

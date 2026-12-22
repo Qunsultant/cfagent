@@ -5,7 +5,7 @@
  *
  * TDD Red: these FAIL on the Slice C tree —
  *  - no public_* MCP tools exist (the catalog names them, nothing
- *    implements them), so McpToolFactory.getTool returns undefined;
+ *    implements them), so getPlatformMcpTool returns undefined;
  *  - the screener has no public mode (UniverseMode / StockScreenProvider
  *    are etrade|yahoo|alpaca; no bindPublicQuoteDeps, no
  *    publicQuoteProviderFromRoute);
@@ -73,7 +73,7 @@ vi.mock("../src/supra/suprasec/core/identity/publicOAuth", async (importOriginal
 
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
@@ -231,7 +231,7 @@ function ctx(orm: DatabaseORM, readSettingRaw?: (key: string) => string | null):
 }
 
 async function previewDraft(orm: DatabaseORM): Promise<string> {
-  const tool = McpToolFactory.getTool("public_preview_order")!;
+  const tool = getPlatformMcpTool("public_preview_order")!;
   const result = await tool.execute(
     { symbol: "AAPL", quantity: 1, side: "buy", type: "limit", limitPrice: 342.37 },
     ctx(orm),
@@ -256,7 +256,7 @@ describe("public copilot tools are registered (#3990 Slice D)", () => {
     const tools = BROKER_CATALOG.public.copilot.tools;
     for (const name of [tools.quote, tools.preview, tools.place, tools.orders, tools.cancel]) {
       expect(name, `catalog names ${name}`).toBeTruthy();
-      expect(McpToolFactory.getTool(name!), `tool ${name} is registered`).toBeTruthy();
+      expect(getPlatformMcpTool(name!), `tool ${name} is registered`).toBeTruthy();
     }
     expect(tools.quote).toBe("public_get_quote");
     expect(tools.preview).toBe("public_preview_order");
@@ -279,7 +279,7 @@ describe("public_get_quote (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_get_quote")!.execute({ symbol: "AAPL" }, ctx(orm));
+    const result = await getPlatformMcpTool("public_get_quote")!.execute({ symbol: "AAPL" }, ctx(orm));
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
     expect(result.price).toBe(342.37);
@@ -294,7 +294,7 @@ describe("public_preview_order (#3990 Slice D)", () => {
     installFakeMcp(calls);
     const orm = makeOrm();
     const context = ctx(orm);
-    const tool = McpToolFactory.getTool("public_preview_order")!;
+    const tool = getPlatformMcpTool("public_preview_order")!;
     const result = await tool.execute(
       { symbol: "AAPL", quantity: 1, side: "buy", type: "limit", limitPrice: 342.37 },
       context,
@@ -321,7 +321,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     const orm = makeOrm();
     const orderId = await previewDraft(orm);
     const callsBeforePlace = calls.length;
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await getPlatformMcpTool("public_place_order")!.execute(
       { orderId },
       ctx(orm),
     );
@@ -335,7 +335,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await getPlatformMcpTool("public_place_order")!.execute(
       { symbol: "AAPL", quantity: 1, side: "buy", type: "market" },
       ctx(orm),
     );
@@ -349,7 +349,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     installFakeMcp(calls);
     const orm = makeOrm();
     const orderId = await previewDraft(orm);
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await getPlatformMcpTool("public_place_order")!.execute(
       { orderId },
       ctx(orm, (key) => (key === "etrade:environment" ? "PROD" : null)),
     );
@@ -367,7 +367,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_orders")!.execute({ status: "all" }, ctx(orm));
+    const result = await getPlatformMcpTool("public_orders")!.execute({ status: "all" }, ctx(orm));
     expect(result.success).toBe(true);
     expect(result.orders).toHaveLength(1);
     expect(result.orders[0].status).toBe("EXECUTED");
@@ -382,7 +382,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
+    const result = await getPlatformMcpTool("public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
     expect(result.success).toBe(false);
     expect(String(result.message ?? "")).toContain("FAILURE_PUBLIC_NO_PAPER_MODE");
     expect(calls.some((c) => c.tool === "cancel_order")).toBe(false);
@@ -392,7 +392,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute(
+    const result = await getPlatformMcpTool("public_cancel_order")!.execute(
       { order_id: "ord-1" },
       ctx(orm, (key) => (key === "etrade:environment" ? "PROD" : null)),
     );

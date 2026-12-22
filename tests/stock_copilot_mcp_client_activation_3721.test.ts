@@ -56,7 +56,7 @@ import {
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import { resolveAgentCapabilityManifest } from "../src/actors/capabilityManifest";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 const LOGIN = "alice";
@@ -217,7 +217,7 @@ describe("issue #3721 — the Stock Copilot's mcp-client declaration", () => {
   });
 
   it("the five copilot commands are catalog commands (discovery is derived, never a turn-side list)", () => {
-    const catalog = McpToolFactory.getAllTools().map((t) => t.name);
+    const catalog = PLATFORM_MCP_TOOLS.map((t) => t.name);
     for (const name of STOCK_COPILOT_COMMANDS) {
       expect(catalog, `catalog carries ${name}`).toContain(name);
     }

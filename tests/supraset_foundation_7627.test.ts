@@ -24,7 +24,7 @@ import {
   writeSupraSetSettings,
   type SupraSetSettingsStore,
 } from "@supra/set";
-import { SUPRASET_DOOR_ENTRY } from "../src/supra/supravia/doorCatalogue";
+import { SUPRASET_DOOR_ENTRY } from "@supra/set";
 
 function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
   const rows = new Map<string, string>();
@@ -39,6 +39,10 @@ function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
     },
     async setSetting(scopeId, key, value) {
       rows.set(`${scopeId}:${key}`, value);
+    },
+    async listSettingSeedRows() { return []; },
+    async applySeedSettings() {
+      return { insert: [], update: [], delete: [], preserve: [] };
     },
   };
 }

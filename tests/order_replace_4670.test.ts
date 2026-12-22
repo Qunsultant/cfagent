@@ -26,7 +26,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/server/routes/handlers/brokerOrders";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
@@ -188,7 +188,7 @@ describe("#4670 — the neutral route serves the selected broker", () => {
 
 describe("#4670 — the agent tool rides the same platform method", () => {
   it("is registered with the trade scope", () => {
-    const names = McpToolFactory.getAllTools().map((tool) => tool.name);
+    const names = PLATFORM_MCP_TOOLS.map((tool) => tool.name);
     expect(names).toContain("alpaca_replace_order");
     expect(MCP_TOOL_SCOPES.alpaca_replace_order).toBe("mcp:trade");
   });

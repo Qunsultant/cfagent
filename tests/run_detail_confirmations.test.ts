@@ -82,9 +82,8 @@ describe("Issue #1326 — GET /trading/reports/confirmations", () => {
     );
     const ctx = baseCtx({
       env: { AGENT_DB: d1 },
-      ensureTables: () =>
-        makeSql({
-          mas_report_confirmations: [
+      reportConfirmationStore: {
+        listByReportId: async () => [
             {
               id: "conf-1",
               kind: "screener",
@@ -104,7 +103,7 @@ describe("Issue #1326 — GET /trading/reports/confirmations", () => {
               payload_json: JSON.stringify({ recipient: "dhmprstw@gmail.com", fileName: "report.pdf" }),
             },
           ],
-        }),
+      } as never,
     });
     const res = await call(ctx, "/trading/reports/confirmations", "?runId=screener%3A2026-10-25T10%3A00%3A00.000Z");
     expect(res).not.toBeNull();

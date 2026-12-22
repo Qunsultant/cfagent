@@ -7,7 +7,7 @@
  * delivery-dataset port, never only in claim records.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP, registerStoreStep } from "../src/services/storePipelineJobs";
 import {

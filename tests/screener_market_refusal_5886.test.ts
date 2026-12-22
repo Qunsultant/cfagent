@@ -22,7 +22,7 @@
  * drives the generic steps.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import {
   createBuiltinStepRegistry,

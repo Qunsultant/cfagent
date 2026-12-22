@@ -11,7 +11,7 @@
  *    remaining legacy inventory endpoints, and `/mcp` + `/mcp/v2` + `/mcp/scanner`
  *    are included in the unified OpenAPI 3.1 surface.
  * 3. `/mcp/v2` converges both native `v2_*` SupraFlo tools and all legacy
- *    `McpToolFactory` tools (`commands.ts`), and `GET /api/v2/mcp/catalog` serves
+ *    `PLATFORM_MCP_TOOLS` tools (`commands.ts`), and `GET /api/v2/mcp/catalog` serves
  *    the unified catalog.
  */
 import { readFileSync } from "node:fs";
@@ -136,7 +136,7 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
     }
   });
 
-  it("exposes legacy McpToolFactory tools alongside v2_* SupraFlo tools on /mcp/v2 and /api/v2/mcp/catalog", async () => {
+  it("exposes legacy PLATFORM_MCP_TOOLS tools alongside v2_* SupraFlo tools on /mcp/v2 and /api/v2/mcp/catalog", async () => {
     const env = createV2TestEnv();
     const { token } = await signV2Jwt({
       secret: "drift-test-secret",
@@ -163,7 +163,7 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
     expect(catJson.scannerTools.some((t) => t.name === "screen_options")).toBe(true);
     expect(catJson.totalTools).toBeGreaterThan(150);
 
-    // 2. Live /mcp/v2 tools/list serves BOTH native v2_* tools and legacy McpToolFactory tools!
+    // 2. Live /mcp/v2 tools/list serves BOTH native v2_* tools and legacy PLATFORM_MCP_TOOLS tools!
     const mcpRes = await worker.fetch(
       new Request("https://example.test/mcp/v2", {
         method: "POST",

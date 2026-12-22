@@ -29,7 +29,7 @@ import {
   type PipelineJobOperation,
 } from "../src/agents/orchestrator/meshDoors";
 import { StockCopilotJobControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 
 interface Call {
@@ -80,7 +80,7 @@ const JOB = "yahoo-technicals";
 
 describe("5739-P01 the tool is registered", () => {
   it("exposes stock_copilot_job_control with the five operations", () => {
-    const tool = McpToolFactory.getTool("stock_copilot_job_control");
+    const tool = getPlatformMcpTool("stock_copilot_job_control");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("stock_copilot_job_control");
     expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["jobId", "operation"]);

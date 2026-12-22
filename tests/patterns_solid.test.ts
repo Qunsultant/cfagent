@@ -11,9 +11,11 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
+import { marketplaceSeedData } from "../src/data/marketplacePorts";
 import type { Env } from "../src/types";
 import {
-  McpToolFactory,
+  getPlatformMcpTool,
+  PLATFORM_MCP_TOOLS,
   ListDatabaseTablesCommand,
   GetRevenueSummaryCommand,
   ManageCategoriesCommand,
@@ -21,6 +23,8 @@ import {
   ConfirmPaymentDraftCommand,
 } from "../src/mcps/openaimp/commands";
 import { McpAgentToolAdapter, createAgentMcpTools } from "../src/agents/mcpAdapter";
+import { declareToolScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { findMcpTool } from "../src/services/mcpToolDispatch";
 import { McpSystemFacade } from "../src/patterns/facade";
 import {
   PaymentStrategyFactory,
@@ -65,6 +69,12 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
     sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema(sessionId);
+    // #7893: production DO marketplace seeding is deleted (D1
+      // ensureD1Marketplace seeds); seed explicitly for revenue tests.
+    const seed = marketplaceSeedData(new Date().toISOString());
+    for (const row of seed.categories) orm.categories.create(row as never);
+    for (const row of seed.externalAds) orm.externalAds.create(row as never);
+    for (const row of seed.ads) orm.ads.create(row as never);
     (mockEnv as any).AGENT_DB = new MockD1Database();
     auditLogs.length = 0;
   });
@@ -110,7 +120,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       ];
 
       for (const toolName of expectedMcpTools) {
-        const adapted = McpAgentToolAdapter.adapt(McpToolFactory.getTool(toolName)!, context);
+        const adapted = McpAgentToolAdapter.adapt(getPlatformMcpTool(toolName)!, context);
         expect(adapted, toolName).toBeDefined();
         expect(typeof adapted.execute).toBe("function");
         expect(createAgentMcpTools(context)[toolName]).toBeUndefined();
@@ -140,7 +150,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       };
       const agentTools: Record<string, ReturnType<typeof McpAgentToolAdapter.adapt>> = {};
       for (const toolName of ["list_database_tables", "get_revenue_summary", "manage_categories"]) {
-        agentTools[toolName] = McpAgentToolAdapter.adapt(McpToolFactory.getTool(toolName)!, context);
+        agentTools[toolName] = McpAgentToolAdapter.adapt(getPlatformMcpTool(toolName)!, context);
       }
 
       // Agent dogfoods list_database_tables
@@ -208,19 +218,15 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         }
       }
 
-      // Register dynamically (OCP: open for extension). #1744: a
-      // dynamically registered tool declares its scope at
-      // registration, or the permission gate denies it.
+      // #7829: extension is one explicit-array entry plus its scope
+      // declaration (#1744) — no registry registration side effect.
       const customCmd = new CustomAuditReportCommand();
-      McpToolFactory.registerTool(customCmd, "mcp:read");
-
-      // Verify factory has registered it
-      expect(McpToolFactory.getTool("custom_audit_report")).toBe(customCmd);
+      declareToolScope(customCmd.name, "mcp:read");
+      const tools = [...PLATFORM_MCP_TOOLS, customCmd];
+      expect(findMcpTool(tools, "custom_audit_report")).toBe(customCmd);
+      expect(getPlatformMcpTool("custom_audit_report")).toBeUndefined();
 
       // Verify the adapter immediately incorporates the new tool.
-      // #2496: at the turn level the same registration is picked
-      // up by DISCOVERY on the next connection — pinned in
-      // tests/mesh_mcp_self_registration_2496.test.ts.
       const adapted = McpAgentToolAdapter.adapt(customCmd, {
         env: mockEnv,
         orm,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listSetups, getSetup } from "../src/trading/setupCatalog";
+import { listSetups, getSetup } from "../src/supra/suprares/seeds/setups";
 
 /**
  * #435: market setup catalog.

@@ -22,7 +22,7 @@
  * canonical leg itself stays in generate, #6762).
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";

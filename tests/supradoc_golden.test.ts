@@ -5,7 +5,7 @@ import { generateReport } from "../src/supra/supradoc/core/engine";
 import { verifySupraDocServe } from "../src/supra/supradoc/adapters/serve";
 import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
 import type { SupraDocGenerateRequest } from "../src/supra/supradoc/core/types";
-import type { GenerateJobDefinition } from "../src/services/generateJobs";
+import type { GenerateJobDefinition } from "@supra/doc";
 import type { AnalyzedDatasetArtifact } from "../src/data/analyzedDatasetPorts";
 import type { DataProviderId, IndexId } from "../src/trading";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";

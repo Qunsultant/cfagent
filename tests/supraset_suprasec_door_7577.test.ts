@@ -19,7 +19,7 @@ import {
   SUPRASEC_REGISTRY_ENTRY,
   SupraSecDoorCatalogueSchema,
   supraSecDoorCatalogue,
-} from "../src/supra/suprasec/doorCatalogue";
+} from "@supra/sec";
 import {
   loginSettingsPort,
   readLoginSetting,
@@ -64,7 +64,11 @@ describe("supraset door (#7577)", () => {
   it("both surfaces registered", () => {
     expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain("registerV2SupraSetRoutes(app)");
     const server = readFileSync("src/mcps/v2/server.ts", "utf8");
-    for (const tool of SUPRASET_MCP_TOOLS) expect(server).toContain(`"${tool}"`);
+    // #7829: metadata + registration generated from operations, no literals.
+    expect(server).toContain("SUPRASET_MCP_TOOL_METADATA");
+    expect(server).toContain("registerSupraSetMcpTools(server, env, caller)");
+    const ops = readFileSync("src/supra/supraset/doors/operations.ts", "utf8");
+    for (const tool of SUPRASET_MCP_TOOLS) expect(ops).toContain(`name: "${tool}"`);
   });
   it("login-scoped keys never collide across logins", async () => {
     const port = memoryPort();

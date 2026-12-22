@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec, listJobDefinitionSpecs } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec, listJobDefinitionSpecs } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
 import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";

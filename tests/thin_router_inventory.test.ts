@@ -565,6 +565,27 @@
  * (in handleDataProviderRoutes, after the bare list conditions;
  * GET and POST share the path condition, so the scan counts one) —
  * bringing the pinned inventory to 511 entries.
+ *
+ * Issue #7827 item 6 (#7953) replaced the sequential delegation
+ * calls inside routeRequest with the ONE SupraVia dispatch table,
+ * SUPRAVIA_DISPATCH_TABLE in the same routeDispatch.ts: one entry
+ * per handler in the exact pinned order below, each entry's run()
+ * carrying that handler's bespoke context construction, invoking
+ * exactly its own handler once, and returning its response or
+ * null. routeRequest itself is now prelude + the
+ * `for (const entry of SUPRAVIA_DISPATCH_TABLE)` first-non-null
+ * loop + the 404 terminus. This pin follows the table without
+ * weakening: the delegation sequence is read from the table's
+ * `handler:` fields (exact order), every entry's invocation and
+ * identity argument are pinned as before, no inline path-matching
+ * condition may appear in the table or routeRequest, and the full
+ * inventory expands the handlers in table order.
+ * EXPECTED_DELEGATIONS and EXPECTED_INVENTORY are unchanged by
+ * this move, so no route-surface change is absorbed. requestedEnv
+ * moved from an inline dispatcher binding to the memoised lazy
+ * ctx.requestedEnv() resolver, resolved once at its historical
+ * first-consumer position (handleTradingIntegrationsRoutes, then
+ * handleEtradeOptionsRoutes and handleWatchlistsRoutes).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -1286,6 +1307,24 @@ function routeRequestBody(orchSrc: string): string {
   return orchSrc.slice(start);
 }
 
+/**
+ * The SUPRAVIA_DISPATCH_TABLE literal (#7827 item 6 / #7953): from
+ * its declaration to the routeRequest that executes it. The table
+ * is the delegation sequence now — routeRequest only loops it.
+ */
+function dispatchTableBody(orchSrc: string): string {
+  const start = orchSrc.indexOf("export const SUPRAVIA_DISPATCH_TABLE");
+  expect(start, "SUPRAVIA_DISPATCH_TABLE must exist").toBeGreaterThan(-1);
+  const end = orchSrc.indexOf("export async function routeRequest(", start);
+  expect(end, "routeRequest must follow the dispatch table").toBeGreaterThan(start);
+  return orchSrc.slice(start, end);
+}
+
+/** The table's ordered `handler:` fields — the pinned delegation order. */
+function dispatchTableHandlers(table: string): string[] {
+  return [...table.matchAll(/^\s+handler: (handle\w+Routes),$/gm)].map((m) => m[1]);
+}
+
 const COND_RE = /path\.(endsWith|includes|startsWith)\("([^"]+)"\)|path === "([^"]+)"/g;
 
 // Issue #2846 — commercial route conditions are written as catalog
@@ -1593,60 +1632,97 @@ function handlerConditions(handler: string): string[] {
 }
 
 describe("thin router inventory (#359-17)", () => {
-  it("routeRequest delegates to the route modules in the pinned order, each one guarded", () => {
-    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
-    const delegations = [...body.matchAll(/const (\w+) = await (handle\w+Routes)\((?:request, url, path, (\w+),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (\w+)[,)])/g)];
+  it("SUPRAVIA_DISPATCH_TABLE lists the route modules in the pinned order, each entry invoking exactly its own handler", () => {
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
+    const table = dispatchTableBody(dispatchSrc);
+    const body = routeRequestBody(dispatchSrc);
+    // The exact ordered handlers of the one dispatch table — the
+    // delegation sequence routeRequest executes (#7827 item 6).
+    expect(dispatchTableHandlers(table)).toEqual(EXPECTED_DELEGATIONS);
+    // Every entry's run() invokes exactly its own handler, once, in
+    // the same order: the invocation sequence read from the table
+    // must equal the handler-field sequence, so no entry can run a
+    // different (or additional) handler than the one it declares.
+    const delegations = [...table.matchAll(/const (\w+) = await (handle\w+Routes)\((?:request, url, path, (\w+),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (\w+)[,)])/g)];
     expect(delegations.map((m) => m[2])).toEqual(EXPECTED_DELEGATIONS);
     // Issue #6257 — the binding route keys by the verified login, not the DO
     // id; every other delegation passes the session id.
     expect(delegations.map((m) => [m[2], m[3] ?? m[4]]).filter(([, identity]) => identity !== "sessionId")).toEqual([
       ["handleAccountBindingRoutes", "bindingUserLogin"],
     ]);
-    // Every delegation is guarded by `if (<var>) return <var>;` in the
-    // same order — a non-null return matched, exactly as the inline
-    // blocks returned directly.
+    // Every entry returns its handler's response or null, in the
+    // same order — a non-null return matched, exactly as the old
+    // `if (<var>) return <var>;` guards returned directly.
+    const returns = [...table.matchAll(/return (\w+) \?\? null;/g)].map((m) => m[1]);
+    expect(returns).toEqual(delegations.map((m) => m[1]));
+    // routeRequest executes the table in order, first non-null
+    // wins: exactly one table loop, guarded by the one return.
+    expect([...body.matchAll(/for \(const entry of SUPRAVIA_DISPATCH_TABLE\) \{/g)]).toHaveLength(1);
+    expect(body).toContain("const response = await entry.run(ctx);");
     const guards = [...body.matchAll(/if \((\w+)\) return \1;/g)].map((m) => m[1]);
-    expect(guards).toEqual(delegations.map((m) => m[1]));
+    expect(guards).toEqual(["response"]);
   });
 
-  it("routeRequest contains NO inline path-matching conditions", () => {
-    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
-    const inline = [...body.matchAll(/path\.(endsWith|includes|startsWith)\("/g)];
+  it("the dispatch table and routeRequest contain NO inline path-matching conditions", () => {
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
+    const dispatch = dispatchTableBody(dispatchSrc) + routeRequestBody(dispatchSrc);
+    const inline = [...dispatch.matchAll(/path\.(endsWith|includes|startsWith)\("/g)];
     expect(inline, "no path.endsWith/includes/startsWith conditions may remain inline").toHaveLength(0);
-    const inlineEq = [...body.matchAll(/path === "/g)];
+    const inlineEq = [...dispatch.matchAll(/path === "/g)];
     expect(inlineEq, "no path === conditions may remain inline").toHaveLength(0);
   });
 
-  it("the only logic left inline is the dispatcher prelude and the 404 terminus", () => {
-    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
-    // Prelude: request-scoped bindings the delegations consume.
+  it("the only logic left in routeRequest is the dispatcher prelude, the table loop and the 404 terminus", () => {
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
+    const table = dispatchTableBody(dispatchSrc);
+    const body = routeRequestBody(dispatchSrc);
+    // Prelude: request-scoped bindings the table entries consume,
+    // assembled once into the dispatch context.
     expect(body).toContain("const url = new URL(request.url);");
     expect(body).toContain("const path = url.pathname;");
     expect(body).toContain("const sql = deps.ensureTables();");
     expect(body).toContain("const sessionId = deps.sessionKey();");
-    // requestedEnv is computed once in the dispatcher and passed through
-    // the context to the E*TRADE options and watchlists delegations.
-    expect(body).toContain("const requestedEnv: TradingMode | undefined");
-    // Terminus: exactly one Not-found fallthrough, after the last delegation.
+    expect(body).toContain("const platform = doRoutePlatformContext(request);");
+    expect(body).toContain('const execution = platform?.outcome === "resolved" ? platform.context : undefined;');
+    expect(body).toContain('const universal = platform?.outcome === "resolved" ? platform.env : undefined;');
+    expect(body).toContain("const supraSetSettings = resolveSettingsD1(deps.env);");
+    expect(body).toContain("deps, request, url, path, sql, sessionId, execution, universal,");
+    // requestedEnv is resolved once, lazily, through the memoised
+    // ctx.requestedEnv() resolver (#7953) — not recomputed per
+    // entry and not resolved before its historical first consumer.
+    expect(body).toContain("let requestedEnvPromise: Promise<TradingMode | undefined> | undefined;");
+    expect(body).toContain("requestedEnv: () => (requestedEnvPromise ??= (async () => {");
+    // Its consumers, in table order: the trading-integrations entry
+    // resolves it at the historical position, then the E*TRADE
+    // options and watchlists entries consume it through their
+    // contexts. No other entry may resolve it.
+    const requestedEnvConsumers: string[] = [];
+    let currentHandler = "";
+    for (const m of table.matchAll(/^\s+handler: (handle\w+Routes),$|await ctx\.requestedEnv\(\)/gm)) {
+      if (m[1] !== undefined) currentHandler = m[1];
+      else requestedEnvConsumers.push(currentHandler);
+    }
+    expect(requestedEnvConsumers).toEqual([
+      "handleTradingIntegrationsRoutes",
+      "handleEtradeOptionsRoutes",
+      "handleWatchlistsRoutes",
+    ]);
+    // Terminus: exactly one Not-found fallthrough, after the table
+    // loop (which itself follows the prelude).
     const notFound = [...body.matchAll(/return new Response\("Not found", \{ status: 404 \}\);/g)];
     expect(notFound).toHaveLength(1);
-    const lastDelegation = body.lastIndexOf("handleSchedulesRoutes(execution, universal, ");
-    expect(lastDelegation).toBeGreaterThan(-1);
-    expect(body.indexOf('return new Response("Not found"')).toBeGreaterThan(lastDelegation);
+    const loop = body.indexOf("for (const entry of SUPRAVIA_DISPATCH_TABLE)");
+    expect(loop).toBeGreaterThan(body.indexOf("const sessionId = deps.sessionKey();"));
+    expect(body.indexOf('return new Response("Not found"')).toBeGreaterThan(loop);
   });
 
   it("the full ordered route inventory across all modules matches the pinned pre-breakup sequence", () => {
-    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
-    const inventory: string[] = [];
-    const tokenRe =
-      /handle\w+Routes\((?:request, url, path, (?:sessionId|bindingUserLogin),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (?:sessionId|bindingUserLogin)[,)])|path\.(endsWith|includes|startsWith)\("([^"]+)"\)|path === "([^"]+)"/g;
-    for (const m of body.matchAll(tokenRe)) {
-      if (m[0].startsWith("handle")) {
-        const name = m[0].slice(0, m[0].indexOf("("));
-        inventory.push(...handlerConditions(name));
-      } else if (m[3] !== undefined) inventory.push(`INLINE :: === "${m[3]}"`);
-      else inventory.push(`INLINE :: ${m[1]}("${m[2]}")`);
-    }
+    // Expand each handler's path-matching conditions in exact
+    // SUPRAVIA_DISPATCH_TABLE order. Inline conditions cannot hide
+    // between entries: the test above pins zero inline conditions
+    // in the table and routeRequest.
+    const table = dispatchTableBody(src("supra/supravia/routeDispatch.ts"));
+    const inventory = dispatchTableHandlers(table).flatMap((handler) => handlerConditions(handler));
     expect(inventory).toEqual(EXPECTED_INVENTORY);
   });
 });

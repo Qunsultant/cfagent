@@ -132,7 +132,7 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
     for (const file of [
       "src/supra/suprasec/doors/securitySettingsRoutes.ts",
       "src/supra/suprasec/mcp/securitySettingsTools.ts",
-      "src/supra/suprasec/doorCatalogue.ts",
+      "src/supra/suprasec/index.ts",
       "src/mcps/v2/server.ts",
     ]) {
       const source = readFileSync(file, "utf8");

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Issue #7654 — one seeding place, full-scope pins:
- * migration DDL-only, seeding empty->insert (never upsert),
+ * migration DDL-only, smart seeding (one-table provenance, operator rows preserved),
  * dataset write verified by persisted count, verification
  * aspect, enrich partial cause, ledger dedupe, logical job
  * sequence, one universe list (22 IndexId) + complete picker,
@@ -10,12 +10,14 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { runSeedAreas, SeedVerificationError } from "../src/supra/suprareg/core/seedMechanism";
+import { applySmartSeedRows } from "../src/supra/suprareg/core/seedMechanism";
+import { createInMemorySeedRowStore } from "../src/data/seedRowStores";
+import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
 import { withVerificationAspect, VerificationError } from "../src/supra/supraflo/core/verificationAspect";
 import { LOGICAL_JOB_SEQUENCE, sortByLogicalSequence } from "../src/supra/supraflo/core/jobSequence";
 import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_ALIASES } from "../src/supra/supratap/seeds/feedJobs";
-import { universeValues } from "../src/config/vocabulary";
+import { universeValues } from "../src/supra/supraflo/seeds/vocabulary";
 import { universeOptions } from "../src/client/vocabularyOptions";
 import { runSeedingJob } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
@@ -29,11 +31,9 @@ describe("#7654 migration DDL-only", () => {
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
       const sql = readFileSync(`${dir}/${file}`, "utf8")
         .replace(/--.*$/gm, "");
-      // DDL-only: no seed DML. Structural INSERT..SELECT legacy
-      // rebuild copies (#6118) and kind UPDATE (#7558) are schema
-      // transforms, not seeding; INSERT..VALUES seeds refuse.
-      expect(sql, file).not.toMatch(/^\s*INSERT\b[^;]*\bVALUES\b/im);
-      expect(sql, file).not.toMatch(/^\s*(DELETE|REPLACE)\b/im);
+      // Structure-only (#7827 item 2): no DML at all — legacy
+      // transforms and seed rows run in the seeding job.
+      expect(sql, file).not.toMatch(/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/im);
     }
   });
   it("recreate seeds retired: no INSERT in recreate_seeds.sql", () => {
@@ -43,22 +43,29 @@ describe("#7654 migration DDL-only", () => {
   });
 });
 
-describe("#7654 seeding mechanism empty->insert", () => {
-  it("inserts only into empty areas, never upserts, verifies counts", async () => {
-    const rows = new Map<string, number>([["a", 0], ["b", 3]]);
-    const areas = await runSeedAreas([
-      { name: "a", table: "a", expected: 2, count: async () => rows.get("a")!, insert: async () => { rows.set("a", 2); } },
-      { name: "b", table: "b", expected: 2, count: async () => rows.get("b")!, insert: async () => { rows.set("b", 99); } },
-    ]);
-    expect(areas).toEqual([
-      { name: "a", table: "a", expected: 2, before: 0, inserted: 2, after: 2, action: "inserted" },
-      { name: "b", table: "b", expected: 2, before: 3, inserted: 0, after: 3, action: "skipped-non-empty" },
-    ]);
-  });
-  it("refuses by name when persisted count != expected", async () => {
-    await expect(runSeedAreas([
-      { name: "a", table: "a", expected: 2, count: async () => 0, insert: async () => {} },
-    ])).rejects.toBeInstanceOf(SeedVerificationError);
+describe("#7827 item 5 smart seeding one table with provenance", () => {
+  it("inserts, preserves operator rows, updates seed-owned, deletes removed unmodified", async () => {
+    const area = SPINE_SEED_AREAS.find((a) => a.name === "tenants")!;
+    const store = createInMemorySeedRowStore();
+    const first = await applySmartSeedRows(area, store, 1);
+    expect(first.insert).toHaveLength(2);
+    // Operator edits one tenant in the same table.
+    const rows = await store.listSeedRows(area);
+    const edited = rows.find((r) => r.id === "primary")!;
+    store.operatorPut(area, [edited.cells[0], edited.cells[1], "Operator Name", edited.cells[3]]);
+    // Seed file changes both names + drops iros: operator row
+    // preserved, iros (seed-owned unmodified, removed) deleted.
+    const changed = {
+      ...area,
+      rows: [["primary", "real", "Seed Name", "2026-12-09T00:00:00.000Z"]] as const,
+    };
+    const second = await applySmartSeedRows(changed, store, 2);
+    expect(second.preserve).toEqual(["primary"]);
+    expect(second.delete).toEqual(["iros"]);
+    const after = await store.listSeedRows(area);
+    expect(after).toHaveLength(1);
+    expect(after[0].cells[2]).toBe("Operator Name");
+    expect(after[0].operatorModified).toBe(true);
   });
 });
 
@@ -125,8 +132,8 @@ describe("#7654 SupraFlo §4 structure", () => {
   });
 });
 
-describe("#7654 seeding all 34 jobs, empty->insert, counts", () => {
-  it("seeds 53 definitions (52 catalogue + migration) + 5 providers + 5 routes; re-run inserts 0", async () => {
+describe("#7654 seeding all 34 jobs, smart-seeded, counts", () => {
+  it("seeds 53 definitions (52 catalogue + migration) + 9 providers + 5 routes; re-run inserts 0", async () => {
     const deps = {
       providerConfigStore: new InMemoryProviderConfigAdapter(),
       definitionsStore: createInMemoryJobPipelineStores().definitions,
@@ -134,7 +141,7 @@ describe("#7654 seeding all 34 jobs, empty->insert, counts", () => {
       cadenceMinutes: resolveSeedingCadenceMinutes({}),
     };
     const first = await runSeedingJob(deps);
-    expect(first.providersTotal).toBe(5);
+    expect(first.providersTotal).toBe(9);
     expect(first.routesTotal).toBe(5);
     expect(first.definitionsTotal).toBe(53);
     expect(first.definitionsWritten).toBe(53);
@@ -169,7 +176,7 @@ describe("#7654 all jobs + Yahoo all stages proof counts", () => {
       "../src/supra/supraflo/core/catalogueDefinitions"
     );
     const { listJobDefinitionSpecs, addressableStages } = await import(
-      "../src/config/jobDefinitionCatalog"
+      "../src/supra/supraflo/seeds/jobDefinitionCatalog"
     );
     const ids = buildJobDefinitionSeedRows().map((r) => r.jobId);
     // Yahoo all stages: feed -> enrich -> analyze -> generate ->

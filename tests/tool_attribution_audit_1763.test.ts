@@ -1,6 +1,6 @@
 /**
  * Issue #1763 — tool-attribution audit pin. The audit doc
- * (docs/architecture/security/tool-attribution-audit-1763.md) must
+ * (docs/architecture/security/todo/records/tool-attribution-audit-1763.md) must
  * name every factory tool (from #1843's MCP_TOOL_SCOPES, pinned
  * against the live registry) and every scanner tool, so a future
  * tool added without an audit row fails loudly instead of silently
@@ -11,8 +11,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -20,19 +21,24 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // a tool without declaring its scope (or declaring a scope for a tool the
     // factory never registers) fails here, once, instead of rewriting a literal
     // in eleven files and colliding with every other lane.
-    const factory = McpToolFactory.getAllTools().map((tool) => tool.name).sort();
+    const factory = PLATFORM_MCP_TOOLS.map((tool) => tool.name).sort();
     const declared = Object.keys(MCP_TOOL_SCOPES).sort();
     // #7838: the 12 mcp_screener_* tools are generated door tools, not
     // factory commands; their scope declarations derive from the one
     // operation definition and the v2 MCP server registers them.
-    const generated = SCREENER_MCP_TOOL_METADATA.map((t) => t.name);
+    // #7466: manage_accounts/manage_channels are SupraSoc door tools,
+    // likewise not factory commands (#7793 shrink-only).
+    const generated = [
+      ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRASOC_MCP_TOOL_METADATA.map((t) => t.name),
+    ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
 
 
   it("audit doc names every factory tool and the 4 scanner tools", () => {
     const doc = readFileSync(
-      join(__dirname, "../docs/architecture/security/tool-attribution-audit-1763.md"),
+      join(__dirname, "../docs/architecture/security/todo/records/tool-attribution-audit-1763.md"),
       "utf8",
     );
     const tools = Object.keys(MCP_TOOL_SCOPES);

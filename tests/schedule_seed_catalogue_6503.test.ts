@@ -1,7 +1,7 @@
 /**
  * Issue #6503 / #7654 — schedule seed rows agree with their
  * automatic paths. The one seeding mechanism inserts the spine
- * schedule rows (seedRows.ts) empty->insert; migration is
+ * schedule rows (seedRows.ts) smart-seeded; migration is
  * DDL-only and the Recreate catalogue carries no schedule seeds.
  */
 import { describe, expect, it } from "vitest";

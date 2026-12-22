@@ -24,7 +24,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";

@@ -26,13 +26,17 @@ const paramsOf = (id: string) =>
   new Map(getFileDefinition(id)!.definition.parameters.map((p) => [p.name, p]));
 
 describe("options catalog JSON definitions (#7542/#7543)", () => {
-  it("directory pin: 73 live canonical ids + 2 tombstones", () => {
+  it("directory pin: 73 live canonical ids; 2 tombstones archived (#7955)", () => {
     const files = readdirSync(DIR).sort();
-    expect(files.filter((f) => f.endsWith(".deprecated.json"))).toEqual([
+    expect(files.filter((f) => f.endsWith(".deprecated.json"))).toEqual([]);
+    expect(files).toHaveLength(73);
+    const archived = readdirSync(
+      "archive/src/supra/suprares/assets/options/strategies",
+    ).sort();
+    expect(archived).toEqual([
       "long_call.deprecated.json",
       "short_put.deprecated.json",
     ]);
-    expect(files.filter((f) => !f.endsWith(".deprecated.json"))).toHaveLength(73);
     const ids = optionsDefs().map((d) => d.id);
     expect(ids).toHaveLength(73);
     expect(ids).not.toContain("long_call");
@@ -45,7 +49,7 @@ describe("options catalog JSON definitions (#7542/#7543)", () => {
       ["long_call.deprecated.json", "leaps_call"],
       ["short_put.deprecated.json", "cash_secured_put"],
     ] as const) {
-      const tomb = JSON.parse(readFileSync(`${DIR}/${file}`, "utf8"));
+      const tomb = JSON.parse(readFileSync(`archive/src/supra/suprares/assets/options/strategies/${file}`, "utf8"));
       expect(tomb.status).toBe("deprecated");
       expect(tomb.successor).toBe(survivor);
       expect(getFileDefinition(tomb.id)).toBeUndefined();

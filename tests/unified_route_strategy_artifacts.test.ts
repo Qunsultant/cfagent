@@ -15,7 +15,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { executeUnifiedOptions } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { UnifiedOptionsService } from "../src/trading";
-import type { StrategyReportInput } from "../src/trading/strategyReport";
+import type { StrategyReportInput } from "@supra/doc";
 
 const keys = {
   pdfKey: "options:pdf:strategy:abc12345",

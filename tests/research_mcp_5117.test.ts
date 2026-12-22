@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import {
   DefinePipelineChainCommand,
   RunResearchJobCommand,
@@ -8,9 +8,9 @@ import { codedMessage } from "../src/outcomes/outcomeAspects";
 import { MockD1Database } from "./mock-d1";
 
 describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => {
-  it("registers run_research_job and define_pipeline_chain in McpToolFactory", () => {
-    expect(McpToolFactory.getTool("run_research_job")).toBeDefined();
-    expect(McpToolFactory.getTool("define_pipeline_chain")).toBeDefined();
+  it("registers run_research_job and define_pipeline_chain in PLATFORM_MCP_TOOLS", () => {
+    expect(getPlatformMcpTool("run_research_job")).toBeDefined();
+    expect(getPlatformMcpTool("define_pipeline_chain")).toBeDefined();
   });
 
   it("executes run_research_job (full run & per-stage) and define_pipeline_chain with acting identity", async () => {

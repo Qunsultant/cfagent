@@ -284,7 +284,7 @@ describe("suprapub wiring slice C (#7890)", () => {
 
   it("Tik/Via direction: registered deliver job definitions; Via entry exists", () => {
     const catalogue = readFileSync(
-      "src/supra/supraflo/core/catalogueDefinitions.ts",
+      "src/supra/supraflo/seeds/jobDefinitions.ts",
       "utf8",
     );
     expect(catalogue).toContain("buildAllDeliverPipelineJobDefinitions");
@@ -293,7 +293,11 @@ describe("suprapub wiring slice C (#7890)", () => {
       "utf8",
     );
     expect(deliverJobs).toContain("schedule:");
-    const via = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
-    expect(via).toContain("SUPRAPUB_REGISTRY_ENTRY");
+    // #7829: binding lives in SupraReg capabilityBindings, not a door catalogue.
+    const bindings = readFileSync(
+      "src/supra/suprareg/core/capabilityBindings.ts",
+      "utf8",
+    );
+    expect(bindings).toContain("SUPRAPUB_REGISTRY_ENTRY");
   });
 });

@@ -3,7 +3,7 @@
  * Issue #7523 (supratap-SW-1) — the one seeding place, behavior pins:
  *
  * - One seeding run over empty stores writes every seed area:
- *   5 providers, 5 capability routes, 13 feed definitions, plus
+ *   9 providers, 5 capability routes, 13 feed definitions, plus
  *   the seeding job's own definition (self-seed).
  * - A second run writes nothing (idempotent; versions unchanged).
  * - A retired fixed-universe definition still live in the store
@@ -65,8 +65,8 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
   it("writes every seed area into empty stores, then writes nothing on re-run", async () => {
     const deps = makeDeps();
     const first = await runSeedingJob(deps);
-    expect(first.providersAdded).toBe(5);
-    expect(first.providersTotal).toBe(5);
+    expect(first.providersAdded).toBe(9);
+    expect(first.providersTotal).toBe(9);
     expect(first.routesAdded).toBe(5);
     expect(first.routesTotal).toBe(5);
     // #7654: the whole catalogue seeds — 52 catalogue definitions

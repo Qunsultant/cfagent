@@ -132,7 +132,6 @@ describe("options catalog slice 2 (#7543)", () => {
     const handler = readFileSync("src/supra/suprareg/api/catalogRoutes.ts", "utf8");
     const ops = readFileSync("src/server/routes/opsDataApi.ts", "utf8");
     const dispatch = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
-    const doors = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
     const etrade = readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8");
     for (const source of [handler, ops]) {
       expect(source).not.toContain("getScreenerExecutionContext");
@@ -140,7 +139,8 @@ describe("options catalog slice 2 (#7543)", () => {
       expect(source).not.toContain("OrchestratorAgent");
     }
     expect(dispatch).not.toContain("handleCatalogRoutes");
-    expect(doors).not.toContain('"handleCatalogRoutes"');
+    // #7829: catalogue derives from dispatch handlers; no doorCatalogue file.
+    expect(dispatch).not.toContain('"handleCatalogRoutes"');
     expect(etrade).not.toContain('path.endsWith("/trading/options/catalog")');
   });
 

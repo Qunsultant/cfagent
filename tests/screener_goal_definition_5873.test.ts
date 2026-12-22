@@ -18,7 +18,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionCatalog";
 import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,

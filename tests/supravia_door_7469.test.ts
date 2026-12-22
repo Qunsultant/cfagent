@@ -10,7 +10,7 @@ import {
   SUPRAVIA_REGISTRY_ENTRY,
   SupraViaDoorCatalogueSchema,
   supraViaDoorCatalogue,
-} from "../src/supra/supravia/doorCatalogue";
+} from "@supra/via";
 
 describe("supravia door (#7469)", () => {
   it("catalogue parses against the one schema, both surfaces", () => {
@@ -30,6 +30,15 @@ describe("supravia door (#7469)", () => {
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
     expect(orch).toContain('from "../supra/supravia/index"');
     expect(orch).not.toContain("orchestrator/routeRequest");
+  });
+  it("dispatch groups derive from handler refs in call order; doorCatalogue archived (#7829)", () => {
+    const dispatch = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
+    const calls = [...dispatch.matchAll(/await (handle\w+)\(/g)].map((m) => m[1]);
+    expect([...SUPRAVIA_DISPATCH_GROUPS]).toEqual(calls);
+    expect(existsSync("src/supra/supravia/doorCatalogue.ts")).toBe(false);
+    expect(
+      existsSync("archive/src/supra/supravia/doorCatalogue.deprecated.ts"),
+    ).toBe(true);
   });
   it("both surfaces registered", () => {
     expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain("registerV2SupraViaRoutes(app)");
