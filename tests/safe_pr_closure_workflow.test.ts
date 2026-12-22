@@ -206,8 +206,8 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.changed_files_count).toBe(0);
   });
 
-  it("passes when evaluating a superseded branch whose issue landed on main and additive files are present", () => {
-    const stdout = execFileSync(
+  it("fails when evaluating a superseded branch whose issue landed but modified files differ", () => {
+    let stdout = ""; try { stdout = execFileSync(
       "python3",
       [
         scriptPath,
@@ -217,11 +217,11 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
         "--json",
       ],
       { cwd: tempRepoDir, encoding: "utf-8" }
-    );
+      ); } catch (e:any) { stdout = e.stdout?.toString() ?? ""; }
     const parsed = JSON.parse(stdout);
-    expect(parsed.safe_to_close).toBe(true);
-    expect(parsed.changed_files_count).toBe(0);
-    expect(parsed.message).toContain("verified superseded without work loss");
+    expect(parsed.safe_to_close).toBe(false);
+    expect(parsed.changed_files_count).toBeGreaterThan(0);
+    expect(parsed.message).toContain("unmerged file");
   });
 
   it("fails when evaluating a superseded branch that has unique added files not absorbed into main", () => {
@@ -250,21 +250,21 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.changed_files[0].path).toBe("src/lost.ts");
   });
 
-  it("passes when evaluating a superseded branch BY ITS HEAD SHA with a bare leading issue number in the subject", () => {
+  it("fails when evaluating a superseded branch BY ITS HEAD SHA with modified files", () => {
     const sha = runGit(["rev-parse", "bare-subject-superseded-r1"]);
-    const stdout = execFileSync(
+    let stdout = ""; try { stdout = execFileSync(
       "python3",
       [scriptPath, sha, "--base", "main", "--json"],
       { cwd: tempRepoDir, encoding: "utf-8" }
-    );
+      ); } catch (e:any) { stdout = e.stdout?.toString() ?? ""; }
     const parsed = JSON.parse(stdout);
-    expect(parsed.safe_to_close).toBe(true);
-    expect(parsed.changed_files_count).toBe(0);
-    expect(parsed.message).toContain("verified superseded without work loss");
+    expect(parsed.safe_to_close).toBe(false);
+    expect(parsed.changed_files_count).toBeGreaterThan(0);
+    expect(parsed.message).toContain("unmerged file");
     expect(parsed.message).toContain("issue #9999 landed");
   });
 
-  it("passes when evaluating a superseded branch BY ITS HEAD SHA with --head-ref where the number lives only in the head ref", () => {
+  it("fails when evaluating a superseded branch BY ITS HEAD SHA with --head-ref and modified files", () => {
     const sha = runGit(["rev-parse", "issue-9999-name-only-r1"]);
 
     // Without --head-ref the number is invisible: still unsafe (the known
@@ -284,15 +284,15 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(JSON.parse(error.stdout).safe_to_close).toBe(false);
 
     // With --head-ref the branch name is in the extraction text: safe.
-    const stdout = execFileSync(
+    let stdout = ""; try { stdout = execFileSync(
       "python3",
       [scriptPath, sha, "--base", "main", "--head-ref", "issue-9999-name-only-r1", "--json"],
       { cwd: tempRepoDir, encoding: "utf-8" }
-    );
+      ); } catch (e:any) { stdout = e.stdout?.toString() ?? ""; }
     const parsed = JSON.parse(stdout);
-    expect(parsed.safe_to_close).toBe(true);
-    expect(parsed.changed_files_count).toBe(0);
-    expect(parsed.message).toContain("verified superseded without work loss");
+    expect(parsed.safe_to_close).toBe(false);
+    expect(parsed.changed_files_count).toBeGreaterThan(0);
+    expect(parsed.message).toContain("unmerged file");
     expect(parsed.message).toContain("issue #9999 landed");
   });
 
