@@ -39,6 +39,10 @@ import {
 } from "../src/data/d1ResearchStoreAdapter";
 import { createResearchStorePortsFromD1 } from "../src/data/createResearchStoreD1Ports";
 import {
+  createD1ResearchTaskLedgerDb,
+  D1ResearchTaskLedgerStore,
+} from "../src/data/d1ResearchTaskLedgerAdapter";
+import {
   researchSettings,
   researchTaskStore,
   researchRuns,
@@ -104,7 +108,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     for (const table of [
       "research_settings",
       "research_task_store",
@@ -122,7 +126,7 @@ describe("research D1 home (#6892)", () => {
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
       .all()
       .map((row: any) => row.hash);
-    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents", "0005_useful_princess_powerful", "0006_key_atomization_6117", "0007_job_definition_seeds", "0008_async_jobs_d1_ledger_7505", "0009_strategy_profiles_broker", "0010_same_exodus", "0011_join_tables_6118", "0012_catalog_kind_equity_7558", "20261213172223_sessionstore_exit_7385"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings); #6117 — version 7 (0006 atomic keys); #7146 — version 8 (0007 job definition seeds); version 9 (0008 async jobs ledger); version 10 (0009 profile broker) Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents", "0005_useful_princess_powerful", "0006_key_atomization_6117", "0007_job_definition_seeds", "0008_async_jobs_d1_ledger_7505", "0009_strategy_profiles_broker", "0010_same_exodus", "0011_join_tables_6118", "0012_catalog_kind_equity_7558", "20261213172223_sessionstore_exit_7385", "20261217144600_schedule_settings_d1_7894", "20261218001338_research_tasks_7895"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings); #6117 — version 7 (0006 atomic keys); #7146 — version 8 (0007 job definition seeds); version 9 (0008 async jobs ledger); version 10 (0009 profile broker) Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
   });
 
   it("the Drizzle schema maps the generated DDL column for column", () => {
@@ -154,26 +158,41 @@ describe("research D1 home (#6892)", () => {
     expect(count.n).toBe(1);
   });
 
-  it("task KV round-trips with list-by-prefix and delete", async () => {
+  it("the D1 task ledger round-trips with relational history assembly (#7895)", async () => {
     const mock = new FakeD1Database();
-    const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
-    expect(await ports.tasks.get("task-1")).toBeNull();
-    expect(await ports.tasks.list("task-")).toEqual([]);
-    await ports.tasks.set("task-1", JSON.stringify({ id: "task-1", status: "queued" }));
-    await ports.tasks.set("task-2", JSON.stringify({ id: "task-2", status: "running" }));
-    await ports.tasks.set("other-1", JSON.stringify({ id: "other-1" }));
-    expect(await ports.tasks.get("task-1")).toBe(
-      JSON.stringify({ id: "task-1", status: "queued" }),
-    );
-    expect((await ports.tasks.list("task-")).map((r) => r.key).sort()).toEqual([
-      "task-1",
-      "task-2",
-    ]);
-    await ports.tasks.delete("task-1");
-    expect(await ports.tasks.get("task-1")).toBeNull();
-    expect((await ports.tasks.list("task-")).map((r) => r.key)).toEqual(["task-2"]);
-    // Deleting an absent key is a no-op, never a throw.
-    await ports.tasks.delete("task-absent");
+    const ledgerDb = createD1ResearchTaskLedgerDb(mock as any);
+    await applyMigrations(ledgerDb as unknown as MigrationDb);
+    const store = new D1ResearchTaskLedgerStore(ledgerDb);
+    expect(await store.get("task-1")).toBeNull();
+    const task = {
+      id: "task-1",
+      idempotencyKey: "k-1",
+      trigger: "manual" as const,
+      userLogin: "alice",
+      status: "queued" as const,
+      createdAt: "2026-12-18T00:00:00.000Z",
+      updatedAt: "2026-12-18T00:00:00.000Z",
+      heartbeatAt: "2026-12-18T00:00:00.000Z",
+      history: [{ status: "queued" as const, at: "2026-12-18T00:00:00.000Z" }],
+    };
+    await store.insert(task);
+    const read = await store.get("task-1");
+    expect(read?.status).toBe("queued");
+    expect(read?.history).toEqual(task.history);
+    // Append-only history: an update persists only the new transition.
+    await store.update({
+      ...task,
+      status: "claimed",
+      history: [...task.history, { status: "claimed" as const, at: "2026-12-18T00:01:00.000Z", note: "claimed" }],
+    });
+    const after = await store.get("task-1");
+    expect(after?.history.map((h) => h.status)).toEqual(["queued", "claimed"]);
+    expect(after?.history[1].note).toBe("claimed");
+    expect((await store.findByIdempotencyKey("k-1"))?.id).toBe("task-1");
+    await store.delete("task-1");
+    expect(await store.get("task-1")).toBeNull();
+    // Deleting an absent id is a no-op, never a throw.
+    await store.delete("task-absent");
   });
 
   it("runs replaceRun upserts by run_id; reads list newest-first", async () => {
@@ -243,7 +262,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     expect(await ensureResearchStoreSchema(db)).toEqual([]);
-    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     const ports = createD1ResearchStorePorts(db);
     await ports.ensureSchema();
     await ports.ensureSchema();
@@ -251,14 +270,14 @@ describe("research D1 home (#6892)", () => {
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
       .all()
       .map((row: any) => row.hash);
-    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents", "0005_useful_princess_powerful", "0006_key_atomization_6117", "0007_job_definition_seeds", "0008_async_jobs_d1_ledger_7505", "0009_strategy_profiles_broker", "0010_same_exodus", "0011_join_tables_6118", "0012_catalog_kind_equity_7558", "20261213172223_sessionstore_exit_7385"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings); #6117 — version 7 (0006 atomic keys); #7146 — version 8 (0007 job definition seeds); version 9 (0008 async jobs ledger); version 10 (0009 profile broker) Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents", "0005_useful_princess_powerful", "0006_key_atomization_6117", "0007_job_definition_seeds", "0008_async_jobs_d1_ledger_7505", "0009_strategy_profiles_broker", "0010_same_exodus", "0011_join_tables_6118", "0012_catalog_kind_equity_7558", "20261213172223_sessionstore_exit_7385", "20261217144600_schedule_settings_d1_7894", "20261218001338_research_tasks_7895"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings); #6117 — version 7 (0006 atomic keys); #7146 — version 8 (0007 job definition seeds); version 9 (0008 async jobs ledger); version 10 (0009 profile broker) Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {
     const mock = new FakeD1Database();
     const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
     expect(await ports.settings.get("research.quoteFreshnessSeconds")).toBeNull();
-    expect(await ports.tasks.list("")).toEqual([]);
+    expect("tasks" in ports).toBe(false);
     expect(await ports.runs.listReportJsonValues()).toEqual([]);
     expect(await ports.evaluations.listEvaluationJsonValues()).toEqual([]);
   });
