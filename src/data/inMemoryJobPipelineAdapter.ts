@@ -28,7 +28,10 @@ import {
   type JobPipelineStores,
 } from "./jobPipelinePorts";
 
-type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;
+type JobDefinitionRow = Omit<
+  typeof jobPipelineDefinitions.$inferSelect,
+  "seedHash" | "seedVersion" | "operatorModified"
+>; // #7827 item 5 provenance lives on the D1 table; this store does not carry it
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
 type JobArtifactRow = typeof jobPipelineArtifacts.$inferSelect;
 

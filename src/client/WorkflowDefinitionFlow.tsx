@@ -18,7 +18,7 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, CardHeader, Modal, Notice, Select, Stack, TextInput } from "./components/ui";
-import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../config/jobDefinitionScheduling";
+import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../supra/supraflo/seeds/jobDefinitionScheduling";
 import { platformApiClient } from "./v2/apiClient";
 
 interface DefinitionParameter {

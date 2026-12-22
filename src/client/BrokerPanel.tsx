@@ -10,7 +10,7 @@ import {
   type BrokerId,
   type TradingEnvironment,
 } from "../trading";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { BrokerSurfaceGate } from "./BrokerSurfaceGate";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { CancelAllControl } from "./CancelAllControl";

@@ -18,7 +18,7 @@ import {
   universeValues,
   type Axis,
   type VocabularyEntry,
-} from "../config/vocabulary";
+} from "../supra/supraflo/seeds/vocabulary";
 
 export interface AxisOption {
   /** What the surface submits — the spelling the API already accepts. */

@@ -28,7 +28,7 @@ import type { CommercialAccount } from "../services/cfpayMonetization";
 // productPorts, never redeclared here.
 import { assertSegment, DEFAULT_SEGMENT } from "./productPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 
 export type StoreTier = "Free" | "PayPerUse" | "Subscribed";
 

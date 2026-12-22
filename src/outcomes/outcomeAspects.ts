@@ -288,6 +288,30 @@ export class BusinessError extends Error {
 }
 
 /**
+ * Cataloged refusal that refuses BY NAME: the outcome code resolves
+ * through the one catalog (rendered to clients via toJSON /
+ * codedOutcomeResponse as the catalog business message), while the
+ * named technical detail stays on err.message for server-side logs,
+ * run records and startup state — the RefundTenantUnresolvableError
+ * shape (#5606 G-3), generalized once here so seeding/door/catalogue
+ * refusals never lose their name to the generic catalog message and
+ * never raw-throw (Policy Gate m1, #2363).
+ */
+export class DetailedBusinessError extends BusinessError {
+  readonly detail: string;
+  constructor(
+    code: string,
+    detail: string,
+    context: Record<string, unknown> = {},
+  ) {
+    super(code, { ...context, detail });
+    this.name = "DetailedBusinessError";
+    this.detail = detail;
+    this.message = detail;
+  }
+}
+
+/**
  * Logging aspect: wraps a function with structured entry/exit/exception logs.
  */
 export function withLogging<TArgs extends unknown[], TReturn>(

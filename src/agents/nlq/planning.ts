@@ -1,4 +1,4 @@
-import { BROKER_CATALOG } from "../../trading";
+import { PROVIDER_DEFINITIONS } from "../../supra/supratap/seeds/providers";
 import { parseOptionsStrategyIntent } from "../nlqOptionsStrategy";
 import { z } from "zod";
 import { STOP_WORDS_REGEX, extractOrderParameters } from "./orderParams";
@@ -10,7 +10,7 @@ import { NLQPlan, nlqPlanSchema } from "./schema";
 // Only catalog brokers carry the `accounts` capability the switch
 // enumerates; a non-catalog broker is not extracted here — the LLM
 // planner can still fill the slot and the executor refuses it by name.
-const BINDING_BROKER_IDS = Object.keys(BROKER_CATALOG);
+const BINDING_BROKER_IDS = PROVIDER_DEFINITIONS.filter((d) => d.execution).map((d) => d.id);
 const BINDING_BROKER_PATTERN = new RegExp(`\\b(${BINDING_BROKER_IDS.join("|")})\\b`, "i");
 const BINDING_LABEL_STRIP_PATTERN = new RegExp(
   `\\b(${BINDING_BROKER_IDS.join("|")}|paper|live|stock|options|forex|futures|crypto|margin)\\b`,

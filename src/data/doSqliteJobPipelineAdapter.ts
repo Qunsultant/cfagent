@@ -48,7 +48,10 @@ import {
 import { remainderAlterSql, remainderFrozenTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 import { externalDropTableSql, getLegacyStatement } from "./externalDdl";
 
-type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;
+type JobDefinitionRow = Omit<
+  typeof jobPipelineDefinitions.$inferSelect,
+  "seedHash" | "seedVersion" | "operatorModified"
+>; // #7827 item 5 provenance lives on the D1 table; this store does not carry it
 type JobDefinitionVersionRow = typeof jobPipelineDefinitionVersions.$inferSelect;
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
 type JobArtifactRow = typeof jobPipelineArtifacts.$inferSelect;

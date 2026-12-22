@@ -3,7 +3,7 @@
  *
  * Implements:
  * - GoF Command Pattern: Every capability is an encapsulated IMcpToolCommand.
- * - GoF Factory Pattern: McpToolFactory instantiates, registers, and dispatches commands.
+ * - Explicit tool estate: PLATFORM_MCP_TOOLS lists every command; dispatch is direct (#7829).
  * - SOLID Single Responsibility Principle (SRP): Each command class does only its designated task.
  * - SOLID Open/Closed Principle (OCP): New tools can be plugged in without modifying existing commands.
  * - SOLID Liskov Substitution Principle (LSP): All commands are polymorphically interchangeable.
@@ -13,7 +13,12 @@
 
 import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
-import { PlatformCommandRegistry } from "../../services/platformCommandRegistry";
+import {
+  executeMcpTool,
+  findMcpTool,
+  mcpToolDefinitions,
+  type McpToolExecutionInput,
+} from "../../services/mcpToolDispatch";
 import {
   ALLOWED_QUERY_TABLES,
   executeConfirmPaymentDraft,
@@ -44,18 +49,13 @@ import {
 } from "./jobStageControlCommands";
 import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
+import { supraDocMcpTools } from "@supra/doc";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 // Issue #5175 slice 5: the resolver reads through slice 2's resolve
 // port (never a second read path); the shared shape is idResolution.
 import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
 import type { RunRegistrySqlExecutor } from "../../data/runRegistryPorts";
 import { toIdResolution } from "../../services/idResolution";
-import {
-  createProductionMcpPermissionPort,
-  declareToolScope,
-  executeWithPermissionGate,
-  type McpScope,
-} from "@supra/sec/authz/mcpPermissionPorts";
 import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
@@ -167,8 +167,6 @@ import {
   StartTradeApprovalCommand,
   DecideTradeApprovalCommand,
   GetTradeApprovalStatusCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand, GenerateReportAssetCommand,
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
@@ -1291,338 +1289,343 @@ export class GetAuditEventsCommand implements IMcpToolCommand<{ limit?: number; 
   }
 }
 
-const defaultPermissionPort = createProductionMcpPermissionPort();
-PlatformCommandRegistry.setScopeDeclarator((toolName, scope) =>
-  declareToolScope(toolName, scope as McpScope),
-);
-PlatformCommandRegistry.setPermissionGateRunner(({ toolName, input, context, command }) => {
-  const port = context.permissionPort ?? defaultPermissionPort;
-  const principal = context.principal ?? { kind: "system" as const, login: null };
-  return executeWithPermissionGate({
-    port,
-    principal,
-    toolName,
-    sessionId: context.sessionId,
-    audit: context.audit,
-    decisionSink: context.permissionDecisionSink,
-    executionContext: context.executionContext,
-    run: (executionId) => command.execute(input, { ...context, executionId }),
-  });
-});
-
 /**
- * GoF Factory Pattern & GRASP Creator: McpToolFactory
- * Unified with `PlatformCommandRegistry` (#6769) so REST routes and MCP
- * endpoints share the single GoF Command registry (`McpToolFactory === PlatformCommandRegistry`)
- * without Durable Objects importing `src/mcps/`.
+ * #7827 item 6 / #7829 — the platform MCP tool estate as one
+ * explicit array, replacing the PlatformCommandRegistry /
+ * McpToolFactory registration indirection (archived path-mirrored,
+ * zero callers). Tool definitions are generated from this array
+ * (platformMcpToolDefinitions); execution is direct gated dispatch
+ * (executePlatformMcpTool). Adding a tool = one entry here plus its
+ * MCP_TOOL_SCOPES declaration; no registration side effect, and no
+ * surface discovers tools by import order. Coordination: #7793
+ * (CPO) retires this estate per capability as generated capability
+ * doors land and restores agent consumption via the MCP client;
+ * do not add a second registry beside this array.
  */
-export const McpToolFactory = PlatformCommandRegistry;
+export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
+  new KnowledgeSearchCommand(),
+  new QueryPlatformKnowledgeCommand(),
+  new DraftPaymentCommand(),
+  new ConfirmPaymentDraftCommand(),
+  new GetPaymentGatewaysCommand(),
+  new GetTransactionsCommand(),
+  new ExecuteNlqCommand(),
+  new GetAsyncJobCommand(),
+  // Issue #5175 slice 5: the id resolver (mcp:read, synchronous).
+  new ResolveIdCommand(),
+  new ListAsyncJobsCommand(),
+  new GetJobStatusCommand(),
+  new GetJobStageStatusCommand(),
+  new StockCopilotStageControlCommand(),
+  new StockCopilotJobControlCommand(),
+  new BrokerOrderCancelCommand(),
+  new BrokerOrderCancelTickerCommand(),
+  new BrokerOrderCancelAllCommand(),
+  new BrokerOrderReplaceCommand(),
+  new BrokerOrderPreviewCommand(),
+  new BrokerOrderCreateCommand(),
+  new BrokerOrdersListCommand(),
+  new SetJobExecutionModeCommand(),
+  new ListDatabaseTablesCommand(),
+  new QueryTableDataCommand(),
+  new ManageCategoriesCommand(),
+  new ManageReferralsCommand(),
+  new ManageExternalAdsCommand(),
+  new GetRevenueSummaryCommand(),
+  new ManageSessionMemoryCommand(),
+  new GetAuditEventsCommand(),
+  // Issue #7466 (BizCopilot out of Orchestrator, parent #7456):
+  // tenant administration via manage_tenants — the only chat path
+  // via the LLM; the deterministic branches in the Orchestrator turn
+  // are deleted, executors reused verbatim. Account/channel
+  // administration (manage_accounts/manage_channels) is NOT
+  // registered here: #7793 shrink-only — those operations live in
+  // the SupraSoc capability service with direct doors
+  // (src/supra/suprasoc/doors/bizCopilotMcpTools.ts).
+  new ManageTenantsCommand(),
 
-{
-  const register = (cmd: IMcpToolCommand, scope?: McpScope) =>
-    PlatformCommandRegistry.registerTool(cmd, scope);
-  {
-    const self = { registerTool: register };
-    // Register platform, async-job, and domain capability commands.
-    self.registerTool(new KnowledgeSearchCommand());
-    self.registerTool(new QueryPlatformKnowledgeCommand());
-    self.registerTool(new DraftPaymentCommand());
-    self.registerTool(new ConfirmPaymentDraftCommand());
-    self.registerTool(new GetPaymentGatewaysCommand());
-    self.registerTool(new GetTransactionsCommand());
-    self.registerTool(new ExecuteNlqCommand());
-    self.registerTool(new GetAsyncJobCommand());
-    // Issue #5175 slice 5: the id resolver (mcp:read, synchronous).
-    self.registerTool(new ResolveIdCommand());
-    self.registerTool(new ListAsyncJobsCommand());
-    self.registerTool(new GetJobStatusCommand());
-    self.registerTool(new GetJobStageStatusCommand());
-    self.registerTool(new StockCopilotStageControlCommand());
-    self.registerTool(new StockCopilotJobControlCommand());
-    self.registerTool(new BrokerOrderCancelCommand());
-    self.registerTool(new BrokerOrderCancelTickerCommand());
-    self.registerTool(new BrokerOrderCancelAllCommand());
-    self.registerTool(new BrokerOrderReplaceCommand());
-    self.registerTool(new BrokerOrderPreviewCommand());
-    self.registerTool(new BrokerOrderCreateCommand());
-    self.registerTool(new BrokerOrdersListCommand());
-    self.registerTool(new SetJobExecutionModeCommand());
-    self.registerTool(new ListDatabaseTablesCommand());
-    self.registerTool(new QueryTableDataCommand());
-    self.registerTool(new ManageCategoriesCommand());
-    self.registerTool(new ManageReferralsCommand());
-    self.registerTool(new ManageExternalAdsCommand());
-    self.registerTool(new GetRevenueSummaryCommand());
-    self.registerTool(new ManageSessionMemoryCommand());
-    self.registerTool(new GetAuditEventsCommand());
-    // Issue #4741 (BizCopilot, umbrella #4514): the tenant-administration
-    // tool — the MCP primary path through chat via the LLM; the
-    // deterministic branch in src/services/bizCopilotTenants.ts stays
-    // as the option for exact commands.
-    self.registerTool(new ManageTenantsCommand());
+  // E*TRADE Trading & Screening Commands
+  new ETradeMarketScanCommand(),
+  new ETradeGetQuoteCommand(),
+  new ETradePreviewOrderCommand(),
+  new ETradeExecuteOrderCommand(),
+  new ETradeGetPositionsCommand(),
+  new ETradeAuthStatusCommand(),
+  new ETradeAccountDiscoveryCommand(),
+  // Issue #4660 (matrix gap 8): order listing and one-order cancel, so a
+  // chat surface sees and cancels the selected broker's orders the same way
+  // it already can on the brokers that had these two tools first.
+  new ETradeOrdersCommand(),
+  new ETradeCancelOrderCommand(),
 
-    // E*TRADE Trading & Screening Commands
-    self.registerTool(new ETradeMarketScanCommand());
-    self.registerTool(new ETradeGetQuoteCommand());
-    self.registerTool(new ETradePreviewOrderCommand());
-    self.registerTool(new ETradeExecuteOrderCommand());
-    self.registerTool(new ETradeGetPositionsCommand());
-    self.registerTool(new ETradeAuthStatusCommand());
-    self.registerTool(new ETradeAccountDiscoveryCommand());
-    // Issue #4660 (matrix gap 8): order listing and one-order cancel, so a
-    // chat surface sees and cancels the selected broker's orders the same way
-    // it already can on the brokers that had these two tools first.
-    self.registerTool(new ETradeOrdersCommand());
-    self.registerTool(new ETradeCancelOrderCommand());
+  // Market Data Research & Quoting Commands (yfinance & Alpaca)
+  new MarketDataGetQuoteCommand(),
+  new MarketDataFundamentalsCommand(),
+  new MarketDataHistoricalBarsCommand(),
+  new MarketDataResearchCommand(),
+  new AlpacaSnapshotCommand(),
+  new AlpacaAccountCommand(),
+  new AlpacaPositionsCommand(),
+  new AlpacaOrdersCommand(),
+  new AlpacaPlaceOrderCommand(),
+  new AlpacaExecuteOrderCommand(),
+  new AlpacaPlaceBracketLadderCommand(),
+  new AlpacaCancelBracketLadderCommand(),
+  // Issue #3782: Alpaca quote + preview as agent tools — the
+  // copilot's broker is Alpaca, so its quote/preview legs run here
+  // instead of reaching for the E*TRADE tools.
+  new AlpacaGetQuoteCommand(),
+  // #4014: the broker's own option chain, so a multi-leg strategy can be
+  // priced without an E*TRADE-backed data provider.
+  new AlpacaGetOptionChainCommand(),
+  new AlpacaPreviewOrderCommand(),
+  // Issue #3888: the externalized limits, readable and changeable
+  // from chat so an answer about a cap cites the configuration.
+  new TradingLimitsCommand(),
+  // Issue #3883: cancelling one order is an agent capability, not a
+  // route only the UI could reach.
+  new AlpacaCancelOrderCommand(),
+  // Issue #4670 (matrix gap 16): the replace validator's first caller.
+  new AlpacaReplaceOrderCommand(),
+  // Issue #4672 (matrix gap 18): option exercise via Trading v2.
+  new AlpacaExerciseOptionCommand(),
+  // Issue #3884/#3886: every open order for one ticker, with the shared
+  // class/side/ladder filter.
+  new AlpacaCancelTickerCommand(),
+  // Issue #3885: cancel every open order — two-step, capped, token-bound.
+  new AlpacaCancelAllCommand(),
+  // Issue #3990: Public.com as a live broker — the five tools the
+  // catalog's public copilot block names, routing through the
+  // neutral public platform (preview-first placement; TEST refuses
+  // with FAILURE_PUBLIC_NO_PAPER_MODE).
+  new PublicGetQuoteCommand(),
+  new PublicAccountCommand(),
+  new PublicPreviewOrderCommand(),
+  new PublicPlaceOrderCommand(),
+  new PublicOrdersCommand(),
+  new PublicCancelOrderCommand(),
+  // Issue #5111 (Sub-issue 2 of #5094): chat-configurable { broker, mode, accountType, accountId } binding.
+  new BrokerAccountBindingCommand(),
 
-    // Market Data Research & Quoting Commands (yfinance & Alpaca)
-    self.registerTool(new MarketDataGetQuoteCommand());
-    self.registerTool(new MarketDataFundamentalsCommand());
-    self.registerTool(new MarketDataHistoricalBarsCommand());
-    self.registerTool(new MarketDataResearchCommand());
-    self.registerTool(new AlpacaSnapshotCommand());
-    self.registerTool(new AlpacaAccountCommand());
-    self.registerTool(new AlpacaPositionsCommand());
-    self.registerTool(new AlpacaOrdersCommand());
-    self.registerTool(new AlpacaPlaceOrderCommand());
-    self.registerTool(new AlpacaExecuteOrderCommand());
-    self.registerTool(new AlpacaPlaceBracketLadderCommand());
-    self.registerTool(new AlpacaCancelBracketLadderCommand());
-    // Issue #3782: Alpaca quote + preview as agent tools — the
-    // copilot's broker is Alpaca, so its quote/preview legs run here
-    // instead of reaching for the E*TRADE tools.
-    self.registerTool(new AlpacaGetQuoteCommand());
-    // #4014: the broker's own option chain, so a multi-leg strategy can be
-    // priced without an E*TRADE-backed data provider.
-    self.registerTool(new AlpacaGetOptionChainCommand());
-    self.registerTool(new AlpacaPreviewOrderCommand());
-    // Issue #3888: the externalized limits, readable and changeable
-    // from chat so an answer about a cap cites the configuration.
-    self.registerTool(new TradingLimitsCommand());
-    // Issue #3883: cancelling one order is an agent capability, not a
-    // route only the UI could reach.
-    self.registerTool(new AlpacaCancelOrderCommand());
-    // Issue #4670 (matrix gap 16): the replace validator's first caller.
-    self.registerTool(new AlpacaReplaceOrderCommand());
-    // Issue #4672 (matrix gap 18): option exercise via Trading v2.
-    self.registerTool(new AlpacaExerciseOptionCommand());
-    // Issue #3884/#3886: every open order for one ticker, with the shared
-    // class/side/ladder filter.
-    self.registerTool(new AlpacaCancelTickerCommand());
-    // Issue #3885: cancel every open order — two-step, capped, token-bound.
-    self.registerTool(new AlpacaCancelAllCommand());
-    // Issue #3990: Public.com as a live broker — the five tools the
-    // catalog's public copilot block names, routing through the
-    // neutral public platform (preview-first placement; TEST refuses
-    // with FAILURE_PUBLIC_NO_PAPER_MODE).
-    self.registerTool(new PublicGetQuoteCommand());
-    self.registerTool(new PublicAccountCommand());
-    self.registerTool(new PublicPreviewOrderCommand());
-    self.registerTool(new PublicPlaceOrderCommand());
-    self.registerTool(new PublicOrdersCommand());
-    self.registerTool(new PublicCancelOrderCommand());
-    // Issue #5111 (Sub-issue 2 of #5094): chat-configurable { broker, mode, accountType, accountId } binding.
-    self.registerTool(new BrokerAccountBindingCommand());
+  // #1906: deprecated aliases for the renamed market-data tools above.
+  // Same commands, legacy names; use canonical tool names instead.
+  // Removal is a follow-up slice.
+  new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()),
+  new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()),
+  new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()),
+  new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()),
+  new DeprecatedToolAlias("foss_alpaca_snapshot", new AlpacaSnapshotCommand()),
+  new DeprecatedToolAlias("foss_alpaca_account", new AlpacaAccountCommand()),
+  new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()),
+  new DeprecatedToolAlias("foss_alpaca_orders", new AlpacaOrdersCommand()),
+  new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()),
 
-    // #1906: deprecated aliases for the renamed market-data tools above.
-    // Same commands, legacy names; use canonical tool names instead.
-    // Removal is a follow-up slice.
-    self.registerTool(new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_snapshot", new AlpacaSnapshotCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_account", new AlpacaAccountCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_orders", new AlpacaOrdersCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()));
+  // Cloudflare Agentic Payments (x402 & MPP paidTool patterns)
+  new PaidOptionsScreenerCommand(),
+  new PaidMarketResearchCommand(),
+  new AgenticWalletStatusCommand(),
 
-    // Cloudflare Agentic Payments (x402 & MPP paidTool patterns)
-    self.registerTool(new PaidOptionsScreenerCommand());
-    self.registerTool(new PaidMarketResearchCommand());
-    self.registerTool(new AgenticWalletStatusCommand());
+  // Nightly OODA research & runtime pipeline-chain definition (#5117)
+  new RunResearchJobCommand(),
+  new ResearchConfigCommand(),
+  new DefinePipelineChainCommand(),
 
-    // Nightly OODA research & runtime pipeline-chain definition (#5117)
-    self.registerTool(new RunResearchJobCommand());
-    self.registerTool(new ResearchConfigCommand());
-    self.registerTool(new DefinePipelineChainCommand());
+  // Cloudflare Agents Advanced Capabilities (Browser, Webhooks, Sandbox, Think, AI Search, Fibers)
+  new BrowserInspectCommand(),
+  new BrowserScreenshotCommand(),
+  new DispatchTradingWebhookCommand(),
+  new SandboxRunCommand(),
+  new QuantBacktestCommand(),
+  new ThinkTradeValidationCommand(),
+  new AISearchFinancialDocsCommand(),
+  new AISearchAgentSearchCommand(),
+  new DurableTWAPOrderCommand(),
 
-    // Cloudflare Agents Advanced Capabilities (Browser, Webhooks, Sandbox, Think, AI Search, Fibers)
-    self.registerTool(new BrowserInspectCommand());
-    self.registerTool(new BrowserScreenshotCommand());
-    self.registerTool(new DispatchTradingWebhookCommand());
-    self.registerTool(new SandboxRunCommand());
-    self.registerTool(new QuantBacktestCommand());
-    self.registerTool(new ThinkTradeValidationCommand());
-    self.registerTool(new AISearchFinancialDocsCommand());
-    self.registerTool(new AISearchAgentSearchCommand());
-    self.registerTool(new DurableTWAPOrderCommand());
+  // Agentic goal/chain tools (#1362 Phase 5, #1466): compiled from
+  // the SAME registry + compiler + synthesis definitions the
+  // planner uses. No existing tool is modified or duplicated here.
+  new GoalCompileCommand(),
+  new GoalScheduleCommand(),
+  new ChainRunCommand(),
 
-    // Agentic goal/chain tools (#1362 Phase 5, #1466): compiled from
-    // the SAME registry + compiler + synthesis definitions the
-    // planner uses. No existing tool is modified or duplicated here.
-    self.registerTool(new GoalCompileCommand());
-    self.registerTool(new GoalScheduleCommand());
-    self.registerTool(new ChainRunCommand());
+  // AgentDB projection reads (#1546 slice 4, #1697): read-only
+  // tools over the slices 1–3 projections. Registered here so
+  // they appear in tools/list and — through SDK discovery
+  // (#2496) — in the chat turn automatically; they ride the
+  // same /mcp auth path as every other tool in the factory.
+  new AgentDbChainStatusCommand(),
+  new AgentDbJobsHistoryCommand(),
+  new AgentDbAuditHistoryCommand(),
+  new AgentDbReportsListCommand(),
+  // Agent Mesh S17 (#2428, G13a): the unified-trace read
+  // surface, in this same AgentDB-read family (see
+  // agentDbReadCommands.ts header).
+  new AgentDbTraceGetCommand(),
 
-    // AgentDB projection reads (#1546 slice 4, #1697): read-only
-    // tools over the slices 1–3 projections. Registered here so
-    // they appear in tools/list and — through SDK discovery
-    // (#2496) — in the chat turn automatically; they ride the
-    // same /mcp auth path as every other tool in the factory.
-    self.registerTool(new AgentDbChainStatusCommand());
-    self.registerTool(new AgentDbJobsHistoryCommand());
-    self.registerTool(new AgentDbAuditHistoryCommand());
-    self.registerTool(new AgentDbReportsListCommand());
-    // Agent Mesh S17 (#2428, G13a): the unified-trace read
-    // surface, in this same AgentDB-read family (see
-    // agentDbReadCommands.ts header).
-    self.registerTool(new AgentDbTraceGetCommand());
+  // Web search (#2731, tracker #2708 item A2): the web-search
+  // family's command, over the named-provider seam in
+  // src/services/webSearch.ts. Registered unconditionally like
+  // every catalog tool; provider enablement is env config at
+  // the seam, and until it exists the command fails loud with
+  // web_search_provider_not_configured (never fabricated
+  // results). Scope declared in MCP_TOOL_SCOPES (#1744).
+  new WebSearchCommand(),
 
-    // Web search (#2731, tracker #2708 item A2): the web-search
-    // family's command, over the named-provider seam in
-    // src/services/webSearch.ts. Registered unconditionally like
-    // every catalog tool; provider enablement is env config at
-    // the seam, and until it exists the command fails loud with
-    // web_search_provider_not_configured (never fabricated
-    // results). Scope declared in MCP_TOOL_SCOPES (#1744).
-    self.registerTool(new WebSearchCommand());
+  // Agent Mesh G1 doors (#2341, S5 batch A): the chat turn reaches
+  // ScheduledAgent and PaymentsAgent through typed doors
+  // (src/agents/orchestrator/meshDoors.ts). The commands require
+  // the tool context's actingLogin carrier — the identified chat
+  // turn — and fail closed without it; scopes are declared in
+  // MCP_TOOL_SCOPES like every other tool (#1744).
+  new ListScheduledGoalsCommand(),
+  new TriggerScheduledGoalCommand(),
+  // Issue #3535: the feed-job doors — run / status / list /
+  // manage the job pipeline's per-source feed jobs through the
+  // ScheduledAgent host's control plane (#3543). Same identity
+  // discipline as batch A.
+  new RunFeedJobCommand(),
+  new GetFeedJobStatusCommand(),
+  new ListFeedJobsCommand(),
+  new ManageFeedJobCommand(),
+  // Issue #3530 slice B: the feed-job schedule doors — read the
+  // stored schedule and configure it through slice A's door,
+  // beside the feed-job doors above.
+  new GetFeedJobScheduleCommand(),
+  new SetFeedJobScheduleCommand(),
+  // Issue #3536: the enrich-job doors — run / status / list /
+  // manage the job pipeline's per-source enrich jobs through
+  // the same ScheduledAgent host control plane. Same identity
+  // discipline as the feed-job doors.
+  new RunEnrichJobCommand(),
+  new GetEnrichJobStatusCommand(),
+  new ListEnrichJobsCommand(),
+  new ManageEnrichJobCommand(),
+  new RunAnalyzeJobCommand(),
+  new GetAnalyzeJobStatusCommand(),
+  new ListAnalyzeJobsCommand(),
+  new ManageAnalyzeJobCommand(),
+  // Issue #3538: the generate-job doors — run / status / list /
+  // manage the job pipeline's per-source generate jobs through
+  // the same ScheduledAgent host control plane. Same identity
+  // discipline as the analyze-job doors.
+  new RunGenerateJobCommand(),
+  new GetGenerateJobStatusCommand(),
+  new ListGenerateJobsCommand(),
+  new ManageGenerateJobCommand(),
+  // Issue #3539: the deliver-job doors — run / status / list /
+  // manage the job pipeline's per-source deliver jobs through
+  // the same ScheduledAgent host control plane. Same identity
+  // discipline as the generate-job doors.
+  new RunDeliverJobCommand(),
+  new GetDeliverJobStatusCommand(),
+  new ListDeliverJobsCommand(),
+  new ManageDeliverJobCommand(),
+  // Issue #3540: the pipeline-chain doors — run / status /
+  // list / manage the composed pipeline chains (feed →
+  // enrich → analyze → generate → deliver as one job) through
+  // the same ScheduledAgent host control plane, including
+  // per-stage pause/resume/cancel inside a chain run. Same
+  // identity discipline as the deliver-job doors.
+  new RunPipelineChainCommand(),
+  new GetPipelineChainStatusCommand(),
+  new ListPipelineChainsCommand(),
+  new ManagePipelineChainCommand(),
+  new CheckPaymentBudgetCommand(),
+  new GetPaymentBudgetCommand(),
+  new GetPaymentsOverviewCommand(),
 
-    // Agent Mesh G1 doors (#2341, S5 batch A): the chat turn reaches
-    // ScheduledAgent and PaymentsAgent through typed doors
-    // (src/agents/orchestrator/meshDoors.ts). The commands require
-    // the tool context's actingLogin carrier — the identified chat
-    // turn — and fail closed without it; scopes are declared in
-    // MCP_TOOL_SCOPES like every other tool (#1744).
-    self.registerTool(new ListScheduledGoalsCommand());
-    self.registerTool(new TriggerScheduledGoalCommand());
-    // Issue #3535: the feed-job doors — run / status / list /
-    // manage the job pipeline's per-source feed jobs through the
-    // ScheduledAgent host's control plane (#3543). Same identity
-    // discipline as batch A.
-    self.registerTool(new RunFeedJobCommand());
-    self.registerTool(new GetFeedJobStatusCommand());
-    self.registerTool(new ListFeedJobsCommand());
-    self.registerTool(new ManageFeedJobCommand());
-    // Issue #3530 slice B: the feed-job schedule doors — read the
-    // stored schedule and configure it through slice A's door,
-    // beside the feed-job doors above.
-    self.registerTool(new GetFeedJobScheduleCommand());
-    self.registerTool(new SetFeedJobScheduleCommand());
-    // Issue #3536: the enrich-job doors — run / status / list /
-    // manage the job pipeline's per-source enrich jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the feed-job doors.
-    self.registerTool(new RunEnrichJobCommand());
-    self.registerTool(new GetEnrichJobStatusCommand());
-    self.registerTool(new ListEnrichJobsCommand());
-    self.registerTool(new ManageEnrichJobCommand());
-    self.registerTool(new RunAnalyzeJobCommand());
-    self.registerTool(new GetAnalyzeJobStatusCommand());
-    self.registerTool(new ListAnalyzeJobsCommand());
-    self.registerTool(new ManageAnalyzeJobCommand());
-    // Issue #3538: the generate-job doors — run / status / list /
-    // manage the job pipeline's per-source generate jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the analyze-job doors.
-    self.registerTool(new RunGenerateJobCommand());
-    self.registerTool(new GetGenerateJobStatusCommand());
-    self.registerTool(new ListGenerateJobsCommand());
-    self.registerTool(new ManageGenerateJobCommand());
-    // Issue #3539: the deliver-job doors — run / status / list /
-    // manage the job pipeline's per-source deliver jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the generate-job doors.
-    self.registerTool(new RunDeliverJobCommand());
-    self.registerTool(new GetDeliverJobStatusCommand());
-    self.registerTool(new ListDeliverJobsCommand());
-    self.registerTool(new ManageDeliverJobCommand());
-    // Issue #3540: the pipeline-chain doors — run / status /
-    // list / manage the composed pipeline chains (feed →
-    // enrich → analyze → generate → deliver as one job) through
-    // the same ScheduledAgent host control plane, including
-    // per-stage pause/resume/cancel inside a chain run. Same
-    // identity discipline as the deliver-job doors.
-    self.registerTool(new RunPipelineChainCommand());
-    self.registerTool(new GetPipelineChainStatusCommand());
-    self.registerTool(new ListPipelineChainsCommand());
-    self.registerTool(new ManagePipelineChainCommand());
-    self.registerTool(new CheckPaymentBudgetCommand());
-    self.registerTool(new GetPaymentBudgetCommand());
-    self.registerTool(new GetPaymentsOverviewCommand());
+  // Agent Mesh G1 doors (#2349, S6 batch B): the chat turn reaches
+  // TradingAgent (proposals + reads) and ReportAssetAgent
+  // (list/get) through the same typed doors. Same identity
+  // discipline as batch A; no command reaches TradingAgent's
+  // approval door — execution stays behind it until S9/G4.
+  new ProposeStockTradeCommand(),
+  new ProposeOptionsTradeCommand(),
+  new GetTradingAccountsCommand(),
+  new GetTradingPositionsCommand(),
+  new GetTradingQuoteCommand(),
+  // #7800: SupraDoc tools direct from their home, no commands layer.
+  ...(supraDocMcpTools as unknown as IMcpToolCommand[]),
 
-    // Agent Mesh G1 doors (#2349, S6 batch B): the chat turn reaches
-    // TradingAgent (proposals + reads) and ReportAssetAgent
-    // (list/get) through the same typed doors. Same identity
-    // discipline as batch A; no command reaches TradingAgent's
-    // approval door — execution stays behind it until S9/G4.
-    self.registerTool(new ProposeStockTradeCommand());
-    self.registerTool(new ProposeOptionsTradeCommand());
-    self.registerTool(new GetTradingAccountsCommand());
-    self.registerTool(new GetTradingPositionsCommand());
-    self.registerTool(new GetTradingQuoteCommand());
-    self.registerTool(new ListReportAssetsCommand());
-    self.registerTool(new GetReportAssetCommand());
-    self.registerTool(new GenerateReportAssetCommand());
+  // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
+  // TradingAgent approval-door boundary — through the door, not
+  // around it. A proposal is submitted to the approval door
+  // (start_trade_approval: the durable TradingTradeWorkflow run
+  // starts and waits), the human's decision is delivered through
+  // the door (decide_trade_approval: authorizer derived
+  // server-side, never an argument), and the run's status reads
+  // from the workflow binding (get_trade_approval_status). The
+  // synchronous settle still has no command.
+  new StartTradeApprovalCommand(),
+  new DecideTradeApprovalCommand(),
+  new GetTradeApprovalStatusCommand(),
 
-    // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
-    // TradingAgent approval-door boundary — through the door, not
-    // around it. A proposal is submitted to the approval door
-    // (start_trade_approval: the durable TradingTradeWorkflow run
-    // starts and waits), the human's decision is delivered through
-    // the door (decide_trade_approval: authorizer derived
-    // server-side, never an argument), and the run's status reads
-    // from the workflow binding (get_trade_approval_status). The
-    // synchronous settle still has no command.
-    self.registerTool(new StartTradeApprovalCommand());
-    self.registerTool(new DecideTradeApprovalCommand());
-    self.registerTool(new GetTradeApprovalStatusCommand());
+  // Agent Mesh G1 doors (#2351, S7 batch C): the chat turn reaches
+  // BrowserAgent (snap/capture/scrape) and SlackAgent (approval
+  // ticket + transaction snap) through the same typed doors. Same
+  // identity discipline as batches A/B; no command accepts a
+  // webhookUrl — delivery targets are env configuration only.
+  new BrowserSnapTransactionCommand(),
+  new BrowserCapturePageCommand(),
+  new BrowserScrapeTablesCommand(),
+  new SlackSendPreTradeApprovalCommand(),
+  new SlackDispatchTransactionSnapCommand(),
 
-    // Agent Mesh G1 doors (#2351, S7 batch C): the chat turn reaches
-    // BrowserAgent (snap/capture/scrape) and SlackAgent (approval
-    // ticket + transaction snap) through the same typed doors. Same
-    // identity discipline as batches A/B; no command accepts a
-    // webhookUrl — delivery targets are env configuration only.
-    self.registerTool(new BrowserSnapTransactionCommand());
-    self.registerTool(new BrowserCapturePageCommand());
-    self.registerTool(new BrowserScrapeTablesCommand());
-    self.registerTool(new SlackSendPreTradeApprovalCommand());
-    self.registerTool(new SlackDispatchTransactionSnapCommand());
+  // #7838: stock screen is mcp_screener_screen_run, generated from the
+  // SupraRes registry — no platform command for this operation.
+  // Agent Mesh #2581: the chat turn's options strategy
+  // screen as a mesh door command over the door layer's
+  // options-strategy service
+  // (src/agents/orchestrator/meshOptionsStrategyDoor.ts) —
+  // the path the prompt steers options strategy screens to:
+  // structured constraints in, the existing evaluation
+  // engine's ranked candidates out (direct return; the
+  // engine's carriage has no workflow behind it). Same
+  // identity discipline as batches A–E.
+  new RunOptionsStrategyScreenCommand(),
 
-    // #7838: stock screen is mcp_screener_screen_run, generated from the
-    // SupraRes registry — no platform command for this operation.
+  // Issue #4066: Options Copilot per-stage chat control — drive one
+  // stage of one options run (run / re-run / stop / resume / cancel)
+  // through the engine control plane from the copilot turn.
+  new OptionsCopilotStageControlCommand(),
 
-    // Agent Mesh #2581: the chat turn's options strategy
-    // screen as a mesh door command over the door layer's
-    // options-strategy service
-    // (src/agents/orchestrator/meshOptionsStrategyDoor.ts) —
-    // the path the prompt steers options strategy screens to:
-    // structured constraints in, the existing evaluation
-    // engine's ranked candidates out (direct return; the
-    // engine's carriage has no workflow behind it). Same
-    // identity discipline as batches A–E.
-    self.registerTool(new RunOptionsStrategyScreenCommand());
+  // Issue #3513: Stock Copilot chat doors — inspect loop status,
+  // open positions with exit plans, cycle activity, and execution controls.
+  new StockCopilotStatusCommand(),
+  new StockCopilotControlCommand(),
+  new StockCopilotIntrospectCommand(),
+  new StockCopilotLearningsCommand(),
+  new StockCopilotEvaluateCommand(),
+  new StockCopilotRemediateGapsCommand(),
 
-    // Issue #4066: Options Copilot per-stage chat control — drive one
-    // stage of one options run (run / re-run / stop / resume / cancel)
-    // through the engine control plane from the copilot turn.
-    self.registerTool(new OptionsCopilotStageControlCommand());
+  // Tracker #2708 A3 (#2760): the standalone web fetch — the
+  // web-fetch family's first tool (recorded absent at S14,
+  // #2417). A deterministic service command
+  // (src/services/webFetch.ts): plain Worker fetch + the
+  // shared stripHtmlToText extractor, named limits and named
+  // errors; BrowserAgent keeps the rendered-page surfaces.
+  new WebFetchCommand(),
+];
 
-    // Issue #3513: Stock Copilot chat doors — inspect loop status,
-    // open positions with exit plans, cycle activity, and execution controls.
-    self.registerTool(new StockCopilotStatusCommand());
-    self.registerTool(new StockCopilotControlCommand());
-    self.registerTool(new StockCopilotIntrospectCommand());
-    self.registerTool(new StockCopilotLearningsCommand());
-    self.registerTool(new StockCopilotEvaluateCommand());
-    self.registerTool(new StockCopilotRemediateGapsCommand());
+/** Direct lookup in the explicit tool array. */
+export function getPlatformMcpTool(name: string): IMcpToolCommand | undefined {
+  return findMcpTool(PLATFORM_MCP_TOOLS, name);
+}
 
-    // Tracker #2708 A3 (#2760): the standalone web fetch — the
-    // web-fetch family's first tool (recorded absent at S14,
-    // #2417). A deterministic service command
-    // (src/services/webFetch.ts): plain Worker fetch + the
-    // shared stripHtmlToText extractor, named limits and named
-    // errors; BrowserAgent keeps the rendered-page surfaces.
-    self.registerTool(new WebFetchCommand());
-  }
+/** Tool definitions generated from PLATFORM_MCP_TOOLS (one zod schema per tool). */
+export function platformMcpToolDefinitions(): Array<{
+  name: string;
+  description: string;
+  inputSchema: any;
+}> {
+  return mcpToolDefinitions(PLATFORM_MCP_TOOLS);
+}
+
+/** Direct gated dispatch of a named platform tool. */
+export async function executePlatformMcpTool(
+  toolName: string,
+  args: Record<string, any>,
+  input: McpToolExecutionInput,
+): Promise<any> {
+  return executeMcpTool(PLATFORM_MCP_TOOLS, toolName, args, input);
 }

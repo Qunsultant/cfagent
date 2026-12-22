@@ -1,5 +1,6 @@
 {
-  "name": "ai-search-agent",
+  "name": "suprahub",
+  "description": "SupraHub \u2014 SupraLab's vendor-independent, multi-cloud multi-agent platform composition",
   "version": "1.0.0",
   "private": true,
   "engines": {

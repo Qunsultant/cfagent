@@ -34,6 +34,7 @@ import { blankDiscoveryRequestDraft } from "../scheduledOptionsManager/discovery
 import { blankNoViewConstraintsDraft } from "../scheduledOptionsManager/noView";
 import type { ScheduleFormState } from "../scheduledOptionsManager/types";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
+import { defaultUniverseId } from "../../config/defaultUniverse";
 
 export interface ScheduledOptionsRunFormProps {
   activeEnv: BrokerEnvironment;
@@ -42,7 +43,7 @@ export interface ScheduledOptionsRunFormProps {
 
 export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptionsRunFormProps) {
   // The production "Options Market Screen" job's parameters.
-  const [targetUniverse, setTargetUniverse] = useState("NASDAQ100");
+  const [targetUniverse, setTargetUniverse] = useState<string>(defaultUniverseId());
   const [targetSymbols, setTargetSymbols] = useState("");
   const [maxItems, setMaxItems] = useState(100);
   const [thesis, setThesis] = useState<"bullish" | "bearish" | "neutral" | "directional">("bullish");

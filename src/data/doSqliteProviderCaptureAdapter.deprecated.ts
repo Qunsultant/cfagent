@@ -240,7 +240,7 @@ export function listCapturesByRun(
 export function listCapturesByProvider(
   sql: SqlStorage,
   tenantId: string,
-  providerId: DataProviderId
+  providerId: string
 ): DataCaptureRecord[] {
   return listCapturesWhere(sql, tenantId, "provider_id", providerId);
 }
@@ -328,7 +328,7 @@ export class DoSqliteProviderCaptureAdapter implements ProviderCaptureStore {
   }
   async listCapturesByProvider(
     tenantId: string,
-    providerId: DataProviderId
+    providerId: string
   ): Promise<DataCaptureRecord[]> {
     return listCapturesByProvider(this.sql, tenantId, providerId);
   }

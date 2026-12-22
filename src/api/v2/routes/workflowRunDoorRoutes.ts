@@ -29,7 +29,7 @@
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
-import { universeValues } from "../../../config/vocabulary";
+import { universeValues } from "../../../supra/supraflo/seeds/vocabulary";
 import { sortByLogicalSequence } from "../../../supra/supraflo/core/jobSequence";
 import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
 import { authenticateWorkerApiRequest } from "../../../server/routes/workerApiDispatch";

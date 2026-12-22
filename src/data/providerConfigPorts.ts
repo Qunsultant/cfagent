@@ -42,6 +42,7 @@ import type {
 // re-exports them so every existing importer keeps resolving to the
 // same symbols. The seeding job is the only writer of these rows.
 export { DEFAULT_PROVIDER_SEEDS } from "../supra/supratap/seeds/providers";
+import type { ProviderDefinitionId } from "../supra/supratap/seeds/providers";
 export { DEFAULT_CAPABILITY_ROUTES } from "../supra/suprareg/core/capabilityRoutes";
 
 /** The legacy DO table names (the D1 tables are agent_data_*). */
@@ -57,7 +58,7 @@ export type ProviderLifecycleState =
   | "deprovisioned";
 
 export interface ProviderConfigRecord {
-  id: DataProviderId;
+  id: ProviderDefinitionId;
   /** Which adapter implementation serves this instance (e.g. "etrade-service"). */
   adapterKind: string;
   lifecycleState: ProviderLifecycleState;
@@ -73,7 +74,7 @@ export interface ProviderConfigRecord {
 }
 
 export interface ProviderConfigInput {
-  id: DataProviderId;
+  id: ProviderDefinitionId;
   adapterKind: string;
   lifecycleState?: ProviderLifecycleState;
   enabled?: boolean;
@@ -128,15 +129,15 @@ export type ProviderConfigWrite =
 export interface ProviderConfigStore {
   /** Insert or update a config record (merge rules per the legacy store); returns the record as stored. */
   upsertProviderConfig(input: ProviderConfigInput): Promise<ProviderConfigRecord>;
-  getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null>;
+  getProviderConfig(id: ProviderDefinitionId): Promise<ProviderConfigRecord | null>;
   /** All provider records in configured precedence order (precedence ASC, id as tiebreak). */
   listProviderConfigs(): Promise<ProviderConfigRecord[]>;
   setProviderLifecycleState(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     state: ProviderLifecycleState
   ): Promise<ProviderConfigRecord | null>;
   setProviderEnabled(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     enabled: boolean
   ): Promise<ProviderConfigRecord | null>;
   /**
@@ -144,7 +145,7 @@ export interface ProviderConfigStore {
    * dedicated operation because upsert treats a null
    * credentialRef as "keep existing".
    */
-  clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null>;
+  clearProviderCredentialRef(id: ProviderDefinitionId): Promise<ProviderConfigRecord | null>;
   /** Insert or replace the route for a capability; returns the record as stored. */
   upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord>;
   getCapabilityRoute(
@@ -158,7 +159,7 @@ export interface ProviderConfigStore {
    * Returns what was done so the lifecycle audit can report it.
    */
   deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId
+    providerId: ProviderDefinitionId
   ): Promise<{ deleted: number; gapFillCleared: number }>;
   /** Idempotently insert any missing seed records (existing records untouched); also seeds the routes. */
   seedProviderConfigs(): Promise<ProviderConfigRecord[]>;

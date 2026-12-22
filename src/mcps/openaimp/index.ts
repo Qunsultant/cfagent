@@ -8,7 +8,7 @@
  *
  * Implements SOLID Principles & GoF Design Patterns:
  * - Single Responsibility Principle (SRP): JSON-RPC routing is separated from command execution.
- * - Open/Closed Principle (OCP): New tools register in McpToolFactory without changing this server.
+ * - Open/Closed Principle (OCP): New tools are one PLATFORM_MCP_TOOLS entry, no server change (#7829).
  * - GoF Command Pattern: Tools execute via IMcpToolCommand instances.
  * - GoF Facade Pattern: Subsystems accessed through McpSystemFacade.
  */
@@ -22,8 +22,7 @@ import {
   ensureUsageEventMirrorTables,
 } from "../../data/createUsageEventMirrorPorts";
 import { mergeMeterRows } from "../../data/d1UsageEventMirrorAdapter";
-import { McpToolFactory } from "./commands";
-import { executePlatformCommand } from "../../services/platformCommandRegistry";
+import { executePlatformMcpTool, platformMcpToolDefinitions } from "./commands";
 import {
   getMarketplacePortsForMcp,
   listD1CatalogueTableMetadata,
@@ -45,6 +44,11 @@ import {
   mcpInputToScreenerInput,
 } from "../../supra/suprares/doors/screenerRoutes";
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
+import {
+  SUPRASOC_BIZCOPILOT_OPERATIONS,
+  executeSupraSocBizCopilotTool,
+  isSupraSocBizCopilotTool,
+} from "@supra/soc";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -124,14 +128,14 @@ export const MCP_SERVER_INFO = {
 };
 
 /**
- * All Tools exposed via MCP dynamically collected from McpToolFactory (GoF Factory Pattern)
+ * All tools exposed via MCP, definitions generated from PLATFORM_MCP_TOOLS (#7829).
  */
 /**
  * #7838: the generated screener tools (mcp_screener_*) join the
  * openaimp catalog from the one SupraRes registry — the chat turn
  * discovers them through this server exactly like every catalog
- * tool, but they are NOT platform commands: no McpToolFactory /
- * PlatformCommandRegistry registration (#7793 shrink-only), and
+ * tool, but they are NOT platform commands: no PLATFORM_MCP_TOOLS /
+ * registry registration (#7793/#7829), and
  * executeMCPTool dispatches them directly to the generated door.
  */
 for (const op of SCREENER_OPERATIONS) {
@@ -155,9 +159,29 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7466: the SupraSoc BizCopilot tools (manage_accounts /
+ * manage_channels) join the openaimp catalog from the one SupraSoc
+ * operations registry — chat discovery exactly like every catalog
+ * tool, but NOT platform commands: no McpToolFactory /
+ * command-registry registration (#7793 shrink-only), and
+ * executeMCPTool dispatches them directly to the SupraSoc door.
+ * Scope stays the static mcp:admin declaration in SupraSec.
+ */
+export { isSupraSocBizCopilotTool };
+export const GENERATED_SUPRASOC_TOOLS: MCPToolDefinition[] =
+  SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
-  ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
+  ...(platformMcpToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_SUPRASOC_TOOLS,
 ];
 
 /**
@@ -391,7 +415,25 @@ export async function executeMCPTool(
     }
     return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
   }
-  return executePlatformCommand(toolName, args, context);
+  if (isSupraSocBizCopilotTool(toolName)) {
+    // Direct consumption (#7466): caller -> SupraSoc door -> executor,
+    // under the same mcp:admin scope gate as factory commands.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraSocBizCopilotTool(toolName, args ?? {}, {
+      env: context.env,
+      orm: context.orm,
+      actingLogin: context.actingLogin,
+      audit: context.audit,
+    } as never);
+  }
+  return executePlatformMcpTool(toolName, args, context);
 }
 
 /**

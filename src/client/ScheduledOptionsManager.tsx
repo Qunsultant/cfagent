@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Button, Card, CardHeader, Flex, Notice, Stack } from "./components/ui";
 import { subscribeOptionsLatest, refreshOptionsLatest } from "./optionsLatestShared";
 import { apiFetch as fetch } from "./apiFetch";
+import { defaultUniverseId } from "../config/defaultUniverse";
 import {
   cancelSchedule,
   createSchedule,
@@ -161,7 +162,7 @@ export function ScheduledOptionsManager({
   const [jobType, setJobType] = useState<CreatableJob>("optionsAnalysis");
   const [targetSymbols, setTargetSymbols] = useState("");
   const [maxItems, setMaxItems] = useState(100);
-  const [targetUniverse, setTargetUniverse] = useState("NASDAQ100");
+  const [targetUniverse, setTargetUniverse] = useState<string>(defaultUniverseId());
   const [sector, setSector] = useState("Technology");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -366,7 +367,7 @@ export function ScheduledOptionsManager({
   const openCreateModal = () => {
     setEditingScheduleId(null);
     setJobType("optionsAnalysis");
-    setTargetUniverse("NASDAQ100");
+    setTargetUniverse(defaultUniverseId());
     setTargetSymbols("");
     setMaxItems(100);
     setSector("Technology");
@@ -494,7 +495,7 @@ export function ScheduledOptionsManager({
       setTargetUniverse(
         typeof payload.universe === "string"
           ? payload.universe
-          : item.callback === "autonomousMarketScreen" ? "NASDAQ100" : ""
+          : item.callback === "autonomousMarketScreen" ? defaultUniverseId() : ""
       );
       setSector(typeof payload.sector === "string" ? payload.sector : "Technology");
       setPresetId(typeof payload.presetId === "string" ? payload.presetId : "");

@@ -4,8 +4,11 @@
 -- memberships until re-defined; existing decisions lose their
 -- falsifying-outcome lists; an in-flight bulk move loses its frozen
 -- targets and must be re-run). Parent tables are rebuilt (the #6117
--- 0006 pattern) because their shape changes; the rebuild copies every
--- column except the dropped JSON column. The join tables and their
+-- 0006 pattern) because their shape changes. #7827 item 2: structure
+-- only — the legacy parents are RETAINED (renamed *_6118_legacy);
+-- the seeding job copies every column except the dropped JSON
+-- column, count-verifies, then drops them
+-- (src/supra/suprareg/seeding/legacyTransforms.ts). The join tables and their
 -- reverse indexes use IF NOT EXISTS: they are also in the updated
 -- 0000, so a fresh DB already has them and a plain CREATE would fail
 -- ("table already exists") when the pre-deploy migrator applies 0010;
@@ -25,11 +28,6 @@ CREATE TABLE `agent_product_bundles` (
 	`created_at_ms` integer NOT NULL,
 	`updated_at_ms` integer NOT NULL
 );
---> statement-breakpoint
-INSERT INTO `agent_product_bundles` (`id`, `name`, `price_usd`, `period_days`, `included_runs_per_member`, `approval_status`, `approved_by`, `approved_at_ms`, `active`, `created_at_ms`, `updated_at_ms`)
-SELECT `id`, `name`, `price_usd`, `period_days`, `included_runs_per_member`, `approval_status`, `approved_by`, `approved_at_ms`, `active`, `created_at_ms`, `updated_at_ms` FROM `agent_product_bundles_6118_legacy`;
---> statement-breakpoint
-DROP TABLE `agent_product_bundles_6118_legacy`;
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_bundle_members` (
 	`bundle_id` text NOT NULL,
@@ -66,11 +64,6 @@ CREATE TABLE `agent_calibration_decisions` (
 	`updated_at_ms` integer NOT NULL
 );
 --> statement-breakpoint
-INSERT INTO `agent_calibration_decisions` (`id`, `tenant_id`, `actor_key`, `prompt_key`, `dimension`, `slice_key`, `snapshot_json`, `calibration_note`, `proposed_by`, `proposed_at_ms`, `status`, `decided_by`, `decided_at_ms`, `applied_by`, `applied_at_ms`, `prior_note`, `superseded_by`, `expired_by`, `expired_at_ms`, `created_at_ms`, `updated_at_ms`)
-SELECT `id`, `tenant_id`, `actor_key`, `prompt_key`, `dimension`, `slice_key`, `snapshot_json`, `calibration_note`, `proposed_by`, `proposed_at_ms`, `status`, `decided_by`, `decided_at_ms`, `applied_by`, `applied_at_ms`, `prior_note`, `superseded_by`, `expired_by`, `expired_at_ms`, `created_at_ms`, `updated_at_ms` FROM `agent_calibration_decisions_6118_legacy`;
---> statement-breakpoint
-DROP TABLE `agent_calibration_decisions_6118_legacy`;
---> statement-breakpoint
 CREATE INDEX `agent_calibration_decisions_tenant_actor_prompt_idx` ON `agent_calibration_decisions` (`tenant_id`,`actor_key`,`prompt_key`,`status`);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_calibration_falsifying_outcomes` (
 	`decision_id` text NOT NULL,
@@ -98,11 +91,6 @@ CREATE TABLE `agent_bulk_moves` (
 	`finished_at_ms` integer,
 	FOREIGN KEY (`product_id`) REFERENCES `agent_products`(`id`) ON UPDATE no action ON DELETE no action
 );
---> statement-breakpoint
-INSERT INTO `agent_bulk_moves` (`id`, `product_id`, `segment_scope`, `moved_by`, `reason`, `status`, `moved_count`, `skipped_count`, `failed_count`, `started_at_ms`, `finished_at_ms`)
-SELECT `id`, `product_id`, `segment_scope`, `moved_by`, `reason`, `status`, `moved_count`, `skipped_count`, `failed_count`, `started_at_ms`, `finished_at_ms` FROM `agent_bulk_moves_6118_legacy`;
---> statement-breakpoint
-DROP TABLE `agent_bulk_moves_6118_legacy`;
 --> statement-breakpoint
 CREATE INDEX `agent_bulk_moves_product_id_fk_idx` ON `agent_bulk_moves` (`product_id`);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_bulk_move_targets` (

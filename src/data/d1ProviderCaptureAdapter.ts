@@ -199,7 +199,7 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
 
   async listCapturesByProvider(
     tenantId: string,
-    providerId: DataProviderId,
+    providerId: string,
   ): Promise<DataCaptureRecord[]> {
     return this.listWhere(tenantId, "providerId", providerId);
   }

@@ -19,7 +19,7 @@ import {
   WORKED_EXAMPLES,
   type RegistryStage,
 } from "./agentic/capabilityRegistry";
-import { getJobCatalogue, getJobCatalogueAgents } from "./config/jobCatalogue";
+import { getJobCatalogue, getJobCatalogueAgents } from "./supra/supraflo/seeds/jobCatalogue";
 
 export interface CatalogEntry {
   agent: string;

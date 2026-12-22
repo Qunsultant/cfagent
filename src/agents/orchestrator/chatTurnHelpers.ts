@@ -27,6 +27,7 @@ import { createStructuredLogger } from "../../observability/structuredLogger";
 import { McpSystemFacade } from "../../patterns/facade";
 import { createAgentMcpTools } from "../mcpAdapter";
 import { createPlatformCatalogTurnTools } from "../../services/platformTurnTools";
+import { PLATFORM_MCP_TOOLS } from "../../mcps/openaimp/commands";
 import { synthesizeToolTurnSummary } from "./replyCompleteness";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
@@ -163,7 +164,7 @@ export function createTurnTools(
     facade,
     principal: { kind: "agent-turn", login: null },
   });
-  const catalogTools = createPlatformCatalogTurnTools(sharedToolOptions);
+  const catalogTools = createPlatformCatalogTurnTools(sharedToolOptions, PLATFORM_MCP_TOOLS);
   return {
     ...catalogTools,
     ...nativeTools,

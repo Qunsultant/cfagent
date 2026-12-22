@@ -92,7 +92,7 @@ export class InMemoryProviderCaptureAdapter implements ProviderCaptureStore {
 
   async listCapturesByProvider(
     tenantId: string,
-    providerId: DataProviderId,
+    providerId: string,
   ): Promise<DataCaptureRecord[]> {
     return this.listWhere(tenantId, (r) => r.providerId === providerId);
   }

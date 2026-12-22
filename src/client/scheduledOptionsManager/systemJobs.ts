@@ -24,7 +24,7 @@
  * always runs that card's own job, never a different one.
  */
 import type { CreatableJob, SystemJobInfo } from "./types";
-import { getJobCatalogue } from "../../config/jobCatalogue";
+import { getJobCatalogue } from "../../supra/supraflo/seeds/jobCatalogue";
 
 /**
  * The jobs with an on-demand trigger route, keyed by callback.

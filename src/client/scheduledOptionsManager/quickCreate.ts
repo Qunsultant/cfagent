@@ -41,11 +41,12 @@
  * form, cadence included) — nothing new is built for it; the created
  * rows are ordinary rows in the one list.
  */
-import { creatableJobCatalogueEntries, type JobCatalogueEntry } from "../../config/jobCatalogue";
+import { creatableJobCatalogueEntries, type JobCatalogueEntry } from "../../supra/supraflo/seeds/jobCatalogue";
 import { etToUtcCron } from "../options/cronTime";
 import type { CreateScheduleBody } from "../jobsApi";
 import { buildScheduleSubmission } from "./payloadBuilders";
 import { blankDiscoveryRequestDraft } from "./discoveryRequests";
+import { defaultUniverseId } from "../../config/defaultUniverse";
 import { blankNoViewConstraintsDraft } from "./noView";
 import type { CreatableJob, ScheduleFormState } from "./types";
 
@@ -85,7 +86,7 @@ export function quickCreateJobs(referenceDate: Date = new Date()): QuickCreateJo
       // The form's create defaults (ScheduledOptionsManager's create
       // reset): the screens default to NASDAQ100 with Slack delivery.
       // Discovery carries no universe — it is blocked, never submitted.
-      defaultUniverse: formJob === "strategyDiscovery" ? "" : "NASDAQ100",
+      defaultUniverse: formJob === "strategyDiscovery" ? "" : defaultUniverseId(),
       defaultSlackChannel: "#options-alerts",
     };
   });

@@ -37,8 +37,7 @@ import {
 import { dispatchHonoMcpRequest } from "../v2/mcpHonoBridge";
 import { verifyOnChainClaim } from "../../services/x402Verifier";
 import { resolveX402Network, usdToAtomic } from "../../services/x402Networks";
-import { executePlatformCommand } from "../../services/platformCommandRegistry";
-import "../../services/platformDomainCommands";
+import { executePlatformMcpTool } from "../openaimp/commands";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "mcps/scanner/workerScannerHandler",
@@ -457,7 +456,7 @@ export async function handleWorkerScannerMcpRequest(
         payload: scanInput,
         executionWaiter,
         runner: () =>
-          executePlatformCommand(
+          executePlatformMcpTool(
             "run_options_strategy_screen",
             scanInput,
             {

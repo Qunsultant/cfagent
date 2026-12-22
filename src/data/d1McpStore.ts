@@ -190,6 +190,10 @@ export class D1McpStore {
     await this.ensure();
     const updatedAtMs = opts?.nowMs ?? Date.now();
     const updatedBy = opts?.updatedBy ?? null;
+    // #7827 item 5: an operator write marks the row
+    // operator-modified in the same table; seed provenance
+    // (seedHash/seedVersion) is preserved so smart seeding can
+    // tell an operator edit from a seed-owned row.
     await this.db
       .insert(agentMcpSettings)
       .values({
@@ -198,6 +202,7 @@ export class D1McpStore {
         settingValue,
         updatedAtMs,
         updatedBy,
+        operatorModified: 1,
       })
       .onConflictDoUpdate({
         target: [agentMcpSettings.scopeId, agentMcpSettings.settingKey],
@@ -205,8 +210,67 @@ export class D1McpStore {
           settingValue,
           updatedAtMs,
           updatedBy,
+          operatorModified: 1,
         },
       });
+  }
+
+  /** #7827: live seed provenance for one scope, same table. */
+  async listSettingSeedRows(scopeId: string): Promise<Array<{
+    key: string;
+    value: string;
+    seedHash: string | null;
+    seedVersion: number | null;
+    operatorModified: boolean;
+  }>> {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(agentMcpSettings)
+      .where(eq(agentMcpSettings.scopeId, scopeId));
+    return rows.map((row) => ({
+      key: row.settingKey,
+      value: row.settingValue,
+      seedHash: row.seedHash ?? null,
+      seedVersion: row.seedVersion ?? null,
+      operatorModified: row.operatorModified === 1,
+    }));
+  }
+
+  /** #7827: write one seed-owned row + provenance, same table. */
+  async putSeedSetting(
+    scopeId: string,
+    settingKey: string,
+    settingValue: string,
+    seedHash: string,
+    seedVersion: number,
+    opts?: { nowMs?: number },
+  ): Promise<void> {
+    await this.ensure();
+    const updatedAtMs = opts?.nowMs ?? Date.now();
+    await this.db
+      .insert(agentMcpSettings)
+      .values({
+        scopeId, settingKey, settingValue, updatedAtMs,
+        updatedBy: null, seedHash, seedVersion, operatorModified: 0,
+      })
+      .onConflictDoUpdate({
+        target: [agentMcpSettings.scopeId, agentMcpSettings.settingKey],
+        set: { settingValue, updatedAtMs, seedHash, seedVersion, operatorModified: 0 },
+      });
+  }
+
+  /** #7827: delete one removed seed row (planner-approved only). */
+  async deleteSetting(scopeId: string, settingKey: string): Promise<void> {
+    await this.ensure();
+    await this.db
+      .delete(agentMcpSettings)
+      .where(
+        and(
+          eq(agentMcpSettings.scopeId, scopeId),
+          eq(agentMcpSettings.settingKey, settingKey),
+        ),
+      );
   }
 
   async listSettings(scopeId: string): Promise<Record<string, string>> {

@@ -254,7 +254,7 @@ function getParsed(): ParsedExternalDdl {
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind !== "alter_table" || !info.targetTable) continue;
-    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+)$/i);
+    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+?);?$/i);
     if (!m) continue;
     const list = alterColumnsByTable.get(info.targetTable) ?? [];
     list.push(m[1].trim());
@@ -266,12 +266,18 @@ function getParsed(): ParsedExternalDdl {
       const added = (alterColumnsByTable.get(info.name) ?? []).filter(
         (def) => !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(stmt),
       );
-      tables.set(
-        info.name,
-        added.length
-          ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
-          : stmt,
-      );
+      // Folded columns must precede table constraints
+      // (FOREIGN KEY / PRIMARY KEY(...) / UNIQUE / CHECK):
+      // SQLite rejects a column definition after a constraint.
+      const folded = !added.length
+        ? stmt
+        : /\n\s*(FOREIGN KEY|PRIMARY KEY\s*\(|UNIQUE\s*\(|CHECK\s*\()/.test(stmt)
+          ? stmt.replace(
+              /\n(\s*)(FOREIGN KEY|PRIMARY KEY\s*\(|UNIQUE\s*\(|CHECK\s*\()/,
+              `\n\t${added.join(",\n\t")},\n$1$2`,
+            )
+          : stmt.replace(/\s*\);?\s*$/, `, ${added.join(", ")});`);
+      tables.set(info.name, folded);
     } else if (info.kind === "create_index" && info.name) {
       indexes.set(info.name, stmt);
       if (info.targetTable) {

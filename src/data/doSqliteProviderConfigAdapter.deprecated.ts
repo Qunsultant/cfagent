@@ -50,6 +50,7 @@
 import type { SqlStorage } from "../orm";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type { DataProviderCapability, DataProviderId } from "../trading";
+import type { ProviderDefinitionId } from "../supra/supratap/seeds/providers";
 import {
   DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
@@ -152,7 +153,7 @@ export function upsertProviderConfig(
 
 export function getProviderConfig(
   sql: SqlStorage,
-  id: DataProviderId
+  id: ProviderDefinitionId
 ): ProviderConfigRecord | null {
   ensureProviderConfigTable(sql);
   const rows = Array.from(
@@ -174,7 +175,7 @@ export function listProviderConfigs(sql: SqlStorage): ProviderConfigRecord[] {
 
 export function setProviderLifecycleState(
   sql: SqlStorage,
-  id: DataProviderId,
+  id: ProviderDefinitionId,
   state: ProviderLifecycleState
 ): ProviderConfigRecord | null {
   const existing = getProviderConfig(sql, id);
@@ -188,7 +189,7 @@ export function setProviderLifecycleState(
 
 export function setProviderEnabled(
   sql: SqlStorage,
-  id: DataProviderId,
+  id: ProviderDefinitionId,
   enabled: boolean
 ): ProviderConfigRecord | null {
   const existing = getProviderConfig(sql, id);
@@ -210,7 +211,7 @@ export function setProviderEnabled(
  */
 export function clearProviderCredentialRef(
   sql: SqlStorage,
-  id: DataProviderId
+  id: ProviderDefinitionId
 ): ProviderConfigRecord | null {
   const existing = getProviderConfig(sql, id);
   if (!existing) return null;
@@ -321,7 +322,7 @@ export function listCapabilityRoutes(sql: SqlStorage): CapabilityRouteRecord[] {
  */
 export function deleteCapabilityRoutesForProvider(
   sql: SqlStorage,
-  providerId: DataProviderId
+  providerId: ProviderDefinitionId
 ): { deleted: number; gapFillCleared: number } {
   ensureProviderRoutingTable(sql);
   let deleted = 0;
@@ -508,25 +509,25 @@ export class DoSqliteProviderConfigAdapter implements ProviderConfigStore {
   async upsertProviderConfig(input: ProviderConfigInput): Promise<ProviderConfigRecord> {
     return upsertProviderConfig(this.sql, input);
   }
-  async getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async getProviderConfig(id: ProviderDefinitionId): Promise<ProviderConfigRecord | null> {
     return getProviderConfig(this.sql, id);
   }
   async listProviderConfigs(): Promise<ProviderConfigRecord[]> {
     return listProviderConfigs(this.sql);
   }
   async setProviderLifecycleState(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     state: ProviderLifecycleState
   ): Promise<ProviderConfigRecord | null> {
     return setProviderLifecycleState(this.sql, id, state);
   }
   async setProviderEnabled(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     enabled: boolean
   ): Promise<ProviderConfigRecord | null> {
     return setProviderEnabled(this.sql, id, enabled);
   }
-  async clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async clearProviderCredentialRef(id: ProviderDefinitionId): Promise<ProviderConfigRecord | null> {
     return clearProviderCredentialRef(this.sql, id);
   }
   async upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord> {
@@ -541,7 +542,7 @@ export class DoSqliteProviderConfigAdapter implements ProviderConfigStore {
     return listCapabilityRoutes(this.sql);
   }
   async deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId
+    providerId: ProviderDefinitionId
   ): Promise<{ deleted: number; gapFillCleared: number }> {
     return deleteCapabilityRoutesForProvider(this.sql, providerId);
   }

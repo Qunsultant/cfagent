@@ -103,7 +103,7 @@ export type DataCaptureStatus =
 
 export interface DataCaptureRecord {
   id: string;
-  providerId: DataProviderId;
+  providerId: string;
   capability: DataProviderCapability;
   /** The caller's request parameters, in canonical (normalized) form. */
   requestParams: Record<string, unknown>;
@@ -145,7 +145,7 @@ export interface CaptureBlobDeps {
 }
 
 export interface RecordCaptureInput {
-  providerId: DataProviderId;
+  providerId: string;
   capability: DataProviderCapability;
   /** The caller's request parameters (normalized to canonical JSON for storage). */
   requestParams: unknown;
@@ -170,7 +170,7 @@ export interface RecordCaptureInput {
 }
 
 export interface RecordFetchFailureInput {
-  providerId: DataProviderId;
+  providerId: string;
   capability: DataProviderCapability;
   /** The caller's request parameters (normalized to canonical JSON for storage). */
   requestParams: unknown;
@@ -688,7 +688,7 @@ export interface ProviderCaptureStore {
   listCapturesByRun(tenantId: string, runId: string): Promise<DataCaptureRecord[]>;
   listCapturesByProvider(
     tenantId: string,
-    providerId: DataProviderId
+    providerId: string
   ): Promise<DataCaptureRecord[]>;
   listCapturesByCapability(
     tenantId: string,

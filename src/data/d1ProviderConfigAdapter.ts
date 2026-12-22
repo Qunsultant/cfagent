@@ -38,6 +38,7 @@ import type {
   DataProviderCapability,
   DataProviderId,
 } from "../trading";
+import type { ProviderDefinitionId } from "../supra/supratap/seeds/providers";
 import {
   DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
@@ -92,7 +93,7 @@ function parseConfig(text: unknown): Record<string, unknown> {
 
 function toProviderRecord(raw: ProviderRow): ProviderConfigRecord {
   return {
-    id: raw.id as DataProviderId,
+    id: raw.id as ProviderDefinitionId,
     adapterKind: raw.adapterKind,
     lifecycleState: raw.lifecycleState as ProviderLifecycleState,
     enabled: Number(raw.enabled) === 1,
@@ -124,7 +125,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   ) {}
 
   async getProviderConfig(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
   ): Promise<ProviderConfigRecord | null> {
     const rows = await this.db
       .select()
@@ -181,7 +182,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async setProviderLifecycleState(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
@@ -194,7 +195,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async setProviderEnabled(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     enabled: boolean,
   ): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
@@ -207,7 +208,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async clearProviderCredentialRef(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
   ): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
     if (!existing) return null;
@@ -270,7 +271,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId,
+    providerId: ProviderDefinitionId,
   ): Promise<{ deleted: number; gapFillCleared: number }> {
     const writes: ProviderConfigWrite[] = [];
     let deleted = 0;

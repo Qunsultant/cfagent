@@ -1,4 +1,5 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
@@ -20,6 +21,7 @@ import {
 } from "./screeningAdapters";
 import { useTenantProviders, type TenantProvidersState } from "./tenantProviders";
 import { axisOptions, universeOptions, withLegacyValue } from "./vocabularyOptions";
+import { SCREENER_DATA_MODES, type ScreenerDataModeId } from "@supra/reg/client";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import {
   buildPaidScreenBody,
@@ -105,7 +107,7 @@ export interface StockRunDeliverySelection {
 export function buildStockRunRequestBody(
   filters: Record<string, unknown>,
   delivery: StockRunDeliverySelection,
-  provider?: { providerId?: string; brokerId?: string; dataMode?: "broker-yahoo" | "yahoo-only" },
+  provider?: { providerId?: string; brokerId?: string; dataMode?: ScreenerDataModeId },
 ): Record<string, unknown> {
   return {
     ...filters,
@@ -305,7 +307,7 @@ export function EquityHub({
   );
   // #7838: Yahoo data modes — broker+Yahoo keeps broker execution
   // context; Yahoo only involves no broker in the run.
-  const [dataMode, setDataMode] = useState<"broker-yahoo" | "yahoo-only">("broker-yahoo");
+  const [dataMode, setDataMode] = useState<ScreenerDataModeId>("broker-yahoo");
   const [symbolSearch, setSymbolSearch] = useState("");
   const [stockLimit, setStockLimit] = useState("100");
   const [exchange, setExchange] = useState("ALL");
@@ -1132,7 +1134,7 @@ export function EquityHub({
                             <Stack gap="1">
                               <strong>
                                 {new Date(run.timestamp).toLocaleString()} ·{" "}
-                                {(run.universe || "nasdaq100").toUpperCase()}
+                                {(run.universe || vocabularyDefaults().universe).toUpperCase()}
                               </strong>
                               <span className="ui-meta">
                                 {run.sector && run.sector !== "ALL" ? `${run.sector} sector · ` : ""}
@@ -1179,7 +1181,7 @@ export function EquityHub({
                           {selectedAutoRun.matchedCount} matched of {selectedAutoRun.totalScanned} scanned
                         </span>
                         <span className="ui-meta">
-                          {(selectedAutoRun.universe || "nasdaq100").toUpperCase()}
+                          {(selectedAutoRun.universe || vocabularyDefaults().universe).toUpperCase()}
                           {selectedAutoRun.sector && selectedAutoRun.sector !== "ALL" ? ` · ${selectedAutoRun.sector}` : ""}
                           {" · "}
                           {selectedAutoRun.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}
@@ -1301,9 +1303,8 @@ export function EquityHub({
               <Select label="Data provider / API" value={providerId} onChange={(event) => setProviderId(event.target.value)}>
                 {providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
               </Select>
-              <Select label="Yahoo data mode" value={dataMode} onChange={(event) => setDataMode(event.target.value as "broker-yahoo" | "yahoo-only")}>
-                <option value="broker-yahoo">Broker + Yahoo</option>
-                <option value="yahoo-only">Yahoo only (no broker)</option>
+              <Select label="Yahoo data mode" value={dataMode} onChange={(event) => setDataMode(event.target.value as ScreenerDataModeId)}>
+                {SCREENER_DATA_MODES.map((mode) => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
               </Select>
 
               <TextInput label="Ticker or company search"

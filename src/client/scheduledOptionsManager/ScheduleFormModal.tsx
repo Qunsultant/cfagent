@@ -4,10 +4,11 @@ import { useTenantProviders } from "../tenantProviders";
 import { brokerPresentation } from "../../trading";
 import { ActiveBindingBadge } from "../ActiveBindingBadge";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
+import { defaultUniverseId } from "../../config/defaultUniverse";
 import { useBrokerEnvironment } from "../brokerEnvironment";
 import { listPresets, type ScreenerPreset } from "../ScreenerPresetManager";
 import type { CreatableJob } from "./types";
-import { creatableJobCatalogueEntries } from "../../config/jobCatalogue";
+import { creatableJobCatalogueEntries } from "../../supra/supraflo/seeds/jobCatalogue";
 import {
   DiscoveryFormSections,
   type DiscoveryFormSectionsProps,
@@ -154,7 +155,7 @@ export function ScheduleFormModal(props: ScheduleFormModalProps) {
                     onChange={(e) => {
                       const nextJobType = e.target.value as CreatableJob;
                       setJobType(nextJobType);
-                      if (nextJobType === "marketScreen" && !targetUniverse) setTargetUniverse("NASDAQ100");
+                      if (nextJobType === "marketScreen" && !targetUniverse) setTargetUniverse(defaultUniverseId());
                     }}
                   >
                     {creatableJobCatalogueEntries().map((job) => (

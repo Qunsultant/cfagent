@@ -20,12 +20,13 @@
  * record renders as absent, never invented.
  */
 import { useState } from "react";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageSection, Spinner } from "./components/ui";
 import { replayReport, replaySummary, type ReplayResponse } from "./replayReport";
 import {
   resolveStockReportFormatStatus,
   type StockReportFormatStatus,
-} from "../services/stockReportFormatStatus";
+} from "@supra/doc/client";
 
 
 export interface RunDetailPartial {
@@ -207,7 +208,7 @@ export function RunDetailView({
               </span>
             </div>
             <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-              {(run.universe || "nasdaq100").toUpperCase()} · {run.sector} · {run.trigger || "unknown"} ·{" "}
+              {(run.universe || vocabularyDefaults().universe).toUpperCase()} · {run.sector} · {run.trigger || "unknown"} ·{" "}
               {new Date(run.timestamp).toLocaleString()}
             </div>
           </section>

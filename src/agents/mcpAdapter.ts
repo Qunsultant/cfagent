@@ -29,7 +29,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
-import { McpToolFactory } from "../mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../mcps/openaimp/commands";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../observability/meshTrace";
 import {
@@ -60,7 +60,7 @@ export class McpAgentToolAdapter {
       execute: async (input: any) => {
         // #1744: agent-turn calls gate here — this path calls
         // command.execute directly and never passes through
-        // McpToolFactory.executeTool, so an ungated adapter would
+        // executePlatformMcpTool, so an ungated adapter would
         // leave the model-driven path (the highest-risk caller
         // class) outside the permission model. Queued calls
         // authorize before queueing; the executor gates again at
@@ -216,7 +216,7 @@ export function createAgentMcpTools(context: McpToolContext) {
             : {}),
         });
       }
-      const command = McpToolFactory.getTool("manage_session_memory");
+      const command = getPlatformMcpTool("manage_session_memory");
       if (!command) throw new Error("Memory command missing");
       return executeWithPermissionGate({
         port,
@@ -258,7 +258,7 @@ export function createAgentMcpTools(context: McpToolContext) {
             : {}),
         });
       }
-      const command = McpToolFactory.getTool("manage_session_memory");
+      const command = getPlatformMcpTool("manage_session_memory");
       if (!command) throw new Error("Memory command missing");
       return executeWithPermissionGate({
         port,

@@ -15,6 +15,7 @@ import type {
   DataProviderCapability,
   DataProviderId,
 } from "../trading";
+import type { ProviderDefinitionId } from "../supra/supratap/seeds/providers";
 import {
   DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
@@ -34,11 +35,11 @@ function clone<T>(value: T): T {
 }
 
 export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
-  private providers = new Map<DataProviderId, ProviderConfigRecord>();
+  private providers = new Map<ProviderDefinitionId, ProviderConfigRecord>();
   private routes = new Map<DataProviderCapability, CapabilityRouteRecord>();
 
   async getProviderConfig(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
   ): Promise<ProviderConfigRecord | null> {
     const record = this.providers.get(id);
     return record ? clone(record) : null;
@@ -64,7 +65,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async setProviderLifecycleState(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
@@ -77,7 +78,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async setProviderEnabled(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
     enabled: boolean,
   ): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
@@ -90,7 +91,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async clearProviderCredentialRef(
-    id: DataProviderId,
+    id: ProviderDefinitionId,
   ): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
     if (!existing) return null;
@@ -130,7 +131,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId,
+    providerId: ProviderDefinitionId,
   ): Promise<{ deleted: number; gapFillCleared: number }> {
     let deleted = 0;
     let gapFillCleared = 0;

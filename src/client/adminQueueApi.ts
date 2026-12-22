@@ -17,6 +17,8 @@
  * logins and delivery addresses stay server-side.
  */
 import { apiFetch } from "./apiFetch";
+import { defaultUniverseId } from "../config/defaultUniverse";
+import { UNIVERSE_DEFINITIONS } from "../supra/supratap/seeds/universes";
 import { platformApiClient } from "./v2/apiClient";
 import {
   buildScheduleSubmission,
@@ -305,7 +307,7 @@ function track1FormState(
     jobType,
     targetSymbols: "",
     maxItems: 100,
-    targetUniverse: "NASDAQ100",
+    targetUniverse: defaultUniverseId(),
     sector: "ALL",
     minPrice: "",
     maxPrice: "",
@@ -371,7 +373,7 @@ export function track1RecreatePlan(): Track1PlanItem[] {
     {
       label: "Options SP100",
       state: track1FormState("optionsAnalysis", "interval", { intervalSeconds: 3600 }, {
-        targetUniverse: "SP100",
+        targetUniverse: UNIVERSE_DEFINITIONS.find((d) => d.id === "sp100")?.alias ?? "",
       }),
     },
   ];

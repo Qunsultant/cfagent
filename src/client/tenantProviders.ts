@@ -15,8 +15,9 @@
  */
 import { useEffect, useState } from "react";
 import { isBrokerId, type BrokerId } from "../trading";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { brokerOptions } from "./brokerOptions";
+import { PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
 import {
   DATA_PROVIDER_IDS,
   DATA_PROVIDER_KINDS,
@@ -96,13 +97,10 @@ export const DEFAULT_TENANT_PROVIDERS_STATE: TenantProvidersState = {
  * names only; the kind is what separates brokers (quote data +
  * trading) from pure data providers in the UI.
  */
-const DATA_PROVIDER_LABELS: Record<string, string> = {
-  etrade: "E*TRADE",
-  public: "Public.com",
-  yahoo: "Yahoo Finance",
-  nasdaq: "Nasdaq Listings",
-  alpaca: "Alpaca",
-};
+/** #7827 item 1 — labels derived from the one definition list. */
+const DATA_PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
+  PROVIDER_DEFINITIONS.map((d) => [d.id, d.displayName]),
+);
 export const DATA_PROVIDER_OPTIONS: Array<{ id: string; label: string; kind: DataProviderKind }> =
   DATA_PROVIDER_IDS.map((id) => ({
     id,

@@ -99,7 +99,7 @@ export interface MeshChannelEntry {
 
 export interface MeshCommandSource {
   file: string;
-  kind: "readonly-name" | "deprecated-alias";
+  kind: "readonly-name" | "deprecated-alias" | "direct-tool";
 }
 
 export type MeshToolFamilyStatus = "live" | "degraded" | "absent";
@@ -111,7 +111,7 @@ export interface MeshToolFamilyEntry {
   source: string;
   status: MeshToolFamilyStatus;
   /**
-   * McpToolFactory command names this family accounts for. The
+   * PLATFORM_MCP_TOOLS command names this family accounts for. The
    * factory-module families carry commands; every factory tool
    * is accounted for by exactly one family (pinned).
    */
@@ -659,7 +659,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
 // platform), plus the mesh-door family the G1 slices add (#2341),
 // plus the Agent Skills family the owner's Agents SDK Skills
 // addition names (#2225 comment 6517280689, recorded by S14/#2417).
-// The McpToolFactory module families carry the catalog's command
+// The PLATFORM_MCP_TOOLS module families carry the catalog's command
 // names; the rest describe their surface in notes. Every family's
 // status is drift-pinned against its evidence by
 // tests/mesh_tool_registry_s14_2417.test.ts.
@@ -704,6 +704,10 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "manage_session_memory",
       "get_audit_events",
       // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
+      // Issue #7466: manage_accounts/manage_channels are SupraSoc direct
+      // doors (src/supra/suprasoc/doors/bizCopilotMcpTools.ts), not
+      // McpToolFactory commands — accounted in the SupraSoc operations
+      // registry and the MCP catalog, not this factory family (#7793).
       "manage_tenants",
     ],
     commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }],
@@ -935,6 +939,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     commandSources: [
       { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
+      { file: "src/supra/supradoc/doors/mcpTools.ts", kind: "direct-tool" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
@@ -971,6 +976,16 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
   },
   {
+    id: "suprasoc-bizcopilot-doors",
+    name: "SupraSoc BizCopilot doors",
+    source: "src/supra/suprasoc/doors/bizCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["manage_accounts", "manage_channels"],
+    notes:
+      "Direct SupraSoc capability doors (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
+  },
+  {
     id: "mas-tools",
     name: "MAS tools",
     source: "src/agents/mas.ts (createMAS)",
@@ -985,7 +1000,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "recallFacts",
     ],
     notes:
-      "AI-SDK tool set, not McpToolFactory-registered. The production route caller is POST /search/mas (src/server/routes/handlers/searchHub.ts), which invokes searchKnowledge; the same set serves the orchestrator turn.",
+      "AI-SDK tool set, not PLATFORM_MCP_TOOLS-listed. The production route caller is POST /search/mas (src/server/routes/handlers/searchHub.ts), which invokes searchKnowledge; the same set serves the orchestrator turn.",
   },
   {
     id: "remote-mcp-servers",
@@ -1114,7 +1129,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
   {
     id: "mcp",
     name: "MCP (external protocol surface)",
-    entryPoint: "src/mcps/openaimp/index.ts MCP server over the McpToolFactory catalog (src/mcps/openaimp/commands.ts)",
+    entryPoint: "src/mcps/openaimp/index.ts MCP server over the PLATFORM_MCP_TOOLS catalog (src/mcps/openaimp/commands.ts)",
     gate: "MCP permission scopes (#1744) at the /mcp route (queue-time) and the async-job executor. Since #2496 the route also threads the edge-verified acting login (x-user-login) into the execution context, and the handler stamps it server-side into queued mcp.tool payloads — the acting-login carrier this surface previously lacked (#2341) — so identified callers (session / API key, and the chat turn's own SDK loopback) are served the mesh-door commands as themselves; anonymous callers still fail closed at the gate.",
   },
   {
@@ -1204,7 +1219,7 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
     accountingSource:
       "The paid scanner surface (/mcp/scanner, OptionsScannerMCP) settles through the same x402 / native-ledger path as the priced HTTP routes",
     accountingScope:
-      "Only the scanner surface is metered. The McpToolFactory catalog's commands record no per-call cost.",
+      "Only the scanner surface is metered. The PLATFORM_MCP_TOOLS catalog's commands record no per-call cost.",
     enforcement: "accounting-only",
     enforcingSurface: null,
     gaps: [
@@ -2242,15 +2257,18 @@ export function getToolFamily(id: string): MeshToolFamilyEntry | undefined {
   return MESH_TOOL_FAMILIES.find((f) => f.id === id);
 }
 
-/** Map of every McpToolFactory command name to the family that owns it. */
+/** Map of every PLATFORM_MCP_TOOLS command name to the family that owns it. */
 export function mcpCommandOwners(): Map<string, string> {
   const owners = new Map<string, string>();
   for (const family of MESH_TOOL_FAMILIES) {
     for (const command of family.commands) owners.set(command, family.id);
-    // #7838: generated-door tools (toolNames, non-factory) are catalog
-    // tools too — their family owns them for OASF/catalog purposes.
+    // #7838/#7466: direct-door tools (toolNames, non-factory) are
+    // catalog tools too — a *-doors family owns its toolNames for
+    // OASF/catalog purposes, whatever their name prefix.
     for (const tool of family.toolNames ?? []) {
-      if (tool.startsWith("mcp_")) owners.set(tool, family.id);
+      if (tool.startsWith("mcp_") || family.id.endsWith("-doors")) {
+        owners.set(tool, family.id);
+      }
     }
   }
   return owners;

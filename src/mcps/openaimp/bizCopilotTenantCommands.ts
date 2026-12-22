@@ -56,7 +56,7 @@ import type { CommercialStore } from "../../data/commercialPorts";
 import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../data/storeOperatorsPorts";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import { axisIds, resolveValue } from "../../config/vocabulary";
+import { axisIds, resolveValue } from "../../supra/supraflo/seeds/vocabulary";
 
 /** The known values, rendered once for the schema descriptions. */
 const PROVIDER_IDS = axisIds("provider").join(", ");

@@ -40,7 +40,7 @@ import {
   SettingsChangeNotificationSchema,
   SettingsChangedAcceptedSchema,
 } from "@supra/set";
-import { supraSetDoorCatalogue, SupraSetDoorCatalogueSchema } from "@supra/set";
+import { supraSetDoorCatalogue, supraSetOperation, SupraSetDoorCatalogueSchema } from "@supra/set";
 import { resolveSupraSet } from "@supra/set";
 import type { Context } from "hono";
 
@@ -77,8 +77,8 @@ async function mayActForLogin(
 export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/door",
+      method: supraSetOperation("set_door_catalogue").method,
+      path: supraSetOperation("set_door_catalogue").path,
       tags: ["SupraSet"],
       summary: "SupraSet door catalogue (settings estate, API + MCP surfaces)",
       responses: {
@@ -100,8 +100,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/managed-settings/{key}",
+      method: supraSetOperation("set_get_setting").method,
+      path: supraSetOperation("set_get_setting").path,
       tags: ["SupraSet"],
       summary: "Read one global managed setting (D1 mas_settings)",
       request: { params: ManagedSettingKeyParamsSchema },
@@ -131,8 +131,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/managed-settings",
+      method: supraSetOperation("set_write_setting").method,
+      path: supraSetOperation("set_write_setting").path,
       tags: ["SupraSet"],
       summary: "Write one global managed setting (platform-admin only)",
       request: {
@@ -233,8 +233,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/copilot/{login}/settings/{key}",
+      method: supraSetOperation("set_get_copilot_setting").method,
+      path: supraSetOperation("set_get_copilot_setting").path,
       tags: ["SupraSet"],
       summary: "Read one per-login stock-copilot setting (own login, or platform admin)",
       request: {
@@ -275,8 +275,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/copilot/{login}/settings",
+      method: supraSetOperation("set_write_copilot_setting").method,
+      path: supraSetOperation("set_write_copilot_setting").path,
       tags: ["SupraSet"],
       summary: "Write one per-login stock-copilot setting (own login, or platform admin)",
       request: {
@@ -321,8 +321,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/report-dispatch/hitl",
+      method: supraSetOperation("set_get_report_dispatch_hitl").method,
+      path: supraSetOperation("set_get_report_dispatch_hitl").path,
       tags: ["SupraSet"],
       summary: "Read the report-dispatch HITL flag (default ON)",
       responses: {
@@ -350,8 +350,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/report-dispatch/hitl",
+      method: supraSetOperation("set_write_report_dispatch_hitl").method,
+      path: supraSetOperation("set_write_report_dispatch_hitl").path,
       tags: ["SupraSet"],
       summary: "Set the report-dispatch HITL flag (platform-admin only)",
       request: {
@@ -391,8 +391,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/report-confirmation/ttl",
+      method: supraSetOperation("set_get_report_confirmation_ttl").method,
+      path: supraSetOperation("set_get_report_confirmation_ttl").path,
       tags: ["SupraSet"],
       summary: "Read the report-confirmation TTL (default 24h)",
       responses: {
@@ -424,8 +424,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/report-confirmation/ttl",
+      method: supraSetOperation("set_write_report_confirmation_ttl").method,
+      path: supraSetOperation("set_write_report_confirmation_ttl").path,
       tags: ["SupraSet"],
       summary: "Set the report-confirmation TTL (platform-admin only)",
       request: {
@@ -469,8 +469,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/research-config",
+      method: supraSetOperation("set_get_research_config").method,
+      path: supraSetOperation("set_get_research_config").path,
       tags: ["SupraSet"],
       summary: "Read the effective research config (stored overrides over defaults)",
       responses: {
@@ -498,8 +498,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/research-config",
+      method: supraSetOperation("set_write_research_config").method,
+      path: supraSetOperation("set_write_research_config").path,
       tags: ["SupraSet"],
       summary: "Write a research-config patch (platform-admin only; unknown keys are refused)",
       request: {
@@ -549,8 +549,8 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/settings-changed",
+      method: supraSetOperation("set_notify_settings_changed").method,
+      path: supraSetOperation("set_notify_settings_changed").path,
       tags: ["SupraSet"],
       summary: "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection)",
       request: {

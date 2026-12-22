@@ -1,9 +1,5 @@
 /**
- * Issue #6733 — the sector vocabulary as a LEAF module: this file
- * imports nothing, so `indexListJob` and `feedJobs` can import the
- * sector keys without pulling in the `../trading` barrel — and,
- * through it, the module cycle that made `SECTOR_IDS` read as
- * undefined at module scope.
+ * DEPRECATED — superseded by src/supra/suprareg/catalogue/sectors.ts (issue #8016, 2026-12-20).
  *
  * The cycle (PR #6793, shards 1–3, `TypeError: SECTOR_IDS is not
  * iterable`): the hunt service imports `feedJobs`, which imports
@@ -28,9 +24,11 @@
  * import from. `indexMembership` still re-exports them, so the
  * barrel surface is unchanged.
  *
- * This file must stay a leaf: no imports, only the sector
- * vocabulary literals. Do not add an import here.
+ * #7827 item 1: definitions moved to the SupraTap universe seed
+ * (itself a leaf, imports nothing); this file only derives.
  */
+
+import { SECTOR_DEFINITIONS } from "../supra/supratap/seeds/universes";
 
 /** The 11 GICS sectors, keyed `sector-<slug>` (#2962). */
 export type SectorId =
@@ -47,31 +45,13 @@ export type SectorId =
   | "sector-real-estate";
 
 /** All sector keys, in GICS code order (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60). */
-export const SECTOR_IDS: SectorId[] = [
-  "sector-energy",
-  "sector-materials",
-  "sector-industrials",
-  "sector-consumer-discretionary",
-  "sector-consumer-staples",
-  "sector-health-care",
-  "sector-financials",
-  "sector-information-technology",
-  "sector-communication-services",
-  "sector-utilities",
-  "sector-real-estate",
-];
+/** #7827 item 1 — derived from the one universe definition list. */
+export const SECTOR_IDS: SectorId[] = SECTOR_DEFINITIONS.map(
+  (d) => d.id as SectorId,
+);
 
 /** Wikipedia GICS Sector cell value per sector key (#2962). */
-export const SECTOR_GICS_NAME: Record<SectorId, string> = {
-  "sector-energy": "Energy",
-  "sector-materials": "Materials",
-  "sector-industrials": "Industrials",
-  "sector-consumer-discretionary": "Consumer Discretionary",
-  "sector-consumer-staples": "Consumer Staples",
-  "sector-health-care": "Health Care",
-  "sector-financials": "Financials",
-  "sector-information-technology": "Information Technology",
-  "sector-communication-services": "Communication Services",
-  "sector-utilities": "Utilities",
-  "sector-real-estate": "Real Estate",
-};
+/** #7827 item 1 — derived from the one universe definition list. */
+export const SECTOR_GICS_NAME: Record<SectorId, string> = Object.fromEntries(
+  SECTOR_DEFINITIONS.map((d) => [d.id, d.gicsName]),
+) as Record<SectorId, string>;

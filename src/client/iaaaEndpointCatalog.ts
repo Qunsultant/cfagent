@@ -1218,7 +1218,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-apikey",
-    authNote: "Session or valid API key (Bearer); returns the live Worker-served MCP catalogue (tools, resources, prompts, server metadata) built from McpToolFactory.",
+    authNote: "Session or valid API key (Bearer); returns the live Worker-served MCP catalogue (tools, resources, prompts, server metadata) built from PLATFORM_MCP_TOOLS.",
     source: "src/server/routes/platform.ts branch: path === /api/v2/mcp/catalog -> src/mcps/openaimp/catalog.ts",
   },
   {

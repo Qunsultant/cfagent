@@ -2,7 +2,7 @@
  * Issue #1466 ([AGENTIC] Phase 5, sub-issue of #1362) — MCP exposure
  * of the Phase 1–4 definitions.
  *
- * Exactly three tools, registered in McpToolFactory alongside (never
+ * Exactly three tools, listed in PLATFORM_MCP_TOOLS alongside (never
  * instead of, never duplicating) the ~30 single-capability tools:
  *   - `goal.compile`  — Phase 2 compile over the Phase 1 registry,
  *     with Phase 4 prior-plan reuse + provenance when the MCP

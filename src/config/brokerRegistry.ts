@@ -1,18 +1,19 @@
 /**
- * Issue #5097 (Slice F0 of #5094): Configurable broker / asset-type / account-type
- * registry, extending the #3855 registry-driven broker list (`BROKER_CATALOG`).
- *
- * Allows adding, editing, enabling, or disabling a broker, asset type, or account
- * type at runtime (through UX and API) without code changes or redeploys.
+ * #7952 — runtime-configurable broker/asset/account registry
+ * (#5097) PROJECTION: the default registry is derived from the one
+ * broker definition list (`src/supra/supratap/seeds/providers.ts`,
+ * execution + registry-only brokers); this module defines no broker.
+ * Operators may still patch the registry at runtime (UX/API).
  */
 import { ACCOUNT_TYPES } from "./accountBindings";
 import {
-  BROKER_CATALOG,
-  brokerPresentation,
+  BROKER_DEFINITIONS,
   type BrokerCredentialKind,
   type BrokerOperation,
-  type TradingType,
-} from "../trading";
+} from "../supra/supratap/seeds/providers";
+import type { TradingMode } from "./modeSwitch";
+
+export type TradingType = TradingMode;
 
 export interface BrokerRegistryEntry {
   readonly id: string;
@@ -83,57 +84,47 @@ function defaultAccountTypesMapForAssets(
 }
 
 /**
- * Seeds the default registry from `BROKER_CATALOG` (#3855) plus an optional
- * hosted MCP broker entry and `ACCOUNT_TYPES`.
+ * Seeds the default registry from the one broker definition list:
+ * execution brokers from their `execution` block, registered-only
+ * brokers (no execution adapter) from their `registryOnly` block.
  */
-export function buildDefaultRegistryWithHosted(hosted?: {
-  readonly serverId: string;
-  readonly label: string;
-  readonly icon: string;
-}): BrokerAssetAccountRegistry {
-  const catalogEntries: BrokerRegistryEntry[] = Object.values(BROKER_CATALOG).map((def) => {
-    const pres = brokerPresentation(def.id);
-    const modes: TradingType[] = def.paperMode ? ["paper", "live"] : ["live"];
-    const assetTypes = def.assetClasses.map((c) => (c === "equity" ? "stock" : c));
-    return {
-      id: def.id,
-      label: def.label,
-      icon: pres.icon || "🏦",
-      enabled: true,
-      credentialKind: def.credentialKind,
-      modes,
-      assetTypes,
-      accountTypesByAsset: defaultAccountTypesMapForAssets(assetTypes),
-      capabilities: { ...def.supports },
-      builtIn: true,
-    };
+export function buildDefaultBrokerRegistry(): BrokerAssetAccountRegistry {
+  const brokers: BrokerRegistryEntry[] = BROKER_DEFINITIONS.flatMap((def) => {
+    if (def.execution) {
+      const e = def.execution;
+      const assetTypes = e.assetClasses.map((c) => (c === "equity" ? "stock" : c));
+      return [{
+        id: def.id,
+        label: def.displayName,
+        icon: e.presentation.icon || "🏦",
+        enabled: true,
+        credentialKind: e.credentialKind,
+        modes: e.paperMode ? ["paper", "live"] as TradingType[] : ["live"] as TradingType[],
+        assetTypes,
+        accountTypesByAsset: defaultAccountTypesMapForAssets(assetTypes),
+        capabilities: { ...e.supports },
+        builtIn: true,
+      }];
+    }
+    if (def.registryOnly) {
+      const r = def.registryOnly;
+      return [{
+        id: def.id,
+        label: r.label,
+        icon: r.icon,
+        enabled: true,
+        credentialKind: r.credentialKind,
+        modes: r.modes,
+        assetTypes: r.assetTypes,
+        accountTypesByAsset: defaultAccountTypesMapForAssets(r.assetTypes),
+        capabilities: { ...r.capabilities },
+        builtIn: true,
+      }];
+    }
+    return [];
   });
-
-  const hostedEntries: BrokerRegistryEntry[] = hosted
-    ? [
-        {
-          id: hosted.serverId,
-          label: hosted.label,
-          icon: hosted.icon,
-          enabled: true,
-          credentialKind: "oauth2_refresh_token",
-          modes: ["live"],
-          assetTypes: ["stock", "options", "forex"],
-          accountTypesByAsset: defaultAccountTypesMapForAssets(["stock", "options", "forex"]),
-          capabilities: {
-            quote: true,
-            accounts: true,
-            positions: true,
-            orderHistory: true,
-            accountActivity: true,
-          },
-          builtIn: true,
-        },
-      ]
-    : [];
-
   return {
-    brokers: [...catalogEntries, ...hostedEntries],
+    brokers,
     assetTypes: [...DEFAULT_ASSET_TYPES],
     accountTypes: [...ACCOUNT_TYPES],
     updatedAt: "2026-11-20T00:00:00.000Z",

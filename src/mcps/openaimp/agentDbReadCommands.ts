@@ -3,7 +3,7 @@
  * routes, sub-issue of #1546) — read-only MCP tools over the
  * slices 1–3 AgentDB projections.
  *
- * Exactly four tools, registered in McpToolFactory alongside
+ * Exactly four tools, listed in PLATFORM_MCP_TOOLS alongside
  * (never instead of, never duplicating) the goal/chain tools:
  *   - `agentdb.chain.status`  — latest chain + schedule rows
  *   - `agentdb.jobs.history`  — shard jobs for one chain

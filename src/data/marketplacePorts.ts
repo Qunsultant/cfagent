@@ -47,7 +47,7 @@ import type {
   TransactionRecord,
 } from "../types";
 import type { RepositoryPort, RepositoryQueryOptions } from "./repositoryPorts";
-import type { UsageEventDetailRow } from "./canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 
 /** Async repository contract for the D1-resident tables. */
 export interface AsyncRepositoryPort<T extends Record<string, any>> {

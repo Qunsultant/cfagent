@@ -9,9 +9,9 @@
  *
  * The catalogue is built from the live registries — nothing here is a
  * second list:
- *  - tools: MCP_TOOLS — the exact served discovery registry (factory
- *    commands plus generated SupraRes tools, which are deliberately
- *    NOT platform commands, #7793) — each with its permission scope
+ *  - tools: MCP_TOOLS — the exact served discovery registry (the explicit
+ *    PLATFORM_MCP_TOOLS array, #7829, plus generated SupraRes tools,
+ *    which are deliberately NOT platform commands, #7793) — each with its permission scope
  *    (resolveToolScope). The scope is the catalogue's grouping: the
  *    server defines it, the client displays it.
  *  - resources: MCP_RESOURCES; prompts: MCP_PROMPTS (both already
@@ -54,8 +54,8 @@ export interface ServedMcpCatalog {
 }
 
 /**
- * Builds the catalogue from the live registries. Pure derivation —
- * the same factory/handler data the MCP transport serves.
+ * Builds the catalogue from the explicit tool array. Pure derivation —
+ * the same tool/handler data the MCP transport serves.
  */
 export function buildMcpCatalog(): ServedMcpCatalog {
   return {
@@ -66,7 +66,7 @@ export function buildMcpCatalog(): ServedMcpCatalog {
       protocolVersion: MCP_SERVER_INFO.protocolVersion,
     },
     // #7838: one served registry — catalogue == MCP_TOOLS exactly,
-    // factory commands and generated tools alike, no second list.
+    // explicit-array commands and generated tools alike, no second list.
     tools: MCP_TOOLS.map((tool) => ({
       name: tool.name,
       description: tool.description,

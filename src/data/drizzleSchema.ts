@@ -18,6 +18,19 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+/**
+ * #7827 item 5 — smart-seeding provenance, one table per thing:
+ * seed rows and operator rows live in the SAME table; seed_hash/
+ * seed_version record the seed content last applied (null =
+ * operator-created), operator_modified marks operator writes
+ * seeding must preserve. Spread into every seed-area table —
+ * one definition, never a second override table.
+ */
+export const seedProvenanceColumns = {
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").notNull().default(0),
+};
 
 /** Mirror of governance transitions (slice 0: halt rows only). */
 export const agentGovernance = sqliteTable("agent_governance", {
@@ -212,6 +225,7 @@ export const masTrades = sqliteTable("mas_trades", {
  * tombstone for the consolidation's delete path.
  */
 export const unifiedSchedules = sqliteTable("unified_schedules", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   kind: text("kind").notNull(),
   state: text("state").notNull(),
@@ -1109,12 +1123,14 @@ export const dataLifecycleRecreateReports = sqliteTable(
  * 8601 UTC TEXT (`created_at`), per Q3 — not epoch-ms.
  */
 export const platforms = sqliteTable("platforms", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   displayName: text("display_name"),
   createdAt: text("created_at").notNull(),
 });
 
 export const tenants = sqliteTable("tenants", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   kind: text("kind").notNull(),
   displayName: text("display_name"),
@@ -1124,6 +1140,7 @@ export const tenants = sqliteTable("tenants", {
 export const users = sqliteTable(
   "users",
   {
+  ...seedProvenanceColumns,
     tenantId: text("tenant_id").notNull(),
     userLogin: text("user_login").notNull(),
     internalUserId: text("internal_user_id").notNull(),
@@ -1610,6 +1627,7 @@ export const agentProfileIdempotencyKeys = sqliteTable("agent_profile_idempotenc
  * (src/data/migrationRunner.ts).
  */
 export const agentFreeRunAllowances = sqliteTable("agent_free_run_allowances", {
+  ...seedProvenanceColumns,
   family: text("family").primaryKey(),
   runs: integer("runs").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -1641,6 +1659,7 @@ export const agentFreeRunCounts = sqliteTable(
  * in migration 0054 (src/data/migrationRunner.ts).
  */
 export const agentApprovedFreeQuotas = sqliteTable("agent_approved_free_quotas", {
+  ...seedProvenanceColumns,
   family: text("family").primaryKey(),
   capRuns: integer("cap_runs").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -1676,6 +1695,7 @@ export const agentApprovedFreeQuotaCounts = sqliteTable(
  * migration 0054 (src/data/migrationRunner.ts).
  */
 export const agentApprovedFreeQuotaSettings = sqliteTable("agent_approved_free_quota_settings", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   windowKind: text("window_kind").notNull(),
   atLimitAction: text("at_limit_action").notNull(),
@@ -2153,6 +2173,7 @@ export const agentNativeLedgerRows = sqliteTable("agent_native_ledger_rows", {
  * from agent_credit_claims (failure credits) — never joined.
  */
 export const agentReferralRules = sqliteTable("agent_referral_rules", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   earnAmountUSD: real("earn_amount_usd").notNull(),
   vestingDelayMs: integer("vesting_delay_ms").notNull(),
@@ -2510,6 +2531,7 @@ export const agentNavPersonaDefaults = sqliteTable("agent_nav_persona_defaults",
  * lives in migration 0058 (src/data/migrationRunner.ts).
  */
 export const agentProducts = sqliteTable("agent_products", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   kind: text("kind").notNull(),
@@ -2634,6 +2656,7 @@ export const agentFreeAccessGrants = sqliteTable("agent_free_access_grants", {
  * authority lives in migration 0066.
  */
 export const agentReferralCodeRules = sqliteTable("agent_referral_code_rules", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   productId: text("product_id").notNull().references(() => agentProducts.id),
   issuer: text("issuer").notNull(),
@@ -2987,6 +3010,7 @@ export const agentWorkItemEvents = sqliteTable(
  * header): the platform record contract carries ISO strings.
  */
 export const agentDataProviders = sqliteTable("agent_data_providers", {
+  ...seedProvenanceColumns,
   id: text("id").primaryKey(),
   adapterKind: text("adapter_kind").notNull(),
   lifecycleState: text("lifecycle_state").notNull(),
@@ -3005,6 +3029,7 @@ export const agentDataProviders = sqliteTable("agent_data_providers", {
 export const agentDataProviderRoutes = sqliteTable(
   "agent_data_provider_routes",
   {
+  ...seedProvenanceColumns,
     capability: text("capability").primaryKey(),
     primaryProviderId: text("primary_provider_id").notNull().references(() => agentDataProviders.id),
     gapFillProviderId: text("gap_fill_provider_id").references(() => agentDataProviders.id),
@@ -3452,6 +3477,7 @@ export const breakerTripAlerts = sqliteTable("breaker_trip_alerts", {
  * convention.
  */
 export const jobPipelineDefinitions = sqliteTable("job_pipeline_definitions", {
+  ...seedProvenanceColumns,
   jobId: text("job_id").primaryKey(),
   name: text("name").notNull(),
   definitionJson: text("definition_json").notNull(),
@@ -4166,6 +4192,7 @@ export const agentMcpSettings = sqliteTable(
     settingValue: text("setting_value").notNull(),
     updatedAtMs: integer("updated_at_ms").notNull(),
     updatedBy: text("updated_by"),
+    ...seedProvenanceColumns,
   },
   (table) => [
     primaryKey({
