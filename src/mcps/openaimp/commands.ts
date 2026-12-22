@@ -173,8 +173,6 @@ import {
   BrowserScrapeTablesCommand,
   SlackSendPreTradeApprovalCommand,
   SlackDispatchTransactionSnapCommand,
-  RunOptionsStrategyScreenCommand,
-  OptionsCopilotStageControlCommand,
   StockCopilotStatusCommand,
   StockCopilotControlCommand,
   StockCopilotIntrospectCommand,
@@ -1593,21 +1591,9 @@ export const McpToolFactory = PlatformCommandRegistry;
     // #7838: stock screen is mcp_screener_screen_run, generated from the
     // SupraRes registry — no platform command for this operation.
 
-    // Agent Mesh #2581: the chat turn's options strategy
-    // screen as a mesh door command over the door layer's
-    // options-strategy service
-    // (src/agents/orchestrator/meshOptionsStrategyDoor.ts) —
-    // the path the prompt steers options strategy screens to:
-    // structured constraints in, the existing evaluation
-    // engine's ranked candidates out (direct return; the
-    // engine's carriage has no workflow behind it). Same
-    // identity discipline as batches A–E.
-    self.registerTool(new RunOptionsStrategyScreenCommand());
-
-    // Issue #4066: Options Copilot per-stage chat control — drive one
-    // stage of one options run (run / re-run / stop / resume / cancel)
-    // through the engine control plane from the copilot turn.
-    self.registerTool(new OptionsCopilotStageControlCommand());
+    // #8127: run_options_strategy_screen + options_copilot_stage_control
+    // are direct SupraRes doors (optionsCopilotMcpTools.ts) — no
+    // platform command, no registry besides SupraReg.
 
     // Issue #3513: Stock Copilot chat doors — inspect loop status,
     // open positions with exit plans, cycle activity, and execution controls.

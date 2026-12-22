@@ -54,13 +54,19 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import {
   ProposeStockTradeCommand,
-  RunOptionsStrategyScreenCommand,
   ProposeOptionsTradeCommand,
   GetTradingAccountsCommand,
   GetTradingPositionsCommand,
   GetTradingQuoteCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
 import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
+import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
+const RunOptionsStrategyScreenCommand = class {
+  name = OPTIONS_COPILOT_OPERATIONS[0].name;
+  description = OPTIONS_COPILOT_OPERATIONS[0].description;
+  zodSchema = OPTIONS_COPILOT_OPERATIONS[0].inputSchema;
+  execute = (i: any, c: any) => OPTIONS_COPILOT_OPERATIONS[0].execute(i, c);
+};
 const ListReportAssetsCommand = class { name="list_report_assets"; execute=(i:any,c:any)=>supraDocMcpTools[0].execute(i,c); };
 const GetReportAssetCommand = class { name="get_report_asset"; execute=(i:any,c:any)=>supraDocMcpTools[1].execute(i,c); };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";

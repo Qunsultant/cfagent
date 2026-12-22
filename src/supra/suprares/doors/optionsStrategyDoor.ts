@@ -1,3 +1,4 @@
+/** #8127 (6b of #7466, Thin Orchestrator) — moved verbatim from the Orchestrator folder (meshOptionsStrategyDoor) into the SupraRes doors home; execution, auth (requireActingLogin), HITL and audit unchanged, deps stay injected. Server-only door: direct import precedent screenerDoors, not barrel-exported (client-bundle boundary). */
 /**
  * Issue #2581 — the mesh options-strategy door: the chat turn's
  * options strategy screen, owned by the orchestrator's door
@@ -75,8 +76,8 @@
  * from tool arguments (the input carries no identity field).
  */
 
-import type { Env } from "../../types";
-import type { DatabaseORM } from "../../orm";
+import type { Env } from "../../../types";
+import type { DatabaseORM } from "../../../orm";
 import {
   UNIVERSES,
   TradingPlatformRegistry,
@@ -87,17 +88,17 @@ import {
   type OptionThesis,
   type RiskProfile,
   type UniverseId,
-} from "../../trading";
-import { resolveRunBrokerContext } from "../../services/runBrokerContext";
-import { fetchAllUsStockListings } from "../../services/nasdaqListings";
-import { ETradeService } from "../../services/etrade";
+} from "../../../trading";
+import { resolveRunBrokerContext } from "../../../services/runBrokerContext";
+import { fetchAllUsStockListings } from "../../../services/nasdaqListings";
+import { ETradeService } from "../../../services/etrade";
 import {
   runOptionsStrategyAction,
   type OptionsStrategyIntent,
-} from "../nlqOptionsStrategy";
-import { MeshDoorError, requireActingLogin } from "./meshDoors";
-import type { McpToolContext } from "../../patterns/interfaces";
-import type { UniversalEnvContext } from "../../config/environment";
+} from "../../../agents/nlqOptionsStrategy";
+import { MeshDoorError, requireActingLogin } from "../../../agents/orchestrator/meshDoors";
+import type { McpToolContext } from "../../../patterns/interfaces";
+import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /* ------------------------------------------------------------------ */
