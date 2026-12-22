@@ -22,7 +22,7 @@
 import type { Env, FiberExecutionRecord, TWAPOrderConfig, AuditEvent } from "../types";
 import { DatabaseORM } from "../orm";
 import { AGENT_DIDS } from "../agents/did";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 
 export type FiberCheckpointErrorCode =
   | "fiber_checkpoint_corrupt"

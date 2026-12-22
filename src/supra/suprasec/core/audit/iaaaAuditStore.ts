@@ -4,7 +4,7 @@
  *
  * `createWiredAuditStore(env)` is the canonical store's
  * composition root: it returns the D1 audit store
- * (src/data/d1AuditAdapter.ts's D1AuditStore over the
+ * (src/supra/supraaud/adapters/d1AuditAdapter.ts's D1AuditStore over the
  * `iaaa_audit_events` table, migration 0104) unconditionally.
  * An unbound AGENT_DB throws — a configuration error, never a
  * silent DO fallback (#6989 precedent: the flag-gated move is a
@@ -27,7 +27,7 @@
  * follow-up, not this slice.
  *
  * The store contract is unchanged: AuditStore
- * (src/data/auditLogPorts.ts) — append() throws by design,
+ * (src/supra/supraaud/ports/auditLogPorts.ts) — append() throws by design,
  * appendAtomic chains and stores atomically, list() returns
  * chain order. recordAuditEvent (src/supra/suprasec/core/audit/iaaaAudit.ts)
  * prefers appendAtomic; the async SHA-256 hash chain
@@ -46,7 +46,7 @@
  */
 
 import type { Env } from "../../../../types";
-import { createD1AuditDb, D1AuditStore } from "../../../../data/d1AuditAdapter";
+import { createD1AuditDb, D1AuditStore } from "@supra/aud";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,

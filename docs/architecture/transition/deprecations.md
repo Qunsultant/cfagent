@@ -1417,3 +1417,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
 - Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-21 — SecHub residency slice 2: SupraAud home (#8125)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/auditLogPorts.ts`, `src/data/auditPolicyPorts.ts`, `src/data/d1AuditAdapter.ts`, `src/data/d1AuditEventAdapter.ts`, `src/data/d1AuditPolicyAdapter.ts`, `src/data/inMemoryAuditPolicyAdapter.ts`, `src/data/createAuditEventPorts.ts`, `src/data/createAuditPolicyPorts.ts`, `src/services/auditGate.ts`, `src/services/auditChainVerification.ts`, `src/services/auditTamperAlert.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-21
+- Reason: security-audit code lives in the SupraAud capability home inside SupraHub; the data/services folders held it as parallel residency.
+- Replacement: `src/supra/supraaud/{ports,adapters,core}/` behind the `@supra/aud` barrel.
+- Consumers at deprecation: none on old paths — all consumers rerouted to `@supra/aud` in the same PR; zero old-path imports pinned by `tests/supraaud_residency_8125.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

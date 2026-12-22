@@ -102,7 +102,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import type { Env } from "../src/types";
 
 const STRIPE_WH_SECRET = "whsec_unit_test_932";

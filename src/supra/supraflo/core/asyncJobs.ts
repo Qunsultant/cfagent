@@ -43,7 +43,7 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type { AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";

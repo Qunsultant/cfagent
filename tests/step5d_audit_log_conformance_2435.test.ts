@@ -4,7 +4,7 @@ import {
   createD1AuditDb,
   D1AuditStore,
   ensureIaaaAuditSchema,
-} from "../src/data/d1AuditAdapter";
+} from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { createMemoryAuditStore, recordAuditAccess, recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
@@ -20,7 +20,7 @@ import { MockD1Database } from "./mock-d1";
  * family's two remaining compositions:
  *
  *  - D1: createWiredAuditStore returns the D1 audit store
- *    (src/data/d1AuditAdapter.ts) unconditionally — the
+ *    (src/supra/supraaud/adapters/d1AuditAdapter.ts) unconditionally — the
  *    AUDIT_PORTS_ENABLED flag and both DO compositions are
  *    gone, so there is exactly one production composition;
  *  - the in-memory test double (createMemoryAuditStore), which

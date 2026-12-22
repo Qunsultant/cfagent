@@ -143,7 +143,7 @@ export interface RouteRequestDeps {
   runAgenticChatTurn: McpChatNlqRouteDeps["runAgenticChatTurn"];
   buildChatErrorFallback: McpChatNlqRouteDeps["buildChatErrorFallback"];
   /** #3156 (Q7): audit-policy port for the money-path gate (null when unbound). */
-  auditPolicyPort(): Promise<import("../../data/auditPolicyPorts").AuditPolicyPort | null>;
+  auditPolicyPort(): Promise<import("@supra/aud").AuditPolicyPort | null>;
   nlqSchedulingPort: NonNullable<McpChatNlqRouteDeps["nlqSchedulingPort"]>;
   nlqSocialBriefPort: NonNullable<McpChatNlqRouteDeps["nlqSocialBriefPort"]>;
   getResearchAgent(userLogin?: string): ResearchAgent | null;

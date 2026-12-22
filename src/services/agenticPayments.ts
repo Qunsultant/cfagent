@@ -32,7 +32,7 @@ import type {
   TransactionRecord,
   AuditEvent,
 } from "../types";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { BusinessError } from "../outcomes/outcomeAspects";
 // NOTE (issue #290): mppx/server is node-only (it imports node:util, which the
 // browser bundle cannot externalize). It is loaded lazily inside createMppx()

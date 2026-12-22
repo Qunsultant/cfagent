@@ -5,7 +5,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /**

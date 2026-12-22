@@ -38,7 +38,7 @@ import {
   type ApprovalExecutor,
 } from "../channels/approval";
 import { TradingPlatformRegistry } from "../registry";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { resolveChannelBroker } from "../channelBroker";
 import {
   deliverJourneyDecision,

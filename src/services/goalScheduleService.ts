@@ -56,7 +56,7 @@
  * behavior changes; chat/MCP creates ride the agent's own methods.
  */
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,

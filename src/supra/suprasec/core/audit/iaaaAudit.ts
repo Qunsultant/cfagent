@@ -68,7 +68,7 @@
  *   canonicalization.
  */
 
-import type { AuditStore } from "../../../../data/auditLogPorts";
+import type { AuditStore } from "@supra/aud";
 
 export type ActorType = "human" | "service" | "agent";
 export type AuditDecision = "allow" | "deny";
@@ -111,7 +111,7 @@ export type CreateIaaaAuditEventInput = Omit<
 /**
  * The AuditStore contract is carried as the AuditLog family's
  * port in the data layer since #1976 step 5d (#2435):
- * src/data/auditLogPorts.ts defines it (semantics unchanged —
+ * src/supra/supraaud/ports/auditLogPorts.ts defines it (semantics unchanged —
  * append-only, #1760 transactional append), and this module
  * re-exports it (below, from the import at the top of this
  * file) so every existing import keeps working. The pure
