@@ -438,3 +438,16 @@ SupraRes persistence adapters live in `src/supra/suprares/adapters/`, speak port
 A generated form presents every field its page form data carries — picked from the operation schema, never re-declared — and the generated view projects formData to the schema's declared properties before validation, so strict additionalProperties can never refuse a submit the door would accept. Form data and wire body share one typed builder until the generated client lands.
 
 **Enforcement:** tests/stock_screener_v2_run_form_8103.test.ts (AJV against the derived form schema from the real door schema, strict parser, dispatch-recorded run).
+### Generated criteria form way (suprares-SW-24)
+
+The criteria form is generated from the one filter field definition,
+never hand-defined per panel. Intent: every server filter field is
+editable in the client by construction, and a field added to the
+vocabulary fails the parity pin until its form descriptor lands.
+Determinism: deterministic. Dispatch: any. Residency: client.
+Mechanism: `src/supra/suprares/components/screenerFilterFields.ts`
+(one descriptor per field, `satisfies Record<keyof …Filter, …>`) +
+the one generated `ScreenerCriteriaPanel`; stock/options panels are
+thin bindings. Enforcement:
+`tests/screener_filter_parity_8015.test.ts` (client fields == server
+fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.

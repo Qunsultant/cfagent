@@ -210,3 +210,20 @@ monetization on, a sync run refuses coded 402 by name.
 **DO-exit D1 adapters (#7530):** `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 **Run-form delivery fields (#8103):** the Stock Screener v2 generated run form presents the delivery selection (pushToSlack, generatePdf) picked from the operation schema alongside universe/providerId/dataMode; generated section views project caller formData to the form schema's declared properties, so an undeclared key can never block submit as an additional property. Page form data and wire body come from the one typed builder (buildStockScreenRunPayload), pinned against the strict door schema, parser, AJV form validation, and dispatch-recorded run in tests/stock_screener_v2_run_form_8103.test.ts. Live page proof owed (deploys paused).
+## Filter/preset parity (#8015, 2026-12-20)
+
+One filter definition, generated form: the server vocabulary
+(`stockScreenerFilterFields` / `optionScreenerFilterFields`, 29 + 29
+fields) is mirrored client-side by the one generated-form schema in
+`src/supra/suprares/components/screenerFilterFields.ts` — one
+descriptor per field (label, hint, control kind, enum options,
+neutral value, display-unit scale). The stock and options criteria
+panels are generated from it by the one `ScreenerCriteriaPanel`
+component; no hand-defined rows, no invisible carry, no dropped
+preset keys. Parity is pin-enforced
+(`tests/screener_filter_parity_8015.test.ts`: descriptor keys ==
+server zod field keys, count and names, both asset classes; full
+29-field preset round-trip). Vocabulary lists (sectors, universes,
+providers) stay SupraReg-owned (#7954) and are validated server-side,
+never redefined in the form schema. Preset criteria are the same
+filter definition, validated by the run path's strict parsers.
