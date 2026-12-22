@@ -28,7 +28,7 @@
 import type { IndexListStore } from "../data/indexListPorts";
 import { getCuratedStockUniverse } from "../config/curatedStockUniverse";
 import type { IndexId } from "../trading";
-import { SECTOR_IDS } from "../data/sectorIds";
+import { SECTOR_IDS } from "../supra/suprareg/catalogue/sectors";
 import {
   produceIndexListSnapshot,
   type IndexListDescriptor,
