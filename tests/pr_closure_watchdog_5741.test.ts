@@ -19,8 +19,8 @@ describe("Issue #5741 — PR Closure Watchdog automation", () => {
     expect(WATCHDOG_YML).toContain("steps.app-token.outputs.token || secrets.GITHUB_TOKEN");
   });
 
-  it("skips reopen on 'superseded' label, cleans up stale same-repo branches, and checks git cherry in verify_pr_closure.py", () => {
-    expect(WATCHDOG_YML).toContain("contains(github.event.pull_request.labels.*.name, 'superseded')");
+  it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#3437)", () => {
+    expect(WATCHDOG_YML).not.toContain("contains(github.event.pull_request.labels.*.name, 'superseded')");
     expect(WATCHDOG_YML).toContain("delete_stale_branch");
     expect(VERIFY_PY).toContain('run_git(["cherry", base_sha, sha])');
   });
