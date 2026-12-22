@@ -468,9 +468,12 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
       // reports-index-backfill, digest, and the outcome recorder
       // run in process; adaptation and corpus-sync alone fall
       // through to the Orchestrator stub (named residue in
-      // core/workerTick.ts). No service identity → no direct door;
-      // the tick gate skips before any rider dispatch anyway.
-      tickRiderFetch: userLogin
+      // core/workerTick.ts). No service identity or no discrete-job
+      // workflow binding → no direct door (the backfill/digest legs
+      // dispatch discrete jobs; without the binding they cannot run
+      // in process and the stub path remains); the tick gate skips
+      // before any rider dispatch anyway.
+      tickRiderFetch: userLogin && env.DISCRETE_JOB_WORKFLOW
         ? createWorkerTickFetch(env, userLogin, (request) =>
             agent.fetch(request),
           )
