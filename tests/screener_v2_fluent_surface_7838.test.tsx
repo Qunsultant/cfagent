@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { getRoute } from "../src/client/routes";
-import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage } from "@supra/exp";
+import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage, runStockScreen } from "@supra/exp";
 // No per-test ResizeObserver stub: the seam guard must cover jsdom.
 describe("stock-screener-v2 Fluent surface", () => {
   it("only v2 URL, no fluent tab", () => {
@@ -103,5 +103,41 @@ describe("recent runs + run result mapping (#7838)", () => {
   it("maps run response stocks/results alias + counts", () => {
     const m = mapScreenRunResult({ results: [{ symbol: "NVDA", companyName: "NVIDIA", momentumScore: 9 }], totalScanned: 101, matchedCount: 1 });
     expect(m.scanned).toBe(101); expect(m.matched).toBe(1); expect(m.rows[0].symbol).toBe("NVDA");
+  });
+});
+
+describe("monetization paid workflow, no bypass (#2373/#7838)", () => {
+  const sel = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" as const, pushToSlack: false, generatePdf: false, checkoutEmail: "owner@example.com" };
+  it("402 sync refusal resubmits async with checkout email, 202 payment_started is started", async () => {
+    const bodies: any[] = [];
+    const fetchFn = async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return bodies.length === 1
+        ? new Response(JSON.stringify({ error: "monetization_enabled_workflow_required", code: "monetization_enabled_workflow_required" }), { status: 402 })
+        : new Response(JSON.stringify({ status: "payment_started", runRequestId: "job-1", workflowId: "wf-1" }), { status: 202 });
+    };
+    const out = await runStockScreen(sel, fetchFn as any);
+    expect(bodies[0].async).toBeUndefined();
+    expect(bodies[1].async).toBe(true);
+    expect(bodies[1].email).toBe("owner@example.com");
+    expect(out.ok).toBe(true);
+    if (out.ok) { expect(out.value.status).toBe("payment_started"); expect(out.value.runRequestId).toBe("job-1"); }
+  });
+  it("gate demanding checkout email surfaces coded, never generic", async () => {
+    let n = 0;
+    const fetchFn = async () => (++n === 1
+      ? new Response(JSON.stringify({ error: "monetization_enabled_workflow_required", code: "monetization_enabled_workflow_required" }), { status: 402 })
+      : new Response(JSON.stringify({ error: "email (checkout contact) is required when monetization is on.", code: "checkout_email_required" }), { status: 400 }));
+    const out = await runStockScreen({ ...sel, checkoutEmail: "" }, fetchFn as any);
+    expect(out.ok).toBe(false);
+    if (!out.ok) { expect(out.code).toBe("checkout_email_required"); expect(out.message).toContain("checkout"); }
+  });
+  it("page offers add credits / subscribe, no bypass", () => {
+    const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "utf8");
+    expect(src).toContain("?tab=checkout&checkoutTab=topup");
+    expect(src).toContain("?tab=checkout&checkoutTab=subscriptions");
+    expect(src).toContain("Add credits"); expect(src).toContain("Checkout email");
+    const seam = readFileSync("src/server/routes/handlers/paidStockScreenSeam.ts", "utf8");
+    expect(seam).not.toContain("operator_entitlement_bypass");
   });
 });

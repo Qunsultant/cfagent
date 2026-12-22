@@ -103,19 +103,46 @@ export async function runStockScreen(
   if (!endpoint) {
     return { ok: false, message: "No screening provider endpoint is configured for this mode." };
   }
-  let res: Response;
-  try {
-    res = await fetchFn(endpoint, {
+  const post = async (payload: Record<string, unknown>) => {
+    const res = await fetchFn(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildStockScreenRunPayload(selection)),
+      body: JSON.stringify(payload),
     });
+    return { res, body: await readBody(res) };
+  };
+  let first: Awaited<ReturnType<typeof post>>;
+  try {
+    first = await post({ ...buildStockScreenRunPayload(selection) });
   } catch {
     return { ok: false, message: "Screening request failed. Try again later." };
   }
-  const body = await readBody(res);
-  if (!res.ok) return { ok: false, ...screenerOutcomeMessage(body, "Screening request failed. Try again later.") };
-  return { ok: true, value: body };
+  // Monetization ON (#2373/#3239): the sync run is refused 402
+  // monetization_enabled_workflow_required. No bypass — resubmit
+  // through the paid async workflow, where the gate consumes the
+  // user's credits/subscription/free coverage first (gate-before-
+  // email: checkout email rides only when supplied, demanded only
+  // when payment is actually needed). 202 payment_started is a
+  // started run request, not rows.
+  const { isMonetizationWorkflowError, buildPaidScreenBody, isPaymentStarted } =
+    await import("../../../../../client/paidScreenSubmit");
+  if (isMonetizationWorkflowError(first.res.status, String(first.body.error ?? first.body.code ?? ""))) {
+    let retry: Awaited<ReturnType<typeof post>>;
+    try {
+      retry = await post(buildPaidScreenBody(
+        { ...buildStockScreenRunPayload(selection) },
+        { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
+      ));
+    } catch {
+      return { ok: false, message: "Screening request failed. Try again later." };
+    }
+    if (!retry.res.ok) return { ok: false, ...screenerOutcomeMessage(retry.body, "Screening request failed. Try again later.") };
+    if (isPaymentStarted(retry.body)) return { ok: true, value: { ...retry.body, async: true } };
+    return { ok: true, value: retry.body };
+  }
+  if (!first.res.ok) return { ok: false, ...screenerOutcomeMessage(first.body, "Screening request failed. Try again later.") };
+  if (isPaymentStarted(first.body)) return { ok: true, value: { ...first.body, async: true } };
+  return { ok: true, value: first.body };
 }
 
 export async function listStockScreenerRuns(
