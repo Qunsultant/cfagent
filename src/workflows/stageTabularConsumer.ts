@@ -71,7 +71,7 @@
  */
 
 import type { StageClaimStore } from "./stageReportConsumer";
-import { formatStageMessage } from "./stageConfig";
+import { formatStageMessage } from "../supra/supraflo/core/stageConfig";
 
 export type TabularFormat = "xlsx" | "csv";
 

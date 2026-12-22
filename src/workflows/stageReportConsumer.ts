@@ -50,8 +50,8 @@ import {
   isAnalysisDoneMessage,
   type StageMessage,
 } from "./stageMessage";
-import { DEFAULT_STAGE_CONFIG, formatStageMessage, maxAttemptsForStage, resolveStageConfig, type StageConfigEnv } from "./stageConfig";
-import { describeStageAdvice, withStageAdvice } from "./stageAdvice";
+import { DEFAULT_STAGE_CONFIG, formatStageMessage, maxAttemptsForStage, resolveStageConfig, type StageConfigEnv } from "../supra/supraflo/core/stageConfig";
+import { describeStageAdvice, withStageAdvice } from "../supra/supraflo/core/stageAdvice";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
