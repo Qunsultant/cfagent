@@ -27,3 +27,4 @@ export {
   type StagePdfOutcome,
 } from "./stageReportProduction";
 export const SUPRAFLO_ADAPTERS = [] as const;
+export * from "./d1CancelPreviewAdapter";
