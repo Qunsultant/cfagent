@@ -438,6 +438,33 @@ SupraRes persistence adapters live in `src/supra/suprares/adapters/`, speak port
 A generated form presents every field its page form data carries — picked from the operation schema, never re-declared — and the generated view projects formData to the schema's declared properties before validation, so strict additionalProperties can never refuse a submit the door would accept. Form data and wire body share one typed builder until the generated client lands.
 
 **Enforcement:** tests/stock_screener_v2_run_form_8103.test.ts (AJV against the derived form schema from the real door schema, strict parser, dispatch-recorded run).
+
+### The copilot-door home way (suprares-SW-COPILOTDOOR, #8127)
+
+Options Copilot doors live in the SupraRes doors home, never in an agent folder: the agent is a thin think wrapper calling capability services over MCP. A door move preserves tool name, schema, identity gate, HITL and audit verbatim; the original is section-22 archived path-mirrored with a superseded-by marker.
+
+**Enforcement:** `tests/options_doors_home_8127.test.ts` (new homes exist, old homes absent + archived, zero old-path imports in src/tests).
+
+Options Copilot tools register directly from the capability home (server.registerTool, one operations registry); a platform command class for a capability tool is legacy to remove in the same PR that touches it.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+
+### Generated criteria form way (suprares-SW-24)
+
+The criteria form is generated from the one filter field definition,
+never hand-defined per panel. Intent: every server filter field is
+editable in the client by construction, and a field added to the
+vocabulary fails the parity pin until its form descriptor lands.
+Determinism: deterministic. Dispatch: any. Residency: client.
+Mechanism: `src/supra/suprares/components/screenerFilterFields.ts`
+(one descriptor per field, `satisfies Record<keyof …Filter, …>`) +
+the one generated `ScreenerCriteriaPanel`; stock/options panels are
+thin bindings. Enforcement:
+`tests/screener_filter_parity_8015.test.ts` (client fields == server
+fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
 ## Options one-definition doors (#8031, 2026-12-20)
 
 Options operations follow the screener reference: one definition
