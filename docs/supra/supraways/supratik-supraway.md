@@ -207,3 +207,7 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 ## #7979 autopilot service + close-out ratchet (2026-12-20)
 
 Way applied: one service home for autopilot policy, consumed by Worker doors and SupraTik evaluation; no agent-owned deterministic leg, no bridge or fallback. Remaining DO surface is ratchet-pinned with owners named; unproven alarm shims stay until inventory proof.
+
+## #7734 slice: Worker-cron tick riders direct (2026-12-22)
+
+Way applied (supratik-SW-4 portable engine): same engine, same rider list, direct doors first, named fallback. The Worker tick consumes the one `createDirectTickFetch` through `createWorkerTickFetch`; reflection/reports-backfill/digest/outcome run in process, adaptation + corpus-sync alone fall through to the legacy stub (data-home traps named in core/workerTick.ts). No new door, no duplicate dispatch list, no hand pins — behaviour test `tests/supratik_worker_riders_direct_7734.test.ts` is the evidence (CISO #8116/#7770). Retention swap deferred until a clean Worker `runRetentionDirect` host exists.
