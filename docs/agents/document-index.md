@@ -39,7 +39,14 @@ docs/
     index.md                        Documentation home
     process.md                      Lifecycle and definition of done
     standards.md                    Documentation standards (extends architecture standards)
+    impact-and-synchronization.md   Documentation impact, synchronization, completion
     templates/                      architecture / design / capability / hub / supraway / plans
+  collaboration/
+    index.md                        Collaboration home
+    operating-model.md              Identity, handoffs, event routes, canonical state, autonomy
+  communication/
+    index.md                        Communication home
+    operating-cadence.md            Channels, continuous monitoring, daily rhythm
   plans/
     <hub>-plans.md                  One per hub — created first
   architecture/
