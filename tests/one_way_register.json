@@ -186,7 +186,8 @@
       "doors": {
         "v2Api": [
           "src/api/v2/routes/dataProvidersRoutes.ts",
-          "src/api/v2/routes/marketDataRoutes.ts"
+          "src/api/v2/routes/marketDataRoutes.ts",
+          "src/api/v2/routes/supratapRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/marketDataCommands.ts",
