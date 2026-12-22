@@ -392,7 +392,8 @@ describe("#7146 defect 3 — startup gate entry coverage", () => {
     expect(isStartupGatePath("/api/broker/screen")).toBe(true);
     expect(isStartupGatePath("/api/screener/latest")).toBe(true);
     expect(isStartupGatePath("/api/screener/history")).toBe(true);
-    expect(isStartupGatePath("/api/schedules/trigger-screen")).toBe(true);
+    // Archived legacy route: gating it would mask its 404 with a 503.
+    expect(isStartupGatePath("/api/schedules/trigger-screen")).toBe(false);
     expect(isStartupGatePath("/api/market-data/quotes")).toBe(false);
   });
 });

@@ -251,8 +251,7 @@ export function resetStartupGateForTests(): void {
  * Paths that must not answer before the gate passes: health and
  * catalogue (the original surfaces) plus every stock-screen
  * entry/read surface (#7146). Screen dispatch paths are the ones
- * the screener handlers own; the schedule trigger is the manual
- * scheduled-screen entry.
+ * the screener handlers own.
  */
 const STARTUP_GATE_PATHS: ReadonlySet<string> = new Set([
   "/api/workflow-runs/catalogue",
@@ -267,7 +266,9 @@ const STARTUP_GATE_PATHS: ReadonlySet<string> = new Set([
   "/api/v2/screener/runs",
   "/api/v2/screener/runs/latest",
   "/api/v2/screener/tasks",
-  "/api/schedules/trigger-screen",
+  // NOT /api/schedules/trigger-screen: legacy schedules routes are
+  // archived (404) — gating a dead route masks its 404 with a 503.
+  // The scheduled entry itself is gated at handleScheduledEvent.
 ]);
 
 export function isStartupGatePath(path: string): boolean {
@@ -289,9 +290,29 @@ export function isStartupGateLivenessPath(path: string): boolean {
 export async function startupGateResponse(
   path: string,
   env: Record<string, unknown>,
+  request?: Request,
 ): Promise<Response | null> {
   if (!isStartupGatePath(path)) return null;
   const cfg = resolveStartupGateConfig(env);
+  // #7146 screener surfaces are authenticated: a request carrying
+  // no credentials never dispatches a screen, so the gate must not
+  // mask the handler's exact 401 with a 503. Likewise an unbound
+  // AGENT_DB is skipped-unbound by definition — there is no
+  // migration/seeding to wait for. Readiness/catalogue keep their
+  // recorded-state semantics unchanged.
+  const isScreenerGatePath =
+    path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
+  if (isScreenerGatePath) {
+    if (!env.AGENT_DB) return null;
+    if (
+      request &&
+      !request.headers.get("cookie") &&
+      !request.headers.get("authorization") &&
+      !request.headers.get("x-api-key")
+    ) {
+      return null;
+    }
+  }
   const state = await readRecordedState(env);
   const ready = state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
   if (ready) {
