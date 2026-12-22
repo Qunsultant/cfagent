@@ -547,7 +547,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A sleep inside a drain loop: it waits for turns to finish, it never arms or re-drives work on a cadence.",
   },
   {
-    file: "src/services/nasdaqListings.ts",
+    file: "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

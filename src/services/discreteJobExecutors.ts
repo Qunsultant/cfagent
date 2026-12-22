@@ -65,14 +65,14 @@ import {
   createIndexListRefreshExecutor,
   fetchWikipediaIndexHtml,
   type IndexListJobResult,
-} from "./indexListJob";
+} from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
 } from "../trading";
-import { fetchAllUsStockListings } from "./nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,

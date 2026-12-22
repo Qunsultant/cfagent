@@ -4,3 +4,4 @@
  * Outside code imports SupraTap only through the @supra/tap barrel.
  */
 export const SUPRATAP_PORTS = [] as const;
+export * from "./indexListStrategy";

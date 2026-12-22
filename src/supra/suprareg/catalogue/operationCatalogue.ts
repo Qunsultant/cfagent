@@ -50,6 +50,7 @@ import {
 import { SUPRASET_DOOR_OPERATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
+import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import {
   defineOperation,
@@ -81,6 +82,24 @@ const tikOperations = (): OperationDeclaration[] =>
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
       source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
+    }),
+  );
+
+const tapOperations = (): OperationDeclaration[] =>
+  SUPRATAP_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supratap",
+      slug: "tap",
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
     }),
   );
 
@@ -183,6 +202,7 @@ const socOperations = (): OperationDeclaration[] =>
  */
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
+  ...tapOperations(),
   ...pubOperations(),
   ...secOperations(),
   ...screenerOperations(),
