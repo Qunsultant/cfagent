@@ -156,8 +156,9 @@ import {
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,
-  type ResearchTaskStore,
+  type ResearchTaskLedgerStore,
 } from "../src/services/researchTaskLedger";
+import { InMemoryResearchTaskLedgerStore } from "../src/data/inMemoryResearchTaskLedgerAdapter";
 import {
   ScreenerTaskLedger,
   evaluateScreenerOutcome,
@@ -692,15 +693,8 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
 /* S5: ledger pattern pins (IDENTICAL pattern, NOT unified)            */
 /* ------------------------------------------------------------------ */
 
-function researchMemStore(): ResearchTaskStore {
-  const raw = new Map<string, string>();
-  return {
-    get: (k) => (raw.has(k) ? raw.get(k)! : null),
-    set: (k, v) => void raw.set(k, v),
-    delete: (k) => void raw.delete(k),
-    list: (prefix) =>
-      [...raw.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, value]) => ({ key, value })),
-  };
+function researchMemStore(): ResearchTaskLedgerStore {
+  return new InMemoryResearchTaskLedgerStore();
 }
 function screenerMemStore(): ScreenerTaskStore {
   const raw = new Map<string, string>();
@@ -721,29 +715,29 @@ describe("S5 ledger pattern (pinned, not unified)", () => {
       now: () => now,
       newId: () => `task-${++ids}`,
     });
-    const { task, created } = ledger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "research:manual:alice:run-0" });
+    const { task, created } = await ledger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "research:manual:alice:run-0" });
     expect(created).toBe(true);
     expect(task.status).toBe("queued");
-    expect(ledger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "research:manual:alice:run-0" }).created).toBe(false);
-    const claimed = ledger.claim(task.id);
+    expect((await ledger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "research:manual:alice:run-0" })).created).toBe(false);
+    const claimed = await ledger.claim(task.id);
     expect(claimed.status).toBe("claimed");
-    expect(ledger.start(task.id).status).toBe("running");
+    expect((await ledger.start(task.id)).status).toBe("running");
     now = "2026-10-20T10:01:00.000Z";
-    expect(ledger.heartbeat(task.id).heartbeatAt).toBe(now);
+    expect((await ledger.heartbeat(task.id)).heartbeatAt).toBe(now);
     const evaluation = evaluateResearchOutcome(
       { reportRunId: "run-1", previousRunId: "run-0", expectedTrigger: "manual", expectedUserLogin: "alice", reportTrigger: "manual", reportUserLogin: "alice", summary: "3 ideas", ideas: 3, watchlist: 2, rejected: 5 },
       now
     );
     expect(evaluation.verdict).toBe("pass");
-    const completed = ledger.complete(task.id, { path: "fallback", reportRunId: "run-1", evaluation });
+    const completed = await ledger.complete(task.id, { path: "agent", reportRunId: "run-1", evaluation });
     expect(completed.status).toBe("completed");
     expect(completed.reportRunId).toBe("run-1");
     // A second, abandoned task is failed → escalated by the stale sweep (never silently dropped).
-    const second = ledger.create({ trigger: "scheduled", userLogin: "alice", idempotencyKey: "research:scheduled:alice:run-9" }).task;
-    ledger.claim(second.id);
-    const swept = ledger.sweepStale(30 * 60 * 1000, "2026-10-20T11:00:00.000Z");
+    const second = (await ledger.create({ trigger: "scheduled", userLogin: "alice", idempotencyKey: "research:scheduled:alice:run-9" })).task;
+    await ledger.claim(second.id);
+    const { recovered: swept } = await ledger.sweepStale(30 * 60 * 1000, { at: "2026-10-20T11:00:00.000Z" });
     expect(swept.map((t) => t.id)).toContain(second.id);
-    expect(ledger.get(second.id)?.status).toBe("escalated");
+    expect((await ledger.get(second.id))?.status).toBe("escalated");
   });
   it("screener ledger: same lifecycle vocabulary over its own store and row shape", async () => {
     let now = "2026-10-20T10:00:00.000Z";
@@ -792,7 +786,7 @@ describe("S5 ledger pattern (pinned, not unified)", () => {
   it("the two ledgers stay independent: the same idempotency key creates two separate tasks", async () => {
     const rLedger = new ResearchTaskLedger(researchMemStore(), { newId: () => "r-1" });
     const sLedger = new ScreenerTaskLedger(screenerMemStore(), { newId: () => "s-1" });
-    const r = rLedger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "shared-key" });
+    const r = await rLedger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "shared-key" });
     const s = await sLedger.create({ trigger: "manual", universe: "us", sector: "all", idempotencyKey: "shared-key" });
     expect(r.created).toBe(true);
     expect(s.created).toBe(true);

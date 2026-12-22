@@ -1,12 +1,16 @@
 /**
  * Issue #2361 (#1976 step 4e, ADR 0022 D-I step 4) — the
- * ResearchAgent-private store ports: FOUR ports, one per table
- * the agent owns outright (step-4 audit §4e): research_settings,
- * research_task_store, research_runs, research_evaluations.
+ * ResearchAgent-private store ports: one port per table the agent
+ * still owns outright (step-4 audit §4e): research_settings,
+ * research_runs, research_evaluations. The fourth table,
+ * research_task_store, left this family in #7895: the task ledger
+ * is D1 `research_tasks` behind ResearchTaskLedgerStore, and the
+ * DO task store is deprecated frozen history
+ * (doSqliteResearchTaskStore.deprecated.ts).
  * Single-host confirmed: no other src module names these tables;
  * ResearchAgent is their only reader and writer.
  *
- * ADR D-0 residency: all four stay DO-resident behind ports —
+ * ADR D-0 residency: the remaining three stay DO-resident behind ports —
  * (a) agent-runtime identity (the settings, the durable task
  * ledger, the run history and its evaluations are the research
  * instance's own state), (b) per-instance serialization (the
@@ -25,7 +29,7 @@
  * AGENT-PRIVATE tables. Their DDL lives in the adapters'
  * ensureSchema — and nowhere else. Nothing in this family knows
  * the shared ORM schema exists: composing these ports executes
- * no DDL, and ensureSchema creates ONLY the four tables above.
+ * no DDL, and ensureSchema creates ONLY the three tables above.
  * ResearchAgent never initializes the shared schema; that pin
  * (tests/orm_step3a_conformance_2345.test.ts) keeps holding over
  * this composition.
@@ -75,6 +79,14 @@ export interface ResearchSettingsPort {
 // research_task_store — the KV behind the durable ResearchTaskLedger (#577).
 // ---------------------------------------------------------------------------
 
+/**
+ * @deprecated Issue #7895 — the KV task-store port is retired, superseded by ResearchTaskLedgerStore (src/services/researchTaskLedger.ts):
+ * the ledger lives in D1 `research_tasks` behind
+ * ResearchTaskLedgerStore (src/services/researchTaskLedger.ts).
+ * This interface remains only so the deprecated DO store
+ * (doSqliteResearchTaskStore.deprecated.ts) stays readable as
+ * frozen history; no live route implements or calls it.
+ */
 export interface ResearchTaskStorePort {
   /** The table's ONE DDL home. Ensure-style; idempotent. */
   ensureSchema(): void;
@@ -161,10 +173,11 @@ export interface ResearchEvaluationPort {
 
 export interface ResearchStorePorts {
   settings: ResearchSettingsPort;
-  tasks: ResearchTaskStorePort;
   runs: ResearchRunPort;
   evaluations: ResearchEvaluationPort;
-  /** Ensure all four agent-private tables (the legacy
-   *  ensureTables order: settings, runs, evaluations, tasks). */
+  /** Ensure the agent-private tables (settings, runs,
+   *  evaluations). The task ledger left this family in #7895:
+   *  it lives in D1 `research_tasks` behind
+   *  ResearchTaskLedgerStore. */
   ensureSchema(): void;
 }
