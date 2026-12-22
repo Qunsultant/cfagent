@@ -71,6 +71,56 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
     expect(ids).toContain("schedules");
   });
 
+  it("ALL surfaces: every sub-menu item and deep-link value is present (derived)", () => {
+    const addresses = new Set(
+      CTRL_K_NAV_INDEX.map((e) => `${e.tab}|${e.view ?? ""}|${JSON.stringify(e.params ?? {})}`),
+    );
+    // Every sub-menu item address from the registry.
+    for (const [parentId, items] of Object.entries(navConfig.subMenus) as [string, { url: string }[]][]) {
+      for (const item of items) {
+        if (!item.url.startsWith("?")) {
+          expect(addresses.has(`${parentId}||${JSON.stringify({ href: item.url })}`), `sub-menu ${item.url}`).toBe(true);
+          continue;
+        }
+        const params = new URLSearchParams(item.url.slice(1));
+        const extra: Record<string, string> = {};
+        for (const [k, v] of params) if (k !== "tab" && k !== "view") extra[k] = v;
+        const key = `${params.get("tab")}|${params.get("view") ?? ""}|${JSON.stringify(extra)}`;
+        expect(addresses.has(key), `sub-menu ${item.url}`).toBe(true);
+      }
+    }
+    // Every deep-link surface value address.
+    for (const surface of navConfig.deepLinkSurfaces) {
+      for (const value of surface.values) {
+        const tab = surface.page ?? surface.surface;
+        const key = surface.param === "view"
+          ? `${tab}|${value}|{}`
+          : `${tab}|${surface.pageView ?? ""}|${JSON.stringify({ [surface.param]: value })}`;
+        expect(addresses.has(key), `deep ${surface.surface}:${value}`).toBe(true);
+      }
+    }
+    const kinds = new Set(CTRL_K_NAV_INDEX.map((e) => e.surfaceKind));
+    expect(kinds).toEqual(new Set(["top", "sub", "deep"]));
+  });
+
+  it("personas derived: consumer subset of admin, every entry classified", () => {
+    for (const e of CTRL_K_NAV_INDEX) {
+      expect(e.personas.length, e.id).toBeGreaterThan(0);
+      expect(e.personas, e.id).toContain("admin");
+    }
+    const consumer = CTRL_K_NAV_INDEX.filter((e) => e.personas.includes("consumer"));
+    expect(consumer.length).toBeLessThan(CTRL_K_NAV_INDEX.length);
+    expect(consumer.map((e) => e.id)).toContain("stock-screener-v2");
+    expect(consumer.map((e) => e.id)).not.toContain("platform-admin");
+    expect(consumer.map((e) => e.id)).not.toContain("schedules");
+  });
+
+  it("CI/CD generates: prebuild and pretest run the generator", () => {
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts.prebuild).toContain("generate-ctrlk-index");
+    expect(pkg.scripts.pretest).toContain("generate-ctrlk-index");
+  });
+
   it("generated entries carry id only, no ?tab= url literal (#7320 census)", () => {
     for (const rel of [
       "src/client/ctrlKIndex.generated.ts",

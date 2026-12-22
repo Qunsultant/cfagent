@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generate-ctrlk-index.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
@@ -17,6 +18,7 @@
     "strategy-pages": "node scripts/generate-strategy-pages.mjs",
     "new-page": "node scripts/new-page.mjs",
     "typecheck": "tsc --noEmit",
+    "pretest": "node scripts/generate-ctrlk-index.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --reporter=verbose",
     "test:e2e": "playwright test",
