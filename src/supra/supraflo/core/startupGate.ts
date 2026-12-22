@@ -303,7 +303,8 @@ export async function startupGateResponse(
   const isScreenerGatePath =
     path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
   if (isScreenerGatePath) {
-    if (!env.AGENT_DB) return null;
+    const { AGENT_DB: agentDb } = env;
+    if (!agentDb) return null;
     if (
       request &&
       !request.headers.get("cookie") &&
