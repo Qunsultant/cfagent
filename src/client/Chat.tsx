@@ -51,6 +51,9 @@ import { MarketingHubHome } from "./MarketingHubHome";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { getCrumb } from "./routes";
 import { StockSearchBar } from "./components/StockSearchBar";
+import { PersonaSelector } from "./components/PersonaSelector";
+import { usePersona, personaAllows, personaUrlRefusal } from "./persona";
+import { enumerateNavAvailabilityIds } from "./navConfig";
 import { MarketTickerTape } from "./components/MarketTickerTape";
 import { useTickerEnabled } from "./quotes/tickerVisibility";
 import { MarketStatusPill } from "./components/MarketStatusPill";
@@ -382,10 +385,24 @@ export function Chat({ user }: { user: User }) {
   // Before the context lands the effective map is the selection
   // (today's behavior — no flash of hidden tabs); after it lands,
   // the server's availability caps the selection.
+  const [persona] = usePersona();
   const effectiveVisibleTabs = useMemo(() => {
-    if (!platformContext) return visibleTabs;
-    return mergeVisibleTabs(visibleTabs, platformContext.visibleTabs);
-  }, [visibleTabs, platformContext]);
+    const base = !platformContext
+      ? visibleTabs
+      : mergeVisibleTabs(visibleTabs, platformContext.visibleTabs);
+    // Persona subset (#7838): nav/sub-menus show only the selected
+    // persona composition, whatever the preset selection says.
+    const out: Record<string, boolean> = { ...base };
+    for (const id of enumerateNavAvailabilityIds()) {
+      if (!personaAllows(persona, id)) out[id] = false;
+    }
+    return out;
+  }, [visibleTabs, platformContext, persona]);
+  const personaRefusal = personaUrlRefusal(
+    persona,
+    tab,
+    new URLSearchParams(routeSearch).get("view"),
+  );
 
   const applyVisibleTabs = (
     next: Record<string, boolean>,
@@ -1662,6 +1679,7 @@ export function Chat({ user }: { user: User }) {
             </div>
 
             <div className="sub-header-right">
+              <PersonaSelector />
               {/* Global Stock Search Bar */}
               <StockSearchBar
                 onSelectTab={(newTab) => {
@@ -1804,7 +1822,11 @@ export function Chat({ user }: { user: User }) {
 
       {/* Main Tab Content */}
       <main className="tab-viewport">
-        {!isTabFeatureEnabled(tab) ? (
+        {personaRefusal ? (
+          <Notice tone="warning" title={`[${personaRefusal.code}] Persona surface forbidden`}>
+            {personaRefusal.message}
+          </Notice>
+        ) : !isTabFeatureEnabled(tab) ? (
           <FeatureDisabledNotice
             featureName={TAB_TO_FEATURE_MAP[tab]}
             tabLabel={tab}
