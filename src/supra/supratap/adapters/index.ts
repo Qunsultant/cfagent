@@ -5,3 +5,6 @@
  */
 export const SUPRATAP_ADAPTERS = [] as const;
 export * from "./d1EnrichmentAdapter";
+
+export * from "./providers/wikipedia/indexHtmlFetcher";
+export * from "./providers/nasdaq/nasdaqListings";
