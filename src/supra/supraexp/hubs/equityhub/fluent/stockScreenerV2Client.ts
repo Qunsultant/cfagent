@@ -20,6 +20,9 @@ export interface StockScreenerRunSelection {
   dataMode: "broker-yahoo" | "yahoo-only";
   pushToSlack: boolean;
   generatePdf: boolean;
+  /** Checkout contact for the paid async path only (#2373 gate-before-email:
+   * demanded only when the gate says payment is actually needed). */
+  checkoutEmail?: string;
 }
 
 /**
@@ -60,15 +63,30 @@ export type StockScreenerClientResult<T> =
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** Catalogued outcome renders its coded message; any other code names itself. */
+/** Catalogued outcome renders its coded message plus the door's exact
+ * detail (`error`/`message` on the wire body — e.g. the run result's
+ * failure cause); discarding it collapsed every run failure into the
+ * generic catalog line. Any other code names itself with its detail. */
 export function screenerOutcomeMessage(body: unknown, fallback: string): { code?: string; message: string } {
-  const code =
-    body !== null && typeof body === "object" && typeof (body as Record<string, unknown>).code === "string"
-      ? ((body as Record<string, unknown>).code as string)
-      : undefined;
-  if (code && resolveOutcome(code).entry) return { code, message: codedMessage(code) };
-  if (code) return { code, message: `[${code}] ${fallback}` };
-  return { message: fallback };
+  const record =
+    body !== null && typeof body === "object" ? (body as Record<string, unknown>) : undefined;
+  const code = typeof record?.code === "string" ? record.code : undefined;
+  // Auth/audience refusals never echo raw door detail (pinned
+  // #8018); run/operational failures surface their exact cause.
+  const suppressDetail = !!code && /(FORBIDDEN|UNAUTHORIZED|AUTH)/.test(code);
+  const detail = suppressDetail
+    ? undefined
+    : typeof record?.error === "string" && record.error.trim()
+      ? record.error.trim()
+      : typeof record?.message === "string" && record.message.trim()
+        ? record.message.trim()
+        : undefined;
+  if (code && resolveOutcome(code).entry) {
+    const entry = resolveOutcome(code).entry!;
+    return { code, message: codedMessage(code, detail && detail !== entry.businessMessage ? detail : undefined) };
+  }
+  if (code) return { code, message: `[${code}] ${detail ?? fallback}` };
+  return { message: detail ?? fallback };
 }
 
 async function readBody(res: Response): Promise<Record<string, unknown>> {
@@ -85,19 +103,46 @@ export async function runStockScreen(
   if (!endpoint) {
     return { ok: false, message: "No screening provider endpoint is configured for this mode." };
   }
-  let res: Response;
-  try {
-    res = await fetchFn(endpoint, {
+  const post = async (payload: Record<string, unknown>) => {
+    const res = await fetchFn(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildStockScreenRunPayload(selection)),
+      body: JSON.stringify(payload),
     });
+    return { res, body: await readBody(res) };
+  };
+  let first: Awaited<ReturnType<typeof post>>;
+  try {
+    first = await post({ ...buildStockScreenRunPayload(selection) });
   } catch {
     return { ok: false, message: "Screening request failed. Try again later." };
   }
-  const body = await readBody(res);
-  if (!res.ok) return { ok: false, ...screenerOutcomeMessage(body, "Screening request failed. Try again later.") };
-  return { ok: true, value: body };
+  // Monetization ON (#2373/#3239): the sync run is refused 402
+  // monetization_enabled_workflow_required. No bypass — resubmit
+  // through the paid async workflow, where the gate consumes the
+  // user's credits/subscription/free coverage first (gate-before-
+  // email: checkout email rides only when supplied, demanded only
+  // when payment is actually needed). 202 payment_started is a
+  // started run request, not rows.
+  const { isMonetizationWorkflowError, buildPaidScreenBody, isPaymentStarted } =
+    await import("../../../../../client/paidScreenSubmit");
+  if (isMonetizationWorkflowError(first.res.status, String(first.body.error ?? first.body.code ?? ""))) {
+    let retry: Awaited<ReturnType<typeof post>>;
+    try {
+      retry = await post(buildPaidScreenBody(
+        { ...buildStockScreenRunPayload(selection) },
+        { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
+      ));
+    } catch {
+      return { ok: false, message: "Screening request failed. Try again later." };
+    }
+    if (!retry.res.ok) return { ok: false, ...screenerOutcomeMessage(retry.body, "Screening request failed. Try again later.") };
+    if (isPaymentStarted(retry.body)) return { ok: true, value: { ...retry.body, async: true } };
+    return { ok: true, value: retry.body };
+  }
+  if (!first.res.ok) return { ok: false, ...screenerOutcomeMessage(first.body, "Screening request failed. Try again later.") };
+  if (isPaymentStarted(first.body)) return { ok: true, value: { ...first.body, async: true } };
+  return { ok: true, value: first.body };
 }
 
 export async function listStockScreenerRuns(

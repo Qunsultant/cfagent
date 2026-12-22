@@ -55,3 +55,6 @@ export * from "./core/jobSequence";
 export * from "./core/startupGate";
 
 export { createD1CancelPreviewStore } from "./adapters/d1CancelPreviewAdapter";
+export * from "./core/stageBatching";
+export * from "./core/stageConfig";
+export * from "./core/stageAdvice";

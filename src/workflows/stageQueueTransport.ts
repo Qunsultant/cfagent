@@ -81,7 +81,7 @@ import {
 } from "./stageMessage";
 import { stageAnalysisKey } from "./stageRuntimeIds";
 import { STAGE_IDS_BY_FAMILY, type StageFamily } from "./stageMessage";
-import { maxAttemptsForStage, resolveStageConfig } from "./stageConfig";
+import { maxAttemptsForStage, resolveStageConfig } from "../supra/supraflo/core/stageConfig";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
