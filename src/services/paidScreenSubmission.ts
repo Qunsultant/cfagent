@@ -4,7 +4,7 @@
  * Paid screens go gate → payment workflow → screener workflow. This module
  * is the caller-side seam the orchestrator's entries use; it does NOT start
  * a screener itself, and it never starts one for free when monetization is
- * on. The PaymentWorkflow (src/workflows/paymentWorkflow.ts) remains the
+ * on. The PaymentWorkflow (src/supra/supraflo/adapters/paymentWorkflow.ts) remains the
  * money path: it gate-checks internally via the STABLE gate interface
  * (check()/confirmPaid()), consumes coverage, and starts the screener
  * workflow itself when covered or paid. Depending only on that stable
@@ -69,7 +69,7 @@ import {
   type PaymentWorkflowBinding,
 } from "./paymentWorkflowSubmission";
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
-import type { PaymentWorkflowEventParams } from "../workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../supra/supraflo/adapters/paymentWorkflow";
 import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
 import type { Env } from "../types";
 import { BusinessError } from "../outcomes/outcomeAspects";

@@ -38,7 +38,7 @@
  */
 import type { AgentContext } from "agents";
 import type { SqlStorage } from "../../../orm";
-import { createFormatAssetStore } from "../../../services/reportBlobStore";
+import { createFormatAssetStore } from "@supra/doc/storage";
 import type { Env } from "../../../types";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { createD1JobStageEventStore } from "../../../data/d1JobStageEventAdapter";
@@ -64,11 +64,9 @@ import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
-import { createDeliverySuppressor } from "@supra/pub";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
-import { stageQueueSendFromEnv } from "../../../workflows/stageQueueTransport";
+import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
 import { envStrings } from "./envStrings";
-import { createSqlDeliverySuppressionStore } from "../../../data/deliveryClaimsStore";
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
 import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
@@ -118,7 +116,7 @@ import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
 } from "../../../services/pipelineJobResidency";
-import { createDoorDeliverySuppressor, type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
@@ -166,7 +164,7 @@ import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
 } from "../../../services/optionsChainPipelineJobs";
-import type { PipelineGenerateReportDoor } from "../../../services/canonicalReportLeg";
+import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 import { createDefaultResearchStepDeps } from "../../../services/researchPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import {
@@ -179,7 +177,7 @@ import {
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-} from "../../../services/generateJobs";
+} from "@supra/doc";
 import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
@@ -678,28 +676,11 @@ export function deliverStepDepsForScheduledAgent(
     deliveryStore: createDeliveryDatasetPorts(deps.env),
     senders,
     unconfiguredReasons,
-    // Duplicate-delivery suppression, re-homed (#3943): the
-    // ONE module with the host's durable claims store — the
-    // same mas_delivery_claims table name and key space the
-    // screener executor claims into, so a host re-run/replay
-    // with the same run id never re-sends. The table is the
-    // host DO's own SQLite (the orchestrator's claims table
-    // is a different DO's storage); the cross-residency
-    // claims door exists (#4438) and the workflow residency
-    // claims through it. Issue #6796 — a Worker-side context
-    // (no agentCtx) has no DO SQLite to claim into, so it
-    // claims through that same door (the orchestrator's table,
-    // via the lazy door); the DO-host context keeps its local
-    // SQLite claims store. Non-default-host-path only.
-    suppressor: deps.agentCtx
-      ? createDeliverySuppressor(
-          createSqlDeliverySuppressionStore(() => pipelineSql(execution, universal, deps)),
-        )
-      : deps.env.AGENT_DB
-        ? createD1DeliverySuppressor(deps.env)
-        : deps.doors?.deliveryClaimsDoor
-          ? createDoorDeliverySuppressor(deps.doors.deliveryClaimsDoor)
-          : createD1DeliverySuppressor(deps.env),
+    // Duplicate-delivery suppression (#3943, #7893): SupraPub
+    // D1 claims only — the DO SQLite claims-store branch and
+    // the cross-residency claims-door branch are deleted, no
+    // DO fallback. Non-default-host-path only.
+    suppressor: createD1DeliverySuppressor(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
     // Issue #6928 (S8): DO-hosted ScheduledAgent injects `deps.doors.deliverOutcome`;
     // Worker/dispatcher paths deliver via D1/R2 without importing DO stubs.

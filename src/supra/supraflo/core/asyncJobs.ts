@@ -78,10 +78,10 @@ import { postSlackText } from "../../../agents/resourceGoals";
 import {
   fetchSlackPost,
   type SlackDeliveryEnv,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
-  type DeliverySuppressor,
+  type AsyncDeliverySuppressor,
 } from "@supra/pub";
 import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
@@ -102,7 +102,7 @@ import {
 } from "../../../services/asyncCapabilitySteps";
 import { inferTenantFromDeliveryId, resolveAndVerifySlackRecipientAtDelivery, resolveAndVerifyWebhookRecipientAtDelivery, resolveEnvChannelRecipientBinding, verifyEmailRecipientAtDelivery, recordKeylessOptionsServeWith, runFollowupDeliver, runFollowupNotify, runFollowupReport, type FollowupChainPorts } from "@supra/pub/delivery";
 import { followupChannelLabel, formatLifecycleNotification, formatUndeliverableNotification, isEmailAllowed, planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveHttpJobChain, resolveScreenerFollowupConfig, screenerKindForPath, screenerKindLabel, screenerOutcomeFromHttpJob, type FollowupLifecycleEvent, type FollowupReportResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
@@ -195,7 +195,7 @@ export interface AsyncJobsDeps {
    * builder supplies the SQL-backed suppressor, so
    * production claims survive an instance eviction.
    */
-  deliverySuppressor?: DeliverySuppressor;
+  deliverySuppressor?: AsyncDeliverySuppressor;
   /** Issue #2567: the stuck-running alert delivery hook. The
    *  orchestrator builder wires the Slack operator surface
    *  (postSlackText); a context without one still claims + audits
@@ -1063,7 +1063,7 @@ async function countRecoveryRearms(
 }
 
 /** Issue #3907: fail-fast recovery for orphaned `running` rows —
- *  called from OrchestratorAgent.onStart next to
+ *  called from the stored-schedule sweep (#7893) next to
  *  recoverQueuedAsyncJobs. A row whose executor died with the DO
  *  (eviction / restart / deployment) has a stale heartbeat and no
  *  path to a terminal state until the sweep's 2h backstop; recovery
@@ -1101,6 +1101,11 @@ export async function recoverStaleRunningAsyncJobs(
     const jobId = String(row.job_id);
     try {
       if (row.status !== "running" || typeof row.started_at !== "string") continue;
+      // #3784 invariant, now load-bearing in the sweep (#7893):
+      // a row whose clock cannot be parsed is skipped, never
+      // reaped — recovery must not fail a row the sweep skipped.
+      if (!Number.isFinite(Date.parse(row.started_at)) &&
+          !(typeof row.last_activity_at === "string" && Number.isFinite(Date.parse(row.last_activity_at)))) continue;
       if (!isHeartbeatStale(row, nowMs, reapPolicy.reapMs)) continue;
       const lastActivityAt =
         typeof row.last_activity_at === "string" && row.last_activity_at
@@ -1939,6 +1944,31 @@ export async function sweepStaleAsyncJobs(
       });
     }
   }
+  // Issue #7893 — queued + stale-running recovery ride this
+  // stored-schedule sweep (#6503), the SupraFlo service trigger.
+  // They used to run as Orchestrator/ScheduledAgent onStart wake
+  // legs (duplicated per host); nothing recovers on wake now.
+  // Each leg best-effort: a recovery failure never blocks the
+  // sweep, and the next scheduled tick retries. Legs run AFTER
+  // the sweep count/reap pass so examined/alerted/reaped keep
+  // their pre-#7893 meaning (recovery must not pre-reap rows
+  // the sweep is about to count).
+  try {
+    await recoverQueuedAsyncJobs(execution, universal, deps);
+  } catch (error) {
+    structuredLog.warn("asyncJobs.sweep_queued_recovery_failed", {
+      message: "[OrchestratorAgent] Queued async-job recovery failed in sweep:",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  try {
+    await recoverStaleRunningAsyncJobs(execution, universal, deps);
+  } catch (error) {
+    structuredLog.warn("asyncJobs.sweep_stale_running_recovery_failed", {
+      message: "[OrchestratorAgent] Stale running async-job recovery failed in sweep:",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
   return { examined: rows.length, alerted, reaped };
 }
 
@@ -2663,7 +2693,7 @@ function followupChainPortsFor(
   void execution;
   void universal;
   const suppressor =
-    deps.deliverySuppressor ?? (deps.deliverySuppressor = createDeliverySuppressor());
+    deps.deliverySuppressor ?? (deps.deliverySuppressor = createLazySupraPubSuppressor(deps.env)); // #7893 D1 only, no in-memory/DO default
   return {
     env: deps.env,
     sessionKey: () => deps.sessionKey(),
@@ -2672,7 +2702,7 @@ function followupChainPortsFor(
     suppressor: {
       tryClaim: async (runId, destination) => suppressor.tryClaim(runId, destination),
       release: async (runId, destination) => {
-        suppressor.release(runId, destination);
+        await suppressor.release(runId, destination);
       },
     },
     // Resolve each port lazily: a report leg must not require the
@@ -2684,7 +2714,7 @@ function followupChainPortsFor(
     get deliveryPort() {
       return deps.followupDeliveryPort();
     },
-    findCanonicalReport: async (id: string) => deps.getOrm().reports.findById(id),
+    findCanonicalReport: async (id: string) => { const { getCanonicalReport } = await import("../../../services/scheduledReports"); return getCanonicalReport(deps.env as never, id); }, // #7893 D1 only
     recordOptionsServeReport: async (outcome) => {
       const { recordOptionsServeReport } = await import("../../../services/optionsServeRecord");
       return recordOptionsServeReport(
@@ -2759,7 +2789,7 @@ async function executeShardExecuteCapability(
   // completing a scan the new path never sees. Stock rows execute
   // below, unchanged. The refusal runs before any import or
   // executor touch, so it needs nothing but the payload.
-  const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
+  const shardPayload = payload as unknown as import("./shardJobs").ShardPayload;
   if (shardPayload?.chain?.screenType === "options") {
     throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
       `options_shard_retired: shard.execute for options chains is retired (#7012) — the options chain runs as engine units on the options-chain:${shardPayload.chain.chainId} job; re-dispatch through startOptionsChainWorkflow, do not retry this row.`,
@@ -3272,8 +3302,8 @@ export async function executeAsyncJob(
     // never fail the completed shard.
     if (job.capability === "shard.execute" && jobStage && jobChainId) {
       try {
-        const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
-        const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
+        const { planShardAdvance, chainRowsFromSql } = await import("./shardJobs");
+        const shardPayload = payload as unknown as import("./shardJobs").ShardPayload;
         if (shardPayload?.chain) {
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           const completed = rows.find((r) => r.jobId === jobId);
@@ -3575,9 +3605,9 @@ export async function executeAsyncJob(
     // partial report is never silently produced downstream.
     if (job.capability === "shard.execute" && jobStage === "feed" && jobChainId) {
       let shardKey = "unknown";
-      let failedPayload: import("../../../services/shardJobs").ShardPayload | undefined;
+      let failedPayload: import("./shardJobs").ShardPayload | undefined;
       try {
-        const parsed = JSON.parse(job.payload_json) as import("../../../services/shardJobs").ShardPayload;
+        const parsed = JSON.parse(job.payload_json) as import("./shardJobs").ShardPayload;
         failedPayload = parsed;
         if (typeof parsed?.shard?.key === "string") shardKey = parsed.shard.key;
       } catch {
@@ -3594,7 +3624,7 @@ export async function executeAsyncJob(
         // reached a terminal state, assemble the qualified results even
         // when one or more symbols exhausted their retries.
         try {
-          const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
+          const { planShardAdvance, chainRowsFromSql } = await import("./shardJobs");
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           for (const spec of planShardAdvance({
             chain: failedPayload.chain,

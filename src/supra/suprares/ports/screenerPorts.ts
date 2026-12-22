@@ -39,7 +39,7 @@ import type { YahooDataMode } from "../../../workflows/stockScreenPlanner";
 import type {
   GoalDrivenScreenResult,
 } from "../../../services/goalDrivenScreen";
-import type { GoalScreenArtifactOutcome } from "../../../services/goalScreenReports";
+import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import type {
   OpportunityStock,
   PartialQuoteQualification,

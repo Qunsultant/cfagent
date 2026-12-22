@@ -245,7 +245,14 @@ export async function handleBrokerScreenRoutes(
   const resolvedDelivery = resolveManualDelivery(
     deps.env as unknown as Record<string, unknown>,
     await readPipelineSettings(readSetting),
-    {},
+    // #8018: the request's delivery envelope (UX/config selection)
+    // wins over settings/env/policy, same as the v2 door spec.
+    {
+      ...(typeof body.emailTo === "string" ? { emailTo: body.emailTo } : {}),
+      ...(typeof body.pushToSlack === "boolean" ? { pushToSlack: body.pushToSlack } : {}),
+      ...(typeof body.slackChannel === "string" ? { slackChannel: body.slackChannel } : {}),
+      ...(typeof body.webhookUrl === "string" ? { webhookUrl: body.webhookUrl } : {}),
+    },
   );
   const spec: StockScreenRunSpec = {
     source: "broker",
@@ -266,6 +273,7 @@ export async function handleBrokerScreenRoutes(
       ...(resolvedDelivery.slackChannel !== undefined
         ? { slackChannel: resolvedDelivery.slackChannel }
         : {}),
+      ...(typeof body.generatePdf === "boolean" ? { generatePdf: body.generatePdf } : {}),
     },
     userLogin,
   };
@@ -292,7 +300,7 @@ export async function handleBrokerScreenRoutes(
     if (error.includes("already running")) {
       const details = screenAlreadyRunningDetails(screenErr);
       return Response.json(
-        { error: "Screen already running", message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
+        { error: "Screen already running", code: "FAILURE_SCREENER_ALREADY_RUNNING", message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
         { status: 429 },
       );
     }
@@ -303,13 +311,13 @@ export async function handleBrokerScreenRoutes(
     if (error.includes("quota exceeded")) {
       const details = quotaExceededDetails(screenErr);
       return Response.json(
-        { error: "Request quota exceeded", message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
+        { error: "Request quota exceeded", code: "FAILURE_SCREENER_QUOTA_EXCEEDED", message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
         { status: 429 },
       );
     }
     if (error.includes("quota unavailable")) {
       return Response.json(
-        { error: "Request quota unavailable", message: error, retryable: true },
+        { error: "Request quota unavailable", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE", message: error, retryable: true },
         { status: 503 },
       );
     }
@@ -334,6 +342,7 @@ export async function handleBrokerScreenRoutes(
     return Response.json(
       {
         error: result.error || "The selected broker is unavailable.",
+        code: "FAILURE_SCREEN_RUN_FAILED",
         broker,
         environment,
         universe,

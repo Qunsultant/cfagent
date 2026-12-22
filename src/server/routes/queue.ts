@@ -31,8 +31,8 @@ import { agentDbBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
-import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../workflows/stageQueueTransport";
-import { consumeAnalysisDoneMessage } from "../../workflows/stageReportProduction";
+import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../supra/supraflo/adapters/stageQueueTransport";
+import { consumeAnalysisDoneMessage } from "../../supra/supraflo/adapters/stageReportProduction";
 import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
@@ -159,7 +159,7 @@ async function consumeQueuedAnalysisDoneInWorker(
     attempt,
     generate: async (input) => {
       generatedPersisted = input.result as unknown as Record<string, unknown>;
-      const { generateStockReportArtifacts } = await import("../../services/stockReportArtifacts");
+      const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
         storage: storage as never,

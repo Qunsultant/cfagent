@@ -13,7 +13,7 @@ import type { ScreenerRunResult } from "../../suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { type ScreenerRunOutcome, type DeliveryClaimsDoor } from "@supra/pub/delivery";
-import type { PipelineGenerateReportDoor } from "../../../services/canonicalReportLeg";
+import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 import {
   buildScreenerMarketOutcome,
   overlayEngineDelivery,

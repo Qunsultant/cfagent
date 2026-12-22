@@ -398,7 +398,7 @@ const MODES_FILES: string[] = [
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",
-  "src/config/reportGeneratorModes.ts",
+  "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
   "src/config/runLedgerModes.ts",
   "src/config/scheduleListModes.ts",
@@ -433,6 +433,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/hub-image.json", // #7879 per-hub Docker image budgets
   "config/shard-pacing.json",
   "config/social-rewards.json",
+  "config/stock-screener-delivery.json", // #8018 v2 delivery defaults
   "config/system-schedules.json",
   "config/vocabulary.json",
   "config/watchdogs.json",
@@ -741,9 +742,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(27) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json;
+    expect(CONFIG_JSON_FILES.length).toBe(28) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json, #8018 +stock-screener-delivery.json;
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(27);
+    expect(jsonOnDisk.length).toBe(28);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

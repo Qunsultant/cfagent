@@ -58,7 +58,7 @@
 
 import type { CommercialAccount } from "../services/cfpayMonetization";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import type { PaymentWorkflowEventParams } from "../workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../supra/supraflo/adapters/paymentWorkflow";
 import { startManagedWorkflowInstance } from "../supra/supraflo/adapters/workflowInstanceSeam";
 import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
 

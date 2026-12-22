@@ -62,7 +62,7 @@ import type {
   WorkflowJobCommand,
 } from "../supra/supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../workflows/stockScreenRunSpec";
-import { screenerDefaultExecutionMode } from "../supra/supraflo/config/screenerExecutionMode";
+import { screenerDefaultExecutionMode } from "@supra/flo";
 import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
@@ -88,8 +88,8 @@ import { createScreenerStageServices } from "./screenerStageServices";
 import type { AnalyzedDatasetArtifact } from "../data/analyzedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { defaultUniverseId } from "../config/defaultUniverse";
-import type { GoalScreenArtifactOutcome } from "./goalScreenReports";
-import { resolveJobDefinition } from "../supra/supraflo/config/jobPipelineConfig";
+import type { GoalScreenArtifactOutcome } from "@supra/doc";
+import { resolveJobDefinition } from "@supra/flo";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import {
   OPTIONS_SCREEN_ROOT_STEP,
@@ -99,7 +99,7 @@ import {
   optionsStageStorageFromArtifacts,
 } from "../workflows/optionsScreenEngine";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "@supra/flo";
 import { stampUniverseDepsStageInput } from "../workflows/optionsStepPorts";
 
 /** The step names a screener job's configuration references. */

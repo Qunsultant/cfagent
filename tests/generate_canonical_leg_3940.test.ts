@@ -17,9 +17,9 @@ import {
   GenerateJobRegistry,
   runGenerateJob,
   type GenerateJobDefinition,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { generateStepDepsForScheduledAgent } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { generateStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
+import { generateStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";

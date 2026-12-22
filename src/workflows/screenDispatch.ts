@@ -36,7 +36,7 @@ import {
 import {
   createJobPipelineWorkflowDeps,
   createScreenCollationTailDeps,
-} from "./jobPipelineWorkflow";
+} from "../supra/supraflo/adapters/jobPipelineWorkflow";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { ensureStableScreenerJob } from "../services/screenerPipelineJobs";
 import { runJobPipelineWorkflowFlow } from "./jobPipelineWorkflowFlow";

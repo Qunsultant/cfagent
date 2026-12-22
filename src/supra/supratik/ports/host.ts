@@ -103,7 +103,7 @@ import type { AsyncJobSubmission } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { BudgetCheckPort } from "./budget";
 import type { ReportDispatchDeps, ResearchPublishDeps } from "@supra/pub/research";
-import type { AutopilotDeps } from "../../../agents/orchestrator/autopilot";
+import type { AutopilotDeps } from "../../../services/autopilotPolicy";
 import type { ResearchScheduleRunDeps } from "../core/research";
 import type { ScheduleBindingGuardDeps } from "../../../agents/orchestrator/scheduleBindingGuard";
 import type { GoalScheduleAuditEvent } from "../../../services/consolidatedScheduling";

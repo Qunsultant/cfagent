@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { storeParentScreenReportCanonical } from "../src/services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import {
   getCanonicalReport,
   listScheduledReports,
@@ -109,7 +109,7 @@ describe("storeParentScreenReportCanonical (#6835)", () => {
   it("workflow deps builder wires the D1 seam, not the Orchestrator door", () => {
     // #6836 retired ScreenerScreenWorkflow; the generic host's
     // screen tail (jobPipelineWorkflow.ts) is the wiring site now.
-    const src = readFileSync("src/workflows/jobPipelineWorkflow.ts", "utf8");
+    const src = readFileSync("src/supra/supraflo/adapters/jobPipelineWorkflow.ts", "utf8");
     expect(src).toContain("storeParentScreenReportCanonical");
     expect(src).not.toContain("recordWorkflowParentScreenReport");
   });

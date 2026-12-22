@@ -262,7 +262,7 @@ src/supra/supraflo/
   index.ts     The capability surface other capabilities import.
 ```
 
-Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `core/` holds the stage engine/contract (slices 1-2, #7948) plus pipeline/scheduledTasksPipeline/workflowCatalog/blocks (slice 5); `doors/` holds pipelineDispatcher/pipelineTick (slice 5); `adapters/` holds the workflow residency adapters (slice 5); `ports/` holds workflowPorts/legRegistry/plannerPort (slice 5). `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
+Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `core/` holds the stage engine/contract (slices 1-2, #7948) plus pipeline/scheduledTasksPipeline/workflowCatalog/blocks (slice 5); `doors/` holds pipelineDispatcher/pipelineTick (slice 5); `adapters/` holds the stage transport/consumers (slice 3) and workflow classes/residency adapters (slices 4-5); `ports/` holds workflowPorts/legRegistry/plannerPort (slice 5). `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
 
 ## Startup gate liveness/readiness (#7654/#7857/#7882)
 
@@ -297,6 +297,17 @@ the platform image. Per-hub bundle budgets live in
 `tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
+## onStart evacuation (#7893)
+
+Async-job queued recovery and stale-running recovery ride the
+stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
+SupraFlo service trigger. They no longer run as agent onStart wake
+legs (Orchestrator evacuated in #7893; ScheduledAgent #7894,
+ResearchAgent #7895). Nothing recovers on wake; the pin
+`tests/agent_onstart_empty_7893.test.ts` keeps agent lifecycle
+empty. Each recovery leg is best-effort inside the sweep; the next
+scheduled tick retries.
+
 ## Direct generated doors (#7838, 2026-12-17)
 
 Caller -> generated door -> service, per suprahub-SW-22. The screener
@@ -310,3 +321,5 @@ intermediary. RJSF core with native Fluent v9 widgets/templates in the
 seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

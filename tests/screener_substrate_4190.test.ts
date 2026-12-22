@@ -47,14 +47,14 @@ import {
 } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
+import { STORE_APPLY_STEP } from "../src/supra/supraflo/adapters/storePipelineJobs";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";

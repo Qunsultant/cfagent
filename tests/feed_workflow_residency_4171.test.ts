@@ -47,7 +47,7 @@ import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
 } from "@supra/tap";
-import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
+import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
   dispatchFeedJob,

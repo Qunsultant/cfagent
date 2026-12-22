@@ -19,7 +19,7 @@
  * implementations land in step 3 (entry migration). The composer
  * never calls an engine directly.
  */
-import type { StageClaimStore } from "./stageReportConsumer";
+import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
 import { assertBlockConforms, type BlockDefinition } from "../supra/supraflo/core/blocks/blockContract";
 import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
 import { stageIdempotencyKey, type StageMessage } from "../supra/supraflo/core/stageMessage";
@@ -28,7 +28,7 @@ import {
   buildStageBoundaryMessage,
   publishStageBoundaryMessage,
   type StageQueueSend,
-} from "./stageQueueTransport";
+} from "../supra/supraflo/adapters/stageQueueTransport";
 import type { OptionsStageStorage } from "./optionsScreenPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
