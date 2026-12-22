@@ -1535,6 +1535,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/options/screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen option contracts by query
+         * @description Screen option contracts by query
+         */
+        get: operations["api_options_screen_read"];
+        put?: never;
+        /**
+         * Run an options contract screen
+         * @description Run an options contract screen
+         */
+        post: operations["api_options_screen_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market-data/quotes": {
         parameters: {
             query?: never;
@@ -40701,6 +40725,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/tap/api_tap_index_list_refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        operation: "index.refresh_wikipedia" | "index.refresh_holdings" | "index.refresh_listings";
+                        indices?: string[];
+                        /** @enum {string} */
+                        adapterKind?: "wikipedia" | "ishares-holdings" | "nasdaq-listings";
+                    };
+                };
+            };
+            responses: {
+                /** @description Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/supradoc/generate": {
         parameters: {
             query?: never;
@@ -40720,6 +40813,19 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "type": "screener",
+                     *       "formats": [
+                     *         "pdf",
+                     *         "markdown"
+                     *       ],
+                     *       "data": {
+                     *         "title": "Daily screener",
+                     *         "opportunities": []
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @enum {string} */
                         type: "screener";
@@ -40964,25 +41070,110 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocGenerateResponse"];
+                        "application/json": ({
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            fileName: string;
+                            outcomes?: {
+                                format: string;
+                                status: string;
+                                key?: string;
+                                fileName?: string;
+                                error?: string;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        }) | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Invalid input */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -41016,16 +41207,106 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocListResponse"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            assets: ({
+                                key: string;
+                                fileName: string;
+                                storedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -41063,16 +41344,102 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocGetResponse"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            fileName: string;
+                            byteLength: number;
+                            base64: string;
+                        } | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -43185,7 +43552,7 @@ export interface components {
                  * @description Per-run market-data provider option; absent uses the tenant-resolved provider.
                  * @enum {string}
                  */
-                providerId?: "etrade" | "yahoo" | "alpaca" | "public";
+                providerId?: "alpaca" | "etrade" | "public" | "yahoo";
                 brokerId?: string;
                 /**
                  * @description broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.
@@ -43368,7 +43735,7 @@ export interface components {
              * @description Per-run market-data provider option; absent uses the tenant-resolved provider.
              * @enum {string}
              */
-            providerId?: "etrade" | "yahoo" | "alpaca" | "public";
+            providerId?: "alpaca" | "etrade" | "public" | "yahoo";
             brokerId?: string;
             /**
              * @description broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.
@@ -43735,43 +44102,6 @@ export interface components {
             error: string;
             details?: unknown;
         };
-        SupraDocGenerateResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            key: string;
-            fileName: string;
-            outcomes?: components["schemas"]["SupraDocOutcome"][];
-        } | components["schemas"]["SupraDocFailure"];
-        SupraDocOutcome: {
-            format: string;
-            status: string;
-            key?: string;
-            fileName?: string;
-            error?: string;
-        };
-        SupraDocFailure: {
-            /** @enum {boolean} */
-            ok: false;
-            code: string;
-            error: string;
-        };
-        SupraDocListResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            assets: components["schemas"]["SupraDocAssetMeta"][];
-        } | components["schemas"]["SupraDocFailure"];
-        SupraDocAssetMeta: {
-            key: string;
-            fileName: string;
-            storedAt: string;
-        };
-        SupraDocGetResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            fileName: string;
-            byteLength: number;
-            base64: string;
-        } | components["schemas"]["SupraDocFailure"];
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;
@@ -45671,6 +46001,280 @@ export interface operations {
                         window?: string | null;
                         resetAt?: string | null;
                         resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_options_screen_read: {
+        parameters: {
+            query?: {
+                sector?: string;
+                contractType?: string;
+                minDelta?: string;
+                maxDelta?: string;
+                minGamma?: string;
+                maxGamma?: string;
+                minTheta?: string;
+                maxTheta?: string;
+                minIv?: string;
+                maxIv?: string;
+                minVolume?: string;
+                minOi?: string;
+                maxSpreadPct?: string;
+                maxQuoteAgeSeconds?: string;
+                minDte?: string;
+                maxDte?: string;
+                moneyness?: string;
+                symbols?: string;
+                maxUnderlyings?: string;
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Screen option contracts by query response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        totalUnderlyingsScanned: number;
+                        totalContractsEvaluated: number;
+                        matchedCount: number;
+                        totalMatches?: number;
+                        rejectionCount?: number;
+                        filterApplied: {
+                            [key: string]: unknown;
+                        };
+                        filterSummary: string;
+                        contracts: {
+                            [key: string]: unknown;
+                        }[];
+                        scannedAt: string;
+                        /** @enum {string} */
+                        dataSource?: "live" | "calibrated-demo";
+                        quoteQuality?: {
+                            [key: string]: unknown;
+                        };
+                        /** @enum {string} */
+                        status: "matches_found" | "no_matches" | "error";
+                        validationError?: string;
+                        fetchErrors?: ({
+                            symbol: string;
+                            reason: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        warnings?: string[];
+                        rejections?: {
+                            [key: string]: unknown;
+                        }[];
+                        putCallRatios?: {
+                            [key: string]: {
+                                putCallRatio: number;
+                                signal: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                        pdfKey?: string;
+                        reportUrl?: string;
+                        xlsxKey?: string;
+                        xlsxUrl?: string;
+                        csvKey?: string;
+                        csvUrl?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unknown operation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_options_screen_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    underlyingSymbols?: string[];
+                    maxUnderlyings?: number;
+                    sector?: string;
+                    /** @description CALL | PUT | BOTH */
+                    contractType?: string;
+                    minVolume?: number;
+                    minOpenInterest?: number;
+                    maxSpreadPct?: number;
+                    maxQuoteAgeSeconds?: number;
+                    minDelta?: number;
+                    maxDelta?: number;
+                    minGamma?: number;
+                    maxGamma?: number;
+                    minTheta?: number;
+                    maxTheta?: number;
+                    minVega?: number;
+                    maxVega?: number;
+                    minRho?: number;
+                    maxRho?: number;
+                    minPrice?: number;
+                    maxPrice?: number;
+                    minImpliedVolatility?: number;
+                    maxImpliedVolatility?: number;
+                    minDte?: number;
+                    maxDte?: number;
+                    expirationDteBands?: {
+                        minDte: number;
+                        maxDte: number;
+                        maxExpirations?: number;
+                    }[];
+                    /** @description ITM | OTM | ATM | ALL */
+                    moneyness?: string;
+                    maxStrikeDistancePct?: number;
+                    limit?: number;
+                    /** @description volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance */
+                    sortBy?: string;
+                    pushToSlack?: boolean;
+                    slackChannel?: string;
+                    universe?: string;
+                    emailTo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Run an options contract screen response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        totalUnderlyingsScanned: number;
+                        totalContractsEvaluated: number;
+                        matchedCount: number;
+                        totalMatches?: number;
+                        rejectionCount?: number;
+                        filterApplied: {
+                            [key: string]: unknown;
+                        };
+                        filterSummary: string;
+                        contracts: {
+                            [key: string]: unknown;
+                        }[];
+                        scannedAt: string;
+                        /** @enum {string} */
+                        dataSource?: "live" | "calibrated-demo";
+                        quoteQuality?: {
+                            [key: string]: unknown;
+                        };
+                        /** @enum {string} */
+                        status: "matches_found" | "no_matches" | "error";
+                        validationError?: string;
+                        fetchErrors?: ({
+                            symbol: string;
+                            reason: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        warnings?: string[];
+                        rejections?: {
+                            [key: string]: unknown;
+                        }[];
+                        putCallRatios?: {
+                            [key: string]: {
+                                putCallRatio: number;
+                                signal: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                        pdfKey?: string;
+                        reportUrl?: string;
+                        xlsxKey?: string;
+                        xlsxUrl?: string;
+                        csvKey?: string;
+                        csvUrl?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unknown operation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
                     };
                 };
             };
