@@ -9,4 +9,5 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
+export { registerSupraMktCommercialRoutes } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
 export { SUPRAMKT_IDENTITY } from "./core/identity";

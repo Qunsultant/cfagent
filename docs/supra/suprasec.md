@@ -151,6 +151,7 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
+Commercial doors (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 ## Future technology evaluation (#7736, after extraction)
 
 Existing-only extraction first; the following are evaluation candidates
