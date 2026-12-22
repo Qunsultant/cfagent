@@ -114,7 +114,7 @@ Private security findings MUST use the approved private reporting process rather
 
 Every issue carries its creating agent's name as a hashtag in the `## Agent` field — attribution is how lanes establish ownership and answer "whose work is this?" without archaeology (owner direction, 2026-10-20).
 
-The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — GitHub reads issue templates only from that directory, so a template anywhere else never surfaces in the New Issue chooser. Every template carries a per-doc conformance checklist (platforms.md, enterprise/ADD.md, standards.md, gitops.md, tech-standards.md, anti-drift.md, ux-architecture.md) and a required before/after journey-impact statement; an issue with an unanswered checklist line or a missing journey-impact statement is incomplete. The template also carries a required `## Reuse class` section (reuse / enhancement / new, with evidence — see Reuse class below) and a `## Dependencies` section that is the ordering record for prioritization (see Dependencies for prioritization below). Both live templates — `.github/ISSUE_TEMPLATE/task.yml` (the form) and `.github/ISSUE_TEMPLATE/task.md` (the markdown template) — carry both sections, kept in sync.
+The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — GitHub reads issue templates only from that directory, so a template anywhere else never surfaces in the New Issue chooser. Every template carries a per-doc conformance checklist (hubs/README.md, enterprise/ADD.md, standards.md, gitops.md, tech-standards.md, anti-drift.md, ux-architecture.md) and a required before/after journey-impact statement; an issue with an unanswered checklist line or a missing journey-impact statement is incomplete. The template also carries a required `## Reuse class` section (reuse / enhancement / new, with evidence — see Reuse class below) and a `## Dependencies` section that is the ordering record for prioritization (see Dependencies for prioritization below). Both live templates — `.github/ISSUE_TEMPLATE/task.yml` (the form) and `.github/ISSUE_TEMPLATE/task.md` (the markdown template) — carry both sections, kept in sync.
 
 Task issues also carry a Full-stack coverage section (issue #4914): an architecture-first mapping table (one row per layer — 15-factors, full-stack areas, platforms enabled), a domain declaration, and a multi-dimensional enablement checklist, with one sub-issue per full-stack area; the tables live in `.github/ISSUE_TEMPLATE/task.md`.
 
@@ -303,7 +303,7 @@ Title each sub-issue `[Full-stack] <area>`. The parent closes only when every ar
 | FS-7 Agentic capabilities (channels, tools, schedules, workflows, copilots/autopilot) | | | |
 | FS-8 Release & operations (build/release/run, rollout/rollback) | | | |
 
-### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/agentic-org/platforms.md` §1–§2)
+### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/supra/hubs/README.md` §1–§2)
 
 | ID | Domain / platform | Applies to this change? (yes + note / no) |
 |---|---|---|
@@ -397,7 +397,7 @@ Regression risk + behavior tests / derived invariants preserving existing behavi
 
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
-- [ ] `docs/agentic-org/platforms.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/supra/hubs/README.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )

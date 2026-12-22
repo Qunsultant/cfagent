@@ -48,8 +48,8 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md` |
 | How the fleet works | `docs/agentic-org/operating-plan.md` |
 | Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/agentic-org/collaboration.md`, `docs/agentic-org/communication.md`, `docs/agentic-org/documentation.md` |
-| Which domain/platform a change touches | `docs/agentic-org/platforms.md` |
-| A lane's platform doc | `docs/agentic-org/platforms-coo.md` (the only one — see Open items) |
+| Which domain/hub a change touches | `docs/supra/hubs/README.md` |
+| A lane's hub doc | `docs/supra/hubs/<hub>.md` (orghub, tekhub, opshub, bizhub, exphub, invhub, sechub) |
 | Roles | `docs/agentic-org/agentic-roles.md` |
 | Make an architecture decision | `docs/architecture/enterprise/ADD.md` |
 | Follow a code standard | `docs/architecture/code/` (01–15 + README) |
@@ -83,7 +83,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - §17: the "PortThink agent" term, the registry home (SupraReg partition vs separate catalogue), the S.M.A.R.T. validator — undecided (suprahub.md §17).
 - SW-19+ numbering for the five proposed ways — open follow-up (supraway.md).
 - Principle 6 enforcement (#7188) and the suprareg.md module-binding line (#7187) — filed, unbuilt.
-- Per-lane platform docs: only platforms-coo.md exists; the operating plan promises one per lane.
+- Per-lane hub docs: orghub, tekhub, opshub, bizhub, exphub, invhub, and sechub exist in `docs/supra/hubs/`; WisHub, RSIHub, FinHub, and GRCHub hub documents are still owed.
 
 ## 6. Keeping this skill true
 
