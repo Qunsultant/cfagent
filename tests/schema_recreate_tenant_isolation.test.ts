@@ -157,12 +157,12 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // (The two 0007s collided — journal idx 7 + index.ts m0007 — and the
     // profiles migration was renumbered 0007 → 0008 to resolve it.)
     // #7424 adds migration 0010 (watchdog markers: 2 tables, no indexes): 754 → 756.
-    // #6118 S4 adds the three join tables + three reverse indexes: 758 → 764 (#7523 base 758); #7558 adds migration 0012 (catalog kind equity rename, one step): 764 → 765; #7385 adds six tables: 765 → 771; #7654 moves 130 seed steps to seeding job: 771 → 641.
-    expect(first.summary.totalSteps).toBe(641);
-    expect(first.summary.executed).toBe(641);
+    // #6118 S4 adds the three join tables + three reverse indexes: 758 → 764 (#7523 base 758); #7558 adds migration 0012 (catalog kind equity rename, one step): 764 → 765; #7385 adds six tables: 765 → 771; #7654 moves 130 seed steps to seeding job: 771 → 641; #7894/#7895 add unified_schedule_settings + research_tasks/research_task_history (+indexes/FK): 641 → 648.
+    expect(first.summary.totalSteps).toBe(648);
+    expect(first.summary.executed).toBe(648);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(641);
+    expect(first.executed).toHaveLength(648);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -336,8 +336,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(641);
-    expect(partial.summary.totalSteps).toBe(641);
+    ).toBe(648);
+    expect(partial.summary.totalSteps).toBe(648);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in
