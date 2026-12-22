@@ -1433,3 +1433,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
 - Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
 - Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
+
+## 2026-12-21 — Options Copilot doors out of Orchestrator (#8127, 6b of #7466)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/orchestrator/meshOptionsStrategyDoor.ts`, `src/agents/orchestrator/meshOptionsStageControlDoor.ts` → `archive/src/agents/orchestrator/*.deprecated.ts`.
+- Date: 2026-12-21
+- Reason: deterministic Options Copilot doors are capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21).
+- Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
+- Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
