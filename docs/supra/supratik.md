@@ -2,7 +2,7 @@
 
 **Status:** Capability document, 2026-11-30. Issue: #6963.
 **Capability map:** [`supralab.md`](supralab.md). **Decision record:**
-[`../architecture/adr/0042-supratik-one-scheduler.md`](../architecture/adr/0042-supratik-one-scheduler.md)
+[`../architecture/adr/scheduling/0042-supratik-one-scheduler.md`](../architecture/adr/scheduling/0042-supratik-one-scheduler.md)
 (ADR 0042, accepted 2026-11-28 — the ADR decides; this document describes the
 capability and links the ADR, never duplicates it). **Parameter scheme:**
 [`../architecture/design/supratik-d1-parameter-scheme.md`](../architecture/design/supratik-d1-parameter-scheme.md).

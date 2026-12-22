@@ -18,7 +18,7 @@
  * stamp every start had to carry (#4140/#5776) — that stamp is
  * deleted; params pass through startManagedWorkflowInstance verbatim.
  * This supersedes ADR 0004 W13's ThinkWorkflow prescription (see the
- * W13 supersession note in docs/architecture/adr/0004-screener-workflows.md);
+ * W13 supersession note in docs/architecture/adr/application/0004-screener-workflows.md);
  * W13's thin-adapter shape and `any` agent-type argument stand.
  *
  * The exported name and generic signature are unchanged so the six

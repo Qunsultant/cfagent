@@ -21,7 +21,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
-const ADR_PATH = "docs/architecture/adr/0031-legacy-chain-per-stage-scheduling.md";
+const ADR_PATH = "docs/architecture/adr/scheduling/0031-legacy-chain-per-stage-scheduling.md";
 const adr = readFileSync(ADR_PATH, "utf8");
 const index = readFileSync("docs/architecture/adr/README.md", "utf8");
 const schedulesRoute = readFileSync("src/server/routes/handlers/schedules.ts", "utf8");
