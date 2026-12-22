@@ -82,7 +82,7 @@ No lane's work is included in this overall plan.
 
 - **Gate chain:** pre-flight (Policy Gate + merge-tree + catalog + migration checks) before any filing; full local verification replicating CI before filing (merge-on-first-attempt bar); auto-merge + merge queue — let the process work, never remove the label, never dequeue.
 - **Machine checks:** One-Way register + census test (#7048); pins for schema, exec-site counts, required check names, SupraHub conformance (`tests/suprahub_conformance_7111.test.ts`), title governance (`tests/gitops_title_governance_7017.test.ts`).
-- **Daily conformance:** Daily AGENTS.md review (07:08) and the 15-minute #agentic-org merge-window read — the only two user tasks. No other scheduled tasks.
+- **Daily conformance:** Daily AGENTS.md review (07:08) and the 15-minute #agentic-org merge-window read — the only two user tasks. No other scheduled tasks. Communication cadence (continuous monitoring, daily summary and plan) is governed by [`docs/communication/operating-cadence.md`](../communication/operating-cadence.md).
 - **Issue discipline:** every issue names the five runtime answers (rule 18), the SupraHub title fields (rule 19), and carries the SupraHub title format (#7017); every PR body carries the SupraHub fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, Live verification; §15 cannot PASS while any out-of-scope item lacks a filed sub-issue link.
 - **One RCA per set of related changes; one of everything; reuse first; never duplicate.**
 
