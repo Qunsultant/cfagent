@@ -477,3 +477,13 @@ delegates to the existing options engine; no new logic outside
 `src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
 (parity, catalogue=definitions, OpenAPI, named refusal,
 structure pin).
+OODA/hunt context way (#7743): research consumers resolve the
+one PlatformContext through the SupraRes doors barrel
+(`@supra/res/doors`); universe/sector/provider selections come
+from the SupraReg catalogue and refuse named on mismatch.
+No consumer constructs its own context or list; deterministic
+code in `src/supra/suprares/`, routes/services delegate only,
+nothing for agents/Durable Objects. Enforcement:
+`tests/research_platform_context_7743.test.ts`,
+`tests/suprares_structure_7743.test.ts`, census ratchet
+`tests/platform_context_catalogue_census_7758.test.ts`.

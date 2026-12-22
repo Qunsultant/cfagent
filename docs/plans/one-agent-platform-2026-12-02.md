@@ -84,7 +84,7 @@ Order rationale: design first (S0), then the state the rest depends on (S1), the
 
 **Depends on:** S0 (the design settles the state shape — tension T1 in §3: 3NF vs the literal-one-table ruling, and the serialization question); #5868 (CDO, open — why SessionStore can't be in D1; the audit-chain serialization question is the same class of problem as ADR 0040's promotion-unit problem); #6562 (open — schedule-path run records; S0 reconciles it against #6101).
 
-**Owner lane:** RSIHub (CAIO) builds — agent lifecycle infrastructure is CAIO's provision per platforms.md §3 — with WisHub (CDO) owning the D1 data-foundation review. Not CBO's build.
+**Owner lane:** RSIHub (CAIO) builds — agent lifecycle infrastructure is CAIO's provision per hubs/README.md §3 — with WisHub (CDO) owning the D1 data-foundation review. Not CBO's build.
 
 ## Gap 2 — Lifecycle / capability adoption
 
@@ -184,7 +184,7 @@ This program is the agentic substrate of that network — the runtime the nine h
 
 > "SupraHub is not a capability. It is the platform, owned by the CEO as a whole (stewards the SupraWay catalogue, not a capability)."
 
-TekHub (CTO) owns 8 — SupraFlo, SupraTik, SupraQue, SupraVia, SupraPub + substrate stewardship of SupraSet, SupraReg, SupraWho. WisHub (CDO) owns 4 — SupraTap, SupraKno, SupraLin, SupraRec. RSIHub (CAIO) owns SupraSyn and, per platforms.md §3, provides the shared agent lifecycle and evaluation infrastructure. The program's build lanes (§4) follow this table exactly — no slice is assigned to a hub that does not own the capability it touches.
+TekHub (CTO) owns 8 — SupraFlo, SupraTik, SupraQue, SupraVia, SupraPub + substrate stewardship of SupraSet, SupraReg, SupraWho. WisHub (CDO) owns 4 — SupraTap, SupraKno, SupraLin, SupraRec. RSIHub (CAIO) owns SupraSyn and, per hubs/README.md §3, provides the shared agent lifecycle and evaluation infrastructure. The program's build lanes (§4) follow this table exactly — no slice is assigned to a hub that does not own the capability it touches.
 
 **Composition — the rule the whole program obeys.** suprahub.md §5:
 
@@ -279,7 +279,7 @@ Settles: the SupraStack home for the Lifecycle/State capabilities (tension T1 �
 
 **S9 — Scheduling on the Lifecycle.** The agent-side scheduling API (`schedule`/`scheduleEvery`/`listSchedules`/`cancelSchedule`) on the Lifecycle; the six system schedules and the goals tick ride it; keepAlive discipline. Depends on: S0, S1, S2; the redesign's store (S1) and dispatch funnel (S8). Owner: RSIHub (CAIO), rides the redesign.
 
-**S10 — Docs + register + platform entries.** SupraReg entries for every capability built; suprahub.md / supralab.md updates only if S0 named a new capability; platforms.md + the platform-plan doc updated; the #7048 One-Way register covers the one-way check (CPO owns #7048 — separate issue, CPO lane). Depends on: S1–S9. Owner: CBO files; CPO owns #7048/#7049.
+**S10 — Docs + register + platform entries.** SupraReg entries for every capability built; suprahub.md / supralab.md updates only if S0 named a new capability; hubs/README.md + the platform-plan doc updated; the #7048 One-Way register covers the one-way check (CPO owns #7048 — separate issue, CPO lane). Depends on: S1–S9. Owner: CBO files; CPO owns #7048/#7049.
 
 **S11 — Verification + close-out.** Live proof in the deployed app (signed-in checks, one trace per run demonstrated end to end); KPI targets per enhancement (§1); §15 report; program close-out. Owner: CBO (verification, as with #6928 §18).
 
@@ -295,7 +295,7 @@ Settles: the SupraStack home for the Lifecycle/State capabilities (tension T1 �
 
 # 5. PLATFORMS — which platforms the program spans
 
-From the platforms model (`docs/agentic-org/platforms.md` — exists on main, 316 lines) and the ownership table in suprahub.md §3. The program spans **all nine domain hubs** (every hub's agents run on the substrate) but **builds in three** and **consumes in the rest**. What each platform gets:
+From the platforms model (`docs/supra/hubs/README.md` — exists on main, 316 lines) and the ownership table in suprahub.md §3. The program spans **all nine domain hubs** (every hub's agents run on the substrate) but **builds in three** and **consumes in the rest**. What each platform gets:
 
 | Platform (hub) | Role in this program | What it gets |
 |---|---|---|
@@ -388,7 +388,7 @@ This program's compliance: one Lifecycle (S2), one state store (S1), one routing
 
 # Appendix B — verification log
 
-**Sources read (all on current origin/main, tip `0cb5a2c5b`):** `docs/supra/suprahub.md` (1341 lines), `docs/supra/supralab.md` (29 entries), `docs/supra/supraway.md` (SW-1…SW-16), `docs/agentic-org/platforms.md` (316 lines), `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (2129 lines), `docs/architecture/adr/data/0040-d1-system-of-record.md`, `docs/architecture/adr/data/0041-catalog-definitions-json-files-first.md`, `docs/architecture/adr/0042-supratik-one-scheduler.md`, the gap mapping (`~/workspace/cbo-agents-capabilities/open-tasks-mapping.md`, 55 issues verified live via `issue_read`; code grounded on `43c3e6b26`), the scheduling redesign draft (`~/workspace/cbo-schedules-redesign/program-draft.md`).
+**Sources read (all on current origin/main, tip `0cb5a2c5b`):** `docs/supra/suprahub.md` (1341 lines), `docs/supra/supralab.md` (29 entries), `docs/supra/supraway.md` (SW-1…SW-16), `docs/supra/hubs/README.md` (316 lines), `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (2129 lines), `docs/architecture/adr/data/0040-d1-system-of-record.md`, `docs/architecture/adr/data/0041-catalog-definitions-json-files-first.md`, `docs/architecture/adr/0042-supratik-one-scheduler.md`, the gap mapping (`~/workspace/cbo-agents-capabilities/open-tasks-mapping.md`, 55 issues verified live via `issue_read`; code grounded on `43c3e6b26`), the scheduling redesign draft (`~/workspace/cbo-schedules-redesign/program-draft.md`).
 
 **Issues verified live via connector `issue_read`, 2026-12-02 ~20:50–21:00 EST (all states as read then):**
 Open: #3708, #6532, #7048, #7049, #5868, #6562, #6504, #6935, #6928, #5386, #5387, #6667, #2041, #7047, #3121, #6489, #6542, #4742, #4743, #6666, #3709, #3499, #3715, #3774, #3488, #3554, #3555, #3687.

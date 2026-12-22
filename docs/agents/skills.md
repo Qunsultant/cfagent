@@ -45,11 +45,11 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
 | CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
-| Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md` |
+| Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md`; cadence in `docs/communication/operating-cadence.md` |
 | How the fleet works | `docs/agentic-org/operating-plan.md` |
-| Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/agentic-org/collaboration.md`, `docs/agentic-org/communication.md`, `docs/agentic-org/documentation.md` |
-| Which domain/platform a change touches | `docs/agentic-org/platforms.md` |
-| A lane's platform doc | `docs/agentic-org/platforms-coo.md` (the only one — see Open items) |
+| Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/collaboration/index.md`, `docs/communication/index.md`, `docs/documentation/index.md` |
+| Which domain/hub a change touches | `docs/supra/hubs/README.md` |
+| A lane's hub doc | `docs/supra/hubs/<hub>.md` (orghub, tekhub, opshub, bizhub, exphub, invhub, sechub) |
 | Roles | `docs/agentic-org/agentic-roles.md` |
 | Make an architecture decision | `docs/architecture/enterprise/ADD.md` |
 | Follow a code standard | `docs/architecture/code/` (01–15 + README) |
@@ -75,7 +75,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - **Issue first**, SupraHub title grammar, §5 template fields (capabilities used/not used, workflows, residency R2, live-verification plan, conformance) — gitops.md §5.
 - **One issue = one branch = one PR.** Rebase locally onto latest main before opening; merge only through the Merge Queue on green, never over red — gitops.md §9, §11.
 - **Preflight before ready; Tier 1 + Tier 2 green.** Post-merge verification is the Deploy run, plus a rendered-file check — gitops.md §15, §17.
-- **Merge windows.** Read #agentic-org every 15 min; post MERGE WINDOW in the final window only, CLEAR after — AGENTS.md (Fleet collaboration).
+- **Merge windows.** Read #agentic-org every 15 min; post MERGE WINDOW in the final window only, CLEAR after — `docs/communication/operating-cadence.md`.
 - **§15 posts and issue closures each need separate user approval.** Never give commit hashes in chat; say "latest main".
 
 ## 5. Open items — flagged, not decided
@@ -83,7 +83,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - §17: the "PortThink agent" term, the registry home (SupraReg partition vs separate catalogue), the S.M.A.R.T. validator — undecided (suprahub.md §17).
 - SW-19+ numbering for the five proposed ways — open follow-up (supraway.md).
 - Principle 6 enforcement (#7188) and the suprareg.md module-binding line (#7187) — filed, unbuilt.
-- Per-lane platform docs: only platforms-coo.md exists; the operating plan promises one per lane.
+- Per-lane hub docs: orghub, tekhub, opshub, bizhub, exphub, invhub, and sechub exist in `docs/supra/hubs/`; WisHub, RSIHub, FinHub, and GRCHub hub documents are still owed.
 
 ## 6. Keeping this skill true
 

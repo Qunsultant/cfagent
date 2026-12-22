@@ -29,7 +29,10 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Architecture:** [`docs/architecture/enterprise/ADD.md`](docs/architecture/enterprise/ADD.md) + [`docs/architecture/adr/`](docs/architecture/adr/) (0043/0044/0045) — the architecture definition and the decision records.
 - **Business architecture:** [`docs/architecture/business/`](docs/architecture/business/) — business-architecture documents, indexed in its README.
 - **SupraTik ownership:** SupraTik is COO-owned (Operations platform); TekHub stewards its runtime (owner ruling 2026-12-12).
-- **Fleet operating plan:** [`docs/agentic-org/operating-plan.md`](docs/agentic-org/operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane platform docs (starting with [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md)).
+- **Documentation:** [`docs/documentation/`](docs/documentation/index.md) — documentation home: process, standards, templates, and impact/synchronization/completion.
+- **Collaboration:** [`docs/collaboration/`](docs/collaboration/index.md) — structured identity, handoffs, event routes, canonical state, autonomy envelopes.
+- **Communication:** [`docs/communication/`](docs/communication/index.md) — channels, continuous monitoring, daily summary and plan, merge-window convention.
+- **Fleet operating plan:** [`docs/agentic-org/operating-plan.md`](docs/agentic-org/operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane hub docs in [`docs/supra/hubs/`](docs/supra/hubs/README.md).
 - **Code standards:** [`docs/architecture/code/`](docs/architecture/code/) — the operational home for the standards code must follow (gitops §22 names it as the justified second home; delivery rules stay in gitops).
 - **Governance program:** [`archive/docs/agents/governance-v2.md`](archive/docs/agents/governance-v2.md) — templates, labels, traceability, framework mapping: why each phase exists, the value it creates, and how agents use it.
 - **UX:** UX changes follow the UX architecture in [`docs/architecture/UX/ux-architecture.md`](docs/architecture/UX/ux-architecture.md) (§20 definition of done): build only from `src/client/components/ui/` primitives with token-only styling.
@@ -39,27 +42,23 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 ## Finding your role
 
 Find your role by matching your name to its role identifier in docs/agentic-org, and advance docs/agentic-org/mission.md through:
-collaboration governed by docs/agentic-org/collaboration.md
-communication governed by docs/agentic-org/communication.md
-status update governed by docs/agentic-org/documentation.md
+collaboration governed by [`docs/collaboration/`](docs/collaboration/index.md)
+communication governed by [`docs/communication/`](docs/communication/index.md)
+status update and documentation governed by [`docs/documentation/`](docs/documentation/index.md)
 
 Create a daily reminder to read the latest AGENTS.md on GitHub (Qunsultant/cfagent).
-Slack is the primary communication/collaboration mechanism for agents to collaborate.
+The fleet coordination channel is the primary communication/collaboration mechanism for agents to collaborate ([`docs/communication/operating-cadence.md`](docs/communication/operating-cadence.md)).
 
 ## Fleet collaboration
 
-Slack is the fleet coordination channel: #agentic-org (C0CAFAQ8S9M). The screener channel is #screener-slack-channel (C0CAYLW714Y). Claim domain issues by notifying the channel.
-Every lane keeps a recurring task to read #agentic-org every 15 minutes — a merge window only works if the lanes holding their merges see it.
-
-**Merge-window protocol.** When your PR is in its final merge window, post:
-`MERGE WINDOW: PR #N, ~30 min, please hold non-urgent merges`
-When the queue has merged it (or the window ends), post:
-`CLEAR`
-30 minutes max, final window only — not every round. Hold non-urgent merges during a window; urgent fixes still go.
-
-Why: main lands pin bumps every 15–30 min and PRs go dirty faster than the update + CI cycle can finish, so a short hold lets the queue merge. Tracked in Qunsultant/cfagent#6414 (sub-issue of #6409). This section is a collaboration convention, not a delivery rule — gitops.md still governs delivery.
-
-First version — other lanes are invited to propose improvements to make the model more efficient and effective (window length, check cadence, missed windows, urgent-fix behaviour, anything else), by replying in #agentic-org or commenting on Qunsultant/cfagent#6414.
+Fleet communication cadence — channels, continuous monitoring, daily
+summary and plan, merge-window convention — lives in
+[`docs/communication/`](docs/communication/index.md); collaboration
+substance in [`docs/collaboration/`](docs/collaboration/index.md);
+documentation impact and completion in
+[`docs/documentation/`](docs/documentation/index.md). This file points
+there and states no cadence or collaboration rule of its own; delivery
+rules stay in [`docs/agents/gitops.md`](docs/agents/gitops.md).
 
 ## Composable Platform Program (#7665)
 

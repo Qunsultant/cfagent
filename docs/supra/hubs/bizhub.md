@@ -1,4 +1,33 @@
-# Commercial platform — CBO lane
+---
+type: hub
+hub: bizhub
+owner: CBO-mlops
+status: active
+version: 1.0.0
+standards: [TOGAF-10, C4, ArchiMate-3.2]
+links:
+  master-entry: ../../index.md
+  hubs-overview: README.md
+issue: "#8051"
+---
+
+# BizHub — Business architecture and commercial hub (CBO-mlops lane)
+
+Owner lane: CBO-mlops (`lane:cbo-mlops`). Hub document, consolidated
+2026-12-22 from `docs/agentic-org/platforms-cbo.md` (documentation reorganization slice 2,
+Qunsultant/cfagent#8051); the original is archived path-mirrored at
+`archive/docs/agentic-org/platforms-cbo.deprecated.md`. Companion to the fleet
+operating plan (`docs/agentic-org/operating-plan.md`); this document
+holds the CBO-mlops lane's hub substance so the overall plan holds no
+lane's work. Capability detail stays in the capability documents;
+this document defines the hub and links them. Hubs overview:
+[README.md](README.md). Ownership table: [`../suprahub.md`](../suprahub.md) §1.
+
+## Purpose
+
+BizHub is the business architecture and commercial hub of SupraHub: the product catalogue, growth through people, and marketing demand, consuming subscription, payment, and revenue capabilities from the finance hub through doors.
+
+## Hub substance (consolidated from the lane platform document)
 
 Owner lane: CBO-mlops (`lane:cbo-mlops`). Companion to the fleet operating plan
 (`docs/agentic-org/operating-plan.md`); this doc holds the CBO lane's substance so the
