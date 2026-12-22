@@ -16,7 +16,7 @@
 - [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
 - [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
-- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions.
+- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../collaboration/index.md), communication cadence in [`../communication/`](../communication/index.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, pins, framework vs product vs capability, derived invariants and generated census over hand-maintained lists.
