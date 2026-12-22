@@ -61,6 +61,23 @@ named enforcement, and named evidence.
 | Documentation | [architecture/standards/documentation-standard.md](architecture/standards/documentation-standard.md) |
 | Supply chain | [architecture/standards/supply-chain-standard.md](architecture/standards/supply-chain-standard.md) |
 
+## Architecture and design by type
+
+Architecture is structure — components, planes, relationships, and
+flow. A standard is enforceable rules. Design documents live in
+`architecture/design/`, never as sections of an architecture
+document. Agentic structure lives in the agentic architecture, not in
+the agentic standard.
+
+| Kind | Document |
+|---|---|
+| Overall architecture | [architecture/enterprise/ADD.md](architecture/enterprise/ADD.md) (§16 consolidated target architecture; §10.1 fifteen-factor numbering authority) |
+| Agentic architecture | [architecture/agentic/agentic-architecture.md](architecture/agentic/agentic-architecture.md) (§11 consolidated agentic structure) |
+| Agentic product design | [architecture/design/agentic-product-design.md](architecture/design/agentic-product-design.md) |
+| UX design | [architecture/design/ux-design.md](architecture/design/ux-design.md) |
+| UX architecture | [architecture/UX/ux-architecture.md](architecture/UX/ux-architecture.md) |
+| Enforceable rules | [architecture/standards/standards.md](architecture/standards/standards.md) catalogue, one standard per aspect |
+
 ## Architecture taxonomy
 
 Each kind of architecture document has one specific folder under
