@@ -11,6 +11,7 @@
  * - GRASP Low Coupling & High Cohesion: Commands interact through McpToolContext / McpSystemFacade.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
 import { PlatformCommandRegistry } from "../../services/platformCommandRegistry";
@@ -837,7 +838,7 @@ export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
 
   async execute(input: { id: string }, context: McpToolContext) {
     // #7530 DO-exit: D1 (AGENT_DB) first when bound.
-    const db = (context.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB;
+    const db = resolveAgentDbBinding(context.env as { AGENT_DB?: unknown } | undefined);
     if (db) {
       const resolve = createD1RunRegistryPorts(db).resolve;
       return toIdResolution(input.id, await resolve.resolveId(input.id));

@@ -18,6 +18,7 @@
  * same functions the inline body called). Nothing here reaches the class
  * itself, so there is no import cycle back to orchestrator.ts.
  */
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
@@ -386,7 +387,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // matched.
   const idResolveResponse = await handleIdResolveRoutes(execution, universal, {
     ensureTables: () => deps.ensureTables(),
-    db: deps.env?.AGENT_DB,
+    db: resolveAgentDbBinding(deps.env) ?? undefined,
   }, request, url, path, sessionId);
   if (idResolveResponse) return idResolveResponse;
 
