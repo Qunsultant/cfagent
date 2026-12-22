@@ -28,6 +28,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import { UNIVERSES, type UniverseId } from "../../../trading";
+import { OPTIONS_STRATEGY_BROKER_IDS } from "../../suprareg/catalogue/brokers";
 import {
   OPTIONS_PIPELINE_STAGES,
   type OptionsPipelineStage,
@@ -98,7 +99,12 @@ export const RunOptionsStrategyScreenInputSchema = z.object({
     .enum(["conservative", "balanced", "aggressive"])
     .optional()
     .describe("Ranking posture (default balanced)"),
-  broker: z.enum(["etrade", "alpaca", "public"]).optional().describe("Run against this broker's option chains"),
+  broker: z.enum(
+      [...OPTIONS_STRATEGY_BROKER_IDS] as [
+        (typeof OPTIONS_STRATEGY_BROKER_IDS)[number],
+        ...(typeof OPTIONS_STRATEGY_BROKER_IDS)[number][],
+      ],
+    ).optional().describe("Run against this broker's option chains"),
   mode: z.enum(["paper", "live"]).optional().describe("Execution mode for this run"),
   accountId: z.string().min(1).optional().describe("Broker account to scope the run to"),
   minDte: z.number().int().positive().optional().describe("Minimum days to expiration"),
@@ -140,7 +146,7 @@ export const OPTIONS_COPILOT_OPERATIONS: readonly OptionsCopilotOperation[] = [
         input ?? {},
       ) as MeshOptionsStrategyDoorInput;
       const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "run_options_strategy_screen", "ScreenerAgent");
+      await recordDoorHop(context, "run_options_strategy_screen", "SupraResOptionsDoor");
       const result = await runOptionsStrategyScreenViaDoor(
         undefined,
         undefined,
@@ -173,7 +179,7 @@ export const OPTIONS_COPILOT_OPERATIONS: readonly OptionsCopilotOperation[] = [
         input ?? {},
       ) as OptionsStageControlDoorInput;
       const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "options_copilot_stage_control", "OrchestratorAgent");
+      await recordDoorHop(context, "options_copilot_stage_control", "SupraResStageControlDoor");
       const result = await controlOptionsStageViaDoor(
         undefined,
         undefined,
