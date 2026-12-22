@@ -11,7 +11,7 @@
  * which owns the job store; spawn points beyond the job executor (bus
  * sources) join in S5.
  *
- * Assessment alignment (docs/Assessment.md): email recipients are
+ * Assessment alignment (archive/docs/Assessment.deprecated.md): email recipients are
  * allowlisted (cross-channel exfiltration), generation runs on the job
  * queue (CPU-heavy work off the request path), and every transition is
  * audited by the executor into mas_events.

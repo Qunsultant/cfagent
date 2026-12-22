@@ -5,7 +5,7 @@
  * Two legs, both honest about what they could and could not check:
  *
  * 1. INTEGRITY (unconditional, read-only): the seed manifest
- *    (docs/knowledge-corpus-seed-manifest.json) checked against the
+ *    (docs/architecture/data/knowledge-corpus-seed-manifest.json) checked against the
  *    DO-record store (the corpus module's get/put store — it has NO
  *    key listing, so the record set is exactly the manifest keys
  *    plus whatever R2 lists) and a paginated R2 `bucket.list` on the

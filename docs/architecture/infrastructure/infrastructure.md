@@ -145,7 +145,7 @@ in the repo. The PROD E*TRADE session is owner-connected in Settings.
 - **Workers Logs:** enabled, invocation logs on, head sampling rate 1
   (100% sampled). Visible under Observability > Logs.
 - **No external destination:** no OpenTelemetry destination is
-  configured in the dashboard. See `docs/OBSERVABILITY.md`.
+  configured in the dashboard. See `docs/architecture/observability/observability.md`.
 - **Analytics Engine:** the `observability` dataset (§5).
 
 ## 11. Cross-links
@@ -156,4 +156,4 @@ in the repo. The PROD E*TRADE session is owner-connected in Settings.
 - Delivery rules: `docs/agents/gitops.md`.
 - System overview: `docs/architecture/business/system-overview.md`.
 - Architecture decision records: `docs/architecture/adr/`.
-- Observability detail: `docs/OBSERVABILITY.md`.
+- Observability detail: `docs/architecture/observability/observability.md`.

@@ -68,6 +68,11 @@
  * mapping verbatim; titles/filenames naming providers are the
  * records' own names, dispositioned HISTORICAL (alpaca 2->3,
  * yahoo 1->2, matching lines).
+ * Baseline update (#8051, 2026-12-22, slice 5): no loose documents at
+ * docs/ or docs/architecture/ roots — moved documents keep their census
+ * rows at their new home paths at the same counts (moved verbatim, not
+ * new mentions); rows for the archived root collaboration protocol and
+ * repository assessment are removed (archive/ is outside census scope).
  * Baseline update (#2363, 2026-12-11): SupraWay catalogue refactored
  * per capability (docs/supra/supraways/); the data-layer way's
  * token-boundary sentence naming the provider moved verbatim from
@@ -1253,12 +1258,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["README.md", "yahoo", 1],
   // #4038/#4039 INTEGRATION: the broker parity matrix names the brokers it
   // compares by definition; the table is the artefact, not platform framing.
-  ["docs/architecture/broker-parity-matrix.md", "etrade", 2],
-  ["docs/architecture/broker-parity-matrix.md", "public.com", 1],
-  ["docs/architecture/broker-parity-matrix.md", "alpaca", 2],
-  ["docs/architecture/broker-parity-matrix.md", "yahoo", 1],
-  ["docs/architecture/broker-parity-matrix.md", "nasdaq", 1],
-  ["docs/architecture/broker-parity-matrix.md", "tastytrade", 5],
+  ["docs/architecture/business/broker-parity-matrix.md", "etrade", 2],
+  ["docs/architecture/business/broker-parity-matrix.md", "public.com", 1],
+  ["docs/architecture/business/broker-parity-matrix.md", "alpaca", 2],
+  ["docs/architecture/business/broker-parity-matrix.md", "yahoo", 1],
+  ["docs/architecture/business/broker-parity-matrix.md", "nasdaq", 1],
+  ["docs/architecture/business/broker-parity-matrix.md", "tastytrade", 5],
   // #3992 PR-5 INTEGRATION: the residency decision doc names the incident
   // job by its registered id (a data-bearing identifier), per the note above.
   ["docs/architecture/design/supralin-aop-next-slices.md", "etrade", 1],
@@ -1267,19 +1272,19 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/design/supraset-6528-pin-design.md", "etrade", 5],
   ["docs/architecture/design/supraset-6528-pin-design.md", "fidelity", 2],
   ["docs/architecture/design/supraset-6528-pin-design.md", "public.com", 1],
-  ["docs/architecture/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "alpaca", 8],
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "etrade", 19],
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "yahoo", 5],
-  ["docs/COMPLIANCE.md", "alpaca", 9],
-  ["docs/COMPLIANCE.md", "etrade", 14],
-  ["docs/COMPLIANCE.md", "yahoo", 1],
-  ["docs/DISCLAIMER.md", "etrade", 2],
-  ["docs/KV_QUOTA_PLAN.md", "etrade", 9],
-  ["docs/OBSERVABILITY.md", "etrade", 3],
-  ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "etrade", 10],
-  ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "yahoo", 2],
-  ["docs/THREAT_MODEL.md", "etrade", 5],
+  ["docs/architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "alpaca", 8],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "etrade", 19],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "yahoo", 5],
+  ["docs/compliance/compliance.md", "alpaca", 9],
+  ["docs/compliance/compliance.md", "etrade", 14],
+  ["docs/compliance/compliance.md", "yahoo", 1],
+  ["docs/compliance/disclaimer.md", "etrade", 2],
+  ["docs/plans/KV_QUOTA_PLAN.md", "etrade", 9],
+  ["docs/architecture/observability/observability.md", "etrade", 3],
+  ["docs/architecture/technical/system-config-tiers-and-models.md", "etrade", 10],
+  ["docs/architecture/technical/system-config-tiers-and-models.md", "yahoo", 2],
+  ["docs/architecture/security/threat-model.md", "etrade", 5],
   ["docs/supra/hubs/README.md", "etrade", 2],
   ["docs/architecture/agentic/think-conformance.md", "etrade", 1],
   ["docs/architecture/agentic/think-roles-decision.md", "etrade", 1],
@@ -1362,7 +1367,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "etrade", 10],
   ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "alpaca", 1],
   ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "etrade", 1],
-  ["docs/architecture/server-refactor-contract.md", "etrade", 9],
+  ["docs/architecture/application/server-refactor-contract.md", "etrade", 9],
   ["docs/architecture/standards/options-gof-grasp-solid-3186.md", "etrade", 3],
   ["docs/architecture/standards/standards.md", "etrade", 1],
   ["docs/architecture/standards/stock-15-factor-reaudit.md", "etrade", 1],
@@ -1371,11 +1376,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/technical/cloudflare-01.md", "alpaca", 1],
   ["docs/architecture/technical/cloudflare-01.md", "etrade", 16],
   ["docs/architecture/technical/cloudflare-01.md", "yahoo", 1],
-  ["docs/async-capabilities.md", "etrade", 1],
-  ["docs/autopilot-policy-enforcement.md", "etrade", 4],
+  ["docs/architecture/platform/async-capabilities.md", "etrade", 1],
+  ["docs/architecture/agentic/autopilot-policy-enforcement.md", "etrade", 4],
   ["docs/business/valueprop/goal-screener-01.md", "etrade", 3],
   ["docs/business/valueprop/goal-screener-01.md", "yahoo", 5],
-  ["docs/knowledge-corpus-seed-manifest.json", "etrade", 1],
+  ["docs/architecture/data/knowledge-corpus-seed-manifest.json", "etrade", 1],
   ["docs/operations/runbook/alerting.md", "etrade", 2],
   ["docs/operations/runbook/alerting.md", "yahoo", 6],
   ["docs/operations/runbook/screening-system-runbook.md", "etrade", 1],
@@ -1489,11 +1494,11 @@ const BASELINE: Array<[string, string, number]> = [
   // #7838: census register names the listings-fetch file by path
   // (INTEGRATION — data-bearing identifier, same disposition).
   ["src/agents/orchestrator/schedulerCensus.ts", "nasdaq", 2],
-  ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
-  ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "etrade", 10],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "yahoo", 5],
+  ["docs/architecture/technical/scheduling-and-engine-tuning.md", "etrade", 12],
+  ["docs/architecture/technical/scheduling-and-engine-tuning.md", "yahoo", 1],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "alpaca", 3],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "etrade", 10],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "yahoo", 5],
   ["docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md", "alpaca", 17],
   ["docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md", "yahoo", 18],
   // #4935: ADR 0033's audit ledger names the broker publication module
@@ -2498,8 +2503,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator.ts", "alpaca", 1],
   ["src/config/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----
-  ["docs/Assessment.md", "etrade", 6],
-  ["docs/Assessment.md", "yahoo", 2],
   ["docs/agents/options-report-inventory.md", "etrade", 4],
   ["docs/agents/options-report-inventory.md", "yahoo", 1],
   ["docs/architecture/product/options-report-inventory.md", "etrade", 4],
@@ -2758,10 +2761,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/stockscr-reference.md", "yahoo", 1],
   ["docs/plans/ooda-full-conformance-plan.md", "etrade", 5],
   // ---- NOT-PROVIDER (74 rows / 298 lines) ----
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "nasdaq", 4],
-  ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "nasdaq", 1],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "nasdaq", 6],
-  ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "nasdaq", 1],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "nasdaq", 4],
+  ["docs/architecture/technical/scheduling-and-engine-tuning.md", "nasdaq", 1],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "nasdaq", 6],
+  ["docs/architecture/technical/system-config-tiers-and-models.md", "nasdaq", 1],
   ["docs/architecture/adr/integration/0008-market-data-circuit-breakers.md", "nasdaq", 2],
   ["docs/architecture/application/screener.md", "nasdaq", 6],
   ["docs/architecture/blueprint/abok-target-blueprint.md", "nasdaq", 4],
@@ -2776,7 +2779,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/infrastructure/infrastructure.md", "nasdaq", 1],
   ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "nasdaq", 1],
   ["docs/business/valueprop/goal-screener-01.md", "nasdaq", 1],
-  ["docs/collaboration.md", "nasdaq", 1],
   ["docs/compliance/facts-n-findings-01.md", "nasdaq", 1],
   ["docs/compliance/system-duplicates-scan-1717-appendix-e-market-data-quotes.md", "nasdaq", 3],
   ["docs/compliance/system-duplicates-scan-1717-appendix-f-etrade-mcp-rest.md", "nasdaq", 1],

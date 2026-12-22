@@ -168,6 +168,10 @@ failure until it has.
 
 ## Non-consolidated remainder: `todo/`
 
+No document sits loose at the `docs/` root (only `docs/index.md`) or at
+the `docs/architecture/` root; each document is placed in its home
+folder, combined into its home document, or archived path-mirrored.
+
 Documents that cannot yet be consolidated do not sit loose in the tree.
 They move under the owning domain's `todo/` folder, categorized:
 

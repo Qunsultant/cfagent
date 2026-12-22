@@ -48,11 +48,11 @@ describe("neutrality S5 — deferred rows pinned unchanged", () => {
   });
 
   it("DISCLAIMER stays mirrored with landing.ts (owner accuracy decision)", () => {
-    expect(read("docs/DISCLAIMER.md")).toContain("in the E*TRADE sandbox (TEST) before using production");
+    expect(read("docs/compliance/disclaimer.md")).toContain("in the E*TRADE sandbox (TEST) before using production");
   });
 
   it("workflow directory keeps its per-provider execution entries (integration documents)", () => {
-    const src = read("docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md");
+    const src = read("docs/architecture/business/analysis-and-execution-workflows.md");
     expect(src).toContain("Brokerage Order Preview & HITL Execution (E*TRADE)");
     expect(src).toContain("Direct Equities & Crypto Order Placement (Alpaca)");
   });
@@ -66,7 +66,7 @@ describe("neutrality S5 — deferred rows pinned unchanged", () => {
   });
 
   it("COMPLIANCE keeps the external-services inventory (hosts + purposes)", () => {
-    expect(read("docs/COMPLIANCE.md")).toContain("https://api.etrade.com");
+    expect(read("docs/compliance/compliance.md")).toContain("https://api.etrade.com");
   });
 
   it("screener-workflow keeps per-element composition provenance", () => {

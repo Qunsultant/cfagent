@@ -859,7 +859,7 @@ domains their tenant uses. Tenant-level management is:
 
 - Program: #5080 (Observability) — sub-issues #5081–#5088, #2808.
 - This document: issue #5092.
-- `docs/OBSERVABILITY.md` — the existing observability doc (Workers
+- `docs/architecture/observability/observability.md` — the existing observability doc (Workers
   Logs, `mas_events`, free-tier budgets, store-op records, mesh
   traces, retention, resource aggregation).
 - `src/observability/` — `structuredLogger.ts` (the one logger),

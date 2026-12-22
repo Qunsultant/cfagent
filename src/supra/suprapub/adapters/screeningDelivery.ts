@@ -22,7 +22,7 @@
  * wiring builds them from env via `createScreeningDeliverySenders`;
  * tests supply spies. A failing channel never blocks the others, and
  * every outcome is reported per channel. Delivery is draft-only under
- * docs/COMPLIANCE.md: texts carry the research-only footer, contain no
+ * docs/compliance/compliance.md: texts carry the research-only footer, contain no
  * order instructions, and a delivery attempt is recorded in the
  * screening activity log when a store is supplied.
  */
