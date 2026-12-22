@@ -26,8 +26,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     expect(doc.openapi).toBe("3.1.0");
     // Spot-check all 11 domains + v2 + MCP
     expect(doc.paths["/api/v2/health"]?.get).toBeDefined();
-    expect(doc.paths["/api/v2/mcp/catalog"]?.get).toBeDefined();
-    // #7838: legacy /api/screener/screens retired; the v2 screener door is the screens operation.
+    expect(doc.paths["/api/v2/mcp/catalogs"]?.get).toBeDefined();
     expect(doc.paths["/api/v2/screener/screens"]?.post).toBeDefined();
     expect(doc.paths["/api/reports"]?.get).toBeDefined();
     expect(doc.paths["/api/schedules"]?.get).toBeUndefined(); // legacy schedules routes archived (#7865)
@@ -47,10 +46,10 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     expect(JSON.stringify(doc)).not.toContain("not yet specified");
   });
 
-  it("routes /mcp/v2, /api/v2/mcp/catalog, and /mcp/scanner through OpenAPIHono with identical auth and CORS parity", async () => {
+  it("routes /mcp/v2, /api/v2/mcp/catalogs, and /mcp/scanner through OpenAPIHono with identical auth and CORS parity", async () => {
     const env = createTestEnv();
 
-    const catalogRes = await worker.fetch(new Request("https://example.test/api/v2/mcp/catalog"), env);
+    const catalogRes = await worker.fetch(new Request("https://example.test/api/v2/mcp/catalogs"), env);
     expect(catalogRes.status).toBe(401);
 
     const mcpOpt = await worker.fetch(
@@ -71,7 +70,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     const env = createTestEnv();
 
     const checks: Array<[string, string, number]> = [
-      ["POST", "/api/v2/screener/screens", 401], // #7838 v2 door (legacy retired)
+      ["POST", "/api/v2/screener/screens", 401],
       ["GET", "/api/reports", 401],
       ["POST", "/api/retrieval/populate-market-graph", 503],
       ["GET", "/api/schedule/goals", 401],
