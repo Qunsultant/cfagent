@@ -3936,7 +3936,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/cio/discussions-and-decisions.md", "yahoo", 1],
   ["docs/plans/cio/discussions-and-decisions.md", "nasdaq", 1],
   ["docs/supra/supratap.md", "etrade", 1],
-  ["docs/supra/supratap.md", "yahoo", 4],
+  ["docs/supra/supratap.md", "yahoo", 5],
   // #8046 INTEGRATION: Yahoo/Nasdaq/Public provider move-in: adapter homes, strategy registry, and three-document sync name the provider because naming it is the adapter home's job.
   ["docs/architecture/transition/deprecations.md", "yahoo", 2],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
@@ -3946,6 +3946,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts", "yahoo", 2],
   ["src/supra/supratap/index.ts", "yahoo", 2],
   // #8046 INTEGRATION: provider homes docs union after rebase
+  // #8031 INTEGRATION: the options door delegates execution to the
+  // existing provider options handler; its identifier and import
+  // path are named verbatim (2 lines). Prose mentions neutralized.
+  ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
 ];
 
 
