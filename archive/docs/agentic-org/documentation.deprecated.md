@@ -1,3 +1,13 @@
+# Deprecated — superseded by `docs/documentation/impact-and-synchronization.md`
+
+> **Deprecated 2026-12-22** (documentation reorganization slice 3,
+> Qunsultant/cfagent#8051): this document was consolidated into
+> `docs/documentation/impact-and-synchronization.md` and archived path-mirrored here. Do not edit this copy; the
+> successor named above is the live document. Content below is the
+> original, unchanged.
+
+---
+
 Add a “Documentation Impact and Synchronization” requirement to `AGENTS.md`.
 
 The important distinction: agents must assess documentation for every task, but should update strategy, roadmap, and diagrams only when the task changes them. Otherwise, you will get cosmetic edits, invented strategic implications, and unnecessary merge conflicts.

@@ -603,7 +603,7 @@ export function resolveAgentCapabilityManifest(
 // mechanism: a named capability with no mechanism fails CI.
 // ---------------------------------------------------------------------------
 
-/** platforms.md §3's own capability terms for the workflow-execution layer. */
+/** hubs/README.md §3's own capability terms for the workflow-execution layer. */
 export const PLATFORM_CAPABILITY_TERMS = [
   "durable state",
   "tasks",
@@ -638,7 +638,7 @@ export interface PlatformCapabilitySurface {
 export interface PlatformCapability {
   id: string;
   name: string;
-  /** The owning platform (platforms.md §3: the shared runtime provider). */
+  /** The owning platform (hubs/README.md §3: the shared runtime provider). */
   owner: string;
   capabilities: Record<PlatformCapabilityTerm, PlatformCapabilityMechanism>;
   surfaces: PlatformCapabilitySurface[];
@@ -658,7 +658,7 @@ export interface PlatformCapability {
  * plane, chains, uniform stage control) as a Technology Platform
  * product. The engine already exists as machinery (J1–J7,
  * #3534–#3540); this record is the productization — owner,
- * capabilities in platforms.md's own terms, surfaces as its real
+ * capabilities in hubs/README.md's own terms, surfaces as its real
  * doors. It is a shared Technology Platform product every domain
  * platform consumes — not a CAIO asset and not a per-programme
  * construction.

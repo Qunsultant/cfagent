@@ -9,6 +9,7 @@ links:
   master-entry: ../index.md
   document-index: ../agents/document-index.md
   process: process.md
+  impact-and-synchronization: impact-and-synchronization.md
   standards: standards.md
   templates: templates/
 issue: "#8003"
@@ -31,6 +32,7 @@ implement those rules. The master entry for all documentation is
 | Document | What it governs |
 |---|---|
 | [process.md](process.md) | Lifecycle: census → plans first → consolidate → archive → sweep → PR matrix; definition of done; mandatory consolidation |
+| [impact-and-synchronization.md](impact-and-synchronization.md) | Documentation impact, synchronization, and completion: assess every task, update in the same PR or justify no-change, current-vs-target rule, diagram-detail limit, executive ownership matrix |
 | [standards.md](standards.md) | Standards every document conforms to; mandatory diagrams per TOGAF domain; ERD levels; STRIDE; diagram-as-code |
 | [templates/](templates/) | Starting point for every new document — never a blank file |
 
@@ -63,6 +65,7 @@ implement those rules. The master entry for all documentation is
 7. **ADRs per domain**, `docs/architecture/adr/<domain>/`, never flat —
    see [../architecture/adr/index.md](../architecture/adr/index.md).
 8. **RCA on the issue/PR; evidence on the issue.** Documents link to them.
+9. **Impact assessed every task.** [impact-and-synchronization.md](impact-and-synchronization.md) governs documentation impact, synchronization, and completion — same PR, or explicit no-change with a reason.
 
 ---
 

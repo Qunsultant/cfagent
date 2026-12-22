@@ -1,9 +1,22 @@
+# Deprecated: docs/agentic-org/design.md
+
+Superseded 2026-12-22 (documentation reorganization slice 4, #8051).
+Agentic product design: `docs/architecture/design/agentic-product-design.md`.
+UX design: `docs/architecture/design/ux-design.md`. UX structure:
+`docs/architecture/UX/ux-architecture.md` §22. Identity/determinism
+structure: `docs/architecture/agentic/agentic-architecture.md` §11.4–§11.5.
+Enforceable rules: `docs/architecture/standards/standards.md` catalogue
+(including the UX and accessibility standard). Original preserved
+verbatim below.
+
+---
+
 Below are two companion documents you can give your agents:
 
 - `design.md`: how to discover, specify, and validate product and system behavior.
 - `architecture.md`: how to structure, secure, operate, and evolve the implementation.
 
-Both explicitly depend on your existing `documentation.md` policy. They do not replace it.
+Both explicitly depend on your existing `docs/documentation/impact-and-synchronization.md` policy. They do not replace it.
 
 The governing principle is **evidence**: frameworks guide decisions, but implemented controls, tests, independent reviews, and observed outcomes establish whether requirements are met.
 
@@ -22,14 +35,14 @@ These documents define a proposed target and implementation policy—not a claim
 | Primary coordinators | CPO, CAIO, CTO |
 | Required contributors | CDO, CISO, COO, Design, independent Evaluation |
 | Approval | Designated human product/technology owners |
-| Documentation policy | Existing `documentation.md` at its canonical repository path |
+| Documentation policy | Existing `docs/documentation/impact-and-synchronization.md` at its canonical repository path |
 | Implementation status | Proposed until verified through approved delivery |
 
 ### Mandatory first action
 
 Before implementation:
 
-1. Locate and read `AGENTS.md`, `documentation.md`, and applicable nested instructions.
+1. Locate and read `AGENTS.md`, `docs/documentation/impact-and-synchronization.md`, and applicable nested instructions.
 2. Identify existing canonical specifications and design assets.
 3. Reconcile conflicts rather than creating competing documents.
 4. Establish the current-state baseline.
@@ -394,7 +407,7 @@ Automated accessibility checks supplement—not replace—manual journey assessm
 
 ## 14. Documentation integration
 
-Follow `documentation.md` for every task.
+Follow `docs/documentation/impact-and-synchronization.md` for every task.
 
 Maintain:
 

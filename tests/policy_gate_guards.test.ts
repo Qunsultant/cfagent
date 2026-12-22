@@ -157,6 +157,18 @@ describe("REST foss routes", () => {
         `# Report ${i}\n\ncompletion record ${i}\n`
       );
     }
+    // Identical duplicate already in its home folder on main (#8051).
+    fs.mkdirSync(path.join(tempRepoDir, "docs", "plans", "domain"), { recursive: true });
+    fs.copyFileSync(
+      path.join(tempRepoDir, "docs", "plans", "report-1.md"),
+      path.join(tempRepoDir, "docs", "plans", "domain", "report-1.md")
+    );
+    // Already-archived copy on main (#8051): live stub remains.
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    fs.copyFileSync(
+      path.join(tempRepoDir, "docs", "plans", "report-2.md"),
+      path.join(tempRepoDir, "archive", "docs", "plans", "report-2.deprecated.md")
+    );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "chore: initial commit"]);
 
@@ -353,6 +365,33 @@ describe("REST foss routes", () => {
       runGit(tempRepoDir, ["add", "-A"]);
       runGit(tempRepoDir, ["commit", "-m", `docs: move report ${i} to domain`]);
     }
+
+    // Branch 8g: identical duplicate — deleting the loose copy whose
+    // identical blob already lives in its home folder removes no
+    // content (#8051 slice 5).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-identical-duplicate"]);
+    fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", "report-1.md"));
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "8051-duplicate.md"),
+      "### Changed\n\n- **Duplicate fixture (#8051):** identical duplicate removal\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "docs: remove identical duplicate report"]);
+
+    // Branch 8h: already archived — deleting live stub whose
+    // path-mirrored archive copy exists on main (#8051 slice 5).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-already-archived"]);
+    fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", "report-2.md"));
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "8051-archived.md"),
+      "### Changed\n\n- **Archived fixture (#8051):** already-archived stub removal\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "docs: remove already-archived stub"]);
 
     // Branch 9: deprecation that names its superseding module.
     runGit(tempRepoDir, ["checkout", "main"]);
@@ -1016,6 +1055,32 @@ describe("rewritten wrapper", () => {
       ["--base", "main", "--head", "branch-live-successor-paired"]
     );
     expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
+  });
+
+  it("passes deleting an identical duplicate already in its home folder", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "docs: remove identical duplicate report (#8051) #ceo-aimp",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-identical-duplicate"]
+    );
+    expect(res.stdout).not.toContain("no deletion");
+    expect(res.status).toBe(0);
+  });
+
+  it("passes deleting a live stub already archived path-mirrored", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "docs: remove already-archived stub (#8051) #ceo-aimp",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-already-archived"]
+    );
+    expect(res.stdout).not.toContain("no deletion");
     expect(res.status).toBe(0);
   });
 

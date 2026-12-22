@@ -128,7 +128,7 @@ describe("brand manifest (issue #6709)", () => {
     expect(manifest.supraStackLabel).toBe("SupraStack");
   });
 
-  it("pins the SupraStack mapping (proposed, platforms.md §§1–2) and the unmapped features", () => {
+  it("pins the SupraStack mapping (proposed, hubs/README.md §§1–2) and the unmapped features", () => {
     const manifest = getBrandManifest();
     const byKey = new Map(manifest.capabilities.map((capability) => [capability.key, capability]));
     expect(byKey.get("supraflo")?.supraStack).toEqual({
