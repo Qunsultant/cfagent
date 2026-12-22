@@ -27,7 +27,7 @@ import {
   removeUnownedBaselineSchedules,
   resolveScheduledLogin,
 } from "../../../agents/orchestrator/scheduleMaintenance";
-import { runPipelineJob } from "../../../agents/scheduledTasksPipeline";
+import { runPipelineJob } from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
 import {
   createJobRunRecordAdapter,

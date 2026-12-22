@@ -21,7 +21,7 @@ import {
   buildParentScreenCommand,
   shardsForUniverse,
 } from "../../workflows/screenExecutionBroker";
-import { createWorkflowPorts } from "../../workflows/createWorkflowPorts";
+import { createWorkflowPorts } from "../../supra/supraflo/adapters/createWorkflowPorts";
 import { workflowTenantId } from "../../workflows/screenerWorkflowRoutes";
 import {
   assertWorkflowJobCommand,
@@ -30,7 +30,7 @@ import {
   type WorkflowCollation,
   type WorkflowJobCommand,
   type WorkflowPort,
-} from "../../workflows/workflowPorts";
+} from "../../supra/supraflo/ports/workflowPorts";
 import { readJobHistory } from "../../data/createShardJobPorts";
 import {
   resolveChatAwaitDeadlineMs,

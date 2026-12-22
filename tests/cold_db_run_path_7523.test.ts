@@ -43,7 +43,7 @@ import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs
 import { ensureChainPipelineJobs } from "../src/services/chainPipelineJobs";
 import { ensureSeedingJobDefinition, runSeedingJob, seedingStepDepsForHost, SEEDING_JOB_ID } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
 import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 

@@ -20,7 +20,7 @@
  * never calls an engine directly.
  */
 import type { StageClaimStore } from "./stageReportConsumer";
-import { assertBlockConforms, type BlockDefinition } from "./blocks/blockContract";
+import { assertBlockConforms, type BlockDefinition } from "../supra/supraflo/core/blocks/blockContract";
 import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
 import { stageIdempotencyKey, type StageMessage } from "../supra/supraflo/core/stageMessage";
 import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";

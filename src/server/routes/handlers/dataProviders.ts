@@ -63,7 +63,7 @@
 
 import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import {
   AlpacaMarketDataProvider,

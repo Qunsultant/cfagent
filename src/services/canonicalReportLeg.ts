@@ -27,7 +27,7 @@
  * marked @deprecated; this marker is the one on the leg module
  * itself. Frozen: no new callers. Live consumers at deprecation
  * (unchanged — their migration is a coordinator follow-up):
- * src/agents/scheduledTasksPipeline.ts and
+ * src/supra/supraflo/core/scheduledTasksPipeline.ts and
  * src/workflows/jobPipelineWorkflow.ts import the factory
  * through the generateJobs re-export path;
  * src/workflows/optionsCanonicalLeg.ts imports it from this

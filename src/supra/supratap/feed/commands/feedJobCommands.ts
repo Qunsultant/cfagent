@@ -28,7 +28,7 @@ import {
   type FeedJobDispatchReadBridge,
   type FeedJobManagementAction,
 } from "../../../../agents/orchestrator/meshDoors";
-import { createRunBridgePorts } from "../../../../agents/orchestrator/runBridge";
+import { createRunBridgePorts } from "../../../supraflo/adapters/runBridge";
 
 const SOURCE_PROPERTY = {
   type: "string",

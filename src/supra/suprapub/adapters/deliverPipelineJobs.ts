@@ -35,7 +35,7 @@
 import type { DataProviderId } from "../../../trading";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
-import type { GoalScreenCommand } from "../../../workflows/workflowPorts";
+import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
 import type { StageChainConfig } from "../../../types";
 import {

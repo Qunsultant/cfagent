@@ -362,9 +362,9 @@ import {
   grantTrialExtension,
   trialExtensionSummary,
 } from "../../../services/referralTrialExtensions";
-import { createWorkflowPorts, type WorkflowEnv } from "../../../workflows/createWorkflowPorts";
+import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
-import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

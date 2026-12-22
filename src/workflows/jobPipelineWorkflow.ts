@@ -55,7 +55,7 @@ import {
 import { resolveUniverseDepsFromStageInput } from "./universeDepsResidency";
 import { resolveChainSourceForRequest } from "./brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
-import { envStrings as envStringsFromEnv } from "./envStrings";
+import { envStrings as envStringsFromEnv } from "../supra/supraflo/core/envStrings";
 import { createPipelineStepRegistry } from "../services/enrichPipelineJobs";
 import {
   buildWorkflowDeliverService,
@@ -111,7 +111,7 @@ import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import type { JobEventSender } from "../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";
 import type { JobPipelineRestartRun } from "../services/jobPipelineEngine";
-import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
+import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "../supra/supraflo/adapters/workflowInstanceSeam";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import {
   runJobPipelineWorkflowFlow,

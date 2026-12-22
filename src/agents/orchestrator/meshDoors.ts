@@ -104,7 +104,7 @@ import type {
 } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import { createGoalScheduleService } from "../../services/goalScheduleService";
 import {
   AGENTIC_SPEND_AGENT_ID,
@@ -155,7 +155,7 @@ import {
   bridgeRunComplete,
   bridgeRunFail,
   bridgeRunStart,
-} from "./runBridge";
+} from "../../supra/supraflo/adapters/runBridge";
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
 import {
   isFeedDispatchShape,

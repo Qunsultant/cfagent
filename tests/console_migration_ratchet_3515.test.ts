@@ -590,7 +590,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/platformHistory.ts",
   "src/trading/screenerPipeline.ts",
   "src/trading/slack/agent.ts",
-  "src/workflows/createWorkflowPorts.ts",
+  "src/supra/supraflo/adapters/createWorkflowPorts.ts",
   "src/workflows/manualOptionsScreen.ts",
   "src/workflows/optionsScreenWorkflow.ts",
   "src/workflows/optionsStageSeam.ts",
@@ -607,7 +607,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/workflows/stageReportProduction.ts",
   "src/workflows/stageRunnerCheckpointAdapter.ts",
   "src/workflows/strategyScreenPorts.ts",
-  "src/workflows/workflowInstanceSeam.ts",
+  "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
 ]
 
 /**

@@ -49,7 +49,7 @@ import {
   type RunStockScreenViaEngine,
 } from "../../../workflows/runStockScreenViaEngine";
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
-import { workflowStatusUrl, WorkflowError } from "../../../workflows/workflowPorts";
+import { workflowStatusUrl, WorkflowError } from "../../../supra/supraflo/ports/workflowPorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { readPipelineSettings, resolveManualDelivery } from "@supra/set";
 import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";

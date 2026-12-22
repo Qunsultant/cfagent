@@ -57,7 +57,7 @@ import {
   type ShardOutcome,
   type WorkflowCollation,
   type WorkflowJobCommand,
-} from "./workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import { createWorkerAuditFn } from "../server/routes/workerApiDispatch";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { createStructuredLogger } from "../observability/structuredLogger";

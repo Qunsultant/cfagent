@@ -65,3 +65,46 @@ left parallel.
   re-censused: 65 = 40 .ts + 2 .tsx + 20 .css + 3 .json, remaining
   slices 7-8; archive/ still 90 files. Historical docs/surveys
   still name old paths (not rewired).
+
+## Slice 5 (orchestrator/pipeline/workflows, stacked on slice 2 head d26ac4a37)
+
+- Coordinate COO #7904: closed/merged 2026-12-20 (Orchestrator onStart
+  evacuation, empty onStart) — no live overlap; this slice moves the
+  deterministic pipeline/dispatch/workflow-residency code out of
+  `src/agents/` + `src/workflows/` + `src/services/` into the home.
+  The OrchestratorAgent DO class itself stays a thin Think wrapper
+  (SupraRSI/agent home, slice 7 DO census owns binding removal);
+  SupraTik schedule surfaces in `src/agents/orchestrator/` stay COO.
+- Moved (20): pipeline, scheduledTasksPipeline, workflowCatalog,
+  envStrings, blocks/{blockContract,contractStack,uniformExecution}
+  -> core/; pipelineDispatcher, scheduledTasksPipelineDoors,
+  pipelineTick -> doors/; cfWorkflowAdapter, inMemoryWorkflowAdapter,
+  createWorkflowPorts, workflowInstanceSeam, orchestrator/runBridge
+  -> adapters/; workflowPorts, workflowEventWait,
+  workflowCommandEnvelope, legRegistry, blocks/plannerPort -> ports/.
+  Imports rewired repo-wide (src+tests), barrel exports added
+  (DO-coupled scheduledTasksPipelineDoors/scheduledTasksPipeline not
+  barrelled). Old-path references in src/tests: 0.
+- Legacy (2 archived, zero callers both ways, @deprecated stubs):
+  workflows/runLedgerQueueTransport and
+  agents/orchestrator/runLedgerReconcile ->
+  archive/ path-mirrored as .deprecated.ts. Slice-5-scope legacy: 0.
+  Remaining .deprecated-named in src: 65 (slices 7-8; slice 7 archives
+  2 screener workflow files -> 63).
+- Census after slice 5: home 26 -> 46 files; `src/workflows/`
+  84 -> 69; `src/agents/` 89 -> 83; `src/services/` 333 -> 332;
+  archive/ 109 -> 111.
+- Remains outside (not slice-5 SupraFlo-owned): product workflow
+  semantics in `src/workflows/` (screen/options/research/saga/payment
+  flows, 69 files incl. slice-3/4/7 targets), jobPipelineEngine and
+  *PipelineJobs families in `src/services/` (slice 6 + engine slice),
+  OrchestratorAgent + SupraTik/mesh/settings doors in
+  `src/agents/orchestrator/` (COO/SupraTik, slice 7 DO census).
+  Capability not done until slices 3/4/6/7/8 land and remains = 0.
+- Runtime proof: tests/supraflo_home_slice5_7948.test.ts executes the
+  moved pipeline executor on a real 4-stage job
+  (feed->enrich->analyze->store): first run fails by name
+  (slice5_injected_failure:analyze, executions 1/1/1/0), resume
+  completes (executions 1/1/2/1, 4/4 stages completed, ledger record
+  completed, brief restored) — expected equals actual. Moved
+  workflow catalogue validates (7 families).

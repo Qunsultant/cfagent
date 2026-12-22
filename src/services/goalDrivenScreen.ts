@@ -60,7 +60,7 @@ import {
 import { goalStockSpecFromPlan } from "../workflows/goalStockScreenSpec";
 import type { StockScreenRunSpec } from "../workflows/stockScreenRunSpec";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import type { GoalScreenCommand } from "../workflows/workflowPorts";
+import type { GoalScreenCommand } from "../supra/supraflo/ports/workflowPorts";
 
 /**
  * Issue #4279 ([One engine] #3550 S4): the goal command's provider
