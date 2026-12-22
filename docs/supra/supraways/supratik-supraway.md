@@ -147,6 +147,10 @@ door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
 
+## #7734 slice: Worker-cron tick riders direct (2026-12-22)
+
+The Worker tick wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts) over the one existing `createDirectTickFetch`: reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; adaptation and corpus-sync alone fall through to the Orchestrator stub (named residue, DO data homes; corpus consumes CLO SupraKno doors when landed). Reflection ORM leg has no Worker home yet, resolves undefined counted. Retention entry not swapped (no clean Worker host). Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts`. Crons off, no cutover claimed.
+
 ## #7865 slice: MCP Explorer v2 + folder conformance (2026-12-17)
 
 - MCP Explorer/Search Tools reads GET /api/v2/mcp/catalog (was legacy /api/mcp/catalog); execution and Claude/Cursor config use /mcp/v2 (was /api/mcp). Legacy /mcp, /api/mcp, /api/mcp/catalog remain server-side only until zero-caller proof both ways, then .deprecated.ts superseded-by + archive/ path-mirrored removal. Legacy schedules callers are NOT zero yet (Schedules/Copilot/Autopilot, handlers/schedules.ts, copilotSchedulesWorkerApi.ts, trading.ts) - wiring exceptions pending api_tik/mcp_tik migration.
@@ -208,7 +212,6 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 
 Way applied: one service home for autopilot policy, consumed by Worker doors and SupraTik evaluation; no agent-owned deterministic leg, no bridge or fallback. Remaining DO surface is ratchet-pinned with owners named; unproven alarm shims stay until inventory proof.
 
+## DO-exit programme 2026-12-21 (#7585 slice)
 
-## #7734 slice: Worker-cron tick riders direct (2026-12-22)
-
-Way applied (supratik-SW-4 portable engine): same engine, same rider list, direct doors first, named fallback. The Worker tick consumes the one `createDirectTickFetch` through `createWorkerTickFetch`; reflection/reports-backfill/digest/outcome run in process, adaptation + corpus-sync alone fall through to the legacy stub (data-home traps named in core/workerTick.ts). No new door, no duplicate dispatch list, no hand pins — behaviour test `tests/supratik_worker_riders_direct_7734.test.ts` is the evidence (CISO #8116/#7770). Retention swap deferred until a clean Worker `runRetentionDirect` host exists.
+One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.

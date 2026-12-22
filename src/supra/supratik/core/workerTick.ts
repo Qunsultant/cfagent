@@ -40,12 +40,13 @@ import {
   getAutopilotState,
   incrementAutopilotOrdersToday,
 } from "../../../services/autopilotPolicy";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { postScheduleAuditEventDirect } from "./audit";
 import { createDirectTickFetch, type TickFetch } from "./tick";
 
 /**
  * Build the Worker tick's rider fetch. `legacyFetch` is the
- * deprecated Orchestrator stub fetch — the named fallthrough for
+ * Orchestrator stub fetch, superseded by createDirectTickFetch — the named fallthrough for
  * adaptation and corpus-sync only.
  */
 export function createWorkerTickFetch(
@@ -95,14 +96,16 @@ export function createWorkerTickFetch(
         AUTOPILOT_STATE_KEY,
       ),
     schedule: async () => {
-      throw new Error(
-        "Worker tick host has no SDK scheduler leg (#7734): scheduling lives in SupraTik D1 schedules; the reflection handler never calls this leg.",
-      );
+      throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
+        detail:
+          "Worker tick host has no SDK scheduler leg (#7734): scheduling lives in SupraTik D1 schedules; the reflection handler never calls this leg.",
+      });
     },
     cancelSchedule: async () => {
-      throw new Error(
-        "Worker tick host has no SDK scheduler leg (#7734): scheduling lives in SupraTik D1 schedules; the reflection handler never calls this leg.",
-      );
+      throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
+        detail:
+          "Worker tick host has no SDK scheduler leg (#7734): scheduling lives in SupraTik D1 schedules; the reflection handler never calls this leg.",
+      });
     },
     legacyFetch,
   });
