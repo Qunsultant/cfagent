@@ -438,3 +438,15 @@ SupraRes persistence adapters live in `src/supra/suprares/adapters/`, speak port
 A generated form presents every field its page form data carries — picked from the operation schema, never re-declared — and the generated view projects formData to the schema's declared properties before validation, so strict additionalProperties can never refuse a submit the door would accept. Form data and wire body share one typed builder until the generated client lands.
 
 **Enforcement:** tests/stock_screener_v2_run_form_8103.test.ts (AJV against the derived form schema from the real door schema, strict parser, dispatch-recorded run).
+## Options one-definition doors (#8031, 2026-12-20)
+
+Options operations follow the screener reference: one definition
+in `src/supra/suprares/doors/optionsRoutes.ts` generates
+`/api/v2/options/screens`, `api_options_<operation>`,
+`mcp_options_<operation>`, OpenAPI and catalogue. Deterministic
+door only — nothing built for agents or Durable Objects; the
+thin agent consumes the MCP door like any caller. Execution
+delegates to the existing options engine; no new logic outside
+`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
+(parity, catalogue=definitions, OpenAPI, named refusal,
+structure pin).

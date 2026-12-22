@@ -3851,6 +3851,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/vocabulary.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/vocabulary.ts", "yahoo", 4],
   ["src/supra/suprareg/catalogue/vocabulary.ts", "nasdaq", 5],
+  // #8031 INTEGRATION: the options door delegates execution to the
+  // existing provider options handler; its identifier and import
+  // path are named verbatim (2 lines). Prose mentions neutralized.
+  ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
