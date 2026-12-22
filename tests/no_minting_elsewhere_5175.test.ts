@@ -248,7 +248,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(0);
   });
 
-  it("P05 screener: family is exactly 29", () => {
+  it("P05 screener: family is exactly 25", () => {
     // Deferred deterministic family, slice 3 (14) — `screener:${timestamp}`
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
@@ -296,7 +296,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(26); // #7838: mesh-door mint retired with the door
+    ).toBe(25); // #7838: mesh-door mint retired with the door; #8007: doors' two `screener:${timestamp}` generation-id templates + pdf key consolidate into core/screenerArtifactPlan.ts (2 templates), 26 -> 25
   });
 
   it("P06 goal-screen: family is exactly 14", () => {
@@ -328,7 +328,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(13);
   });
 
-  it("P07 options: family is exactly 17", () => {
+  it("P07 options: family is exactly 15", () => {
     // Deferred re-serve rows, slice 3 (7) — `options:${chainId}` /
     // `options:${timestamp}` run / generation ids:
     // - src/services/optionsChainPipelineJobs.ts:582, 679, 680
@@ -351,7 +351,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`options:/g),
       "options: templates: a new one is a new options-id mint outside the leaf",
-    ).toBe(18); // #5828: doors latest keys + deprecated copy
+    ).toBe(15); // #5828: doors latest keys + deprecated copy; #8007: doors' five `options:` artifact templates consolidate into core/screenerArtifactPlan.ts (2 templates), 18 -> 15
   });
 
   it("P08 options-panel: service / route run ids are exactly 4", () => {
