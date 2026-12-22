@@ -124,7 +124,7 @@ Every issue MUST also name its use-case and user-journey and list all SupraStack
 
 Every issue MUST also name the five runtime answers for that use-case and user-journey: the SupraStack capabilities used at runtime, each with its role; the SupraStack capabilities NOT used at runtime, each with a reason; the workflows changed, with job families / job specs and residency; the SupraFlo residency the change runs on (default R2 always); and the live-verification plan — the production surfaces with expected-versus-actual counts, verified in the non-cloud browser by default, performed autonomously.
 
-Every issue MUST also state its SupraHub conformance: the owning hub, the capability and its Build/Optimize/Retire verb, and that no existing implementation is duplicated (gitops §2 rule 19). Work conforms to `docs/supra/suprahub.md`, the platform definition; the conformance pin test (`tests/suprahub_conformance_7111.test.ts`) keeps the document's own consistency machine-checked.
+Every issue MUST also state its SupraHub conformance: the owning hub, the capability and its Build/Optimize/Retire verb, and that no existing implementation is duplicated (gitops §2 rule 19). Work conforms to `docs/supra/suprahub.md`, the platform definition; the conformance test (`tests/suprahub_conformance_7111.test.ts`, a derived invariant over the document, not a frozen list) keeps the document's own consistency machine-checked.
 
 ```markdown
 ## Agent
@@ -265,7 +265,7 @@ Mark every surface Touched with evidence or Not-applicable with a reason. An una
 
 ## Systemic check (REQUIRED)
 Existing machinery reused/enhanced:
-Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
+Derived invariant / generated census (the invariant or generated census that keeps this change converged; no new pin/census tests — legacy pins touched are deleted/derived, retiring under issue 8168):
 
 ## Loose-ends register (REQUIRED)
 List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
@@ -393,7 +393,7 @@ UX surfaces touched + primitives/tokens used (or none):
 Architecture surfaces touched + patterns/boundaries/ADRs followed (or none):
 Reused surfaces (existing implementations reused — must match the ## Reuse class above):
 Rework justification (if rebuilding an existing capability, why — otherwise none):
-Regression risk + pins preserving existing behavior:
+Regression risk + behavior tests / derived invariants preserving existing behavior (legacy pins being retired under issue 8168, never added to):
 
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
@@ -422,7 +422,7 @@ All development on this issue must follow:
 - Design thinking — start from the user journey and UX: name the journey this change serves and how its value surfaces in UX
 
 ## Standing guardrails
-- TDD (gitops §7): every behavior change updates its pin tests in the same PR
+- TDD (gitops §7): every behavior change updates its behavior tests / derived invariants in the same PR; no new pins, touched hand lists deleted/derived (legacy pins retiring, issue 8168)
 - No silent nulls, no lazy fallbacks — fix root causes
 - User-facing messages carry business errors, not technical errors; technical detail stays in logs
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
@@ -438,12 +438,12 @@ All development on this issue must follow:
 - Reuse class (as filed, or as changed with reason — reuse / enhancement / new + evidence):
 - Test evidence (red, green, regression, integration/evaluation; CI runs; post-merge checks):
 - Change management (actual: change type, impacted surfaces, migration and data impact, rollout plan, rollback plan, communication, changelog entry):
-- Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
+- Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression proof — behavior tests / derived invariants):
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
 - Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
-- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Systemic check actuals (existing machinery reused/enhanced and derived-invariant / generated-census evidence):
 - Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
@@ -460,7 +460,7 @@ All development on this issue must follow:
 
 ### Title and type conventions (issues #1873, #7017)
 
-Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate code does not parse issue titles except for the PR docs-scope guard (§10 check (e)).
+Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance test (legacy pin machinery being retired under issue 8168 where it restates lists); Policy Gate code does not parse issue titles except for the PR docs-scope guard (§10 check (e)).
 
 | Type selection | Labels | Meaning |
 |---|---|---|
@@ -604,17 +604,21 @@ by capability, not by minimality:
 - one PR for **introspection/answers** over what the first two built.
 
 Splitting further is not free: each extra PR costs a full CI cycle, and
-— because every lane shares the same pinned counters — a fresh round of
-pin edits that collides with whatever the other lanes merged meanwhile.
+— while legacy pinned counters remain (being retired, issue 8168) — a
+fresh round of collisions with whatever the other lanes merged meanwhile.
+The cure is generation, not smaller slices: derived invariants and a
+generated census remove the shared counters entirely.
 Making slices smaller is not a virtue when they are entangled; the
 small-slice rule below exists to cut *merge cycles*, never to inflate
 them.
 
-Corollary for pins: a test that asserts a **size** (a catalog length, a
-family count, a census total) must read that size from the table it
-describes, or assert accounting (every member declared exactly once).
+Corollary (derived invariants over pins, engineering-process.md §7):
+never assert a literal **size** (a catalog length, a family count, a
+census total). Read the size from the table it describes, or assert
+accounting (every member declared exactly once) — a derived invariant.
 A literal size is a change detector that every additive PR must edit, in
-every file that quotes it.
+every file that quotes it; existing size pins are legacy being retired
+under issue 8168, and no new ones are added.
 
 ### Combining small slices into one PR (owner direction 2026-10-26)
 
@@ -635,7 +639,7 @@ separate PRs.
    issue, not a bundle.
 4. **Excluded categories always ride alone,** even when small:
    production activations, flag/provider enablement, migrations/schemas,
-   workflow files, pinned security modules, deploys, and
+   workflow files, security modules, deploys, and
    permission/secret changes. A bundle containing any of these is split
    before it opens.
 5. **Traceability is preserved, not waived.** The PR body lists EVERY
@@ -718,10 +722,10 @@ Run the Tier 1 fast gate before publishing (see §7 Step 5):
 
 - `npx tsc --noEmit -p tsconfig.json` — typecheck clean.
 - Affected suites, not only the touched files.
-- Pin suites (`npm run test:pins`) and the migration-pin lint.
+- Affected behavior/invariant suites. (Legacy pin suites `npm run test:pins` and the migration-pin lint still run in the shared script today — legacy being retired under issue 8168, not standing process; do not add to them.)
 - The **full** Policy Gate on the exact PR body/title/labels (`scripts/verify-tier1.sh --pr-body-file <file> --pr-title "<title>" --pr-labels "<labels>"`, or `PR_BODY`/`PR_TITLE`/`PR_LABELS` env): `scripts/ci/policy_gate.py` **without** `--diff-only`. `--diff-only` excludes the body/title/label letters and shipped CI-red PRs (#7654) — it is never Tier 1. Draft the PR body before Tier 1; the script fails closed without exact body/title/labels.
 - The production build.
-- The repository gates the change touches (see §7, the pin rule): `node scripts/token-coverage.mjs` reports TOTAL raw = 0 for client changes, the dangling-var() ratchet suite passes, `npm run tokens:gen -- --check` reports the token mirror in sync, and every pin the change alters is updated in the same change.
+- The repository gates the change touches (see §7, derived invariants over pins): `node scripts/token-coverage.mjs` reports TOTAL raw = 0 for client changes, the dangling-var() ratchet suite passes, `npm run tokens:gen -- --check` reports the token mirror in sync, and every hand list the change touches is deleted or derived from the generated census in the same change — never a frozen pin value edited to go green (legacy pins retiring, issue 8168).
 
 The full test suite (`npm run test:ci`) is Tier 2: it runs in CI on the PR head and the merge-group commit, not as a pre-push gate. A Tier 1 failure is classified under §10 before pushing. Never push a red Tier 1 battery "to let CI sort it out" — CI is the confirmation of a green Tier 1 run, not a substitute for one.
 
@@ -786,7 +790,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 
 ## Checklist
 - [ ] Required checks green on the current merge with `main`
-- [ ] Pins my change alters are updated in this PR (gitops §7)
+- [ ] No new pin/census tests; hand lists my change touches are deleted/derived from the generated census in this PR (legacy pins retiring, issue 8168 — gitops §7)
 - [ ] UX changes use ui/ primitives and tokens only (docs/architecture/UX/ux-architecture.md §20)
 - [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
@@ -796,19 +800,19 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
-- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Systemic check complete (existing machinery reused/enhanced and derived invariant / generated census named)
 - [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Pre-merge checklist — first-attempt merge
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
-- [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
+- [ ] Every legacy pin/census surface this change affects is deleted or derived in this PR — never a hand-edited frozen count/list to go green, including surfaces the slice did not otherwise touch (nav, panels, route inventory, budgets — legacy retiring under issue 8168, gitops §7)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
 - [ ] A "CodeQL" check stuck QUEUED while "Analyze (javascript-typescript)" is green is a stale backend check, not a missing run (#7096, live on #6981): the check is owned by GitHub's code-scanning backend, not the Actions runner — it transitions only when the backend processes the SARIF, has no timeout, and vetoes the queue under ALLGREEN even though it is not a required check. The `codeql-stale` target of `watchdog.yml` re-triggers `codeql.yml` automatically after 15 minutes and escalates with an issue if it stalls again; a manual no-op push is the fallback until the watchdog's first run.
 - [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
 - [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
-- [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
+- [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, re-derive invariants/census, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
 - [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
@@ -816,7 +820,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
 
 ## Systemic check
-Systemic check: <existing machinery reused/enhanced; census/pin named>
+Systemic check: <existing machinery reused/enhanced; derived invariant / generated census named>
 
 ## Loose-ends register
 Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
@@ -874,7 +878,7 @@ A pull request MUST contain one logical set of related changes — the complete 
   - A precondition-gated landing (for example, a configuration or authorization step that must occur between two code changes).
   - A change set so large that a single PR would defeat review.
 - When in doubt, prefer fewer, coherent PRs: one PR that a reviewer can hold in their head whole beats three that each look reasonable and only make sense together.
-- The pin rule (§7) is part of this rule, not an exception to it: a change and the pins it alters travel in the same PR, never in a follow-up.
+- Derived invariants over pins (§7) is part of this rule, not an exception to it: a change and its proof — behavior tests, derived invariants, generated census, and deletion/derivation of any hand list it touches — travel in the same PR, never in a follow-up. Legacy pins are retiring (issue 8168); silencing a pin job is not retiring the pin.
 
 ### Reconciliation with §5 phased work (issue #1276 follow-up, owner direction 2026-10-24)
 
@@ -911,7 +915,7 @@ Required check names and triggering conditions must be stable and intentional.
 Open a draft PR, then run `npm run preflight` from its branch before marking it
 ready. It reads the PR metadata and runs, locally, only what CI does not
 already prove on the PR head: the GitOps Policy Gate, the fast gates
-(typecheck, lint-changed, pin suites, quarantine validation, build), all
+(typecheck, lint-changed, affected behavior/invariant suites — legacy pin suites still present being retired under issue 8168 — quarantine validation, build), all
 configured Vitest shards once, and the same coverage ratchet. The deploy
 dry-run and the startup measurement are NOT local preflight steps (#7198):
 CI's fast-gates job already proves the deployable Worker bundle
@@ -1289,12 +1293,12 @@ delivery mechanics.
 - Reuse class (as filed, or as changed with reason — reuse / enhancement / new + evidence):
 - Test evidence (red, green, regression, integration/evaluation; CI runs; post-merge checks):
 - Change management (actual: change type, impacted surfaces, migration and data impact, rollout plan, rollback plan, communication, changelog entry):
-- Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
+- Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression proof — behavior tests / derived invariants):
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
 - Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
-- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Systemic check actuals (existing machinery reused/enhanced and derived-invariant / generated-census evidence):
 - Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
@@ -1653,7 +1657,7 @@ implement.
      in the same PR when the zero-caller proof is complete, otherwise
      the following PR. Deprecated files never sit in `src/` (or
      `tests/`, `config/`); `archive/` is excluded from build,
-     typecheck, test collection, and census. Deprecated tests archive
+     typecheck, test collection, and generated census. Deprecated tests archive
      in non-collected form (`x.test.ts` → `archive/tests/x.deprecated.ts`)
      once successor suites carry the coverage.
   4. `archive/` is the end state; deletion from `archive/` only via a
@@ -1708,7 +1712,7 @@ implement.
   it does not copy rule text wholesale, and delivery and process rules
   remain here.
 - **Template and workflow sync (issue #4081).** Three sources state the same rules — this document's embedded templates (§5, §9, §15), the GitHub template files (`.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE/`), and the workflow files (`.github/workflows/`) — and they drift. They are one rule: a change to any one updates the other two in the same PR. A doc-freshness test (`tests/gitops_doc_freshness_*.test.ts`) asserts the embedded templates match the GitHub files section for section, and that this document's description of the auto-merge workflow matches the workflow file's own header comment. Deliberate supersets — gate comments, the pre-merge checklist, the Type/Size/Priority sections — are documented in the test, not treated as drift.
-- **SupraHub title governance (issue #7017).** The SupraHub title grammar, body mirror lines, use-case/user-journey capability fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, and non-cloud-browser Live verification fields are required template fields. `tests/gitops_title_governance_7017.test.ts` pins their presence across this document and the synchronized GitHub templates. Review validates capability names against `docs/supra/supralab.md` and product/feature names against SupraReg; automated Policy Gate parsing of issue titles/bodies is separate enforcement work and is not claimed by this pin.
+- **SupraHub title governance (issue #7017).** The SupraHub title grammar, body mirror lines, use-case/user-journey capability fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, and non-cloud-browser Live verification fields are required template fields. `tests/gitops_title_governance_7017.test.ts` asserts their presence across this document and the synchronized GitHub templates (derived over the templates; any list-restating part is legacy being retired under issue 8168). Review validates capability names against `docs/supra/supralab.md` and product/feature names against SupraReg; automated Policy Gate parsing of issue titles/bodies is separate enforcement work and is not claimed by this test.
 - **Skill files do not restate delivery rules (issue #4083).** Lane skill files point at this document instead of duplicating delivery rules. A rule that lives only in one lane's skill file is drift, not a rule — the #4044 no-stale-branch rule bound nobody until it was amended into this document (PR #4059).
 - **Where agents meet these rules.** These rules are also stated in
   the PR template checklist (seen at PR creation), so an agent meets
