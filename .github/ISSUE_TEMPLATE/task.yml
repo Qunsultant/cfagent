@@ -414,7 +414,7 @@ body:
     id: systemic_check
     attributes:
       label: Systemic check
-      description: "Systemic check: existing machinery reused/enhanced and the census/pin that keeps this change converged."
+      description: "Systemic check: existing machinery reused/enhanced and the derived invariant / generated census that keeps this change converged (no new pins; legacy retiring, issue 8168)."
     validations:
       required: true
 
@@ -796,13 +796,13 @@ body:
     id: conformance
     attributes:
       label: Conformance surfaces
-      description: "UX surfaces touched + primitives/tokens used; architecture surfaces touched + patterns/boundaries/ADRs followed; reused surfaces; rework justification; regression risk + pins."
+      description: "UX surfaces touched + primitives/tokens used; architecture surfaces touched + patterns/boundaries/ADRs followed; reused surfaces; rework justification; regression risk + behavior tests / derived invariants."
       placeholder: |
         UX surfaces touched + primitives/tokens used (or none):
         Architecture surfaces touched + patterns/boundaries/ADRs followed (or none):
         Reused surfaces (existing implementations reused — must match the ## Reuse class above):
         Rework justification (if rebuilding an existing capability, why — otherwise none):
-        Regression risk + pins preserving existing behavior:
+        Regression risk + behavior tests / derived invariants preserving existing behavior (legacy pins being retired under issue 8168, never added to):
 
   - type: markdown
     attributes:
@@ -881,7 +881,7 @@ body:
     attributes:
       value: |
         ## Standing guardrails
-        - TDD (gitops §7): every behavior change updates its pin tests in the same PR
+        - TDD (gitops §7): every behavior change updates its behavior tests / derived invariants in the same PR; no new pins, touched hand lists deleted/derived (legacy pins retiring, issue 8168)
         - No silent nulls, no lazy fallbacks — fix root causes
         - User-facing messages carry business errors, not technical errors; technical detail stays in logs
         - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
@@ -907,12 +907,12 @@ body:
         Reuse class (as filed, or as changed with reason — reuse / enhancement / new + evidence):
         Test evidence (red, green, regression, integration/evaluation; CI runs; post-merge checks):
         Change management (actual: change type, impacted surfaces, migration and data impact, rollout plan, rollback plan, communication, changelog entry):
-        Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
+        Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression proof — behavior tests / derived invariants):
         Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
         Full-stack coverage (actual, keyed by L/FS/D/M IDs):
         Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
         Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
-        Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+        Systemic check actuals (existing machinery reused/enhanced and derived-invariant / generated-census evidence):
         Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
         Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
         Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):

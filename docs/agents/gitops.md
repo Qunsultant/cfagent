@@ -1661,8 +1661,10 @@ implement.
   Policy Gate checks (i) and (j) enforce this mechanically: pure
   renames pass (i) — including snapshot-published moves whose
   delete-only commits pair with identical content at the mirrored
-  `archive/` path or with a live rename successor in the same PR —
-  and a deprecation marker without a superseding
+  `archive/` path or with a live rename successor in the same PR,
+  and deleting a byte-identical duplicate whose copy already lives
+  in its home folder removes no content — and a deprecation marker
+  without a superseding
   reference fails (j). Deprecated files are frozen — no new features,
   refactoring only to migrate consumers off them — and gain no new
   consumers (no new imports of `*.deprecated.*` files). The earlier
