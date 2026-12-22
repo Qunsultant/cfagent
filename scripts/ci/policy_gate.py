@@ -693,6 +693,16 @@ def evaluate_policy(
                             if len(_parts) == 3 and _parts[2] == _sha and _path != deleted:
                                 excused_with = _path
                                 break
+                if excused_with is None:
+                    # Already-archived allowance (2026-12-22, #8051
+                    # slice 5): the path-mirrored archive copy already
+                    # exists on head (archived in an earlier PR), so
+                    # deleting the remaining live stub completes the
+                    # archive move; content lives in archive/.
+                    for _candidate in _archive_candidates:
+                        if _show(head, _candidate) is not None:
+                            excused_with = _candidate
+                            break
                 if _is_test_file(deleted):
                     old_content = _show(merge_base, deleted)
                     old_names = _test_names(old_content) if old_content is not None else []
