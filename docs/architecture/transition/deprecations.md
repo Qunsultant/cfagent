@@ -1418,6 +1418,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
+## 2026-12-20 — Index-list job/provider homes (#8045)
+
+- Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
+- Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
+- Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+- Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
+
 ## 2026-12-21 — SecHub residency slice 2: SupraAud home (#8125)
 
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/auditLogPorts.ts`, `src/data/auditPolicyPorts.ts`, `src/data/d1AuditAdapter.ts`, `src/data/d1AuditEventAdapter.ts`, `src/data/d1AuditPolicyAdapter.ts`, `src/data/inMemoryAuditPolicyAdapter.ts`, `src/data/createAuditEventPorts.ts`, `src/data/createAuditPolicyPorts.ts`, `src/services/auditGate.ts`, `src/services/auditChainVerification.ts`, `src/services/auditTamperAlert.ts` → `archive/<old path>.deprecated.ts`.
