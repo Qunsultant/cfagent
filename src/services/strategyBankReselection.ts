@@ -32,6 +32,7 @@
  * (schedule guard, evidence, re-selection) stays here, unchanged.
  */
 
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import {
   researchTickDateKey,
   type ResearchFireHourConfig,
@@ -331,7 +332,7 @@ function store(sql: ReselectionSqlExecutor): ReselectionStore {
 export interface ReselectionEnv { AGENT_DB?: D1Database }
 
 export async function ensureStrategyBankProposalTable(sql: any, env?: ReselectionEnv): Promise<void> {
-  if (env?.AGENT_DB) return; // D1 schema pre-deploy
+  if (resolveAgentDbBinding(env)) return; // D1 schema pre-deploy
   store(sql).ensureTable();
 }
 
@@ -352,7 +353,7 @@ export async function recordReselectionProposal(
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   }`;
-  if (env?.AGENT_DB) await new D1ReselectionStore(env.AGENT_DB).insertProposal(id, userLogin, proposal);
+  const db = resolveAgentDbBinding(env); if (db) await new D1ReselectionStore(db).insertProposal(id, userLogin, proposal);
   else store(sql).insertProposal(id, userLogin, proposal);
   return id;
 }
@@ -363,6 +364,6 @@ export async function listReselectionProposals(
   limit = 20,
   env?: ReselectionEnv
 ): Promise<Array<{ id: string; regime: string; createdAt: string; proposal: ReselectionProposal }>> {
-  if (env?.AGENT_DB) return new D1ReselectionStore(env.AGENT_DB).listProposals(userLogin, limit);
+  const db = resolveAgentDbBinding(env); if (db) return new D1ReselectionStore(db).listProposals(userLogin, limit);
   return store(sql).listProposals(userLogin, limit);
 }
