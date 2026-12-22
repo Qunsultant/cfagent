@@ -1,6 +1,4 @@
-/**
- * @deprecated Superseded by D1 adapters (#7530 DO-exit). Zero callers verified on main 2026-12-21. Archive follows per gitops deprecation lifecycle. #CDO-mha7
- */
+/** @deprecated superseded by D1 adapter; archived #7531 */
 /**
  * Issue #3536 (Pipeline J3), on the CDO data foundation
  * (#3548 pattern) — the DO-SQLite implementation of the

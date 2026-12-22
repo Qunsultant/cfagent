@@ -1,6 +1,4 @@
-/**
- * @deprecated Superseded by D1 adapters (#7530 DO-exit). Zero callers verified on main 2026-12-21. Archive follows per gitops deprecation lifecycle. #CDO-mha7
- */
+/** @deprecated superseded by D1 adapter; archived #7531 */
 /**
  * @deprecated Retired by #6101 (2026-11-26) — the DO SQLite adapter
  * for the job_run_records table. The DO run-ledger write stops: the
