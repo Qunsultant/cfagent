@@ -16,7 +16,7 @@ import {
   type PaidScreenStorePorts,
 } from "../src/services/paidScreenSubmission";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 
 function account(overrides: Partial<CommercialAccount> = {}): CommercialAccount {
   return {

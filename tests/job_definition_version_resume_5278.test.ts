@@ -29,9 +29,9 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineControl,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const JOB_ID = "resume-pin";
 

@@ -35,7 +35,7 @@ import {
   recordUnifiedOptionsRunThroughLeg,
 } from "../src/workflows/optionsCanonicalLeg";
 import type { UnifiedOptionsRunRecord } from "../src/services/optionsServeRecord";
-import type { PlannerInput } from "../src/workflows/blocks/plannerPort";
+import type { PlannerInput } from "../src/supra/supraflo/adapters/plannerPort";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 

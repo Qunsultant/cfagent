@@ -15,8 +15,8 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineRestartRun,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { stepExecutionId } from "../src/services/executionTreeIds";
 
 interface Harness {

@@ -21,7 +21,7 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 
 function stubCfpay(status = "fulfilled"): CfPayCheckoutClient {

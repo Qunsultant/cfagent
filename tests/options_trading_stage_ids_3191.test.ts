@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OPTIONS_PIPELINE_STAGES, TRADE_APPROVAL_STEP_IDS } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { STAGE_IDS_BY_FAMILY } from "../src/supra/supraflo/core/stageMessage";
-import { workflowById } from "../src/workflows/workflowCatalog";
+import { workflowById } from "../src/supra/supraflo/adapters/workflowCatalog";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -86,7 +86,7 @@ describe("options screen phases (#3191, retired by #3186 step 3d)", () => {
 
 describe("the catalog stays importable from the browser (#3191)", () => {
   it("its ids come from a dependency-free module, never from a server flow", () => {
-    const catalog = readFileSync("src/workflows/workflowCatalog.ts", "utf8");
+    const catalog = readFileSync("src/supra/supraflo/adapters/workflowCatalog.ts", "utf8");
     // A server import here pulls the agents SDK (`cloudflare:workers`) into the
     // client bundle and breaks the frontend build - it did, once.
     expect(catalog).not.toMatch(/from "\.\.\/agents\//);

@@ -41,7 +41,7 @@ import type {
 import type {
   WorkflowJobCommand,
   WorkflowPort,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 import {
   runPaymentWorkflowFlow,
   type PaymentWorkflowDeps,

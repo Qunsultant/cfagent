@@ -408,7 +408,7 @@ import type {
   ScreenerWorkflowDeps,
   ShardScreenResult,
 } from "../src/workflows/screenerCollation";
-import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/adapters/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 

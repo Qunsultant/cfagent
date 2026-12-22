@@ -30,10 +30,10 @@ import {
   type JobEventSendRequest,
   type JobEventWaitOutcome,
   type JobEventWaitRequest,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import { waitChannelFromStep } from "../src/workflows/workflowEventWait";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
+import { waitChannelFromStep } from "../src/supra/supraflo/adapters/workflowEventWait";
 
 interface Harness {
   control: ReturnType<typeof createJobPipelineControl>;

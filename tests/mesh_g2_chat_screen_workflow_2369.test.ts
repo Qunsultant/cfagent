@@ -34,7 +34,7 @@ import type {
 import type {
   WorkflowJobCommand,
   WorkflowPort,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 import { shardableUniverses } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";

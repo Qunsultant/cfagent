@@ -28,7 +28,7 @@ import { generateResearchReportCsv } from "../src/trading/researchReportCsv";
 import { generateResearchReportXlsx } from "../src/trading/researchReportXlsx";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { GenerateJobRegistry } from "../src/services/generateJobs";
 import {
   GENERATE_APPLY_STEP,

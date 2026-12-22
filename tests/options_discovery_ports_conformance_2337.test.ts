@@ -943,7 +943,7 @@ describe("conformance feedSnapshots — keep-per-symbol prune (both adapters)", 
 /* Paused schedules — RETIRED (#3123)                                  */
 /* ------------------------------------------------------------------ */
 /* Issue #3121 Phase 2 (#3123): the paused-schedule port is retired
- * by deprecation rename (src/data/pausedSchedulePorts.deprecated.ts
+ * by deprecation rename (archive/src/data/pausedSchedulePorts.deprecated.ts
  * and friends); pause is a record state in the unified store. The
  * conformance for the unified store — save/get/list/remove,
  * listByKind/listByState, clearPaused, across the DO-SQLite and
@@ -986,7 +986,7 @@ describe("#2337 structural pins", () => {
       "src/data/ivHistoryPorts.ts",
       "src/supra/suprares/ports/strategyProfilePorts.ts",
       "src/data/feedSnapshotPorts.ts",
-      "src/data/pausedSchedulePorts.deprecated.ts",
+      "archive/src/data/pausedSchedulePorts.deprecated.ts",
     ]) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/from\s+["']drizzle-orm/);
@@ -1011,7 +1011,7 @@ describe("#2337 structural pins", () => {
       ["src/trading/options/ivHistoryStore.ts", "../../data/ivHistoryPorts"],
       ["src/trading/options/strategyProfileStore.ts", "@supra/res"],
       ["src/services/feedSnapshotStore.ts", "../data/feedSnapshotPorts"],
-      ["src/services/scheduleManagement.deprecated.ts", "../data/pausedSchedulePorts.deprecated"],
+      ["archive/src/services/scheduleManagement.deprecated.ts", "../data/pausedSchedulePorts.deprecated"],
       ["src/enrichment/enrichmentStore.ts", "../data/doSqliteEnrichmentAdapter"],
     ];
     for (const [file, needle] of shims) {

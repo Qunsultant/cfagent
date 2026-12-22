@@ -6,7 +6,7 @@
  * only the ScheduledAgent host wired the OTel run-settled observers, so
  * OODA/research jobs ran through the engine but never emitted
  * `job.run.settled`. This suite pins the single factory
- * (`src/services/jobPipelineControlFactory.ts`):
+ * (`src/supra/supraflo/core/jobPipelineControlFactory.ts`):
  * - a supplied observer set is wired onto the control: a run emits
  *   `job.run.settled` once, on every signal;
  * - a pre-existing runSettledObserver is CHAINED first (kept, never
@@ -35,8 +35,8 @@ import {
   type JobPipelineDeps,
   type JobRunSettledInfo,
   type JobStepJournal,
-} from "../src/services/jobPipelineEngine";
-import { createJobPipelineControl, setJobPipelineControlOtelResolver } from "../src/services/jobPipelineControlFactory";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl, setJobPipelineControlOtelResolver } from "../src/supra/supraflo/core/jobPipelineControlFactory";
 import {
   createOtelJobPipelineObservers,
   resolveJobPipelineControlObservers,
@@ -56,7 +56,7 @@ import type {
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 
@@ -268,9 +268,9 @@ describe("no second control construction survives (#6250)", () => {
   const files = [
     "agents/scheduledTasksPipeline.ts",
     "mcps/openaimp/researchJobCommands.ts",
-    "services/stageInMemoryExecution.ts",
+    "supra/supraflo/core/stageInMemoryExecution.ts",
     "workflows/inMemoryWorkflowAdapter.ts",
-    "workflows/jobPipelineWorkflowFlow.ts",
+    "supra/supraflo/adapters/jobPipelineWorkflowFlow.ts",
     "workflows/optionsScreenEngine.ts",
     "workflows/optionsStageControl.ts",
     "workflows/optionsWorkflowHost.ts",
@@ -283,14 +283,14 @@ describe("no second control construction survives (#6250)", () => {
   });
 
   it("the engine keeps exactly one `new JobPipelineControl(` — inside its bare factory", () => {
-    const text = fs.readFileSync(path.join(srcRoot, "services/jobPipelineEngine.ts"), "utf8");
+    const text = fs.readFileSync(path.join(srcRoot, "supra/supraflo/core/jobPipelineEngine.ts"), "utf8");
     const count = text.split("new JobPipelineControl(").length - 1;
     expect(count).toBe(1);
   });
 
   it("the factory module builds through the engine's bare factory (the one `new`)", () => {
     const text = fs.readFileSync(
-      path.join(srcRoot, "services/jobPipelineControlFactory.ts"),
+      path.join(srcRoot, "supra/supraflo/core/jobPipelineControlFactory.ts"),
       "utf8",
     );
     expect(text).toContain("export function createJobPipelineControl");
@@ -309,7 +309,7 @@ describe("no second control construction survives (#6250)", () => {
 
   it("the factory never imports the OTel provider chain as a value (the vite browser bundle cannot include it)", () => {
     const text = fs.readFileSync(
-      path.join(srcRoot, "services/jobPipelineControlFactory.ts"),
+      path.join(srcRoot, "supra/supraflo/core/jobPipelineControlFactory.ts"),
       "utf8",
     );
     // A value import from ../observability/* would drag the Node-only

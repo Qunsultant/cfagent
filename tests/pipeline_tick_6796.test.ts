@@ -18,7 +18,7 @@
  * - no AGENT_DB ⇒ nothing fires, nothing throws.
  */
 import { describe, expect, it } from "vitest";
-import { fireDuePipelineSchedules } from "../src/services/pipelineTick";
+import { fireDuePipelineSchedules } from "../src/supra/supraflo/core/pipelineTick";
 import { collectPipelineScheduleSpecs } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import {

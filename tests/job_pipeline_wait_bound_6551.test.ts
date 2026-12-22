@@ -19,8 +19,8 @@ import {
   jobRunRecorderFromStore,
   type JobEventWaitOutcome,
   type JobEventWaitRequest,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { DEFAULT_PIPELINE_POLICY, resolvePipelinePolicy } from "@supra/set";
 
 function makeControl(opts: {

@@ -338,7 +338,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Artifact / planner keys (4) — derived from a run id or a trigger:
     // - src/workflows/optionsScreenPorts.ts:67 — `options:${runId}:${stageId}`
     // - src/workflows/optionsStageSeam.ts:69 — `options:screen:${runId}`
-    // - src/workflows/blocks/plannerPort.ts:198 —
+    // - src/supra/supraflo/adapters/plannerPort.ts:198 —
     //   `options:${input.trigger}:${idempotencySubject}:${timestamp}`
     // - src/services/scheduledTasks.ts:3081 — jobKey
     // Storage / export keys (5):

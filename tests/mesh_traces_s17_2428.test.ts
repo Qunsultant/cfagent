@@ -44,7 +44,7 @@ import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import type {
   WorkflowJobCommand,
   WorkflowPort,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 

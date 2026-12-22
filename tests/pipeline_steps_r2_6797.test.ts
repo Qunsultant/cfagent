@@ -33,14 +33,14 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,
 } from "../src/workflows/jobPipelineWorkflow";
-import { registerOptionsWorkflowSteps } from "../src/services/optionsPipelineJobs";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { registerOptionsWorkflowSteps } from "../src/supra/supraflo/adapters/optionsPipelineJobs";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   optionsScreenJobDefinition,
   optionsScreenJobId,
@@ -65,12 +65,12 @@ import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
 } from "../src/services/optionsChainPipelineJobs";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import type { ShardChainContext } from "../src/types";
 import {
   ANALYZE_SCREENER_STEP,
   registerScreenerAnalyzeStep,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { AnalyzeJobRegistry, type AnalyzeJobDefinition } from "../src/services/analyzeJobs";
 import {
   ENRICH_SCREENER_STEP,

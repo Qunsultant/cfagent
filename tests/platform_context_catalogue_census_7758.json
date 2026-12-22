@@ -40,10 +40,10 @@
     "GoalExecutionContext@src/supra/supratik/ports/tick.ts",
     "HuntAppContext@src/api/huntHonoApp.ts",
     "JobContext@src/messaging/messagingPorts.ts",
-    "JobStepContext@src/services/analyzePipelineJobs.ts",
+    "JobStepContext@src/supra/supraflo/adapters/analyzePipelineJobs.ts",
     "JobStepContext@src/services/enrichPipelineJobs.ts",
-    "JobStepContext@src/services/generatePipelineJobs.ts",
-    "JobStepContext@src/services/jobPipelineSteps.ts",
+    "JobStepContext@src/supra/supraflo/adapters/generatePipelineJobs.ts",
+    "JobStepContext@src/supra/supraflo/core/jobPipelineSteps.ts",
     "JobStepContext@src/services/optionsChainPipelineJobs.ts",
     "JobStepContext@src/services/screenerPipelineJobs.ts",
     "JobStepContext@src/services/storePipelineJobs.ts",
@@ -63,8 +63,8 @@
     "OptionsRunAlertContext@src/supra/suprapub/core/optionsRunAlertFormat.ts",
     "OptionsRunAlertContext@src/supra/suprapub/delivery.ts",
     "ParamDerivationContext@src/config/jobDefinitionParamRegistry.ts",
-    "PipelineStageContext@src/agents/pipeline.ts",
-    "PlatformStepContext@src/services/jobPipelineEngine.ts",
+    "PipelineStageContext@src/supra/supraflo/doors/pipeline.ts",
+    "PlatformStepContext@src/supra/supraflo/core/jobPipelineEngine.ts",
     "PlatformStepContext@src/supra/supraflo/config/stepExecutionPolicy.ts",
     "RankingContext@src/services/recommendationKernel.ts",
     "ResolvedRunContext@src/data/providerCapturePorts.ts",
@@ -73,7 +73,7 @@
     "RunBrokerContext@src/services/runBrokerContext.ts",
     "RunBrokerContext@src/services/scheduledTasks.ts",
     "RunBrokerContext@src/supra/suprasec/doors/platformContext.ts",
-    "RunContext@src/services/jobPipelineEngine.ts",
+    "RunContext@src/supra/supraflo/core/jobPipelineEngine.ts",
     "ScanRunContext@src/client/ScannerPanel.tsx",
     "ScheduleRowContext@src/client/scheduledOptionsManager/ScheduleCard.tsx",
     "ScheduleRowContext@src/client/scheduledOptionsManager/SchedulesSection.tsx",
@@ -134,6 +134,6 @@
     "src/trading/screeningSchemas.ts:[alpaca,etrade,public]",
     "src/trading/screeningSchemas.ts:[alpaca,etrade,yahoo]",
     "src/trading/screeningSchemas.ts:[chat,email,slack,ui,webhook]",
-    "src/workflows/workflowPorts.ts:[email,slack,webhook]"
+    "src/supra/supraflo/adapters/workflowPorts.ts:[email,slack,webhook]"
   ]
 }

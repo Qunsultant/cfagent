@@ -29,8 +29,8 @@ import {
   jobRunRecorderFromStore,
   stageTerminalRows,
   type JobInstanceRecord,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry, createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry, createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import type { JobDefinition, JobExecutionMode } from "../src/data/jobPipelinePorts";
 
 const MODE: JobExecutionMode = {

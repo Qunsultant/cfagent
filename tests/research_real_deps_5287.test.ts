@@ -4,15 +4,15 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   ANALYZE_OODA_STEP,
   createDefaultResearchStepDeps,
 } from "../src/services/researchPipelineJobs";
 import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
-import { executeAgentComposedResearchViaDoor } from "../src/agents/orchestrator/meshResearchDoor.deprecated";
+import { executeAgentComposedResearchViaDoor } from "../archive/src/agents/orchestrator/meshResearchDoor.deprecated";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
