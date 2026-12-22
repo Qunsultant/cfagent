@@ -444,3 +444,5 @@ A generated form presents every field its page form data carries — picked from
 Options Copilot doors live in the SupraRes doors home, never in an agent folder: the agent is a thin think wrapper calling capability services over MCP. A door move preserves tool name, schema, identity gate, HITL and audit verbatim; the original is section-22 archived path-mirrored with a superseded-by marker.
 
 **Enforcement:** `tests/options_doors_home_8127.test.ts` (new homes exist, old homes absent + archived, zero old-path imports in src/tests).
+
+Options Copilot tools register directly from the capability home (server.registerTool, one operations registry); a platform command class for a capability tool is legacy to remove in the same PR that touches it.

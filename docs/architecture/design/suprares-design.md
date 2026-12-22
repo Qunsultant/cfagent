@@ -19,3 +19,5 @@ The generated run form's picked properties, the page form data, and the wire pay
 ## Options Copilot doors home (#8127)
 
 Design: deterministic copilot doors are capability code, not agent code. The two options doors moved verbatim from `src/agents/orchestrator/` to `src/supra/suprares/doors/`; only relative import depth changed. The shared mesh-door identity gate (`MeshDoorError`/`requireActingLogin`) still resolves from `meshDoors.ts` until the General leg (6c, #8128) rehomes the shared mesh surface — named residue, not a second implementation. No new MCP tool, no command registry; existing tools unchanged.
+
+Fix round (#8127): the two options command classes are retired; both tools register directly from `optionsCopilotMcpTools.ts` (one operations registry generating /mcp/v2 registration, catalogue definitions and dispatch), preserving mcp:write scope, identity gate, queued execution and audit.

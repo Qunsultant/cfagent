@@ -11,7 +11,7 @@
  * (strategy-screen:<runId>) for a strategy run — so a strategy run
  * supports the same per-stage operations as an options run, with the
  * same gates. The run must have a durable engine record in D1 (the
- * same env.AGENT_DB binding the workflow host uses); runs on other
+ * same AGENT_DB binding the workflow host uses); runs on other
  * hosts and in-memory
  * paid-screen runs, refuse by name (`job_not_found`), never by
  * pretending they ran here.
@@ -49,7 +49,7 @@ export interface OptionsStageControlDoorDeps {
   env: Env;
   /**
    * The D1 residency engine stores bundle (#4859) — built from
-   * env.AGENT_DB by the MCP context builder. When bound, the door
+   * the AGENT_DB binding by the MCP context builder. When bound, the door
    * drives workflow-residency runs (goal-shape first) through the
    * same record the workflow instance drives.
    */
@@ -197,7 +197,8 @@ export function meshOptionsStageControlDoorContextFromMcp(
 ): OptionsStageControlDoorDeps {
   // The turn's env carries the same AGENT_DB binding the workflow
   // residency reads, so the door builds its stores from D1.
-  const d1Stores = context.env.AGENT_DB
+  const rawEnv = context.env as unknown as { AGENT_DB?: unknown } | undefined;
+  const d1Stores = rawEnv?.AGENT_DB
     ? optionsWorkflowRunDepsFromEnv(context.env)
     : undefined;
   if (!d1Stores) {

@@ -62,7 +62,7 @@ import {
   OptionsStageControlError,
 } from "../src/workflows/optionsStageControl";
 import { controlOptionsStageViaDoor } from "../src/supra/suprares/doors/optionsStageControlDoor";
-import { OptionsCopilotStageControlCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
@@ -464,7 +464,9 @@ describe("strategy per-stage control (#4272)", () => {
   });
 
   it("the stage-control tool description covers strategy runs", () => {
-    const command = new OptionsCopilotStageControlCommand();
+    const command = OPTIONS_COPILOT_OPERATIONS.find(
+      (op) => op.name === "options_copilot_stage_control",
+    )!;
     expect(command.name).toBe("options_copilot_stage_control");
     expect(command.description).toContain("strategy-screen:<runId>");
     expect(command.description).toContain("strategy run");

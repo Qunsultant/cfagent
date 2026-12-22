@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 const NEW_HOMES = [
   "src/supra/suprares/doors/optionsStrategyDoor.ts",
   "src/supra/suprares/doors/optionsStageControlDoor.ts",
+  "src/supra/suprares/doors/optionsCopilotMcpTools.ts",
 ];
 const OLD_HOMES = [
   "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
@@ -55,5 +56,18 @@ describe("options copilot doors home (#8127)", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("no platform command remains for the options tools (direct doors only)", () => {
+    const mesh = readFileSync("src/mcps/openaimp/meshDoorCommands.ts", "utf8");
+    const commands = readFileSync("src/mcps/openaimp/commands.ts", "utf8");
+    for (const text of [mesh, commands]) {
+      expect(text).not.toContain("RunOptionsStrategyScreenCommand");
+      expect(text).not.toContain("OptionsCopilotStageControlCommand");
+    }
+    const door = readFileSync(NEW_HOMES[2], "utf8");
+    expect(door).toContain("server.registerTool");
+    expect(door).not.toContain("PlatformCommandRegistry");
+    expect(door).not.toContain("McpToolFactory");
   });
 });
