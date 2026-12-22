@@ -50,7 +50,7 @@ import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { parseOptionsScreenRequest } from "../../../trading";
 import type { CaptureBlobStorage } from "../../../trading";
 import { getCuratedStockBySymbol } from "../../../config/curatedStockUniverse";
-import type { NasdaqStockListing } from "../../../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import { sha256Hex } from "../../../services/scheduledReports";
 import {
   manualWorkflowJobId,

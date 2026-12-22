@@ -90,7 +90,7 @@ import {
   type UniverseId,
 } from "../../../trading";
 import { resolveRunBrokerContext } from "../../../services/runBrokerContext";
-import { fetchAllUsStockListings } from "../../../services/nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import { ETradeService } from "../../../services/etrade";
 import {
   runOptionsStrategyAction,

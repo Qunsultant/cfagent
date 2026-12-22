@@ -1,5 +1,5 @@
 import curatedData from "./curatedStockUniverse.json";
-import type { NasdaqExchange, NasdaqStockListing } from "../services/nasdaqListings";
+import type { NasdaqExchange, NasdaqStockListing } from "@supra/tap";
 
 export interface CuratedStockSecurity {
   symbol: string;

@@ -17,8 +17,8 @@ const listings = [
   { symbol: "DDD", companyName: "Delta Tools", exchange: "NYSE", change: 0, changePercent: 0, marketCap: 500_000_000_000, lastPrice: 70 },
 ];
 
-vi.mock("../src/services/nasdaqListings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/services/nasdaqListings")>();
+vi.mock("@supra/tap", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@supra/tap")>();
   return { ...actual, fetchAllUsStockListings: async () => listings };
 });
 
