@@ -171,3 +171,153 @@ Where applicable, test:
 Pair deterministic tests with versioned AI evaluations. Do not use a model’s agreement as the sole correctness oracle.
 
 ***
+
+### Framework, product, capability — and generated census over hand pins
+
+Owner discussion 2026-12-22, recorded here so lanes refer to one text.
+Related: SupraOps automation (issue 8109, `docs/agents/supraops/`),
+framework door middleware (issue 8167), registry/pin retirement
+(issue 8168). This section wins its domain; `gitops.md` wins
+GitHub-delivery conflicts.
+
+#### Three different things
+
+- **Capability** — a named unit of platform behavior with one home and
+  one owner: scheduling, referrals/social, research. Business term:
+  "what the platform can do, and who answers for it." Technical term:
+  code under one capability home, exposed through the one API server
+  and the one MCP server, data behind its service.
+- **Product** — something a user consumes: a capability (or a bundle of
+  capabilities) with user-facing behavior, pricing, and a roadmap.
+  Business term: "what a customer gets." A product is built *on*
+  frameworks and *from* capabilities.
+- **Framework** — something builders build *on*. It inverts control:
+  the builder declares, the framework wires. Business term: "the
+  assembly line, not the car." Technical term: declaration in,
+  generation and enforcement out; extension happens by adding a
+  declaration, never by editing the framework. The standard web
+  framework the platform builds its servers on is the standing
+  example: routes are declared, dispatch/middleware/schema handling
+  are the framework's job, not each route's hand-rolled copy.
+
+SupraOps is framework-shaped, not a product: lanes declare a
+capability once; SupraOps derives the catalogue, census, barrels and
+route inventory and enforces invariants. The moment it grows its own
+user-facing behavior, its own roadmap competing with capabilities, or
+a hand-maintained central list, it has become a product — and a
+registry in new clothes.
+
+#### Framework tests (apply to anything claiming to be framework)
+
+1. **Declaration in, generation out.** One declaration per
+   capability/door (name, schema, permission, home). Catalogue,
+   census, barrels, route inventory and API description are derived
+   artifacts, regenerated, never hand-edited.
+2. **Extension by declaration.** Adding a door means one declaration
+   plus its handler. If adding a door means editing framework code or
+   a central list, it is not a framework yet.
+3. **Deletable-framework test.** If the framework vanished tomorrow,
+   capabilities still run; only regeneration stops. A mechanism that
+   must be consulted at runtime before a door works — a central list
+   plus lookup plus dispatch — is a registry, whatever it is named.
+   Standing owner rule: no platform commands and no registry besides
+   the generated capability catalogue; a catalogue that is not
+   generated from declarations does not survive.
+4. **Framework-based, not custom-built.** Cross-cutting concerns
+   (identity gate, schema validation, audit, trace, error mapping)
+   are carried by shared framework middleware consumed by declaration
+   — the standard web/MCP framework chain, schema library and
+   tracing standard — never hand-rolled per door and never a bespoke
+   re-implementation of what the framework already does. APIs the UX
+   consumes matter as much as MCP tools: both doors are generated
+   from the same service-core schemas.
+
+#### Derived invariant vs pin
+
+- A **pin** freezes a number or list a human must update: "112 inline
+  sites", "these 58 doors", "this exact file list". When the world
+  legitimately changes, the pin fails and a human edits the frozen
+  value. Pins restating lists are maintenance debt: they fail on
+  correct change and pass on incorrect change that keeps the count.
+- A **derived invariant** states a property that must always be true
+  and computes it from the tree/declarations at test time. Nobody
+  updates it when a door is added; it fails only when the property
+  breaks. Business term: "the rule, checked fresh every time."
+  Technical term: a predicate over derived sets, not a literal.
+
+Examples, business then technical:
+
+- "Every door we offer actually opens." Invariant: every declared
+  door is mounted on its server — computed by comparing the declared
+  set with the mounted set. Pin version (retire): a hand list of
+  mounted routes with a count.
+- "Nothing research-shaped still lives in the agent." Invariant: no
+  research doors remain in the agent home — computed by scanning the
+  agent tree for door declarations. Pin version (retire): a frozen
+  residue list a human prunes.
+- "Every door states who may use it and what it accepts." Invariant:
+  every capability door declares a permission and an input schema —
+  computed over all door declarations. Pin version (retire): a census
+  file listing doors that were checked once.
+- "One home per capability." Invariant: every capability's code lives
+  under its one home; consumers reach it through its doors.
+  Pin version (retire): a hand-maintained file census per capability.
+
+#### Generated census
+
+"Census" means the inventory of what exists: catalogue entries,
+barrels, route inventory, API description, door lists. Generated
+census = those inventories are derived from declarations by the
+framework/tooling and checked for drift by regeneration, not
+maintained by hand and policed by list-restating tests.
+
+- **Behavior tests stay.** Tests that prove behavior, authorization,
+  isolation, or a derived invariant are proof; keep them.
+- **List tests go.** Tests whose assertion is a frozen count or file
+  list are retired as generation lands (registry/pin retirement,
+  issue 8168). Silencing a test job is not retiring the test: when
+  shard jobs were commented out on main (PR 8169), the pins stopped
+  running; they were not removed, and their failures were not proven
+  fixed. Nobody claims "gone" until the list test is deleted and the
+  invariant/generated artifact carries the proof.
+
+Worked example — PR 8158 (Options doors into their capability home)
+shard failures, classified honestly: three were pins/paperwork (an
+inline-site count 112 vs 110; an admin route not cited in a durable
+doc; a driver-export failure proven main-side, not that PR's). Two
+were real invariants pointing at behavior: door residue still counted
+in the agent home, and a route file existing but not mounted — a door
+built whose surface may be unreachable. The invariant kind is exactly
+what generation must keep; the count kind is exactly what it deletes.
+
+#### Interim discipline (until generation lands)
+
+Adopted by the CBO lane 2026-12-22; proposed to the fleet.
+
+1. **No new census/pin tests.** New proof is a behavior test or a
+   derived invariant.
+2. **Delete the hand list your slice touches.** Derive from the
+   generated capability catalogue instead; shrink-only where a
+   baseline must remain during transition.
+3. **Pin failure is a design question first** (CLO pin discipline):
+   pins derived from a single-source catalogue, invariants asserted
+   not hand counts, census generated, full pin/census run before
+   push — and never flip a pin value just to go green. Ask what the
+   failure proves: behavior gap, stale list, or wrong home.
+4. **Affected behavior tests in fast gates** over full-suite shard
+   runs as the merge signal, with typecheck/build retained.
+5. **Framework door middleware** (issue 8167) carries
+   gate/audit/trace/schema by declaration; per-door hand-rolling is
+   retired as doors migrate, starting with doors already extracted.
+6. **Registry/pin retirement** (issue 8168) deletes list-restating
+   pins/census losslessly — behavior and invariant proof stays.
+7. **Homes by ownership, never convenience.** Code parked in the
+   wrong capability (the BizCopilot-in-referrals/social error) and
+   schemas kept in door files instead of the service core are defects
+   to rehome, with API and MCP doors generated from the one schema.
+
+Attribution: pin discipline from the CLO lane; no-registry-besides-
+generated-catalogue, framework-not-custom, generated-or-goes, and
+APIs-matter rules from the owner; shard comment-out and retirement
+programme from the CTO lane; the worked example and interim adoption
+from the CBO lane.

@@ -43,6 +43,7 @@ import {
   OPTIONS_COPILOT_MCP_TOOL_METADATA,
 } from "../../supra/suprares/doors/optionsCopilotMcpTools";
 import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
+import { registerOptionsMcpTools } from "../../supra/suprares/doors/optionsRoutes";
 
 export interface V2McpToolMeta {
   name: string;
@@ -412,6 +413,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   // SupraSoc BizCopilot tools direct-registered from the capability
   // home (#7466, #7793 — never platform commands).
   registerSupraSocMcpTools(server, env, caller);
+  // mcp_options_* generated from the one options registry (#8031).
+  registerOptionsMcpTools(server, env, caller);
 
   return server;
 }

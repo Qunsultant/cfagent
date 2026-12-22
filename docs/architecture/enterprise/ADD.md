@@ -82,7 +82,7 @@ The existing architecture index also points readers to these representative deta
 | Security and privacy | `docs/architecture/security/sechub-architecture.md`, `authn.md`, `authz.md`, `api-security.md`, and the remaining `security/` references; privacy sources under `docs/architecture/privacy/`. |
 | Infrastructure and network | [Infrastructure](../infrastructure/infrastructure.md), `docs/architecture/infrastructure/assessment-01.md`, and `docs/architecture/network/assessment-01.md`. |
 | Product and standards | `docs/architecture/product/product-architecture.md`, `docs/architecture/product/assessment/assessment-01.md`, [standards](../standards/standards.md), `docs/technology/tech-standards.md`, and `docs/technology/tech-stack.md`. |
-| Packaging and diagrams | [ADR 0034](../adr/0034-cbo-api-layer.md), `docs/architecture/blueprint/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/design/assessment-02.md`. |
+| Packaging and diagrams | [ADR 0034](../adr/application/0034-cbo-api-layer.md), `docs/architecture/blueprint/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/design/assessment-02.md`. |
 
 The `docs/architecture/enterprise/ADD-guidelines.md` describes itself as a link-only container and also contains technology-agnostic/container portability guidance. This enterprise ADD is a separate, substantive, Cloudflare-mapped deployment assessment requested by the user. It does not silently amend or supersede those broader principles. The conflicting target boundary must be resolved through owner review and the repository's ADR/change process before code changes.
 
