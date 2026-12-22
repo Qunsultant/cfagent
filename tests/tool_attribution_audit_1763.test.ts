@@ -14,6 +14,7 @@ import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
 import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
+import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -31,6 +32,8 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     const generated = [
       ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
       ...SUPRASOC_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8127: Options Copilot tools are SupraRes direct doors.
+      ...OPTIONS_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
     ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });

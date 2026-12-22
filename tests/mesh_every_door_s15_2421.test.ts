@@ -654,13 +654,11 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
     // #7838: mcp_screener_screen_run is a generated SupraRes door now,
     // no longer a mesh-door command — out of this family.
+    // #8127: run_options_strategy_screen + options_copilot_stage_control
+    // are direct SupraRes doors now, no longer mesh-door commands —
+    // out of this family, exactly like the screener door (#7838).
     expect([
       ...union,
-      "run_options_strategy_screen",
-      // #4066: Options Copilot stage-control door — the new command
-      // joins the mesh-door family as a standalone (no census door
-      // class of its own; it routes on the OrchestratorAgent).
-      "options_copilot_stage_control",
       // #5976: the OODA config door — one command on the OrchestratorAgent
       // (researchConfigForMcp), no census door class of its own, so it joins
       // this family as a standalone exactly like #4066's stage-control door.

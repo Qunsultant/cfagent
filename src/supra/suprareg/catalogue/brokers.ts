@@ -31,3 +31,13 @@ export const BROKER_MODES_BY_ID: Record<BrokerSlug, readonly BrokerModeId[]> =
     BrokerSlug,
     readonly BrokerModeId[]
   >;
+
+/**
+ * Issue #8127 — brokers the options-strategy screen accepts, in
+ * schema order. Defined once here (SupraReg catalogue) and consumed
+ * by the SupraRes door schema; never a local list in a door.
+ * "public" stays accepted at the schema layer (adapter pending,
+ * registered above); the door's downstream optionChains capability
+ * gate refuses it by name until its adapter lands.
+ */
+export const OPTIONS_STRATEGY_BROKER_IDS = ["etrade", "alpaca", "public"] as const;

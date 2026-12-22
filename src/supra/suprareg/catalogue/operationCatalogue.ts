@@ -52,6 +52,7 @@ import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
+import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import {
   defineOperation,
   type OperationDeclaration,
@@ -195,6 +196,23 @@ const socOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const optionsCopilotOperations = (): OperationDeclaration[] =>
+  OPTIONS_COPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "res",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: "write",
+      method: "post",
+      path: `/api/v2/res/options-copilot/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -210,6 +228,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRALIN_DOOR_OPERATIONS,
   ...docOperations(),
   ...socOperations(),
+  ...optionsCopilotOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */
