@@ -387,7 +387,7 @@ describe("mapping table covers the order/options/autopilot legacy classes (#3135
     const used = usedLegacyClasses();
     // Issue #5077 (tail slice 2): 644 -> 616 — the four migrated interiors
     // no longer use 28 distinct legacy classes.
-    expect(used.size).toBe(616);
+    expect(used.size).toBe(615); // #8015: options-criteria-row legacy class retired with generated panel
     const doc = readFileSync(MAPPING_DOC, "utf8");
     const missing = [...used].filter((c) => !doc.includes(`\`${c}\``));
     expect(missing).toEqual([]);
