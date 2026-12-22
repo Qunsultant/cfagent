@@ -1769,7 +1769,7 @@ engine, in the order to read them:
 - [Workflow Runs — the run ledger and its read surface](../../agents/workflow-runs.md)
   — the dashboard doc: what a run is, what the tab shows, trigger
   classification, honesty rules, the read surface, known limits.
-- [Observability](../../OBSERVABILITY.md) — Workers logs, the
+- [Observability](../observability/observability.md) — Workers logs, the
   `mas_events` structured audit sink, the mesh trace spine, retention
   honesty.
 
