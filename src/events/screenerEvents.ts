@@ -36,7 +36,7 @@
  *     is absent), so a lost delivery still leaves an outcome record
  *     — but telemetry is not redelivery, and it never re-sends a
  *     Slack/email/webhook notice.
- * Full statement: docs/architecture/security/screener-event-bus-loss-window-1770.md.
+ * Full statement: docs/architecture/security/todo/other-lane/screener-event-bus-loss-window-1770.md.
  */
 
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";

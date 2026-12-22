@@ -15,7 +15,7 @@
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentUsageEvents } from "./drizzleSchema";
-import type { UsageEventDetailRow } from "./canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 
 export type D1UsageEventMirrorDb = ReturnType<typeof createD1UsageEventMirrorDb>;
 
