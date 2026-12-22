@@ -1,6 +1,6 @@
 # SupraDoc generation design
 
-Program: #7591. Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`;
+Program: #7591. Capability: SupraDoc (allocation in `docs/supra/suprahub.md` §1;
 capability definition: `docs/supra/supradoc.md`).
 This document is the living design record for the report-generation
 consolidation. Every slice PR updates the status table below in the same PR

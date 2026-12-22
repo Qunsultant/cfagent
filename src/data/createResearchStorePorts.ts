@@ -23,13 +23,11 @@ import {
   DoSqliteResearchEvaluationStore,
   DoSqliteResearchRunStore,
   DoSqliteResearchSettingsStore,
-  DoSqliteResearchTaskStore,
 } from "./doSqliteResearchStoreAdapter";
 import {
   InMemoryResearchEvaluationStore,
   InMemoryResearchRunStore,
   InMemoryResearchSettingsStore,
-  InMemoryResearchTaskStore,
 } from "./inMemoryResearchStoreAdapters";
 import type {
   ResearchStorePorts,
@@ -38,22 +36,17 @@ import type {
 
 function aggregate(
   settings: ResearchStorePorts["settings"],
-  tasks: ResearchStorePorts["tasks"],
   runs: ResearchStorePorts["runs"],
   evaluations: ResearchStorePorts["evaluations"]
 ): ResearchStorePorts {
   return {
     settings,
-    tasks,
     runs,
     evaluations,
     ensureSchema(): void {
-      // The legacy ensureTables order: settings, runs,
-      // evaluations, task store.
       settings.ensureSchema();
       runs.ensureSchema();
       evaluations.ensureSchema();
-      tasks.ensureSchema();
     },
   };
 }
@@ -64,7 +57,6 @@ export function createResearchStorePorts(
 ): ResearchStorePorts {
   return aggregate(
     new DoSqliteResearchSettingsStore(sql),
-    new DoSqliteResearchTaskStore(sql),
     new DoSqliteResearchRunStore(sql),
     new DoSqliteResearchEvaluationStore(sql)
   );
@@ -74,7 +66,6 @@ export function createResearchStorePorts(
 export function createInMemoryResearchStorePorts(): ResearchStorePorts {
   return aggregate(
     new InMemoryResearchSettingsStore(),
-    new InMemoryResearchTaskStore(),
     new InMemoryResearchRunStore(),
     new InMemoryResearchEvaluationStore()
   );

@@ -18,6 +18,10 @@ Verified 2026-12-03 (#7152): §1 holds 30 names under SupraHub (29 ownable
 capabilities + the SupraWay catalogue); §2, §4, the Capability × W matrix,
 and the Cloudflare-stack mapping each hold 30 rows on the same 30 names;
 SupraDoc is seated in all of them (TekHub, the 29th ownable capability).
+Updated 2026-12-17 (owner ruling): hub reallocation — SupraAud/SupraIVV
+SecHub → GRCHub, SupraDoc/SupraPub TekHub → OpsHub (TekHub keeps runtime
+stewardship); allocation is stated in [`suprahub.md`](suprahub.md) §1/§3
+and each hub's own document, not restated in capability documents.
 **Owner direction 2026-11-30 (#6947):** name the UX capability **SupraExp** — the UX
 platform, agentic, independently deployable, highly cohesive, loosely coupled,
 composable — and make it prominent in this record. Its account lives in

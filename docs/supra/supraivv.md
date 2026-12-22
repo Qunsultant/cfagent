@@ -1,7 +1,6 @@
 # SupraIVV — independent verification & validation
 
-**Status:** Capability document, 2026-12-15. Hub: **SecHub** (quality/assurance).
-Owner: **CISO-bhdm**. Program: #7770 under Composable Platform Program
+**Status:** Capability document, 2026-12-15. Program: #7770 under Composable Platform Program
 parent #7665; extension capability composing on SupraPod base #7697
 (base-17 unchanged). Design: [`docs/architecture/design/supraivv-design.md`](../architecture/design/supraivv-design.md).
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
