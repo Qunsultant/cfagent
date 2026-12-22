@@ -75,21 +75,60 @@ under sp500; russell3000 union leaf). Door: one Zod schema in
 are definitions/data only; SupraFlo executes. Retry/breaker/floor
 stay where they already live (Nasdaq breaker, producer floor) — no
 new decorator layer.
-- #8059 design note: provider and broker are separate seed lists in separate capability homes; every provider/broker folder has exactly one row (pin `tests/provider_broker_seed_rows_8059.test.ts`); widening `DataProviderId`/D1 seeding for descriptor rows is its own slice, no behavior change here.
-## Provider/broker structure (#8055)
+- #8059 design note, corrected 2026-12-22: provider and broker seed lists belong with their one SupraTap homes (`adapters/providers/`, `adapters/brokers/`) and SupraReg catalogue metadata; the current seed placement predates the decision and its correction is a code slice.
+## Provider/broker homes and data modes (owner decision 2026-12-22)
 
-`adapters/providers/` (data, read-only) and `adapters/brokers/`
-(account/execution distinction) in SupraTap and SupraRes; SupraExe
-`adapters/brokers/` is the execution home. Structure/README/pin
-only in #8055; code move-ins are their own slices (#8040, #8053,
-#8054, in-flight alpaca/yahoo). ADR deprecations folder had not
-landed on main at this slice — cross-link when the ADR slice lands,
-do not duplicate.
-## Alpaca provider adapter (issue 8043)
+SupraTap is the one data door. Every capability that needs data consumes
+SupraTap; no capability carries its own provider or broker adapters.
 
-Strategy behind the SupraTap port: `optionsData.ts` + `occSymbol.ts`
-moved whole/as-is into `adapters/providers/alpaca/`; only import paths
-changed. Server-only alias `@supra/tap/providers/alpaca` (root barrel is
-client-safe and optionsData imports feed knobs from it — root re-export
-would cycle). Boundary: data reads only; execution and credentials are
-not SupraTap.
+### One home each, by source
+
+| Home | Sources | Why |
+|---|---|---|
+| `src/supra/supratap/adapters/providers/` | Yahoo, Nasdaq, iShares, Wikipedia | Public data feeds; no brokerage account, credentials, or entitlements |
+| `src/supra/supratap/adapters/brokers/` | Alpaca, E*TRADE, Tastytrade, IBKR, Public | Data through a brokerage account, with its credentials, entitlements, and rate limits |
+
+No broker under providers. No provider under brokers. No provider/broker
+adapters in SupraRes or SupraExe. SupraReg holds catalogue and selection
+metadata only; SupraWho carries who and the selected account; SupraSec
+holds permission decisions and credential references; SupraSet holds
+configuration and the one platform context. None of them holds an adapter.
+
+Current-state gaps against this decision, each a code slice: Alpaca data
+code under `adapters/providers/alpaca/` (#8196) moves to
+`adapters/brokers/alpaca/`; the SupraRes `adapters/providers/` and
+`adapters/brokers/` folders (#8191) are removed; seed lists still naming
+brokers as providers, and broker rows in SupraExe seeds, are corrected to
+the one-home model. This document records the decision; it does not claim
+those moves have happened.
+
+### Three modes through the one door
+
+| Mode | Meaning | Consumers |
+|---|---|---|
+| Batch | Scheduled bulk fetch into stored copies; reads serve the copy | SupraRes default; universes, history, reports |
+| Micro-batch | A batch of one (or a small window): near-real-time refresh through SupraTap, persisted like batch | SupraRes on demand; quote/chain refresh |
+| Real-time | Live streaming or live quote through SupraTap, persisted with provenance | SupraExe always; SupraRes on demand |
+
+The consumer chooses the mode, never the adapter. A read never fetches a
+source directly: batch reads serve stored copies, and micro-batch and
+real-time reads fetch through SupraTap's door, which normalizes, records
+provenance, and stores the copy. Freshness is named per mode; a stale
+batch copy is never presented as real-time.
+
+### Flow
+
+```text
+providers/ (public feeds) --+
+                            +--> SupraTap one door --> batch --------> SupraRes
+brokers/ (account data) ----+        |                 micro-batch --> SupraRes
+                                     |                 real-time ---> SupraRes
+                                     +---------------- real-time ---> SupraExe
+SupraCap sizing --> SupraPre risk clearance --> human approval --> SupraExe order
+```
+
+SupraTik decides when work starts and SupraFlo executes the workflow;
+SupraTap owns the source shape and the data. Research output never places
+an order: SupraExe places orders for every asset type only after SupraCap
+sizing, SupraPre clearance, and human approval, consuming SupraTap
+real-time data for pricing and validation.
