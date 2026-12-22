@@ -75,7 +75,7 @@ import {
 import {
   controlOptionsStageViaDoor,
   meshOptionsStageControlDoorContextFromMcp,
-} from "../src/agents/orchestrator/meshOptionsStageControlDoor";
+} from "../src/supra/suprares/doors/optionsStageControlDoor";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import {
   createScannerScreenPorts,

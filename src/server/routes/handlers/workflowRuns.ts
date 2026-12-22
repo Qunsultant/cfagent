@@ -1188,8 +1188,8 @@ export async function handleWorkflowRunsRoutes(
       const reader =
         deps.scanRunReader ??
         (async (readLimit: number) => {
-          const { createOptionsDiscoveryPorts } = await import("../../../data/createOptionsDiscoveryPorts");
-          return createOptionsDiscoveryPorts({ sql: deps.ensureTables!() }).scanRuns.list({
+          const { buildOptionsDiscoveryPorts } = await import("../../../data/createOptionsDiscoveryPorts");
+          return (await buildOptionsDiscoveryPorts((deps as { env?: { AGENT_DB?: unknown } }).env ?? {}, { sql: deps.ensureTables!() })).scanRuns.list({
             limit: readLimit,
             userLogin: deps.userLogin,
           });

@@ -170,7 +170,7 @@ export async function consumeAnalysisDoneMessage(args: {
     args.generate ??
     (async (input) => {
       const { generateStockReportArtifacts } = await import(
-        "../services/stockReportArtifacts"
+        "@supra/doc"
       );
       return generateStockReportArtifacts({
         env: env as never,
@@ -247,7 +247,7 @@ export async function generateRunPdfViaStageConsumer(args: {
       generatedPersisted = input.result;
       if (args.generatePdf) return args.generatePdf(input);
       const { generateStockReportArtifacts } = await import(
-        "../services/stockReportArtifacts"
+        "@supra/doc"
       );
       return generateStockReportArtifacts({
         env: env as never,
