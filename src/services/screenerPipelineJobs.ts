@@ -88,7 +88,7 @@ import { createScreenerStageServices } from "./screenerStageServices";
 import type { AnalyzedDatasetArtifact } from "../data/analyzedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { defaultUniverseId } from "../config/defaultUniverse";
-import type { GoalScreenArtifactOutcome } from "./goalScreenReports";
+import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import { resolveJobDefinition } from "@supra/flo";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import {

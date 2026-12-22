@@ -47,7 +47,7 @@ import {
 } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { ensureFeedPipelineJobs } from "@supra/tap";

@@ -74,7 +74,7 @@ import {
 } from "../workflows/optionsScreenEngine";
 import { shardScanRunId } from "./executionTreeIds";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import type { StageQueueSend } from "../workflows/stageQueueTransport";
+import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -923,8 +923,8 @@ async function generatePdf(
 ): Promise<{ format: string; key: string; fileName: string } | { format: string; status: "failed"; error: string }> {
   const dataset = await siblingResult(deps, chain.chainId, "generate", "assemble");
   if (!dataset) throw new Error("Generate shard pdf blocked: assemble shard has no completed result.");
-  const { runReportPipeline } = await import("./unifiedReportPipeline");
-  const { screenerPdfFileName, optionsPdfFileName } = await import("../trading");
+  const { runReportPipeline } = await import("@supra/doc");
+  const { screenerPdfFileName, optionsPdfFileName } = await import("@supra/doc");
   // PDF generation is owned by the pipeline's ONE dispatch
   // (#680/#914, in-process since #6935 S1): this shard
   // delegates to runReportPipeline, it never calls the
@@ -977,7 +977,7 @@ async function storeFormat(
   // Serve-side honesty: the blob must read back, or the store
   // shard fails — a mas_reports row must never point at bytes
   // that are not there.
-  const { getReportPdf } = await import("./reportBlobStore");
+  const { getReportPdf } = await import("@supra/doc/storage");
   const stored = await getReportPdf(deps.env as any, deps.storage as any, key);
   if (!stored) {
     // Issue #2621 P0 (options only): an unverifiable blob
@@ -1074,7 +1074,7 @@ export async function executeShardJob(
     const prefix = chain.screenType === "options"
       ? (format === "xlsx" ? "options:xlsx:" : "options:csv:")
       : (format === "xlsx" ? "screener:xlsx:" : "screener:csv:");
-    const { putReportPdf } = await import("./reportBlobStore");
+    const { putReportPdf } = await import("@supra/doc/storage");
     // Issue #2869 slice 3: the tabular leg runs through the
     // tabular-aware stage consumer (src/workflows/
     // stageTabularConsumer.ts) — persisted assemble dataset
@@ -1097,7 +1097,7 @@ export async function executeShardJob(
     // per-run key. The mas_reports row is the store shard's
     // job. Content type follows the goal-screen pattern
     // (explicit per format), not persistRun's PDF default.
-    const { consumeTabularGenerate } = await import("../workflows/stageTabularConsumer");
+    const { consumeTabularGenerate } = await import("../supra/supraflo/adapters/stageTabularConsumer");
     let outcome: Awaited<ReturnType<typeof consumeTabularGenerate>>;
     try {
       outcome = await consumeTabularGenerate({
@@ -1115,20 +1115,20 @@ export async function executeShardJob(
               // (#2621), not a second stock path.
               if (fmt === "xlsx") {
                 if (chain.screenType === "options") {
-                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
+                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                   const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                   return { fileName: optionsXlsxFileName(adapted), bytes: generateOptionsXlsx(adapted) };
                 }
-                const { generateStockTabularBytes } = await import("./stockReportArtifacts");
+                const { generateStockTabularBytes } = await import("@supra/doc");
                 return generateStockTabularBytes("xlsx", ds as never);
               }
               if (chain.screenType === "options") {
-                const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
-                const { adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
+                const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
+                const { adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                 const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                 return { fileName: optionsCsvFileName(adapted), bytes: new TextEncoder().encode(generateOptionsCsv(adapted)) };
               }
-              const { generateStockTabularBytes } = await import("./stockReportArtifacts");
+              const { generateStockTabularBytes } = await import("@supra/doc");
               return generateStockTabularBytes("csv", ds as never);
             },
             policy,

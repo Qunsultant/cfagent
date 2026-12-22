@@ -57,16 +57,8 @@ import type { Env, ShardChainContext } from "../types";
 import type { ForeignKeysEnv } from "../data/d1ForeignKeys";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import {
-  DynamicOptionsScreener,
-  OptionsDataAgent,
-  RecommendationAgent,
-  StrategyRiskAgent,
-  collateOpportunityScanShards,
-  optionsPdfFileName,
-  type OptionChainSource,
-  type OpportunityScanResult,
-} from "../trading";
+import { DynamicOptionsScreener, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, collateOpportunityScanShards, type OptionChainSource, type OpportunityScanResult } from "../trading";
+import { optionsPdfFileName } from "@supra/doc";
 // Issue #7213: the report generators are imported directly, not through the
 // trading barrel — the barrel no longer re-exports them, so a Node-only
 // dependency they carry (csv-stringify via tabular.ts) cannot leak into
@@ -75,25 +67,25 @@ import {
   adaptOpportunityScanToOptionScreenResult,
   generateOptionsXlsx,
   optionsXlsxFileName,
-} from "../trading/optionsReportXlsx";
-import { generateOptionsCsv, optionsCsvFileName } from "../trading/screenerReportCsv";
+} from "@supra/doc";
+import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
 import { getSymbolEventCalendar } from "./eventCalendar";
 import { resolvePipelinePolicy } from "@supra/set";
 import { SHARD_RETRY_BUCKET } from "../supra/supraflo/core/shardJobs";
 import { withRetry } from "./resilience";
-import { getReportPdf, putReportPdf } from "./reportBlobStore";
+import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createWorkflowScreenDeliverService } from "@supra/pub/screen";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
-import type { PipelineGenerateReportDoor } from "./canonicalReportLeg";
+import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 import type { ScheduledReportInput } from "./scheduledReports";
 import {
   assembleOptionsResultForServe,
   runReportPipeline,
   serveReportStage,
   type ShardArtifactRow,
-} from "./unifiedReportPipeline";
-import { consumeTabularGenerate } from "../workflows/stageTabularConsumer";
+} from "@supra/doc";
+import { consumeTabularGenerate } from "../supra/supraflo/adapters/stageTabularConsumer";
 import { buildShardScanRequest, shardBrokerStageInput } from "./shardExecutors";
 import {
   memoryStageClaims,
@@ -111,7 +103,7 @@ import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRu
 import type { JobRunRecorder } from "./jobPipelineEngine";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
-import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
+import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "./jobPipelineSteps";
 import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,
