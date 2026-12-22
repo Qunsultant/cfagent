@@ -108,7 +108,7 @@ import type {
 import {
   buildAlpacaOptionsConfig,
   createAlpacaOptionsChainSource,
-} from "../alpaca/optionsData";
+} from "@supra/tap/providers/alpaca";
 import type { OutboundRateLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { recordCapture, resolveRunContext } from "./captureStore";
 import { createCaptureFetchOutcomeRecorder } from "./captureStore";

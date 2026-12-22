@@ -17,6 +17,14 @@ SupraReg does not execute registered work. It proves what exists, what it is
 called, which version/identity a surface may select, and which unknown names
 refuse by name.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Catalogue definitions and provider/broker selection metadata | Adapters, data, execution of registered work |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Registry contract
 
 1. **One identity per selectable thing.** Ids are stable and unique inside
@@ -73,11 +81,21 @@ registry resolves it, and no family carries a private copy of the rule.
 
 ### Vocabulary and picker registry
 
-`config/vocabulary.json`, read by `src/config/vocabulary.ts`, is the one list
-per selectable axis: provider, dataset, universe, sector, exchange, broker,
-asset, and mode. The reader validates ids/aliases, defaults, conflations, and
-the provider × dataset matrix. A value on the wrong axis refuses with a
-pointer to the axis it belongs to.
+The SupraReg catalogue (`src/supra/suprareg/catalogue/*`) is the one
+definition per selectable axis: provider, dataset, universe, sector,
+exchange, broker, asset, and mode, plus the typed capability vocabulary
+(`catalogue/capabilities.ts`) and mode axes (`catalogue/modes.ts`). The
+server vocabulary reader (`src/config/vocabulary.ts`) derives its axes,
+conflations, and provider × dataset matrix from the catalogue
+(`catalogue/vocabulary.ts`) and validates ids/aliases and defaults; a
+value on the wrong axis refuses with a pointer to the axis it belongs
+to. `config/vocabulary.json` keeps only the externalized defaults block
+(operator configuration) — it defines no axis (#8016). Client pickers
+read the same definition through the reader or `@supra/reg/client`;
+the stock-screen provider list derives from the `stockScreen`
+capability declaration, never a hand-narrowed copy. Enforcement:
+`tests/vocabulary_singularity_8016.test.ts` pins zero duplicate
+definitions in the former duplicate homes.
 
 The standardized picker is a surface over this registry: a picker renders
 registry values and returns canonical ids. It does not own a second option

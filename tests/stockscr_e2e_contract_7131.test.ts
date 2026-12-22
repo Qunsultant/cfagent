@@ -24,11 +24,9 @@
  * and artifact keys surviving feed → dispatch → collation → report
  * status, behaviorally. That chain is this file.
  *
- * Legs marked `it.fails` are genuinely broken on main today and are
- * fixed by the separate #7146 slice (PR #7923, merge-held): a
- * recorded "generated" status with no stored key still surfaces as
- * generated. The assertion is the contract; when #7923 lands these
- * flip to `it` unchanged — never weaken them to green.
+ * Legs 5/6 were pinned it.fails awaiting the #7146 slice
+ * (PR #7923, superseded by #7991); #7991 fixes the keyless
+ * generated status, so they are plain it legs, assertions unchanged.
  */
 import { describe, expect, it } from "vitest";
 import { FEED_PIPELINE_CATALOG, resolveFeedJob } from "@supra/tap";
@@ -182,10 +180,10 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
     expect(run.reportUrl).toBeUndefined();
   });
 
-  // Awaiting PR #7923 (#7146 artifact honesty): a recorded
+  // #7146 artifact honesty (landed with #7991): a recorded
   // "generated" with no stored key must not surface as generated.
-  it.fails(
-    "leg 5 [awaiting #7923] — recorded generated without a stored key is not generated at the read surface",
+  it(
+    "leg 5 — recorded generated without a stored key is not generated at the read surface",
     async () => {
       const body = parentBody({ pdfStatus: "generated", xlsxStatus: "generated" });
       const [run] = await collateScreenerRuns(
@@ -200,8 +198,8 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
     },
   );
 
-  it.fails(
-    "leg 6 [awaiting #7923] — status vocabulary: generated requires a stored key",
+  it(
+    "leg 6 — status vocabulary: generated requires a stored key",
     () => {
       expect(
         resolveStockReportFormatStatus({ status: "generated", requested: true }),

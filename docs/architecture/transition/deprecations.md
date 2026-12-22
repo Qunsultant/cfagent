@@ -6,6 +6,24 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-20 — #7725 retires .github/CODEOWNERS
+
+- File: `.github/CODEOWNERS` → `archive/.github/CODEOWNERS` (rename only, gitops §22: never deleted). GitHub reads CODEOWNERS only from `.github/`, the repo root, or `docs/`, so the archived copy routes no reviews.
+- Date: 2026-12-20
+- Reason: Owner decision 2026-12-13. Every lane authors through the single OpenAIMP account, so a code-owner review would be self-review, which GitHub does not count; "Require review from Code Owners" cannot be enabled without blocking all merges. The file recorded itself as a review-routing signal, not a gate.
+- Replacement: the Policy Gate is the enforcement; cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate under #4078.
+- Consumers at deprecation: zero — no workflow reads CODEOWNERS and no ruleset rule depends on it (cicd.md, recorded honestly).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
+## 2026-12-20 — #8016 archives redundant vocabulary duplicates
+
+- Files: `archive/config/vocabulary.deprecated.json`, `archive/src/data/sectorIds.deprecated.ts`, `archive/src/trading/sectorIds.deprecated.ts`
+- Date: 2026-12-20
+- Reason: redundant duplicate definitions of the sector/vocabulary axes; the surviving home is the SupraReg catalogue (`src/supra/suprareg/catalogue/*`). Unique code (selector logic, defaults config) moved/stayed, never archived.
+- Replacement: catalogue sectors/vocabulary derivation; consumers migrated to catalogue imports (zero callers of the sector leaves, both ways, verified in the #8016 PR). In-place stubs remain only because the snapshot push cannot delete files.
+- Consumers at deprecation: none for the sector leaves; `config/vocabulary.json` defaults remain live operator configuration.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-13 — #7606 moves the deprecated orchestrator delegations out of the agent file
 
 - File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)
@@ -1407,4 +1425,20 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Reason: SupraDoc singularity — report storage, indexing and storage configuration are SupraDoc code and live in the SupraDoc home; `src/services/`, `src/data/` and `src/config/` held them as parallel residency.
 - Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
 - Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Index-list job/provider homes (#8045)
+
+- Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
+- Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
+- Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+- Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
+
+## 2026-12-21 — Options Copilot doors out of Orchestrator (#8127, 6b of #7466)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/orchestrator/meshOptionsStrategyDoor.ts`, `src/agents/orchestrator/meshOptionsStageControlDoor.ts` → `archive/src/agents/orchestrator/*.deprecated.ts`.
+- Date: 2026-12-21
+- Reason: deterministic Options Copilot doors are capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21).
+- Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
+- Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

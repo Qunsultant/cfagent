@@ -39,3 +39,22 @@ beside the tamper-evidence audit chain.
 SupraTap persistence adapters live in `src/supra/supratap/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`.
 
 **Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+## Index-list refresh way (#8045)
+
+Provider is seed data: add a provider by seed row (adapterKind,
+indices, freshnessDays) + one strategy adapter in
+`adapters/providers/<provider>/`; the job skeleton never changes.
+Working outside code moves in as-is whole-file; consumers use the
+@supra/tap barrel (door via @supra/tap/doors, server-only).
+- #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+## Way: provider code moves in as-is (issue 8043)
+
+Working provider code moves whole into `adapters/providers/<provider>/`,
+imports/barrel only, no rewrite in the move PR; existing tests prove
+behaviour unchanged; superseded location archived mirrored with marker.

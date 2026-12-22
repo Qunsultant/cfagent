@@ -24,6 +24,14 @@ dispatcher/door into SupraFlo — it executes nothing. SupraFlo
 - Failure looks like a missed or late tick, visible in schedule state — never
   silent.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| When work starts: schedules, ticks, cadence, dispatch | Workflow execution, adapters, research logic |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 2. Decision: one scheduler (ADR 0042)
 
 ADR 0042 was approved as-is by the owner on 2026-11-28. It decides the target

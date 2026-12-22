@@ -2,7 +2,7 @@
  * Pinning test for #5042 — Options strategy screen durable run record & NLQ parity (H-1, H-2).
  */
 import { describe, expect, it, vi } from "vitest";
-import { runOptionsStrategyScreenViaDoor } from "../src/agents/orchestrator/meshOptionsStrategyDoor";
+import { runOptionsStrategyScreenViaDoor } from "../src/supra/suprares/doors/optionsStrategyDoor";
 
 describe("#5042 options strategy screen durable run record", () => {
   it("threads env and userLogin into runOptionsStrategyAction for D1-backed engine recording", async () => {

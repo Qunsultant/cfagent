@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/supratap/adapters/providers/alpaca/optionsData.ts (#8043, SupraTap Alpaca provider move-in, 2026-12-20).
+ * Archived path-mirrored per deprecation process; zero callers.
+ */
+/**
  * Issue #3233 (program #3216): Alpaca options data plane.
  *
  * E*TRADE serves option chains and expiry dates today; Alpaca's platform

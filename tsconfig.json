@@ -25,11 +25,17 @@
       "@supra/via": [
         "./src/supra/supravia/index.ts"
       ],
+      "@supra/tap/doors": [
+        "src/supra/supratap/doors/index.ts"
+      ],
       "@supra/tap/commands": [
         "./src/supra/supratap/feed/commands/feedJobCommands.ts"
       ],
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
+      ],
+      "@supra/tap/providers/alpaca": [
+        "./src/supra/supratap/adapters/providers/alpaca/index.ts"
       ],
       "@supra/tap/seeds": [
         "./src/supra/supratap/seeds/index.ts"

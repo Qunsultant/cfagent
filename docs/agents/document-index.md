@@ -12,7 +12,7 @@ links:
   standards: ../documentation/standards.md
   templates: ../documentation/templates/
   adr: ../architecture/adr/index.md
-issue: "#8003"
+issue: "#8187"
 ---
 
 # Document Index — Rules for the Whole Fleet
@@ -52,7 +52,8 @@ docs/
       index.md                      ADR index
       <domain>/                     ADRs per domain — NEVER flat
     standards/
-      standards.md                  Platform architecture standards
+      standards.md                  Aspect catalogue — one row per system aspect
+      <aspect>-standard.md          13 normative aspect documents (see catalogue)
     strategy/                       Direction and choices per domain
     blueprints/                     Complete reusable target shapes (README.md entry)
     guidelines/                     Directed advice for recurring decisions (README.md entry)
@@ -195,6 +196,7 @@ Every new document starts from a template in
 | [hub.md](../documentation/templates/hub.md) | Hub overview / chapter set |
 | [supraway.md](../documentation/templates/supraway.md) | SupraWay documents |
 | [plans.md](../documentation/templates/plans.md) | `<hub>-plans.md` |
+| [test-plan.md](../documentation/templates/test-plan.md) | Classified test plan per capability/operation (quality assurance standard) |
 
 ## PR update matrix — which documents change with each PR
 
@@ -214,7 +216,8 @@ the repository the same day, riding the code PR as a committed file.
 | Architecture decision (any domain) | New ADR in `docs/architecture/adr/<domain>/` + [ADR index](../architecture/adr/index.md); architecture document updated to match |
 | New / changed SupraWay | SupraWay document, catalogue, referencing capability/hub chapters |
 | Process / governance change | This file and/or [../documentation/process.md](../documentation/process.md), [../index.md](../index.md) if the tree changes |
-| Standards change | [../documentation/standards.md](../documentation/standards.md) and/or `docs/architecture/standards/standards.md` |
+| Standards change | Aspect normative document + catalogue row in `docs/architecture/standards/standards.md`, master index listing, fleet announcement with owner acknowledgement |
+| Test / QA change | Quality assurance standard conformance, capability QA section, classified test catalogue — or explicit no-change |
 | Document consolidation | Successor plans/architecture/design, sources archived path-mirrored, reference sweep proof, [../index.md](../index.md) |
 | Document move / rename | Every referencing document (sweep), [../index.md](../index.md), zero-stale-pointer proof |
 | Bug fix with RCA | RCA on the issue/PR; architecture/design only if behavior or boundary changed — otherwise no-change stated |

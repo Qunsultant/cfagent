@@ -88,10 +88,10 @@ export interface McpToolContext {
    * harnesses through the executor-shaped context. Production
    * contexts (turn, async-job executor, /mcp) never set it: the
    * door then composes every seam from env/orm (see
-   * src/agents/orchestrator/meshOptionsStrategyDoor.ts,
+   * src/supra/suprares/doors/optionsStrategyDoor.ts,
    * MeshOptionsStrategyDoorSeams).
    */
-  meshOptionsStrategyDoorSeams?: import("../agents/orchestrator/meshOptionsStrategyDoor").MeshOptionsStrategyDoorSeams;
+  meshOptionsStrategyDoorSeams?: import("../supra/suprares/doors/optionsStrategyDoor").MeshOptionsStrategyDoorSeams;
   /**
    * #1723: optional session/user carriers for the KNOWLEDGE_MODE switch
    * (run comes from the per-call `mode` input, global env from
