@@ -57,6 +57,7 @@ import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 import { d1JobRunRecordId, listD1JobRunRecords } from "./jobRunRecordReads";
 import type { JobRunRecord } from "./jobRunRecords";
 import { isInnerShardScanJobId } from "../workflows/optionsScreenEngine";
+import { resolveStockReportFormatStatus } from "@supra/doc/client";
 
 export type RunKind = "screener" | "options_scanner" | "discovery" | "goal" | "report";
 
@@ -597,11 +598,65 @@ export function runSummaryFromDiscoveryRun(run: DiscoveryRunSummary): RunSummary
  * a nested `result`/`run` wrapper is tolerated. Returns null when
  * the body is not a screener result (unparseable, or missing the
  * timestamp + universe the assemble matcher keys on) — never a
- * fabricated result. The returned object is the stored body verbatim
- * (cast after validation); fields the stored body never carried stay
- * absent, and consumers read them defensively.
+ * fabricated result. Issue #7146: a parent collation body
+ * (parentJobId, no timestamp) is also a run — its timestamp is
+ * the row's createdAt (fallbackTimestamp) and the door merges
+ * child opportunities. Artifact statuses normalize here:
+ * "generated" only with a stored key.
  */
-export function screenerRunResultFromReportBody(body: string): ScreenerRunResult | null {
+/**
+ * Issue #7146 — artifact status is "generated" only with a stored
+ * key, on every read path. A recorded "generated" with no key (the
+ * parent collation wrote it for inline-rendered formats) reads as
+ * a named failure, never a download that cannot resolve.
+ */
+function artifactStatusFields(
+  c: Record<string, unknown>,
+  format: "pdf" | "xlsx" | "csv",
+  runFailed: boolean,
+): Record<string, unknown> {
+  const key = strOrNull(c[`${format}Key`]);
+  const recorded = strOrNull(c[`${format}Status`]);
+  const formatsGenerated = Array.isArray(c.formatsGenerated)
+    ? c.formatsGenerated
+    : [];
+  const requested = recorded !== null || formatsGenerated.includes(format);
+  const resolved = resolveStockReportFormatStatus({
+    key,
+    status: recorded,
+    requested,
+    runFailed,
+  });
+  // The run-result vocabulary is generated/failed/skipped; the
+  // shared resolver's missing/never-attempted read as skipped here
+  // only when nothing was requested — a requested format with no
+  // key is a named failure.
+  const status =
+    resolved === "generated"
+      ? "generated"
+      : resolved === "never-attempted" || resolved === "skipped"
+        ? "skipped"
+        : "failed";
+  const error = strOrNull(c[`${format}Error`]);
+  return {
+    ...(key ? { [`${format}Key`]: key } : {}),
+    [`${format}Status`]: status,
+    ...(status === "failed"
+      ? {
+          [`${format}Error`]:
+            error ??
+            `ARTIFACT_KEY_MISSING: the ${format} artifact has no stored artifact key — it was rendered without a wired artifact store, so there is nothing to download.`,
+        }
+      : error
+        ? { [`${format}Error`]: error }
+        : {}),
+  };
+}
+
+export function screenerRunResultFromReportBody(
+  body: string,
+  fallbackTimestamp?: string,
+): ScreenerRunResult | null {
   try {
     const parsed = JSON.parse(body) as unknown;
     if (!parsed || typeof parsed !== "object") return null;
@@ -610,9 +665,46 @@ export function screenerRunResultFromReportBody(body: string): ScreenerRunResult
       (parsed as { run?: unknown }).run ??
       parsed;
     if (!candidate || typeof candidate !== "object") return null;
-    const c = candidate as Partial<ScreenerRunResult>;
-    if (typeof c.timestamp !== "string" || typeof c.universe !== "string") return null;
-    return c as ScreenerRunResult;
+    const c = candidate as Record<string, unknown>;
+    // Issue #7146 — the parent collation body is a run: it carries
+    // no timestamp (the row's createdAt is, passed as the fallback;
+    // the parent job id's trailing ISO is the last resort) and its
+    // opportunities ride the child rows, merged by the door.
+    if (typeof c.parentJobId === "string" && c.parentJobId) {
+      const jobIdTail = c.parentJobId.split(":").slice(-1)[0];
+      const timestamp =
+        fallbackTimestamp ??
+        (jobIdTail && !Number.isNaN(Date.parse(jobIdTail))
+          ? new Date(jobIdTail).toISOString()
+          : null);
+      if (!timestamp) return null;
+      const success = c.success === true;
+      const opportunityCount = numOrNull(c.opportunityCount) ?? 0;
+      return {
+        timestamp,
+        trigger: c.trigger === "scheduled" ? "scheduled" : "manual",
+        universe: (strOrNull(c.universe) ?? "ALL") as ScreenerRunResult["universe"],
+        sector: "ALL",
+        success,
+        totalScanned: numOrNull(c.totalScanned) ?? 0,
+        matchedCount: opportunityCount,
+        opportunities: [],
+        allStocks: [],
+        discoveryMessage: "",
+        ...artifactStatusFields(c, "pdf", !success),
+        ...artifactStatusFields(c, "xlsx", !success),
+        ...artifactStatusFields(c, "csv", !success),
+        ...(strOrNull(c.error) ? { error: strOrNull(c.error) as string } : {}),
+      } as unknown as ScreenerRunResult;
+    }
+    const r = c as Partial<ScreenerRunResult>;
+    if (typeof r.timestamp !== "string" || typeof r.universe !== "string") return null;
+    return {
+      ...r,
+      ...artifactStatusFields(c, "pdf", r.success !== true),
+      ...artifactStatusFields(c, "xlsx", r.success !== true),
+      ...artifactStatusFields(c, "csv", r.success !== true),
+    } as ScreenerRunResult;
   } catch {
     return null;
   }
