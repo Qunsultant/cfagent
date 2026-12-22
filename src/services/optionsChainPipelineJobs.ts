@@ -108,11 +108,11 @@ import {
 import { shardScanRunId } from "./executionTreeIds";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
 import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
-import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "./jobPipelineSteps";
+import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "../supra/supraflo/core/jobPipelineSteps";
 import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,
   OPTIONS_CHAIN_DELIVER_STEP,

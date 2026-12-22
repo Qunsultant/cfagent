@@ -163,7 +163,7 @@ import {
   meshOptionsStageControlDoorContextFromMcp,
   type OptionsStageControlDoorInput,
   type OptionsStageControlDoorResult,
-} from "../../agents/orchestrator/meshOptionsStageControlDoor";
+} from "../../supra/supraflo/doors/meshOptionsStageControlDoor";
 import {
   OPTIONS_PIPELINE_STAGES,
   type OptionsPipelineStage,

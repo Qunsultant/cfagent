@@ -167,7 +167,7 @@ const v2App = createV2App();
  * Issue #7387 — the ONE CSRF mechanism, applied once at the Worker
  * ingress (the front door). Hono's built-in `csrf` middleware is the
  * only gate: the retired custom #3113 double-submit gate
- * (`src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
+ * (`archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
  * no second copy of this middleware.
  *
  * Application scope mirrors the retired gate's contract, so no surface

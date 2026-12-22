@@ -44,7 +44,7 @@ import { isSocialDraft, type SocialLedger, type PendingApproval, type PendingApp
 import type {
   PipelineLedger,
   PipelineRunRecord,
-} from "../agents/pipeline";
+} from "../supra/supraflo/doors/pipeline";
 
 /** Drizzle D1 database object carrying the social tables. */
 export type SocialDb = DrizzleD1Database<{

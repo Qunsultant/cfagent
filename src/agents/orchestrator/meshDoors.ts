@@ -104,7 +104,7 @@ import type {
 } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import { createGoalScheduleService } from "../../services/goalScheduleService";
 import {
   AGENTIC_SPEND_AGENT_ID,
@@ -125,7 +125,7 @@ import type {
   JobInstanceRecord,
   JobScheduleConfig,
 } from "../../data/jobPipelinePorts";
-import type { JobStagesRead, JobStatusView } from "../../services/jobPipelineEngine";
+import type { JobStagesRead, JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
 import { JobPipelineError } from "../../supra/supraflo/config/jobPipelineConfig";
@@ -141,21 +141,21 @@ import {
 import {
   resolveAnalyzeJob,
   type AnalyzeJobSurfaceView,
-} from "../../services/analyzePipelineJobs";
+} from "../../supra/supraflo/adapters/analyzePipelineJobs";
 import {
   resolveGenerateJob,
   type GenerateJobSurfaceView,
-} from "../../services/generatePipelineJobs";
+} from "../../supra/supraflo/adapters/generatePipelineJobs";
 import { resolveDeliverJob, type DeliverJobSurfaceView } from "@supra/pub/jobs";
 import {
   resolvePipelineChain,
   type PipelineChainSurfaceView,
-} from "../../services/chainPipelineJobs";
+} from "../../supra/supraflo/adapters/chainPipelineJobs";
 import {
   bridgeRunComplete,
   bridgeRunFail,
   bridgeRunStart,
-} from "./runBridge";
+} from "../../supra/supraflo/doors/runBridge";
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
 import {
   isFeedDispatchShape,

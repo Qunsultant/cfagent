@@ -7,11 +7,11 @@ import {
   type AgentGoalScheduleAdapter,
   type AgentScheduleExecutorDeps,
 } from "../../services/agentScheduleCapability";
-import type { JobStatusView } from "../../services/jobPipelineEngine";
+import type { JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
-} from "../../services/workflowStageSchedule";
+} from "../../supra/supraflo/core/workflowStageSchedule";
 import {
   resolveEffectiveScheduleFloor,
   resolveEffectiveSchedulePausedTriggerEnabled,
@@ -22,7 +22,7 @@ import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoop
 import type { AgentScheduleLoopSettingsResolution } from "../../services/agentScheduleLoopSettings";
 import { createGoalScheduleService } from "../../services/goalScheduleService";
 import { getScheduledAgentDoor } from "./meshDoors";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../../server/routes/handlers/schedules";
 
 type ScheduleActionAudit = (

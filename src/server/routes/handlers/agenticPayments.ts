@@ -362,9 +362,9 @@ import {
   grantTrialExtension,
   trialExtensionSummary,
 } from "../../../services/referralTrialExtensions";
-import { createWorkflowPorts, type WorkflowEnv } from "../../../workflows/createWorkflowPorts";
+import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
-import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../../../supra/supraflo/adapters/workflowPorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -9607,7 +9607,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // content provider, and marks the day itself. The route only
       // dispatches and returns a queued receipt; a dispatch failure
       // is a 500 with NO marker (retry next tick).
-      const { startDiscreteJob } = await import("../../../services/discreteJobDispatch");
+      const { startDiscreteJob } = await import("../../../supra/supraflo/core/discreteJobDispatch");
       const { instanceId } = await startDiscreteJob(deps.env, "lifecycle-digest", {
         itemsByUser,
         trigger: "scheduled",

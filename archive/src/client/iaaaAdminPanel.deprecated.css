@@ -1,0 +1,82 @@
+/**
+ * DEPRECATED — S-U7 (#5178): renamed to iaaaAdminPanel.deprecated.css per gitops §22.
+ * Superseded by src/client/components/ui/primitives.css (ui-* utilities) and
+ * src/client/tokens.css (design tokens). 8 selectors, 3 with live users
+ * in 3 files; rules unchanged, import updated to the new path.
+ * Deletion needs zero consumers plus an owner decision plus a gate
+ * amendment; deletion is never part of a program slice (gitops §22).
+ * See docs/architecture/transition/deprecations.md.
+ */
+/* IAAA Admin panel (issue #945, IAAA-UI v1: read-only). Small local
+   styles in the same spirit as apiKeysPanel.css; no design-system
+   change. */
+
+.iaaa-admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.iaaa-admin-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.iaaa-admin-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.iaaa-admin-label {
+  font-size: var(--font-size-body-sm);
+  opacity: 0.7;
+}
+
+.iaaa-admin-note {
+  font-size: var(--font-size-body);
+  opacity: 0.8;
+}
+
+.iaaa-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-body);
+}
+
+.iaaa-admin-table th,
+.iaaa-admin-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.iaaa-admin-table code {
+  word-break: break-all;
+}
+
+/* IAAA-UI v2 explorer tabs: semantic tokens only, no raw literals,
+   no per-theme overrides — light, dark, system, and high-contrast
+   all come from the tokens. */
+.iaaa-admin-aliases {
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+  margin-top: 0.2rem;
+}
+
+.iaaa-admin-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--color-info-subtle);
+  color: var(--color-info-text);
+  white-space: nowrap;
+}
+
+.iaaa-admin-badge-kind {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+  margin-left: 0.25rem;
+}

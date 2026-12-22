@@ -28,8 +28,8 @@ import {
   createDefaultResearchStepDeps,
   registerResearchSteps,
 } from "../../services/researchPipelineJobs";
-import { createJobPipelineControl } from "../../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../../services/jobPipelineSteps";
+import { createJobPipelineControl } from "../../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../../supra/supraflo/core/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { SqlStorage } from "../../orm";

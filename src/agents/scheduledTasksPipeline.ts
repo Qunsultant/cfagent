@@ -52,7 +52,7 @@ import {
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
   type ManagedWorkflowStatus,
-} from "../workflows/workflowInstanceSeam";
+} from "../supra/supraflo/adapters/workflowInstanceSeam";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -72,7 +72,7 @@ import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
 import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../messaging/createJobPipelineMessaging";
 import { createDeadLetterStoreAdapter } from "../data/createDeadLetterStorePorts";
-import { deadLetterRunSink } from "../services/jobPipelineDeadLetter";
+import { deadLetterRunSink } from "../supra/supraflo/core/jobPipelineDeadLetter";
 import {
   JobPipelineControl,
   resolveRunNowTrigger,
@@ -81,13 +81,13 @@ import {
   type JobScheduleHost,
   type JobStagesRead,
   type JobStatusView,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
 } from "../supra/supraflo/config/jobPipelineConfig";
-import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
+import { buildJobStatusReport, resolveSubJob } from "../supra/supraflo/core/jobStageStatus";
 import { isJobStageId, jobStageNodePath } from "../supra/supraflo/ports/stageRunnerPorts";
 import { resolveWorkflowRunsStageReadLimit } from "../config/workflowRunsStageRead";
 import { addressableStages, jobDefinitionSpec } from "../config/jobDefinitionCatalog";
@@ -103,7 +103,7 @@ import {
 } from "./scheduledTasksCompletion";
 import type { CompletionEvent } from "../services/completionTrigger";
 import type { JobStageEventRecord } from "../data/jobStageEventPorts";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import {
   buildFeedJobRegistry,
   FEED_JOB_DEFAULTS,
@@ -117,13 +117,13 @@ import {
 import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
-} from "../services/pipelineJobResidency";
+} from "../supra/supraflo/core/pipelineJobResidency";
 import { createDoorDeliverySuppressor, type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
-import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
+import type { JobPipelineWorkflowOperation } from "../supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
@@ -161,7 +161,7 @@ import {
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
 } from "../services/screenerPipelineJobs";
-import type { OptionsWorkflowStepDeps } from "../services/optionsPipelineJobs";
+import type { OptionsWorkflowStepDeps } from "../supra/supraflo/adapters/optionsPipelineJobs";
 import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
@@ -175,7 +175,7 @@ import {
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
   type AnalyzeStepDeps,
-} from "../services/analyzePipelineJobs";
+} from "../supra/supraflo/adapters/analyzePipelineJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
@@ -186,7 +186,7 @@ import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
   type GenerateStepDeps,
-} from "../services/generatePipelineJobs";
+} from "../supra/supraflo/adapters/generatePipelineJobs";
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
 import {
   buildPipelineChainRegistry,
@@ -194,14 +194,14 @@ import {
   PIPELINE_CHAIN_CODES,
   PIPELINE_CHAIN_STAGE_ORDER,
   type PipelineChainStageKind,
-} from "../services/pipelineChains";
+} from "../supra/supraflo/core/pipelineChains";
 import {
   buildChainSurfaceView,
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
   CHAIN_PIPELINE_CATALOG,
   type PipelineChainSurfaceView,
-} from "../services/chainPipelineJobs";
+} from "../supra/supraflo/adapters/chainPipelineJobs";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createHoldingsCsvFetcher } from "@supra/tap";
 import { fetchWikipediaIndexHtml } from "../services/indexListJob";
@@ -2190,7 +2190,7 @@ export async function collectPipelineScheduleSpecs(
 /*                                                                     */
 /* The pipeline's control-plane verbs as ctx-taking module             */
 /* functions — moved out of the ScheduledAgent DO methods so the       */
-/* Worker-side dispatcher (src/agents/pipelineDispatcher.ts) runs     */
+/* Worker-side dispatcher (src/supra/supraflo/doors/pipelineDispatcher.ts) runs     */
 /* the same verbs over the same D1 stores without a DO stub. The       */
 /* DO methods delegate to these (1-line calls); the verbs            */
 /* themselves never touch agentCtx. Non-feed execution goes            */

@@ -109,3 +109,52 @@ left parallel.
   12 entries/13 attempts/12 completed rows/1 named failure
   (slice7_injected_failure:u3, resumed exactly) — actual matches,
   0 never-attempted.
+
+## Slice 8 (agents/services/workflows remainder + legacy sweep, stacked on slice 7)
+
+- Moved into home (45): engine/stage core from src/services
+  (jobPipelineEngine, jobPipelineControlFactory, jobPipelineSteps,
+  jobPipelineEvents, jobPipelineDeadLetter, agenticStageControl,
+  workflowStageSchedule, workflowLifecycle, stageChain,
+  stageInMemoryExecution, stageTimeouts, jobStageEvents,
+  jobStageStatus, pipelineChains, pipelineTick, discreteJobDispatch,
+  discreteJobExecutors, discreteJobResidency, pipelineJobResidency,
+  asyncJobGate, jobCatalogueResolution -> core/); stage families
+  analyze/chain/generate/options PipelineJobs -> adapters/; agents
+  pipeline, pipelineDispatcher, scheduledTasksPipelineDoors,
+  orchestrator runBridge + meshOptionsStageControlDoor -> doors/,
+  pipelinePolicySettings -> config/; workflows residency
+  workflowCatalog, workflowPorts, createWorkflowPorts,
+  workflowInstanceSeam, workflowEventWait, workflowCommandEnvelope,
+  cfWorkflowAdapter, legRegistry, jobPipelineWorkflowFlow,
+  runLedgerQueueTransport, blocks blockContract/contractStack/
+  plannerPort/uniformExecution -> adapters/. Importers rewired
+  (399 files), old-path references in src/tests/scripts: 0.
+  Disjoint from slices 3/4/6 moved+modified sets.
+- Legacy archived (40): every zero-prod-importer .deprecated file
+  (exact-import census) + cascade (errorCatalog, handlers/catalog,
+  pausedSchedulePorts, doSqlitePausedScheduleAdapter) + test-only
+  meshResearchDoor, feedsFamily, startScheduledShardedChain ->
+  archive/ path-mirrored. Legacy in src 63 -> 24.
+- Census after slice 8: home 26 -> 71 files; workflows 82 -> 67,
+  agents 89 -> 78, services 333 -> 306; archive 111 -> 151.
+- Remaining legacy 24, all prod-imported live code, itemized:
+  client CSS/panel 12 (ScheduleRunLedgerPanel + 11 .css),
+  data/schema+migration 11 (migrationRunner 81 importers,
+  doCatalogue family, doSqlite adapters), SupraTik
+  orchestratorDelegation 1. Caller extraction / canonical rename
+  per owning lane; filed as sub-issue #8142 under #7948, never parallel.
+- Remaining SupraFlo-owned outside home, itemized + filed:
+  slice 5 orchestrator/scheduledTasksPipeline/trading-trade-workflow
+  (#8139) + DO agent classes 10 bound none zero-caller (#8143);
+  services enrich/research/screener/optionsChain PipelineJobs +
+  shardExecutors (#8140); workflows product-family flows/blocks
+  options/saga/payment/screener/research/stock (#8141); records
+  ledger services workflowRuns/jobRunRecords/runLedger* (#8144).
+  All parented under #7948. Not zero; no claim otherwise.
+- Runtime proof: tests/supraflo_home_slice8_7948 executes moved
+  JobStepRegistry record step through home planner/checkpoint,
+  feed->analysis->store->serve x 5 units: expected 20 planned
+  entries / 21 attempts / 20 completed rows / 1 named failure
+  (slice8_injected_failure:u4, resumed exactly) / 0
+  never-attempted — actual matches.

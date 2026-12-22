@@ -34,7 +34,7 @@ import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
 import { aspectTransactionRunner } from "./data/transactionRunner";
 import { registerTransactionRunner } from "./data/transactionRunnerProvider";
 import { resolveJobPipelineControlObservers } from "./observability/otelJobPipelineObservers";
-import { setJobPipelineControlOtelResolver } from "./services/jobPipelineControlFactory";
+import { setJobPipelineControlOtelResolver } from "./supra/supraflo/core/jobPipelineControlFactory";
 
 registerServerPortBuilders();
 

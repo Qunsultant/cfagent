@@ -1,7 +1,7 @@
 /**
  * Issue #3074 (#3069 S4) - the workflow catalog: every runnable workflow and
  * the full contract of each of its stages, read straight from
- * src/workflows/workflowCatalog.ts (one model, no second list), joined to the
+ * src/supra/supraflo/adapters/workflowCatalog.ts (one model, no second list), joined to the
  * LAST RECORDED RUN of each family so a stage shows its most recent outcome
  * next to its declared contract (issue #3130).
  *
@@ -20,7 +20,7 @@ import {
   type StageDeclaration,
   type WorkflowDeclaration,
   type WorkflowFamily,
-} from "../workflows/workflowCatalog";
+} from "../supra/supraflo/adapters/workflowCatalog";
 import type { WorkflowRun, WorkflowRunStage } from "../services/workflowRuns";
 import { platformApiClientArchived } from "./v2/apiClient";
 

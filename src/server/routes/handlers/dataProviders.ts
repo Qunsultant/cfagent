@@ -63,7 +63,7 @@
 
 import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import {
   AlpacaMarketDataProvider,
@@ -156,18 +156,18 @@ import { ANALYZE_JOB_CODES } from "../../../services/analyzeJobs";
 import {
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
-} from "../../../services/analyzePipelineJobs";
+} from "../../../supra/supraflo/adapters/analyzePipelineJobs";
 import { GENERATE_JOB_CODES } from "../../../services/generateJobs";
 import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
-} from "../../../services/generatePipelineJobs";
+} from "../../../supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_JOB_CODES, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView } from "@supra/pub/jobs";
-import { PIPELINE_CHAIN_CODES } from "../../../services/pipelineChains";
+import { PIPELINE_CHAIN_CODES } from "../../../supra/supraflo/core/pipelineChains";
 import {
   CHAIN_PIPELINE_CATALOG,
   type PipelineChainSurfaceView,
-} from "../../../services/chainPipelineJobs";
+} from "../../../supra/supraflo/adapters/chainPipelineJobs";
 import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

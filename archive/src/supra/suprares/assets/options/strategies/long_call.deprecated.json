@@ -1,0 +1,69 @@
+{
+  "id": "long_call",
+  "kind": "options",
+  "name": "Long Call",
+  "status": "deprecated",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy one call; defined risk, unlimited upside.",
+      "outputs": [
+        "bullish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "single",
+      "aliases": [],
+      "theses": [
+        "bullish"
+      ],
+      "usesStock": false,
+      "multiExpiry": false,
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "source": "src/trading/options/strategies/catalog.ts long_call"
+    }
+  },
+  "gates": {},
+  "successor": "leaps_call",
+  "note": "Deprecated 2026-12-11 (#7542, slice 1 of #6606): merged into leaps_call per the 2026-12-10 owner decision — losing id gone, no alias; content preserved losslessly in the survivor entry. Tombstone retained per gitops §22 (no deletions in a PR); deletion needs zero consumers plus an owner decision plus a gate amendment."
+}

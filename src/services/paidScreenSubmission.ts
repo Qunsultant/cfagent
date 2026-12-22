@@ -70,7 +70,7 @@ import {
 } from "./paymentWorkflowSubmission";
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import type { PaymentWorkflowEventParams } from "../workflows/paymentWorkflow";
-import type { WorkflowJobCommand } from "../workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../supra/supraflo/adapters/workflowPorts";
 import type { Env } from "../types";
 import { BusinessError } from "../outcomes/outcomeAspects";
 

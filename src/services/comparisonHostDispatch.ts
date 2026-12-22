@@ -33,7 +33,7 @@ import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { SqlStorage } from "../orm";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import { mintComparisonRunId } from "./recommendationKernel";
 import {

@@ -55,10 +55,10 @@ import {
   registerAnalyzeStep,
   registerScreenerAnalyzeStep,
   type AnalyzeStepDeps,
-} from "./analyzePipelineJobs";
+} from "../supra/supraflo/adapters/analyzePipelineJobs";
 import {
   type GenerateStepDeps,
-} from "./generatePipelineJobs";
+} from "../supra/supraflo/adapters/generatePipelineJobs";
 // SupraDoc #7152 — the ONE generate.apply handler. The composition
 // registers it (not the legacy registerGenerateStep): a step naming
 // a generateJobId runs the generate-job contract through the engine
@@ -77,7 +77,7 @@ import {
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "./optionsPipelineJobs";
+} from "../supra/supraflo/adapters/optionsPipelineJobs";
 import {
   registerResearchSteps,
   type ResearchStepDeps,
@@ -90,9 +90,9 @@ import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "./jobPipelineEngine";
-import { withSchedulePreserved } from "./jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "./jobPipelineSteps";
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "../supra/supraflo/core/jobPipelineSteps";
 import {
   registerSeedingStep,
   type SeedingStepDeps,

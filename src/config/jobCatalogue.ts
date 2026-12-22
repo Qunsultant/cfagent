@@ -30,7 +30,7 @@
  * The id resolution work is reused, not reinvented — a job's id
  * resolves through `declaredTaskIdOf` (a code-declared task is
  * identified by its TASK id), the record-id-is-list-id rule, and
- * `canonicalJson` dedupe; see `src/services/jobCatalogueResolution.ts`
+ * `canonicalJson` dedupe; see `src/supra/supraflo/core/jobCatalogueResolution.ts`
  * for the one reader that applies them. This module itself carries no
  * new id scheme: lookups are by the id, callback, operation, or form
  * job the catalogue already names.

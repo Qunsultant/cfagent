@@ -3198,7 +3198,7 @@ export const WorkflowRunArtifactSchema = z.object({
   url: z.string(),
 }).catchall(z.unknown());
 
-/** A run's schedule provenance (src/services/workflowLifecycle.ts WorkflowRunSchedule). */
+/** A run's schedule provenance (src/supra/supraflo/core/workflowLifecycle.ts WorkflowRunSchedule). */
 export const WorkflowRunScheduleSchema = z.object({
   mechanism: z.enum(["cron-trigger", "queue", "agent-scheduler", "workflow-binding", "manual", "unknown"]),
   identity: z.string().nullable(),
