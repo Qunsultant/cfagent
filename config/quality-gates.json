@@ -4,5 +4,6 @@
   "vitestFailureSummaryMaxTests": 30,
   "vitestFailureSummaryMaxMessageChars": 1200,
   "minimumStatementCoveragePercent": 0,
-  "affectedTestFullThreshold": 600
+  "affectedTestFullThreshold": 600,
+  "affectedTestMaxDepth": 2
 }
