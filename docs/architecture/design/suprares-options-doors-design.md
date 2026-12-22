@@ -10,7 +10,7 @@ reference. Naming: `api_options_<operation>` /
 from typed resource declarations (supravia grammar).
 
 Execution delegates to the existing options engine handler
-(`handleEtradeOptionsRoutes`, legacy `/trading/options/screen`)
+(legacy `/trading/options/screen`)
 with the door-verified login; no screening logic is duplicated
 and no new logic lives in `src/services`, `src/agents`, or
 `src/server/routes` (wiring files only register). Unknown

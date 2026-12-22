@@ -4,8 +4,8 @@
  * mcp_<slug>_<operation>, identical remainder, slug `options`.
  * Paths generated from typed resource declarations per the
  * resource-path grammar (#7925) — never hand-spelled.
- * Source extracted from: legacy route conditions in
- * src/server/routes/handlers/etradeOptions.ts
+ * Source extracted from: legacy route conditions in the
+ * existing options handler under src/server/routes/handlers/
  * ("/trading/options/screen" POST/GET) and hand-listed entries
  * in src/api/v2/routes/tradingRoutes.ts. Those remain serving
  * existing consumers until cutover; this registry is the one

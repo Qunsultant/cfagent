@@ -4,8 +4,7 @@
  * OPTIONS_OPERATIONS generates the REST route registration, the
  * OpenAPI document entries, the MCP mcp_options_* tools and the
  * catalogue. Execution delegates to the existing options engine
- * handler (handleEtradeOptionsRoutes, legacy path
- * /trading/options/screen) — no new screening logic lives here
+ * handler (legacy path /trading/options/screen) — no new screening logic lives here
  * or in src/services, src/agents, src/server/routes; this door
  * authenticates once (resolveApiCaller, identity never from a
  * caller header), refuses unknown operations by name, and
