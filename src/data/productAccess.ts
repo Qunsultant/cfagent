@@ -59,6 +59,7 @@
  *      never monetized). Card and workflow are named separately.
  */
 
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 import type { PriceEntry, PriceFamily } from "./priceCataloguePorts";
 import type { ProductEntry, ProductTier } from "./productCatalogue";
 
@@ -87,7 +88,7 @@ export interface ChatRoute {
 
 export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   stock: {
-    command: "mcp_screener_screen_run",
+    command: SCREENER_SCREEN_RUN_MCP_TOOL,
     doorService:
       "executeScreenerOperation (src/supra/suprares/doors/screenerRoutes.ts, #7838)",
     servingAgent: "screener",
