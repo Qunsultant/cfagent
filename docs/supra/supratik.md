@@ -144,3 +144,5 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 ## #7979 autopilot service + close-out ratchet (2026-12-20)
 
 Autopilot policy envelope moved from the Orchestrator agent folder to the service layer (`src/services/autopilotPolicy.ts`, env+audit deps only, D1 ports env-only fail-closed, no DO fallback); SupraTik monthly evaluation and Worker route dispatch consume the service directly. Deprecated alarm forwarding shims remain: deletion still requires the post-deploy alarm inventory proof (#7506/#7897), named in the close-out ratchet pin with exact remaining DO counts. Orchestrator is not yet deletable.
+
+Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.

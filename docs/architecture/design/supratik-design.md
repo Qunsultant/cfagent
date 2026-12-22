@@ -289,3 +289,5 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 ## #7979 autopilot service + close-out ratchet (2026-12-20)
 
 Design: deterministic autopilot/trading policy is a Worker service consumed over existing doors (Worker autopilot handler, SupraTik monthly evaluation); agents hold no autopilot state, tables, or storage ports. Alarm plane stays SupraTik-only; shim deletion is gated on zero-inventory proof, not on code removal. Close-out pin ratchets remaining Orchestrator DO counts to zero as parallel extraction PRs merge.
+
+Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
