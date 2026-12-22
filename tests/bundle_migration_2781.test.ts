@@ -67,7 +67,7 @@ describe("migration 0053 — commercial product bundles (#2781)", () => {
     // S4 (#6118): 12 migrations (0000-0011); 0011 is the S4 join-tables
     // migration, renumbered from 0010 after CFO landed 0010_same_exodus
     // (originally 0007, renumbered after main landed 0007/0008/0009).
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     expect(INITIAL_SCHEMA_SQL).toContain("agent_product_bundles");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_purchases");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_entitlements");

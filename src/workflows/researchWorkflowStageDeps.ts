@@ -24,6 +24,7 @@ import type {
   ResearchStepDeps,
 } from "../services/researchPipelineJobs";
 import { createResearchStorePortsFromD1 } from "../data/createResearchStoreD1Ports";
+import { createResearchTaskLedgerFromD1 } from "../data/createResearchTaskLedger";
 import { createWorkflowResearchStageServices } from "../services/researchWorkflowStageServices";
 import {
   type ResearchDispatchTarget,
@@ -49,7 +50,8 @@ function researchStageDoorUnwired(stage: string): Error {
  */
 export function createWorkflowResearchStepDeps(env: Env): ResearchStepDeps {
   const stores = createResearchStorePortsFromD1(env);
-  if (!stores) {
+  const ledger = createResearchTaskLedgerFromD1(env);
+  if (!stores || !ledger) {
     return {
       requireStageInputs: true,
       runFeedStage: async () => {
@@ -72,7 +74,7 @@ export function createWorkflowResearchStepDeps(env: Env): ResearchStepDeps {
       },
     };
   }
-  return createWorkflowResearchStageServices({ stores, env });
+  return createWorkflowResearchStageServices({ stores, ledger, env });
 }
 
 /**
