@@ -38,6 +38,10 @@ import {
 } from "@supra/sec";
 import { registerSupraLinMcpTools } from "@supra/lin";
 import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
+import {
+  registerOptionsCopilotMcpTools,
+  OPTIONS_COPILOT_MCP_TOOL_METADATA,
+} from "../../supra/suprares/doors/optionsCopilotMcpTools";
 import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
 import { registerOptionsMcpTools } from "../../supra/suprares/doors/optionsRoutes";
 
@@ -65,6 +69,9 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
   ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRATAP_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  // SupraRes Options Copilot tools direct-registered from the
+  // capability home (#8127 — never platform commands).
+  ...OPTIONS_COPILOT_MCP_TOOL_METADATA,
   // SupraSoc BizCopilot manage_accounts/manage_channels metadata
   // derived from its operations registry (#7466; mcp:admin gate in
   // SupraSec, metadata scope is the v2 read/write axis).
@@ -402,6 +409,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraLinMcpTools(server, env, caller);
   // mcp_screener_* generated from the one screener registry (#7838).
   registerScreenerMcpTools(server, env, caller);
+  registerOptionsCopilotMcpTools(server, env, caller);
   // SupraSoc BizCopilot tools direct-registered from the capability
   // home (#7466, #7793 — never platform commands).
   registerSupraSocMcpTools(server, env, caller);
