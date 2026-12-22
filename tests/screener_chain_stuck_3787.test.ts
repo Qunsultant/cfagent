@@ -41,8 +41,8 @@ import {
   bridgeRunComplete,
   bridgeRunFail,
   bridgeRunStart,
-} from "../src/agents/orchestrator/runBridge";
-import type { WorkflowPort } from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/doors/runBridge";
+import type { WorkflowPort } from "../src/supra/supraflo/adapters/workflowPorts";
 import type { Env } from "../src/types";
 import { DEFAULT_SCHEDULES } from "../src/schedule";
 import { OPERATION_CATALOG } from "../src/orchestrate";
@@ -269,7 +269,7 @@ import type { McpToolContext } from "../src/patterns/interfaces";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -289,21 +289,21 @@ import {
   ensureEnrichPipelineJobs,
 } from "../src/services/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
   PIPELINE_CHAIN_STAGE_ORDER,
-} from "../src/services/pipelineChains";
+} from "../src/supra/supraflo/core/pipelineChains";
 import {
   CHAIN_PIPELINE_CATALOG,
   buildChainSurfaceView,
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
-} from "../src/services/chainPipelineJobs";
+} from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 

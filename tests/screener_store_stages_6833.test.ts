@@ -25,8 +25,8 @@ import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP, registerStoreStep } from "../src/services/storePipelineJobs";
 import {
@@ -34,10 +34,10 @@ import {
   SCREENER_NODE_KINDS,
   SCREENER_NODE_STEPS,
 } from "../src/services/screenerPipelineJobs";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { stagesFromEngineViews } from "../src/services/workflowRuns";
-import type { JobStageView } from "../src/services/jobPipelineEngine";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { JobStageView } from "../src/supra/supraflo/core/jobPipelineEngine";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 
 function listing(symbol: string) {
   return {

@@ -505,7 +505,7 @@ describe("3123-P05 one ledger write entry", () => {
     for (const file of [
       "src/agents/orchestrator/scheduleCallbackRunRecords.ts",
       "src/agents/orchestrator/scheduleWatchdog.ts",
-      "src/services/jobPipelineEngine.ts",
+      "src/supra/supraflo/core/jobPipelineEngine.ts",
     ]) {
       const body = source(file);
       expect(body).toContain("recordLedgerRun");

@@ -19,15 +19,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { CfWorkflowAdapter } from "../src/workflows/cfWorkflowAdapter";
+import { CfWorkflowAdapter } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
-import { createJobPipelineControl } from "../src/services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../src/supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   prepareScreenDispatch,
   type ScreenerEngineDispatchDeps,
@@ -38,7 +38,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 
 const T0 = Date.parse("2026-11-29T00:00:00.000Z");
 

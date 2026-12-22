@@ -50,7 +50,7 @@ const observe = readFileSync(
 // the DO's Think declarations are removed (getScheduledTasks returns {}),
 // and the tick collects the specs and filters them through the one filter.
 const pipeline = readFileSync(
-  join(here, "..", "src/services/pipelineTick.ts"),
+  join(here, "..", "src/supra/supraflo/core/pipelineTick.ts"),
   "utf8",
 );
 

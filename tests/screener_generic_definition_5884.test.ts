@@ -39,15 +39,15 @@ import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
   GOAL_COMPOSITION_STEPS,
 } from "../src/services/screenerPipelineJobs";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 
 function listing(symbol: string) {
   return {

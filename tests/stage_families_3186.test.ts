@@ -43,7 +43,7 @@ import {
   STAGE_IDS_BY_FAMILY,
   stageMessage,
 } from "../src/supra/supraflo/core/stageMessage";
-import { WORKFLOW_CATALOG } from "../src/workflows/workflowCatalog";
+import { WORKFLOW_CATALOG } from "../src/supra/supraflo/adapters/workflowCatalog";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 const OPTIONS_PIPELINE_STAGES = [

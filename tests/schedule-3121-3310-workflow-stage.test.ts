@@ -25,7 +25,7 @@ import {
   validateWorkflowStageScheduleInput,
   workflowStageId,
   type WorkflowStageScheduleInput,
-} from "../src/services/workflowStageSchedule";
+} from "../src/supra/supraflo/core/workflowStageSchedule";
 import {
   classifyAgentScheduleRequest,
   type AgentScheduleApprovalConfig,
@@ -191,8 +191,8 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 
@@ -424,7 +424,7 @@ import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedSchedul
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
-} from "../src/services/workflowStageSchedule";
+} from "../src/supra/supraflo/core/workflowStageSchedule";
 import {
   decidePendingScheduleApproval,
   executeAgentScheduleAction,

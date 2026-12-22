@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { collateShards } from "../src/workflows/screenerCollation";
-import type { ShardOutcome } from "../src/workflows/workflowPorts";
+import type { ShardOutcome } from "../src/supra/supraflo/adapters/workflowPorts";
 
 function outcome(
   overrides: Partial<ShardOutcome> & { shardId: string },

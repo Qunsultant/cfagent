@@ -42,7 +42,7 @@ import {
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenAlreadyRunningError } from "../src/services/screenInFlight";
 import { UserRequestQuotaExceededError } from "@supra/sec/throttle/userRequestQuota";
-import { WorkflowError, type WorkflowCollation, type WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import { WorkflowError, type WorkflowCollation, type WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 import { shardableUniverses } from "../src/trading";
 
 function cannedResult(overrides: Partial<ScreenerRunResult> = {}): ScreenerRunResult {

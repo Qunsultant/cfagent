@@ -20,8 +20,8 @@ import {
   resolveWorkflowRunId,
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
-} from "../src/workflows/workflowInstanceSeam";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowInstanceSeam";
+import { WorkflowError } from "../src/supra/supraflo/adapters/workflowPorts";
 
 type InstanceStub = {
   id: string;

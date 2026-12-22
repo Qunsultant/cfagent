@@ -26,9 +26,9 @@ import {
 import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePorts";
-import type { JobStageView, JobStatusView } from "../src/services/jobPipelineEngine";
+import type { JobStageView, JobStatusView } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
-import { buildJobStatusReport } from "../src/services/jobStageStatus";
+import { buildJobStatusReport } from "../src/supra/supraflo/core/jobStageStatus";
 import { runFromJobs, stagesFromEngineViews, type WorkflowRunJobRow } from "../src/services/workflowRuns";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

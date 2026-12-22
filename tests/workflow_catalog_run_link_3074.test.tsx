@@ -8,7 +8,7 @@ import { describe, expect, it, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { WorkflowCatalogPanel } from "../src/client/WorkflowCatalogPanel";
-import { WORKFLOW_CATALOG, assertWorkflowCatalog } from "../src/workflows/workflowCatalog";
+import { WORKFLOW_CATALOG, assertWorkflowCatalog } from "../src/supra/supraflo/adapters/workflowCatalog";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

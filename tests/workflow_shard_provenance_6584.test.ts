@@ -33,9 +33,9 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { chainRunProvenance } from "../src/services/optionsChainJobDefinition";
 import { startOptionsChainWorkflow } from "../src/workflows/optionsWorkflowHost";
 import { startPipelineJobWorkflow } from "../src/agents/scheduledTasksPipeline";

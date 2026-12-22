@@ -20,12 +20,12 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePorts";
-import type { JobStageView, JobStatusView } from "../src/services/jobPipelineEngine";
+import type { JobStageView, JobStatusView } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobRunRecord } from "../src/data/jobRunRecordPorts";
 import {
   buildJobStatusReport,
   resolveSubJob,
-} from "../src/services/jobStageStatus";
+} from "../src/supra/supraflo/core/jobStageStatus";
 import { handleJobStatusRoutes, jobStatusPayload } from "../src/server/routes/handlers/jobStatus";
 import {
   GetJobStageStatusCommand,

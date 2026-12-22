@@ -28,7 +28,7 @@ import {
   workflowIdForJob,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 
 function command(shardCount: number, extra: Partial<WorkflowJobCommand> = {}): WorkflowJobCommand {
   return {

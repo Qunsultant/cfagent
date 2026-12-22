@@ -54,7 +54,7 @@ import {
   WorkflowError,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 
 /* ------------------------------------------------------------------ */
 /* Factories                                                           */

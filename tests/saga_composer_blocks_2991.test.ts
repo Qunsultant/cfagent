@@ -8,19 +8,19 @@
  */
 import { describe, expect, it } from "vitest";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";
-import { validateComposition } from "../src/workflows/blocks/blockContract";
+import { validateComposition } from "../src/supra/supraflo/adapters/blockContract";
 import {
   BROKER_SINGLE_ASSET_COMPOSITION,
   GOAL_SCREEN_COMPOSITION,
   SAGA_BLOCKS,
   SAGA_COMPOSITION,
 } from "../src/workflows/blocks/sagaBlocks";
-import { createLegRegistry, legPortFromRegistry } from "../src/workflows/legRegistry";
+import { createLegRegistry, legPortFromRegistry } from "../src/supra/supraflo/adapters/legRegistry";
 import {
   sagaLegInstanceId,
   type SagaLegBinding,
 } from "../src/workflows/sagaLegPort";
-import type { WorkflowBindingLike } from "../src/workflows/cfWorkflowAdapter";
+import type { WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import {
   runSagaWorkflowFlow,
   type SagaAuditEvent,

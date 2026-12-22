@@ -11,7 +11,7 @@
  *   run deadline) whenever a run deadline applies (feed jobs);
  *   non-feed jobs carry the stage timeout alone.
  * - Decision 2: `timeoutMs?: number` on JobNodeConfig; the global
- *   default lives in src/services/stageTimeouts.ts (defaults table
+ *   default lives in src/supra/supraflo/core/stageTimeouts.ts (defaults table
  *   + STAGE_TIMEOUT_MS env knob + resolveStageTimeoutMs, fail-closed
  *   by name), resolved node → env-resolved default; stageForNode
  *   reads it and clamps to the run bound threaded from executeRun.
@@ -35,8 +35,8 @@ import {
   resolveStockScreenAwaitDeadlineMs,
   STAGE_TIMEOUT_KNOB,
   STAGE_TIMEOUTS,
-} from "../src/services/stageTimeouts";
-import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/core/stageTimeouts";
+import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/supra/supraflo/adapters/workflowPorts";
 import {
   DEFAULT_PIPELINE_POLICY,
   resolvePipelinePolicy,
@@ -58,8 +58,8 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { createFeedStepRegistry } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
@@ -109,7 +109,7 @@ describe("stage default is the pipeline-policy stage deadline (#6757)", () => {
 
   it("the workflow port carries no second literal for the shard timeout", () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-    const ports = readFileSync(resolve(root, "src/workflows/workflowPorts.ts"), "utf8");
+    const ports = readFileSync(resolve(root, "src/supra/supraflo/adapters/workflowPorts.ts"), "utf8");
     expect(ports).not.toMatch(/DEFAULT_SHARD_TIMEOUT_MS\s*=\s*10\s*\*\s*60\s*\*\s*1000/);
     expect(ports).toMatch(
       /DEFAULT_SHARD_TIMEOUT_MS\s*=\s*DEFAULT_PIPELINE_POLICY\.stageTimeoutMs/,

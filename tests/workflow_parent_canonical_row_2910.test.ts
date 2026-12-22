@@ -72,7 +72,7 @@ import {
   type ParentScreenReportInput,
   type WorkflowCollation,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 
 /* ------------------------------------------------------------------ */
 /* Adapter fakes (mirrors tests/screener_workflows.test.ts)           */

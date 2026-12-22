@@ -34,7 +34,7 @@ import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
@@ -43,8 +43,8 @@ import { buildGenerateJobRegistry } from "../src/services/generateJobs";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import {
   createScreenerStepRegistryRetired5828,
   readGoalOptionsLegScreen,
@@ -62,8 +62,8 @@ import {
   runScreenOnGenericHost,
   type ScreenerEngineDispatchDeps,
 } from "../src/workflows/screenDispatch";
-import type { ParentScreenReportInput } from "../src/workflows/workflowPorts";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { ParentScreenReportInput } from "../src/supra/supraflo/adapters/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import type {
   BrokerOptionChain,
@@ -960,7 +960,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
     const { buildScreenerJobDefinition, ensureStableScreenerJob } = await import(
       "../src/services/screenerPipelineJobs"
     );
-    const { vocabularyStageNodePath } = await import("../src/services/jobPipelineEngine");
+    const { vocabularyStageNodePath } = await import("../src/supra/supraflo/core/jobPipelineEngine");
     const { createInMemoryJobPipelineStores: freshStores } = await import(
       "../src/data/inMemoryJobPipelineAdapter"
     );
@@ -1084,8 +1084,8 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
 
 import { composeScreenerCollation, projectScreenerAnnounce } from "../src/workflows/screenerCollation";
 import { buildScreenerJobDefinition, ensureScreenerJob, ensureStableScreenerJob } from "../src/services/screenerPipelineJobs";
-import { vocabularyStageNodePath } from "../src/services/jobPipelineEngine";
-import type { JobRunOutcome } from "../src/services/jobPipelineEngine";
+import { vocabularyStageNodePath } from "../src/supra/supraflo/core/jobPipelineEngine";
+import type { JobRunOutcome } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 /** A minimal deliver-stage output for one shard, as the engine persists it. */
 function deliverOutput(shardId: string, over: Record<string, unknown> = {}) {

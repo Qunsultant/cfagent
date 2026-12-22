@@ -28,7 +28,7 @@ import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 
 /**
  * The five engine nodes, in the order they run per unit.

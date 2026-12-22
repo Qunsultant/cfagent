@@ -52,7 +52,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 
 const TRACE_ID = "a".repeat(32);
 const PARENT_SPAN = "b".repeat(16);

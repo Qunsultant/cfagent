@@ -13,8 +13,8 @@
  * (#6836).
  */
 import { describe, it, expect } from "vitest";
-import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import { startWorkflowInstance } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 
 function command(overrides: Partial<WorkflowJobCommand> = {}): WorkflowJobCommand {
   return {

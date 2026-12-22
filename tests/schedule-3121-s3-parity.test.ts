@@ -914,7 +914,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
   });
 
   it("the engine stamps the dispatching schedule id on the terminal record (joinable linkage)", () => {
-    const engine = source("src/services/jobPipelineEngine.ts");
+    const engine = source("src/supra/supraflo/core/jobPipelineEngine.ts");
     expect(engine).toContain("runScheduleId");
     expect(engine).toContain("scheduleId: instance.runScheduleId ?? null");
     expect(engine).toContain("workflowId: instance.currentRunId");

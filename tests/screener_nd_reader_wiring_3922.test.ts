@@ -32,7 +32,7 @@ import {
   screenModeSelectionFromFields,
   tryStartScreenerWorkflow,
 } from "../src/workflows/screenerWorkflowRoutes";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 
 const ND_INTENT = "momentum names with improving earnings";
 

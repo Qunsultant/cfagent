@@ -118,7 +118,7 @@ import {
   DoSqliteSettingsAdapter,
 } from "../src/data/doSqliteOrmAdapters";
 import { DoSqliteOutcomeTrackingStore } from "../src/data/doSqliteOutcomeTrackingAdapter";
-import { SqlPausedScheduleStore } from "../src/data/doSqlitePausedScheduleAdapter.deprecated";
+import { SqlPausedScheduleStore } from "../archive/src/data/doSqlitePausedScheduleAdapter.deprecated";
 import { SqlPendingScheduleApprovalStore } from "../src/data/doSqlitePendingScheduleApprovalsAdapter";
 import { DoSqlitePolicyVerdictStore } from "../src/data/doSqlitePolicyVerdictAdapter";
 import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";

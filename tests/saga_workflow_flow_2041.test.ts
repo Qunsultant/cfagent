@@ -78,9 +78,9 @@ import {
   type SagaLegInstanceStatus,
   type SagaLegPort,
 } from "../src/workflows/sagaLegPort";
-import type { WorkflowBindingLike } from "../src/workflows/cfWorkflowAdapter";
+import type { WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import type { NativeCommercialAccount } from "../src/services/nativeMonetization";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 
 const baseAccount: NativeCommercialAccount = {
   userId: "u1",

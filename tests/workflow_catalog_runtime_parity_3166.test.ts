@@ -12,7 +12,7 @@ import {
   WORKFLOW_CATALOG,
   assertWorkflowCatalog,
   workflowById,
-} from "../src/workflows/workflowCatalog";
+} from "../src/supra/supraflo/adapters/workflowCatalog";
 
 const stock = () => workflowById("chain:stockscr")!;
 

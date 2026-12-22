@@ -17,7 +17,7 @@ import {
   modeDifferenceReport,
   UNIFORMITY_DEPENDENCIES,
   type UniformRunTrace,
-} from "../src/workflows/blocks/uniformExecution";
+} from "../src/supra/supraflo/adapters/uniformExecution";
 import {
   runSagaWorkflowFlow,
   type SagaAuditEvent,
