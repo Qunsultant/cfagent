@@ -9,7 +9,7 @@ links:
   document-index: agents/document-index.md
   documentation: documentation/index.md
   adr: architecture/adr/index.md
-issue: "#8121"
+issue: "#8187"
 ---
 
 # Documentation — Master Entry
@@ -33,6 +33,29 @@ sets are added here, in the same PR that creates them.
 | Architecture standards | Platform architecture standards (extended by documentation standards) | [architecture/standards/standards.md](architecture/standards/standards.md) |
 | Supra model | `docs/supra/` — platform model, SupraWays, capability catalogue | [supra/](supra/) |
 | Archive | Consolidated sources, path-mirrored, after consolidation | [../archive/](../archive/) |
+
+## Standards by aspect
+
+The aspect catalogue is the one listing of platform standards by system
+aspect; each aspect has one normative document, one owner capability,
+named enforcement, and named evidence.
+
+| Aspect | Normative document |
+|---|---|
+| Catalogue (all aspects) | [architecture/standards/standards.md](architecture/standards/standards.md) |
+| Enterprise architecture and strategy | [architecture/standards/enterprise-architecture-standard.md](architecture/standards/enterprise-architecture-standard.md) |
+| Business and requirements | [architecture/standards/business-requirements-standard.md](architecture/standards/business-requirements-standard.md) |
+| Application and integration | [architecture/standards/application-integration-standard.md](architecture/standards/application-integration-standard.md) |
+| Data | [architecture/standards/data-standard.md](architecture/standards/data-standard.md) |
+| Identity and security | [architecture/standards/identity-security-standard.md](architecture/standards/identity-security-standard.md) |
+| Quality assurance / IV&V | [architecture/standards/quality-assurance-standard.md](architecture/standards/quality-assurance-standard.md) |
+| Agentic AI | [architecture/standards/agentic-ai-standard.md](architecture/standards/agentic-ai-standard.md) |
+| UX and accessibility | [architecture/standards/ux-accessibility-standard.md](architecture/standards/ux-accessibility-standard.md) |
+| Observability | [architecture/standards/observability-standard.md](architecture/standards/observability-standard.md) |
+| Operations and release | [architecture/standards/operations-release-standard.md](architecture/standards/operations-release-standard.md) |
+| Privacy and regulatory | [architecture/standards/privacy-regulatory-standard.md](architecture/standards/privacy-regulatory-standard.md) |
+| Documentation | [architecture/standards/documentation-standard.md](architecture/standards/documentation-standard.md) |
+| Supply chain | [architecture/standards/supply-chain-standard.md](architecture/standards/supply-chain-standard.md) |
 
 ## Architecture taxonomy
 

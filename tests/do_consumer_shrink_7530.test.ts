@@ -5,7 +5,7 @@ import { join } from "node:path";
 /**
  * #7530 consumer-move shrink pin: files referencing doSqlite may only
  * shrink as consumers move onto the D1 adapters (createD1DoExitPorts).
- * Baseline re-derived 2026-12-21 on current main (113 files; SupraDoc move) on the #8011 tree; a new doSqlite
+ * Baseline re-derived 2026-12-21 on current main (113 files; SupraDoc move) on the #8011 tree; +4 rows 2026-12-22 for the #8135 deprecated copies of the analyzed/delivery/enriched/generated dataset adapters (117 files; the originals remain until #7531 archives them, so both names are baseline rows like the earlier .deprecated rows); a new doSqlite
  * reference fails, a removed one must delete its baseline row in the
  * same PR. ENEO is done when this list is empty and #7531 archives
  * the DO adapters.
@@ -38,10 +38,14 @@ const BASELINE = new Set([
   "src/data/discoveryRunPorts.ts",
   "src/data/discoverySetupPorts.ts",
   "src/data/doSqliteAnalyzedDatasetAdapter.ts",
+  "src/data/doSqliteAnalyzedDatasetAdapter.deprecated.ts",
   "src/data/doSqliteDeliveryDatasetAdapter.ts",
+  "src/data/doSqliteDeliveryDatasetAdapter.deprecated.ts",
   "src/data/doSqliteEnrichedDatasetAdapter.ts",
+  "src/data/doSqliteEnrichedDatasetAdapter.deprecated.ts",
   "src/data/doSqliteEnrichmentAdapter.ts",
   "src/data/doSqliteGeneratedDatasetAdapter.ts",
+  "src/data/doSqliteGeneratedDatasetAdapter.deprecated.ts",
   "src/data/doSqliteJobOutcomeAdapter.ts",
   "src/data/doSqliteJobPipelineAdapter.ts",
   "src/data/doSqliteMarketplaceAdapter.ts",

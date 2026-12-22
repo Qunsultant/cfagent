@@ -1317,3 +1317,446 @@ Unposted-§15 ledger (issue #4077): a single ledger (a docs file) lists every un
 
 ***
 
+## 16. Agent execution checklist
+
+Moved to [`agent-execution-checklist.md`](agent-execution-checklist.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+
+## 17. Post-merge verification discipline
+
+Merging is not completion. A PR merged without verifying the feature works in production is an unverified change. Every merged PR MUST pass the verification steps below before its issue is marked Done; unrelated work may continue in parallel.
+
+Auto-close reconciliation (issue #4076, implemented by #4565): a merge-time check reconciles merged-but-open issues — for each open issue a merged PR's closing keyword names, `.github/workflows/pr-closed.yml` (`scripts/ci/closeMergedIssueRefs.mjs`) comments the merge commit and the PR, then closes the issue, with the merge commit as the evidence. An open issue may already be on main (#3655, #3868, #3872 stayed open after merging); the reconciliation keeps the board truthful. No bare force-close: a close without its merge evidence is not a reconciliation.
+
+**Accepted closing forms.** A closing keyword may name **either** repository slug — `Qunsultant/cfagent#N` (current) or `OpenAIMP/cfagent#N` (the repository's former name) — or a bare `#N`, case-insensitively; any other `owner/repo` is ignored. This exists because GitHub's own auto-close honours only the current slug, so `Fixes OpenAIMP/cfagent#N` merged with its issue open (PR #4560 / #4532, 2026-11-15) even though §9 and the Policy Gate accept that form. The reconciler uses the same closing verbs and slug set as the Policy Gate's check (a) — one grammar, not a second. It only closes an OPEN issue (a re-run is a no-op), does nothing for a closed-but-unmerged PR, and can be replayed with `workflow_dispatch`.
+
+### 17.1. Integration over unit tests
+
+Unit tests verify logic in isolation. They do not catch integration failures:
+
+- **Route registration**: a route handler that checks the wrong path prefix (e.g. `/api/...` when the server strips `/api`) passes unit tests but 404s in production. Every new route MUST be verified through the actual server path handling, not just string-matched in an inventory test.
+- **Storage wiring**: a feature that writes to one store but reads from another (e.g. DO storage vs SQL) passes unit tests but shows empty in the UI. Every feature that persists data MUST verify the read path returns what the write path stored.
+- **Config agreement**: a schedule that requests N items but a scanner that caps at M < N passes unit tests but truncates silently. Every configurable limit MUST be verified end-to-end with the actual values.
+
+### 17.2. Verification checklist (per merged PR)
+
+For each merged issue, before marking it Done:
+
+1. **Hit the endpoint**: `curl` the new/changed endpoint through the production path. Assert HTTP 200 and non-empty response.
+2. **Check the UI**: if the change affects a UI tab, verify the tab loads data (not just renders without error).
+3. **Check the logs**: verify no new errors in the worker logs for the affected path.
+4. **Verify the fix**: if the PR fixes a bug, reproduce the original failure scenario and confirm it's resolved.
+5. **Verify live through the non-cloud browser**: where a live surface exists, verification MUST be done live via the non-cloud browser at the production surface, with expected-versus-actual counts recorded where counts apply (requested, received, analyzed, and report rows for run-based proofs). A cloud-browser or unit-only verification does not satisfy this live-proof requirement. Where no live surface exists, the §15 report MUST name that reason instead of claiming live proof.
+
+### 17.3. Regression prevention
+
+- **Routing integration test**: new routes MUST include a test that sends a request through `server.ts`'s path handling (including `/api` prefix stripping) and asserts the correct handler fires. String-matching in the inventory test is not sufficient.
+- **Storage round-trip test**: new persistence MUST include a test that writes through the feature's write path and reads through the UI's read path, asserting the data appears.
+- **No silent truncation**: any hardcoded limit that could truncate user-requested data MUST be surfaced as a configuration error, not a silent cap.
+
+### 17.4. When CI is unavailable
+
+If CI PR events are not firing (e.g. API-created PRs), the agent MAY merge after local verification (`tsc` + relevant vitest files), per standing authorization. This is a degraded mode, not the norm — and it is conditional on a mandatory compensating control, not a softer version of the gate:
+
+1. **Before merging**, run `scripts/verify-before-merge.sh` (or its checks by hand): fetch `main`, confirm the branch is rebased onto current `main`, and pass typecheck plus the full test suite on that rebased head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
+2. Verify the deploy run on `main` for the merged commit (Deploy NextGenTP, push-triggered) before marking the issue Done. If it is red, classify the failure under §18.2. Unrelated implementation work may continue. (There is no post-merge CI run: #7096 removed the `push: branches: [main]` trigger from `ci.yml` — the merge-group CI already proved the exact tree that lands, so re-running the full suite after the merge is redundant. Deploy triggers directly on `push: branches: [main]`, matching the push-only behavior this document already stated for `deploy.yml`.)
+3. **If the post-merge Deploy run is red**, §18.2 applies immediately: restore green before merging further work. Unrelated feature implementation may continue while the repair proceeds.
+4. **If the post-merge Deploy run cannot be verified** (CI unavailable, runs not visible, no access), the merge stays unverified: record that fact on the PR, keep the issue open, and report the gap to the owner instead of declaring the issue done. An unverified merge is never described as verified.
+
+The 2026-10-22 incident is the reason this is mandatory: API merges on stale local trees landed on top of an already-red `main`, and the red state was only discovered when a human shared the CI run links. "Post-merge verification is more important" without a required check step did not prevent it.
+
+## 18. Regression-prevention discipline
+
+Moved to [`regression-discipline.md`](regression-discipline.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+
+## 19. Regression assurance: detection, coverage, and enforcement
+
+Moved to [`regression-discipline.md`](regression-discipline.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+
+## 20. Parallel delivery
+
+Parallel issue work is the default, not an exception limited to CI waits.
+Every PR still requires its own green checks, current base, and
+conflict-freedom (§11), and every merged issue gets post-merge verification
+before it is Done (§17.2). A red `main` pauses further merges, not unrelated
+implementation work (§18.2).
+
+### What may run in parallel
+
+- While PR A is in CI (checks running), the agent may start issue B:
+  new branch from latest `main`, separate worktree, claim comment naming B
+  and noting A in flight.
+- While post-merge verification for A is running (CI/Deploy/CodeQL/Secret
+  Scanning on `main`), the agent may start issue B the same way.
+- While awaiting a write approval (branch push, PR, merge, comment), the
+  same: start the next independent issue instead of idling.
+- Multiple PRs from one agent may be in CI simultaneously.
+
+Every sub-issue declares its parallelism (issue #4070) in its body — Parallel or Serial, Depends on, Conflicts with — so a collaborator can tell from the issue alone whether they can start it now. The declaration is the source of truth for what may run in parallel; the independence test below is how to verify it when uncertain.
+
+### The independence test
+
+Use this test to identify dependencies and coordinate shared surfaces.
+When a dependency is uncertain, document it and coordinate the branches;
+unrelated implementation does not wait for CI or post-merge verification.
+
+1. No shared files between the in-flight branches (compare the file lists
+   before starting).
+2. No API, schema, contract, migration, or test-fixture dependency in
+   either direction.
+3. Neither issue's acceptance depends on the other's merge order.
+4. Neither issue is a production activation (flag flip, secret sync,
+   deploy step) — activations stay serial (below).
+
+### What stays serial, always
+
+1. Each merge requires its own checks to be green, its branch current, and
+   the merge conflict-free (§11). GitHub serializes updates to `main`.
+2. A single issue's own lifecycle: branch → PR → merge → post-merge
+   verification → Done, in that order, for that issue. Parallelism is
+   across issues, never within one issue.
+3. Production activations: flags, secrets, deploys, and any live-behavior
+   flip — one at a time, verified before the next.
+4. Post-merge red (§18.2): pause merges until `main` is healthy. Continue
+   unrelated implementation work, but do not merge it onto a red `main`.
+5. Overlapping files at merge time: if two sibling branches turn out to
+   touch the same files (main moved, scope grew), the later merge updates
+   in place and re-runs the full gate after ANY tree change. Never merge
+   over a stale combination.
+
+### Branch and claim discipline for parallel streams
+
+- One worktree per branch. Never share a worktree between streams: test
+  runs and uncommitted changes collide.
+- Every sibling branch forks from latest `main`, never from a sibling
+  branch — unless the dependency is declared and the stack is explicit, in
+  which case the dependent PR waits for its base and the branches merge in
+  dependency order.
+- The claim comment for each issue names the issue, the branch, and the
+  other in-flight siblings, so other lanes see the whole set (§6).
+- A branch with no PR open is still an in-flight stream. Do not let
+  un-PR'd branches accumulate: open the PR promptly once the local gate
+  is green, so CI starts and the wait becomes productive.
+- No hard cap on in-flight streams, but each must show active progress
+  (branch plus local gate, or open PR). A stale branch with no activity
+  and no PR must be closed or converted to a draft PR with a status
+  comment — a pile of stale branches is the parallel version of the
+  dangling-PR problem (§11).
+
+### Merge-queue interaction (§19.5)
+### Auto-merge and queue discipline (no-wait Phase 1, issue #1298)
+
+Once the merge queue is enabled (§19.5), the agent never waits for the
+merge moment:
+
+- Enable GitHub auto-merge on the PR (rebase strategy, matching §11) as
+  soon as the local gate is green and the PR description is complete.
+  Auto-merge fires only when branch protection is satisfied — required
+  checks green on the queue's combination commit, branch current through
+  the queue — so enabling it early grants nothing and bypasses nothing.
+- The queue, not the agent, chases `main`: it builds the temporary merge
+  commit against current `main` plus earlier queued PRs and runs required
+  checks on it. A PR that fails there never lands; the agent fixes and
+  re-queues instead of merging manually.
+- Manual merge is the fallback only when the queue or auto-merge is
+  unavailable, and then the §11 checklist applies in full (fetch, update
+  in place, re-test on the rebased head, confirm green checks).
+- Never enable auto-merge on a PR whose scope, acceptance, or rollback
+  is not yet written up: auto-merge removes the waiting, not the review.
+
+
+- Where the merge queue is enabled, use it: it validates combinations
+  (a PR against current `main` plus earlier queued PRs) instead of each
+  lane chasing `main` manually.
+- Until the queue is enabled, the manual substitute stands and is not
+  waived by parallelism: update in place, re-test on the rebased head,
+  verify post-merge CI — per merge, per branch.
+
+### Rule of thumb
+
+Start unrelated work without waiting for another PR's CI or post-merge
+verification. Dependent work may use an explicitly stacked branch and PR;
+document the dependency and merge order, then re-run checks against the
+current base before merging.
+
+### Default auto-merge automation (issue #1509)
+
+The `auto-merge-trusted` workflow (`.github/workflows/auto-merge-trusted.yml`)
+is the default for every PR targeting `main`, including drafts and PRs that
+change workflow files (the #1894 withholding exception was removed by owner
+decision 2026-11-01, issue #2670 — see the hold-removed note below). It applies
+the `auto-merge` label on every `pull_request` event and **enrolls the PR in
+the merge queue** — immediately when the head is already green, and otherwise
+from a 5-minute sweep of open labeled PRs (#4444). The ready half,
+`auto-ready-drafts.yml`, is a sweep on the same cadence: a labeled draft whose
+full gating set is green is marked ready, and the next sweep enrolls it (#4325
+/ #4346). No auto-merge request is created, and nothing is merged by these
+workflows — the queue is the only merger. GitHub cannot merge a draft while it
+remains a draft. There is no author allowlist. The PR template remains focused on
+description and checklist content; the workflow applies the default label.
+
+- Hold removed (owner decision 2026-11-01, issue #2670, superseding #1894): the #1894 hold logic — withholding auto-merge for PRs touching workflow files, PRs by bot authors, PRs deleting files, and PRs marked as created automatically by Jules — is removed entirely. The workflow applies the `auto-merge` label to every PR targeting `main`, including workflow-touching PRs; ready PRs with green required checks are enrolled in the merge queue (squash default, rebase allowed). No file path is excluded from automatic labeling or queue enrollment. Dependabot remains excluded by the owner-directed `excludedAuthors` rule. The safety net is the required checks (Policy Gate including its no-deletion rule, Gitleaks, Test & Build, Load Active Environment) plus merge-queue validation on the merge-group commit.
+- Enabling auto-merge does not bypass branch rules. GitHub merges only
+  after all required checks pass, conversations are resolved, and queue
+  validation passes when the merge queue is enabled. Removing the label
+  does not disable an already-enabled auto-merge — disable it on the
+  PR page.
+- Prerequisite: the repo-level General → "Allow auto-merge" switch must
+  be ON, or PR-level auto-merge does not exist at all.
+- The workflow uses the short-lived installation token from the existing
+  `AUTO_UPDATE_APP_CLIENT_ID` / `AUTO_UPDATE_APP_PRIVATE_KEY` GitHub App
+  configuration for both labeling and enabling auto-merge. This lets the
+  resulting merge push trigger the normal CI and Deploy workflows; pushes
+  authenticated with the built-in `GITHUB_TOKEN` do not trigger follow-on
+  workflows. The App requires `Contents: Read and write` and
+  `Pull requests: Read and write`, as documented below.
+
+### Automatic PR branch updates
+
+`.github/workflows/auto-update-prs-app.yml` updates eligible open PR branches
+when `main` changes, including draft PR branches. It uses a short-lived
+installation token from a GitHub App so the resulting `pull_request` checks
+can start without the approval prompt that can occur for pushes made with the
+repository `GITHUB_TOKEN`. The updater uses GitHub's update-branch API, which
+merges the current base branch into the PR branch; it does not perform a
+rebase. It does not dispatch CI workflows manually, avoiding duplicate runs.
+Dependabot PRs are skipped by reference-only policy. Fork branches are only
+updated when the App has write access; neither condition prevents those PRs
+from being opened or considered by auto-merge.
+
+Create a GitHub App under the OpenAIMP account, grant repository permissions
+`Contents: Read and write` and `Pull requests: Read and write`, and install it
+only on `OpenAIMP/cfagent`. In the repository's Settings → Secrets and
+variables → Actions, store the App's client ID as the variable
+`AUTO_UPDATE_APP_CLIENT_ID` and its generated private key PEM as the secret
+`AUTO_UPDATE_APP_PRIVATE_KEY`. The workflow mints a narrowly scoped token per
+run; do not store a long-lived installation token or PAT. The App installation
+and both values must exist before merging a workflow change that enables this
+updater, or the run will fail.
+
+### Default eligibility
+
+All PRs targeting `main` are eligible regardless of changed paths or draft
+status. Drafts are labeled while in draft and marked ready once their required
+checks are green. Dependabot PRs are the sole author exception, per the
+owner-directed `excludedAuthors` config; no file path is excluded. Required
+checks and merge-queue validation provide the merge gate for every eligible PR.
+
+### Policy Gate requirement
+
+The `Policy Gate` job must be included in the `protectmain` ruleset's
+required status checks alongside CI and secret scanning. Its workflow
+enforces the linked issue, lane label, agent hashtag, and changelog entry
+requirements below. Recheck the live ruleset after changing this policy;
+documentation alone does not enforce the gate.
+
+***
+
+## 21. Lane labels (issue #1360)
+
+Every issue and PR carries its lane label, so lane ownership is filterable,
+not just visible in prose.
+
+- Scheme: `lane:<agent-id>`. Current labels: `lane:ceo-aimp`,
+  `lane:ciso-bhdm`, `lane:caio-quns`, `lane:cpo-dhmp`, `lane:cdo-mha7`,
+  `lane:cto-mbshr`, `lane:coo-spr9`. Finance has no lane agent ID on record;
+  no finance label exists until one does. A new lane gets its label by the
+  mechanism below — never by inventing a name for an agent that has none.
+- At creation: the creating agent applies its lane label to the issue or PR,
+  alongside the `## Agent #` hashtag (the hashtag stays the human-readable
+  attribution; the label is the filterable one). The hashtag rule is not
+  replaced by labels.
+- Mechanics: labels are applied with the issue-update call's labels
+  parameter. Applying a name that does not exist yet auto-creates the label
+  (default grey, no description) — there is no separate label-creation step.
+  A label update MUST preserve existing labels: always pass the existing
+  label set plus the lane label, never the lane label alone, or topic labels
+  (`bug`, `security`, `epic`, ...) are wiped.
+- Backfill rule: the lane signal is the first `Agent #` hashtag in the
+  issue/PR body, matched case-insensitively against known agent IDs. No
+  hashtag in the body → the item stays unlabeled; never guess a lane from
+  title, author, or topic. Tags matching no known lane agent (`autoclaw`,
+  `muse-cpo-dhmp`, `muse`) stay unlabeled.
+- PRs are labeled exactly like issues (same issue-update path). A PR's lane
+  label is its author's lane, not its reviewer's.
+- Backfill record (2026-10-24): 311 of 1,358 items carried a body hashtag
+  and were labeled; 1,047 stay unlabeled by this rule, not by omission.
+
+## 22. Enforcement: policy lives in GitHub, not in agent instructions
+
+AGENTS.md and this document state policy; they cannot enforce it.
+An agent can ignore a document, and every lane works through the
+same OpenAIMP account, so GitHub identity alone cannot tell lanes
+apart. Enforcement therefore lives in repository settings and
+required checks, with documents as the specification those checks
+implement.
+
+- **Ruleset (owner-side setting, §19.4).** `main` must be protected
+  by a ruleset that blocks direct pushes, force pushes, and
+  deletions, requires a pull request, and requires five status checks:
+  Load Active Environment, Gitleaks secret scan, Test & Build (Node 22)
+  [PROD], Policy Gate, and Analyze (javascript-typescript).
+
+  **Verified against the live ruleset 2026-11-09 (#3917).** Ruleset
+  `protectmain` (id 25543527) is active with `deletion`,
+  `non_fast_forward`, `pull_request`, `required_linear_history`,
+  `required_status_checks` and **`merge_queue`**. The queue merges by
+  `SQUASH` (rebase allowed) with `ALLGREEN` grouping and up to 5 entries; **live queue
+  params verified 2026-12-02 (#7096): wait 0 min, check-response timeout
+  15 min** (earlier text recorded wait 5 min / timeout 60 min from a
+  2026-10-30 user report — the live values are 0 / 15);
+  `strict_required_status_checks_policy` is **true** (owner decision
+  2026-11-11, issue #4053; verified live 2026-11-11), so a branch must
+  be up to date with `main` before merging — the queue rebuilds the
+  merge group when `main` moves. Earlier text in this bullet claimed
+  strict was false; that is superseded. Re-verify with
+  `gh api repos/<owner>/<repo>/rulesets` before relying on this. The bypass list must be empty, except for
+  a documented owner emergency path: an owner bypass is permitted
+  only when it files a restore issue in the same action (§18.1
+  emergency exception), and the bypass is recorded in the ruleset
+  audit log for review. A bypass list that silently includes the
+  owner account is an enforcement hole, not an emergency path.
+- **Policy gate (required check).** `.github/workflows/policy-gate.yml`
+  ("Policy Gate") fails any PR missing a linked issue, a §21 lane
+  label, an agent hashtag, a CHANGELOG entry under
+  `## [Unreleased]`, or (gitops §23) the §9 process-documentation
+  checklist line. The "Policy Gate" job must be included in the
+  ruleset's required checks. Treat the gate as active only after
+  verifying the live ruleset includes it; if it is missing, report the
+  enforcement gap.
+- **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
+- **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
+  No PR may delete a file — the gate fails any deletion with no label
+  bypass (the `allow-test-deletion` label no longer permits deletions).
+  Retire by deprecating, never by deleting, through the deprecation
+  lifecycle:
+  1. Extract all deterministic ownership (code, data, configuration,
+     schemas) to its successor home; prove zero callers both ways —
+     nothing calls it, it calls nothing.
+  2. Deprecate in place: rename the file so the name itself says it can
+     be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
+     add a header marker naming what superseded it, remove it from
+     exports/indexes, and record an entry in the single deprecation
+     ledger at `docs/architecture/transition/deprecations.md` (file,
+     date, reason, replacement, consumers at deprecation, deletion
+     condition). Deprecated code must not be used.
+  3. Move out of the source tree into repo-root `archive/`, original
+     path mirrored (`src/foo.ts` → `archive/src/foo.deprecated.ts`),
+     in the same PR when the zero-caller proof is complete, otherwise
+     the following PR. Deprecated files never sit in `src/` (or
+     `tests/`, `config/`); `archive/` is excluded from build,
+     typecheck, test collection, and census. Deprecated tests archive
+     in non-collected form (`x.test.ts` → `archive/tests/x.deprecated.ts`)
+     once successor suites carry the coverage.
+  4. `archive/` is the end state; deletion from `archive/` only via a
+     Policy Gate amendment.
+  Policy Gate checks (i) and (j) enforce this mechanically: pure
+  renames pass (i) — including snapshot-published archive moves whose
+  delete-only commits pair with identical content at the mirrored
+  `archive/` path — and a deprecation marker without a superseding
+  reference fails (j). Deprecated files are frozen — no new features,
+  refactoring only to migrate consumers off them — and gain no new
+  consumers (no new imports of `*.deprecated.*` files). The earlier
+  in-place form (keep the file, mark it `@deprecated`, remove it from
+  exports/indexes) remains valid for marks already in the codebase
+  until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
+  verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
+  specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
+  directives, or comment-leading `Deprecated:` tags. Conversational prose and
+  comments casually mentioning the word "deprecated" (e.g. "fallback for
+  deprecated format") are not markers and are excluded. Genuine exceptions (removing an accidentally
+  committed secret, legal takedown) are owner emergency exceptions:
+  the gate stays red and only an owner admin bypass with an exception
+  record merges. Deletion itself needs zero consumers plus an owner
+  decision plus a gate amendment or exception, and is never part of a
+  program slice.
+  - **Test-rename allowance (owner direction 2026-10-27, #1917).**
+    A deleted TEST file passes check (i) when an added test file
+    preserves every one of its test names — exact match, or fuzzy
+    match at ratio >= 0.55 under a distinct assignment, so titles may
+    be renamed along with the file but none may disappear — and git
+    pairs the two as a rename at a 20% threshold, or every old title
+    appears verbatim in the new file. Non-test deletions still fail
+    unconditionally. The allowance proves no test title disappeared;
+    it does not audit assertion strength.
+  - **Refactoring is the working method (owner direction 2026-10-29, #2299).**
+    Consolidation slices are behavior-preserving refactorings plus
+    consumer migration plus deprecation renames. A rewrite — a change
+    that alters behavior — needs separate owner approval. Refactoring
+    deprecated code is forbidden except to migrate consumers off it.
+  - **Cross-program alignment (owner direction 2026-10-29, #2299).**
+    The deprecation and refactoring rule applies to every program: each
+    program does its deprecation and refactoring inside its own slices,
+    not as a standalone cleanup effort. #2299 owns the P0 ledger, the
+    P1 rules, and the P5 gates; this document owns the rule text.
+- **Single home for rules (owner direction 2026-10-29, #2299).**
+  This document is the one place for all rules unless another place is
+  justified. Issue bodies record proposals and point here; they are not
+  parallel rule homes. Code standards are that justified other place
+  (owner direction 2026-11-08): `docs/architecture/code/` is the
+  operational home for the standards code must follow. The set states
+  each code standard operationally and points to its canonical source;
+  it does not copy rule text wholesale, and delivery and process rules
+  remain here.
+- **Template and workflow sync (issue #4081).** Three sources state the same rules — this document's embedded templates (§5, §9, §15), the GitHub template files (`.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE/`), and the workflow files (`.github/workflows/`) — and they drift. They are one rule: a change to any one updates the other two in the same PR. A doc-freshness test (`tests/gitops_doc_freshness_*.test.ts`) asserts the embedded templates match the GitHub files section for section, and that this document's description of the auto-merge workflow matches the workflow file's own header comment. Deliberate supersets — gate comments, the pre-merge checklist, the Type/Size/Priority sections — are documented in the test, not treated as drift.
+- **SupraHub title governance (issue #7017).** The SupraHub title grammar, body mirror lines, use-case/user-journey capability fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, and non-cloud-browser Live verification fields are required template fields. `tests/gitops_title_governance_7017.test.ts` pins their presence across this document and the synchronized GitHub templates. Review validates capability names against `docs/supra/supralab.md` and product/feature names against SupraReg; automated Policy Gate parsing of issue titles/bodies is separate enforcement work and is not claimed by this pin.
+- **Skill files do not restate delivery rules (issue #4083).** Lane skill files point at this document instead of duplicating delivery rules. A rule that lives only in one lane's skill file is drift, not a rule — the #4044 no-stale-branch rule bound nobody until it was amended into this document (PR #4059).
+- **Where agents meet these rules.** These rules are also stated in
+  the PR template checklist (seen at PR creation), so an agent meets
+  them before tripping the gate — not only in a gate failure message.
+  Repo AGENTS.md points here without restating the rules (#3816: this
+  document is their single home). The gate remains the enforcement
+  for agents that read neither (including external agents).
+- **CODEOWNERS retired; lane-mapped return deferred to #4078.** `.github/CODEOWNERS` is retired by rename to `archive/.github/CODEOWNERS` (#7725, owner decision 2026-12-13): every lane authors through the single OpenAIMP account, so code-owner review would be self-review and cannot gate merges; the Policy Gate is the enforcement and cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate covering the shared surfaces (routers, ports, the recorder, the canonical report store) with the owning lane for each; the owner mapping for each surface is a decision for the #4078 slice, not assumed here.
+- **Zero-touch documentation merges (#2555; moved from repo
+  AGENTS.md, #3816).** A PR whose touched files are strictly confined
+  to `docs/` or markdown files — and which touches nothing under
+  `changelog.d/`, `src/`, `tests/`, `scripts/`, or `.github/` — is a
+  pure documentation PR: the gate bypasses the linked-issue, lane
+  label, agent-hashtag, §23 process-line, and CHANGELOG requirements
+  for it (the `is_pure_docs` test in `scripts/ci/policy_gate.py` is
+  the operative definition). The docs-scope rule and the no-deletion
+  rule above remain strictly enforced for pure documentation PRs.
+- **Gate evaluation (owner direction 2026-10-27, #1894).** The gate
+  evaluates the PR branch head (a merge-commit HEAD resolves to its
+  second parent) and reads attribution — linked issue, lane, hashtag —
+  from the PR body and labels only; commit messages are not fallback
+  context.
+- **Policy-file handling.** Workflow changes follow the same automatic
+  auto-merge path as any other PR (hold removed, owner decision
+  2026-11-01, issue #2670, superseding #1894). The live `protectmain`
+  ruleset requires zero approving reviews and does not require Code
+  Owner review. Required status checks and review-thread resolution
+  still apply uniformly.
+  **Required-check pre-flight (moved from repo AGENTS.md, #3816):**
+  before waiting for queue admission, confirm that the checks required
+  by ruleset 25543527 (`protectmain`) — Load Active Environment,
+  Test & Build (Node 22) [PROD], Policy Gate, Gitleaks secret scan,
+  and Analyze (javascript-typescript) — are present and running on
+  the PR branch head; a head where they never register is usually a
+  stale base or a merge conflict, not slow CI.
+- **Detection backstop — RETIRED (#7096).** `.github/workflows/main-audit.yml` ("Main Audit", daily + workflow_dispatch) used to check every new main commit for an associated merged PR and file an `[audit] Direct push to main detected` issue on a direct-push commit. It is DEPRECATED by rename (`.github/workflows/main-audit.yml.deprecated`, gitops §22 — never deleted): the renamed file no longer ends in `.yml`, so GitHub Actions ignores it and the workflow never runs. It was red on 27 of 27 runs since 2026-10-26 (root cause: `gh api -f` sends POST to GET-only endpoints; issue #6096), so it detected nothing — a detector that never runs is dead weight, not a safety net. The backstop is redundant anyway: the ruleset (§19.4, ruleset 25543527) blocks direct pushes to `main` at the API level (`pull_request` required, `deletion`/`non_fast_forward` blocked), so a direct push cannot land for the audit to find. The §23 process-documentation-drift detection that the second Main Audit job carried is retired with the workflow; the Policy Gate (§22) remains the enforcement — it fails any PR whose body lacks the §9 process-documentation checklist line. Deletion of the deprecated file needs the gate amendment (see the deprecation ledger).
+- **Attribution.** Lane attribution is the §21 lane label plus the
+  agent hashtag in the PR body — not the GitHub user, which is
+  OpenAIMP for every lane. A PR with no label and no hashtag is
+  unattributable, and the policy gate fails it on that ground.
+- **Correction of record (2026-10-25).** Jules did NOT push directly
+  to main. The six cited Jules commits landed via merged PRs
+  (#1006, #1021, #1028, #1061, #1137), each with zero labels and
+  no agent hashtag, #1137 with zero issue refs. The enforcement
+  gap was therefore missing gates and shared-account attribution,
+  not a bypassed branch rule — and this section closes the gate
+  gap, not an imagined push gap. Direct-push detection remains a
+  backstop for genuine direct pushes, whatever their source.
+- **Out of scope for this section.** Lane identity separation
+  (separate GitHub Apps/accounts per lane), Jules access changes,
+  and cfpay branch protection are owner-side actions, tracked
+  separately; this section does not claim them as done.
+
+## 23. Process decisions are recorded in the repository, not in chat
+
+Moved to [`process-decisions.md`](process-decisions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+
+## 24. Anti-work-loss policy: diff-before-close and single-lease claiming (#3437)
+
+Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+

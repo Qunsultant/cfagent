@@ -1,0 +1,2 @@
+### Added
+- Aspect standards catalogue (`docs/architecture/standards/standards.md`) categorized by system aspect with owner capability, enforcement, and evidence per aspect, plus 13 normative aspect documents (enterprise architecture, business/requirements, application/integration, data, identity/security, quality assurance/IV&V, agentic AI, UX/accessibility, observability, operations/release, privacy/regulatory, documentation, supply chain), test-plan template, capability-template QA section, and master-index/document-index amendments (#8187).

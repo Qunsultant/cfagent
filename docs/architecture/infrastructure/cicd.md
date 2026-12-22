@@ -141,6 +141,15 @@ failure files the deduped issue and fails the job).
   `deadMethodHandling: disable-and-enroll`, the enrollment workflow
   disables dead requests and enqueues the PR properly.
   `scripts/prDeliveryState.mjs` names the state from `mergeMethod`.
+- **Enroll-race classification (#7725).** The rollup can read green while
+  a required status check is still in progress; `enqueuePullRequest`
+  then rejects with UNPROCESSABLE ("Required status check … is in
+  progress"). That rejection is pending, not failure: the enroll step
+  logs a notice and exits green, and the in-progress check's completion
+  re-fires enrollment. Every other not-queued outcome still fails red
+  (#5930: a pending head and an accepted-then-dropped entry are never
+  counted as enrolled). Pinned by `tests/auto_enroll_5930.test.ts`
+  (7725-P01).
 - **Grouping.** The protectmain queue groups entries (ALLGREEN) up to the
   ruleset's max group size; grouped entries share one `merge_group` build,
   so a tree conflict between grouped PRs ejects the group. Coordinated
@@ -215,19 +224,20 @@ coordination — not per-path review.
 | `config/deployment-rollout.json` | TekHub (CTO) | CI gates |
 | `tests/*pin*.test.ts` | Owning lane of the pinned surface | The pins themselves run in CI |
 
-**CODEOWNERS decision point (recorded honestly).** `.github/CODEOWNERS`
-exists and declares the paths above, every one owned by `@OpenAIMP`. Its
-classic purpose — merge-blocking review from distinct human owners per
-path — cannot operate here: every lane authors through the single OpenAIMP
-account, so a code-owner review would be self-review, which GitHub does
-not count; "Require review from Code Owners" cannot be enabled without
-blocking all merges. The file's own header records it as "a review-routing
-signal, not a gate." **Recommendation (owner decision pending): retire the
-file**, replaced by this ownership table. If per-lane GitHub identities
-ever exist, CODEOWNERS returns as a real gate under #4078 (gitops already
-defers lane-mapped CODEOWNERS there). Until the owner taps the retirement,
-the file stays as-is and this table mirrors it; no workflow reads
-CODEOWNERS and no ruleset rule depends on it.
+**CODEOWNERS retired (#7725, owner decision 2026-12-13).**
+`.github/CODEOWNERS` declared the paths above, every one owned by
+`@OpenAIMP`. Its classic purpose — merge-blocking review from distinct
+human owners per path — could not operate here: every lane authors
+through the single OpenAIMP account, so a code-owner review would be
+self-review, which GitHub does not count; "Require review from Code
+Owners" could not be enabled without blocking all merges. The file
+recorded itself as "a review-routing signal, not a gate." It is retired
+by rename to `archive/.github/CODEOWNERS` (gitops §22; deprecation
+ledger entry 2026-12-20), replaced by this ownership table; the Policy
+Gate is the enforcement. No workflow read CODEOWNERS and no ruleset
+rule depended on it. If per-lane GitHub identities ever exist,
+CODEOWNERS returns as a real gate under #4078 (gitops defers
+lane-mapped CODEOWNERS there).
 
 ## Rollback procedures
 
