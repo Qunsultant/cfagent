@@ -3,7 +3,7 @@
  * screenerWorkflow.deprecated.ts 2026-12-03 (#7131) so the
  * retirement is visible in the tree (the no-deletion rule retires
  * code by rename, never by deletion).
- * Superseded by src/workflows/jobPipelineWorkflow.ts
+ * Superseded by src/supra/supraflo/adapters/jobPipelineWorkflow.ts
  * (job:screener on the one engine, #7131).
  *
  * The bespoke screener workflow host that lived here is
