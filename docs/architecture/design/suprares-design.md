@@ -11,3 +11,7 @@ Files: `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares
 Design: each adapter is the D1 twin of its DO SQLite predecessor, same port shape made async, portable ANSI/ISO SQL (`ON CONFLICT` upserts, `CURRENT_TIMESTAMP`), no runtime DDL or ensure-hooks, dialect confined to the adapter seam so the store can move to Postgres without application-code change. Tables keep their current names (rename is a later per-domain pass); no historical rows migrate — history restarts in D1, canonical seed data reseeds idempotently (S7).
 
 Strangler plan: adapters land first (this slice), consumers async-ify onto them next, then #7531 deprecates/archives the DO adapters and #7533 pins zero DO data/logic. Until consumers move, this is landed-but-not-consumed and must not be reported as a completed migration.
+
+## Run-form contract (#8103)
+
+The generated run form's picked properties, the page form data, and the wire payload are one field set derived from the operation schema: delivery selection (pushToSlack, generatePdf) is presented in the form, caller formData is projected to declared properties before RJSF/AJV validation, and buildStockScreenRunPayload builds both form data and POST body. The builder is hand-typed residue until the generated typed client (CLO #8005) replaces the seam; the #8103 pin fails in CI if a builder field is not declared in the strict door schema.

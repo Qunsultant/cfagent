@@ -737,6 +737,540 @@ Check for:
 
 ***
 
+## 9. Pull-request requirements
+
+Open a draft PR early enough to expose scope and CI feedback, after issue and branch creation.
+
+### Required PR template
+
+Every pull request carries its creating agent's name as a hashtag in the `## Agent` field — the same attribution rule as §5 (owner direction, 2026-10-20).
+
+Template variants (issue #4091): the docs-only / chore shape lives in `.github/PULL_REQUEST_TEMPLATE/docs.md` and the hotfix shape in `.github/PULL_REQUEST_TEMPLATE/hotfix.md`. GitHub shows no chooser for PR templates — the single `.github/pull_request_template.md` auto-fills every new PR body, and the variants fill the body only when selected with `?template=docs.md` (or `?template=hotfix.md`) on the compare URL. The default template points at both variants so agents learn they exist.
+
+```markdown
+## Agent
+#<agent-hashtag>
+
+## SupraHub title fields
+SupraHub capability:
+Product:
+Feature:
+Verb:
+Use-case:
+User-journey:
+
+## Summary
+What changed and why?
+
+## Type
+- [ ] Bug fix (`bug`)
+- [ ] Enhancement (`enhancement`)
+- [ ] Fix (`fix`)
+- [ ] Hotfix (`hotfix`)
+- [ ] Enterprise Architecture (`ent-arch`, `architecture`)
+- [ ] Docs / Chore (no type label required)
+
+## Linked issue
+OpenAIMP/cfagent#<number> (add a closing keyword only when this PR fully resolves the issue)
+
+## Related issues
+Parent epic:
+Blocks / Blocked by:
+Related:
+Supersedes:
+
+## Full report
+The full report for this PR — implementation, test evidence, change management, value and impact, risk, delivery, and release — lives in the linked issue's completion report (gitops §15). This PR body is a pointer, not a second record.
+
+This PR completes its linked issue in full (issue #4072: one sub-issue = one PR). If the issue's work does not fit this PR, split the issue first — do not split the work across PRs.
+
+## Checklist
+- [ ] Required checks green on the current merge with `main`
+- [ ] Pins my change alters are updated in this PR (gitops §7)
+- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/UX/ux-architecture.md §20)
+- [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
+- [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
+- [ ] Any new deprecation names what superseded it (gitops §22, gate check (j))
+- [ ] Linked issue's completion report updated with this PR's full report
+- [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
+- [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
+- [ ] SupraHub title fields above match the linked issue title and body mirror lines
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Full-stack proof recorded for every touched surface
+- [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
+
+## Pre-merge checklist — first-attempt merge
+- [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
+- [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
+- [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
+- [ ] A "CodeQL" check stuck QUEUED while "Analyze (javascript-typescript)" is green is a stale backend check, not a missing run (#7096, live on #6981): the check is owned by GitHub's code-scanning backend, not the Actions runner — it transitions only when the backend processes the SARIF, has no timeout, and vetoes the queue under ALLGREEN even though it is not a required check. The `codeql-stale` target of `watchdog.yml` re-triggers `codeql.yml` automatically after 15 minutes and escalates with an issue if it stalls again; a manual no-op push is the fallback until the watchdog's first run.
+- [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
+- [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
+- [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
+- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
+- [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
+
+## Surface checklist
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+
+## Systemic check
+Systemic check: <existing machinery reused/enhanced; census/pin named>
+
+## Loose-ends register
+Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+
+## Full-stack proof
+Full-stack proof: <verification evidence for every touched surface>
+
+## Live verification
+Live verification: <non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists>
+
+## Process documentation impact
+Process documentation impact: <none, or what process docs this PR changes>
+
+## Out of scope
+Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
+
+## Reuse class
+Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
+
+## Dependencies
+Dependencies: <blocking #NNN (state) — what it unblocks; or none>
+```
+
+Use automatic closing keywords only when the PR fully resolves the issue.
+
+### Web UI single-file submits (issue #1864)
+
+A submit from the GitHub web UI creates a patch branch (e.g. `OpenAIMP-patch-15`) and a PR whose body is the raw template. That PR fails Policy Gate — not because the file is wrong, but because the template placeholders are still in the body. Workflow files can only arrive this way (the API refuses `.github/workflows/` files with 403), so the web path must work first time. The three items that make it pass:
+
+1. **Agent hashtag.** Replace the placeholder in `## Agent` with the lane hashtag that owns the work (the linked issue's lane). The gate needs a `#<agent>-<id>` hashtag or a `lane:*` label; the placeholder satisfies neither.
+2. **Linked issue, full reference.** Write the linked issue as `Qunsultant/cfagent#<number>` (or `OpenAIMP/cfagent#<number>`, which redirects to the same issue) in `## Linked issue`. Either form satisfies the gate without auto-closing the issue. Use a closing keyword (`Closes #<number>`) only when the PR fully resolves the issue.
+3. **Changelog fragment as a second file.** Before the PR merges, add a second file on the same patch branch via the web UI (branch view → Add file → Create new file) at `changelog.d/<issue>-<slug>.md` with a `### ` section header and at least one entry line. Do not edit CHANGELOG.md — that reintroduces the prepend race the fragments exist to end.
+
+If the gate still fails after fixing the body: body edits re-trigger Policy Gate (the workflow triggers on `edited`), so a re-run reflects the new body; a stale-base failure means the branch predates files added to main — update the branch to current main and let checks re-run. No exemption class exists for web submits, and none is proposed: workflow files are the highest-privilege files in the repo and deserve the gate most. If the gate shows a failure you believe is wrong, read the failing check's name — (a) linked issue, (b) lane, (c) hashtag, (d) changelog, (e) docs scope, (f) stale base, (i) no deletion, (j) deprecation, (k) out of scope, (l) reuse class + dependencies — and fix that item, not the gate.
+
+### Review rules
+
+- Self-review the complete diff.
+- Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
+- Request the appropriate code owners.
+- Address substantive comments.
+- Do not equate silence with approval.
+- Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
+- Do not self-approve where independent review is required.
+- Revalidate approvals after material changes according to repository policy.
+- Keep review discussions factual and evidence-backed.
+
+### PR sizing: one logical change set
+
+A pull request MUST contain one logical set of related changes — the complete change set for its issue, with code, tests, documentation, and configuration landing together in the same PR (owner direction, 2026-10-24).
+
+- Do not split one implementation across multiple or stacked PRs by default. A stack of partial PRs multiplies merge round-trips, leaves `main` in intermediate states the issue never specified, and forces reviewers to reconstruct the whole from fragments.
+- Split only when the parts are genuinely separable, and record the justification in the tracker issue before opening the extra PRs. Recognized grounds:
+  - An independently mergeable logical unit that is useful and safe on `main` without the rest.
+  - A precondition-gated landing (for example, a configuration or authorization step that must occur between two code changes).
+  - A change set so large that a single PR would defeat review.
+- When in doubt, prefer fewer, coherent PRs: one PR that a reviewer can hold in their head whole beats three that each look reasonable and only make sense together.
+- The pin rule (§7) is part of this rule, not an exception to it: a change and the pins it alters travel in the same PR, never in a follow-up.
+
+### Reconciliation with §5 phased work (issue #1276 follow-up, owner direction 2026-10-24)
+
+The unit of this rule is the ISSUE, not the epic (§2 rule 5: one PR per issue):
+
+- Phases of a single issue default to one PR. That is why the #1185 consolidation (one issue → one PR, #1289) was correct — and why the #1185 stack, five PRs for one issue, violated §2 rule 5.
+- Sub-issues of an epic keep one PR each per §5, except §5's small-slice combination rule: this rule does NOT authorize bundling sub-issues into one PR outside that rule. A phase gets its own PR only when it passes §5's test 2 (independently shippable, independently revertible) — e.g. #1262 Phase 1 (#1279) as an independently mergeable foundation — with the justification recorded in the tracker issue.
+- Stacked PRs (base on a non-main branch) register ZERO CI checks — workflows are main-scoped — and that is not a failure. A stacked PR MUST state its base, its merge order, and that its gate runs only after retargeting to main; the author retargets, re-gates, and only then is it mergeable.
+- A large-but-logical PR stays reviewable by organization, not by splitting the logical set: organize it as phase-grouped commits with a file-group map in the PR body (how the 88-file #1289 stays reviewable). §5's "reviewable in one pass" test is satisfied by commit grouping, not by breaking the set apart.
+
+***
+
+## 10. CI/CD: stop-the-line policy
+
+### Required validation
+
+Configure checks appropriate to the repository:
+
+| Area | Examples |
+|---|---|
+| Code quality | Formatting, linting, type checking |
+| Behavior | Unit, integration, end-to-end tests |
+| Build | Production build and packaging |
+| Security | Secret scanning, dependency and code analysis |
+| Supply chain | Lockfile integrity, artifact provenance |
+| Product | Accessibility and contract checks |
+| AI | Versioned evaluation suite |
+| Delivery | Preview/staging smoke tests and migration validation |
+
+Required check names and triggering conditions must be stable and intentional.
+
+### Before opening or readying a PR
+
+Open a draft PR, then run `npm run preflight` from its branch before marking it
+ready. It reads the PR metadata and runs, locally, only what CI does not
+already prove on the PR head: the GitOps Policy Gate, the fast gates
+(typecheck, lint-changed, pin suites, quarantine validation, build), all
+configured Vitest shards once, and the same coverage ratchet. The deploy
+dry-run and the startup measurement are NOT local preflight steps (#7198):
+CI's fast-gates job already proves the deployable Worker bundle
+(`wrangler deploy --dry-run`) and enforces the startup size budget
+(`scripts/measure-startup.mjs`, baseline + 5%) on the same head, so running
+them locally is pure duplication. Use
+`npm run preflight -- --pr <number>` to select a PR explicitly and
+`npm run preflight -- --base <ref>` when the intended base is not the remote
+default branch. The command reports each gate and failed test names, does not
+retry failures, and stops before expensive shards when a fast gate fails. It
+requires the Node major version in `.nvmrc` for a CI-equivalent runtime.
+
+The PR and merge queue remain authoritative: all required gates run on the PR
+head and the merge-group commit. A local pass cannot guarantee provider or
+integration health, and must never be used to bypass a red required check.
+Vitest shard jobs publish concise failed-test summaries and attach their JSON
+reports; coverage aggregation is skipped when its test shards failed so the
+original test failure remains the diagnosis rather than a secondary
+missing-coverage error.
+
+### Stuck-run detection (issue #4087)
+
+A run that hangs past its deadline is flagged, not left silent: queue entries, workflow runs, and browser tasks hanging past their deadline get flagged visibly (see #3954 for the detection mechanism). The ruleset browser task that died unnoticed after two hours waiting for a sign-in (2026-11-11) is the shape this catches. Flagging only — the retry decision stays with the lane.
+
+GitHub can consider `skipped` or `neutral` statuses acceptable for required checks. Therefore, configure explicit gating so required tests cannot silently disappear behind conditions. [docs.github](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/defining-the-mergeability-of-pull-requests/about-protected-branches)
+
+### Failure procedure
+
+When a required check fails:
+
+1. Pause merging the affected PR and any PR that depends on its failing result. Unrelated feature work may continue on separate branches.
+2. Inspect the failing job and logs.
+3. Classify the failure:
+   - Change-induced.
+   - Existing baseline failure.
+   - Flaky test.
+   - Infrastructure/provider problem.
+   - Permission or configuration problem.
+4. Fix the cause or use an approved recovery path.
+5. Rerun relevant checks.
+6. Verify the final commit’s checks.
+7. Record evidence.
+
+Do not repeatedly rerun a known failure until chance produces a pass.
+
+### Main is broken
+
+If `main` is unhealthy:
+
+- Pause merges to `main` until it is healthy; unrelated implementation may continue.
+- Link an incident or corrective issue.
+- Coordinate ownership.
+- Prefer a safe revert or focused repair.
+- Restore required checks before continuing.
+
+An unrelated historical failure does not authorize bypassing the gate. Escalate when the repair is outside scope or authority.
+
+### CD boundary
+
+Verify all delivery stages automatically required for that merge.
+
+If production promotion requires separate release approval, verify the pipeline reached its expected approval gate. Do not deploy without permission merely to make a workflow appear fully complete.
+
+A failed required deployment remains blocking; an intentional, documented approval wait is a different state.
+
+***
+
+## 11. Merge policy and parallel execution
+
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
+
+### Before merge
+
+Confirm:
+
+- Correct issue and target branch.
+- Scope and acceptance criteria satisfied.
+- Required approvals present.
+- Required checks pass for the current commit.
+- Conversations resolved.
+- Integration against current `main` is validated.
+- Migration and rollback reviewed.
+- Merge authorization granted.
+
+### Merge strategy
+
+Configured strategy (owner flip 2026-12-15, #7712, after PR #7752): **squash is the merge-queue default, rebase remains allowed**, merge commits refused. `config/auto-merge.json` is the single source (`mergeMethod: SQUASH`, `allowedMergeMethods: [SQUASH, REBASE]`, `branchUpdateMode: queue`); live `protectmain` ruleset allows Rebase+Squash with queue method Squash. Squash avoids rebase-replay ejection on merge-commit/large branches; linear branches may still rebase-merge. Changing the default is a config value flip plus ruleset queue method — never a workflow edit.
+
+Do not change merge strategy unilaterally.
+
+If a merge queue is required, enqueue the PR. Ensure GitHub Actions workflows handle `merge_group` events so queue-created integration commits receive their required checks. [docs.github](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
+
+**Merge-queue auto-merge enrollment (moved from repo AGENTS.md, #3816; corrected by #4305/#4313).**
+
+Enrollment is the **queue entry**, and the entry is made with the `enqueuePullRequest` GraphQL mutation (issue #5569):
+
+```bash
+gh api graphql -F id="$(gh pr view <n> --json id --jq .id)" -f query='mutation($id: ID!) {
+  enqueuePullRequest(input: { pullRequestId: $id }) { mergeQueueEntry { position state } }
+}'
+```
+
+`gh pr merge <n>` without flags is **not** equivalent. On a PR whose checks are still running the CLI falls back to `enablePullRequestAutoMerge`, which records the repository's default method — SQUASH — even though enrollment is queue entry, not an auto-merge request. A request outside `allowedMergeMethods` can never merge, the queue does not have the PR, and nothing reports the difference (observed on #5531 on 2026-11-18: the CLI printed nothing, `autoMergeRequest.mergeMethod` was `SQUASH`, and the explicit mutation then enqueued the same head at position 5). Check with `gh pr view <n> --json autoMergeRequest`: a method outside SQUASH/REBASE is a dead request. `node scripts/pr-delivery-state.mjs` reads one PR's payload and names the state.
+
+Do **not** rely on GitHub's auto-merge request to merge here, and never pass strategy flags to `gh pr merge --auto`:
+
+- The flags make the CLI exit without enqueuing.
+- Worse, an auto-merge request records the repository's **default** merge method — SQUASH on this repo — even when the mutation asks for `mergeMethod: REBASE` (verified 2026-11-12 on a live PR: the mutation returned SQUASH). Historically under the rebase-only ruleset that request could never merge, so the PR sat green, `CLEAN` and unmerged (#4267, #4219, #4244, #4283, #4285, #4297, #4303); enrollment remains queue entry regardless of allowed method.
+
+The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gate completion** (`workflow_run` on CI, `Policy Gate`, `CodeQL`, `Secret Scanning`, PR-branch runs only), on `pull_request` (immediately, when the head is already green), and via a **re-enqueue watchdog** (`check_run` completions + manual dispatch, #7096): a re-run's `workflow_run` completion may not fire enrollment (#5889), but a re-run's check completion does, so the watchdog re-enrolls a green + CLEAN + unqueued PR whose head is older than 15 minutes. The 5-minute sweep is deleted (#7096 — schedules are throttled to hours, so a cron sweep is not a real retry). The verdict is the head's whole `statusCheckRollup`, not the triggering workflow's conclusion — that is what removes the original race: the 19:10:24Z run on 2026-11-13 carried PR #4442's branch, was rejected with UNPROCESSABLE (required status check "Policy Gate" is in progress), and nothing retried (#4444). Schedules are not a reliable retry here: 30+ minutes after #4489 merged neither new schedule had produced a run, while a `*/15` workflow was running about five times a day — so the event carries the latency and the watchdog only catches stragglers (#4490). A ready flip fires no CI completion, so `ready_for_review` is its own trigger, and the ready half (`auto-ready-drafts.yml`) uses the same gate-completion trigger. The flip itself is `markPullRequestReadyForReview` (GraphQL): the REST `POST /pulls/{n}/ready_for_review` answers 404 here, and a flip that leaves the PR a draft fails the run instead of reporting "already ready" (#4495). The label, the gating workflow set and the sweep limit live in `config/auto-merge.json`, read from the default branch so a PR cannot widen its own eligibility (the run that introduces the file reads its own ref and logs a warning — a bootstrap path that never fires again). PRs authored by an account in `excludedAuthors` (Dependabot today) are never labelled for automation, never flipped ready and never enrolled — an owner rule, recorded 2026-11-14. The workflow creates no auto-merge request at all. A flagless `gh pr merge --auto` is the trap that produced the stall and is not a substitute for a queue entry. The queue call itself runs on a short-lived App token: `enqueuePullRequest` is FORBIDDEN to a workflow token (#4322).
+
+Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE then; **2026-12-15 owner flip: queue SQUASH, allowed Rebase+Squash (#7712)**. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
+
+**`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
+
+**Linear history on the PR branch (moved from repo AGENTS.md, #3816).** Maintain linear history by rebasing (`git rebase origin/main`) rather than creating merge commits on the PR branch. While the Policy Gate dynamically resolves PR branch parents on merge commits (#2546), clean rebased commits prevent accidental history distortion and speed up merge-queue evaluation.
+
+### Staleness is the queue's job, not a rebase habit (#3917)
+
+With a merge queue configured, an up-to-date branch is **not** a
+precondition for merging, and not a precondition for enqueueing either:
+the queue builds each entry on the latest base and runs the
+`merge_group` checks there. Do not rebase a PR merely because `main`
+advanced. That converts every other lane's merge into a full CI cycle on
+your branch, and the check it appears to satisfy is re-run by the queue
+anyway.
+
+The Policy Gate's check (f) is therefore a **diagnostic**, not an
+enforcement gate: it names which of `main`'s additions a branch
+predates, so the queue merge is expected rather than surprising.
+Deletion enforcement belongs to check (i), which fails every deletion
+(with its narrow test-rename allowance) and so still catches a branch
+that genuinely removes a file `main` holds.
+
+Rebase when the branch is **conflicted** (`mergeable: CONFLICTING`), or
+when a failing check names a conflict — not to chase `main`.
+
+The no-stale rule (issue #4044, amended by #4051) governs the **merge**, not branch publication: a branch published from a base that later moves is normal — pushing to a feature branch cannot revert anything on `main`. Staleness is resolved at merge time, by the queue rebuilding the merge group on current `main` and by strict required status checks (see §19.5). The live-main re-check (issue #4044) therefore applies before opening the PR and before pushing further commits onto a PR branch — not before first publication, where the branch is created from live `main` by construction.
+
+### After merge
+
+1. Record the merged PR and resulting commit SHA.
+2. Verify post-merge checks.
+3. Verify applicable delivery or smoke-test results.
+4. Reconcile issue status.
+5. Update local `main` using a fast-forward pull.
+6. Head-branch deletion is automatic: the repo setting "Automatically delete head branches" is ON, so GitHub deletes the head branch on merge. Do not manually delete a branch automation already removed. If auto-delete is ever turned off, fall back to deleting the completed branch only when authorized and safe.
+7. Record the completion summary.
+8. Continue independent issue work without waiting for this issue’s post-merge gate. The gate determines when this issue is Done and whether additional merges can safely land.
+
+If the PR cannot merge, the issue is blocked—not finished.
+
+### Duplicate and superseded pull requests
+
+When the same change lands on `main` through another PR first (parallel lanes, §6 claim rule notwithstanding):
+
+1. **Verify the landed change actually covers your PR's scope** — run the verification guardrail:
+   ```bash
+   python3 scripts/ci/verify_pr_closure.py <branch>
+   # or: scripts/verify-superseded.sh <branch>
+   ```
+   Do not assume equivalence from the title or issue association alone.
+2. **Diff-before-close enforcement (§24)**: If `verify_pr_closure.py` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
+   - Rebase the branch onto latest `origin/main` to preserve and merge the remaining delta, or
+   - Carve out the unique changes into a distinct follow-up issue and branch before closing.
+3. Only close your PR as superseded once `verify_pr_closure.py` confirms zero unmerged functional diff, carrying that verification evidence and linking the landed PR in the closure comment.
+4. Reconcile the issue from the landed PR (completion report, checklist state).
+5. **Make the retirement automatic — closing keyword *and* label, both.** GitHub
+   closes a *referenced pull request* only through a closing keyword: the
+   superseding PR's description carries `Closes #<old PR>` (the keywords are
+   `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`,
+   `resolve` / `resolves` / `resolved`; `Supersedes #<old PR>` is prose and
+   closes nothing). The old PR also carries the `superseded` label, because
+   `.github/workflows/pr-closed.yml` reopens **any** closed-unmerged
+   PR to prevent work loss, and skips that reopen only for a PR carrying the
+   label. The keyword does the closing; the label stops the watchdog undoing
+   it. Omit either and the retirement does not hold: a keyword-less merge
+   leaves the old PR open (its files landed, its record did not), and a
+   label-less close is reopened within the minute. When the keyword was missed
+   at merge time, apply the label and close the old PR by hand, carrying the
+   guardrail output.
+6. **Branches take care of themselves.** `delete_branch_on_merge` is ON for this
+   repository, so GitHub deletes a merged PR's head branch — never delete it by
+   hand. A closed-unmerged PR keeps its branch until the watchdog's `superseded`
+   path removes it, which is the only intended path for that branch. Fork PRs
+   are the exception: the base repository cannot delete a fork's branch.
+7. **Run the guardrail against a freshly fetched base.** `verify_pr_closure.py`
+   compares the branch against `origin/main`. A stale local `origin/main`
+   reports the superseding PR's own files as "unmerged" and refuses the close
+   with a message that reads like real work loss. `git fetch origin main` before
+   judging; a refusal after a fresh fetch is real and blocks the close.
+
+Never force-merge a colliding duplicate, and never leave a PR open and unexplained once its change is on `main`. Conversely, never blindly close a PR with unmerged code. A dangling PR misstates the state of the work, but a lost delta discards engineering value.
+
+***
+
+## 12. Release management
+
+### Release ownership
+
+Every release MUST have:
+
+- A release owner.
+- Defined scope.
+- Version.
+- Source commit.
+- Artifact identifiers or digests.
+- Test and evaluation evidence.
+- Deployment plan.
+- Rollback or compensating plan.
+- Approval record.
+- Release notes.
+
+A merged PR is not automatically a released feature.
+
+Deploy gated on CI (issue #4086): deploy starts only for a commit whose CI has passed — the gate is on the CI run for the exact deployed revision, and the deployed commit's CI run is named in the deploy record. A merged commit whose CI has not passed is not deployable.
+
+### Versioning
+
+Use the repository’s approved versioning scheme.
+
+Where Semantic Versioning applies to a declared public API:
+
+- MAJOR: incompatible API changes.
+- MINOR: backward-compatible functionality.
+- PATCH: backward-compatible fixes. [semver](https://semver.org/)
+
+Define compatibility for APIs, SDKs, events, configuration, and persisted formats. A SaaS interface change does not become “non-breaking” merely because it has no package version.
+
+### Release lifecycle
+
+```text
+Scope selected
+→ release candidate
+→ validation
+→ approval
+→ publish
+→ staged deployment
+→ production verification
+→ release closure
+```
+
+### Release preparation
+
+- Confirm included PRs and exclusions.
+- Generate notes from reviewed changes.
+- Review breaking changes and deprecations.
+- Validate migrations and environment configuration.
+- Confirm supported upgrade paths.
+- Verify artifact provenance.
+- Prepare customer/support communication.
+- Confirm monitoring and rollback readiness.
+
+### Artifact policy
+
+Build once and promote the same immutable artifact across environments where feasible.
+
+Record:
+
+```text
+Source SHA
+Build identity
+Artifact digest
+Dependency inventory / SBOM where applicable
+Test results
+AI configuration/evaluation versions
+Deployment target
+```
+
+Do not rebuild an ostensibly identical release independently for each environment without acknowledging the provenance difference.
+
+### GitHub Releases
+
+Where supported and approved, enable immutable releases.
+
+For immutable release publication:
+
+1. Create a draft release.
+2. Attach all intended assets.
+3. Verify assets and metadata.
+4. Publish.
+5. Verify release integrity.
+
+GitHub immutable releases protect associated assets and tags and generate release attestations. Published immutable release assets cannot simply be replaced; a correction requires a new release. [docs.github](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+
+### Release notes
+
+Include:
+
+- Features.
+- Fixes.
+- Security changes, using responsible disclosure.
+- Breaking changes.
+- Migrations.
+- Deprecations.
+- Known limitations.
+- Operational guidance.
+- Relevant issue and PR links.
+
+Do not include confidential customer information or exploit details before coordinated disclosure.
+
+### Deployment and rollback
+
+- Use protected environments and approvals as configured.
+- Separate deployment from feature enablement where useful.
+- Use staged rollout or canary policies appropriate to risk.
+- Check health, error rate, latency, cost, and task outcomes.
+- Stop or roll back when predefined thresholds are exceeded.
+- Avoid destructive schema changes that make rollback impossible.
+- Prefer expand/migrate/contract changes for compatibility-sensitive data transitions.
+
+A Git revert is not a complete rollback plan for external actions or data migrations.
+
+### Hotfixes
+
+Hotfixes still require:
+
+- Issue or incident.
+- Focused branch.
+- Regression test where practical.
+- PR.
+- Required checks.
+- Explicit approval.
+- Verified delivery.
+
+Emergency exceptions require named human authorization and subsequent review. Agents must not declare their own emergency bypass.
+
+***
+
+## 13. Workflow and supply-chain security
+
+Repository policy SHOULD require:
+
+- Minimal workflow token permissions.
+- Approved third-party actions.
+- Full commit-SHA pinning for external actions where compatible.
+- Dependency update automation.
+- Short-lived deployment identity where supported.
+- Protected deployment environments.
+- Restricted secret access.
+- Artifact retention and integrity controls.
+
+Agents MUST NOT:
+
+- Execute untrusted PR code with privileged secrets.
+- Treat branch names or PR titles as safe shell input.
+- Expose tokens in logs.
+- Copy production secrets into local fixtures.
+- Modify CI to hide security findings.
+- Grant broad token permissions merely to make a job pass.
+
+Workflow changes are security-sensitive and require appropriate review.
+
+***
+
+## 14. Collaboration and exception handling
+
+Moved to [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+
 ## 15. Required completion report
 
 ```markdown

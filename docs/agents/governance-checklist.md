@@ -32,6 +32,7 @@ Counting detects; it never substitutes for fixing.
 | 11 | Duplicate implementation | suprahub-SW-1; One-Way Building suprahub-SW-5 | Second implementation of a responsibility; register/census evidence |
 | 12 | Legacy API surface not V2 | V2 api/mcp/services: one zod schema, parallel doors | Touched surfaces not converged to `/api/v2/` + MCP door; legacy-only endpoints named |
 | 13 | Guard workflow silently not running (startup_failure, blocked trigger, dead schedule) | Anti-work-loss (gitops §11, §24); a guard that does not run is a finding, not a pass | Actions: any run concluding `startup_failure` since yesterday; each `pull_request_target` workflow (register via process index) has an Active event policy and a successful run within 7 days; review everything the watchdog filed since yesterday (`self-heal` label: new issues named by class, duplicates merged, stale open ones aged with owner lane); startup-failure issues triaged same day |
+| 14 | Shared/duplicated table, projection or read-model copy | suprasec-SW-3 table-ownership way (owner ruling 2026-12-17: no projections) | Table-ownership registry census (#7911): table claimed by two schemas, non-owner direct table access, synced local copy of another hub's data |
 
 ## Duty outcome
 
@@ -409,3 +410,5 @@ named gap filed under its capability program, never silently absent.
 Moved here from the archived governance-v2 on the #7749 rebase onto
 post-#7724 main, per that note — not lost in the consolidation.
 
+
+| 14 | Unindexed document, flat ADR, RCA/verification in architecture folder, PR without document update/no-change statement | document-index.md (#8003) | Not in docs/index.md/hub index; ADR outside docs/architecture/adr/<domain>/; evidence not on issue; PR body missing document matrix |

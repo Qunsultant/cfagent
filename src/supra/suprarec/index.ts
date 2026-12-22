@@ -20,3 +20,7 @@ export {
   createDeliveryOutcomeStore,
   type DeliveryOutcomeStore,
 } from "./adapters/deliveryOutcomeAuditAdapter";
+export { D1JobOutcomeStore } from "./adapters/d1JobOutcomeAdapter";
+export { D1RunRegistryStore } from "./adapters/d1RunRegistryAdapter";
+export { D1ScreenRunLock } from "./adapters/d1ScreenRunLockAdapter";
+export { D1ScreeningActivityStore } from "./adapters/d1ScreeningActivityAdapter";

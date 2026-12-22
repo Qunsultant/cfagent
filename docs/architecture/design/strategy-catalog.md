@@ -104,7 +104,7 @@ REST: `GET /api/catalog/strategies?kind=stock|options`, `GET /api/catalog/strate
 
 - **Reuse:** the port/adapter pattern (IV-history D1 adapter precedent — `CatalogService` itself is created in P0, not reused; 0 hits on `main` today), the `researchRules.ts` externalization pattern, the Discovery thin-client pattern, existing DO SQLite adapters as the migration source. Reuse order (gitops §7): reuse, enhance, optimize, consolidate, extend.
 - **Tech stack (libraries first):** `docs/technology/tech-stack.md`; ADR 0034 D4 — best-fit FOSS first, custom code only where no best-fit FOSS piece exists, and an existing working repo capability always wins over both. No new scheduler, ledger, or catalog store — ScheduledAgent, runs ledger, and D1 `AGENT_DB` already exist.
-- **Security:** IAAA; RBAC (default-deny, `docs/architecture/security/authz.md` §2). TBAC is a gap — no task-based access control model exists in the repo; to be defined in Phase 4 or restated as RBAC-only. Do not claim TBAC compliance until it exists.
+- **Security:** IAAA; RBAC (default-deny, `docs/architecture/security/sechub-architecture.md` §2). TBAC is a gap — no task-based access control model exists in the repo; to be defined in Phase 4 or restated as RBAC-only. Do not claim TBAC compliance until it exists.
 - **One of everything:** one scheduler (ScheduledAgent), one ledger (runs ledger, `mas_async_jobs`), one engine, one catalog per kind, one store for durable data (D1). Acceptance test from the lifecycle doc: "what existing one thing does this invoke?"
 
 ## Open items (to be discussed as the plan is implemented)

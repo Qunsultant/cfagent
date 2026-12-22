@@ -94,6 +94,29 @@ export interface DerivedGeneratedSection {
   run: { path: string; method: string; submitLabel: string } | null;
 }
 
+/**
+ * #8103 — project caller formData to the form schema's declared
+ * properties before rendering. The operation schema is the one
+ * definition: a caller key the schema does not declare (stale
+ * page state, a field another section owns) must never reach
+ * RJSF/AJV, where a strict schema's additionalProperties: false
+ * would block submit with "must NOT have additional properties"
+ * and no request would ever start. Declared values pass through
+ * untouched; a schema without properties projects nothing away.
+ */
+export function projectFormDataToSchema(
+  formData: Record<string, unknown> | undefined,
+  schema: JsonSchema | null | undefined,
+): Record<string, unknown> | undefined {
+  if (!formData || !schema) return formData;
+  const properties = schema.properties;
+  if (typeof properties !== "object" || properties === null) return formData;
+  const declared = properties as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(formData).filter(([key]) => key in declared),
+  );
+}
+
 function pickProperties(schema: JsonSchema, pick: ReadonlyArray<string>): JsonSchema {
   const properties = schema.properties;
   if (typeof properties !== "object" || properties === null) return schema;
