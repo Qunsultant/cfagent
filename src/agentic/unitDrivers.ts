@@ -116,7 +116,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "feed-index-refresh",
     kind: "scheduled-executor",
-    entryPoint: "src/services/indexListJob.ts#executeIndexListRefreshJob",
+    entryPoint: "src/supra/supratap/core/indexListJob.ts#executeIndexListRefreshJob",
   },
   // ---- Enrich ----
   {
