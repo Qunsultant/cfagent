@@ -34,7 +34,7 @@ import { describe, expect, it } from "vitest";
 import { FEED_PIPELINE_CATALOG, resolveFeedJob } from "@supra/tap";
 import { jobDefinitionSeedJobIds } from "../src/supra/supraflo/core/catalogueDefinitions";
 import { collateScreenerRuns } from "../src/supra/suprares/core/screenerCollation";
-import { resolveStockReportFormatStatus } from "../src/services/stockReportFormatStatus";
+import { resolveStockReportFormatStatus } from "../src/supra/supradoc/core/stockReportFormatStatus";
 import type { CanonicalReportRow } from "../src/data/auditReportPorts";
 
 const PARENT_AT = Date.parse("2026-12-20T14:00:00.000Z");
