@@ -272,7 +272,7 @@ List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` s
 
 ## Full-stack coverage (architecture-first — REQUIRED)
 
-Architecture first: one row per architecture layer, then the 15-factors mapped to that layer, then the full-stack areas mapped to that layer, then the platforms that layer enables. Layer rows, factor mappings, and full-stack mappings are fixed — do not edit them. Fill the Platforms column from the Domain table below, starting from the owning platform shown, and fill Status per row. A trailing `+` means: add the domain platform(s) this change affects. An unanswered row makes the issue incomplete. Factor numbers follow `docs/agentic-org/architecture.md` §6 (IBM 15-factor formulation): 1 One codebase, 2 API first, 3 Dependency management, 4 Design/build/release/run, 5 Configuration/credentials/code, 6 Logs, 7 Disposability, 8 Backing services, 9 Environment parity, 10 Administrative processes, 11 Port binding, 12 Stateless processes, 13 Concurrency, 14 Telemetry, 15 Authentication/authorization.
+Architecture first: one row per architecture layer, then the 15-factors mapped to that layer, then the full-stack areas mapped to that layer, then the platforms that layer enables. Layer rows, factor mappings, and full-stack mappings are fixed — do not edit them. Fill the Platforms column from the Domain table below, starting from the owning platform shown, and fill Status per row. A trailing `+` means: add the domain platform(s) this change affects. An unanswered row makes the issue incomplete. Factor numbers follow `docs/architecture/enterprise/ADD.md` §10.1 (fifteen-factor formulation): 1 One codebase, 2 API first, 3 Dependency management, 4 Design/build/release/run, 5 Configuration/credentials/code, 6 Logs, 7 Disposability, 8 Backing services, 9 Environment parity, 10 Administrative processes, 11 Port binding, 12 Stateless processes, 13 Concurrency, 14 Telemetry, 15 Authentication/authorization.
 
 | Row | Architecture layer | 15-factor(s) | Full-stack area(s) | Platform(s) enabled (fill from the Domain table; owning platform shown) | Status / evidence (Done + evidence, or N/A + reason) |
 |---|---|---|---|---|---|
@@ -1661,8 +1661,10 @@ implement.
   Policy Gate checks (i) and (j) enforce this mechanically: pure
   renames pass (i) — including snapshot-published moves whose
   delete-only commits pair with identical content at the mirrored
-  `archive/` path or with a live rename successor in the same PR —
-  and a deprecation marker without a superseding
+  `archive/` path or with a live rename successor in the same PR,
+  and deleting a byte-identical duplicate whose copy already lives
+  in its home folder removes no content — and a deprecation marker
+  without a superseding
   reference fails (j). Deprecated files are frozen — no new features,
   refactoring only to migrate consumers off them — and gain no new
   consumers (no new imports of `*.deprecated.*` files). The earlier
