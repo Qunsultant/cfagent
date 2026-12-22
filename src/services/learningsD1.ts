@@ -1,6 +1,6 @@
 /**
  * ENEO #6113 / DO-exit #7530 — D1 learnings service (SupraKno).
- * Async consumers use this over env.AGENT_DB; fail-closed when the
+ * Async consumers use this over the AGENT_DB handle; fail-closed when the
  * binding is absent (unified-schedule precedent #6503: no DO
  * fallback, no silent DO table read/write). Sync DO consumers
  * (reflection, memoryConsolidation, judgeScoreFeedback) remain on
@@ -8,9 +8,10 @@
  */
 import { D1LearningsStore } from "@supra/kno";
 import type { Learning } from "../data/learningsStorePorts";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 function store(db: D1Database | undefined): D1LearningsStore {
-  if (!db) throw new Error("AGENT_DB binding required for D1 learnings (#7530)");
+  if (!db) throw new BusinessError("FAILURE_COMMERCIAL_STORE_UNAVAILABLE", { binding: "AGENT_DB", capability: "learnings", issue: 7530 });
   return new D1LearningsStore(db);
 }
 

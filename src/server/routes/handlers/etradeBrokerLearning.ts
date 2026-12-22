@@ -12,6 +12,7 @@
  * original inline block returned.
  */
 
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import {
@@ -111,8 +112,8 @@ export async function handleLearningsList(request: Request, url: URL, ctx: Etrad
     const domain = url.searchParams.get("domain") || undefined;
     const history = url.searchParams.get("history") === "true";
     const learnings = history
-      ? await getLearningHistoryD1(ctx.env.AGENT_DB, domain)
-      : await getActiveLearningsD1(ctx.env.AGENT_DB, domain);
+      ? await getLearningHistoryD1(resolveAgentDbBinding(ctx.env) ?? undefined, domain)
+      : await getActiveLearningsD1(resolveAgentDbBinding(ctx.env) ?? undefined, domain);
     return Response.json({ learnings });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to list learnings" }, { status: 500 });
@@ -126,7 +127,7 @@ export async function handleLearningsCreate(request: Request, ctx: EtradeBrokerR
     if (!body.domain || !body.observation) {
       return Response.json({ error: "domain and observation required" }, { status: 400 });
     }
-    const id = await recordLearningD1(ctx.env.AGENT_DB, {
+    const id = await recordLearningD1(resolveAgentDbBinding(ctx.env) ?? undefined, {
       domain: body.domain,
       observation: body.observation,
       evidenceRefs: body.evidenceRefs,

@@ -30,6 +30,6 @@ describe("learnings D1 consumer (#7530)", () => {
     expect(active[0].observation).toBe("obs");
   });
   it("fails closed without AGENT_DB", async () => {
-    await expect(getActiveLearningsD1(undefined)).rejects.toThrow(/AGENT_DB/);
+    await expect(getActiveLearningsD1(undefined)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE" });
   });
 });
