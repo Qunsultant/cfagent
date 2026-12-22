@@ -50,7 +50,7 @@ import {
   type QuoteResult,
   type YahooDailyBar,
 } from "../../../../trading";
-import { SECTOR_IDS } from "../../../../data/sectorIds";
+import { SECTOR_IDS } from "../../../suprareg/catalogue/sectors";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
@@ -74,7 +74,7 @@ import {
   normalizeJobRunKind,
   normalizeJobRunTrigger,
 } from "../../../../data/jobRunRecordPorts";
-import { executeIndexListRefreshJob } from "../../../../services/indexListJob";
+import { executeIndexListRefreshJob } from "../../core/indexListJob";
 import { withVerificationAspect } from "../../../supraflo/core/verificationAspect";
 import {
   artifactToMembership,
@@ -92,7 +92,7 @@ import {
 // imports the leaf directly so the engine never pulls in this module.
 import { FEED_JOB_CODES, type FeedJobCode } from "../catalog/feedJobCodes";
 export { FEED_JOB_CODES, type FeedJobCode };
-import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { IndexListFetchService } from "../../core/indexListProducer";
 import type { BrokerOptionChain, Env } from "../../../../types";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";

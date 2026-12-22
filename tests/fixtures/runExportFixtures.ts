@@ -18,7 +18,7 @@ import type {
   OptionsIdeasReportExport,
   RawOptionsIdeasExport,
   RetrievedOptionsDataExport,
-} from "../../src/client/runExport";
+} from "@supra/doc";
 
 // ---------------------------------------------------------------- screen ---
 

@@ -14,7 +14,7 @@
  * Workers-only door graph; @supra/tap/seeds likewise, with cycle
  * evidence in supratik/core/feedSchedules.ts (the barrel graph
  * cycles through the schedule services; seed files are leaves).
- * Remainder, named: as #7553 folds
+ * Index-list door (#8045) is server-only (@supra/tap/doors, MCP SDK graph), same reason as commands/registry. Remainder, named: as #7553 folds
  * feed/ into core/ + ports/ + adapters/ + doors/ and moves the
  * contract, membership, datasets, and providers in, their public
  * surface is exported HERE and the feed barrel retires — consumers
@@ -23,6 +23,13 @@
  */
 export * from "./feed/index";
 export * from "./adapters/providers/ishares/holdingsCsvFetcher";
+export * from "./core/indexListJob";
+export * from "./core/indexListProducer";
+export * from "./core/indexListStrategyFactory";
+export * from "./ports/indexListStrategy";
+export * from "./adapters/providers/wikipedia/indexHtmlFetcher";
+export * from "./adapters/providers/nasdaq/nasdaqListings";
+
 
 /** Home identity marker (#7631 directory structure). */
 export const SUPRATAP_IDENTITY = {
