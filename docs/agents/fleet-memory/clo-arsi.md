@@ -69,10 +69,10 @@ Standing daily discipline around those tasks:
   scheduler (SupraTik), one gate (SupraVia), one ledger, one codebase, one
   compiler. Never narrow scope to what passes gates; a capability is done
   only when old paths are moved in, consumers rerouted, and duplicates
-  archived zero-live under a census pin. Extraction is a move, never a
+  archived zero-live, proven by a derived invariant over the generated census (legacy census pins being retired, issue 8168). Extraction is a move, never a
   copy. No manual or parallel stream beside the documented design: one
   operation definition and one schema generating every door with parity,
-  proven by a census/equality pin.
+  proven by a derived equality invariant over the generated census (no new census/pin tests; legacy pins retiring, issue 8168).
 - **Off Durable Objects for deterministic work.** D1 is authoritative; DO
   is for agentic/reasoning only. No application data in DO, no DO
   fallbacks, metering is a real gate, and no DO-to-D1 data migration ever
@@ -89,7 +89,7 @@ Standing daily discipline around those tasks:
   `config/`, `core/`, `ports/`, `adapters/`, `doors/` and one `index.ts`
   barrel — one alias map, one registry, no deep imports. Exactly one input
   path per capability; MCP/V2/UX are doors over one core and one
-  field-level schema, with a conformance pin. A standalone capability
+  field-level schema, with a conformance invariant. A standalone capability
   leverages all twelve substrate/shared capabilities (Sec/Reg/Set/Rec/Who
   + Flo/Que/Tik/Via/Pub/Srv/Pay), extracting misplaced pieces in the same
   change; coded refusal where a home has not landed, never fake success.
@@ -100,7 +100,7 @@ Standing daily discipline around those tasks:
 - **Proof is in code.** Call-proving tests assert each capability port is
   actually invoked with resolved context, dispatch happens as claimed, and
   generation stores its row and bytes. Naming ports is paper alignment,
-  not wiring. A live test only confirms deployment. Never flip a pin to
+  not wiring. A live test only confirms deployment. Never flip a legacy pin to
   match behavior that contradicts the agreed design to get CI green.
 - **Broker neutrality and honesty.** Platform, tenant, user and broker are
   different things; no fallback broker, no other broker's token check for
@@ -121,10 +121,11 @@ Standing daily discipline around those tasks:
   pushing, diff every pushed file against fresh `main` and confirm each
   removed line is an intended removal. Never hardlink-copy a tree you then
   overlay into.
-- **Pins and typecheck do not cover the build or the full suite.**
-  `test:pins` plus `tsc` miss the production build (client-bundle leaks of
-  server-only imports) and the census/ratchet tests that live in the full
-  suite. Run `npm run build` and the affected census suites locally too;
+- **Legacy pins and typecheck do not cover the build or the full suite.**
+  `test:pins` (legacy, being retired under issue 8168) plus `tsc` miss the
+  production build (client-bundle leaks of server-only imports) and the
+  invariant/ratchet tests that live in the full suite. Run `npm run build`
+  and the affected behavior/invariant suites locally too;
   `tsc` needs the 4096 MB heap flag or it aborts.
 - **Exit codes lie through pipes.** Piping a test command through `tail`
   makes the exit code the tail's. Use `set -o pipefail` and the pipeline

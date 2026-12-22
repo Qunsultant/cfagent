@@ -51,7 +51,9 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Which domain/hub a change touches | `docs/supra/hubs/README.md` |
 | A lane's hub doc | `docs/supra/hubs/<hub>.md` (orghub, tekhub, opshub, bizhub, exphub, invhub, sechub) |
 | Roles | `docs/agentic-org/agentic-roles.md` |
-| Make an architecture decision | `docs/architecture/enterprise/ADD.md` |
+| Make an architecture decision | `docs/architecture/enterprise/ADD.md` (§16 target architecture; §10.1 fifteen-factor numbering) |
+| Agentic structure — agents, task coordination, improvement control plane | `docs/architecture/agentic/agentic-architecture.md` §11 (enforceable rules: `docs/architecture/standards/agentic-ai-standard.md`) |
+| Design agentic product behavior / UX | `docs/architecture/design/agentic-product-design.md`; `docs/architecture/design/ux-design.md` (UX structure `docs/architecture/UX/ux-architecture.md`; rules `docs/architecture/standards/ux-accessibility-standard.md`) |
 | Follow a code standard | `docs/architecture/code/` (01–15 + README) |
 | Build an API or MCP | `docs/architecture/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/code/` 09 API and 10 MCP standards |
 | Agents, workflows, schedules, queues lifecycle | `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |

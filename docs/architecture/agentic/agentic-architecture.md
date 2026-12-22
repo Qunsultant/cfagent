@@ -238,3 +238,197 @@ No new agent classes; no migration of deterministic services into
 model loops; no external coordination infrastructure; no bounded-
 adaptation policies beyond the existing fallback; no improvement
 pipeline (Phase 5 of the mandate remains future, gated work).
+
+## 11. Consolidated agentic structure (2026-12-22)
+
+Consolidated from the specifically agentic sections of the former
+overall target-architecture document and the determinism/identity
+sections of the former mixed design document (both archived
+path-mirrored under `archive/`). This document holds agentic
+**structure** — components, relationships, and flow. Enforceable
+agentic rules live in
+`docs/architecture/standards/agentic-ai-standard.md`; agentic product
+design lives in `docs/architecture/design/agentic-product-design.md`;
+the overall architecture is `docs/architecture/enterprise/ADD.md`
+§16. Sections 1–10 above are the historical phase record and are not
+rewritten by this consolidation.
+
+### 11.1 Agent and capability architecture
+
+### Approved role classes
+
+- Executive coordination agents.
+- Meta-agents.
+- Deep/task-coordinator agents.
+- Domain agents.
+- Micro-agents.
+- Evaluators.
+- Deterministic workers.
+
+These are project responsibilities, not mandatory framework classes.
+
+### Capability registry
+
+Each capability must define:
+
+```yaml
+id: approved-capability
+version: explicit-version
+owner: accountable-owner
+implementation: agent-or-deterministic
+input_schema: reference
+output_schema: reference
+tools: []
+data_scope: policy-reference
+limits: policy-reference
+evaluation: reference
+approval_status: explicit-status
+```
+
+Runtime agents may instantiate approved templates within policy. They may not install arbitrary code or create privileged capabilities from a prompt.
+
+### Framework profile
+
+Where an agent framework is approved:
+
+- Verify installed APIs.
+- Use supported top-level/sub-agent mechanisms.
+- Avoid duplicate model/tool loops.
+- Define durable task state separately from chat history.
+- Test actual runtime paths.
+- Keep exact services deterministic.
+
+### 11.2 Task execution and coordination
+
+Persist:
+
+```text
+Task ID and parent
+Tenant/workspace
+Initiating principal
+Delegation
+Plan version
+Dependencies
+Owner and claim version
+Status
+Budget
+Checkpoint
+Artifacts
+Approvals
+Failure/recovery state
+```
+
+Require:
+
+- Atomic ownership or equivalent coordination.
+- Lease/stale-worker handling.
+- Fencing or equivalent rejection of stale owners.
+- Event deduplication.
+- Bounded retries.
+- Cancellation propagation.
+- Resource accounting across descendants.
+- Reconciliation of uncertain external outcomes.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Proposed
+    Proposed --> Ready: Scope and authority validated
+    Ready --> Running: Claimed
+    Running --> Waiting: Dependency or approval
+    Waiting --> Running: Conditions satisfied
+    Running --> Verifying: Execution ended
+    Verifying --> Completed: Acceptance met
+    Verifying --> Inconclusive: Evidence insufficient
+    Running --> Failed: Unrecoverable failure
+    Running --> Cancelled: Cancellation reconciled
+    Failed --> Ready: Authorized recovery
+```
+
+Task lifecycle and improvement lifecycle are separate state machines.
+
+### 11.3 Improvement control plane
+
+```mermaid
+flowchart LR
+    O[Observed outcome] --> H[Hypothesis]
+    H --> C[Isolated candidate]
+    C --> E[Protected evaluation]
+    E --> D{Decision}
+    D -->|Reject or inconclusive| L[Learning record]
+    D -->|Pass| A[Required approval]
+    A --> R[Limited rollout]
+    R --> M[Monitor]
+    M -->|Regression| B[Rollback or compensation]
+    M -->|Benefit verified| L
+    B --> L
+    L --> H
+```
+
+### Candidate classes
+
+- Parameters/configuration.
+- Prompts/models/routing.
+- Tools/workflows.
+- Architecture/code.
+- Improvement policies.
+
+Each class needs an appropriate evaluation path.
+
+### Protected invariants
+
+Candidates cannot alter their own:
+
+- Passing criteria.
+- Held-out promotion data.
+- Permission boundaries.
+- Spending limits.
+- Approval requirements.
+- Audit integrity.
+- Reviewer independence.
+
+Governance changes follow a separate human-governed process.
+
+### 11.4 Identity, authentication, authorization, and accountability
+
+Design Identification, Authentication, Authorization, and Accountability together.
+
+Require:
+
+- Stable identities.
+- Secure provider linking.
+- Explicit tenant/workspace context.
+- Fine-grained permissions.
+- Bounded agent delegation.
+- Version-bound approvals.
+- Audit visibility appropriate to role.
+- Clear denial and recovery messages.
+
+Authentication does not establish authorization.
+
+An executive agent’s title does not grant platform-administrator powers.
+
+The canonical entities are: user, external identity, tenant,
+membership, workspace, role, permission, scoped role binding, service
+principal, agent instance/run, delegation, approval, and audit event.
+Enforcement uses a policy decision mechanism and enforcement points
+across APIs, tools, jobs, retrieval, and storage access. Effective
+delegated authority must not exceed initiator authority, tenant and
+resource policy, tool policy, explicit delegation, and current
+approval, taken together. Telemetry context is not an authorization
+credential. Enforceable identity and security rules:
+`docs/architecture/standards/identity-security-standard.md`.
+
+### 11.5 Determinism contract
+
+Every workflow must state:
+
+| Question | Required answer |
+|---|---|
+| Which steps are deterministic? | Exact functions and rules |
+| Which steps use model judgment? | Interpretation/planning boundaries |
+| What is versioned? | Code, schemas, policy, prompts, tools, configuration |
+| What can vary? | Provider behavior, source data, timing |
+| What can replay reproduce? | Explicit guarantee and limitations |
+
+Exact calculations, authorization, budget checks, and approval validity must not depend on unconstrained model judgment.
+
