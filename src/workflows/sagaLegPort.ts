@@ -37,9 +37,9 @@
  * the construction moved.
  */
 
-import type { WorkflowBindingLike } from "./cfWorkflowAdapter";
-import { createLegRegistry, legPortFromRegistry } from "./legRegistry";
-import type { WorkflowInstanceStatus } from "./workflowPorts";
+import type { WorkflowBindingLike } from "../supra/supraflo/adapters/cfWorkflowAdapter";
+import { createLegRegistry, legPortFromRegistry } from "../supra/supraflo/adapters/legRegistry";
+import type { WorkflowInstanceStatus } from "../supra/supraflo/adapters/workflowPorts";
 
 /** Saga legs. S1 uses payment + screener; trade arrives with S4. */
 export type SagaLeg = "payment" | "screener" | "trade";

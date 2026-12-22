@@ -788,7 +788,7 @@ export const scheduledAgentGoalExecutionService = {
             // dispatch is awaited, so a dispatch failure is a tick
             // error and the goal stays due (the feed job's rule).
             const { dispatchDiscreteJob } = await import(
-              "../../../services/discreteJobDispatch",
+              "../../supraflo/core/discreteJobDispatch",
             );
             const result = await dispatchDiscreteJob(env, "opportunity-hunt", {
               scheduleId: goal.id,

@@ -1,7 +1,7 @@
 /**
  * SupraTik core — the DO-free firer (#7838, owner go).
  *
- * Mirrors pipelineTick (src/services/pipelineTick.ts): one Worker
+ * Mirrors pipelineTick (src/supra/supraflo/core/pipelineTick.ts): one Worker
  * cron tick evaluates every stored unified schedule and dispatches
  * the due ones. The D1 record is the alarm (adapters/d1Alarms.ts);
  * this is the only clock. No Agents SDK alarm, no ScheduledAgent

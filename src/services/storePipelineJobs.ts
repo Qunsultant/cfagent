@@ -49,7 +49,7 @@ import {
   refuseGoalScreenParam,
   type JobStepContext,
   type JobStepResult,
-} from "./jobPipelineSteps";
+} from "../supra/supraflo/core/jobPipelineSteps";
 
 /** The step name a store stage's configuration references. */
 export const STORE_APPLY_STEP = "store.apply";

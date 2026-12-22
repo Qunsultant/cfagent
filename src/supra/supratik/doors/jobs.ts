@@ -14,7 +14,7 @@ export {
   startDiscreteJob,
   parseDiscreteJobWorkflowOutcome,
   type DiscreteJobDispatchStart,
-} from "../../../services/discreteJobDispatch";
+} from "../../supraflo/core/discreteJobDispatch";
 export {
   DISCRETE_JOB_EXECUTORS,
   DISCRETE_JOB_IDS,
@@ -24,4 +24,4 @@ export {
   type DiscreteJobId,
   type DiscreteJobOutcome,
   type DiscreteJobParams,
-} from "../../../services/discreteJobExecutors";
+} from "../../supraflo/core/discreteJobExecutors";

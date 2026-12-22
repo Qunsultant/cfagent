@@ -20,7 +20,7 @@ import {
   runDiscreteJobExecutor,
   type DiscreteJobOutcome,
   type DiscreteJobParams,
-} from "../services/discreteJobExecutors";
+} from "../supra/supraflo/core/discreteJobExecutors";
 
 /** The workflow's params: the job id plus the dispatch params (JSON). */
 export interface DiscreteJobWorkflowPayload extends DiscreteJobParams {

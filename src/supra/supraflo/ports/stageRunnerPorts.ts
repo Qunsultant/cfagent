@@ -33,7 +33,7 @@
 
 import type { StageName } from "../../../messaging/messagingPorts";
 import type { PipelinePolicy, RetryPolicy } from "@supra/set";
-import type { StageStatus } from "../../../services/stageChain";
+import type { StageStatus } from "../core/stageChain";
 import type { PipelineStage } from "../../../types";
 import type {
   JobRunKind,
@@ -43,7 +43,7 @@ import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
   type ScreenMode,
-} from "../../../workflows/workflowPorts";
+} from "../adapters/workflowPorts";
 
 /** Canonical runner stage order (the StageName vocabulary, in pipeline order). */
 export const RUNNER_STAGE_ORDER: readonly StageName[] = [

@@ -56,7 +56,7 @@ import {
   optionsPlanBlock,
   type PlannerInput,
   type PlannerPort,
-} from "./blocks/plannerPort";
+} from "../supra/supraflo/adapters/plannerPort";
 import type {
   OptionsStageInput,
   OptionsStagePort,

@@ -23,7 +23,7 @@ import {
   DISCRETE_JOB_IDS,
   isDiscreteJobId,
   runDiscreteJobExecutor,
-} from "./discreteJobExecutors";
+} from "../supra/supraflo/core/discreteJobExecutors";
 import { newAsyncJobId, newRunId, parseId } from "./executionTreeIds";
 import { toIdResolution, type IdResolution } from "./idResolution";
 

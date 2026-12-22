@@ -48,7 +48,7 @@ import {
   type WorkflowJobCommand,
   type WorkflowPort,
   type WorkflowStatus,
-} from "./workflowPorts";
+} from "../supra/supraflo/adapters/workflowPorts";
 import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
@@ -57,14 +57,14 @@ import type { MessagingPorts } from "../messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
-import type { JobStepContext } from "../services/jobPipelineSteps";
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
+import type { JobStepContext } from "../supra/supraflo/core/jobPipelineSteps";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../services/generatePipelineJobs";
+import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../supra/supraflo/adapters/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP } from "../services/storePipelineJobs";
 import {
@@ -89,7 +89,7 @@ import {
   runScreenOnGenericHost,
   type ScreenerEngineStep,
 } from "./screenDispatch";
-import type { JobPipelineDeps } from "../services/jobPipelineEngine";
+import type { JobPipelineDeps } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   goalShardRequest,
   shardCommandFor,

@@ -17,9 +17,9 @@
  * the generic flow, jobPipelineWorkflowFlow.ts).
  */
 import type { Env } from "../types";
-import { JobPipelineControl } from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import type { JobPipelineDeps } from "../services/jobPipelineEngine";
+import { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
+import type { JobPipelineDeps } from "../supra/supraflo/core/jobPipelineEngine";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { ShardJobStore } from "../data/shardJobPorts";
 import {
@@ -39,7 +39,7 @@ import {
 } from "./jobPipelineWorkflow";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { ensureStableScreenerJob } from "../services/screenerPipelineJobs";
-import { runJobPipelineWorkflowFlow } from "./jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   finalizeScreenerCollation,
   projectScreenerAnnounce,
@@ -57,7 +57,7 @@ import {
   type ShardOutcome,
   type WorkflowCollation,
   type WorkflowJobCommand,
-} from "./workflowPorts";
+} from "../supra/supraflo/adapters/workflowPorts";
 import { createWorkerAuditFn } from "../server/routes/workerApiDispatch";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { createStructuredLogger } from "../observability/structuredLogger";

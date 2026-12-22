@@ -62,10 +62,10 @@ import {
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
 import { resolveJobDefinition } from "../../../supra/supraflo/config/jobPipelineConfig";
 import { buildAllEnrichPipelineJobDefinitions } from "../../../services/enrichPipelineJobs";
-import { buildAllAnalyzePipelineJobDefinitions } from "../../../services/analyzePipelineJobs";
-import { buildAllGeneratePipelineJobDefinitions } from "../../../services/generatePipelineJobs";
+import { buildAllAnalyzePipelineJobDefinitions } from "../adapters/analyzePipelineJobs";
+import { buildAllGeneratePipelineJobDefinitions } from "../adapters/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
-import { buildAllChainPipelineJobDefinitions } from "../../../services/chainPipelineJobs";
+import { buildAllChainPipelineJobDefinitions } from "../adapters/chainPipelineJobs";
 import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
 import type { JobDefinition } from "../../../data/jobPipelinePorts";
 

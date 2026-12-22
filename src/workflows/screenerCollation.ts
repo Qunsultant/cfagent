@@ -55,7 +55,7 @@ import {
   vocabularyStageForNodeKind,
   type JobRunOutcome,
   type JobStageView,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { SCREENER_NODE_KINDS, screenerDefinitionJobId } from "../services/screenerPipelineJobs";
 import { screenerDefaultExecutionMode } from "../supra/supraflo/config/screenerExecutionMode";
 import type { ResolvedRunContext } from "../services/scheduledReports";
@@ -71,7 +71,7 @@ import {
   type WorkflowCollation,
   type WorkflowJobCommand,
   type WorkflowRunLifecycle,
-} from "./workflowPorts";
+} from "../supra/supraflo/adapters/workflowPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

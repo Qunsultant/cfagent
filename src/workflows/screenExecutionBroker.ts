@@ -48,7 +48,7 @@ import {
   tryStartScreenerWorkflow,
   workflowTenantId,
 } from "./screenerWorkflowRoutes";
-import type { WorkflowHandle, WorkflowJobCommand, WorkflowShard } from "./workflowPorts";
+import type { WorkflowHandle, WorkflowJobCommand, WorkflowShard } from "../supra/supraflo/adapters/workflowPorts";
 import type { StockScreenDelivery, StockScreenRunSpec } from "./stockScreenRunSpec";
 import { workflowTriggerForSpec } from "./stockScreenRunSpec";
 

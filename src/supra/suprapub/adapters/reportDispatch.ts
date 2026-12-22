@@ -16,7 +16,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { defaultStockScreenProvider, ETradeEmailTradingService } from "../../../trading";
 import { ETradeWebhookService } from "./tradingWebhooks";
-import type { ParentScreenReportInput } from "../../../workflows/workflowPorts";
+import type { ParentScreenReportInput } from "../../supraflo/adapters/workflowPorts";
 import { resolveStockReportFormatStatus } from "../../../services/stockReportFormatStatus";
 import {
   getCanonicalReport,

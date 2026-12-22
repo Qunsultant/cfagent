@@ -68,7 +68,7 @@ import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
 } from "../services/generateJobs";
-import type { GenerateStepDeps } from "../services/generatePipelineJobs";
+import type { GenerateStepDeps } from "../supra/supraflo/adapters/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "@supra/pub/jobs";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
@@ -94,7 +94,7 @@ import {
   INDEX_MIN_MEMBERS,
 } from "../trading";
 import { fetchAllUsStockListings } from "../services/nasdaqListings";
-import type { OptionsWorkflowStepDeps } from "../services/optionsPipelineJobs";
+import type { OptionsWorkflowStepDeps } from "../supra/supraflo/adapters/optionsPipelineJobs";
 import { optionsChainStepDepsForWorkflow } from "../services/optionsChainPipelineJobs";
 import { createWorkflowResearchStepDeps } from "./researchWorkflowStageDeps";
 import { createHoldingsCsvFetcher } from "@supra/tap";
@@ -107,17 +107,17 @@ import {
   seedingStepDepsForHost,
 } from "@supra/flo";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import type { JobPipelineDeps } from "../services/jobPipelineEngine";
-import type { JobEventSender } from "../services/jobPipelineEngine";
-import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";
-import type { JobPipelineRestartRun } from "../services/jobPipelineEngine";
-import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
+import type { JobPipelineDeps } from "../supra/supraflo/core/jobPipelineEngine";
+import type { JobEventSender } from "../supra/supraflo/core/jobPipelineEngine";
+import type { JobPipelineTerminateRun } from "../supra/supraflo/core/jobPipelineEngine";
+import type { JobPipelineRestartRun } from "../supra/supraflo/core/jobPipelineEngine";
+import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "../supra/supraflo/adapters/workflowInstanceSeam";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import {
   runJobPipelineWorkflowFlow,
   type JobPipelineWorkflowPayload,
-} from "./jobPipelineWorkflowFlow";
-import type { JobRunOutcome } from "../services/jobPipelineEngine";
+} from "../supra/supraflo/adapters/jobPipelineWorkflowFlow";
+import type { JobRunOutcome } from "../supra/supraflo/core/jobPipelineEngine";
 import { createShardJobAdapter } from "../data/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
@@ -125,7 +125,7 @@ import { storeParentScreenReportCanonical } from "../services/parentScreenReport
 import type { ScreenerCollationTailDeps } from "./screenerCollation";
 import { screenCommandFromArtifact } from "./screenerCollation";
 
-export type { JobPipelineWorkflowPayload } from "./jobPipelineWorkflowFlow";
+export type { JobPipelineWorkflowPayload } from "../supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 /** String-valued env entries (the registries' knob source) — one shared implementation, ./envStrings. */
 

@@ -70,7 +70,7 @@ import { createReportConfirmationAdapter } from "../data/createReportConfirmatio
 import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { getReportPdf, type BlobStorage } from "./reportBlobStore";
-import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
+import { JobStepRegistry, directStepContextFields } from "../supra/supraflo/core/jobPipelineSteps";
 import { GenerateJobRegistry } from "./generateJobs";
 import {
   GENERATE_APPLY_STEP,

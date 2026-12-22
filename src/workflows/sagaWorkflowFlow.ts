@@ -130,7 +130,7 @@ import {
   sagaCompensationDisclosure,
   type SagaCompensationDeps,
 } from "./sagaCompensation";
-import type { WorkflowJobCommand } from "./workflowPorts";
+import type { WorkflowJobCommand } from "../supra/supraflo/adapters/workflowPorts";
 import {
   runTradeLeg,
   type ProposeTradeResult,

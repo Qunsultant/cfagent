@@ -14,7 +14,7 @@
  * step: a step naming a generateJobId runs the generate-job contract
  * through the engine (runGenerateJobStep below); a type-only step
  * runs the SupraDoc engine directly. registerGenerateStep
- * (src/services/generatePipelineJobs.ts) is deprecated in place,
+ * (src/supra/supraflo/adapters/generatePipelineJobs.ts) is deprecated in place,
  * superseded by registerSupraDocGenerateStep
  * (src/supra/supradoc/core/generateApply.ts) — it has no live caller in
  * the composition; the direct-test callers (tests 5825/5885/5886)
@@ -92,7 +92,7 @@
 import {
   GENERATE_APPLY_STEP,
   generateNotConfigured,
-} from "../../../services/generatePipelineJobs";
+} from "../../supraflo/adapters/generatePipelineJobs";
 
 // The step name, re-exported so hosts and tests resolve the step
 // through this module (the registerGenerateStep pattern: tests call
@@ -125,7 +125,7 @@ import {
   type JobStepContext,
   type JobStepHandler,
   type JobStepResult,
-} from "../../../services/jobPipelineSteps";
+} from "../../supraflo/core/jobPipelineSteps";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import { scrubFailureMessage, type ScreenerPdfOptions } from "../../../trading";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";

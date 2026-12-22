@@ -81,7 +81,7 @@ import {
   ensureRefundSchema,
 } from "../data/createRefundPorts";
 import { createFeatureFlagPort } from "../features/createFeatureFlagPort";
-import type { WorkflowBindingLike } from "./cfWorkflowAdapter";
+import type { WorkflowBindingLike } from "../supra/supraflo/adapters/cfWorkflowAdapter";
 import { sagaLegPort, type SagaLegBinding } from "./sagaLegPort";
 import {
   editSlackJourneyPrompt,

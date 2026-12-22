@@ -59,14 +59,14 @@ import type { OtelJobPipelineObservers } from "../observability/otelJobPipelineO
 import {
   jobRunRecorderFromStore,
   type JobRunRecorder,
-} from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import { newRunId, shardScanRunId } from "../services/executionTreeIds";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
   type JobStepRegistry,
-} from "../services/jobPipelineSteps";
+} from "../supra/supraflo/core/jobPipelineSteps";
 import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
 import {
   createOptionsScreenPorts,

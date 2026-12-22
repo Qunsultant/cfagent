@@ -43,7 +43,7 @@ import {
 } from "../../config/jobPipelineConfig";
 import { createProviderConfigAdapter } from "../../../../data/createProviderConfigPorts";
 import { resolveSeedingCadenceMinutes } from "../../../supraset/core/seedingConfig";
-import type { JobPipelineControl } from "../../../../services/jobPipelineEngine";
+import type { JobPipelineControl } from "../jobPipelineEngine";
 import type {
   JobDefinition,
   JobDefinitionStore,
@@ -57,10 +57,10 @@ import {
   type SeedRowStore,
 } from "@supra/reg";
 import { buildAllEnrichPipelineJobDefinitions } from "../../../../services/enrichPipelineJobs";
-import { buildAllAnalyzePipelineJobDefinitions } from "../../../../services/analyzePipelineJobs";
-import { buildAllGeneratePipelineJobDefinitions } from "../../../../services/generatePipelineJobs";
+import { buildAllAnalyzePipelineJobDefinitions } from "../../adapters/analyzePipelineJobs";
+import { buildAllGeneratePipelineJobDefinitions } from "../../adapters/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
-import { buildAllChainPipelineJobDefinitions } from "../../../../services/chainPipelineJobs";
+import { buildAllChainPipelineJobDefinitions } from "../../adapters/chainPipelineJobs";
 import { buildMigrationJobDefinition, MIGRATION_JOB_ID } from "@supra/pod";
 import { buildJobDefinitionSeedRows } from "../catalogueDefinitions";
 

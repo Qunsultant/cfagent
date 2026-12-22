@@ -99,10 +99,10 @@ import {
   JobPipelineControl,
   type JobRunRecorder,
   type JobStageView,
-} from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
+import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 import {
   buildOptionsChainJobDefinition,
   chainRunProvenance,
@@ -134,8 +134,8 @@ import {
   type UniverseDepsStageInput,
 } from "./optionsStepPorts";
 import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
-import { startManagedWorkflowInstance } from "./workflowInstanceSeam";
-import { workflowIdForJob } from "./workflowPorts";
+import { startManagedWorkflowInstance } from "../supra/supraflo/adapters/workflowInstanceSeam";
+import { workflowIdForJob } from "../supra/supraflo/adapters/workflowPorts";
 
 /** What one durable options-screen start needs. */
 export interface StartOptionsScreenWorkflowInput {

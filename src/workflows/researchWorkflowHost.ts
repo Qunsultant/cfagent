@@ -18,11 +18,11 @@
  */
 import type { Env } from "../types";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../services/jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   attachToInFlightRun,
   jobRunRecorderFromD1,
@@ -30,8 +30,8 @@ import {
 import {
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
-} from "./workflowInstanceSeam";
-import { workflowIdForJob } from "./workflowPorts";
+} from "../supra/supraflo/adapters/workflowInstanceSeam";
+import { workflowIdForJob } from "../supra/supraflo/adapters/workflowPorts";
 
 /** The D1 residency the workflow executes against, or null when unbound. */
 export interface ResearchWorkflowResidency {
