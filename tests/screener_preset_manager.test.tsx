@@ -194,14 +194,14 @@ describe("Issue #1497 — stockFilterToCriteria", () => {
         momentum: "bullish_breakout",
       })
     ).toEqual({
+      ...defaultStockCriteria,
       minRsi: { enabled: true, value: "30" },
       maxRsi: { enabled: true, value: "70" },
       minVolume: { enabled: true, value: "100000" },
-      minMarketCapB: { enabled: true, value: "10" },
+      minMarketCap: { enabled: true, value: "10" },
       maxPeRatio: { enabled: true, value: "25" },
       rsiFilter: { enabled: true, value: "oversold" },
       momentum: { enabled: true, value: "bullish_breakout" },
-      extra: {},
     });
   });
 
@@ -249,14 +249,9 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     await act(async () => {});
     expect(onApplyPreset).toHaveBeenCalledTimes(1);
     expect(onApplyPreset.mock.calls[0][0]).toEqual({
+      ...defaultStockCriteria,
       minRsi: { enabled: true, value: "30" },
       maxRsi: { enabled: true, value: "70" },
-      minVolume: { enabled: false, value: "" },
-      minMarketCapB: { enabled: false, value: "" },
-      maxPeRatio: { enabled: false, value: "" },
-      rsiFilter: { enabled: false, value: "any" },
-      momentum: { enabled: false, value: "any" },
-      extra: {},
     });
   });
 
@@ -362,18 +357,16 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
 });
 
 describe("Issue #2886 (S2) — empty saves refused, full filter round-trips", () => {
-  it("non-panel filter keys survive load into extra and back out again", () => {
+  it("every filter key loads into its own generated row and back out again (#8015)", () => {
     const loaded = stockFilterToCriteria({
       minRsi: 30,
       minPrice: 5,
       gainersOnly: true,
       requireSqueezeGate: true,
     });
-    expect(loaded.extra).toEqual({
-      minPrice: 5,
-      gainersOnly: true,
-      requireSqueezeGate: true,
-    });
+    expect(loaded.minPrice).toEqual({ enabled: true, value: "5" });
+    expect(loaded.gainersOnly).toEqual({ enabled: true, value: "true" });
+    expect(loaded.requireSqueezeGate).toEqual({ enabled: true, value: "true" });
     // Re-saving the loaded state stores the same keys — a preset
     // saved on either page loads identically on the other.
     expect(stockCriteriaToFilter(loaded)).toEqual({
