@@ -2227,8 +2227,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/alpaca/credentials.ts", "alpaca", 6],
   ["src/trading/alpaca/fillLots.ts", "alpaca", 4],
   // #8043 INTEGRATION: Alpaca adapter home in SupraTap; brand names belong there.
-  ["docs/architecture/design/supratap-design.md", "alpaca", 4],
-  ["docs/supra/supratap.md", "alpaca", 7],
+  ["docs/architecture/design/supratap-design.md", "alpaca", 6],
+  ["docs/supra/supratap.md", "alpaca", 11],
   ["src/supra/supratap/adapters/providers/alpaca/index.ts", "alpaca", 3],
   ["src/supra/supratap/adapters/providers/alpaca/occSymbol.ts", "alpaca", 8],
   ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "alpaca", 28], // #8043 path raise,
@@ -3836,11 +3836,11 @@ const BASELINE: Array<[string, string, number]> = [
   // the "nasdaq-listings" seed identity), and three-document sync name
   // the provider because naming it is the adapter/seed's job. Nasdaq
   // listings rows moved path-only from src/services/nasdaqListings.ts.
-  ["docs/architecture/design/supratap-design.md", "nasdaq", 2],
-  ["docs/architecture/transition/deprecations.md", "nasdaq", 1],
-  ["docs/supra/supratap.md", "nasdaq", 1],
+  ["docs/architecture/design/supratap-design.md", "nasdaq", 4],
+  ["docs/architecture/transition/deprecations.md", "nasdaq", 3],
+  ["docs/supra/supratap.md", "nasdaq", 5],
   ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
-  ["src/supra/supratap/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/index.ts", "nasdaq", 3],
   ["src/supra/supratap/ports/indexListStrategy.ts", "nasdaq", 2],
   ["src/services/nasdaqListings.ts", "nasdaq", 3],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
@@ -3884,7 +3884,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
   ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
   // #8055 INTEGRATION: provider/broker folder boundary READMEs and design doc name each provider/broker because naming it is the adapter home's job; distinction by source stated in adapters READMEs.
-  ["docs/architecture/design/supratap-design.md", "yahoo", 1],
+  ["docs/architecture/design/supratap-design.md", "yahoo", 2],
   ["src/supra/suprares/adapters/brokers/alpaca/README.md", "alpaca", 3],
   ["src/supra/suprares/adapters/brokers/etrade/README.md", "etrade", 3],
   ["src/supra/suprares/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 3],
@@ -3905,7 +3905,40 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/adapters/providers/nasdaq/README.md", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/public/README.md", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/public/README.md", "nasdaq", 1],
+  // #8046 INTEGRATION: Yahoo/Nasdaq/Public provider move-in: adapter homes, strategy registry, and three-document sync name the provider because naming it is the adapter home's job.
+  ["docs/architecture/transition/deprecations.md", "yahoo", 2],
+  ["docs/supra/supratap.md", "yahoo", 4],
+  ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
+  ["src/supra/supratap/adapters/providers/providerStrategies.ts", "nasdaq", 1],
+  ["src/supra/supratap/adapters/providers/public/publicData.ts", "etrade", 15],
+  ["src/supra/supratap/adapters/providers/public/publicData.ts", "public.com", 2],
+  ["src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts", "yahoo", 2],
+  ["src/supra/supratap/index.ts", "yahoo", 2],
+  // #8046 INTEGRATION: provider homes docs union after rebase
+  ["docs/architecture/business/investment-research-and-strategy-selection.md", "etrade", 1],
+  ["docs/architecture/business/investment-research-and-strategy-selection.md", "alpaca", 1],
+  ["docs/architecture/business/investment-research-and-strategy-selection.md", "interactive brokers / ibkr", 1],
+  ["docs/architecture/business/investment-research-and-strategy-selection.md", "tastytrade", 1],
+  ["docs/architecture/business/investment-research-and-strategy-selection.md", "yahoo", 1],
+  ["docs/architecture/business/investment-research-and-strategy-selection.md", "nasdaq", 1],
+  ["docs/architecture/design/supratap-design.md", "etrade", 1],
+  ["docs/architecture/design/supratap-design.md", "interactive brokers / ibkr", 1],
+  ["docs/architecture/design/supratap-design.md", "tastytrade", 1],
+  ["docs/architecture/enterprise/capability-flow.md", "etrade", 1],
+  ["docs/architecture/enterprise/capability-flow.md", "alpaca", 1],
+  ["docs/architecture/enterprise/capability-flow.md", "interactive brokers / ibkr", 1],
+  ["docs/architecture/enterprise/capability-flow.md", "tastytrade", 1],
+  ["docs/architecture/enterprise/capability-flow.md", "yahoo", 1],
+  ["docs/architecture/enterprise/capability-flow.md", "nasdaq", 1],
+  ["docs/plans/cio/discussions-and-decisions.md", "etrade", 1],
+  ["docs/plans/cio/discussions-and-decisions.md", "alpaca", 2],
+  ["docs/plans/cio/discussions-and-decisions.md", "interactive brokers / ibkr", 1],
+  ["docs/plans/cio/discussions-and-decisions.md", "tastytrade", 1],
+  ["docs/plans/cio/discussions-and-decisions.md", "yahoo", 1],
+  ["docs/plans/cio/discussions-and-decisions.md", "nasdaq", 1],
+  ["docs/supra/supratap.md", "etrade", 1],
 ];
+
 
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

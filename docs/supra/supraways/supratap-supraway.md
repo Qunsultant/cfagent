@@ -58,3 +58,7 @@ Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
 Working provider code moves whole into `adapters/providers/<provider>/`,
 imports/barrel only, no rewrite in the move PR; existing tests prove
 behaviour unchanged; superseded location archived mirrored with marker.
+Provider move-in way (#8046): working provider code moves as-is into
+`adapters/providers/<provider>/`, consumers repoint to the one barrel,
+old home archives mirrored with a ledger entry, pin proves homes +
+zero old-path imports. No new agent/DO code; deterministic only.
