@@ -868,3 +868,27 @@ canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.
 Design record: `docs/architecture/design/supraexp-design.md`;
 way: supraexp-SW-5.
+
+## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
+
+Ctrl+K contains EVERY surface: top-level nav routes + synthetic
+items, every sub-menu item (all parents, sub-tabs included), and
+every deep-link surface value, deduped by canonical address
+(tab + view + params). One definition
+(`src/supra/supraexp/config/nav-config.json`) generates the SupraReg
+`navSurface` registration and the Ctrl+K index via
+`scripts/generate-ctrlk-index.mjs`. **CI/CD generates on every PR**:
+`package.json` `prebuild`/`pretest` run the generator before every
+build/test, so no manual regeneration step exists; the drift suite
+`tests/ctrlk_generated_7947.test.ts` fails if committed output is
+stale. Each entry carries derived `personas` (from
+`personaCompositions`, else audience rank).
+
+The header persona selector (consumer / tenant / platform / admin,
+persisted, default consumer; `src/client/persona.ts`,
+`PersonaSelector`) filters left/top nav, sub-menus and Ctrl+K to
+the selected composition. A direct URL outside the composition is
+refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
+silently redirected. Server doors enforce the same minimum
+persona (`personaDoorRefusal` / screener doors,
+`SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).

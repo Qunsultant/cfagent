@@ -149,6 +149,7 @@ if [ "$LIST_ONLY" = "1" ]; then
 fi
 
 step "Seed index generated check (#7827)" node scripts/generate-seed-index.mjs --check
+step "Ctrl+K / SupraReg navSurfaces generated check (#7947)" node scripts/generate-ctrlk-index.mjs --check
 step "TypeScript strict type check" npm run typecheck
 
 if [ "$AFFECTED_COUNT" = "0" ]; then
