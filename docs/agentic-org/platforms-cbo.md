@@ -41,8 +41,7 @@ schema validation, free tier). All ride Workers + D1; external services over HTT
 SupraPub, SupraFlo, SupraTik — the single substrate for runs, bindings, config,
 identity, security, delivery, execution, scheduling.
 **Not used, with why:** SupraBox (sandboxing — commercial paths are deterministic,
-no sandbox needed), SupraSim (simulation — not in commercial scope), SupraAud /
-SupraSyn (RSI — separate scope), SupraCap / SupraExe (live capital / execution —
+no sandbox needed), SupraSim (simulation — not in commercial scope), SupraSyn (RSI — separate scope), SupraAud / SupraIVV (GRCHub assurance — separate scope), SupraCap / SupraExe (live capital / execution —
 not commercial scope; execution is OpsHub's).
 
 ## 3. Areas building / optimizing / retiring

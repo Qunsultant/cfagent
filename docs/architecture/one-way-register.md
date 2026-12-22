@@ -3,7 +3,7 @@
 One canonical implementation per slot, machine-checked, platform-wide.
 Source of truth: `tests/one_way_register.json`; this doc's tables are asserted against it
 by `tests/one_way_census_7048.test.ts` (drift test). Programme: One-Way Building, epic
-#7048; S2 issue #7610. Measured on main `e77b3963`.
+#7048; S2 issue #7610. Measured on main `9713f06e`.
 
 ## Spine
 
@@ -22,9 +22,9 @@ capability, folder, route, primitive, or door file that exists unregistered fail
 | SupraBox | extension | InvHub | src/supra/suprabox |
 | SupraSim | extension | InvHub | src/supra/suprasim |
 | SupraKno | extension | WisHub | src/supra/suprakno |
-| SupraAud | extension | SecHub | src/supra/supraaud |
+| SupraAud | extension | GRCHub | src/supra/supraaud |
 | SupraSyn | extension | RSIHub | src/supra/suprasyn |
-| SupraIVV | extension | SecHub | src/supra/supraivv |
+| SupraIVV | extension | GRCHub | src/supra/supraivv |
 | SupraSrv | unclassified | OpsHub | src/supra/suprasrv |
 | SupraRSI | extension | RSIHub | src/supra/suprarsi |
 | SupraExe | extension | OpsHub | src/supra/supraexe |
@@ -33,8 +33,8 @@ capability, folder, route, primitive, or door file that exists unregistered fail
 | SupraRec | base | WisHub | src/supra/suprarec |
 | SupraSet | base | TekHub | src/supra/supraset |
 | SupraReg | base | TekHub | src/supra/suprareg |
-| SupraPub | base | TekHub | src/supra/suprapub |
-| SupraDoc | base | TekHub | src/supra/supradoc |
+| SupraPub | base | OpsHub | src/supra/suprapub |
+| SupraDoc | base | OpsHub | src/supra/supradoc |
 | SupraWho | base | SecHub | src/supra/suprawho |
 | SupraPay | base | FinHub | src/supra/suprapay |
 | SupraVia | base | TekHub | src/supra/supravia |
@@ -48,7 +48,7 @@ capability, folder, route, primitive, or door file that exists unregistered fail
 | SupraSub | base | FinHub | src/supra/suprasub |
 | SupraMkt | extension | BizHub | src/supra/supramkt |
 
-Unclassified in suprapod.md (recorded, not hidden): SupraRSI.
+Unclassified in suprapod.md (recorded, not hidden): SupraSrv.
 
 ## Canonical slots
 

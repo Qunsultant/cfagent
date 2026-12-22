@@ -22,6 +22,8 @@ import m0010 from "./0010_same_exodus.sql";
 import m0011 from "./0011_join_tables_6118.sql";
 import m0012 from "./0012_catalog_kind_equity_7558.sql";
 import mSessionstoreExit7385 from "./20261213172223_sessionstore_exit_7385.sql";
+import mScheduleSettings7894 from "./20261217144600_schedule_settings_d1_7894.sql";
+import mResearchTasks7895 from "./20261218001338_research_tasks_7895.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -67,6 +69,8 @@ const SQL_BY_TAG: Record<string, string> = {
   "0011_join_tables_6118": m0011,
   "0012_catalog_kind_equity_7558": m0012,
   "20261213172223_sessionstore_exit_7385": mSessionstoreExit7385,
+  "20261217144600_schedule_settings_d1_7894": mScheduleSettings7894,
+  "20261218001338_research_tasks_7895": mResearchTasks7895,
 };
 
 export const DRIZZLE_JOURNAL: {
