@@ -184,7 +184,7 @@ Per enhancement, with a baseline measured before the phase starts:
 
 ## 19. Platform entries
 
-- **Correction:** the investment platform is **already listed** in `docs/agentic-org/platforms.md` (CIO — Investment and portfolio platform: Investment Policy Statement, portfolio construction, asset allocation, factor/scenario analysis, performance attribution; governance rows name the CIO as owner/approver). No new entry is needed — the plan updates the existing entry to name the unified strategy catalog as its strategy substrate, rather than adding a duplicate platform.
+- **Correction:** the investment platform is **already listed** in `docs/supra/hubs/README.md` (CIO — Investment and portfolio platform: Investment Policy Statement, portfolio construction, asset allocation, factor/scenario analysis, performance attribution; governance rows name the CIO as owner/approver). No new entry is needed — the plan updates the existing entry to name the unified strategy catalog as its strategy substrate, rather than adding a duplicate platform.
 - **Platform plan:** the investment platform's plan entry goes in `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (130 KB target-architecture doc, governing tracker #3842, record #3844), whose §1 principle is "one of everything, full reuse". The entry records the catalog, the one scheduler, and the one runs ledger as the platform's shared substrate.
 
 ## 20. Operating rules carried forward

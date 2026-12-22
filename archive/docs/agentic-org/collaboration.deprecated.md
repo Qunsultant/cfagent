@@ -1,3 +1,13 @@
+# Deprecated — superseded by `docs/collaboration/operating-model.md`
+
+> **Deprecated 2026-12-22** (documentation reorganization slice 3,
+> Qunsultant/cfagent#8051): this document was consolidated into
+> `docs/collaboration/operating-model.md` and archived path-mirrored here. Do not edit this copy; the
+> successor named above is the live document. Content below is the
+> original, unchanged.
+
+---
+
 Hashtags are useful for readability, but they are not enough for reliable fleet collaboration. Add **structured** identity, task ownership, explicit handoffs, durable execution state, independent review, and event-driven activation.
 
 Role-prefixed branches are a good convention—for example, `cto/fix/812-recovery-checkpoints`—but branch names do not establish identity, permissions, or ownership.
