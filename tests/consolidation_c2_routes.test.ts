@@ -148,7 +148,7 @@ describe("C2 POST /screening/goals/decide", () => {
     expect(body.success).toBe(true);
     expect(body.goal.status).toBe("active");
 
-    const feed = buildScreeningActivityFeed(orm as any, "alice", 10);
+    const feed = await buildScreeningActivityFeed(orm as any, "alice", 10);
     const entry = feed.find((f) => f.kind === "goal_decision");
     expect(entry, "the decision is recorded in the screening activity log").toBeTruthy();
     expect(entry!.summary).toContain(goal.title);
@@ -216,8 +216,8 @@ describe("C2 GET /screening/reselection-proposals", () => {
       costUnitsUsed: 3,
       costCapUnits: 10,
     } as ReselectionProposal;
-    recordReselectionProposal(orm as any, "alice", proposal);
-    recordReselectionProposal(orm as any, "bob", proposal);
+    await recordReselectionProposal(orm as any, "alice", proposal);
+    await recordReselectionProposal(orm as any, "bob", proposal);
 
     const res = await call(ctx, "GET", "/screening/reselection-proposals", undefined, ALICE);
     expect(res.status).toBe(200);
