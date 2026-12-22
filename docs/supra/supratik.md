@@ -148,3 +148,17 @@ Autopilot policy envelope moved from the Orchestrator agent folder to the servic
 ## DO-exit programme 2026-12-21 (#7585 slice)
 
 One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
+
+## #7865 archive-the-rest slice (2026-12-22)
+
+Zero-caller deprecated cluster archived path-mirrored, never deleted:
+`archive/src/client/scheduleApi.deprecated.ts`,
+`archive/src/services/scheduleManagement.deprecated.ts`,
+`archive/src/data/pausedSchedulePorts.deprecated.ts`,
+`archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts`,
+`archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts`.
+Superseded by api_tik_/mcp_tik_ doors, jobsApi, unified_schedules D1.
+Residue: handler/workerHandler (CPO #7793 command layer, tests only in src),
+orchestratorDelegation (live delegates), schedules handler helpers (live
+orchestrator/workflow callers), DO host/binding (live callers) — archive
+only on zero-caller proof, callers migrated same PR.
