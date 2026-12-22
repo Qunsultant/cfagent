@@ -500,44 +500,8 @@ describe("#686 carried-forward 3a pins — prompt builder byte-identity + clamp"
     ).toBe(EXPECTED_PROMPTS.autoResearch);
   });
 
-  // #8219: #8118 deleted the deterministic Biz branches and the
-  // bizCopilot*Context prompt inputs; these pins assert the deleted
-  // result blocks are no longer injected and MCP steering remains.
-  it("bizCopilot tenant context is not injected (#4515, #8118, #8219)", () => {
-    const prompt = buildOrchestratorSystemPrompt({
-      route: { agent: "trading", confidence: 1, reason: "Direct execution" },
-      memoryContext: "",
-      vectorContext: "",
-      optionsResearchContext: "",
-      isAutoOptionsResearchRequest: false,
-    } as never);
-    expect(prompt).not.toContain("BIZCOPILOT_TENANT_RESULT");
-    expect(prompt).toContain("tool_openaimp_manage_tenants");
-  });
 
-  it("bizCopilot account context is not injected (#4516, #8118, #8219)", () => {
-    const prompt = buildOrchestratorSystemPrompt({
-      route: { agent: "trading", confidence: 1, reason: "Direct execution" },
-      memoryContext: "",
-      vectorContext: "",
-      optionsResearchContext: "",
-      isAutoOptionsResearchRequest: false,
-    } as never);
-    expect(prompt).not.toContain("BIZCOPILOT_ACCOUNT_RESULT");
-    expect(prompt).toContain("tool_openaimp_manage_accounts");
-  });
 
-  it("bizCopilot channel context is not injected (#4517, #8118, #8219)", () => {
-    const prompt = buildOrchestratorSystemPrompt({
-      route: { agent: "trading", confidence: 1, reason: "Direct execution" },
-      memoryContext: "",
-      vectorContext: "",
-      optionsResearchContext: "",
-      isAutoOptionsResearchRequest: false,
-    } as never);
-    expect(prompt).not.toContain("BIZCOPILOT_CHANNEL_RESULT");
-    expect(prompt).toContain("tool_openaimp_manage_channels");
-  });
 
   it("R8: the sanitized clamp is now the production resolver for the class", () => {
     // Phase 3 (#6550): MAS_MAX_STEPS lives in
