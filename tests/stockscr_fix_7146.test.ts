@@ -10,8 +10,8 @@
  *  3. The startup gate covers screen dispatch + scheduled/queue
  *     entry, once per isolate (the existing WeakMap gate).
  *  4. Artifact status "generated" only with a stored key; a
- *     requested format whose artifact store is unwired fails by
- *     name.
+ *     requested format with no minted key fails by name (no blob
+ *     store but a key exists ⇒ inline bytes, #7800).
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -55,7 +55,7 @@ import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
 import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
 import { isStartupGatePath } from "../src/supra/supraflo/core/startupGate";
-import { resolveStockReportFormatStatus } from "../src/services/stockReportFormatStatus";
+import { resolveStockReportFormatStatus } from "../src/supra/supradoc/core/stockReportFormatStatus";
 import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -408,7 +408,7 @@ describe("#7146 defect 4 — generated only with a stored key", () => {
     ).toBe("failed");
   });
 
-  it("the SupraDoc writer fails a requested format by name when no blob store is wired", async () => {
+  it("the SupraDoc writer fails a requested format by name when no artifact key was minted", async () => {
     const written = await writeSupraDocReport(
       { storeReport: async () => null },
       {
@@ -428,7 +428,6 @@ describe("#7146 defect 4 — generated only with a stored key", () => {
             {
               format: "pdf",
               status: "generated",
-              key: "report:pdf:screener:gen-7146",
               fileName: "screener.pdf",
               body: new Uint8Array([37, 80, 68, 70]),
               contentType: "application/pdf",
@@ -439,7 +438,7 @@ describe("#7146 defect 4 — generated only with a stored key", () => {
     );
     expect(written.outcomes[0].status).toBe("failed");
     expect(written.outcomes[0].key).toBeUndefined();
-    expect(written.outcomes[0].error).toMatch(/SUPRADOC_NOT_CONFIGURED/);
+    expect(written.outcomes[0].error).toMatch(/ARTIFACT_KEY_MISSING/);
     expect(written.outcomes[0].error).toMatch(/pdf/);
   });
 });

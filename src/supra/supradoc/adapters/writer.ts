@@ -11,19 +11,22 @@
  * records (key/fileName/sha256/status) — the row has no hash column,
  * so the hash rides the body, per the build log's checked rule.
  *
- * - No blob store wired ⇒ a requested render format FAILS BY NAME
- *   (SUPRADOC_NOT_CONFIGURED, #7146): status "generated" is only
- *   ever recorded with a stored key, never for bytes that were
- *   rendered and dropped. Serve outcomes (chat/ux, no body) and
- *   pre-stored key records (recordSupraDocArtifactKey) are not
- *   render artifacts and keep their outcome.
+ * - Status "generated" is only ever recorded with a stored key
+ *   (#7146): a rendered outcome that minted no key FAILS BY NAME
+ *   (ARTIFACT_KEY_MISSING), never recorded generated for bytes
+ *   with nothing to download. No blob store wired but a key
+ *   exists (#7800, Docker/local) ⇒ bytes ride inline in the
+ *   canonical row under that key, fetchable identically. Serve
+ *   outcomes (chat/ux, no body) and pre-stored key records
+ *   (recordSupraDocArtifactKey) are not render artifacts and
+ *   keep their outcome.
  * - A failing blob put fails only that format (per-format non-fatal);
  *   the row still stores, carrying the failure.
  * - The store itself never throws (storeReportAtGeneration returns
  *   null on bad input / unbound AGENT_DB / store error).
  */
 import { scrubFailureMessage } from "../../../trading";
-import { createFormatAssetStore } from "../../../services/reportBlobStore";
+import { createFormatAssetStore } from "./reportBlobStore";
 import {
   storeReportAtGeneration,
   type CanonicalStoreResult,
@@ -94,17 +97,26 @@ export async function writeSupraDocReport(
       outcomes.push({ ...outcome });
       continue;
     }
-    if (putFormat === null || !outcome.key) {
-      // #7146 — unwired artifact store (or a renderer that minted
-      // no key): the requested format fails by name. Recording
-      // "generated" with the key cleared left every download
-      // resolving to nothing while the run claimed success.
+    if (!outcome.key) {
+      // #7146 — a renderer that minted no key: the requested
+      // format fails by name. Recording "generated" with no key
+      // left every download resolving to nothing while the run
+      // claimed success.
       outcomes.push({
         ...outcome,
         status: "failed",
         key: undefined,
-        error: `${SUPRADOC_NOT_CONFIGURED}: the ${outcome.format} artifact was rendered but no artifact store is wired (REPORTS_BUCKET unbound), so no stored key exists — refusing to record it as generated.`,
+        error: `ARTIFACT_KEY_MISSING: the ${outcome.format} artifact was rendered but no stored artifact key exists — refusing to record it as generated.`,
       });
+      continue;
+    }
+    if (putFormat === null) {
+      // Issue #7800: no blob store (Docker/local) — keep the key and
+      // carry bytes inline in the canonical row so generate/get work
+      // identically; previously key was cleared and generate failed.
+      const bytes = bodyBytes(outcome.body);
+      let binary = ""; bytes.forEach((b) => { binary += String.fromCharCode(b); });
+      outcomes.push({ ...outcome, inlineBase64: btoa(binary) } as never);
       continue;
     }
     try {
@@ -137,6 +149,7 @@ export async function writeSupraDocReport(
       ...(o.fileName ? { fileName: o.fileName } : {}),
       ...(o.sha256 ? { sha256: o.sha256 } : {}),
       ...(o.error ? { error: o.error } : {}),
+      ...((o as {inlineBase64?:string}).inlineBase64 ? { inlineBase64: (o as {inlineBase64?:string}).inlineBase64 } : {}),
       ...(o.chat ? { chat: o.chat } : {}),
       ...(o.verified !== undefined ? { verified: o.verified } : {}),
     })),

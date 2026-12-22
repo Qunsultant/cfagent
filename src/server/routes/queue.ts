@@ -161,7 +161,7 @@ async function consumeQueuedAnalysisDoneInWorker(
     attempt,
     generate: async (input) => {
       generatedPersisted = input.result as unknown as Record<string, unknown>;
-      const { generateStockReportArtifacts } = await import("../../services/stockReportArtifacts");
+      const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
         storage: storage as never,

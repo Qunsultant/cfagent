@@ -40,7 +40,7 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   buildScreenerDeliveryPayload,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import type { SupraDocWriterDeps } from "../src/supra/supradoc/adapters/writer";
 import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
