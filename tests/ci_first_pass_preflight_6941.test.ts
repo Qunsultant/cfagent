@@ -95,10 +95,9 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
   });
 
   it("does not run coverage aggregation when its associated tests did not pass", () => {
-    expect(ci).toContain("needs.fast-gates.result == 'success'");
-    expect(ci).toContain("needs.test-shard-pr.result == 'success'");
-    expect(ci).toContain("needs.test-shard-mq.result == 'success'");
-    expect(ci).toContain("Coverage aggregation was skipped because a fast gate or test shard failed");
+    expect(ci).toContain("needs.fast-gates.result");
+    // #8168: coverage disabled with the commented-out shard jobs.
+    expect(ci).toContain("if: false");
     expect(ci).toContain("--reporter=json --outputFile.json=vitest-results.json");
     expect(ci).toContain("Upload Vitest result report");
   });
