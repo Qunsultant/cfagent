@@ -10,7 +10,7 @@
  * instead of runParentFlow + ChildWorkflowOps, and the resume /
  * fan-out decisions the parent used to ask the contract are
  * pinned where they still live: the pure stage-runner planner
- * (src/workflows/stageRunnerPlan.ts), which the engine itself
+ * (src/supra/supraflo/core/stageRunnerPlan.ts), which the engine itself
  * consults on every run (planNext / planStageFanout /
  * fanoutCapExceeded in src/services/jobPipelineEngine.ts).
  * There is no virtual clock and no poll loop — the engine owns
@@ -40,7 +40,7 @@ import {
   planRun,
   planStageFanout,
   resumeUnits,
-} from "../src/workflows/stageRunnerPlan";
+} from "../src/supra/supraflo/core/stageRunnerPlan";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
@@ -51,7 +51,7 @@ import {
   STAGE_RETRY_BUCKET,
   type StageRunnerCheckpoint,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 /* ------------------------------------------------------------------ */
 /* Adapter fakes (mirrors tests/screener_workflows.test.ts)            */

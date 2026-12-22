@@ -43,3 +43,25 @@ left parallel.
 | Archived already (archive/) | 90 files |
 | Deprecated this slice | 0 (move slice; no zero-caller proof yet) |
 | Remaining | 65, tracked #7948 slices 7-8 |
+
+## Slice 2 (stage contract) — stacked on slice 1 head 2877a51f6
+
+- Moved (5): stageMessage, stageRuntimeIds, stageRunnerPlan,
+  stageRunnerCheckpoint `src/workflows/` -> `src/supra/supraflo/core/`;
+  stageRunnerPorts (directly coupled pure contract) ->
+  `src/supra/supraflo/ports/`. stageMessage + stageRuntimeIds
+  blob-identical; plan/checkpoint/ports import-path lines only.
+- Rewired: 101 files (src + tests), path literals and census pins
+  updated not weakened; old-path references in src/tests: 0 both
+  ways. Barrel `src/supra/supraflo/index.ts` + ports barrel export
+  the five modules; no export-name collisions.
+- Census after slice 2: home 21 -> 26 files; `src/workflows/`
+  89 -> 84; `src/agents/` 90, `src/services/` 333 unchanged.
+- Remains outside: stageRunnerCheckpointAdapter (not pure: logger +
+  store projection) stays in `src/workflows/` for slice 3
+  adapters/doors, imports rewired; slices 3-8 unchanged.
+- Legacy: no deprecated file in slice-2 scope, nothing archived
+  (moved code lives on in the home). Deprecated-named in src
+  re-censused: 65 = 40 .ts + 2 .tsx + 20 .css + 3 .json, remaining
+  slices 7-8; archive/ still 90 files. Historical docs/surveys
+  still name old paths (not rewired).

@@ -29,7 +29,7 @@ import {
   type ResearchDispatchTarget,
 } from "../src/workflows/researchScreenEngine";
 import { researchEngineJobId } from "../src/workflows/researchDataPorts";
-import { RESEARCH_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 const SRC = join(process.cwd(), "src");
 const REPO = process.cwd();

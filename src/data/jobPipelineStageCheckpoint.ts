@@ -1,7 +1,7 @@
 /**
  * Issue #3549 (Pipeline J1, absorbing #3069) — the pipeline's
  * StageCheckpointStore: the stage runner's checkpoint port
- * (src/workflows/stageRunnerPorts.ts) over the job instance
+ * (src/supra/supraflo/ports/stageRunnerPorts.ts) over the job instance
  * store. The async-jobs production adapter projects its
  * checkpoint from mas_async_jobs rows and refuses writes (one
  * unit store, ADR 0022 D-0); a pipeline run writes no such
@@ -20,7 +20,7 @@
 import type {
   StageCheckpointStore,
   StageRunnerCheckpoint,
-} from "../workflows/stageRunnerPorts";
+} from "../supra/supraflo/ports/stageRunnerPorts";
 import type { JobInstanceStore } from "./jobPipelinePorts";
 
 /**

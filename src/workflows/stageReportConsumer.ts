@@ -49,7 +49,7 @@
 import {
   isAnalysisDoneMessage,
   type StageMessage,
-} from "./stageMessage";
+} from "../supra/supraflo/core/stageMessage";
 import { DEFAULT_STAGE_CONFIG, formatStageMessage, maxAttemptsForStage, resolveStageConfig, type StageConfigEnv } from "../supra/supraflo/core/stageConfig";
 import { describeStageAdvice, withStageAdvice } from "../supra/supraflo/core/stageAdvice";
 import { createStructuredLogger } from "../observability/structuredLogger";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isTerminalPaymentError, paymentStepDurability } from "../src/supra/supraflo/config/paymentStepPolicy";
 import { PaymentNonRetryableError } from "../src/workflows/paymentWorkflowFlow";
-import { PAYMENT_STEP_IDS } from "../src/workflows/stageRuntimeIds";
+import { PAYMENT_STEP_IDS } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 
 describe("Payment step durability (#5782)", () => {

@@ -31,7 +31,7 @@ import {
   OPTIONS_ADDRESSABLE_STAGES,
   OPTIONS_DISPLAY_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
-} from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/core/stageRuntimeIds";
 
 function baseWorkflow(over: Partial<WorkflowDeclaration> = {}): WorkflowDeclaration {
   return {
@@ -85,7 +85,7 @@ describe("3285-P01 one vocabulary, not three", () => {
 
 describe("3285-P02 the status disagreement cannot recur", () => {
   const stageSurfaces = [
-    "src/workflows/stageRunnerPorts.ts",
+    "src/supra/supraflo/ports/stageRunnerPorts.ts",
     "src/workflows/workflowCatalog.ts",
     "src/services/jobPipelineEngine.ts",
     "src/services/workflowRuns.ts",

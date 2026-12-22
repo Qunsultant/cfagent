@@ -60,7 +60,7 @@ import {
   OptionsStepPortsError,
 } from "../src/workflows/optionsStepPorts";
 import type { StageQueueSend } from "../src/workflows/stageQueueTransport";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { MockD1Database } from "./mock-d1";
 
 /** The node:sqlite DO-storage double (tests/job_pipeline_3534 idiom). */

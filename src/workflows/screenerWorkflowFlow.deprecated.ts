@@ -99,13 +99,13 @@ import {
   planNext,
   planRun,
   planStageFanout,
-} from "./stageRunnerPlan";
+} from "../supra/supraflo/core/stageRunnerPlan";
 import {
   STAGE_RETRY_BUCKET,
   type StageRunnerCheckpoint,
   type StageRunnerPlan,
   type StageRunnerStage,
-} from "./stageRunnerPorts";
+} from "../supra/supraflo/ports/stageRunnerPorts";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   SHARD_DONE_EVENT,

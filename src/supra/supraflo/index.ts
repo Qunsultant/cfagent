@@ -56,3 +56,8 @@ export * from "./core/startupGate";
 export * from "./core/stageBatching";
 export * from "./core/stageConfig";
 export * from "./core/stageAdvice";
+export * from "./core/stageRuntimeIds";
+export * from "./core/stageMessage";
+export * from "./core/stageRunnerPlan";
+export * from "./core/stageRunnerCheckpoint";
+export * from "./ports/stageRunnerPorts";

@@ -1090,7 +1090,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/workflows/researchDataPorts.ts", "resolveResearchDatasets", "standalone", 1, "CANONICAL"],
   ["src/workflows/researchScreenEngine.ts", "resolveResearchEngineAdapters", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/core/stageConfig.ts", "resolveStageConfig", "standalone", 1, "CANONICAL"],
-  ["src/workflows/stageRunnerPorts.ts", "resolveStageRetryBudget", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/ports/stageRunnerPorts.ts", "resolveStageRetryBudget", "standalone", 1, "CANONICAL"],
   ["src/workflows/universeDepsResidency.ts", "resolveUniverseDepsFromStageInput", "standalone", 1, "CANONICAL"],
   ["src/workflows/workflowInstanceSeam.ts", "resolveWorkflowRunId", "standalone", 1, "CANONICAL"],
   // Issue #6659 — the report-body access point's env policy resolver.

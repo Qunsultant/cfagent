@@ -71,7 +71,7 @@ import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePo
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";
 import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
-import { jobStageId } from "../../../workflows/stageRunnerPorts";
+import { jobStageId } from "../../../supra/supraflo/ports/stageRunnerPorts";
 import { isInnerShardScanJobId } from "../../../workflows/optionsScreenEngine";
 import { jobIdForGenerationId } from "../../../services/scheduledReports";
 import type { UniversalEnvContext } from "../../../config/environment";
