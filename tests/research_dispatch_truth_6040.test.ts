@@ -188,7 +188,7 @@ describe("Issue #6040 — the MCP path and the manual route agree on the job id"
 });
 
 describe("Issue #6040 — the Copilot research door is retired, not left hollow", () => {
-  const retired = join(SRC, "agents/orchestrator/meshResearchDoor.deprecated.ts");
+  const retired = join(REPO, "archive/src/agents/orchestrator/meshResearchDoor.deprecated.ts");
 
   it("keeps the retired door as a .deprecated module that names its successor", () => {
     const source = readFileSync(retired, "utf8");

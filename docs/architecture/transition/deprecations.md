@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-22 — #8128 (6c-0) archives the Orchestrator legacy set
+
+- Files: `archive/src/agents/orchestrator/governanceSeed.deprecated.ts`, `archive/src/agents/orchestrator/idpProfileConfig.deprecated.ts`, `archive/src/agents/orchestrator/meshResearchDoor.deprecated.ts`, `archive/src/agents/orchestrator/researchConfigDoor.deprecated.ts`, `archive/src/agents/orchestrator/settingsWebhook.deprecated.ts`, `archive/src/agents/orchestrator/meshMcpClient.deprecated.ts`, `archive/src/agents/orchestrator/pipelinePolicySettings.deprecated.ts` (path-mirrored from `src/agents/orchestrator/`; the last two renamed to `.deprecated.ts` in the same move)
+- Date: 2026-12-22
+- Reason: Orchestrator extraction #7456, General Copilot 6c-0 (#8128): the agent folder owns nothing deterministic and carries no frozen legacy; every file already named its replacement and had zero production consumers (search-verified on latest main, both ways).
+- Replacement: governance seed → `src/supra/suprasec/core/governance/governedHalt.ts`; IdP profile config → `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`; research door → `dispatchResearchEngineRun` + the `run_research_job` MCP command; research config door → `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`; settings webhook → `src/supra/supraset/core/webhook/settingsWebhook.ts`; mesh MCP client → `src/services/platformTurnTools.ts` (#6771; its hosted broker MCP registration leg is flagged for 6d Stock, no production consumer); pipeline policy settings → `src/server/routes/pipelinePolicyWorkerApi.ts` (#6914).
+- Consumers at deprecation: none in production. Test consumers repointed to the platformTurnTools replacement (identical gate/activation symbols) or archived with their surface under `archive/tests/` (research door suites, mesh MCP client suites, testkit).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-20 — #8016 archives redundant vocabulary duplicates
 
 - Files: `archive/config/vocabulary.deprecated.json`, `archive/src/data/sectorIds.deprecated.ts`, `archive/src/trading/sectorIds.deprecated.ts`

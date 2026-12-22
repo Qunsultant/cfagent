@@ -459,7 +459,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/orchestrator/meshDoors.ts", "resolveGenerateJobOrThrow", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/meshDoors.ts", "resolvePipelineChainOrThrow", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/meshDoors.ts", "resolveStub", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshMcpClient.ts", "resolveStockCopilotMcpActivation", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveRiskProfile", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveThesis", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
   ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
@@ -1629,8 +1628,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       (baselineTotal - QUESTION_RANGE_LOW) -
         (baselineTotal - QUESTION_RANGE_HIGH),
     ).toBe(QUESTION_RANGE_HIGH - QUESTION_RANGE_LOW);
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(357); // #7857 +1, #7890 +3, #7894 +1, #7530 +1 D1 run-registry twin (retires with DO adapter #7531)
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(392); // #7857 +1, #7890 +3, #7894 +1, #7530 +1
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(356); // #8128 6c-0 archived meshMcpClient (resolveStockCopilotMcpActivation retired; computeStockCopilotMcpActivation in platformTurnTools is the live twin) // #7857 +1, #7890 +3, #7894 +1, #7530 +1 D1 run-registry twin (retires with DO adapter #7531)
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(391); // #8128 6c-0 -1 archived resolver // #7857 +1, #7890 +3, #7894 +1, #7530 +1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1692,7 +1691,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
     // Derived total: sum of rows (baselineTotal), no hand count.
-    expect(baselineTotal).toBe(675); // main +1 resolver since #8066 base, #7530 +1 twin // #7530 +1 d1RunRegistryAdapter.resolveId DUPLICATE-NAME twin // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    expect(baselineTotal).toBe(674); // #8128 6c-0: 675 -> 674, archived meshMcpClient resolver row retired // main +1 resolver since #8066 base, #7530 +1 twin // #7530 +1 d1RunRegistryAdapter.resolveId DUPLICATE-NAME twin // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
@@ -1700,7 +1699,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     // Invariant: kind subtotals partition the derived total.
     expect([...byKind.values()].reduce((a, b) => a + b, 0)).toBe(baselineTotal);
     for (const kind of KINDS) expect(byKind.get(kind) ?? 0).toBeGreaterThan(0);
-    expect(byKind.get("standalone")).toBe(639); // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(638); // #8128 6c-0 -1 archived standalone resolver // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(22); // #7743 +1, #7530 +1 D1 twin class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

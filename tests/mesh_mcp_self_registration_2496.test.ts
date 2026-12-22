@@ -27,10 +27,8 @@
  * harness with the main #2496 suite.
  */
 import { describe, expect, it } from "vitest";
-import { MCPClientManager } from "agents/mcp/client";
 import { z } from "zod";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MockSqlStorage } from "./mock-sql";
 import type { AsyncJobSubmission, Env } from "../src/types";
 
 const PROBE_TOOL = "mesh_probe_ping_2496";
@@ -57,56 +55,13 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
     );
     expect(McpToolFactory.getTool(PROBE_TOOL)).toBeDefined();
 
-    // 2. Only now load the server + route + discovery + turn
-    //    assembly (the server's catalog snapshot now includes the
-    //    probe command, as a deploy-time registration would).
-    const { handleMcpChatNlqRoutes } = await import("../src/server/routes/handlers/mcpChatNlq");
-    const { createOpenaimpMcpFetch, ensureOpenaimpMcpConnection } = await import(
-      "../src/agents/orchestrator/meshMcpClient"
-    );
+    // 2. Only now load turn assembly. The retired mesh MCP client
+    //    discovery leg is archived (#8128 6c-0); #6771 retired the
+    //    DO /mcp loopback and turn tools are built directly from
+    //    PlatformCommandRegistry.
     const { createTurnTools } = await import("../src/agents/orchestrator/chatTurnHelpers");
-
-    // 3. The production composition (binding-seam fakes only: DO
-    //    storage for the manager; the route's job queue capture).
-    const sql = new MockSqlStorage();
-    const kv = new Map<string, unknown>();
-    const manager = new MCPClientManager("OrchestratorAgent", "0.0.1", { env: {} as Env });
-    Object.defineProperty(manager, "lifecycle", {
-      value: {
-        storage: {
-          sql,
-          get: async (key: string) => kv.get(key),
-          put: async (key: string, value: unknown) => void kv.set(key, value),
-          delete: async (key: string) => kv.delete(key),
-          list: async () => new Map(kv),
-        },
-      },
-    });
-
+    const sql = { exec: () => [] };
     const submitted: AsyncJobSubmission[] = [];
-    const routeCtx = {
-      getOrm: () => ({}) as never,
-      getStorageSql: () => sql,
-      getStorage: () => ({ sql }) as never,
-      env: {} as Env,
-      audit: () => {},
-      submitAsyncJob: async (job: AsyncJobSubmission) => {
-        submitted.push(job);
-        return { jobId: "job-probe-1", status: "queued" as const, statusUrl: "/api/jobs/job-probe-1" };
-      },
-      getAsyncJob: () => undefined,
-      listAsyncJobs: () => [],
-      extractMessageText: () => "",
-      getMessages: async () => [],
-      recordMessage: () => {},
-      runAgenticChatTurn: async () => {
-        throw new Error("not used by the /mcp drive");
-      },
-      buildChatErrorFallback: async () => "",
-      nlqSchedulingPort: () => ({}) as never,
-    };
-
-    // #6771: DO /mcp loopback retired; turn tools are built directly from PlatformCommandRegistry.
     const { createPlatformCatalogTurnTools } = await import("../src/services/platformTurnTools");
     let currentLogin: string | undefined = "alice";
     const discovered = createPlatformCatalogTurnTools({
