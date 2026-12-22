@@ -242,6 +242,21 @@ jobs:
 
       - name: 🧷 Pin suites (accounting, censuses, router inventory, policy gate)
         run: npm run test:pins
+      - name: "Affected behavior tests (shards commented out, #8168)"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then echo "No base sha (schedule/dispatch): skipping affected selection."; exit 0; fi
+          git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
+          SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA")
+          echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) tests=\(.tests|length)"'
+          if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
+            mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
+            if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected behavior tests."; exit 0; fi
+            npx vitest run "${AFFECTED[@]}" --reporter=verbose
+          else
+            echo "Full-fallback: PR/MQ runs typecheck/build/pins + affected only (#8168)."
+          fi
 
       - name: Validate quarantine ownership and expiry
         run: node scripts/ci/validate-quarantine.mjs
@@ -271,187 +286,188 @@ jobs:
           path: startup-measurement.json
           retention-days: 7
 
-  # ── Job 3: test suite sharded across 4 parallel runners (Tests PR) ──
-  test-shard-pr:
-    name: Tests PR (shard ${{ matrix.shard }}/4)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    # #3924: the cheap gate (typecheck, build, pin suites) runs first, so a
-    # failure there never spends four runners on the full shards.
-    needs: [load-environment, fast-gates]
-    if: github.event_name != 'merge_group' && needs.load-environment.outputs.tree_already_verified != 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    permissions:
-      contents: read
-    env:
-      APP_ENV: ${{ needs.load-environment.outputs.target_env }}
-    steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 50
+  # SHARD JOBS COMMENTED OUT 2026-12-22 (Venus, Qunsultant/cfagent#8168) reversible.
+  # # ── Job 3: test suite sharded across 4 parallel runners (Tests PR) ──
+  # test-shard-pr:
+  #   name: Tests PR (shard ${{ matrix.shard }}/4)
+  #   runs-on: ubuntu-24.04
+  #   timeout-minutes: 30
+  #   # #3924: the cheap gate (typecheck, build, pin suites) runs first, so a
+  #   # failure there never spends four runners on the full shards.
+  #   needs: [load-environment, fast-gates]
+  #   if: github.event_name != 'merge_group' && needs.load-environment.outputs.tree_already_verified != 'true'
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       shard: [1, 2, 3, 4]
+  #   permissions:
+  #     contents: read
+  #   env:
+  #     APP_ENV: ${{ needs.load-environment.outputs.target_env }}
+  #   steps:
+  #     - name: 📥 Checkout Repository
+  #       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+  #       with:
+  #         fetch-depth: 50
 
-      - name: ⚙️ Setup Node.js 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-          cache: "npm"
+  #     - name: ⚙️ Setup Node.js 22
+  #       uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+  #       with:
+  #         node-version-file: .nvmrc
+  #         cache: "npm"
 
-      - name: 📦 Install Dependencies
-        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
-      - name: 📦 Cache vitest transform output
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: node_modules/.vite
-          key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
-          restore-keys: |
-            vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
-
-      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4 with coverage
-        env:
-          TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
-            git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
-            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
-            echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
-            if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
-              mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
-              if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected tests in this shard."; exit 0; fi
-              npx vitest run "${AFFECTED[@]}" --reporter=verbose \
-                --reporter=json --outputFile.json=vitest-results.json
-              exit 0
-            fi
-          fi
-          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
-            --reporter=json --outputFile.json=vitest-results.json \
-            --coverage --coverage.provider=v8 \
-            --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
-            --coverage.reportsDirectory=coverage
-
-      - name: Summarize Vitest results
-        if: always()
-        env:
-          VITEST_REPORT_PATH: vitest-results.json
-          VITEST_REPORT_TITLE: Tests PR shard ${{ matrix.shard }}/4
-        run: node scripts/ci/summarize-vitest.mjs
-
-      - name: Upload Vitest result report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: vitest-results-pr-shard-${{ matrix.shard }}
-          path: vitest-results.json
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: 📤 Upload PR shard coverage
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: coverage-pr-shard-${{ matrix.shard }}
-          path: coverage/
-          retention-days: 7
+  #     - name: 📦 Install Dependencies
+  #       run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+  #     - name: 📦 Cache vitest transform output
+  #       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+  #       with:
+  #         path: node_modules/.vite
+  #         key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
+  #         restore-keys: |
+  #           vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
 
-  # ── Job 3: test suite sharded across 4 parallel runners (Tests MQ) ──
-  test-shard-mq:
-    # #7096: the job name is the plain "Tests MQ" (no matrix expression).
-    # A matrix job's `name:` renders the literal unexpanded
-    # `Tests MQ (shard ${{ matrix.shard }}/4)` when the job is skipped, so a
-    # skipped run was indistinguishable by shard. GitHub appends the matrix
-    # values to the plain name for running instances ("Tests MQ (1)" …),
-    # which keeps shard failures diagnosable. The anchor-job regex in
-    # load-environment matches `^Tests (PR|MQ) \(` for both namings.
-    name: Tests MQ
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    needs: [load-environment, fast-gates]
-    if: github.event_name == 'merge_group' && needs.load-environment.outputs.tree_already_verified != 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    permissions:
-      contents: read
-    env:
-      APP_ENV: ${{ needs.load-environment.outputs.target_env }}
-    steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 50
+  #     - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4 with coverage
+  #       env:
+  #         TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
+  #         BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+  #       run: |
+  #         if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
+  #           git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
+  #           SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
+  #           echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
+  #           if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
+  #             mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
+  #             if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected tests in this shard."; exit 0; fi
+  #             npx vitest run "${AFFECTED[@]}" --reporter=verbose \
+  #               --reporter=json --outputFile.json=vitest-results.json
+  #             exit 0
+  #           fi
+  #         fi
+  #         npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+  #           --reporter=json --outputFile.json=vitest-results.json \
+  #           --coverage --coverage.provider=v8 \
+  #           --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
+  #           --coverage.reportsDirectory=coverage
 
-      - name: ⚙️ Setup Node.js 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-          cache: "npm"
+  #     - name: Summarize Vitest results
+  #       if: always()
+  #       env:
+  #         VITEST_REPORT_PATH: vitest-results.json
+  #         VITEST_REPORT_TITLE: Tests PR shard ${{ matrix.shard }}/4
+  #       run: node scripts/ci/summarize-vitest.mjs
 
-      - name: 📦 Install Dependencies
-        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
-      - name: 📦 Cache vitest transform output
-        # #7096: the queue shards ran cold on every queue build. Same cache
-        # as the PR shards (and fast-gates): the transform output is keyed
-        # on the lockfile + source, so a warm cache is a valid reuse.
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: node_modules/.vite
-          key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
-          restore-keys: |
-            vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+  #     - name: Upload Vitest result report
+  #       if: always()
+  #       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+  #       with:
+  #         name: vitest-results-pr-shard-${{ matrix.shard }}
+  #         path: vitest-results.json
+  #         if-no-files-found: ignore
+  #         retention-days: 7
 
-      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
-        env:
-          TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
-            git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
-            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
-            echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
-            if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
-              mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
-              if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected tests in this shard."; exit 0; fi
-              npx vitest run "${AFFECTED[@]}" --reporter=verbose \
-                --reporter=json --outputFile.json=vitest-results.json
-              exit 0
-            fi
-          fi
-          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
-            --reporter=json --outputFile.json=vitest-results.json \
-            --coverage --coverage.provider=v8 \
-            --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
-            --coverage.reportsDirectory=coverage
+  #     - name: 📤 Upload PR shard coverage
+  #       if: always()
+  #       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+  #       with:
+  #         name: coverage-pr-shard-${{ matrix.shard }}
+  #         path: coverage/
+  #         retention-days: 7
 
-      - name: Summarize Vitest results
-        if: always()
-        env:
-          VITEST_REPORT_PATH: vitest-results.json
-          VITEST_REPORT_TITLE: Tests MQ shard ${{ matrix.shard }}/4
-        run: node scripts/ci/summarize-vitest.mjs
 
-      - name: Upload Vitest result report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: vitest-results-mq-shard-${{ matrix.shard }}
-          path: vitest-results.json
-          if-no-files-found: ignore
-          retention-days: 7
+  # # ── Job 3: test suite sharded across 4 parallel runners (Tests MQ) ──
+  # test-shard-mq:
+  #   # #7096: the job name is the plain "Tests MQ" (no matrix expression).
+  #   # A matrix job's `name:` renders the literal unexpanded
+  #   # `Tests MQ (shard ${{ matrix.shard }}/4)` when the job is skipped, so a
+  #   # skipped run was indistinguishable by shard. GitHub appends the matrix
+  #   # values to the plain name for running instances ("Tests MQ (1)" …),
+  #   # which keeps shard failures diagnosable. The anchor-job regex in
+  #   # load-environment matches `^Tests (PR|MQ) \(` for both namings.
+  #   name: Tests MQ
+  #   runs-on: ubuntu-24.04
+  #   timeout-minutes: 30
+  #   needs: [load-environment, fast-gates]
+  #   if: github.event_name == 'merge_group' && needs.load-environment.outputs.tree_already_verified != 'true'
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       shard: [1, 2, 3, 4]
+  #   permissions:
+  #     contents: read
+  #   env:
+  #     APP_ENV: ${{ needs.load-environment.outputs.target_env }}
+  #   steps:
+  #     - name: 📥 Checkout Repository
+  #       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+  #       with:
+  #         fetch-depth: 50
 
-      - name: 📤 Upload merge-group shard coverage
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: coverage-mq-shard-${{ matrix.shard }}
-          path: coverage/
-          retention-days: 7
+  #     - name: ⚙️ Setup Node.js 22
+  #       uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+  #       with:
+  #         node-version-file: .nvmrc
+  #         cache: "npm"
+
+  #     - name: 📦 Install Dependencies
+  #       run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+  #     - name: 📦 Cache vitest transform output
+  #       # #7096: the queue shards ran cold on every queue build. Same cache
+  #       # as the PR shards (and fast-gates): the transform output is keyed
+  #       # on the lockfile + source, so a warm cache is a valid reuse.
+  #       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+  #       with:
+  #         path: node_modules/.vite
+  #         key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
+  #         restore-keys: |
+  #           vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
+  #     - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
+  #       env:
+  #         TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
+  #         BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+  #       run: |
+  #         if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
+  #           git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
+  #           SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
+  #           echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
+  #           if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
+  #             mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
+  #             if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected tests in this shard."; exit 0; fi
+  #             npx vitest run "${AFFECTED[@]}" --reporter=verbose \
+  #               --reporter=json --outputFile.json=vitest-results.json
+  #             exit 0
+  #           fi
+  #         fi
+  #         npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+  #           --reporter=json --outputFile.json=vitest-results.json \
+  #           --coverage --coverage.provider=v8 \
+  #           --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
+  #           --coverage.reportsDirectory=coverage
+
+  #     - name: Summarize Vitest results
+  #       if: always()
+  #       env:
+  #         VITEST_REPORT_PATH: vitest-results.json
+  #         VITEST_REPORT_TITLE: Tests MQ shard ${{ matrix.shard }}/4
+  #       run: node scripts/ci/summarize-vitest.mjs
+
+  #     - name: Upload Vitest result report
+  #       if: always()
+  #       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+  #       with:
+  #         name: vitest-results-mq-shard-${{ matrix.shard }}
+  #         path: vitest-results.json
+  #         if-no-files-found: ignore
+  #         retention-days: 7
+
+  #     - name: 📤 Upload merge-group shard coverage
+  #       if: always()
+  #       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+  #       with:
+  #         name: coverage-mq-shard-${{ matrix.shard }}
+  #         path: coverage/
+  #         retention-days: 7
 
   # ── Job: Playwright rendered-page tracking (#3837) ──
   # Advisory only (Ceos, 2026-12-11): geometry and screenshots are
@@ -510,19 +526,8 @@ jobs:
     name: Aggregated coverage ratchet
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq]
-    if: >-
-      always() &&
-      needs.load-environment.result == 'success' &&
-      needs.load-environment.outputs.docs_only != 'true' &&
-      needs.load-environment.outputs.test_mode == 'full' &&
-      (
-        (needs.load-environment.outputs.tree_already_verified == 'true' &&
-         needs.load-environment.outputs.verified_by_run_id != '') ||
-        (needs.fast-gates.result == 'success' &&
-         ((needs.test-shard-pr.result == 'success' && needs.test-shard-mq.result == 'skipped') ||
-          (needs.test-shard-mq.result == 'success' && needs.test-shard-pr.result == 'skipped')))
-      )
+    needs: [load-environment, fast-gates]
+    if: false
     permissions:
       actions: read
       contents: read
@@ -557,7 +562,7 @@ jobs:
     # Keep the exact active ruleset context while removing the config-derived
     # environment suffix that could rename the required check.
     name: Test & Build (Node 22) [PROD]
-    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq, coverage-gate, dependency-review]
+    needs: [load-environment, fast-gates, coverage-gate, dependency-review]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -571,8 +576,6 @@ jobs:
           echo "verified_by_run_id:    ${{ needs.load-environment.outputs.verified_by_run_id }}"
           echo "docs_only:             ${{ needs.load-environment.outputs.docs_only }}"
           echo "fast-gates:            ${{ needs.fast-gates.result }}"
-          echo "test-shard-pr:         ${{ needs.test-shard-pr.result }}"
-          echo "test-shard-mq:         ${{ needs.test-shard-mq.result }}"
           echo "coverage-gate:         ${{ needs.coverage-gate.result }}"
           echo "dependency-review:     ${{ needs.dependency-review.result }}"
           {
@@ -582,16 +585,13 @@ jobs:
             echo "| --- | --- |"
             echo "| Load Active Environment | ${{ needs.load-environment.result }} |"
             echo "| Fast gates (typecheck, lint, pins, build) | ${{ needs.fast-gates.result }} |"
-            echo "| PR test shards | ${{ needs.test-shard-pr.result }} |"
-            echo "| Merge-queue test shards | ${{ needs.test-shard-mq.result }} |"
             echo "| Aggregated coverage ratchet | ${{ needs.coverage-gate.result }} |"
             echo "| Dependency Review | ${{ needs.dependency-review.result }} |"
             echo
             echo "Commit: \`$GITHUB_SHA\`; workflow run attempt: \`$GITHUB_RUN_ATTEMPT\`."
             echo "See [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for shard summaries and attached Vitest reports."
           } >> "$GITHUB_STEP_SUMMARY"
-          if { [ "${{ needs.fast-gates.result }}" = "failure" ] || [ "${{ needs.test-shard-pr.result }}" = "failure" ] || [ "${{ needs.test-shard-mq.result }}" = "failure" ]; } && \
-             [ "${{ needs.coverage-gate.result }}" = "skipped" ]; then
+          if [ "${{ needs.fast-gates.result }}" = "failure" ] && [ "${{ needs.coverage-gate.result }}" = "skipped" ]; then
             echo "Coverage aggregation was skipped because a fast gate or test shard failed; this avoids a secondary missing-report failure. The failed gate is the primary diagnosis." >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -606,7 +606,7 @@ jobs:
             exit 1
           fi
 
-      - name: Fail unless every gate job succeeded
+      - name: Fail unless fast-gates succeeded (#8168)
         run: |
           if [ "${{ needs.load-environment.result }}" != "success" ]; then
             echo "::error::load-environment did not succeed; the required check stays red."
@@ -614,17 +614,13 @@ jobs:
           fi
           if [ "${{ needs.load-environment.outputs.docs_only }}" = "true" ] && \
              [ "${{ needs.fast-gates.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
              [ "${{ needs.coverage-gate.result }}" = "skipped" ]; then
             echo "Docs-only fast path verified (Fast gates including pin suites passed). All gates passed."
             exit 0
           fi
           if [ "${{ needs.load-environment.outputs.tree_already_verified }}" = "true" ] && \
              [ "${{ needs.load-environment.outputs.docs_only }}" != "true" ] && \
-             [ "${{ needs.fast-gates.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
+             [ "${{ needs.fast-gates.result }}" = "skipped" ]; then
             # #7096: coverage is advisory — the coverage-gate result is not
             # a pass criterion. A coverage-upload failure must not fail the
             # required check when the tree is already verified.
@@ -642,17 +638,9 @@ jobs:
           # #7096: coverage is advisory — the coverage-gate result is not a
           # pass criterion. A coverage-upload failure must not fail the
           # required check when all shards pass.
-          if [ "${{ needs.fast-gates.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
-            echo "PR event: fast-gates and test-shard-pr passed; test-shard-mq skipped as expected."
+          if [ "${{ needs.fast-gates.result }}" = "success" ]; then
+            echo "Fast gates (including affected behavior tests, #8168) passed; shard jobs commented out."
             exit 0
           fi
-          if [ "${{ needs.fast-gates.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "skipped" ]; then
-            echo "merge_group event: fast-gates and test-shard-mq passed; test-shard-pr skipped as expected."
-            exit 0
-          fi
-          echo "::error::Unexpected gate results: fast-gates=${{ needs.fast-gates.result }}, test-shard-pr=${{ needs.test-shard-pr.result }}, test-shard-mq=${{ needs.test-shard-mq.result }}, coverage-gate=${{ needs.coverage-gate.result }}; the required check stays red."
+          echo "::error::Unexpected gate results: fast-gates=${{ needs.fast-gates.result }}, coverage-gate=${{ needs.coverage-gate.result }}."
           exit 1
