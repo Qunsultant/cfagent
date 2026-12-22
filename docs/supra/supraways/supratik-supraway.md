@@ -207,3 +207,7 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 ## #7979 autopilot service + close-out ratchet (2026-12-20)
 
 Way applied: one service home for autopilot policy, consumed by Worker doors and SupraTik evaluation; no agent-owned deterministic leg, no bridge or fallback. Remaining DO surface is ratchet-pinned with owners named; unproven alarm shims stay until inventory proof.
+
+## DO-exit programme 2026-12-21 (#7585 slice)
+
+One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval and carries the strategy-scan-baseline entry; `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
