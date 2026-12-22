@@ -213,8 +213,17 @@ function main(argv) {
   const baseIdx = argv.indexOf("--base");
   const base = baseIdx >= 0 ? argv[baseIdx + 1] : null;
   if (!base) { console.error("usage: --classify | --base <sha> [--shard i/n]"); process.exit(2); }
-  const changed = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" })
-    .split("\n").map((s) => s.trim()).filter(Boolean);
+  let changed;
+  try {
+    changed = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" })
+      .split("\n").map((s) => s.trim()).filter(Boolean);
+  } catch {
+    // #8168: shallow checkout (fast-gates depth 1) has no merge base.
+    // Fail safe to full selection instead of crashing the gate; the
+    // workflow checkout fetch-depth makes affected selection reachable.
+    console.log(JSON.stringify({ mode: "full", reason: "no merge base (shallow checkout): fail-safe full", changed: [], tests: [] }));
+    return;
+  }
   let { mode, reason } = classify(changed, eventName);
   let tests = [];
   if (mode === "affected") {

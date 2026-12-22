@@ -130,3 +130,4 @@ freshnessDays; seeded to D1). The door is one Zod definition in
 `doors/indexListDoors.ts` generating `api_tap_index_list_refresh`
 and `mcp_tap_index_list_refresh` (identical remainder); execution
 on SupraFlo via the existing feed universe jobs. No command layer.
+- #8059: provider seed list complete — nine rows in `src/supra/supratap/seeds/providers.ts` (`ALL_PROVIDER_SEEDS`); five selectable seeded to D1 unchanged, ishares/wikipedia configured index sources, tastytrade/ibkr registered descriptors. Broker rows are separate, in SupraExe seeds.
