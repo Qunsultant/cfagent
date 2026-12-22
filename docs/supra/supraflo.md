@@ -22,6 +22,15 @@ This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
 landed is marked with its issue.
 
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Workflow execution: runs, stages, retry, lifecycle | Data adapters, research logic, scheduling decisions |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. What SupraFlo is
 
 SupraFlo is the entire workflow capability of SupraHub: durable, controllable

@@ -107,7 +107,7 @@ executes nothing"); SupraFlo = workflow execution, the only executor; SupraLin
 observes all. ADR approved as-is: D1-only, goals-only, SupraFlo-only, thin
 dispatcher. Substrate: Worker Cron Triggers + D1 + Queues. Routing: generate →
 SupraDoc, deliver → SupraPub, scheduling → SupraTik, execution → SupraFlo, data
-ingestion/stored copies → SupraTap (a read never fetches live).
+ingestion/stored copies → SupraTap (superseded 2026-12-22: batch/micro-batch/real-time through the one SupraTap door; see the 2026-12-22 decision below).
 
 ### 2026-11-29 — JSON-files-first; P0 stock catalog live
 DECIDED: every catalog layer is defined as JSON files first; D1 keeps versions;
@@ -435,6 +435,28 @@ The fullest single discussion to date. Decisions:
   collection record.
 
 ## Open questions (owner decision needed)
+
+### 2026-12-22 — Provider/broker homes, ownership, and data modes (DECIDED)
+
+Owner decision, recorded the same day. SupraTap is the one data door.
+Providers live only in `supratap/adapters/providers/` (Yahoo, Nasdaq,
+iShares, Wikipedia — public feeds). Brokers live only in
+`supratap/adapters/brokers/` (Alpaca, E*TRADE, Tastytrade, IBKR, Public —
+data through a brokerage account). No broker under providers, no provider
+under brokers, and no provider/broker adapters in SupraRes or SupraExe.
+This supersedes the 2026-12-20 both-places folder model (#8055) and the
+stored-copies-only read rule: SupraTap provides batch, micro-batch (a
+batch of one), and real-time modes through the one door; the consumer
+chooses the mode, never the adapter, and never fetches a source directly.
+SupraRes consumes batch/micro-batch/real-time, mostly batch. SupraExe
+consumes real-time and owns order placement, lifecycle, and fills for
+every asset type, only after SupraCap sizing, SupraPre risk clearance,
+and human approval. Capability documents state owns/does-not-own; design
+documents state the flow; the ownership/consumption matrix lives in
+`docs/architecture/enterprise/capability-flow.md` and homes/modes in
+`docs/architecture/design/supratap-design.md`. Code placements that
+violate this (Alpaca under providers, SupraRes adapter folders, seed
+lists) are correction slices, not the decision.
 
 - `leaps_put` symmetry: merge into `long_put`, or stay separate? (Currently
   separate.)
