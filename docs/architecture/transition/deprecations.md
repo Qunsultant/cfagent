@@ -1409,6 +1409,29 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
+## 2026-12-17 — ResearchAgent DO task store (#7895)
+
+- Deprecated in place: `src/data/doSqliteResearchTaskStore.deprecated.ts`
+  (`DoSqliteResearchTaskStore` + `InMemoryResearchTaskStore`, moved from
+  `doSqliteResearchStoreAdapter.ts` / `inMemoryResearchStoreAdapters.ts`
+  with superseded-by markers; the `research_task_store` DO table is
+  frozen history, readable as history only, never merged into D1 —
+  suprarec-SW-3).
+- Date: 2026-12-17
+- Reason: the research task ledger is SupraRec run-ledger data; a DO
+  must not own it. ResearchAgent defines no onStart; recovery is a
+  bounded D1 service sweep.
+- Replacement: D1 `research_tasks` + `research_task_history`
+  (migration `20261218001338_research_tasks_7895`) behind
+  `ResearchTaskLedgerStore` (`src/data/d1ResearchTaskLedgerAdapter.ts`,
+  `src/data/inMemoryResearchTaskLedgerAdapter.ts`,
+  `src/data/createResearchTaskLedger.ts`); sweep in
+  `src/services/researchTaskRecoverySweep.ts`.
+- Consumers at deprecation: none — zero live importers pinned by
+  `tests/research_ledger_d1_7895.test.ts`.
+- Deletion condition: archive-move with the ResearchAgent class
+  archival (elimination phase 3, #7214 remainder); deletion from
+  `archive/` only via a Policy Gate amendment.
 ## 2026-12-20 — SupraDoc storage/index/config residency (#7800)
 
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/config/{reportBodyStore,reportGeneratorModes}.ts`, `src/services/{reportBodyStore,reportBlobStore,reportAiSearchIndex,reportSemanticIndex,parentScreenReportStore,canonicalReportLeg,reportTimestamp,stockReportFormatStatus}.ts`, `src/data/{canonicalReportPorts,canonicalReportStorePorts,createCanonicalReportStorePorts,doSqliteCanonicalReportStoreAdapter,inMemoryCanonicalReportStoreAdapters}.ts` → `archive/<old path>.deprecated.ts`.

@@ -151,7 +151,7 @@ display synthesis or a channel log scrape.
   managed/schedule webhook edge doors) exist with files in them; Slack
   and webhook sit behind the one transport port; webhook transports
   moved from `src/services/`, `src/agents/`, and `src/supra/supraque/`
-  with old homes deleted. The API/MCP schema mechanism is CTO-owned
+  with old homes deleted. The API/MCP schema mechanism is SupraVia's
   (#7600) and consumed, never rebuilt. Email, social, agent-resident
   remainder, and config/UX convergence follow.
 - #7579 slice 3 (#7642) — email channel: the Cloudflare EMAIL sender
@@ -210,11 +210,10 @@ defaults; webhook/social return explicit `not_configured` (arbitrary
 URLs never dispatched, social approval-gated). Dedicated SupraPub
 panel in Platform Admin reads the doors and send-tests through the
 same door. Wiring audit slice 6: Reg #7628, Que #7859, Tik #7860,
-Rec #7861 own the unwired seams; Who identity home remains marker. The tekhub worker serving
-`/api/v2/pub/door` is internal-only (no published port, no subdomain,
-`workers_dev: false`); authentication is enforced at the suprahub
-composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
-caller) — pinned in the same test.
+Rec #7861 own the unwired seams; Who identity home remains marker. The worker serving `/api/v2/pub/door` is internal-only (no published
+port, no subdomain, `workers_dev: false`); authentication is enforced
+at the composition entry (401 without a caller) — pinned in the same
+test.
 
 **Open:**
 

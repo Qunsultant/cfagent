@@ -1,9 +1,9 @@
 # SupraRSI — the agentic lifecycle capability
 
-**Status:** Capability document, 2026-12-13. Hub: **RSIHub**. Owner: **CAIO-quns**.
+**Status:** Capability document, 2026-12-13.
 Program: #7698 under Composable Platform Program parent #7665.
-Design record (CLO-arsi): [`docs/architecture/design/suprarsi-design.md`](../architecture/design/suprarsi-design.md).
-Consumption contract (CLO-arsi): [`supraways/suprarsi-supraway.md`](supraways/suprarsi-supraway.md)
+Design record : [`docs/architecture/design/suprarsi-design.md`](../architecture/design/suprarsi-design.md).
+Consumption contract : [`supraways/suprarsi-supraway.md`](supraways/suprarsi-supraway.md)
 (suprarsi-SW-1 build, suprarsi-SW-2 optimize, suprarsi-SW-3 consume).
 Capability map: [`suprahub.md`](suprahub.md). Owner rulings 2026-12-11 and 2026-12-12 (#7591).
 
@@ -15,7 +15,7 @@ except through SupraRSI (suprarsi-SW-3).
 
 **Honest status:** the capability is defined and registered; its home is not
 yet built. There is no `src/supra/suprarsi/` on main and no `@supra/rsi`
-alias yet. What has landed is the model provider port (#7580, CAIO lane) at
+alias yet. What has landed is the model provider port (#7580) at
 `src/agents/model/` — Workers AI and OpenAI-compatible adapters behind one
 provider-neutral port — pending its move into the capability home by rename.
 This document states the boundary so the capability is not claimed before it
@@ -45,8 +45,7 @@ exists.
   or upgraded skills; promotion is governed with human approval, never
   automatic. An agent whose core feature has no registered skill does not run.
 - **Agentic-Channels** — Chat, Email, Voice, Slack, Webhook inbound doors
-  that start agentic tasks. Email/Slack/webhook ingress reuses TekHub doors
-  (SupraVia); outbound delivery is SupraPub's. SupraRSI owns the task each
+  that start agentic tasks. Email/Slack/webhook reuses SupraVia doors; outbound delivery is SupraPub's. SupraRSI owns the task each
   inbound message starts, not the transport.
 - **Agentic-runtime** — WebSocket turn streaming, the one MCP client,
   OTEL observability per turn/tool call with SupraLin traces over SupraRec
@@ -55,7 +54,7 @@ exists.
 
 ## 2. Boundaries
 
-- **SupraRSI vs SupraSyn (sibling, RSIHub):** SupraSyn synthesizes tools;
+- **SupraRSI vs SupraSyn (sibling):** SupraSyn synthesizes tools;
   SupraRSI owns the skills that compose tools into behaviour and runs the
   agents that use them. A tool does a step; a skill decides which steps, in
   which way, to which standard.
@@ -64,7 +63,7 @@ exists.
   agents or DOs; no DO fallbacks; no DO-to-D1 data migration.
 - **SupraRSI vs SupraPay/SupraPub:** agent budgets and transactions are
   SupraRSI's, metered and evidenced; platform payments (gating, charging,
-  receipts, reconciliation) stay FinHub's; delivery stays SupraPub's.
+  receipts, reconciliation) stay with the finance capabilities; delivery stays SupraPub's.
 - **Used:** SupraSec, SupraReg, SupraSet, SupraRec, SupraWho, SupraFlo,
   SupraTik, SupraQue, SupraVia, SupraPub, SupraDoc, SupraBox, SupraKno,
   SupraLin, SupraAud, SupraSyn — consumed through ports only.
@@ -103,7 +102,7 @@ zero remaining imports. Superseded code exits by the deprecation process
 - Model provider port (#7580): `src/agents/model/` — provider-neutral port,
   Workers AI + OpenAI-compatible adapters.
 - This capability document; program #7698 under #7665; skills router entry
-  (RSIHub: SupraSyn + SupraRSI, CAIO).
+  (SupraSyn + SupraRSI).
 
 **Open (named gaps):**
 

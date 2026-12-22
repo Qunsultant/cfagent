@@ -804,10 +804,10 @@ deploy without the required authorization.
 
 ### Capability programs owned
 
-CISO-bhdm owns, under the Composable Platform Program (parent #7665; 31 capability
-programs filed and linked): **SupraSec #7666, SupraAud #7667, SupraWho #7682 (SecHub; SupraWho owner-ratified 2026-12-15)**.
+CISO-bhdm owns, under the Composable Platform Program (parent #7665; 32 capability
+programs filed and linked): **SupraSec #7666, SupraWho #7682 (SecHub; SupraWho owner-ratified 2026-12-15)**. SupraAud #7667 and SupraIVV #7770 transferred to GRCHub/CLO-arsi by owner ruling 2026-12-17.
 
-Coordinates with: CBO (#7577 SupraSec home), CAIO (adaptation-audit), CFO (alarm/arm/fire door vs #7421). Where a capability is another lane's, this role
+Coordinates with: CBO (#7577 SupraSec home), CLO (SupraAud/SupraIVV assurance boundary), CAIO (adaptation-audit), CFO (alarm/arm/fire door vs #7421). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
 before building a shared surface, and files improvement sub-issues under that
 capability's program rather than building in parallel.
