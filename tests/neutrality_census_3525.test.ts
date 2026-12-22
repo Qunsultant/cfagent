@@ -1557,14 +1557,14 @@ const BASELINE: Array<[string, string, number]> = [
   // construction names the provider once more (a #6983 comment +
   // the renamed createEtradeService call). The E*TRADE client is the
   // control path's own provider.
-  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "etrade", 9],
+  ["src/supra/suprares/doors/optionsStageControlDoor.ts", "etrade", 9],
   // Issue #5190 INTEGRATION (raise + one new row): the run's broker became a
   // tool argument and a resolved context, so the door and the engine name the
   // brokers they can serve — data-bearing enums and refusal text, not copy.
   // nlqOptionsStrategy etrade 20->21 / alpaca 1->2, the door 15->28 plus its
   // first alpaca row, meshDoorCommands etrade 15->17.
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "alpaca", 2],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "etrade", 28],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "alpaca", 2],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "etrade", 28],
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
@@ -3784,9 +3784,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/d1ProviderConfigAdapter.ts", "alpaca", 2],
   ["src/data/doSqliteProviderConfigAdapter.deprecated.ts", "alpaca", 2],
   ["src/data/inMemoryProviderConfigAdapter.ts", "alpaca", 2],
-  ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 1],
+  // #8127 INTEGRATION: OPTIONS_STRATEGY_BROKER_IDS lives in the
+  // SupraReg broker catalogue — the canonical home for broker ids,
+  // naming providers is its job; the options door's local broker
+  // list was removed in the same PR (door rows shrink).
+  ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "public.com", 1],
-  ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 1],
+  ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprareg/catalogue/brokers.ts", "tastytrade", 1],
   ["src/supra/suprareg/catalogue/index.ts", "alpaca", 1],

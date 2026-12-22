@@ -400,7 +400,7 @@
  * - DI-fallback bindings NOT counted (4 same-shaped): `resolveIdentity`
  *   (`platformContext.ts:233`), `resolvePlatform`
  *   (`brokerChainSourceResidency.ts:104`), `resolveSymbols`
- *   (`meshOptionsStrategyDoor.ts:302`), `resolveUserLogin`
+ *   (`optionsStrategyDoor.ts`, moved #8127), `resolveUserLogin`
  *   (`screenerQueueConsumer.ts:44`) — while the 3 in
  *   `src/observability/otelAlerting.ts` ARE counted. A uniform
  *   re-adjudication moves the standalone total to 561 (all out) or 568
@@ -475,8 +475,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/orchestrator/meshDoors.ts", "resolvePipelineChainOrThrow", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/meshDoors.ts", "resolveStub", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/meshMcpClient.ts", "resolveStockCopilotMcpActivation", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveRiskProfile", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveThesis", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveRiskProfile", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveThesis", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
   ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"],
@@ -1168,7 +1168,7 @@ const TEST_ONLY_BASELINE: Array<[string, string, Kind, number]> = [
 
 /** [file, name] — the 8 `const resolve*` non-functions excluded from the count (§4). */
 const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveSymbols"],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveSymbols"], // #8127 moved with the door
   ["src/server/routes/handlers/brokerEnvironment.ts", "resolveTradeEnvironmentFromSettings"],
   ["src/server/routes/handlers/workspace.ts", "resolveCanonicalWorkspacePath"],
   ["src/messaging/screenerQueueConsumer.ts", "resolveUserLogin"],
