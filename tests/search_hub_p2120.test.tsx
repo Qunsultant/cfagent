@@ -502,7 +502,7 @@ describe("#2120 slice 1 tab backends (native shapes)", () => {
     // Both tools come from it — ai_search_financial_docs was missing
     // from the old hand-maintained client catalog.
     expect(calls.length).toBe(1);
-    expect(calls[0].url).toContain("/api/v2/mcp/catalog");
+    expect(calls[0].url).toContain("/api/v2/mcp/catalogs");
     setInputValue(container.querySelector("input")!, "ai_search_financial_docs");
     await submitForm();
     expect(calls.length).toBe(1);
