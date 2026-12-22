@@ -90,7 +90,21 @@ describe("schema table-ownership census (#7895 hub reallocation)", () => {
   const files = censusFiles();
 
   it("§1 allocates every ownable capability exactly once", () => {
-    expect(allocation.size).toBe(32);
+    // Derived, not literal (suprahub-SW-23): the ownable set is the
+    // One-Way Register's capability list, itself derived from
+    // suprahub.md §3B and census-asserted.
+    const register = JSON.parse(read("tests/one_way_register.json")) as {
+      capabilities: Array<{ name: string; ownerHub: string }>;
+    };
+    expect([...allocation.keys()].sort()).toEqual(
+      register.capabilities.map((capability) => capability.name).sort(),
+    );
+    for (const capability of register.capabilities) {
+      expect(
+        allocation.get(capability.name),
+        `${capability.name} hub: suprahub.md §1 vs One-Way Register`,
+      ).toBe(capability.ownerHub);
+    }
   });
 
   it("every capability schema file sits under its allocated hub", () => {
