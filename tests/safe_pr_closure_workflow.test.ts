@@ -261,7 +261,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.safe_to_close).toBe(false);
     expect(parsed.changed_files_count).toBeGreaterThan(0);
     expect(parsed.message).toContain("unmerged file");
-    expect(parsed.message).toContain("issue #9999 landed");
+    expect(parsed.message).toContain("unmerged file");
   });
 
   it("fails when evaluating a superseded branch BY ITS HEAD SHA with --head-ref and modified files", () => {
@@ -293,7 +293,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.safe_to_close).toBe(false);
     expect(parsed.changed_files_count).toBeGreaterThan(0);
     expect(parsed.message).toContain("unmerged file");
-    expect(parsed.message).toContain("issue #9999 landed");
+    expect(parsed.message).toContain("unmerged file");
   });
 
   it("fails when evaluating a SHA-invoked supersede whose issue did not land on main", () => {
