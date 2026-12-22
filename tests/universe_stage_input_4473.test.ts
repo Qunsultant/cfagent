@@ -94,7 +94,7 @@ import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeO
 import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {

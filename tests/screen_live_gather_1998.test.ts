@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import type { ETradeQuote } from "../src/types";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 
 const LISTINGS: NasdaqStockListing[] = [
   { symbol: "AAA", companyName: "AAA Corp", exchange: "NASDAQ", lastPrice: 100, change: 1, changePercent: 1 },

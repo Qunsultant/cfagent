@@ -31,6 +31,11 @@ export * from "./adapters/providers/wikipedia/indexHtmlFetcher";
 export * from "./adapters/providers/nasdaq/nasdaqListings";
 
 
+/** Provider adapters (#8046): Yahoo/Nasdaq/Public strategies, barrel-only. */
+export * from "./adapters/providers/public/publicData";
+export * from "./adapters/providers/yahoo/yahooDataMode";
+export * from "./adapters/providers/providerStrategies";
+
 /** Home identity marker (#7631 directory structure). */
 export const SUPRATAP_IDENTITY = {
   capability: "SupraTap",
