@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import * as XLSX from "@e965/xlsx";
 import { JobPipelineWorkflow } from "../src/workflows/jobPipelineWorkflow";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {
   collateShards,
@@ -29,7 +29,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowCollation,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import { buildGoalScreenCommand } from "../src/services/goalScreenWorkflowSubmission";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import {

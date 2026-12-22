@@ -19,10 +19,10 @@
  *  (b) the doc names the activation, the FEED_DEADLINE_EXCEEDED code,
  *      and #4002's orphan settlement;
  *  (c) CODE INVARIANT: the workflow start path's holders stay its
- *      definition file (src/agents/scheduledTasksPipeline.ts), the
+ *      definition file (src/supra/supraflo/core/scheduledTasksPipeline.ts), the
  *      Durable Object door that delegates to it
  *      (src/agents/scheduled-agent.ts), and the Worker-side
- *      dispatcher that calls it (src/agents/pipelineDispatcher.ts)
+ *      dispatcher that calls it (src/supra/supraflo/doors/pipelineDispatcher.ts)
  *      — #6796 moved the dispatch off the DO, not the start path's
  *      ownership;
  *  (d) CODE INVARIANT: settleOrphanedPipelineRuns remains wired from
@@ -89,23 +89,23 @@ describe("#3992 PR-5 — residency decision doc", () => {
 describe("#3992 PR-5 — residency code invariants", () => {
   it("(c) the workflow start path stays owned by its definition, its DO door, and the Worker-side dispatcher", () => {
     const ALLOWED = new Set([
-      "src/agents/scheduledTasksPipeline.ts",
+      "src/supra/supraflo/core/scheduledTasksPipeline.ts",
       "src/supra/supratik/doors/pipeline.ts",
       // #7606: the host port declares the surface signature.
       "src/supra/supratik/ports/host.ts",
-      "src/agents/pipelineDispatcher.ts",
+      "src/supra/supraflo/doors/pipelineDispatcher.ts",
     ]);
     const holders = srcFiles().filter((file) =>
       read(file).includes("startPipelineJobWorkflow"),
     );
     // The scan must actually see the known holders — a scan that
     // finds nothing proves nothing.
-    expect(holders).toContain("src/agents/scheduledTasksPipeline.ts");
+    expect(holders).toContain("src/supra/supraflo/core/scheduledTasksPipeline.ts");
     expect(holders).toContain("src/supra/supratik/doors/pipeline.ts");
     // #6796 pin update (§7): the Worker-side dispatcher is the
     // third holder — it calls the same start path the DO door
     // delegates to, over the same D1 stores.
-    expect(holders).toContain("src/agents/pipelineDispatcher.ts");
+    expect(holders).toContain("src/supra/supraflo/doors/pipelineDispatcher.ts");
     expect(holders.filter((file) => !ALLOWED.has(file))).toEqual([]);
   });
 
@@ -123,7 +123,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
       agent.slice(onStartAt, doorAt),
     ).toContain("settleOrphanedPipelineRuns(undefined, undefined, this.pipelineContext())");
     // And the helper still delegates to the engine's settle.
-    const host = read("src/agents/scheduledTasksPipeline.ts");
+    const host = read("src/supra/supraflo/core/scheduledTasksPipeline.ts");
     expect(host).toContain("control.settleOrphanedRuns()");
   });
 
@@ -135,12 +135,12 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // #7606: the pipeline delegate lives in the SupraTik doors.
     const agent = read("src/supra/supratik/doors/pipeline.ts");
     expect(agent).toContain("runPipelineJob(undefined, undefined, this.pipelineContext(), jobId, opts)");
-    const host = read("src/agents/scheduledTasksPipeline.ts");
+    const host = read("src/supra/supraflo/core/scheduledTasksPipeline.ts");
     expect(host).toContain("export async function dispatchFeedJob");
     expect(host).toContain("export async function runPipelineJob");
     expect(host).toContain("await dispatchFeedJob(execution, universal, deps, dispatchJobId");
     expect(host).toContain("resolveFeedJobResidency");
-    const dispatcher = read("src/agents/pipelineDispatcher.ts");
+    const dispatcher = read("src/supra/supraflo/doors/pipelineDispatcher.ts");
     // #7422 pin update (§7): the dispatcher verbs are wrapped so
     // each awaits the feed-job config snapshot first — the switch
     // engages on MCP/REST paths. The verb is still exposed as

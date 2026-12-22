@@ -23,9 +23,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   startWorkflowInstance,
   type WorkflowBindingLike,
-} from "../src/workflows/cfWorkflowAdapter";
-import { workflowPortsUnavailableReason } from "../src/workflows/createWorkflowPorts";
-import { WorkflowError, type WorkflowJobCommand } from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
+import { workflowPortsUnavailableReason } from "../src/supra/supraflo/adapters/createWorkflowPorts";
+import { WorkflowError, type WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 const COMMAND: WorkflowJobCommand = {
   jobId: "goal-screen:manual:alice:income:2026-10-27T12:00:00.000Z",

@@ -41,8 +41,8 @@ import {
   bridgeRunComplete,
   bridgeRunFail,
   bridgeRunStart,
-} from "../src/agents/orchestrator/runBridge";
-import type { WorkflowPort } from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/runBridge";
+import type { WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import type { Env } from "../src/types";
 import { DEFAULT_SCHEDULES } from "../src/schedule";
 import { OPERATION_CATALOG } from "../src/orchestrate";

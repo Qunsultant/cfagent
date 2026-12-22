@@ -47,7 +47,7 @@ import {
   buildScreenerJobDefinition,
   GOAL_COMPOSITION_STEPS,
 } from "../src/services/screenerPipelineJobs";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 function listing(symbol: string) {
   return {

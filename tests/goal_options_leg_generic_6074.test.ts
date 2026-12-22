@@ -56,7 +56,7 @@ import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchQuote,

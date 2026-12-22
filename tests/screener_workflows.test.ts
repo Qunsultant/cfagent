@@ -16,9 +16,9 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import type { ShardJobStore } from "../src/data/shardJobPorts";
-import { CfWorkflowAdapter, type WorkflowBindingLike } from "../src/workflows/cfWorkflowAdapter";
-import { createWorkflowPorts } from "../src/workflows/createWorkflowPorts";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { CfWorkflowAdapter, type WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
+import { createWorkflowPorts } from "../src/supra/supraflo/adapters/createWorkflowPorts";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   collateShards,
   finalizeScreenerCollation,
@@ -32,7 +32,7 @@ import {
 import {
   fromWorkflowCommandEnvelope,
   toWorkflowCommandEnvelope,
-} from "../src/workflows/workflowCommandEnvelope";
+} from "../src/supra/supraflo/ports/workflowCommandEnvelope";
 import {
   assertWorkflowJobCommand,
   workflowIdForJob,
@@ -40,7 +40,7 @@ import {
   type ParentScreenReportInput,
   type WorkflowInstanceStatus,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 /* ------------------------------------------------------------------ */
 /* Fakes                                                               */
@@ -736,12 +736,12 @@ describe("port purity (provider-neutral domain surface)", () => {
 
   it("port, collation, envelope, in-memory adapter, and composition root carry no provider concepts", () => {
     for (const f of [
-      "src/workflows/workflowPorts.ts",
+      "src/supra/supraflo/ports/workflowPorts.ts",
       "src/workflows/screenerCollation.ts",
       "src/workflows/screenerWorkflowFlow.deprecated.ts",
-      "src/workflows/workflowCommandEnvelope.ts",
-      "src/workflows/inMemoryWorkflowAdapter.ts",
-      "src/workflows/createWorkflowPorts.ts",
+      "src/supra/supraflo/ports/workflowCommandEnvelope.ts",
+      "src/supra/supraflo/adapters/inMemoryWorkflowAdapter.ts",
+      "src/supra/supraflo/adapters/createWorkflowPorts.ts",
     ]) {
       noProviderConcepts(read(f));
     }

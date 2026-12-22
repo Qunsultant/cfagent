@@ -72,10 +72,10 @@ import {
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
-import { screenerStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
+import { screenerStepDepsForScheduledAgent } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type {
   DataProvider,
   DataResult,

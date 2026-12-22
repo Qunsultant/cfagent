@@ -57,7 +57,7 @@ import {
 } from "../src/services/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
 import type { DataProvider,
   DataResult,

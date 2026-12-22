@@ -65,8 +65,8 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
+import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
 

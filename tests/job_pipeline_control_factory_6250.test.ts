@@ -266,10 +266,10 @@ describe("the wired factory — one control, observers attached once (#6250)", (
 describe("no second control construction survives (#6250)", () => {
   const srcRoot = path.resolve(__dirname, "../src");
   const files = [
-    "agents/scheduledTasksPipeline.ts",
+    "supra/supraflo/core/scheduledTasksPipeline.ts",
     "mcps/openaimp/researchJobCommands.ts",
     "services/stageInMemoryExecution.ts",
-    "workflows/inMemoryWorkflowAdapter.ts",
+    "supra/supraflo/adapters/inMemoryWorkflowAdapter.ts",
     "workflows/jobPipelineWorkflowFlow.ts",
     "workflows/optionsScreenEngine.ts",
     "workflows/optionsStageControl.ts",

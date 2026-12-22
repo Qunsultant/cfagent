@@ -57,11 +57,11 @@ import {
   type DataProviderRoutesContext,
 } from "../src/server/routes/handlers/dataProviders";
 import type { Env } from "../src/types";
-import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
 import {
   shardsForPipelineJob,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";

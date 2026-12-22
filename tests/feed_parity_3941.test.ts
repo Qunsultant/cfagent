@@ -26,7 +26,7 @@ import { buildFeedJobRegistry } from "@supra/tap";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
 import { feedStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
-import { feedStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
+import { feedStepDepsForScheduledAgent } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
 import {
   createD1ProviderCaptureDb,

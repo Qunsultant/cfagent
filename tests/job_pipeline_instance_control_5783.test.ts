@@ -34,7 +34,7 @@ import {
   terminateManagedWorkflowInstance,
   type ManagedWorkflowBinding,
   type ManagedWorkflowBindingInstance,
-} from "../src/workflows/workflowInstanceSeam";
+} from "../src/supra/supraflo/adapters/workflowInstanceSeam";
 
 function fakeBinding(instance: ManagedWorkflowBindingInstance) {
   const binding: ManagedWorkflowBinding = {

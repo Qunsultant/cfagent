@@ -62,8 +62,8 @@ import {
   runScreenOnGenericHost,
   type ScreenerEngineDispatchDeps,
 } from "../src/workflows/screenDispatch";
-import type { ParentScreenReportInput } from "../src/workflows/workflowPorts";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { ParentScreenReportInput } from "../src/supra/supraflo/ports/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import type {
   BrokerOptionChain,
