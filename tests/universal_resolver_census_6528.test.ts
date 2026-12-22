@@ -1699,7 +1699,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     // Invariant: kind subtotals partition the derived total.
     expect([...byKind.values()].reduce((a, b) => a + b, 0)).toBe(baselineTotal);
     for (const kind of KINDS) expect(byKind.get(kind) ?? 0).toBeGreaterThan(0);
-    expect(byKind.get("standalone")).toBe(639); // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(638); // #7865 -1 archived // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(22); // #7743 +1, #7530 +1 D1 twin class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
