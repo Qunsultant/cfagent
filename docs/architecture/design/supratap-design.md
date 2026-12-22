@@ -85,3 +85,11 @@ only in #8055; code move-ins are their own slices (#8040, #8053,
 #8054, in-flight alpaca/yahoo). ADR deprecations folder had not
 landed on main at this slice — cross-link when the ADR slice lands,
 do not duplicate.
+## Alpaca provider adapter (issue 8043)
+
+Strategy behind the SupraTap port: `optionsData.ts` + `occSymbol.ts`
+moved whole/as-is into `adapters/providers/alpaca/`; only import paths
+changed. Server-only alias `@supra/tap/providers/alpaca` (root barrel is
+client-safe and optionsData imports feed knobs from it — root re-export
+would cycle). Boundary: data reads only; execution and credentials are
+not SupraTap.

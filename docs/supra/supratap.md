@@ -139,3 +139,12 @@ distinction here; execution home SupraExe). Every broker is also a
 provider, not vice versa; same company twice, never one file both.
 Credentials SupraSec references only; identity SupraWho; catalogue
 SupraReg. Pin: `tests/provider_broker_structure_pin_8055.test.ts`.
+## Alpaca provider adapter home (issue 8043)
+
+Alpaca data reads (options contracts/snapshots/chains, OCC symbol codec)
+live in `src/supra/supratap/adapters/providers/alpaca/`, moved as-is from
+`src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
+server-only `@supra/tap/providers/alpaca` alias, registered against seed
+adapterKind `alpaca-market-data` precedence 1. Orders/fills/account stay
+trading/SupraExe; credentials stay SupraSec. The Alpaca class inside
+`src/services/marketDataResearch.ts` remains a named #7553 remainder.
