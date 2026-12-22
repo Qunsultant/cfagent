@@ -47,3 +47,4 @@ indices, freshnessDays) + one strategy adapter in
 `adapters/providers/<provider>/`; the job skeleton never changes.
 Working outside code moves in as-is whole-file; consumers use the
 @supra/tap barrel (door via @supra/tap/doors, server-only).
+- #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.

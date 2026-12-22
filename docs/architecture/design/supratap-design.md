@@ -75,3 +75,4 @@ under sp500; russell3000 union leaf). Door: one Zod schema in
 are definitions/data only; SupraFlo executes. Retry/breaker/floor
 stay where they already live (Nasdaq breaker, producer floor) — no
 new decorator layer.
+- #8059 design note: provider and broker are separate seed lists in separate capability homes; every provider/broker folder has exactly one row (pin `tests/provider_broker_seed_rows_8059.test.ts`); widening `DataProviderId`/D1 seeding for descriptor rows is its own slice, no behavior change here.

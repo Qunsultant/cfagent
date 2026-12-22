@@ -3720,10 +3720,10 @@ const BASELINE: Array<[string, string, number]> = [
   // (the parameterized Yahoo quotes job) and the seeding inventory
   // etrade 1 / alpaca 1 / yahoo 1 / nasdaq 1 (the 5 provider seeds).
   // Totals move 1644/13292 -> 1659/13316.
-  ["src/supra/supratap/seeds/providers.ts", "etrade", 6],
-  ["src/supra/supratap/seeds/providers.ts", "alpaca", 4],
-  ["src/supra/supratap/seeds/providers.ts", "yahoo", 2],
-  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 2],
+  ["src/supra/supratap/seeds/providers.ts", "etrade", 7],
+  ["src/supra/supratap/seeds/providers.ts", "alpaca", 5],
+  ["src/supra/supratap/seeds/providers.ts", "yahoo", 3],
+  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 3],
   // Baseline update (#7654, 2026-12-12): provider x dataset
   // renames + routes to SupraReg + spine seed rows. Disposition
   // INTEGRATION — naming the provider is the seed file's job:
@@ -3851,7 +3851,32 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/vocabulary.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/vocabulary.ts", "yahoo", 4],
   ["src/supra/suprareg/catalogue/vocabulary.ts", "nasdaq", 5],
+  // #8059 INTEGRATION: complete provider/broker seed lists — seed rows,
+  // per-folder boundary READMEs, and three-document sync name each
+  // provider/broker because naming it is the seed/adapter home's job
+  // (provider vs broker distinguished by source; credential references
+  // only). providers.ts raises etrade 6->7, alpaca 4->5, yahoo 2->3,
+  // nasdaq 2->3 are the completed nine-row list naming its rows.
+  ["docs/supra/supraexe.md", "etrade", 1],
+  ["docs/supra/supraexe.md", "alpaca", 1],
+  ["docs/supra/supraexe.md", "interactive brokers / ibkr", 1],
+  ["docs/supra/supraexe.md", "tastytrade", 1],
+  ["docs/supra/supratap.md", "interactive brokers / ibkr", 1],
+  ["docs/supra/supratap.md", "tastytrade", 1],
+  ["src/supra/supraexe/adapters/brokers/alpaca/README.md", "alpaca", 2],
+  ["src/supra/supraexe/adapters/brokers/etrade/README.md", "etrade", 2],
+  ["src/supra/supraexe/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 2],
+  ["src/supra/supraexe/adapters/brokers/tastytrade/README.md", "tastytrade", 2],
+  ["src/supra/supraexe/seeds/brokers.ts", "etrade", 12],
+  ["src/supra/supraexe/seeds/brokers.ts", "alpaca", 4],
+  ["src/supra/supraexe/seeds/brokers.ts", "interactive brokers / ibkr", 5],
+  ["src/supra/supraexe/seeds/brokers.ts", "tastytrade", 6],
+  ["src/supra/supratap/adapters/providers/ibkr/README.md", "interactive brokers / ibkr", 2],
+  ["src/supra/supratap/adapters/providers/tastytrade/README.md", "tastytrade", 2],
+  ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
+  ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
 ];
+
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
 const PLATFORM_KEYS = new Set(
