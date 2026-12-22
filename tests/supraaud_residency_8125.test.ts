@@ -49,7 +49,7 @@ describe("SupraAud residency (#8125 slice 2)", () => {
         if (file.endsWith("supraaud_residency_8125.test.ts")) continue;
         const text = readFileSync(file, "utf8");
         for (const base of bases) {
-          const re = new RegExp(`from "[^"]*/${base}"|import\\("[^"]*/${base}"\\)`);
+          const re = new RegExp(`from "[^"]*/${base}"|import\\("[^"]*/${base}"\\)|vi\\.mock\\("[^"]*/${base}"`);
           if (re.test(text) && !file.startsWith("src/supra/supraaud/")) {
             offenders.push(`${file} -> ${base}`);
           }
