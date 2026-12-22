@@ -742,7 +742,7 @@ describe("scan-leg composition (#4469)", () => {
   it("both production hosts thread the worker env into the strategy deps", () => {
     const execution = readFileSync("src/agents/nlq/execution.ts", "utf8");
     expect(execution).toContain("Issue #4469");
-    const door = readFileSync("src/agents/orchestrator/meshOptionsStrategyDoor.ts", "utf8");
+    const door = readFileSync("src/supra/suprares/doors/optionsStrategyDoor.ts", "utf8");
     expect(door).toContain("Issue #4469");
   });
 });

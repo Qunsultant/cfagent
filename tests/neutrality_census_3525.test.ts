@@ -1557,14 +1557,19 @@ const BASELINE: Array<[string, string, number]> = [
   // construction names the provider once more (a #6983 comment +
   // the renamed createEtradeService call). The E*TRADE client is the
   // control path's own provider.
-  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "etrade", 9],
+  ["src/supra/suprares/doors/optionsStageControlDoor.ts", "etrade", 9],
   // Issue #5190 INTEGRATION (raise + one new row): the run's broker became a
   // tool argument and a resolved context, so the door and the engine name the
   // brokers they can serve — data-bearing enums and refusal text, not copy.
   // nlqOptionsStrategy etrade 20->21 / alpaca 1->2, the door 15->28 plus its
   // first alpaca row, meshDoorCommands etrade 15->17.
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "alpaca", 2],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "etrade", 28],
+  // #8127: broker enum moved with the tool schema from
+  // meshDoorCommands to the SupraRes direct door (data-bearing
+  // enum naming the brokers the screen can serve, not copy).
+  ["src/supra/suprares/doors/optionsCopilotMcpTools.ts", "alpaca", 1],
+  ["src/supra/suprares/doors/optionsCopilotMcpTools.ts", "etrade", 1],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "alpaca", 2],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "etrade", 28],
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],

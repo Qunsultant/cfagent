@@ -1417,3 +1417,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
 - Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-21 — Options Copilot doors out of Orchestrator (#8127, 6b of #7466)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/orchestrator/meshOptionsStrategyDoor.ts`, `src/agents/orchestrator/meshOptionsStageControlDoor.ts` → `archive/src/agents/orchestrator/*.deprecated.ts`.
+- Date: 2026-12-21
+- Reason: deterministic Options Copilot doors are capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21).
+- Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
+- Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
