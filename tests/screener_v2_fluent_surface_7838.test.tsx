@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { getRoute } from "../src/client/routes";
-import { StockScreenerV2FluentSurface } from "@supra/exp";
+import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage } from "@supra/exp";
 // No per-test ResizeObserver stub: the seam guard must cover jsdom.
 describe("stock-screener-v2 Fluent surface", () => {
   it("only v2 URL, no fluent tab", () => {
@@ -46,6 +46,19 @@ describe("stock-screener-v2 Fluent surface", () => {
     expect(t).toContain("<EquityHub");
   });
 });
+describe("coded run failure surfaces exact detail", () => {
+  it("FAILURE_SCREEN_RUN_FAILED carries the door detail, never generic only", () => {
+    const out = screenerOutcomeMessage(
+      { code: "FAILURE_SCREEN_RUN_FAILED", error: "Yahoo quote fetch failed: HTTP 429" },
+      "Screening request failed. Try again later.",
+    );
+    expect(out.code).toBe("FAILURE_SCREEN_RUN_FAILED");
+    expect(out.message).toBe(
+      "[FAILURE_SCREEN_RUN_FAILED] The screen run failed. — Yahoo quote fetch failed: HTTP 429",
+    );
+  });
+});
+
 describe("fluent run wiring + enrich root", () => {
   it("posts real manual run, Yahoo modes, progress/error", () => {
     const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx","utf8");
@@ -75,5 +88,20 @@ describe("fluent page conformance (tokens/toolbar/pager/chip/root)", () => {
     expect(hub).toContain('folder: "hubs/equityhub/fluent"');
     const html = renderToString(<StockScreenerV2FluentSurface />);
     expect(html).toContain('data-page-root="stock-screener-v2"'); expect(html).toContain('role="toolbar"');
+  });
+});
+
+describe("recent runs + run result mapping (#7838)", () => {
+  it("maps door fields matchedCount/success/runId, scanned from rows", () => {
+    const rows = mapRecentRunRows([
+      { runId: "r1", universe: "NASDAQ100", success: true, totalScanned: 0, matchedCount: 3, allStocks: [{}, {}, {}, {}], opportunities: [{}, {}, {}] },
+      { timestamp: "2026-12-20T00:00:00Z", universe: "NASDAQ100", error: "boom", totalScanned: 101, matchedCount: 0 },
+    ]);
+    expect(rows[0]).toEqual({ run: "r1", universe: "NASDAQ100", status: "completed", scanned: 4, matched: 3 });
+    expect(rows[1].status).toBe("failed"); expect(rows[1].scanned).toBe(101);
+  });
+  it("maps run response stocks/results alias + counts", () => {
+    const m = mapScreenRunResult({ results: [{ symbol: "NVDA", companyName: "NVIDIA", momentumScore: 9 }], totalScanned: 101, matchedCount: 1 });
+    expect(m.scanned).toBe(101); expect(m.matched).toBe(1); expect(m.rows[0].symbol).toBe("NVDA");
   });
 });
