@@ -16,3 +16,8 @@ SupraExe persistence adapters live in `src/supra/supraexe/adapters/`, speak port
 
 **Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
 - #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.

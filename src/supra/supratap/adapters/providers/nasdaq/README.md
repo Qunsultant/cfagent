@@ -18,3 +18,9 @@ Provider slice (nasdaq) of #7553, after contract + transports.
 
 ## Must NOT live here
 Neutral types named for this provider outside this folder, orders, credentials at rest (SupraSec), schedules.
+
+## Provider boundary (#8055, owner 2026-12-20)
+Provider = supplies data, **read-only**: listings, market data. SupraTap owns ingestion: this adapter fetches and normalizes; stored copy is the read path.
+Seed/catalogue: nasdaq-listings, precedence 5 (SupraReg owns identity/precedence; seeds in `src/supra/supratap/seeds/providers.ts`).
+Current code outside until move-in: `src/services/nasdaqListings.ts`. Owning slice: #7553; yahoo/nasdaq/public slice in flight.
+Never here: orders, positions, balances, account credentials at rest (SupraSec, references only), schedules, execution. Broker half of Nasdaq, if any, lives under `adapters/brokers/nasdaq/` — same company twice, never one file both.

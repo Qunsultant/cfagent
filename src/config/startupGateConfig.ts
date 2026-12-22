@@ -22,8 +22,6 @@ export interface StartupGateConfig {
   pollMaxDelayMs: number;
   pollBackoffMultiplier: number;
   cronFetchTimeoutMs: number;
-  bootTriggerEnabled: boolean;
-  bootTriggerMaxAttempts: number;
 }
 
 const FILE_DEFAULTS = (
@@ -87,14 +85,6 @@ export function resolveStartupGateConfig(
     cronFetchTimeoutMs: positiveInt(
       env.STARTUP_GATE_CRON_FETCH_TIMEOUT_MS,
       FILE_DEFAULTS.cronFetchTimeoutMs,
-    ),
-    bootTriggerEnabled: booleanFlag(
-      env.STARTUP_GATE_BOOT_TRIGGER_ENABLED,
-      FILE_DEFAULTS.bootTriggerEnabled,
-    ),
-    bootTriggerMaxAttempts: positiveInt(
-      env.STARTUP_GATE_BOOT_TRIGGER_MAX_ATTEMPTS,
-      FILE_DEFAULTS.bootTriggerMaxAttempts,
     ),
   };
 }

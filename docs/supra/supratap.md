@@ -131,3 +131,11 @@ freshnessDays; seeded to D1). The door is one Zod definition in
 and `mcp_tap_index_list_refresh` (identical remainder); execution
 on SupraFlo via the existing feed universe jobs. No command layer.
 - #8059: provider seed list complete — nine rows in `src/supra/supratap/seeds/providers.ts` (`ALL_PROVIDER_SEEDS`); five selectable seeded to D1 unchanged, ishares/wikipedia configured index sources, tastytrade/ibkr registered descriptors. Broker rows are separate, in SupraExe seeds.
+## Providers vs brokers (#8055, owner 2026-12-20)
+
+Provider = supplies data, read-only (`adapters/providers/<name>/`).
+Broker = holds account and executes (`adapters/brokers/<name>/`
+distinction here; execution home SupraExe). Every broker is also a
+provider, not vice versa; same company twice, never one file both.
+Credentials SupraSec references only; identity SupraWho; catalogue
+SupraReg. Pin: `tests/provider_broker_structure_pin_8055.test.ts`.

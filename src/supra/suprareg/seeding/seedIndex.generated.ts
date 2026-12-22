@@ -11,6 +11,15 @@ export const SEED_INDEX: readonly SeedSetEntry[] = [
     "path": "src/supra/supraexe/seeds/index.ts"
   },
   {
+    "id": "suprares-research",
+    "owner": "suprares",
+    "dependencies": [
+      "suprareg"
+    ],
+    "version": 1,
+    "path": "src/supra/suprares/seeds/index.ts"
+  },
+  {
     "id": "supratap-seeds",
     "owner": "supratap",
     "dependencies": [
