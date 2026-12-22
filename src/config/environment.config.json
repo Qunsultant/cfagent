@@ -568,7 +568,9 @@
       "pollInitialDelayMs": 2000,
       "pollMaxDelayMs": 30000,
       "pollBackoffMultiplier": 2,
-      "cronFetchTimeoutMs": 30000
+      "cronFetchTimeoutMs": 30000,
+      "bootTriggerEnabled": true,
+      "bootTriggerMaxAttempts": 30
     }
   },
   "environments": {
