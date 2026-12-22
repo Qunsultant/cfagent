@@ -196,7 +196,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) plus the #8135 deprecated copy", () => {
+  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) and the #8015 preset-adapter archive, plus the #8135 deprecated copy", () => {
     // pin-source: fixed historical baseline 115 write / 120 read = 235
     // (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store
     // funnel). #7800 moved doSqliteCanonicalReportStoreAdapter out of
@@ -223,9 +223,19 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(115 - moved.write + deprecatedCopy.write);
-    expect(read).toBe(120 - moved.read + deprecatedCopy.read);
-    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read);
+    // #8225 archived the deprecated paused-schedule DO adapter and
+    // #8015 archives the DO screener-preset adapter (presets D1-only);
+    // both leave this census. Derive their counts by scanning the
+    // archived successors, never hand-updated literals.
+    const archivedPaused = scanFile(
+      "archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
+    );
+    const archivedPreset = scanFile(
+      "archive/src/data/doSqliteScreenerPresetAdapter.deprecated.ts",
+    );
+    expect(write).toBe(115 - moved.write + deprecatedCopy.write - archivedPaused.write - archivedPreset.write);
+    expect(read).toBe(120 - moved.read + deprecatedCopy.read - archivedPaused.read - archivedPreset.read);
+    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read - archivedPaused.write - archivedPaused.read - archivedPreset.write - archivedPreset.read);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {

@@ -216,7 +216,7 @@ describe("4d family census: surface-1 execution sites", () => {
       // confirmations adapter at 9 already carries its helper this way).
       ["src/data/doSqlitePolicyVerdictAdapter.ts", 6],
       ["src/data/doSqliteReportConfirmationAdapter.ts", 9],
-      ["src/data/doSqliteScreenerPresetAdapter.ts", 6],
+      // #8015: preset DO adapter archived; presets are D1-only.
       // 21 at step 4d; 22 since #2528 slice 1: updateBody (see
       // global_dd_census_2356 pin note); 23 since #2863:
       // getRowByRunIdForOwner; 25 since #4507: the two dedupe
@@ -271,9 +271,10 @@ describe("4d family census: writer sets", () => {
       "src/data/doSqliteReportConfirmationAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
     ]);
+    // #8015: D1-only ledger — no DO writer remains.
     expect(writerSet("mas_screener_presets")).toEqual([
-      "src/data/doSqliteScreenerPresetAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261220230000_preset_scope_8015.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
       "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts",

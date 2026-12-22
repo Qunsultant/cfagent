@@ -124,7 +124,6 @@ const BASELINE = new Set([
   "src/trading/options/ivHistoryStore.ts",
   "src/trading/options/scanRunStore.ts",
   "src/trading/options/strategyProfileStore.ts",
-  "src/workflows/stockScreenCapability.ts",
 ]);
 
 function walk(dir: string): string[] {
