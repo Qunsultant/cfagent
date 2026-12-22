@@ -3879,6 +3879,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/adapters/providers/tastytrade/README.md", "tastytrade", 2],
   ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
   ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
+  // #8031 INTEGRATION: the options door delegates execution to the
+  // existing provider options handler; its identifier and import
+  // path are named verbatim (2 lines). Prose mentions neutralized.
+  ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
 ];
 
 

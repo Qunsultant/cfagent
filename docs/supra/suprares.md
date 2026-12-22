@@ -110,6 +110,17 @@ as `screener`.
   (`screenerRoutes.ts` + `screenerSchemas.ts`, #7835), the SupraVia
   reference implementation (supravia-SW-3): route, MCP tool schema,
   OpenAPI and catalogue generated from that one definition.
+- Options-screener operations defined once in
+  `src/supra/suprares/doors/` (`optionsNames.ts` +
+  `optionsSchemas.ts` + `optionsRoutes.ts`, #8031):
+  `api_options_screen_run`/`mcp_options_screen_run` and
+  `api_options_screen_read`/`mcp_options_screen_read` generate
+  route, MCP tool, OpenAPI and catalogue; execution delegates to
+  the existing options engine handler. Legacy
+  `/trading/options/screen` keeps serving existing consumers
+  until cutover (archive only with zero-caller proof).
+  Standard layout complete: core/ ports/ adapters/ doors/
+  seeds/ index.ts.
 
 **Open:**
 
