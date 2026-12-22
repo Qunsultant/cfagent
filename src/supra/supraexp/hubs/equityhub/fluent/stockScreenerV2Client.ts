@@ -22,6 +22,38 @@ export interface StockScreenerRunSelection {
   generatePdf: boolean;
 }
 
+/**
+ * #8103 — the exact wire body of a v2 run, built in ONE place.
+ * The page form data and the POST body both come from
+ * buildStockScreenRunPayload, so the fields the generated form
+ * validates are the fields the strict door schema receives —
+ * no hand-built copy on either side to drift. Pinned against
+ * StockScreenRequestSchema + the strict parser + dispatch in
+ * tests/stock_screener_v2_run_form_8103.test.ts. Hand-built
+ * residue, honestly: this builder is still hand-typed until
+ * the generated typed client (CLO #8005) replaces this seam;
+ * the pin fails in CI if a field here is not declared there.
+ */
+export interface StockScreenRunPayload {
+  universe: string;
+  dataMode: StockScreenerRunSelection["dataMode"];
+  providerId: string;
+  pushToSlack: boolean;
+  generatePdf: boolean;
+}
+
+export function buildStockScreenRunPayload(
+  selection: StockScreenerRunSelection,
+): StockScreenRunPayload {
+  return {
+    universe: selection.universe,
+    dataMode: selection.dataMode,
+    providerId: selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
+    pushToSlack: selection.pushToSlack,
+    generatePdf: selection.generatePdf,
+  };
+}
+
 export type StockScreenerClientResult<T> =
   | { ok: true; value: T }
   | { ok: false; code?: string; message: string };
@@ -58,13 +90,7 @@ export async function runStockScreen(
     res = await fetchFn(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        universe: selection.universe,
-        dataMode: selection.dataMode,
-        providerId: selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
-        pushToSlack: selection.pushToSlack,
-        generatePdf: selection.generatePdf,
-      }),
+      body: JSON.stringify(buildStockScreenRunPayload(selection)),
     });
   } catch {
     return { ok: false, message: "Screening request failed. Try again later." };
