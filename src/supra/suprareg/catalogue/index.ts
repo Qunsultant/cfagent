@@ -15,6 +15,7 @@ import { HORIZONS } from "./horizons";
 import { INDEXES } from "./indexes";
 import { JOBS } from "./jobs";
 import { MODES } from "./modes";
+import { NAV_SURFACES } from "./navSurfaces.generated";
 import { PATTERNS } from "./patterns";
 import { PROVIDERS } from "./providers";
 import { REPORT_FORMATS } from "./reportFormats";
@@ -40,6 +41,7 @@ export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId, type SectorSlug } from "./
 export type { UniverseSlug } from "./universes";
 export * from "./routes";
 export * from "./serviceDefaults";
+export { NAV_SURFACES, type NavSurfaceEntry } from "./navSurfaces.generated";
 export {
   ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,
   MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,
@@ -50,7 +52,7 @@ export const PLATFORM_CATALOGUE: readonly PickerEntry[] = [
   ...BROKERS, ...PROVIDERS, ...CHANNELS, ...MODES, ...UNIVERSES, ...INDEXES,
   ...SECTORS, ...JOBS, ...PATTERNS, ...STRATEGIES, ...RESEARCH_SERVICES,
   ...ASSET_TYPES, ...ACCOUNT_TYPES, ...SESSIONS, ...HORIZONS,
-  ...REPORT_FORMATS, ...TIER_PLANS,
+  ...REPORT_FORMATS, ...TIER_PLANS, ...NAV_SURFACES,
 ];
 
 export function pickerEntries(kind: PickerKind): PickerEntry[] {

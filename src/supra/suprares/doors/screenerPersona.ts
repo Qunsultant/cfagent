@@ -75,7 +75,48 @@ export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
   for (const persona of PERSONA_IDS) {
     if (compositions[persona]?.includes(surfaceId)) return persona;
   }
+  // Deep-link / sub surfaces not separately governed by a
+  // composition derive from their registry audience (routes,
+  // subMenus, deepLinkSurfaces) — same one registry, fail closed
+  // when nothing names the surface.
+  const data = navConfigData as unknown as {
+    routes?: { id: string; audience?: string }[];
+    subMenus?: Record<string, { id: string; audience?: string }[]>;
+    deepLinkSurfaces?: { surface: string; audience?: string }[];
+  };
+  const audienceOf = (audience?: string): PersonaId | null =>
+    (PERSONA_IDS as readonly string[]).includes(audience ?? "")
+      ? (audience as PersonaId)
+      : null;
+  const route = data.routes?.find((r) => r.id === surfaceId);
+  if (route) return audienceOf(route.audience);
+  const [parent, sub] = surfaceId.split(":");
+  const subItem = sub
+    ? data.subMenus?.[parent]?.find((i) => i.id === sub || i.id === surfaceId)
+    : undefined;
+  if (subItem) return audienceOf(subItem.audience);
+  const deep = data.deepLinkSurfaces?.find((d) => d.surface === parent);
+  if (deep && sub) return audienceOf(deep.audience);
   return null;
+}
+
+/** Generic door guard (#7838): any door naming its surface enforces
+ * the persona minimum server-side with the coded refusal. */
+export function personaDoorRefusal(
+  operationName: string,
+  surfaceId: string,
+  persona: PersonaId | null,
+): { error: string; code: string } | null {
+  const minimum = minimumPersonaForSurface(surfaceId);
+  if (minimum === null) {
+    return {
+      error: `Forbidden: surface ${surfaceId} has no persona composition; refusing fail-closed.`,
+      code: SCREENER_AUDIENCE_FORBIDDEN,
+    };
+  }
+  return personaMeetsAudience(persona, minimum)
+    ? null
+    : audienceRefusalBody(operationName, minimum, persona);
 }
 
 /** The coded 403 body every screener/InvHub door refuses with. */

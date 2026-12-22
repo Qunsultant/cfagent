@@ -397,7 +397,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/reports.deprecated.css",
       "src/client/roleGrantsPanel.deprecated.css",
       "src/client/scannerPanel.deprecated.css",
-      "src/client/scheduleApi.deprecated.ts",
       "src/client/serviceTokensPanel.deprecated.css",
       "src/client/stockCopilotPanel.deprecated.css",
       "src/client/styles.deprecated.css",
@@ -413,14 +412,11 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/data/doSqliteIndexListAdapter.deprecated.ts",
       "src/data/doSqliteJobRunRecordAdapter.deprecated.ts",
       "src/data/doSqliteJobStageEventAdapter.deprecated.ts",
-      "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
       "src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
       "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
       "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
-      "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
       "src/data/migrationRunner.deprecated.ts",
       "src/data/migrations/index.deprecated.ts",
-      "src/data/pausedSchedulePorts.deprecated.ts",
       "src/data/schemaComponent/d1Catalogue.deprecated.ts",
       "src/data/schemaComponent/doCatalogue.deprecated.ts",
       "src/data/schemaComponent/ormCatalogue.deprecated.ts",
@@ -433,7 +429,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/server/catalog.deprecated.ts",
       "src/server/routes/handlers/catalog.deprecated.ts",
       "src/services/researchStructureArms.deprecated.ts",
-      "src/services/scheduleManagement.deprecated.ts",
       "src/shared/optionsStrategyVocabulary.deprecated.ts",
       "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
       "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
@@ -453,11 +448,11 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     const ledger = source("docs/architecture/transition/deprecations.md");
     expect(ledger).toContain("#3123");
     for (const file of [
-      "src/data/pausedSchedulePorts.deprecated.ts",
-      "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
-      "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
-      "src/services/scheduleManagement.deprecated.ts",
-      "src/client/scheduleApi.deprecated.ts",
+      "archive/src/data/pausedSchedulePorts.deprecated.ts",
+      "archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
+      "archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
+      "archive/src/services/scheduleManagement.deprecated.ts",
+      "archive/src/client/scheduleApi.deprecated.ts",
     ]) {
       expect(ledger).toContain(file);
     }

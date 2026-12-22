@@ -12,7 +12,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { STAGE_MESSAGE_CATALOG, STAGE_MESSAGE_CODES } from "../src/workflows/stageConfig";
+import { STAGE_MESSAGE_CATALOG, STAGE_MESSAGE_CODES } from "../src/supra/supraflo/core/stageConfig";
 
 const WORKFLOW_DIR = "src/workflows";
 
@@ -37,7 +37,7 @@ const DEAD_LETTER_CALL = /deadLetter\(\s*(["`])/g;
  */
 const ALLOWED_RAW_REASONS: Array<{ file: string; contains: string; why: string }> = [
   {
-    file: "src/workflows/stageConfig.ts",
+    file: "src/supra/supraflo/core/stageConfig.ts",
     contains: "DEFAULT_STAGE_CONFIG",
     why: "stageConfig DECLARES the code default; that is the one place a literal belongs",
   },

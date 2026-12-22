@@ -647,7 +647,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
 | OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
-| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` |
+| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/UX/0004-ux-token-architecture-no-exemptions.md` |
 | ADD.md — Standards conformance | 15-factor methodology; AOP (exception handling, coded messages, logging, externalized configuration, security, transaction management); Semantic Layer Standards; Contract-First & Composability; OpenTelemetry & cloud-native observability | `docs/architecture/enterprise/ADD-guidelines.md` |
 | Neutrality census #3525 | Shrink-only provider-brand census: a new file×term row must be neutralized or baselined with a census disposition + reason in the same PR; counts may only shrink | `tests/neutrality_census_3525.test.ts` |
 | Composed-page gate #4825 | Rendered tabs == registry tabs (count + labels, in registry order); exactly one h1; exactly one template shell; filled slots in canonical order; exactly one visible sub-tab panel; the #6501 tab-strip invariant (DOM presence is not visibility) | `tests/template_composed_gate_4825.test.tsx`; `ux-architecture.md` §20 |
@@ -868,3 +868,27 @@ canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.
 Design record: `docs/architecture/design/supraexp-design.md`;
 way: supraexp-SW-5.
+
+## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
+
+Ctrl+K contains EVERY surface: top-level nav routes + synthetic
+items, every sub-menu item (all parents, sub-tabs included), and
+every deep-link surface value, deduped by canonical address
+(tab + view + params). One definition
+(`src/supra/supraexp/config/nav-config.json`) generates the SupraReg
+`navSurface` registration and the Ctrl+K index via
+`scripts/generate-ctrlk-index.mjs`. **CI/CD generates on every PR**:
+`package.json` `prebuild`/`pretest` run the generator before every
+build/test, so no manual regeneration step exists; the drift suite
+`tests/ctrlk_generated_7947.test.ts` fails if committed output is
+stale. Each entry carries derived `personas` (from
+`personaCompositions`, else audience rank).
+
+The header persona selector (consumer / tenant / platform / admin,
+persisted, default consumer; `src/client/persona.ts`,
+`PersonaSelector`) filters left/top nav, sub-menus and Ctrl+K to
+the selected composition. A direct URL outside the composition is
+refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
+silently redirected. Server doors enforce the same minimum
+persona (`personaDoorRefusal` / screener doors,
+`SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
