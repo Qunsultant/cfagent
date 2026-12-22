@@ -1563,6 +1563,11 @@ const BASELINE: Array<[string, string, number]> = [
   // brokers they can serve — data-bearing enums and refusal text, not copy.
   // nlqOptionsStrategy etrade 20->21 / alpaca 1->2, the door 15->28 plus its
   // first alpaca row, meshDoorCommands etrade 15->17.
+  // #8127: broker enum moved with the tool schema from
+  // meshDoorCommands to the SupraRes direct door (data-bearing
+  // enum naming the brokers the screen can serve, not copy).
+  ["src/supra/suprares/doors/optionsCopilotMcpTools.ts", "alpaca", 1],
+  ["src/supra/suprares/doors/optionsCopilotMcpTools.ts", "etrade", 1],
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "alpaca", 2],
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "etrade", 28],
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],

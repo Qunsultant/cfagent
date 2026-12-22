@@ -897,8 +897,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "start_trade_approval",
       "decide_trade_approval",
       "get_trade_approval_status",
-      "run_options_strategy_screen",
-      "options_copilot_stage_control",
       "stock_copilot_status",
       "stock_copilot_control",
       "stock_copilot_introspect",
@@ -984,6 +982,16 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["manage_accounts", "manage_channels"],
     notes:
       "Direct SupraSoc capability doors (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
+  },
+  {
+    id: "suprares-options-copilot-doors",
+    name: "SupraRes Options Copilot doors",
+    source: "src/supra/suprares/doors/optionsCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["run_options_strategy_screen", "options_copilot_stage_control"],
+    notes:
+      "Direct SupraRes capability doors (#8127, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; the SupraRes operations registry generates the catalog, /mcp/v2 registration, and dispatch over the options strategy/stage-control doors, preserving mcp:write scope, acting-identity gate, queued execution and audit.",
   },
   {
     id: "mas-tools",
