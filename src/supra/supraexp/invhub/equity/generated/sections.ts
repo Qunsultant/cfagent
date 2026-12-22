@@ -24,7 +24,13 @@ type SectionWiring = Omit<
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",
-  pickProperties: ["universe", "providerId", "dataMode"],
+  // #8103: delivery selection is part of the run form. The page
+  // form data carries pushToSlack/generatePdf (#8018 config
+  // defaults); when the picked properties omitted them, the
+  // strict schema's additionalProperties: false made AJV refuse
+  // submit ("must NOT have additional properties") before any
+  // request. Picked from the operation schema, never re-declared.
+  pickProperties: ["universe", "providerId", "dataMode", "pushToSlack", "generatePdf"],
   pickers: [
     { property: "universe", kind: "universe", valueCase: "upper" },
     {

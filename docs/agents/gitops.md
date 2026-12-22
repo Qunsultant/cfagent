@@ -960,6 +960,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 - Request the appropriate code owners.
 - Address substantive comments.
 - Do not equate silence with approval.
+- Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
 - Do not self-approve where independent review is required.
 - Revalidate approvals after material changes according to repository policy.
 - Keep review discussions factual and evidence-backed.

@@ -9,7 +9,7 @@ import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
 import { UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
 import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../../../../../config/stockScreenerDelivery";
-import { listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
+import { buildStockScreenRunPayload, listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
 
 const RUN_SCHEMA_BASE = {
   type: "object",
@@ -36,7 +36,9 @@ export const RUN_SCHEMA = bindCatalogueEnum(
     .map((e) => ({ value: e.id, label: e.shortName })),
 );
 
-const RUN_FORM_DATA = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf };
+// #8103: form data from the one payload builder — the fields
+// the generated form validates are the fields the door receives.
+const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
 
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
