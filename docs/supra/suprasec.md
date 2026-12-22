@@ -17,6 +17,14 @@ SupraSec does not execute jobs, decide when work fires, or carry the
 execution context. It decides trust; SupraWho carries the context that trust
 decision travels in.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Permission decisions, identity/access policy, credential references and custody | Adapters, data, execution context carriage |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Trust contract
 
 1. **Identity is verified, not asserted.** A caller is who its verified

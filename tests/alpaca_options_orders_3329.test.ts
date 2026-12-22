@@ -19,7 +19,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
-import { formatOccSymbol, parseOccSymbol } from "../src/trading/alpaca/occSymbol";
+import { formatOccSymbol, parseOccSymbol } from "@supra/tap/providers/alpaca";
 import type { PlaceOrderParams, TradingOrderLeg } from "../src/trading/interfaces";
 
 const ENV = { ALPACA_API_KEY: "key", ALPACA_SECRET_KEY: "secret" } as any;

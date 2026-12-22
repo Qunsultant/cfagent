@@ -14,7 +14,7 @@ import { NeutralMarketScreener } from "../neutralMarketScreener";
 import { decodeOrderPriceSource, encodeOrderPriceSource } from "../quotePolicies";
 import { computeBracketExits } from "../bracketPercent";
 import { platformQuoteSource } from "../stockQuoteSource";
-import { formatOccSymbol, parseOccSymbol } from "./occSymbol";
+import { formatOccSymbol, parseOccSymbol } from "@supra/tap/providers/alpaca";
 import { withAlpacaCredentials, alpacaTradingSide } from "./credentials";
 import { applyAlpacaPair, resolveAlpacaPair, type AlpacaCredentialSource } from "./credentialResolution";
 import {
@@ -25,7 +25,7 @@ import {
   isAlpacaBudgetExhaustion,
   resolveAlpacaTradingBase,
   type AlpacaOptionsConfig,
-} from "./optionsData";
+} from "@supra/tap/providers/alpaca";
 import { AlpacaMarketDataProvider } from "../../services/marketDataResearch";
 import { transactionDetailsFromActivity } from "../activityDetail";
 // Issue #4657: the registry's validator is the single statement of which order
