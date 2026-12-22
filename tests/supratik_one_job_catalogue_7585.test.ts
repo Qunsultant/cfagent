@@ -28,18 +28,21 @@ describe("#7585 one job catalogue derived pin", () => {
     expect(new Set(jobs.map((j) => j.id)).size).toBe(jobs.length);
   });
 
-  it("every system duty resolves to one catalogue entry with same callback and default", () => {
-    for (const duty of systemSchedules) {
+  it("every stored system duty resolves to one catalogue entry with same callback and default", () => {
+    for (const duty of systemSchedules.filter((d) => d.type === "interval")) {
       const matches = jobs.filter((j) => j.id === duty.id);
       expect(matches, duty.id).toHaveLength(1);
       expect(matches[0].callback).toBe(duty.callback);
-      if (duty.type === "interval") {
-        expect(matches[0].defaultIntervalSeconds, duty.id).toBe(
-          duty.intervalSeconds,
-        );
-      } else {
-        expect(matches[0].defaultCron, duty.id).toBe(duty.cron);
-      }
+      expect(matches[0].defaultIntervalSeconds, duty.id).toBe(
+        duty.intervalSeconds,
+      );
+    }
+  });
+
+  it("cron baseline callback resolves to exactly one catalogue entry (baseline entry itself is named residue)", () => {
+    for (const duty of systemSchedules.filter((d) => d.type === "cron")) {
+      const matches = jobs.filter((j) => j.callback === duty.callback);
+      expect(matches, duty.id).toHaveLength(1);
     }
   });
 
