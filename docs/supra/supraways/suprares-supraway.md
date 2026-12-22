@@ -451,3 +451,15 @@ Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
 before trade). Same company twice, never one file both.
 Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+## Options one-definition doors (#8031, 2026-12-20)
+
+Options operations follow the screener reference: one definition
+in `src/supra/suprares/doors/optionsRoutes.ts` generates
+`/api/v2/options/screens`, `api_options_<operation>`,
+`mcp_options_<operation>`, OpenAPI and catalogue. Deterministic
+door only — nothing built for agents or Durable Objects; the
+thin agent consumes the MCP door like any caller. Execution
+delegates to the existing options engine; no new logic outside
+`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
+(parity, catalogue=definitions, OpenAPI, named refusal,
+structure pin).
