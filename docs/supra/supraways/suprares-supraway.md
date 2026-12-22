@@ -421,6 +421,37 @@ server-side before the service runs. Enforcement:
 audience 403, header spoof, options projection, collation fixture,
 regenerate) plus the thin-router inventory delegations.
 
+E2E run leg (#8018): envelope claims declared on a door schema are
+declared in the one strict parser too — a door/parser vocabulary gap
+refuses every run before it starts. Delivery defaults are externalized
+config + UX selection, never a hardcoded literal on a surface; coded
+failures resolve in the one outcome catalog and surface by name.
+Enforcement: `tests/stock_screener_v2_e2e_8018.test.ts`.
+### The DO-exit adapter way (suprares-SW-DOEXIT)
+
+SupraRes persistence adapters live in `src/supra/suprares/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+### The generated run-form way (suprares-SW-RUNFORM, #8103)
+
+A generated form presents every field its page form data carries — picked from the operation schema, never re-declared — and the generated view projects formData to the schema's declared properties before validation, so strict additionalProperties can never refuse a submit the door would accept. Form data and wire body share one typed builder until the generated client lands.
+
+**Enforcement:** tests/stock_screener_v2_run_form_8103.test.ts (AJV against the derived form schema from the real door schema, strict parser, dispatch-recorded run).
+
+### The copilot-door home way (suprares-SW-COPILOTDOOR, #8127)
+
+Options Copilot doors live in the SupraRes doors home, never in an agent folder: the agent is a thin think wrapper calling capability services over MCP. A door move preserves tool name, schema, identity gate, HITL and audit verbatim; the original is section-22 archived path-mirrored with a superseded-by marker.
+
+**Enforcement:** `tests/options_doors_home_8127.test.ts` (new homes exist, old homes absent + archived, zero old-path imports in src/tests).
+
+Options Copilot tools register directly from the capability home (server.registerTool, one operations registry); a platform command class for a capability tool is legacy to remove in the same PR that touches it.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+
 ### Generated criteria form way (suprares-SW-24)
 
 The criteria form is generated from the one filter field definition,
@@ -434,3 +465,15 @@ the one generated `ScreenerCriteriaPanel`; stock/options panels are
 thin bindings. Enforcement:
 `tests/screener_filter_parity_8015.test.ts` (client fields == server
 fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
+## Options one-definition doors (#8031, 2026-12-20)
+
+Options operations follow the screener reference: one definition
+in `src/supra/suprares/doors/optionsRoutes.ts` generates
+`/api/v2/options/screens`, `api_options_<operation>`,
+`mcp_options_<operation>`, OpenAPI and catalogue. Deterministic
+door only — nothing built for agents or Durable Objects; the
+thin agent consumes the MCP door like any caller. Execution
+delegates to the existing options engine; no new logic outside
+`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
+(parity, catalogue=definitions, OpenAPI, named refusal,
+structure pin).
