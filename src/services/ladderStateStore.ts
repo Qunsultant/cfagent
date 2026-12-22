@@ -10,4 +10,4 @@ export {
   type StoredLadderRung,
   type StoredLadderState,
 } from "../data/ladderStatePorts";
-export { createD1LadderStateStore } from "../supra/supraexe/adapters/d1LadderStateAdapter";
+export { createD1LadderStateStore } from "@supra/exe";

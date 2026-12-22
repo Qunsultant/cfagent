@@ -53,3 +53,5 @@ export * from "./core/seeding/index";
 export * from "./core/verificationAspect";
 export * from "./core/jobSequence";
 export * from "./core/startupGate";
+
+export { createD1CancelPreviewStore } from "./adapters/d1CancelPreviewAdapter";

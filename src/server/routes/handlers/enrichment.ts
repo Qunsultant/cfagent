@@ -37,7 +37,7 @@ import {
   runEnrichment,
   type EnrichmentMarketData,
 } from "../../../enrichment/enrichmentService";
-import { D1EnrichmentStore } from "../../../supra/supratap/adapters/d1EnrichmentAdapter";
+import { D1EnrichmentStore } from "@supra/tap";
 /** Host SQL executor shape (global-halt read only; runs/killswitch are D1). */
 export interface EnrichmentSqlExecutor {
   exec(query: string, ...params: unknown[]): Iterable<unknown>;

@@ -10,4 +10,4 @@ export {
   type CancelPreviewRecord,
   type CancelPreviewStore,
 } from "../data/cancelPreviewPorts";
-export { createD1CancelPreviewStore } from "../supra/supraflo/adapters/d1CancelPreviewAdapter";
+export { createD1CancelPreviewStore } from "@supra/flo";
