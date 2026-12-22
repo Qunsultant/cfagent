@@ -44,10 +44,10 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 | RSIHub | CAIO | AI, agent, and improvement | SupraSyn, SupraRSI | — |
 | FinHub | CFO | Finance and capital | SupraPay, SupraRev, SupraSub | — |
 | GRCHub | CLO | Legal and obligation | SupraPre | Compliance, risk, gov |
-| InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research |
+| InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research | [hubs/invhub.md](hubs/invhub.md) |
 | SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud, SupraWho (owner-ratified 2026-12-15), SupraIVV (owner-directed 2026-12-15) | Quality/assurance | [hubs/sechub.md](hubs/sechub.md) |
 
-> **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. First: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md). Remaining hubs follow as their programs reach slice 1.
+> **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. First: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md). Second: [InvHub](hubs/invhub.md) (2026-12-20, consolidating the CIO lane platform draft, #7725). Remaining hubs follow as their programs reach slice 1.
 
 Notes on ownership:
 
