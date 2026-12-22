@@ -27,6 +27,7 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Base platform:** [`docs/supra/suprapod.md`](docs/supra/suprapod.md) — the base platform every capability builds on.
 - **SupraWays:** [`docs/supra/supraway.md`](docs/supra/supraway.md) + [`docs/supra/supraways/`](docs/supra/supraways/) — the catalogue and the per-capability ways of building, optimizing, and consuming each capability.
 - **Architecture:** [`docs/architecture/enterprise/ADD.md`](docs/architecture/enterprise/ADD.md) + [`docs/architecture/adr/`](docs/architecture/adr/) (0043/0044/0045) — the architecture definition and the decision records.
+- **Business architecture:** [`docs/architecture/business/`](docs/architecture/business/) — business-architecture documents, indexed in its README.
 - **SupraTik ownership:** SupraTik is COO-owned (Operations platform); TekHub stewards its runtime (owner ruling 2026-12-12).
 - **Fleet operating plan:** [`docs/agentic-org/operating-plan.md`](docs/agentic-org/operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane platform docs (starting with [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md)).
 - **Code standards:** [`docs/architecture/code/`](docs/architecture/code/) — the operational home for the standards code must follow (gitops §22 names it as the justified second home; delivery rules stay in gitops).
