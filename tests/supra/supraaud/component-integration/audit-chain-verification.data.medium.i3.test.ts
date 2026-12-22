@@ -11,7 +11,7 @@
  * record is persisted.
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,

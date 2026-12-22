@@ -8,7 +8,7 @@
  * conditional insert behave as on D1).
  */
 import { describe, expect, it } from "vitest";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,

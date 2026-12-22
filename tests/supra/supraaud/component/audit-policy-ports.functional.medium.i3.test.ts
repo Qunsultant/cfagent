@@ -42,7 +42,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditPolicyDb,
   D1AuditPolicyAdapter,

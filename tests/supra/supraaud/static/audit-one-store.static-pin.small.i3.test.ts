@@ -34,7 +34,7 @@ import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../../src/types";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 
 const NOW = 1792660000000;
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";

@@ -18,7 +18,7 @@
  * the other is a layer defect, not an application bug.
  */
 import { describe, it, expect, vi } from "vitest";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditPolicyDb,
   D1AuditPolicyAdapter,

@@ -10,7 +10,7 @@
  * the persisted record.
  */
 import { describe, it, expect, vi } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage } from "../../../mock-sql";
 import { DatabaseORM } from "../../../../src/orm";
 import type { AuditEvent } from "../../../../src/types";
 import { diagnoseAuditChainWindow } from "@supra/sec/audit/auditChain";
