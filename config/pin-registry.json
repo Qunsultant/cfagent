@@ -160,13 +160,20 @@
    "triggers": []
   },
   {
+   "test": "tests/do_exit_zero_do_pin_7533.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
     "src/actors/cfAgentsAdapter.ts",
     "src/agentic/chainExecutor.ts",
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
@@ -355,7 +362,7 @@
    "kind": "census",
    "triggers": [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/data/canonicalReportStorePorts.ts",
@@ -708,6 +715,15 @@
    "test": "tests/ux_primitives_pin_negative_1772.test.ts",
    "kind": "pin",
    "triggers": []
+  },
+  {
+   "test": "tests/provider_broker_structure_pin_8055.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra/supratap/adapters/",
+    "src/supra/suprares/adapters/",
+    "src/supra/supraexe/adapters/"
+   ]
   }
  ]
 }

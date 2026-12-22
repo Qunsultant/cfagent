@@ -54,14 +54,21 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import {
   ProposeStockTradeCommand,
-  RunOptionsStrategyScreenCommand,
   ProposeOptionsTradeCommand,
   GetTradingAccountsCommand,
   GetTradingPositionsCommand,
   GetTradingQuoteCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
+import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
+import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
+const RunOptionsStrategyScreenCommand = class {
+  name = OPTIONS_COPILOT_OPERATIONS[0].name;
+  description = OPTIONS_COPILOT_OPERATIONS[0].description;
+  zodSchema = OPTIONS_COPILOT_OPERATIONS[0].inputSchema;
+  execute = (i: any, c: any) => OPTIONS_COPILOT_OPERATIONS[0].execute(i, c);
+};
+const ListReportAssetsCommand = class { name="list_report_assets"; execute=(i:any,c:any)=>supraDocMcpTools[0].execute(i,c); };
+const GetReportAssetCommand = class { name="get_report_asset"; execute=(i:any,c:any)=>supraDocMcpTools[1].execute(i,c); };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -578,7 +585,7 @@ describe("mesh door commands batch B (#2349)", () => {
     const { env, reports } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
     const err = await new ListReportAssetsCommand().execute({}, ctx).catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
+    // #7800 direct tool: coded identity refusal, no command layer.
     expect(err.code).toBe("identity_required");
     expect(reports.calls).toEqual([]);
   });

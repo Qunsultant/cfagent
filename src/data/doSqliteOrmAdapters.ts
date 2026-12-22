@@ -25,7 +25,7 @@ import type {
   WatchlistRecord,
   WebhookReplayNonce,
 } from "../types";
-import type { CanonicalReportRecord } from "./canonicalReportPorts";
+import type { CanonicalReportRecord } from "@supra/doc/storage";
 import type { EventLogPort } from "./eventLogPorts";
 import type { MemoryPort } from "./memoryPorts";
 import type { MessagePort } from "./messagePorts";

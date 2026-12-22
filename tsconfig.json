@@ -25,11 +25,17 @@
       "@supra/via": [
         "./src/supra/supravia/index.ts"
       ],
+      "@supra/tap/doors": [
+        "src/supra/supratap/doors/index.ts"
+      ],
       "@supra/tap/commands": [
         "./src/supra/supratap/feed/commands/feedJobCommands.ts"
       ],
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
+      ],
+      "@supra/tap/providers/alpaca": [
+        "./src/supra/supratap/adapters/providers/alpaca/index.ts"
       ],
       "@supra/tap/seeds": [
         "./src/supra/supratap/seeds/index.ts"
@@ -213,6 +219,8 @@
       "@supra/aud": ["./src/supra/supraaud/index.ts"],
       "@supra/pod": ["./src/supra/suprapod/index.ts"],
       "@supra/doc/publish": ["./src/supra/supradoc/publish.ts"],
+      "@supra/doc/client": ["./src/supra/supradoc/client/index.ts"],
+      "@supra/doc/storage": ["./src/supra/supradoc/storage.ts"],
       "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },

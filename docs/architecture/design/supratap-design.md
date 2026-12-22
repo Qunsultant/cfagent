@@ -50,3 +50,85 @@ derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
 
 - #8032 design note: holdings fetcher is a deterministic provider adapter (no agent, no Durable Object); config (template/products/user-agent/floors) resolves through feed-job config; failures named, empty/partial lists refused.
+# SupraTap design
+
+Capability: SupraTap (`docs/supra/supratap.md`). Ways: `docs/supra/supraways/supratap-supraway.md`.
+
+## DO-exit D1 adapters (#7530)
+
+Slice: the SupraTap share of the 23-adapter DO-exit build (#7530, census `docs/architecture/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
+
+Files: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`, exported from `src/supra/supratap/adapters/index.ts`.
+
+Design: each adapter is the D1 twin of its DO SQLite predecessor, same port shape made async, portable ANSI/ISO SQL (`ON CONFLICT` upserts, `CURRENT_TIMESTAMP`), no runtime DDL or ensure-hooks, dialect confined to the adapter seam so the store can move to Postgres without application-code change. Tables keep their current names (rename is a later per-domain pass); no historical rows migrate — history restarts in D1, canonical seed data reseeds idempotently (S7).
+
+Strangler plan: adapters land first (this slice), consumers async-ify onto them next, then #7531 deprecates/archives the DO adapters and #7533 pins zero DO data/logic. Until consumers move, this is landed-but-not-consumed and must not be reported as a completed migration.
+
+## Index-list job design (#8045)
+
+GoF shape, no ceremony: Template Method (core skeleton), Strategy
+(provider fetch behind one port), Adapter (Wikipedia HTML, Nasdaq
+listings, iShares holdings under #8040), Factory (seed adapterKind
+→ strategy, unknown/unbound refuse named), Composite (sector group
+under sp500; russell3000 union leaf). Door: one Zod schema in
+`doors/indexListDoors.ts` generates API + MCP surfaces; seed rows
+are definitions/data only; SupraFlo executes. Retry/breaker/floor
+stay where they already live (Nasdaq breaker, producer floor) — no
+new decorator layer.
+- #8059 design note, corrected 2026-12-22: provider and broker seed lists belong with their one SupraTap homes (`adapters/providers/`, `adapters/brokers/`) and SupraReg catalogue metadata; the current seed placement predates the decision and its correction is a code slice.
+## Provider/broker homes and data modes (owner decision 2026-12-22)
+
+SupraTap is the one data door. Every capability that needs data consumes
+SupraTap; no capability carries its own provider or broker adapters.
+
+### One home each, by source
+
+| Home | Sources | Why |
+|---|---|---|
+| `src/supra/supratap/adapters/providers/` | Yahoo, Nasdaq, iShares, Wikipedia | Public data feeds; no brokerage account, credentials, or entitlements |
+| `src/supra/supratap/adapters/brokers/` | Alpaca, E*TRADE, Tastytrade, IBKR, Public | Data through a brokerage account, with its credentials, entitlements, and rate limits |
+
+No broker under providers. No provider under brokers. No provider/broker
+adapters in SupraRes or SupraExe. SupraReg holds catalogue and selection
+metadata only; SupraWho carries who and the selected account; SupraSec
+holds permission decisions and credential references; SupraSet holds
+configuration and the one platform context. None of them holds an adapter.
+
+Current-state gaps against this decision, each a code slice: Alpaca data
+code under `adapters/providers/alpaca/` (#8196) moves to
+`adapters/brokers/alpaca/`; the SupraRes `adapters/providers/` and
+`adapters/brokers/` folders (#8191) are removed; seed lists still naming
+brokers as providers, and broker rows in SupraExe seeds, are corrected to
+the one-home model. This document records the decision; it does not claim
+those moves have happened.
+
+### Three modes through the one door
+
+| Mode | Meaning | Consumers |
+|---|---|---|
+| Batch | Scheduled bulk fetch into stored copies; reads serve the copy | SupraRes default; universes, history, reports |
+| Micro-batch | A batch of one (or a small window): near-real-time refresh through SupraTap, persisted like batch | SupraRes on demand; quote/chain refresh |
+| Real-time | Live streaming or live quote through SupraTap, persisted with provenance | SupraExe always; SupraRes on demand |
+
+The consumer chooses the mode, never the adapter. A read never fetches a
+source directly: batch reads serve stored copies, and micro-batch and
+real-time reads fetch through SupraTap's door, which normalizes, records
+provenance, and stores the copy. Freshness is named per mode; a stale
+batch copy is never presented as real-time.
+
+### Flow
+
+```text
+providers/ (public feeds) --+
+                            +--> SupraTap one door --> batch --------> SupraRes
+brokers/ (account data) ----+        |                 micro-batch --> SupraRes
+                                     |                 real-time ---> SupraRes
+                                     +---------------- real-time ---> SupraExe
+SupraCap sizing --> SupraPre risk clearance --> human approval --> SupraExe order
+```
+
+SupraTik decides when work starts and SupraFlo executes the workflow;
+SupraTap owns the source shape and the data. Research output never places
+an order: SupraExe places orders for every asset type only after SupraCap
+sizing, SupraPre clearance, and human approval, consuming SupraTap
+real-time data for pricing and validation.

@@ -36,7 +36,7 @@ import {
   validateGenerateReportKinds,
   type CanonicalReportStoreSeam,
   type GenerateJobDefinition,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { GENERATE_APPLY_STEP, registerGenerateStep } from "../src/services/generatePipelineJobs";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
@@ -44,7 +44,7 @@ import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedData
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";
 import type { CanonicalStoreResult, ScheduledReportInput } from "../src/services/scheduledReports";
 import type { DataProviderId, IndexId } from "../src/trading";
-import { generateScreenerCsv, parseScreenerCsv } from "../src/trading/screenerReportCsv";
+import { generateScreenerCsv, parseScreenerCsv } from "@supra/doc";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");

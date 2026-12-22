@@ -27,7 +27,7 @@
  * social pipeline's stores are SessionQuota DO-backed
  * (src/supra/suprapub/adapters/socialPipeline.ts), and the autopilot evaluate path is
  * an OrchestratorAgent method over DO SQLite state + verdicts
- * (src/agents/orchestrator/autopilot.ts). Those three are open
+ * (src/services/autopilotPolicy.ts). Those three are open
  * decisions on #7218, not exceptions recorded here.
  */
 import type { Env } from "../types";
@@ -65,14 +65,14 @@ import {
   createIndexListRefreshExecutor,
   fetchWikipediaIndexHtml,
   type IndexListJobResult,
-} from "./indexListJob";
+} from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
 } from "../trading";
-import { fetchAllUsStockListings } from "./nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,
@@ -90,7 +90,7 @@ import {
   runCanonicalIndexBackfillAll,
   shouldFireReportsIndexBackfillTick,
   type CanonicalIndexBackfillOutcome,
-} from "./reportSemanticIndex";
+} from "@supra/doc/storage";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/discreteJobExecutors",

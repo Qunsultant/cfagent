@@ -40,7 +40,7 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   buildScreenerDeliveryPayload,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import type { SupraDocWriterDeps } from "../src/supra/supradoc/adapters/writer";
 import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
@@ -189,6 +189,8 @@ function fakeProvider(id: DataProvider["id"], quoteCalls: string[]): DataProvide
 // the harness wires a writer stub returning the fixed row.
 function fakeCanonicalWriter(): SupraDocWriterDeps {
   return {
+    // #7146: generated only with a stored key — wire the blob seam.
+    putFormat: async () => {},
     storeReport: async () => ({
       reportId: "rep-5826",
       created: true,

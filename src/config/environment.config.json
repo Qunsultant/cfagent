@@ -548,7 +548,12 @@
         "SECHUB_INTERNAL_TOKEN",
         "SECHUB_TIMEOUT_MS",
         "TEKHUB_URL",
-        "STARTUP_JOBS_TOKEN"
+        "STARTUP_JOBS_TOKEN",
+        "MODEL_PROVIDER",
+        "MODEL_BASE_URL",
+        "AI_MODEL",
+        "MODEL_CONTEXT_WINDOW",
+        "MODEL_API_KEY_ENV"
       ],
       "passthroughEnvPrefixes": ["FEATURE_"]
     },
@@ -563,7 +568,9 @@
       "pollInitialDelayMs": 2000,
       "pollMaxDelayMs": 30000,
       "pollBackoffMultiplier": 2,
-      "cronFetchTimeoutMs": 30000
+      "cronFetchTimeoutMs": 30000,
+      "bootTriggerEnabled": true,
+      "bootTriggerMaxAttempts": 30
     }
   },
   "environments": {

@@ -32,6 +32,13 @@ export const SupraDocGenerateInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("discovery"), data: SupraDocDataByType.discovery, ...common }),
 ]);
 export type SupraDocGenerateInputT = z.infer<typeof SupraDocGenerateInput>;
+/** MCP inputSchema must be an object schema (#7055); per-type data
+ * validation stays in the door via SupraDocGenerateInput. */
+export const SupraDocGenerateMcpInput = z.object({
+  type: z.enum(SUPRADOC_TYPES),
+  data: rec,
+  ...common,
+});
 export const SupraDocGetInput = z.object({ key: z.string().min(1) });
 export const SupraDocListInput = z.object({ limit: z.number().int().min(1).max(200).optional() });
 /** Response contracts: same one schema home as inputs; V2 route and MCP share these shapes. */

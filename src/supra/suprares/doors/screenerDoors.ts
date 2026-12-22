@@ -76,19 +76,12 @@ import {
 import {
   generateOptionsXlsx,
   optionsXlsxFileName,
-} from "../../../trading/optionsReportXlsx";
+} from "@supra/doc";
 import {
   generateOptionsCsv,
   optionsCsvFileName,
-} from "../../../trading/screenerReportCsv";
-import {
-  generateStrategyReportCsv,
-  generateStrategyReportPdf,
-  generateStrategyReportXlsx,
-  strategyReportFileName,
-  type StrategyReportArtifactOutcome,
-  type StrategyReportInput,
-} from "../../../trading";
+} from "@supra/doc";
+import { generateStrategyReportCsv, generateStrategyReportPdf, generateStrategyReportXlsx, strategyReportFileName, type StrategyReportArtifactOutcome, type StrategyReportInput } from "@supra/doc";
 import type { OptionScreenResult } from "../../../types";
 import type { ScreenerRunResult } from "../ports/screenerPorts";
 import type { PlatformContext } from "../../supraset/core/platformContext";
@@ -275,9 +268,14 @@ export function createScreenerDoors(
 
   /**
    * Screener run results from the D1 canonical records, newest
-   * first, owner-filtered. A canonical row whose body is not a
-   * screener run result (per-format chain rows, other families)
-   * contributes no result — never a fabricated one.
+   * first, owner-filtered — the ONE read path every latest/history
+   * surface consumes (HTTP door, A2A/MCP, StockHub). A canonical
+   * row whose body is not a screener run result (per-format chain
+   * rows, other families) contributes no result — never a
+   * fabricated one. Issue #7146: a parent collation row IS a run
+   * (timestamp = the row's createdAt); its child shard rows are
+   * absorbed — opportunities merged into the parent, never listed
+   * as separate runs.
    */
   const screenerResults = async (
     userLogin: string,
@@ -285,11 +283,61 @@ export function createScreenerDoors(
   ): Promise<ScreenerRunResult[]> => {
     requireDb("screener latest/history");
     const rows = await reportHits(userLogin, REPORT_SCAN_LIMIT);
+    const screenerRows = rows.filter(
+      ({ hit, body }) => runSummaryFromReport({ ...hit, body }).kind === "screener",
+    );
+    const parsedById = new Map<string, ScreenerRunResult>();
+    const childIds = new Set<string>();
+    const childRunIds = new Set<string>();
+    for (const { hit, body } of screenerRows) {
+      const result = screenerRunResultFromReportBody(body, hit.createdAt);
+      if (result) parsedById.set(hit.id, result as ScreenerRunResult);
+      try {
+        const parsed = JSON.parse(body) as {
+          parentJobId?: unknown;
+          childReportIds?: unknown;
+          childRunIds?: unknown;
+        };
+        if (typeof parsed.parentJobId === "string" && parsed.parentJobId) {
+          if (Array.isArray(parsed.childReportIds)) {
+            for (const id of parsed.childReportIds) {
+              if (typeof id === "string" && id) childIds.add(id);
+            }
+          }
+          if (Array.isArray(parsed.childRunIds)) {
+            for (const id of parsed.childRunIds) {
+              if (typeof id === "string" && id) childRunIds.add(id);
+            }
+          }
+        }
+      } catch {
+        // Unparseable body: no linkage, no result (handled above).
+      }
+    }
     const results: ScreenerRunResult[] = [];
-    for (const { hit, body } of rows) {
-      if (runSummaryFromReport({ ...hit, body }).kind !== "screener") continue;
-      const result = screenerRunResultFromReportBody(body);
-      if (result) results.push(result as ScreenerRunResult);
+    for (const { hit, body } of screenerRows) {
+      if (childIds.has(hit.id) || childRunIds.has(hit.runId)) continue;
+      const result = parsedById.get(hit.id);
+      if (!result) continue;
+      try {
+        const parsed = JSON.parse(body) as { parentJobId?: unknown; childReportIds?: unknown };
+        if (typeof parsed.parentJobId === "string" && parsed.parentJobId && Array.isArray(parsed.childReportIds)) {
+          const opportunities = parsed.childReportIds.flatMap((id) =>
+            typeof id === "string"
+              ? (parsedById.get(id)?.opportunities ?? [])
+              : [],
+          );
+          if (opportunities.length > 0) {
+            result.opportunities = opportunities;
+            if (opportunities.length > result.matchedCount) {
+              result.matchedCount = opportunities.length;
+            }
+          }
+        }
+      } catch {
+        // Result already parsed; linkage is best-effort detail.
+      }
+      results.push(result);
       if (results.length >= limit) break;
     }
     return results;

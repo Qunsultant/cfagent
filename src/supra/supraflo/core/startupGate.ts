@@ -21,6 +21,13 @@
  *    overrides. Pre-DB knob: SupraSet/D1 settings cannot manage
  *    a gate that runs before seeding, so config file + env is
  *    the mechanism (named loose end in #7857).
+ * Issue #7146: the gate also covers the stock-screen entry
+ * surfaces (screen dispatch, latest/history reads, schedule
+ * trigger) and the scheduled/queue entry points
+ * (ensureStartupGate at handleScheduledEvent/handleQueueBatch) —
+ * a screen must never dispatch against an unmigrated/unseeded
+ * database because health was never probed first. The WeakMap
+ * promise is the once-per-isolate mechanism every entry shares.
  */
 import {
   resolveStartupGateConfig,
@@ -240,15 +247,40 @@ export function resetStartupGateForTests(): void {
   gateState = { state: "pending" };
 }
 
+/**
+ * Paths that must not answer before the gate passes: health and
+ * catalogue (the original surfaces) plus every stock-screen
+ * entry/read surface (#7146). Screen dispatch paths are the ones
+ * the screener handlers own.
+ */
+const STARTUP_GATE_PATHS: ReadonlySet<string> = new Set([
+  "/api/workflow-runs/catalogue",
+  "/api/market-data/screen",
+  "/api/broker/screen",
+  "/api/foss/screen",
+  "/api/yfinance/screen",
+  "/api/screener/latest",
+  "/api/screener/history",
+  "/api/screener/tasks",
+  "/api/v2/screener/screens",
+  "/api/v2/screener/runs",
+  "/api/v2/screener/runs/latest",
+  "/api/v2/screener/tasks",
+  // NOT /api/schedules/trigger-screen: legacy schedules routes are
+  // archived (404) — gating a dead route masks its 404 with a 503.
+  // The scheduled entry itself is gated at handleScheduledEvent.
+]);
+
+export function isStartupGatePath(path: string): boolean {
+  return path === FILE_DEFAULTS.readinessPath || STARTUP_GATE_PATHS.has(path);
+}
+
 /** Liveness is never gated (#7857). */
 export function isStartupGateLivenessPath(path: string): boolean {
   return path === FILE_DEFAULTS.livenessPath;
 }
 
-/** Paths that read startup state before answering (readiness + catalogue). */
-export function isStartupGatePath(path: string): boolean {
-  return path === FILE_DEFAULTS.readinessPath || path === "/api/workflow-runs/catalogue";
-}
+// (isStartupGatePath defined above: readiness/catalogue + screener paths)
 
 /**
  * Readiness/catalogue response from recorded state ONLY (#7882):
@@ -258,9 +290,30 @@ export function isStartupGatePath(path: string): boolean {
 export async function startupGateResponse(
   path: string,
   env: Record<string, unknown>,
+  request?: Request,
 ): Promise<Response | null> {
   if (!isStartupGatePath(path)) return null;
   const cfg = resolveStartupGateConfig(env);
+  // #7146 screener surfaces are authenticated: a request carrying
+  // no credentials never dispatches a screen, so the gate must not
+  // mask the handler's exact 401 with a 503. Likewise an unbound
+  // AGENT_DB is skipped-unbound by definition — there is no
+  // migration/seeding to wait for. Readiness/catalogue keep their
+  // recorded-state semantics unchanged.
+  const isScreenerGatePath =
+    path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
+  if (isScreenerGatePath) {
+    const { AGENT_DB: agentDb } = env;
+    if (!agentDb) return null;
+    if (
+      request &&
+      !request.headers.get("cookie") &&
+      !request.headers.get("authorization") &&
+      !request.headers.get("x-api-key")
+    ) {
+      return null;
+    }
+  }
   const state = await readRecordedState(env);
   const ready = state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
   if (ready) {

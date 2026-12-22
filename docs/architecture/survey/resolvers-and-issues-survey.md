@@ -11,7 +11,7 @@ A **resolver** is a function named `resolve*`, a `create*Resolver` factory, or a
 
 **Line drawn:** counted — a function that applies a fallback chain (env > file > builtin), validates against an allow-list, or maps a raw string/id to a typed object/enum with a default. **Not counted** — plain getters with no fallback/validation, pure string parsers, and generic DI-container `resolve(name)` methods (listed separately below).
 
-**Borderline, disclosed:** `const resolveX = deps.x ?? default` DI-fallback bindings — 3 of these in `src/observability/otelAlerting.ts` (`resolveSlackPost`, `resolveEmailSender`, `resolveLogger`) *are* in the count because their arrow is on the definition line, while 4 same-shaped bindings (`resolveSymbols` meshOptionsStrategyDoor:302, `resolveUserLogin` screenerQueueConsumer:44, `resolvePlatform` brokerChainSourceResidency:104, `resolveIdentity` platformContext:233) are *not*. So the headline is **±4–6** depending on where you put that boundary. Anonymous inline implementations assigned to a Resolver-typed object field (e.g. `resolveTier:` lambdas in `premium.ts`, `resolvePlatform:` in `trading-agent.ts`) were also not counted.
+**Borderline, disclosed:** `const resolveX = deps.x ?? default` DI-fallback bindings — 3 of these in `src/observability/otelAlerting.ts` (`resolveSlackPost`, `resolveEmailSender`, `resolveLogger`) *are* in the count because their arrow is on the definition line, while 4 same-shaped bindings (`resolveSymbols` optionsStrategyDoor.ts (moved #8127), `resolveUserLogin` screenerQueueConsumer:44, `resolvePlatform` brokerChainSourceResidency:104, `resolveIdentity` platformContext:233) are *not*. So the headline is **±4–6** depending on where you put that boundary. Anonymous inline implementations assigned to a Resolver-typed object field (e.g. `resolveTier:` lambdas in `premium.ts`, `resolvePlatform:` in `trading-agent.ts`) were also not counted.
 
 **Verification:** every definition was found by anchored patterns (`function resolve*`, `const resolve* =`, generic `function resolve*<T>`, class/interface methods) and spot-checked by reading bodies — grep alone was not treated as proof. A first sweep missed generic functions (`resolveSwitch<T>`, `resolveSelectedRun<T>`, `createPortThinkEmailResolver<Env>`) and local generic consts (`resolveOne<T>` ×5 in otelModes); a second sweep caught 17 of those.
 
@@ -281,8 +281,8 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveFeedJobTimeouts | src/services/feedJobTimeouts.ts:133 | export function resolveFeedJobTimeouts(
 - resolveFeedJobCadenceMinutes | src/services/feedJobs.ts:275 | export function resolveFeedJobCadenceMinutes(
 - resolveFeedJobStaleMinutes | src/services/feedJobs.ts:283 | export function resolveFeedJobStaleMinutes(
-- resolveListKnob | src/services/generateJobs.ts:334 | function resolveListKnob(
-- resolveOwnerLoginKnob | src/services/generateJobs.ts:348 | function resolveOwnerLoginKnob(
+- resolveListKnob | src/supra/supradoc/core/generateJobs.ts:334 | function resolveListKnob(
+- resolveOwnerLoginKnob | src/supra/supradoc/core/generateJobs.ts:348 | function resolveOwnerLoginKnob(
 - resolveFeedExecutionDeadlineMs | src/services/jobPipelineEngine.ts:154 | export function resolveFeedExecutionDeadlineMs(
 - resolveJudgeScoreFeedbackPolicy | src/services/judgeScoreFeedback.ts:71 | export function resolveJudgeScoreFeedbackPolicy(
 - resolveMemoryConsolidationPolicy | src/services/memoryConsolidation.ts:101 | export function resolveMemoryConsolidationPolicy(
@@ -306,7 +306,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveRefundProvenance | src/services/usageBillingSurface.ts:108 | export function resolveRefundProvenance(row: RefundRecord): {
 - resolveTradingLimits | src/trading/limits.ts:215 | export function resolveTradingLimits(input: {
 - resolveDiscoveryFitGate | src/trading/options/discoveryExpression.ts:99 | export function resolveDiscoveryFitGate(
-- resolveScreenerPdfSectionConfig | src/trading/screenerReportTemplate.ts:183 | export function resolveScreenerPdfSectionConfig(
+- resolveScreenerPdfSectionConfig | src/supra/supradoc/core/renderers/screenerReportTemplate.ts:183 | export function resolveScreenerPdfSectionConfig(
 - resolveStageConfig | src/workflows/stageConfig.ts:128 | export function resolveStageConfig(env: StageConfigEnv = {}): StageConfig {
 - resolveStageRetryBudget | src/workflows/stageRunnerPorts.ts:315 | export function resolveStageRetryBudget(
 - resolveUniverseDepsFromStageInput | src/workflows/universeDepsResidency.ts:82 | export async function resolveUniverseDepsFromStageInput(
@@ -429,7 +429,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveMinutesKnob | src/services/deliverJobs.ts:461 | function resolveMinutesKnob(
 - resolveMinutesKnob | src/services/enrichJobs.ts:316 | function resolveMinutesKnob(
 - resolveMinutesKnob | src/services/feedJobs.ts:263 | function resolveMinutesKnob(
-- resolveMinutesKnob | src/services/generateJobs.ts:322 | function resolveMinutesKnob(
+- resolveMinutesKnob | src/supra/supradoc/core/generateJobs.ts:322 | function resolveMinutesKnob(
 - resolveInt | src/services/judgeScoreFeedback.ts:55 | function resolveInt(raw: string | undefined, fallback: number): number {
 - resolveBool | src/services/judgeScoreFeedback.ts:62 | function resolveBool(raw: string | undefined, fallback: boolean): boolean {
 - resolvePositiveInt | src/services/memoryConsolidation.ts:76 | function resolvePositiveInt(raw: string | undefined, fallback: number): number {
@@ -487,8 +487,8 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveStrategyProfile | src/agents/nlqOptionsStrategy.ts:737 | async function resolveStrategyProfile(
 - resolveStub | src/agents/orchestrator/meshDoors.ts:413 | function resolveStub<T>(namespace, instanceName, door): T {
 - resolveStockCopilotMcpActivation | src/agents/orchestrator/meshMcpClient.ts:437 | export function resolveStockCopilotMcpActivation(deps: {
-- resolveThesis | src/agents/orchestrator/meshOptionsStrategyDoor.ts:448 | function resolveThesis(raw: string | undefined, firstStrategyId: string | undefined): OptionThesis {
-- resolveRiskProfile | src/agents/orchestrator/meshOptionsStrategyDoor.ts:466 | function resolveRiskProfile(raw: string | undefined): RiskProfile {
+- resolveThesis | src/supra/suprares/doors/optionsStrategyDoor.ts (moved verbatim #8127 from src/agents/orchestrator/meshOptionsStrategyDoor.ts:448, archived; CANONICAL, same question) | function resolveThesis(raw: string | undefined, firstStrategyId: string | undefined): OptionThesis {
+- resolveRiskProfile | src/supra/suprares/doors/optionsStrategyDoor.ts (moved verbatim #8127 from src/agents/orchestrator/meshOptionsStrategyDoor.ts:466, archived; CANONICAL, same question) | function resolveRiskProfile(raw: string | undefined): RiskProfile {
 - resolveCallbackDispatch | src/agents/orchestrator/scheduledCallbacks.ts:105 | async function resolveCallbackDispatch(
 - resolveAdsViewer | src/agents/routes/adsRevenueReferrals.ts:177 | async function resolveAdsViewer(
 - resolveAuditAspects | src/agents/routes/audit.ts:123 | function resolveAuditAspects(payload: Record<string, unknown>): ResolvedAuditAspects | null {

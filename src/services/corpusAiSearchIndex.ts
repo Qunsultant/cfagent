@@ -12,7 +12,7 @@
  * (#2246): the items API over the private namespace binding, via
  * the ONE upload executor (runAiSearchIndexUpload in
  * src/agents/aiSearchPaths.ts) — this module is the corpus hook
- * beside src/services/reportAiSearchIndex.ts, not a second
+ * beside src/supra/supradoc/adapters/reportAiSearchIndex.ts, not a second
  * uploader.
  *
  * Contract (mirroring the report hook's discipline):
@@ -69,7 +69,7 @@ import {
   type KnowledgeDocMeta,
   type SeedManifestEntry,
 } from "./knowledgeCorpus";
-import { r2KeyForStorageKey } from "./reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import type { BlobStore } from "./blobStorePorts";
 import {
   isAiSearchCorpusIndexingEnabled,

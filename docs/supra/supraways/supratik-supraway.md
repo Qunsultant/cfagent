@@ -168,6 +168,14 @@ Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/
 
 registerSupraTikMcpTools declares each operation scope via SupraSec declareToolScope (mcp:read/mcp:write from registry), so scope enforcement resolves mcp_tik_* instead of no declared scope. Caller propagation, field-complete outputs, generated UI, legacy removal remain sequential.
 
+### Reconcile on config change, never on wake (#7893)
+
+Declared-task reconcile and prune fire when the declaration's
+inputs change (resume/pause/context change), never from agent
+lifecycle. Legacy alarm retirement is a gated, default-OFF
+operator action until the #7506 inventory proves zero; removal
+#7897. Enforcement: `tests/agent_onstart_empty_7893.test.ts`.
+
 ## ScheduledAgent onStart evacuation (#7894)
 
 ScheduledAgent has no onStart legs. The 11 wake legs converted to SupraTik service triggers: runServiceTriggers in src/supra/supratik/core/serviceTriggers.ts, invoked by the cron service schedule before onCron and callable as a config/operator trigger. Tables leg deleted: schedule settings move to D1 unified_schedule_settings (migration 20261217144600_schedule_settings_d1_7894, no-copy, starts empty), schedule tasks in unified_schedules. Async recover/stale/sweep run as one sweep in the service trigger, not duplicated per wake. Heartbeat alarm is interim residue until the SupraTik no-DO alarm plane (#7605); removal condition: alarm plane owns heartbeat, then delete ensureHeartbeatAlarm leg. Fleet pin: ScheduledAgent removed from onStart allowlist. Cutover report required before merge/switch: settings reset to defaults under no-copy, sync DO settings readers are the switch gate.
@@ -195,3 +203,7 @@ New api_tik doors schedule_controls_get and schedule_controls_update backed by D
 ## #7865 legacy schedules routes archive (2026-12-18)
 
 Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* doors are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.
+
+## #7979 autopilot service + close-out ratchet (2026-12-20)
+
+Way applied: one service home for autopilot policy, consumed by Worker doors and SupraTik evaluation; no agent-owned deterministic leg, no bridge or fallback. Remaining DO surface is ratchet-pinned with owners named; unproven alarm shims stay until inventory proof.

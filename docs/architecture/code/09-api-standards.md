@@ -4,7 +4,7 @@
 conventions, and the disciplines for versioning, idempotency, pagination,
 and the generated OpenAPI document.
 
-**Canonical sources.** `docs/architecture/security/api-security.md` (current,
+**Canonical sources.** `docs/architecture/security/sechub-architecture.md` (current,
 operational), `docs/api-openapi-spike.md` (#1024), ADR 0012's neighbouring
 surface in `10`. `docs/architecture/application/api-mcp.md` is an
 October-2026 *assessment*: its standards content is a findings-and-roadmap

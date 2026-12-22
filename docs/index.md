@@ -1,0 +1,154 @@
+---
+type: index
+hub: platform
+owner: CISO-bhdm
+status: active
+version: 1.0.0
+standards: [TOGAF-10, C4, ArchiMate-3.2, ISO-27001]
+links:
+  document-index: agents/document-index.md
+  documentation: documentation/index.md
+  adr: architecture/adr/index.md
+issue: "#8187"
+---
+
+# Documentation — Master Entry
+
+This is the single entry point for all SupraLab / SupraHub / SupraStack
+documentation. If a document is not reachable from here — directly or
+through one of the indexes below — it is **unindexed**, and an unindexed
+document is a governance failure (see
+[agents/document-index.md](agents/document-index.md)).
+
+Do not create a parallel entry point. New hubs, capabilities, and document
+sets are added here, in the same PR that creates them.
+
+## Indexes
+
+| Index | Covers | Link |
+|---|---|---|
+| Document index (rules) | Hierarchy, naming, homes, PR update matrix, consolidation mandate, metadata | [agents/document-index.md](agents/document-index.md) |
+| Documentation | Process, standards, and templates for writing documentation | [documentation/index.md](documentation/index.md) |
+| Architecture Decision Records | Per-domain ADR index — never flat | [architecture/adr/index.md](architecture/adr/index.md) |
+| Architecture standards | Platform architecture standards (extended by documentation standards) | [architecture/standards/standards.md](architecture/standards/standards.md) |
+| Supra model | `docs/supra/` — platform model, SupraWays, capability catalogue | [supra/](supra/) |
+| Archive | Consolidated sources, path-mirrored, after consolidation | [../archive/](../archive/) |
+
+## Standards by aspect
+
+The aspect catalogue is the one listing of platform standards by system
+aspect; each aspect has one normative document, one owner capability,
+named enforcement, and named evidence.
+
+| Aspect | Normative document |
+|---|---|
+| Catalogue (all aspects) | [architecture/standards/standards.md](architecture/standards/standards.md) |
+| Enterprise architecture and strategy | [architecture/standards/enterprise-architecture-standard.md](architecture/standards/enterprise-architecture-standard.md) |
+| Business and requirements | [architecture/standards/business-requirements-standard.md](architecture/standards/business-requirements-standard.md) |
+| Application and integration | [architecture/standards/application-integration-standard.md](architecture/standards/application-integration-standard.md) |
+| Data | [architecture/standards/data-standard.md](architecture/standards/data-standard.md) |
+| Identity and security | [architecture/standards/identity-security-standard.md](architecture/standards/identity-security-standard.md) |
+| Quality assurance / IV&V | [architecture/standards/quality-assurance-standard.md](architecture/standards/quality-assurance-standard.md) |
+| Agentic AI | [architecture/standards/agentic-ai-standard.md](architecture/standards/agentic-ai-standard.md) |
+| UX and accessibility | [architecture/standards/ux-accessibility-standard.md](architecture/standards/ux-accessibility-standard.md) |
+| Observability | [architecture/standards/observability-standard.md](architecture/standards/observability-standard.md) |
+| Operations and release | [architecture/standards/operations-release-standard.md](architecture/standards/operations-release-standard.md) |
+| Privacy and regulatory | [architecture/standards/privacy-regulatory-standard.md](architecture/standards/privacy-regulatory-standard.md) |
+| Documentation | [architecture/standards/documentation-standard.md](architecture/standards/documentation-standard.md) |
+| Supply chain | [architecture/standards/supply-chain-standard.md](architecture/standards/supply-chain-standard.md) |
+
+## Architecture taxonomy
+
+Each kind of architecture document has one specific folder under
+`docs/architecture/`, with a `README.md` entry stating its purpose, what
+belongs, and what does not. All of these are vendor-independent and
+technology-neutral; vendor, technology, and product information lives
+only in [architecture/technical/](architecture/technical/README.md) or in
+documentation explicitly marked technical.
+
+| Folder | Holds | Entry |
+|---|---|---|
+| Strategy | Direction and choices per domain | [architecture/strategy/](architecture/strategy/) |
+| Blueprints | Complete reusable target shapes | [architecture/blueprints/README.md](architecture/blueprints/README.md) |
+| Guidelines | Directed advice for recurring decisions | [architecture/guidelines/README.md](architecture/guidelines/README.md); [capability residency](architecture/guidelines/capability-residency.md) |
+| Frameworks | Adopted frameworks, mappings, assessment methods | [architecture/frameworks/README.md](architecture/frameworks/README.md) |
+| Patterns | Proven reusable solutions with consequences | [architecture/patterns/README.md](architecture/patterns/README.md) |
+| Approaches | Chosen ways of tackling classes of work | [architecture/approaches/README.md](architecture/approaches/README.md) |
+| Principles | Unconditional platform rules with enforcement | [architecture/principles/README.md](architecture/principles/README.md) |
+| Technical | The one home for vendor/technology/product information | [architecture/technical/README.md](architecture/technical/README.md) |
+
+## Hubs
+
+Every hub has exactly three hub-level documents — plans, architecture,
+design — named `<hub>-plans.md`, `<hub>-architecture.md`, and
+`<hub>-design.md`, plus its hub document and the owning lane's
+fleet-memory document, in the homes defined in
+[agents/document-index.md](agents/document-index.md#hub-document-naming-and-homes).
+Capability chapters live inside the hub architecture/design documents;
+capability documents themselves are **not absorbed** (see below).
+
+SecHub is the first instance of this pattern; every other hub follows it.
+
+| Hub | Owner lane | Plans | Architecture | Design | Hub | Fleet memory | Status |
+|---|---|---|---|---|---|---|---|
+| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/design/sechub-design.md](architecture/design/sechub-design.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
+| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/design/tekhub-design.md` | — | — | Follows SecHub pattern |
+| FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/design/finhub-design.md` | — | — | Follows SecHub pattern |
+| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/design/opshub-design.md` | — | — | Follows SecHub pattern |
+| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/design/exphub-design.md` | — | — | Follows SecHub pattern |
+| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/design/wishub-design.md` | — | — | Follows SecHub pattern |
+| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/design/invhub-design.md` | — | — | Follows SecHub pattern |
+| GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/design/grchub-design.md` | — | — | Follows SecHub pattern |
+| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/design/bizhub-design.md` | — | — | Follows SecHub pattern |
+| RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/design/rsihub-design.md` | — | — | Follows SecHub pattern |
+
+A hub row is added (or its status changed from "follows" to linked) in the
+same PR that creates that hub's plans document. Plans come first: the plans
+document lists the architecture and design documents to be created.
+
+## Capabilities (grouped by hub)
+
+Capability documents keep their own homes and are linked — never absorbed
+into hub documents. Each capability has one document set, one owner, and a
+chapter (summary + link) in its hub's architecture and design documents.
+
+### SecHub
+
+| Capability | Capability document | SupraWay |
+|---|---|---|
+| SupraSec | [supra/suprasec.md](supra/suprasec.md) | [supra/supraways/suprasec-supraway.md](supra/supraways/suprasec-supraway.md) |
+| SupraAud | [supra/supraaud.md](supra/supraaud.md) | [supra/supraways/supraaud-supraway.md](supra/supraways/supraaud-supraway.md) |
+| SupraIVV | [supra/supraivv.md](supra/supraivv.md) | [supra/supraways/supraivv-supraway.md](supra/supraways/supraivv-supraway.md) |
+| SupraWho | [supra/suprawho.md](supra/suprawho.md) | [supra/supraways/suprawho-supraway.md](supra/supraways/suprawho-supraway.md) |
+
+### Other hubs
+
+Capabilities of TekHub, FinHub, OpsHub, ExpHub, WisHub, InvHub, GRCHub,
+BizHub, and RSIHub are listed, grouped by hub, as each hub's plans document
+lands — following the SecHub pattern above. Until then their capability
+documents remain reachable through `docs/supra/` and must not be duplicated
+here.
+
+## Archive
+
+Consolidated source documents move to repo-root `archive/`, **path-mirrored**
+(the archived path mirrors the original `docs/…` path), only **after**
+consolidation into plans/architecture/design and a reference sweep proving
+zero stale pointers. Nothing is archived before it is consolidated, and
+nothing is simply deleted. See
+[documentation/process.md](documentation/process.md).
+
+## Rules
+
+The binding rules for this tree — hierarchy, naming, homes, the PR update
+matrix, the mandatory consolidation rule, `todo/` handling, ADR placement,
+and the metadata header — are in
+[agents/document-index.md](agents/document-index.md). The lifecycle is in
+[documentation/process.md](documentation/process.md); the standards every
+document conforms to are in
+[documentation/standards.md](documentation/standards.md); templates are in
+[documentation/templates/](documentation/templates/).
+
+---
+
+#CISO-bhdm — Issue #8121

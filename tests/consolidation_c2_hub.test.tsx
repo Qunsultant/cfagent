@@ -370,7 +370,7 @@ describe("C2 source pins", () => {
 
   it("one exporter module: optionsDataExporter.tsx is gone, its functions live in runExport.ts", () => {
     expect(fs.existsSync(path.join(SRC, "client/options/optionsDataExporter.tsx"))).toBe(false);
-    const runExport = readSrc("client/runExport.ts");
+    const runExport = readSrc("supra/supradoc/client/runExport.ts");
     expect(runExport).toContain("export async function fetchOptionsDataForExport");
     expect(runExport).toContain("export function buildExportInput");
     expect(runExport).toContain("export async function downloadRawOptionsData");
@@ -378,7 +378,7 @@ describe("C2 source pins", () => {
     expect(runExport).toContain("export async function downloadBothOptionsData");
     const dropdown = readSrc("client/options/OptionsDataDownloadDropdown.tsx");
     expect(dropdown).toContain("OptionsDataDownloadDropdown");
-    expect(dropdown).toContain('from "../runExport"');
+    expect(dropdown).toContain('from "@supra/doc/client"');
     for (const importer of [
       "client/BrokerDynamicMenu.tsx",
       "client/options/OptionsResearchPanel.tsx",

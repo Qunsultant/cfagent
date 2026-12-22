@@ -285,10 +285,10 @@ describe("registry vs MCP catalog (#2322)", () => {
   it("every McpToolFactory tool is accounted for by exactly one registry family, and vice versa", () => {
     const factoryNames = McpToolFactory.getAllTools().map((t) => t.name).sort();
     const owners = mcpCommandOwners();
-    // #7838: generated screener doors are catalog tools owned by the
-    // generated-screener-doors family (toolNames), not factory commands.
-    const generated = MESH_TOOL_FAMILIES.filter(
-      (f) => f.id === "generated-screener-doors",
+    // #7838/#7466: direct doors are catalog tools owned by their
+    // *-doors family (toolNames), not factory commands.
+    const generated = MESH_TOOL_FAMILIES.filter((f) =>
+      f.id.endsWith("-doors"),
     ).flatMap((f) => f.toolNames ?? []);
     expect([...owners.keys()].sort()).toEqual(
       [...factoryNames, ...generated].sort(),
@@ -311,6 +311,8 @@ describe("registry vs MCP catalog (#2322)", () => {
           if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
             literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
           }
+        } else if (source.kind === "direct-tool") {
+          for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);
         } else {
           for (const m of src.matchAll(/DeprecatedToolAlias\("([^"]+)"/g)) literals.add(m[1]);
         }

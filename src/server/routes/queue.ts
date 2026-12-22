@@ -64,6 +64,7 @@ import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
 import {
   resolveCronEntryPoint,
@@ -74,6 +75,7 @@ import {
 import { createScreenerQueueHandler } from "../../messaging/screenerQueueConsumer";
 import { renewAllStoredETradeTokens } from "../../services/etradeOAuth";
 import { ensureBreakerDurability } from "./core";
+import { ensureStartupGate } from "../../supra/supraflo/core/startupGate";
 
 // Issue #1739 — per-subscriber dedup for screener-event delivery
 // batches. Module-level so it survives across batches in one
@@ -159,7 +161,7 @@ async function consumeQueuedAnalysisDoneInWorker(
     attempt,
     generate: async (input) => {
       generatedPersisted = input.result as unknown as Record<string, unknown>;
-      const { generateStockReportArtifacts } = await import("../../services/stockReportArtifacts");
+      const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
         storage: storage as never,
@@ -351,6 +353,15 @@ function formatCronLogArgs(args: readonly unknown[]): Record<string, unknown> {
 export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Promise<void> {
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
+    // #7146 — startup gate at the scheduled entry: migration ->
+    // seeding before any scheduled screen dispatch, once per
+    // isolate (the shared WeakMap gate). A gate failure throws
+    // named; the tick never dispatches against an unseeded DB.
+    try {
+      await ensureStartupGate(env as unknown as Record<string, unknown>);
+    } catch (err) {
+      throw new BusinessError("FAILURE_STARTUP_GATE_FAILED", { entry: "scheduled" }, err);
+    }
     // #1185 / #1066 — unattended work runs under the explicit service
     // identity (SERVICE_USER_LOGIN), never a hardcoded synthetic login.
     // The shared Orchestrator instance is addressed by its established
@@ -536,6 +547,15 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
     });
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
+    // #7146 — startup gate at the queue entry, once per isolate:
+    // a gate failure throws before any message is acked, so the
+    // batch retries against a migrated/seeded database instead
+    // of consuming work into an unseeded one.
+    try {
+      await ensureStartupGate(env as unknown as Record<string, unknown>);
+    } catch (err) {
+      throw new BusinessError("FAILURE_STARTUP_GATE_FAILED", { entry: "queue" }, err);
+    }
     // Issue #1739 — durable screener-event delivery. The delivery
     // subscriber queue is dispatched through the broadcast core with
     // per-subscriber dedup; screener-events batches take the step-1

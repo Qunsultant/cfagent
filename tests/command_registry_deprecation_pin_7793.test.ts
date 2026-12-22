@@ -37,11 +37,21 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * Shrink 2026-12-21 (#8127 Options Copilot direct doors): the two
+ * options command registrations left commands.ts; both tools
+ * register directly from the SupraRes home, baseline 164 -> 162.
+ *
+ * Shrink 2026-12-20 (#7800 SupraDoc direct MCP registration): the three
+ * report-asset command registrations left commands.ts; SupraDoc tools
+ * register directly from the capability home through one adapter call
+ * site, so self.registerTool sites drop 157 -> 155 and the baseline
+ * ratchets 166 -> 164 in the same PR.
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (155) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (9) = 164. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
@@ -71,7 +81,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 162;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [

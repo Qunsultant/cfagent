@@ -712,7 +712,7 @@ export function buildBundleCanonicalReportInput(
   bundle: RecommendationBundle,
   primarySymbol: string,
   userLogin: string,
-): import("./unifiedReportPipeline").CanonicalReportInput {
+): import("@supra/doc").CanonicalReportInput {
   return {
     runId: bundle.id,
     generationId: bundle.id,

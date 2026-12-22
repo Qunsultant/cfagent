@@ -12,6 +12,14 @@ mandate. It sizes; it never places an order.
 SupraCap does not place orders. SupraExe places the orders that allocation
 implies.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Capital allocation and position sizing within mandate | Data adapters, risk refusal, order placement |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Allocation contract
 
 1. **Allocation is a decision with a mandate.** An allocation decision names

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, TextInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import { fetchMcpCatalog, type ClientMcpCatalog } from "../../mcpCatalog";
 import { REST_APIS_CATALOG } from "../../restEndpointsData";
 import type { SearchTabProps } from "../searchTabTypes";

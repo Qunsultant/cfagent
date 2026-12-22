@@ -23,10 +23,10 @@
  * IV HISTORY (cutover executed, R-2 on #2337): the env-aware
  * build (buildOptionsDiscoveryPorts) selects the D1 adapter
  * whenever AGENT_DB is bound; IV_HISTORY_D1_ENABLED ===
- * "false" is the rollback lever that forces the DO adapter
- * even when bound, and with no AGENT_DB binding the DO
- * adapter is used regardless (tests/dev without a D1
- * binding). The sync root always composes the DO adapter.
+ * "false" was the rollback lever that forced the DO adapter.
+ * #7893: every family is D1-only — the sync root composes
+ * fail-closed stores, and with no AGENT_DB binding every
+ * store fails closed at use (no DO adapter anywhere here).
  * The owner ruling recorded on the issue accepts the
  * consequence: production D1 starts EMPTY — a warming-up
  * restart, no backfill — and the DO-side series collected
@@ -40,8 +40,7 @@
  * same env-aware build selects the D1 adapter for scanRuns
  * whenever AGENT_DB is bound. There is NO rollback flag: D1
  * is the system of record for the run ledger (user ruling
- * 2026-11-30), so the DO adapter is used only when the
- * binding is absent (tests/dev without D1). The D1 table
+ * 2026-11-30); binding absent fails closed (#7893). The D1 table
  * starts EMPTY — no backfill, no copy of the DO rows — and
  * old DO rows stay where they are, unread by the ledger.
  *
@@ -69,6 +68,7 @@
  * modules must import the port TYPES from the capability barrel
  * (type-only, erased at compile time), never this root.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type { DoTransactionStorage } from "../aspects/transactionAspect";
 import {
   createD1IvHistoryDb,
@@ -87,12 +87,6 @@ import {
   D1StrategyProfileStore,
   type StrategyProfileStore,
 } from "@supra/res";
-import { SqlDiscoveryAlertStore } from "./doSqliteDiscoveryAlertAdapter";
-import { SqlDiscoveryRunStore } from "./doSqliteDiscoveryRunAdapter";
-import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
-import { SqlFeedSnapshotStore } from "./doSqliteFeedSnapshotAdapter.deprecated";
-import { SqlScanRunStore } from "./doSqliteScanRunAdapter";
-import { SqlStrategyProfileStore } from "./doSqliteStrategyProfileAdapter";
 import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "./d1FeedSnapshotAdapter";
 import { createD1DiscoverySetupDb, D1DiscoverySetupStore } from "./d1DiscoverySetupAdapter";
 import { createD1DiscoveryAlertDb, D1DiscoveryAlertStore } from "./d1DiscoveryAlertAdapter";
@@ -115,19 +109,19 @@ export interface OptionsDiscoveryPorts {
 
 const unavailableIvHistoryStore: IvHistoryStore = {
   async record() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async get() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async listSeries() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async coverage() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async listSymbols() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
 };
 
@@ -150,42 +144,38 @@ export interface OptionsDiscoveryPortInputs {
 }
 
 /**
- * Compose the family's ports over a host's DO storage. IV
- * history is the DO adapter here unconditionally — see the
- * module header: the env-aware build below is where the D1
- * cutover applies.
+ * #7893: the sync root is retired — it composes fail-closed
+ * stores only. Production composition is the env-aware
+ * buildOptionsDiscoveryPorts below (D1-only).
  */
 export function createOptionsDiscoveryPorts(
   inputs: OptionsDiscoveryPortInputs,
 ): OptionsDiscoveryPorts {
-  const { sql } = inputs;
-  const storage = inputs.storage as DoTransactionStorage | undefined;
-  // Worker-side callers pass no DO handle (see OptionsDiscoveryPortInputs):
-  // the DO adapters only hold the handle at construction and throw on
-  // first use, as before — the D1 cutover in buildOptionsDiscoveryPorts
-  // replaces every store the Worker reads before any of them is called.
-  const doSql = sql as ScanSqlExecutor;
+  // #7893: the sync DO composition root is retired. Every family
+  // is D1-only via buildOptionsDiscoveryPorts; composing here
+  // yields fail-closed stores so no caller can write DO by
+  // reaching for the old root.
+  void inputs;
   return {
-    scanRuns: new SqlScanRunStore(doSql, {}, storage),
-    discoveryRuns: new SqlDiscoveryRunStore(doSql, {}, storage),
-    discoverySetupRuns: new SqlDiscoverySetupStore(doSql, {}, storage),
-    discoveryAlerts: new SqlDiscoveryAlertStore(doSql),
+    scanRuns: unavailableStore("scanRuns"),
+    discoveryRuns: unavailableStore("discoveryRuns"),
+    discoverySetupRuns: unavailableStore("discoverySetupRuns"),
+    discoveryAlerts: unavailableStore("discoveryAlerts"),
     ivHistory: unavailableIvHistoryStore,
-    strategyProfiles: new SqlStrategyProfileStore(doSql, {}, storage),
-    feedSnapshots: new SqlFeedSnapshotStore(doSql, undefined, storage),
+    strategyProfiles: unavailableStore("strategyProfiles"),
+    feedSnapshots: unavailableStore("feedSnapshots"),
   };
 }
 
 /**
  * Issue #7402 (S3): the focused seam for the production profile
- * store — D1 whenever AGENT_DB is bound, the DO adapter otherwise.
- * The legacy profile handlers and the internal readers (NLQ, scan,
- * unified service) build their profile store through this helper
- * instead of the family root, so the profile home is decided in
- * exactly one place. `sql` may be absent (Worker-side callers have
- * no DO handle) — the D1 store needs none; the DO fallback keeps
- * the legacy behaviour (a method call on an absent handle throws,
- * as before).
+ * store — D1 whenever AGENT_DB is bound, fail-closed otherwise
+ * (#7893, no DO adapter). The legacy profile handlers and the
+ * internal readers (NLQ, scan, unified service) build their
+ * profile store through this helper instead of the family root,
+ * so the profile home is decided in exactly one place. The
+ * `inputs` sql/storage handles are accepted for signature
+ * compatibility and ignored.
  */
 export function buildStrategyProfileStore(
   env: { AGENT_DB?: unknown },
@@ -195,8 +185,9 @@ export function buildStrategyProfileStore(
     const db = createD1StrategyProfileDb(env.AGENT_DB as D1Database);
     return new D1StrategyProfileStore(db);
   }
-  const storage = inputs.storage as DoTransactionStorage | undefined;
-  return new SqlStrategyProfileStore(inputs.sql as ScanSqlExecutor, {}, storage);
+  // #7893: no DO fallback — fail closed at use.
+  void inputs;
+  return unavailableStore<StrategyProfileStore>("strategyProfiles");
 }
 
 /**

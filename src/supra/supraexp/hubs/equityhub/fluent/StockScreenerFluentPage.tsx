@@ -7,24 +7,21 @@ import React, { useEffect, useState } from "react";
 import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
-import { UNIVERSES, PROVIDERS } from "@supra/reg/client";
-import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
-import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
-
-/** Cataloged outcome only (#2573): server code resolving in the outcome
- * catalog renders its coded message; anything else is a fixed string —
- * raw server error text never reaches the surface. */
-function outcomeMessage(body: any, fallback: string): string {
-  const code = typeof body?.code === "string" ? body.code : undefined;
-  return code && resolveOutcome(code).entry ? codedMessage(code) : fallback;
-}
+import { UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
+import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../../../../../config/stockScreenerDelivery";
+import { buildStockScreenRunPayload, listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
 
 const RUN_SCHEMA_BASE = {
   type: "object",
   properties: {
     universe: { type: "string", title: "Universe", default: "NASDAQ100" },
     providerId: { type: "string", title: "Provider", default: "yahoo" },
-    dataMode: { type: "string", title: "Data mode", oneOf: [{ const: "broker-yahoo", title: "Broker + Yahoo" }, { const: "yahoo-only", title: "Yahoo only (no broker)" }], default: "yahoo-only" },
+    dataMode: { type: "string", title: "Data mode", oneOf: SCREENER_DATA_MODES.map((m) => ({ const: m.id, title: m.label })), default: "yahoo-only" },
+    // Delivery selection (#8018): defaults from externalized config,
+    // never hardcoded off; the server resolves envelope > settings >
+    // env > policy default and records a coded skip when undeliverable.
+    pushToSlack: { type: "boolean", title: "Push to Slack", default: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack },
+    generatePdf: { type: "boolean", title: "Generate PDF report", default: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf },
   },
   required: ["universe", "providerId", "dataMode"],
 };
@@ -35,11 +32,13 @@ export const RUN_SCHEMA = bindCatalogueEnum(
   bindCatalogueEnum(RUN_SCHEMA_BASE as any, "universe",
     UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
   "providerId",
-  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDERS as readonly string[]).includes(e.id))
+  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id))
     .map((e) => ({ value: e.id, label: e.shortName })),
 );
 
-const RUN_FORM_DATA = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" };
+// #8103: form data from the one payload builder — the fields
+// the generated form validates are the fields the door receives.
+const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
 
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
@@ -57,34 +56,31 @@ export function StockScreenerV2FluentSurface() {
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
-    const variantId = dataMode === "yahoo-only" ? "yahoo-finance" : "selected-broker";
-    const { getScreeningProviders } = await import("../../../../../client/screeningAdapters");
-    const endpoint = getScreeningProviders("stocks").find(x => x.id === variantId)?.endpointByAssetClass.stocks;
-    if (!endpoint) { setRunError("No screening provider endpoint is configured for this mode."); return; }
     setRunning(true); setRunError(null); setResultRows([]); setElapsed(0);
     setStatus(`Running ${String(fd.universe)} — ${dataMode === "yahoo-only" ? "Yahoo only (no broker)" : "Broker + Yahoo"}…`);
     const t0 = Date.now(); const tick = setInterval(() => setElapsed(Math.round((Date.now()-t0)/1000)), 1000);
     try {
-      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ universe: String(fd.universe), dataMode, providerId: dataMode === "yahoo-only" ? "yahoo" : String(fd.providerId ?? "yahoo"), pushToSlack: false, generatePdf: false }) });
-      const d: any = await r.json().catch(() => ({}));
-      if (!r.ok) { setRunError(outcomeMessage(d, "Screening request failed. Try again later.")); setStatus("Run failed"); return; }
+      const out = await runStockScreen({
+        universe: String(fd.universe),
+        providerId: String(fd.providerId ?? "yahoo"),
+        dataMode,
+        pushToSlack: typeof fd.pushToSlack === "boolean" ? fd.pushToSlack : STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+        generatePdf: typeof fd.generatePdf === "boolean" ? fd.generatePdf : STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+      });
+      if (!out.ok) { setRunError(out.message); setStatus("Run failed"); return; }
+      const d: any = out.value;
       const stocks = d.stocks ?? d.opportunities ?? d.result?.stocks ?? [];
       setResultRows(stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })));
       setStatus(`Completed ${String(fd.universe)}: ${d.totalScanned ?? stocks.length} scanned · ${d.matchedCount ?? stocks.length} matched`);
       load();
-    } catch { setRunError("Screening request failed. Try again later."); setStatus("Run failed"); }
-    finally { clearInterval(tick); setRunning(false); }
+    } finally { clearInterval(tick); setRunning(false); }
   };
   const load = () => {
     setLoading(true); setError(null);
-    fetch("/api/v2/screener/runs").then(async r => {
-      const d: any = await r.json().catch(() => ({}));
-      if (!r.ok) { setError(outcomeMessage(d, "Run history could not be loaded. Try again later.")); return; }
-      const list = d?.ok === true && Array.isArray(d.result) ? d.result : [];
-      setRows(list.slice(0, 100).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
-    }).catch(() => setError("Run history could not be loaded. Try again later."))
-      .finally(() => setLoading(false));
+    listStockScreenerRuns().then((out) => {
+      if (!out.ok) { setError(out.message); return; }
+      setRows(out.value.slice(0, 100).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
+    }).finally(() => setLoading(false));
   };
   useEffect(load, []);
   // Generated equity surface derives from the published operation

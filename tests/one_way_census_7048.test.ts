@@ -34,6 +34,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 interface CensusRule {
   pattern: string;
@@ -307,7 +308,7 @@ describe("One-Way register — doors completeness (#7610)", () => {
     }
   });
 
-  it("capability descriptors validate against the one SupraReg Zod schema", async () => {
+  it("capability descriptors validate against the one SupraReg Zod schema", { timeout: TEST_TIMEOUTS.oneWayCapabilityDescriptorsMs }, async () => {
     const { CapabilityDescriptorSchema } = await import("@supra/reg");
     for (const c of caps) {
       const parsed = CapabilityDescriptorSchema.parse({

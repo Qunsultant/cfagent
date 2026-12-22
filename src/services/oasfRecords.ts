@@ -213,6 +213,10 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
  */
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // #7466: SupraSoc BizCopilot direct doors (account/channel admin).
+  "suprasoc-bizcopilot-doors": [SK.taskManagement, SK.teamMessaging, SK.paymentsIntegration],
+  // #8127: SupraRes Options Copilot direct doors (screen + stage control).
+  "suprares-options-copilot-doors": [SK.financialReporting, SK.regulatedFinanceOperations, SK.tradingStrategy],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,

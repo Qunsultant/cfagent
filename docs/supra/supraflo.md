@@ -22,6 +22,15 @@ This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
 landed is marked with its issue.
 
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Workflow execution: runs, stages, retry, lifecycle | Data adapters, research logic, scheduling decisions |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. What SupraFlo is
 
 SupraFlo is the entire workflow capability of SupraHub: durable, controllable
@@ -297,6 +306,17 @@ the platform image. Per-hub bundle budgets live in
 `tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
+## onStart evacuation (#7893)
+
+Async-job queued recovery and stale-running recovery ride the
+stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
+SupraFlo service trigger. They no longer run as agent onStart wake
+legs (Orchestrator evacuated in #7893; ScheduledAgent #7894,
+ResearchAgent #7895). Nothing recovers on wake; the pin
+`tests/agent_onstart_empty_7893.test.ts` keeps agent lifecycle
+empty. Each recovery leg is best-effort inside the sweep; the next
+scheduled tick retries.
+
 ## Direct generated doors (#7838, 2026-12-17)
 
 Caller -> generated door -> service, per suprahub-SW-22. The screener
@@ -310,3 +330,5 @@ intermediary. RJSF core with native Fluent v9 widgets/templates in the
 seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

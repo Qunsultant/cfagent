@@ -1,7 +1,7 @@
 /**
  * Issue #7523 — the data-provider seed file: the ONE canonical list of
- * the five owner-set providers (epic #1116, decision comment
- * 6358627401), in owner precedence order.
+ * ALL nine providers (#8059; five owner-set selectable providers from
+ * epic #1116 keep precedence 1-5 unchanged, four added rows follow).
  *
  * This file is the seed source (supratap-SW-1): the SupraFlo seeding job
  * reads these rows and writes them into D1 (agent_data_providers)
@@ -26,12 +26,24 @@ import type {
   ProviderConfigInput,
 } from "../../../data/providerConfigPorts";
 
-export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
+/** Every provider identity with a folder home, selectable or descriptor. */
+export type ProviderSeedId =
+  | "alpaca" | "etrade" | "public" | "yahoo" | "nasdaq"
+  | "ishares" | "wikipedia" | "tastytrade" | "ibkr";
+
+export interface ProviderSeedRow extends Omit<ProviderConfigInput, "id"> {
+  id: ProviderSeedId;
+  /** Datasets this provider serves; index sources never serve quotes. */
+  datasets: readonly string[];
+}
+
+const SELECTABLE_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   {
     id: "etrade",
     adapterKind: "etrade-service",
     lifecycleState: "configured",
     enabled: false,
+    datasets: ["quotes", "optionsChains"],
     precedence: 2,
     // Per-user OAuth tokens live in the SessionStore "etrade" namespace
     // (etrade:token:<ENV>:<login>, #1066) — a reference, never a value.
@@ -43,6 +55,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "public",
     lifecycleState: "registered",
     enabled: false,
+    datasets: ["quotes"],
     precedence: 3,
     credentialRef: null,
     config: {},
@@ -52,6 +65,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "yahoo-finance",
     lifecycleState: "configured",
     enabled: false,
+    datasets: ["historicalBars", "fundamentals", "news"],
     precedence: 4,
     credentialRef: null, // public endpoints + crumb session; no credentials
     config: {},
@@ -61,6 +75,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "nasdaq-listings",
     lifecycleState: "configured",
     enabled: false,
+    datasets: ["screenUniverse", "listings"],
     precedence: 5,
     credentialRef: null, // public listings feed; no credentials
     config: {},
@@ -70,6 +85,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "alpaca-market-data",
     lifecycleState: "configured",
     enabled: false,
+    datasets: ["quotes", "optionsChains", "historicalBars"],
     precedence: 1, // Alpaca paper precedence (owner 2026-12-14, #7743)
     // Deploy-time Worker env keys (marketDataResearch.ts reads ALPACA_API_KEY
     // et al.) — the env var NAME is the reference, never the value.
@@ -77,3 +93,61 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     config: { dataUrl: "https://data.alpaca.markets" },
   },
 ];
+
+/**
+ * #8059 — rows added so catalogue/picker/precedence see every provider.
+ * enabled=false and lifecycle honest: ishares/wikipedia are configured
+ * index-list sources (datasets scoped, never quote providers);
+ * tastytrade/ibkr are registered descriptors until their data adapters
+ * land in supratap. D1 seeding still writes only the selectable five
+ * (DEFAULT_PROVIDER_SEEDS) — widening DataProviderId is its own slice.
+ */
+export const ALL_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
+  ...SELECTABLE_PROVIDER_SEEDS,
+  {
+    id: "ishares",
+    adapterKind: "ishares-holdings",
+    lifecycleState: "configured",
+    enabled: false,
+    datasets: ["holdings", "screenUniverse"],
+    precedence: 6,
+    credentialRef: null, // public ETF holdings files; no credentials
+    config: {},
+  },
+  {
+    id: "wikipedia",
+    adapterKind: "wikipedia-index-tables",
+    lifecycleState: "configured",
+    enabled: false,
+    datasets: ["reference", "screenUniverse"],
+    precedence: 7,
+    credentialRef: null, // public reference tables; no credentials
+    config: {},
+  },
+  {
+    id: "tastytrade",
+    adapterKind: "tastytrade-market-data",
+    lifecycleState: "registered",
+    enabled: false,
+    datasets: ["quotes", "optionsChains"],
+    precedence: 8,
+    // Per-user OAuth2 refresh tokens in the tastytrade credential
+    // namespace (tastytrade:cred:<SIDE>:<login>) — reference, never value.
+    credentialRef: "sessionstore:tastytrade:cred",
+    config: { credentialNamespace: "tastytrade" },
+  },
+  {
+    id: "ibkr",
+    adapterKind: "ibkr-mcp-market-data",
+    lifecycleState: "registered",
+    enabled: false,
+    datasets: ["quotes"],
+    precedence: 9,
+    credentialRef: "oauth:ibkr", // hosted MCP OAuth; reference only
+    config: {},
+  },
+];
+
+/** The five selectable providers seeded to D1 today, unchanged. */
+export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] =
+  SELECTABLE_PROVIDER_SEEDS;

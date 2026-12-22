@@ -36,6 +36,7 @@ import {
 } from "../../workflows/optionsStageControl";
 import type { DatabaseORM } from "../../orm";
 import { auditEventPort } from "../../data/createAuditEventPorts";
+import { listMessagesBySessionD1, requireMessageDb } from "../../data/d1MessageAdapter";
 import { createTradePorts } from "../../data/createTradePorts";
 import { sessionScopeWhere } from "../../data/tradePorts";
 import type { ScanRunStore, StrategyProfileStore } from "../../trading";
@@ -1252,11 +1253,13 @@ async function executeNLQQueryCore(
   }
 
   // 5. Default: Query Conversation History
-  const messages = orm.messages.findMany({
-    where: { sessionId },
-    orderBy: "created_at DESC",
-    limit: 100,
-  });
+  // #7977: conversation history lives in D1 mas_messages,
+  // session-scoped, fail-closed when AGENT_DB is unbound.
+  const messages = await listMessagesBySessionD1(
+    requireMessageDb(env ?? {}),
+    sessionId,
+    100,
+  );
 
   const cleanTerms = (plan.terms || "").replace(STOP_WORDS_REGEX, " ").trim().toLowerCase();
   const keywords = cleanTerms

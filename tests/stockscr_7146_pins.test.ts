@@ -95,6 +95,16 @@ describe("stockscr #7146 pins", () => {
     // Parent rows are runs; child shard rows merge in, never list as runs.
     expect(handler).toContain("childReportIds");
     expect(handler).toContain("childIds");
+    // #7146: doors (A2A/MCP/regenerate) share parent collation;
+    // the legacy handler carries no second latest reader.
+    const doors = read("src/supra/suprares/doors/screenerDoors.ts");
+    expect(doors).toContain("childReportIds");
+    expect(doors).toContain("childIds");
+    const parser = read("src/services/runSummaries.ts");
+    expect(parser).toContain("parentJobId");
+    expect(parser).toContain("fallbackTimestamp");
+    const legacy = read("src/server/routes/handlers/screenerResearch.ts");
+    expect(legacy).not.toContain("latestScreenerRunsFromD1");
     // The engine seam's history read resolves R2 bodies before parsing.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("resolveCanonicalReportBody");
@@ -210,8 +220,6 @@ describe("stockscr #7146 pins", () => {
       "export async function latestScreenerRunsFromD1(",
       "\n}\n",
     );
-    expect(stripComments(latestFn)).not.toContain("getScreenerDoors");
-    expect(stripComments(latestFn)).not.toContain("getHistory");
     // The dead DO write for the scheduled last-runs list is gone.
     expect(stripComments(read("src/agents/orchestrator/scheduledCallbacks.ts"))).not.toContain(
       "screener:last_runs",

@@ -24,12 +24,12 @@ import {
   researchReportArtifactLinks,
   researchReportFileName,
 } from "../src/trading/researchReportData";
-import { generateResearchReportCsv } from "../src/trading/researchReportCsv";
-import { generateResearchReportXlsx } from "../src/trading/researchReportXlsx";
+import { generateResearchReportCsv } from "@supra/doc";
+import { generateResearchReportXlsx } from "@supra/doc";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
 import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { GenerateJobRegistry } from "../src/services/generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,

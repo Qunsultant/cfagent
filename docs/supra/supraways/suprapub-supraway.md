@@ -152,3 +152,7 @@ SupraSet-owned retry policy. Enforcement:
 ## Research run way (#7798)
 
 Consume the scheduled research run through `@supra/pub/research` only; never import agent-folder modules. Firing/scheduling is SupraTik's way; publish/delivery is SupraPub's. TTL/config values come from SupraSet managed settings, never agent constants.
+
+## Delivery claim way (#7893)
+
+Claim through SupraPub's async suppressor only; never compose a DO-backed or in-memory claim store on a production path. Unbound `AGENT_DB` fails the claim closed by name.

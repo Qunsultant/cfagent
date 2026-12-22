@@ -147,12 +147,12 @@ import {
   INDEX_EXCLUDED_SOURCES,
   type CanonicalReportForIndex,
   type IndexEnv,
-} from "../../../services/reportSemanticIndex";
+} from "./reportSemanticIndex";
 import {
   indexCanonicalReportInAiSearch,
   type CanonicalReportForAiSearchIndex,
   type ReportAiSearchIndexEnv,
-} from "../../../services/reportAiSearchIndex";
+} from "./reportAiSearchIndex";
 import {
   indexCorpusDocInAiSearch,
   type CorpusAiSearchIndexEnv,

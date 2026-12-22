@@ -44,6 +44,7 @@ import {
 } from "./jobStageControlCommands";
 import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
+import { registerSupraDocMcpTools } from "@supra/doc";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 // Issue #5175 slice 5: the resolver reads through slice 2's resolve
 // port (never a second read path); the shared shape is idResolution.
@@ -167,15 +168,11 @@ import {
   StartTradeApprovalCommand,
   DecideTradeApprovalCommand,
   GetTradeApprovalStatusCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand, GenerateReportAssetCommand,
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
   SlackSendPreTradeApprovalCommand,
   SlackDispatchTransactionSnapCommand,
-  RunOptionsStrategyScreenCommand,
-  OptionsCopilotStageControlCommand,
   StockCopilotStatusCommand,
   StockCopilotControlCommand,
   StockCopilotIntrospectCommand,
@@ -1355,10 +1352,14 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetRevenueSummaryCommand());
     self.registerTool(new ManageSessionMemoryCommand());
     self.registerTool(new GetAuditEventsCommand());
-    // Issue #4741 (BizCopilot, umbrella #4514): the tenant-administration
-    // tool — the MCP primary path through chat via the LLM; the
-    // deterministic branch in src/services/bizCopilotTenants.ts stays
-    // as the option for exact commands.
+    // Issue #7466 (BizCopilot out of Orchestrator, parent #7456):
+    // tenant administration via manage_tenants — the only chat path
+    // via the LLM; the deterministic branches in the Orchestrator turn
+    // are deleted, executors reused verbatim. Account/channel
+    // administration (manage_accounts/manage_channels) is NOT
+    // registered here: #7793 shrink-only — those operations live in
+    // the SupraSoc capability service with direct doors
+    // (src/supra/suprasoc/doors/bizCopilotMcpTools.ts).
     self.registerTool(new ManageTenantsCommand());
 
     // E*TRADE Trading & Screening Commands
@@ -1561,9 +1562,7 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetTradingAccountsCommand());
     self.registerTool(new GetTradingPositionsCommand());
     self.registerTool(new GetTradingQuoteCommand());
-    self.registerTool(new ListReportAssetsCommand());
-    self.registerTool(new GetReportAssetCommand());
-    self.registerTool(new GenerateReportAssetCommand());
+    registerSupraDocMcpTools((t) => self.registerTool(t)); // #7800 direct registration, no commands
 
     // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
     // TradingAgent approval-door boundary — through the door, not
@@ -1592,21 +1591,9 @@ export const McpToolFactory = PlatformCommandRegistry;
     // #7838: stock screen is mcp_screener_screen_run, generated from the
     // SupraRes registry — no platform command for this operation.
 
-    // Agent Mesh #2581: the chat turn's options strategy
-    // screen as a mesh door command over the door layer's
-    // options-strategy service
-    // (src/agents/orchestrator/meshOptionsStrategyDoor.ts) —
-    // the path the prompt steers options strategy screens to:
-    // structured constraints in, the existing evaluation
-    // engine's ranked candidates out (direct return; the
-    // engine's carriage has no workflow behind it). Same
-    // identity discipline as batches A–E.
-    self.registerTool(new RunOptionsStrategyScreenCommand());
-
-    // Issue #4066: Options Copilot per-stage chat control — drive one
-    // stage of one options run (run / re-run / stop / resume / cancel)
-    // through the engine control plane from the copilot turn.
-    self.registerTool(new OptionsCopilotStageControlCommand());
+    // #8127: run_options_strategy_screen + options_copilot_stage_control
+    // are direct SupraRes doors (optionsCopilotMcpTools.ts) — no
+    // platform command, no registry besides SupraReg.
 
     // Issue #3513: Stock Copilot chat doors — inspect loop status,
     // open positions with exit plans, cycle activity, and execution controls.

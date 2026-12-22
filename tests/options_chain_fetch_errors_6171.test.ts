@@ -17,8 +17,8 @@
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
-import { assembleAlpacaOptionChain } from "../src/trading/alpaca/optionsData";
-import type { AlpacaOptionsConfig } from "../src/trading/alpaca/optionsData";
+import { assembleAlpacaOptionChain } from "@supra/tap/providers/alpaca";
+import type { AlpacaOptionsConfig } from "@supra/tap/providers/alpaca";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { platformChainSource } from "../src/trading/optionChainSource";
 import type { OptionChainSource } from "../src/trading/optionChainSource";

@@ -34,7 +34,7 @@ import { JobPipelineControl } from "../src/services/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, runDeliverJob, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { buildFeedJobRegistry, ensureFeedPipelineJobs, type FeedJobDefinition, type FeedStepDeps } from "@supra/tap";
 import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
@@ -48,7 +48,10 @@ import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/t
 import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 
 const MIG = path.resolve(__dirname, "../src/data/migrations");
-const T0 = Date.parse("2026-12-11T12:00:00.000Z");
+// Time-invariant: the feed staleness guard reads the real clock, so a
+// fixed T0 rots (the 2026-12-11 snapshot went stale on 2026-12-21 and
+// turned shard 3 red on main, blocking unrelated merges).
+const T0 = Date.now() - 3600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = Array.from({ length: 101 }, (_, i) => `S${i}`);
 const FEED_ID = "yahoo-quotes";
@@ -110,7 +113,7 @@ async function makeCold() {
   const deliveryStore = new D1DeliveryDatasetStore(createD1DeliveryDatasetDb(db));
   const universes = new D1IndexListStore(createD1IndexListDb(db));
   await universes.store({
-    index: "nasdaq100", snapshotDate: "2026-12-11",
+    index: "nasdaq100", snapshotDate: iso(T0).slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia", sourceLabel: "Wikipedia (index table)",
     derivedFromHoldings: false, nowIso: iso(T0 - 3600_000),
