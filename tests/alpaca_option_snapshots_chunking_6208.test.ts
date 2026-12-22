@@ -13,8 +13,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   assembleAlpacaOptionChain,
   fetchAlpacaOptionSnapshots,
-} from "../src/trading/alpaca/optionsData";
-import type { AlpacaOptionsConfig } from "../src/trading/alpaca/optionsData";
+} from "@supra/tap/providers/alpaca";
+import type { AlpacaOptionsConfig } from "@supra/tap/providers/alpaca";
 
 const ALPACA_CFG: AlpacaOptionsConfig = {
   tradingUrl: "https://paper-api.alpaca.markets",
