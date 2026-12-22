@@ -48,3 +48,8 @@ indices, freshnessDays) + one strategy adapter in
 Working outside code moves in as-is whole-file; consumers use the
 @supra/tap barrel (door via @supra/tap/doors, server-only).
 - #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.

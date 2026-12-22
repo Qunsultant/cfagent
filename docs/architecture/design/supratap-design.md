@@ -76,3 +76,12 @@ are definitions/data only; SupraFlo executes. Retry/breaker/floor
 stay where they already live (Nasdaq breaker, producer floor) — no
 new decorator layer.
 - #8059 design note: provider and broker are separate seed lists in separate capability homes; every provider/broker folder has exactly one row (pin `tests/provider_broker_seed_rows_8059.test.ts`); widening `DataProviderId`/D1 seeding for descriptor rows is its own slice, no behavior change here.
+## Provider/broker structure (#8055)
+
+`adapters/providers/` (data, read-only) and `adapters/brokers/`
+(account/execution distinction) in SupraTap and SupraRes; SupraExe
+`adapters/brokers/` is the execution home. Structure/README/pin
+only in #8055; code move-ins are their own slices (#8040, #8053,
+#8054, in-flight alpaca/yahoo). ADR deprecations folder had not
+landed on main at this slice — cross-link when the ADR slice lands,
+do not duplicate.
