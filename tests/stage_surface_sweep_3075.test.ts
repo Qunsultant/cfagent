@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
-import { STAGE_MESSAGE_CODES } from "../src/workflows/stageConfig";
+import { STAGE_MESSAGE_CODES } from "../src/supra/supraflo/core/stageConfig";
 
 const read = (path: string) => readFileSync(path, "utf8");
 

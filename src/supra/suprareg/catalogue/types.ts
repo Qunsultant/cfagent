@@ -4,7 +4,7 @@ export type PickerKind =
   | "broker" | "provider" | "channel" | "mode" | "universe" | "index"
   | "sector" | "job" | "pattern" | "strategy" | "researchService"
   | "assetType" | "accountType" | "session" | "horizon"
-  | "reportFormat" | "tierPlan";
+  | "reportFormat" | "tierPlan" | "navSurface";
 export type PickerLifecycle = "registered" | "configured" | "enabled" | "deprecated" | "retired";
 export interface PickerEntry {
   id: string; kind: PickerKind; shortName: string; description: string;

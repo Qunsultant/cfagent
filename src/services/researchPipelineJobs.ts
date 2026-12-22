@@ -39,6 +39,8 @@ import { buildJobConfigFromSpec, type JobDefinitionPerStage } from "./jobDefinit
 import { runWithResearchRunId, type PublishEntry } from "./researchTriggers";
 import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
+import { oodaPlatformContextFor } from "@supra/res/doors";
+import type { PlatformContext } from "@supra/set";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/researchPipelineJobs",
@@ -155,6 +157,10 @@ export interface ResearchStepDeps {
     enrich?: ResearchEnrichStageOutput;
     /** Issue #6066 — analyze stops at the report; generate/deliver own publication. */
     deferPublication?: boolean;
+    /** #7743: the one PlatformContext + catalogue selection for this run. */
+    platformContext?: PlatformContext;
+    universeId?: string;
+    sectorIds?: string[];
   } & ResearchStepContextFields) => Promise<ResearchReport | Record<string, unknown>>;
   /** Execute the §9 outcome evaluation pass for a run or due runs. */
   runEvaluateStage?: (input: {
@@ -312,12 +318,22 @@ export function registerResearchSteps(
       /** Issue #5912 — the venue/mode this run names. */
       brokerId?: string;
       mode?: string;
+      universeId?: string;
+      sectorIds?: string[];
     };
     const runId = params.runId || ctx.jobId.replace(/^research:/, "");
     const userLogin = params.userLogin || "";
     if (!userLogin) {
       throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
     }
+    // #7743: OODA consumes the one PlatformContext/catalogue
+    // (SupraRes home); this step delegates only. Unknown
+    // universe/sector/provider refuses named before analysis.
+    const oodaSelection = oodaPlatformContextFor({
+      userLogin,
+      ...(params.universeId ? { universeId: params.universeId } : {}),
+      ...(params.sectorIds ? { sectorIds: params.sectorIds } : {}),
+    });
     const config = resolveResearchJobConfig();
     assertResearchAopCompliance(config, { userLogin });
     const trigger = params.trigger === "scheduled" ? "scheduled" : "manual";
@@ -353,6 +369,9 @@ export function registerResearchSteps(
       ...(feed ? { feed } : {}),
       ...(enrich ? { enrich } : {}),
       ...(feed || enrich ? { deferPublication: true } : {}),
+      platformContext: oodaSelection.platformContext,
+      universeId: oodaSelection.universeId,
+      sectorIds: oodaSelection.sectorIds,
       ...stepContextFields(ctx),
     });
     const ideaCount = Array.isArray((report as { ideas?: unknown[] }).ideas)

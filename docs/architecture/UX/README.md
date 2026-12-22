@@ -46,7 +46,7 @@
 ## Canonical sources elsewhere (linked, not copied)
 
 - **ADR — token architecture:**
-  [`docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md`](../adr/0004-ux-token-architecture-no-exemptions.md)
+  [`docs/architecture/adr/UX/0004-ux-token-architecture-no-exemptions.md`](../adr/UX/0004-ux-token-architecture-no-exemptions.md)
   (link by full filename — ADR 0004 exists twice).
 - **Code rules:**
   [`docs/architecture/code/06-client-ux-code.md`](../code/06-client-ux-code.md)

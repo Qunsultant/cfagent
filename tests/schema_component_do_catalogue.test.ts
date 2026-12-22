@@ -118,7 +118,6 @@ import {
   DoSqliteSettingsAdapter,
 } from "../src/data/doSqliteOrmAdapters";
 import { DoSqliteOutcomeTrackingStore } from "../src/data/doSqliteOutcomeTrackingAdapter";
-import { SqlPausedScheduleStore } from "../src/data/doSqlitePausedScheduleAdapter.deprecated";
 import { SqlPendingScheduleApprovalStore } from "../src/data/doSqlitePendingScheduleApprovalsAdapter";
 import { DoSqlitePolicyVerdictStore } from "../src/data/doSqlitePolicyVerdictAdapter";
 import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
@@ -502,8 +501,6 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteSettingsAdapter(rec as never).ensureSchema());
   cap("DoSqliteOutcomeTrackingStore", "doSqliteOutcomeTrackingAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteOutcomeTrackingStore(rec as never, new DoSqliteGoalScenarioStore(rec as never)).ensureTable());
-  cap("SqlPausedScheduleStore", "doSqlitePausedScheduleAdapter.deprecated.ts", "list()", (rec) =>
-    new SqlPausedScheduleStore(rec as never).list());
   cap("SqlPendingScheduleApprovalStore", "doSqlitePendingScheduleApprovalsAdapter.ts", "loadAll()", (rec) =>
     new SqlPendingScheduleApprovalStore(rec as never).loadAll());
   cap("DoSqlitePolicyVerdictStore", "doSqlitePolicyVerdictAdapter.ts", "ensureSchema()", (rec) =>
@@ -600,7 +597,6 @@ const DO_DELEGATED_FILES: string[] = [
   // deleted likewise (the DO stage-event leg is gone); same rule.
   "data/doSqliteOrmAdapters.ts",
   "data/doSqliteOutcomeTrackingAdapter.ts",
-  "data/doSqlitePausedScheduleAdapter.deprecated.ts",
   "data/doSqlitePendingScheduleApprovalsAdapter.ts",
   "data/doSqlitePolicyVerdictAdapter.ts",
   "data/doSqliteProviderCaptureAdapter.deprecated.ts",
@@ -695,9 +691,9 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(56); // #7385: DoSessionQuotaAdapter capture deleted
+    expect(base.length).toBe(55); // #7865 -1 archived paused adapter // #7385: DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
-    expect(actual.length).toBe(56);
+    expect(actual.length).toBe(55);
     const actualByKey = new Map(
       actual.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
     );
