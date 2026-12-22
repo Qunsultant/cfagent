@@ -1441,6 +1441,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Reason: deterministic Options Copilot doors are capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21).
 - Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
 - Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
+### DO/in-memory screener preset adapters (#8015)
+- Date: 2026-12-20
+- Reason: parallel preset store — CRUD wrote the D1 ledger (#7838) while run-time resolution read the DO-SQLite adapter; one D1 ledger only.
+- Replacement: `src/data/d1ScreenerPresetsAdapter.ts` (CRUD + `getD1ScreenerPresetResolutionRow`); resolution in `src/services/screenerPresetResolution.ts` (`resolvePresetFilter`).
+- Consumers at deprecation: none — zero callers both ways in `src/` at archive time (ports composition, tableSchema ensure, scheduled resolution all re-pointed in the same PR; in-memory class removed with its port).
+- Archived: `archive/src/data/doSqliteScreenerPresetAdapter.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
 ### Hand-defined screener criteria panels (#8015)

@@ -4811,6 +4811,9 @@ export const masScreenerPresets = sqliteTable("mas_screener_presets", {
   criteriaJson: text("criteria_json").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+  // Issue #8015: 'system' = catalogue-seeded default, 'user' = own/clone.
+  scope: text("scope").notNull().default("user"),
+  clonedFrom: text("cloned_from"),
   tenantId: text("tenant_id").references(() => tenants.id),
 },
   (table) => [
