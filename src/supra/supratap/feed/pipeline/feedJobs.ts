@@ -50,7 +50,7 @@ import {
   type QuoteResult,
   type YahooDailyBar,
 } from "../../../../trading";
-import { SECTOR_IDS } from "../../../../data/sectorIds";
+import { SECTOR_IDS } from "../../../suprareg/catalogue/sectors";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
