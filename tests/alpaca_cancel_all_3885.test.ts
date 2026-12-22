@@ -118,8 +118,8 @@ describe("#3885 — the token is single use and short lived", () => {
     const store = createInMemoryCancelPreviewStore();
     const preview = await cancelAllOrders(broker, { limits: limitsWith(10) }, store);
     // Age the stored preview past its TTL.
-    const record = store.find(preview.previewToken!)!;
-    store.save({ ...record, expiresAt: new Date(Date.now() - 1000).toISOString() });
+    const record = (await store.find(preview.previewToken!))!;
+    await store.save({ ...record, expiresAt: new Date(Date.now() - 1000).toISOString() });
 
     const receipt = await cancelAllOrders(broker, { token: preview.previewToken, limits: limitsWith(10) }, store);
     expect(receipt.code).toBe("cancel_all_preview_expired");
@@ -232,7 +232,7 @@ describe("#3885 — records and surfaces", () => {
   it("the route exposes cancel-all and needs a preview store", () => {
     const route = readFileSync("src/server/routes/handlers/brokerOrders.ts", "utf8");
     expect(route).toContain('path.endsWith("/broker/orders/cancel-all")');
-    expect(route).toContain("createSqlCancelPreviewStore(sql)");
+    expect(route).toContain("createD1CancelPreviewStore(previewDb)");
     expect(route).toContain("cancel_preview_store_unavailable");
   });
 

@@ -23,17 +23,8 @@ import {
   type EnrichmentRunStore,
 } from "./enrichmentPorts";
 
-// Issue #2337 (#1976 step 2): SqlEnrichmentStore moved behind
-// its existing port into the data layer
-// (src/data/doSqliteEnrichmentAdapter.ts) — adapter move only;
-// this module keeps the in-memory adapter and re-exports the
-// SQL class + its executor/audit types so every existing
-// import path is preserved.
-export {
-  SqlEnrichmentStore,
-  type EnrichmentAuditFn,
-  type EnrichmentSqlExecutor,
-} from "../data/doSqliteEnrichmentAdapter";
+// #7530 DO-exit: production consumers use the D1 adapter
+// (SupraTap home); this module keeps only the in-memory adapter.
 
 /** In-memory store for tests and non-durable callers. */
 export class InMemoryEnrichmentStore implements EnrichmentRunStore {

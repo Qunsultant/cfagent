@@ -4,13 +4,9 @@
  */
 import type { CancelPreviewRecord, CancelPreviewStore } from "../../../data/cancelPreviewPorts";
 
-export interface AsyncCancelPreviewStore {
-  save(record: Omit<CancelPreviewRecord, "usedAt">): Promise<void>;
-  find(token: string): Promise<CancelPreviewRecord | null>;
-  markUsed(token: string, usedAt: string): Promise<void>;
-}
+export type AsyncCancelPreviewStore = CancelPreviewStore;
 
-export function createD1CancelPreviewStore(db: D1Database): AsyncCancelPreviewStore {
+export function createD1CancelPreviewStore(db: D1Database): CancelPreviewStore {
   let ensured = false;
   const ensure = () => {
     if (ensured) return;

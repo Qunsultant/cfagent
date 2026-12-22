@@ -35,7 +35,7 @@ export function createSqlCancelPreviewStore(sql: SqlStorage): CancelPreviewStore
   };
 
   return {
-    save(record) {
+    async save(record) {
       ensure();
       sql.exec("DELETE FROM mas_cancel_previews WHERE token = ?", record.token);
       sql.exec(
@@ -46,14 +46,14 @@ export function createSqlCancelPreviewStore(sql: SqlStorage): CancelPreviewStore
         record.expiresAt,
       );
     },
-    find(token) {
+    async find(token) {
       ensure();
       const row = Array.from(sql.exec("SELECT * FROM mas_cancel_previews WHERE token = ?", token))[0] as
         | Record<string, any>
         | undefined;
       return parse(row);
     },
-    markUsed(token, usedAt) {
+    async markUsed(token, usedAt) {
       ensure();
       sql.exec("UPDATE mas_cancel_previews SET used_at = ? WHERE token = ?", usedAt, token);
     },

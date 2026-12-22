@@ -62,7 +62,7 @@ import {
   cancelPortForBroker,
   scopedCancelLedger,
 } from "../../../services/brokerOrderCancel";
-import { createSqlCancelPreviewStore } from "../../../services/cancelPreviewStore";
+import { createD1CancelPreviewStore } from "../../../services/cancelPreviewStore";
 import { resolveTradingLimitsAsync } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { DatabaseORM } from "../../../orm";
@@ -912,7 +912,10 @@ export async function handleBrokerOrderRoutes(
       }
 
       const sql = (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.();
-      if (!sql) {
+      // #7530 DO-exit: preview tokens live in D1 (AGENT_DB); unbound
+      // refuses cancel-all rather than cancelling unbounded.
+      const previewDb = ctx.env?.AGENT_DB;
+      if (!sql || !previewDb) {
         return Response.json(
           { code: "cancel_preview_store_unavailable", message: "The preview store is unavailable, so cancel-all refused rather than cancel unbounded." },
           { status: 503 },
@@ -931,7 +934,7 @@ export async function handleBrokerOrderRoutes(
           reason: typeof body.reason === "string" ? body.reason : undefined,
           limits,
         },
-        createSqlCancelPreviewStore(sql),
+        createD1CancelPreviewStore(previewDb),
       );
       if (receipt.success || receipt.cancelled.length > 0 || receipt.refused.length > 0) {
         if (broker === "alpaca") {

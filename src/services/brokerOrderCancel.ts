@@ -26,7 +26,7 @@ import {
 } from "../trading";
 import type { TradingMode } from "../config/modeSwitch";
 import { resolveTenantBroker } from "./tenantProviders";
-import { createSqlCancelPreviewStore } from "./cancelPreviewStore";
+import { createD1CancelPreviewStore } from "./cancelPreviewStore";
 import {
   cancelAllOrders,
   cancelSingleOrder,
@@ -471,7 +471,9 @@ export async function cancelAllViaSelectedBroker(
     };
   }
   const sql = input.orm?.getSql?.();
-  if (!sql) {
+  // #7530 DO-exit: preview tokens live in D1 (AGENT_DB).
+  const previewDb = input.env?.AGENT_DB;
+  if (!sql || !previewDb) {
     return {
       success: false,
       broker,
@@ -492,7 +494,7 @@ export async function cancelAllViaSelectedBroker(
       reason: input.reason,
       limits,
     },
-    createSqlCancelPreviewStore(sql),
+    createD1CancelPreviewStore(previewDb),
   );
   if (receipt.success || receipt.cancelled.length > 0 || receipt.refused.length > 0) {
     const suffix = `cancel_all:${receipt.preview?.expiresAt ?? new Date().toISOString()}`;

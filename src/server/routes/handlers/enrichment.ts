@@ -37,10 +37,15 @@ import {
   runEnrichment,
   type EnrichmentMarketData,
 } from "../../../enrichment/enrichmentService";
+import { D1EnrichmentStore } from "../../../supra/supratap/adapters/d1EnrichmentAdapter";
+/** Host SQL executor shape (global-halt read only; runs/killswitch are D1). */
+export interface EnrichmentSqlExecutor {
+  exec(query: string, ...params: unknown[]): Iterable<unknown>;
+}
 import {
-  SqlEnrichmentStore,
-  type EnrichmentSqlExecutor,
-} from "../../../data/doSqliteEnrichmentAdapter";
+  createSettingsD1,
+  createSettingsD1Db,
+} from "../../../data/d1RetentionAdapters";
 import type { EnrichmentRunRecord } from "../../../enrichment/enrichmentPorts";
 import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -81,9 +86,9 @@ export interface EnrichmentRouteStore {
   recordRun(run: EnrichmentRunRecord): Promise<void> | void;
   listRuns(limit?: number): Promise<EnrichmentRunRecord[]> | EnrichmentRunRecord[];
   getRun(id: string): Promise<EnrichmentRunRecord | null> | EnrichmentRunRecord | null;
-  qualitySummary(limit?: number): import("../../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
-  getKillswitchState(): EnrichmentKillswitchState;
-  setKillswitch(state: EnrichmentKillswitchState, setBy: string, reason: string): EnrichmentKillswitchState;
+  qualitySummary(limit?: number): Promise<import("../../../enrichment/enrichmentPorts").EnrichmentQualitySummary> | import("../../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
+  getKillswitchState(): Promise<EnrichmentKillswitchState> | EnrichmentKillswitchState;
+  setKillswitch(state: EnrichmentKillswitchState, setBy: string, reason: string): Promise<EnrichmentKillswitchState> | EnrichmentKillswitchState;
 }
 
 function unauthorized(): Response {
@@ -171,9 +176,22 @@ export async function handleEnrichmentRoutes(
   }
   if (!deps.userLogin) return unauthorized();
 
-  const store =
-    deps.store ?? new SqlEnrichmentStore(deps.sql, deps.recordAudit);
-  const killswitchState = store.getKillswitchState();
+  // #7530 DO-exit: runs + killswitch live in D1 (AGENT_DB); the
+  // killswitch routes through the D1 settings port (G-7 owner).
+  // Unbound AGENT_DB refuses with a named 503, never a DO fallback.
+  const enrichmentDb = deps.env?.AGENT_DB;
+  if (!deps.store && !enrichmentDb) {
+    return Response.json(
+      { code: "enrichment_store_unavailable", error: "Enrichment store unavailable: AGENT_DB is not bound." },
+      { status: 503 },
+    );
+  }
+  const store: EnrichmentRouteStore =
+    deps.store ??
+    new D1EnrichmentStore(enrichmentDb as D1Database, deps.recordAudit, {
+      settings: createSettingsD1(createSettingsD1Db(enrichmentDb as D1Database)),
+    });
+  const killswitchState = await store.getKillswitchState();
   const globalHalted =
     deps.globalHalted ?? isAdaptationHalted(deps.sql as never);
   const stopped = enrichmentLoopStopped({
@@ -217,7 +235,7 @@ export async function handleEnrichmentRoutes(
       globalHalt: globalHalted,
       stopped,
       breakerState: breakerSnapshots(),
-      quality: store.qualitySummary(200),
+      quality: await store.qualitySummary(200),
       recentRuns: recent.map((r) => summarizeRun(r)),
     });
   }
@@ -289,7 +307,7 @@ export async function handleEnrichmentRoutes(
       return badRequest('state must be "halted" or "clear".');
     }
     const reason = typeof body.reason === "string" ? body.reason : "";
-    const next = store.setKillswitch(state, deps.userLogin, reason);
+    const next = await store.setKillswitch(state, deps.userLogin, reason);
     try {
       await emit(
         toEnrichmentKillswitchEnvelope({
@@ -316,7 +334,7 @@ export async function handleEnrichmentRoutes(
         { status: 409 },
       );
     }
-    const quality = store.qualitySummary(200);
+    const quality = await store.qualitySummary(200);
     const proposal = buildEnrichmentCalibrationProposal(quality, {
       alpacaConfigured: marketData.isAlpacaConfigured(),
     });

@@ -26,7 +26,7 @@ import {
 } from "../../services/orderCancellation";
 import {
   createInMemoryCancelPreviewStore,
-  createSqlCancelPreviewStore,
+  createD1CancelPreviewStore,
   type CancelPreviewStore,
 } from "../../services/cancelPreviewStore";
 import {
@@ -47,10 +47,12 @@ import { createTradePorts } from "../../data/createTradePorts";
 const fallbackPreviewStore = createInMemoryCancelPreviewStore();
 
 function previewStoreFor(context: McpToolContext): CancelPreviewStore {
-  const sql = context.orm?.getSql?.();
-  if (!sql) return fallbackPreviewStore;
+  // #7530 DO-exit: D1 (AGENT_DB) is the durable preview store; a host
+  // without the binding keeps the in-process two-step flow.
+  const db = context.env?.AGENT_DB;
+  if (!db) return fallbackPreviewStore;
   try {
-    return createSqlCancelPreviewStore(sql);
+    return createD1CancelPreviewStore(db);
   } catch {
     return fallbackPreviewStore;
   }

@@ -19,7 +19,7 @@ export function createSqlLadderStateStore(sql: SqlStorage): LadderStateStore {
   };
 
   return {
-    save(state: StoredLadderState) {
+    async save(state: StoredLadderState) {
       ensure();
       sql.exec("DELETE FROM mas_ladder_states WHERE ladder_id = ?", state.ladderId);
       sql.exec(
@@ -36,7 +36,7 @@ export function createSqlLadderStateStore(sql: SqlStorage): LadderStateStore {
         state.updatedAt,
       );
     },
-    load(ladderId: string): StoredLadderState | null {
+    async load(ladderId: string): Promise<StoredLadderState | null> {
       ensure();
       const row = Array.from(
         sql.exec("SELECT * FROM mas_ladder_states WHERE ladder_id = ?", ladderId),

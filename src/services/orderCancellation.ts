@@ -702,7 +702,7 @@ export async function cancelAllOrders(
   const token = String(request.token ?? "").trim();
 
   if (token) {
-    const record = store.find(token);
+    const record = await store.find(token);
     const now = Date.now();
     if (!record) {
       return {
@@ -728,7 +728,7 @@ export async function cancelAllOrders(
     }
 
     // Mark used BEFORE any cancel: a crash mid-loop must not allow a replay.
-    store.markUsed(token, new Date(now).toISOString());
+    await store.markUsed(token, new Date(now).toISOString());
 
     // Re-read the live state so each target is cancelled with its real class
     // and role; an id that is no longer open is refused, not guessed at.
@@ -846,7 +846,7 @@ export async function cancelAllOrders(
 
   const freshToken = newPreviewToken();
   if (!request.dryRun) {
-    store.save({
+    await store.save({
       token: freshToken,
       ids: preview.ids,
       createdAt: new Date().toISOString(),

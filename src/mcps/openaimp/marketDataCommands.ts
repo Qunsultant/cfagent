@@ -821,7 +821,7 @@ async function executeBaseBreakoutLadder(input: any, context: McpToolContext) {
     resolveTradingLimits,
   } = await import("../../trading");
   const { createSettingsPort } = await import("../../data/createSettingsPorts");
-  const { createSqlLadderStateStore, createInMemoryLadderStateStore } = await import(
+  const { createD1LadderStateStore, createInMemoryLadderStateStore } = await import(
     "../../services/ladderStateStore"
   );
   const { MarketDataResearchService } = await import("../../services/marketDataResearch");
@@ -838,8 +838,11 @@ async function executeBaseBreakoutLadder(input: any, context: McpToolContext) {
   const dryRun = input.dry_run === true || input.dryRun === true;
 
   const sql = context.orm?.getSql?.();
-  const store = sql ? createSqlLadderStateStore(sql) : createInMemoryLadderStateStore();
-  const existing = ladderIdInput ? store.load(String(ladderIdInput)) : null;
+  // #7530 DO-exit: ladder state lives in D1 (AGENT_DB); unbound host
+  // keeps the in-process store (single-call ladders still work).
+  const ladderDb = context.env?.AGENT_DB;
+  const store = ladderDb ? createD1LadderStateStore(ladderDb) : createInMemoryLadderStateStore();
+  const existing = ladderIdInput ? await store.load(String(ladderIdInput)) : null;
 
   // The caps are configuration (#3888), read from the caller's own settings.
   let readSetting: ((key: string) => string | null) | undefined;
@@ -998,7 +1001,7 @@ async function executeBaseBreakoutLadder(input: any, context: McpToolContext) {
     clientOrderId: rung.clientOrderId,
   }));
   const ladderId = plan.rungs[0]?.clientOrderId.split("-r")[0] ?? `bo_${Date.now()}`;
-  store.save({
+  await store.save({
     ladderId,
     symbol,
     entryMode: "baseBreakout",

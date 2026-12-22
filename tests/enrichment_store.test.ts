@@ -3,10 +3,8 @@
  * set/get, fail-closed reads, audit on state change.
  */
 import { describe, expect, it } from "vitest";
-import {
-  InMemoryEnrichmentStore,
-  SqlEnrichmentStore,
-} from "../src/enrichment/enrichmentStore";
+import { InMemoryEnrichmentStore } from "../src/enrichment/enrichmentStore";
+import { SqlEnrichmentStore } from "../src/data/doSqliteEnrichmentAdapter";
 import type { EnrichmentRunRecord } from "../src/enrichment/enrichmentPorts";
 
 function run(id: string): EnrichmentRunRecord {
