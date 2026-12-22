@@ -240,7 +240,7 @@ export function registerOptionsCopilotMcpTools(
   for (const op of OPTIONS_COPILOT_OPERATIONS) {
     server.registerTool(
       op.name,
-      { description: op.description, inputSchema: op.inputSchema as never },
+      { description: op.description, inputSchema: op.inputSchema },
       async (args: unknown) => {
         await authorizeMcpToolCall(
           createProductionMcpPermissionPort(),
