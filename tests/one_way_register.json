@@ -186,7 +186,8 @@
       "doors": {
         "v2Api": [
           "src/api/v2/routes/dataProvidersRoutes.ts",
-          "src/api/v2/routes/marketDataRoutes.ts"
+          "src/api/v2/routes/marketDataRoutes.ts",
+          "src/api/v2/routes/supratapRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/marketDataCommands.ts",
@@ -682,7 +683,7 @@
       "doc": "docs/supra/suprawho.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/identityRoutes.ts"
+          "src/supra/suprasec/doors/identityRoutes.ts"
         ],
         "mcp": [],
         "service": [
@@ -815,16 +816,16 @@
       "doc": "docs/supra/suprasec.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/authPublicRoutes.ts",
-          "src/api/v2/routes/iaaaRoutes.ts",
-          "src/api/v2/routes/identityRoutes.ts",
-          "src/api/v2/routes/oauthRoutes.ts",
+          "src/supra/suprasec/doors/authPublicRoutes.ts",
+          "src/supra/suprasec/doors/iaaaRoutes.ts",
+          "src/supra/suprasec/doors/identityRoutes.ts",
+          "src/supra/suprasec/doors/oauthRoutes.ts",
           "src/api/v2/routes/privacyUserRoutes.ts",
-          "src/api/v2/routes/securitySettingsRoutes.ts"
+          "src/supra/suprasec/doors/securitySettingsRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/accountBindingCommands.ts",
-          "src/mcps/openaimp/mcpPermissionPorts.ts"
+          "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"
         ],
         "service": [
           "src/supra/suprasec/core/seedingDispatch.ts"

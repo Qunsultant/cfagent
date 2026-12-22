@@ -191,21 +191,22 @@ describe("SupraSec doors (#7780 PR 2)", () => {
     "resolveApiCaller.ts", "serviceUser.ts",
   ];
   const OLD_LOCATIONS = [
-    "src/api/v2/routes/iaaaRoutes.ts",
-    "src/api/v2/routes/authPublicRoutes.ts",
-    "src/api/v2/routes/identityRoutes.ts",
-    "src/api/v2/routes/oauthRoutes.ts",
-    "src/api/v2/authMiddleware.ts",
-    "src/server/routes/auth.ts",
-    "src/server/routes/handlers/serviceUser.ts",
-    "src/server/routes/handlers/delegations.ts",
-    "src/server/routes/handlers/platformUsers.ts",
-    "src/server/auth.ts",
-    "src/server/resolveApiCaller.ts",
-    "src/mcps/openaimp/mcpPermissionPorts.ts",
+    "archive/src/api/v2/routes/iaaaRoutes.ts",
+    "archive/src/api/v2/routes/authPublicRoutes.ts",
+    "archive/src/api/v2/routes/identityRoutes.ts",
+    "archive/src/api/v2/routes/oauthRoutes.ts",
+    "archive/src/api/v2/authMiddleware.ts",
+    "archive/src/api/v2/routes/securitySettingsRoutes.ts",
+    "archive/src/server/routes/auth.ts",
+    "archive/src/server/routes/handlers/serviceUser.ts",
+    "archive/src/server/routes/handlers/delegations.ts",
+    "archive/src/server/routes/handlers/platformUsers.ts",
+    "archive/src/server/auth.ts",
+    "archive/src/server/resolveApiCaller.ts",
+    "archive/src/mcps/openaimp/mcpPermissionPorts.ts",
   ];
 
-  it("doors landed in the home, old locations are deprecated markers", () => {
+  it("doors landed in the home, old locations archived path-mirrored", () => {
     for (const f of DOOR_FILES) {
       expect(existsSync(`src/supra/suprasec/doors/${f}`), f).toBe(true);
     }

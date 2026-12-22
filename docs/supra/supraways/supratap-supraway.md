@@ -39,3 +39,11 @@ beside the tamper-evidence audit chain.
 SupraTap persistence adapters live in `src/supra/supratap/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`.
 
 **Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+## Index-list refresh way (#8045)
+
+Provider is seed data: add a provider by seed row (adapterKind,
+indices, freshnessDays) + one strategy adapter in
+`adapters/providers/<provider>/`; the job skeleton never changes.
+Working outside code moves in as-is whole-file; consumers use the
+@supra/tap barrel (door via @supra/tap/doors, server-only).
