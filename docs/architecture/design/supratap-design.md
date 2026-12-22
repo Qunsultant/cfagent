@@ -63,3 +63,16 @@ Files: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`, exported from `src/
 Design: each adapter is the D1 twin of its DO SQLite predecessor, same port shape made async, portable ANSI/ISO SQL (`ON CONFLICT` upserts, `CURRENT_TIMESTAMP`), no runtime DDL or ensure-hooks, dialect confined to the adapter seam so the store can move to Postgres without application-code change. Tables keep their current names (rename is a later per-domain pass); no historical rows migrate — history restarts in D1, canonical seed data reseeds idempotently (S7).
 
 Strangler plan: adapters land first (this slice), consumers async-ify onto them next, then #7531 deprecates/archives the DO adapters and #7533 pins zero DO data/logic. Until consumers move, this is landed-but-not-consumed and must not be reported as a completed migration.
+
+## Index-list job design (#8045)
+
+GoF shape, no ceremony: Template Method (core skeleton), Strategy
+(provider fetch behind one port), Adapter (Wikipedia HTML, Nasdaq
+listings, iShares holdings under #8040), Factory (seed adapterKind
+→ strategy, unknown/unbound refuse named), Composite (sector group
+under sp500; russell3000 union leaf). Door: one Zod schema in
+`doors/indexListDoors.ts` generates API + MCP surfaces; seed rows
+are definitions/data only; SupraFlo executes. Retry/breaker/floor
+stay where they already live (Nasdaq breaker, producer floor) — no
+new decorator layer.
+- #8059 design note: provider and broker are separate seed lists in separate capability homes; every provider/broker folder has exactly one row (pin `tests/provider_broker_seed_rows_8059.test.ts`); widening `DataProviderId`/D1 seeding for descriptor rows is its own slice, no behavior change here.

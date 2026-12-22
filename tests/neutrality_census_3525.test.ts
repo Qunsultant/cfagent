@@ -1557,14 +1557,14 @@ const BASELINE: Array<[string, string, number]> = [
   // construction names the provider once more (a #6983 comment +
   // the renamed createEtradeService call). The E*TRADE client is the
   // control path's own provider.
-  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "etrade", 9],
+  ["src/supra/suprares/doors/optionsStageControlDoor.ts", "etrade", 9],
   // Issue #5190 INTEGRATION (raise + one new row): the run's broker became a
   // tool argument and a resolved context, so the door and the engine name the
   // brokers they can serve — data-bearing enums and refusal text, not copy.
   // nlqOptionsStrategy etrade 20->21 / alpaca 1->2, the door 15->28 plus its
   // first alpaca row, meshDoorCommands etrade 15->17.
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "alpaca", 2],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "etrade", 28],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "alpaca", 2],
+  ["src/supra/suprares/doors/optionsStrategyDoor.ts", "etrade", 28],
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
@@ -2141,8 +2141,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/marketStream.ts", "alpaca", 19],
   ["src/services/marketStream.ts", "yahoo", 16],
   ["src/services/meteredPaymentGate.ts", "etrade", 1],
-  ["src/services/nasdaqListings.ts", "etrade", 2],
-  ["src/services/nasdaqListings.ts", "nasdaq", 13],
+  ["src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts", "etrade", 2],
+  ["src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts", "nasdaq", 13],
   ["src/services/oasfRecords.ts", "etrade", 2],
   ["src/services/optionsAuthFreshness.ts", "etrade", 21],
   ["src/services/optionsAuthFreshness.ts", "yahoo", 1],
@@ -3720,10 +3720,10 @@ const BASELINE: Array<[string, string, number]> = [
   // (the parameterized Yahoo quotes job) and the seeding inventory
   // etrade 1 / alpaca 1 / yahoo 1 / nasdaq 1 (the 5 provider seeds).
   // Totals move 1644/13292 -> 1659/13316.
-  ["src/supra/supratap/seeds/providers.ts", "etrade", 6],
-  ["src/supra/supratap/seeds/providers.ts", "alpaca", 4],
-  ["src/supra/supratap/seeds/providers.ts", "yahoo", 2],
-  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 2],
+  ["src/supra/supratap/seeds/providers.ts", "etrade", 7],
+  ["src/supra/supratap/seeds/providers.ts", "alpaca", 5],
+  ["src/supra/supratap/seeds/providers.ts", "yahoo", 3],
+  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 3],
   // Baseline update (#7654, 2026-12-12): provider x dataset
   // renames + routes to SupraReg + spine seed rows. Disposition
   // INTEGRATION — naming the provider is the seed file's job:
@@ -3735,7 +3735,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/feedJobs.ts", "public.com", 4],
   ["src/supra/supratap/seeds/feedJobs.ts", "alpaca", 9],
   ["src/supra/supratap/seeds/feedJobs.ts", "yahoo", 40],
-  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 22],
+  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 23],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "etrade", 2],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "yahoo", 2],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "nasdaq", 1],
@@ -3784,9 +3784,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/d1ProviderConfigAdapter.ts", "alpaca", 2],
   ["src/data/doSqliteProviderConfigAdapter.deprecated.ts", "alpaca", 2],
   ["src/data/inMemoryProviderConfigAdapter.ts", "alpaca", 2],
-  ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 1],
+  // #8127 INTEGRATION: OPTIONS_STRATEGY_BROKER_IDS lives in the
+  // SupraReg broker catalogue — the canonical home for broker ids,
+  // naming providers is its job; the options door's local broker
+  // list was removed in the same PR (door rows shrink).
+  ["src/supra/suprareg/catalogue/brokers.ts", "etrade", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "public.com", 1],
-  ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 1],
+  ["src/supra/suprareg/catalogue/brokers.ts", "alpaca", 2],
   ["src/supra/suprareg/catalogue/brokers.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprareg/catalogue/brokers.ts", "tastytrade", 1],
   ["src/supra/suprareg/catalogue/index.ts", "alpaca", 1],
@@ -3823,6 +3827,18 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
   ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
+  // #8045 INTEGRATION: index-list job move-in — provider adapter home,
+  // strategy port, barrel, seed adapterKind (feedJobs nasdaq 22->23 is
+  // the "nasdaq-listings" seed identity), and three-document sync name
+  // the provider because naming it is the adapter/seed's job. Nasdaq
+  // listings rows moved path-only from src/services/nasdaqListings.ts.
+  ["docs/architecture/design/supratap-design.md", "nasdaq", 2],
+  ["docs/architecture/transition/deprecations.md", "nasdaq", 1],
+  ["docs/supra/supratap.md", "nasdaq", 1],
+  ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/ports/indexListStrategy.ts", "nasdaq", 2],
+  ["src/services/nasdaqListings.ts", "nasdaq", 3],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
@@ -3830,7 +3846,41 @@ const BASELINE: Array<[string, string, number]> = [
   // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
   // variant id verbatim; naming the provider is the mode vocabulary.
   ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
+  // #8016 INTEGRATION: the SupraReg catalogue is the one vocabulary
+  // definition home — mode axes and the provider x dataset matrix
+  // name providers by design; every duplicate list elsewhere was
+  // removed in the same PR (census rows for the former lists shrink).
+  ["src/supra/suprareg/catalogue/modes.ts", "yahoo", 6],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "etrade", 2],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "alpaca", 2],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "yahoo", 4],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "nasdaq", 5],
+  // #8059 INTEGRATION: complete provider/broker seed lists — seed rows,
+  // per-folder boundary READMEs, and three-document sync name each
+  // provider/broker because naming it is the seed/adapter home's job
+  // (provider vs broker distinguished by source; credential references
+  // only). providers.ts raises etrade 6->7, alpaca 4->5, yahoo 2->3,
+  // nasdaq 2->3 are the completed nine-row list naming its rows.
+  ["docs/supra/supraexe.md", "etrade", 1],
+  ["docs/supra/supraexe.md", "alpaca", 1],
+  ["docs/supra/supraexe.md", "interactive brokers / ibkr", 1],
+  ["docs/supra/supraexe.md", "tastytrade", 1],
+  ["docs/supra/supratap.md", "interactive brokers / ibkr", 1],
+  ["docs/supra/supratap.md", "tastytrade", 1],
+  ["src/supra/supraexe/adapters/brokers/alpaca/README.md", "alpaca", 2],
+  ["src/supra/supraexe/adapters/brokers/etrade/README.md", "etrade", 2],
+  ["src/supra/supraexe/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 2],
+  ["src/supra/supraexe/adapters/brokers/tastytrade/README.md", "tastytrade", 2],
+  ["src/supra/supraexe/seeds/brokers.ts", "etrade", 12],
+  ["src/supra/supraexe/seeds/brokers.ts", "alpaca", 4],
+  ["src/supra/supraexe/seeds/brokers.ts", "interactive brokers / ibkr", 5],
+  ["src/supra/supraexe/seeds/brokers.ts", "tastytrade", 6],
+  ["src/supra/supratap/adapters/providers/ibkr/README.md", "interactive brokers / ibkr", 2],
+  ["src/supra/supratap/adapters/providers/tastytrade/README.md", "tastytrade", 2],
+  ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
+  ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
 ];
+
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
 const PLATFORM_KEYS = new Set(

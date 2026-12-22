@@ -85,3 +85,4 @@ through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
 **DO-exit D1 adapters (#7530):** `src/supra/supraexe/adapters/d1LadderStateAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+- #8059: broker seed list in `src/supra/supraexe/seeds/brokers.ts` — five rows (alpaca, etrade, public, tastytrade, ibkr), modes/account types evidenced by broker catalog, human approval before trade invariant, credential references only. Provider rows separate in SupraTap seeds.

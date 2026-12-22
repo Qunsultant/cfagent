@@ -114,3 +114,20 @@ composition root, not a hand count).
 
 - #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
 **DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+
+## Index-list refresh job (#8045)
+
+One parameterized deterministic job: Template Method skeleton in
+`src/supra/supratap/core/indexListJob.ts` (select indices → fetch →
+floor-validate → snapshot → store → named failures; partial
+completes, all-failed throws), Strategy port in
+`ports/indexListStrategy.ts`, provider adapters in
+`adapters/providers/{wikipedia,nasdaq}/` moved as-is (iShares
+holdings adapter moves under PR #8040), Factory resolving the seed
+`adapterKind`. Parameters live in seed definitions
+(`seeds/feedJobs.ts` universe rows: indices, adapterKind,
+freshnessDays; seeded to D1). The door is one Zod definition in
+`doors/indexListDoors.ts` generating `api_tap_index_list_refresh`
+and `mcp_tap_index_list_refresh` (identical remainder); execution
+on SupraFlo via the existing feed universe jobs. No command layer.
+- #8059: provider seed list complete — nine rows in `src/supra/supratap/seeds/providers.ts` (`ALL_PROVIDER_SEEDS`); five selectable seeded to D1 unchanged, ishares/wikipedia configured index sources, tastytrade/ibkr registered descriptors. Broker rows are separate, in SupraExe seeds.

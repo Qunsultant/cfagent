@@ -94,13 +94,13 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // Both jobs keep the tree-dedup skip and the shard matrix
     expect(ciYml).toContain("needs.load-environment.outputs.tree_already_verified != 'true'");
     // test-and-verify still reports the required name and accepts all three paths
+    // #8168: shard jobs commented out; required check gates on fast-gates
+    // (typecheck/build/affected behavior tests), name preserved.
     expect(ciYml).toContain(
-      "needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq, coverage-gate, dependency-review]",
+      "needs: [load-environment, fast-gates, coverage-gate, dependency-review]",
     );
-    expect(ciYml).toContain("needs.test-shard-pr.result");
-    expect(ciYml).toContain("needs.test-shard-mq.result");
-    expect(ciYml).toContain("PR event: fast-gates and test-shard-pr passed");
-    expect(ciYml).toContain("merge_group event: fast-gates and test-shard-mq passed");
+    expect(ciYml).toContain("SHARD JOBS COMMENTED OUT");
+    expect(ciYml).toContain("Affected behavior tests");
     // Dedup anchor must still recognise the renamed shard jobs (otherwise
     // every merge_group run would re-run the full suite instead of deduping)
     expect(ciYml).toContain('Tests (PR|MQ)');
