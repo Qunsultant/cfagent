@@ -107,7 +107,6 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
-          IS_SUPERSEDED: ${{ contains(github.event.pull_request.labels.*.name, 'superseded') }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
@@ -119,11 +118,9 @@ jobs:
             fi
           }
 
-          if [ "${IS_SUPERSEDED}" = "true" ]; then
-            echo "PR #$PR_NUMBER carries the 'superseded' label — skipping reopen and cleaning up stale branch."
-            delete_stale_branch
-            exit 0
-          fi
+          # No label bypass: a 'superseded' label is a claim, not proof.
+          # Verification below always runs; branch deletion happens only
+          # after zero unmerged functional diff vs main is proven.
 
           echo "Evaluating closed PR #$PR_NUMBER ($HEAD_SHA)..."
           git fetch origin "$HEAD_SHA" || git fetch origin "+refs/pull/$PR_NUMBER/head:pr-$PR_NUMBER" || true

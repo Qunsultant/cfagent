@@ -6,6 +6,9 @@ This policy supports parallel issue work on separate branches. Each PR follows i
 
 ***
 
+
+SupraOps sections (single reference): [supraops/README.md](supraops/README.md) — build, verify, deliver, release, operate, automate documents live there. This file keeps issue lifecycle and completion report. #CDO-mha7
+
 ## 1. Purpose and applicability
 
 This policy governs agents performing:
@@ -674,110 +677,6 @@ Status is updated to superseded with a pointer. The issue that makes
 the decision references the ADR, and the ADR references the issue and
 the implementing PR. `docs/architecture/adr/README.md` is the index and
 the template.
-
-## 6. Branching and synchronization
-
-### Branch naming
-
-```text
-feat/123-short-description
-fix/124-short-description
-docs/125-short-description
-refactor/126-short-description
-ci/127-short-description
-chore/128-short-description
-hotfix/129-short-description
-```
-
-### Starting an issue
-
-After confirming a safe working tree and correct repository:
-
-```bash
-git fetch origin --prune
-git switch main
-git pull --ff-only origin main
-git switch -c feat/123-short-description
-```
-
-These commands are examples. Adapt remote and branch names to the repository.
-
-If fast-forward update fails, inspect the divergence. Do not reset away local commits.
-
-### Verified base (hard stop)
-
-Before creating the issue branch, print both revisions and verify they are equal:
-
-```bash
-git rev-parse HEAD
-git rev-parse origin/main
-```
-
-A failed fetch, pull, or fast-forward is a **hard stop**: do not branch from an unverified or stale base, and do not proceed on the assumption that the divergence is harmless. Branching from a stale base is how merged work gets silently overwritten — in the #137 Phase 3a stack, a slice branched after a failed pull and its merge wiped the previous slice's `styles.css` changes from `main`; the loss was found two slices later and restored. The equality check costs seconds; the incident cost a repair slice. Before stacking on another PR's branch, verify that PR's merge state first: a stack built on the assumption its base has landed, when it has not, must be retargeted before it can gate (the #1310 branch assumed #1279 had landed).
-
-### Claim the issue before starting
-
-Parallel lanes work this repository concurrently. Before starting an issue:
-
-1. Read the issue and its recent comments for an existing claim or an open PR addressing it.
-2. Post a short claim comment naming the slice you are starting and the branch you will use.
-
-Two lanes working the same issue silently produce duplicate PRs (the #672 fix was built twice in parallel; one PR landed and the other closed as superseded). A claim does not reserve the issue forever — it makes the collision visible before the work is duplicated.
-
-Live work ledger (issue #4075): a single live index of active work — a docs page or a pinned issue — listing, per active claim: issue, branch, PR, lane, status. It is generated from GitHub (open branches, open PRs, claim comments), not hand-maintained, and refreshed when a claim is made or a PR merges. Check the ledger before claiming, alongside the branch/PR check above.
-
-Push transport (issue #4085): a real git push stalls on the VM egress proxy, so branches are published with push-files (whole-file snapshot) — that snapshot push is what overwrote #3650's guard in #3655. Until the proxy is fixed, the snapshot path is the transport; the rebase rule (§11) still applies to it. Fixing the proxy is infra work, tracked by #4085.
-
-### Updating an issue branch
-
-Fetch first:
-
-```bash
-git fetch origin --prune
-```
-
-Then use the repository-approved strategy.
-
-For an agent-owned, unshared branch:
-
-```bash
-git rebase origin/main
-```
-
-For a shared branch where history must be preserved:
-
-```bash
-git merge origin/main
-```
-
-### Rules
-
-- “Always synchronize” does not mean running pull, rebase, and merge indiscriminately.
-- Do not rebase `main` or rewrite shared history.
-- Do not force-push by default.
-- A rewritten remote feature branch requires explicit authorization; if permitted, use `--force-with-lease`, not unrestricted `--force`.
-- Resolve conflicts deliberately.
-- Rerun affected tests after conflict resolution.
-- Never resolve conflicts by blindly choosing “ours” or “theirs.”
-
-Where a merge queue is configured, use it instead of repeatedly updating a branch solely to chase a moving `main`. GitHub’s queue tests changes against the latest base and earlier queued changes. [docs.github](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
-
-### Conflict automation and elimination (issue #1853)
-
-Most merge conflicts in this repository are not real disagreements. Automate the class, not the decision:
-
-- **Fragments-first.** Policy Gate check (d) already accepts a `changelog.d/<issue>-<slug>.md` fragment as an alternative to a CHANGELOG.md entry. Prefer the fragment: no two PRs write the same file, so the CHANGELOG race disappears. A direct CHANGELOG.md entry still passes the gate, but append it at the END of Unreleased, never the top (the #1718 prepend race).
-- **Union driver, one file only.** `.gitattributes` gives CHANGELOG.md `merge=union` (both sides' added lines kept). That is correct for an append-only list and forbidden for code: never apply union, ours, or theirs to source, config, workflow, or test files, where a silent side-choice can drop a fix or weaken a gate.
-- **Never resolve a PR conflict by merging main into the branch.** Resolution merge commits are what make GitHub's rebase-merge refuse with "cannot be rebased" (rebasing would produce a different result than the merge did — the #1748 failure). Resolve by rebasing the branch, or by the fresh-branch rescue (#1748 became #1797). The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
-- **rerere, with its limit stated.** `git config rerere.enabled true` reuses a resolution you already made when the same conflict recurs across rebases of a long-lived branch. The cache lives in the local clone/worktree, so it helps persistent checkouts and does almost nothing for ephemeral agent worktrees. A reused resolution is still reviewed, never blindly trusted.
-- **Agent proposes, human approves.** An agent may resolve a conflict in a commit and run the gate; the merge decision stays human. Files on the never-list (permissions, approvals, spend, evaluation criteria, production config, deploys, unauthorized financial actions) are human-only, always.
-- **Detection is automated, resolution is not.** The conflict-label workflow labels open PRs whose mergeable state turns dirty when main moves. It changes no PR content. No auto-resolution of code conflicts is authorized: no ours/theirs strategies on code, no third-party auto-resolve bots, no rebase bot.
-
-***
-
-## 7. Test-driven development
-
-Moved to [`engineering-process.md`](engineering-process.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
 ## 8. Commits and implementation hygiene
 
