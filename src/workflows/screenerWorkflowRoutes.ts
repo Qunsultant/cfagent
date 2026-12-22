@@ -19,12 +19,12 @@ import {
   resolveScreenerNdGateForHost,
   screenerNdConfigErrorEvent,
 } from "../config/screenerModes";
-import { createWorkflowPorts } from "./createWorkflowPorts";
+import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import {
   WorkflowError,
   type WorkflowHandle,
   type WorkflowJobCommand,
-} from "./workflowPorts";
+} from "../supra/supraflo/adapters/workflowPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

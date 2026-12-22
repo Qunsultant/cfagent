@@ -12,7 +12,7 @@
  * pinned where they still live: the pure stage-runner planner
  * (src/supra/supraflo/core/stageRunnerPlan.ts), which the engine itself
  * consults on every run (planNext / planStageFanout /
- * fanoutCapExceeded in src/services/jobPipelineEngine.ts).
+ * fanoutCapExceeded in src/supra/supraflo/core/jobPipelineEngine.ts).
  * There is no virtual clock and no poll loop — the engine owns
  * pacing, retries, and fan-out. A throwing unit fails fast
  * (single-attempt policy).
@@ -46,7 +46,7 @@ import {
   DEFAULT_SHARD_TIMEOUT_MS,
   workflowIdForJob,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 import {
   STAGE_RETRY_BUCKET,
   type StageRunnerCheckpoint,

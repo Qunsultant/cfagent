@@ -15,7 +15,7 @@ import {
   buildGoalScreenCommand,
   startGoalScreenWorkflow,
 } from "../src/services/goalScreenWorkflowSubmission";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+import { WorkflowError } from "../src/supra/supraflo/adapters/workflowPorts";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,

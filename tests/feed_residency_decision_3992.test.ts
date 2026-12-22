@@ -22,7 +22,7 @@
  *      definition file (src/agents/scheduledTasksPipeline.ts), the
  *      Durable Object door that delegates to it
  *      (src/agents/scheduled-agent.ts), and the Worker-side
- *      dispatcher that calls it (src/agents/pipelineDispatcher.ts)
+ *      dispatcher that calls it (src/supra/supraflo/doors/pipelineDispatcher.ts)
  *      — #6796 moved the dispatch off the DO, not the start path's
  *      ownership;
  *  (d) CODE INVARIANT: settleOrphanedPipelineRuns remains wired from
@@ -93,7 +93,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
       "src/supra/supratik/doors/pipeline.ts",
       // #7606: the host port declares the surface signature.
       "src/supra/supratik/ports/host.ts",
-      "src/agents/pipelineDispatcher.ts",
+      "src/supra/supraflo/doors/pipelineDispatcher.ts",
     ]);
     const holders = srcFiles().filter((file) =>
       read(file).includes("startPipelineJobWorkflow"),
@@ -105,7 +105,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // #6796 pin update (§7): the Worker-side dispatcher is the
     // third holder — it calls the same start path the DO door
     // delegates to, over the same D1 stores.
-    expect(holders).toContain("src/agents/pipelineDispatcher.ts");
+    expect(holders).toContain("src/supra/supraflo/doors/pipelineDispatcher.ts");
     expect(holders.filter((file) => !ALLOWED.has(file))).toEqual([]);
   });
 
@@ -140,7 +140,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
     expect(host).toContain("export async function runPipelineJob");
     expect(host).toContain("await dispatchFeedJob(execution, universal, deps, dispatchJobId");
     expect(host).toContain("resolveFeedJobResidency");
-    const dispatcher = read("src/agents/pipelineDispatcher.ts");
+    const dispatcher = read("src/supra/supraflo/doors/pipelineDispatcher.ts");
     // #7422 pin update (§7): the dispatcher verbs are wrapped so
     // each awaits the feed-job config snapshot first — the switch
     // engages on MCP/REST paths. The verb is still exposed as

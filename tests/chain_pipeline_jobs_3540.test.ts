@@ -25,7 +25,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobStatusView,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
@@ -51,22 +51,22 @@ import {
 import {
   ensureAnalyzePipelineJobs,
   type AnalyzeStepDeps,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
-} from "../src/services/pipelineChains";
+} from "../src/supra/supraflo/core/pipelineChains";
 import {
   CHAIN_PIPELINE_CATALOG,
   buildAllChainPipelineJobDefinitions,
   buildChainSurfaceView,
   ensureChainPipelineJobs,
   resolvePipelineChain,
-} from "../src/services/chainPipelineJobs";
+} from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import type {
   DataProvider,
   DataResult,

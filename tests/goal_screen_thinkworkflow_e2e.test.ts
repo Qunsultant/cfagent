@@ -29,7 +29,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowCollation,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/adapters/workflowPorts";
 import { buildGoalScreenCommand } from "../src/services/goalScreenWorkflowSubmission";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import {

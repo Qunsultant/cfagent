@@ -46,7 +46,7 @@ const FAMILY_FILES = [
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
-  "src/services/asyncJobGate.ts",
+  "src/supra/supraflo/core/asyncJobGate.ts",
   "src/services/shardJobs.ts",
 ] as const;
 
@@ -64,9 +64,9 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
   // (+1: the host_version probed column — the claim-time host version).
   ["src/data/d1AsyncJobAdapter.ts", 0],
   // #7505: DO adapter deprecated by rename (gitops §22), frozen at 48.
-  ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
+  ["archive/src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
   ["src/data/doSqliteJobOutcomeAdapter.ts", 13],
-  ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
+  ["archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
   ["src/data/asyncJobPorts.ts", 0],
   ["src/data/createAsyncJobPorts.ts", 0],
@@ -135,7 +135,6 @@ describe("step-4a family census (#2358)", () => {
     walk("src");
     expect(writers.sort()).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
       "src/data/migrations/0000_initial_schema.sql",
       "src/data/migrations/0008_async_jobs_d1_ledger_7505.sql",
       "src/data/schemaComponent/dmlEntries.ts",

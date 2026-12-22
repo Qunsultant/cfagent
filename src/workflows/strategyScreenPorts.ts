@@ -51,7 +51,7 @@ import {
 import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 import type { OptionsStagePort } from "./optionsScreenWorkflow";
 import { optionsArtifactKey, type OptionsStageStorage } from "./optionsScreenPorts";
-import type { PlannerInput } from "./blocks/plannerPort";
+import type { PlannerInput } from "../supra/supraflo/adapters/plannerPort";
 
 /**
  * The retired direct panel's mapping, as a shared function: a panel result

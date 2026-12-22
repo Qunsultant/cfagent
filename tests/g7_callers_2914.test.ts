@@ -49,7 +49,7 @@ import {
   shardsForUniverse,
   startStockScreenWorkflowOrNull,
 } from "../src/workflows/screenExecutionBroker";
-import { startScheduledShardedChain } from "../src/workflows/startScheduledShardedChain.deprecated";
+import { startScheduledShardedChain } from "../archive/src/workflows/startScheduledShardedChain.deprecated";
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");

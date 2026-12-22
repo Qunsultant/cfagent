@@ -21,7 +21,7 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import {
   GOAL_COMPOSITION_STEPS,
@@ -34,7 +34,7 @@ import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPort
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/adapters/workflowPorts";
 import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchQuote,

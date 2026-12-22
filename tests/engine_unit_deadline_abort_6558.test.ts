@@ -68,8 +68,8 @@ import {
   jobRunRecorderFromStore,
   type AsyncUnitRequest,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
@@ -444,11 +444,11 @@ describe("deadline race-site pin (#6558)", () => {
     "utf8",
   );
   const ENGINE_SOURCE = readFileSync(
-    join(process.cwd(), "src/services/jobPipelineEngine.ts"),
+    join(process.cwd(), "src/supra/supraflo/core/jobPipelineEngine.ts"),
     "utf8",
   );
   const STEPS_SOURCE = readFileSync(
-    join(process.cwd(), "src/services/jobPipelineSteps.ts"),
+    join(process.cwd(), "src/supra/supraflo/core/jobPipelineSteps.ts"),
     "utf8",
   );
   // Issue #6699: the followup legs moved out of the executor into

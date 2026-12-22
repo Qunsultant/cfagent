@@ -204,7 +204,7 @@ const STEP4A_SERVICE_FILES = [
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
-  "src/services/asyncJobGate.ts",
+  "src/supra/supraflo/core/asyncJobGate.ts",
   "src/services/shardJobs.ts",
 ] as const;
 
@@ -227,7 +227,7 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
   // 47 → 48, all of it in the data layer (no site above it).
   ["src/data/d1AsyncJobAdapter.ts", 0],
   // #7505: DO adapter deprecated by rename (gitops §22), frozen at 48.
-  ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
+  ["archive/src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
   ["src/data/asyncJobPorts.ts", 0],
   ["src/data/createAsyncJobPorts.ts", 0],
@@ -583,7 +583,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   paused_schedules: {
     // #3123: the legacy table is frozen — its only writer is the
     // deprecated adapter; live pause state lives in unified_schedules.
-    layer: ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts"],
+    layer: ["archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts"],
   },
   unified_schedules: {
     layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],
@@ -637,7 +637,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts"] },
   mas_async_jobs: {
     // #7505: live statements are DML catalogue entries; the deprecated DO adapter is frozen.
-    layer: ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", "src/data/schemaComponent/dmlEntries.ts"],
+    layer: ["archive/src/data/doSqliteAsyncJobAdapter.deprecated.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
   mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
   mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },

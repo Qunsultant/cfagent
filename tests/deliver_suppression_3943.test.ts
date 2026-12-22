@@ -39,7 +39,7 @@ import {
 import {
   JobStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   deliverStepDepsForScheduledAgent,
   type ScheduledTasksPipelineDeps,

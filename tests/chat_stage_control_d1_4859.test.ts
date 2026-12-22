@@ -43,12 +43,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   optionsEngineStoresFromD1,
   optionsEngineStoresInMemory,
@@ -75,13 +75,13 @@ import {
 import {
   controlOptionsStageViaDoor,
   meshOptionsStageControlDoorContextFromMcp,
-} from "../src/agents/orchestrator/meshOptionsStageControlDoor";
+} from "../src/supra/supraflo/doors/meshOptionsStageControlDoor";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import {
   createScannerScreenPorts,
   createStrategyScreenAgents,
 } from "../src/workflows/strategyScreenPorts";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { OptionChainSource } from "../src/trading/optionChainSource";

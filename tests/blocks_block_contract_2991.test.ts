@@ -14,7 +14,7 @@ import {
   defineBlock,
   validateComposition,
   type BlockDefinition,
-} from "../src/workflows/blocks/blockContract";
+} from "../src/supra/supraflo/adapters/blockContract";
 
 function validDef(over: Partial<BlockDefinition> = {}): BlockDefinition {
   return {

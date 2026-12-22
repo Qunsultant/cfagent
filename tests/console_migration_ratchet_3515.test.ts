@@ -483,7 +483,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/config/restTwinsModes.ts",
   "src/enrichment/enrichmentPorts.ts",
   "src/enrichment/enrichmentService.ts",
-  "src/errors/errorAspects.deprecated.ts",
   "src/events/screenerEvents.ts",
   "src/supra/suprapub/adapters/screenerPublishers.ts",
   "src/features/cfFlagshipAdapter.ts",
@@ -547,7 +546,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/fitDiscoveryRunner.ts",
   "src/services/goalScreenReports.ts",
   "src/services/goalScreenWorkflowSubmission.ts",
-  "src/services/jobPipelineEvents.ts",
+  "src/supra/supraflo/core/jobPipelineEvents.ts",
   "src/services/journalPosting.ts",
   "src/services/journalRecognition.ts",
   "src/services/knowledgeCorpus.ts",
@@ -590,7 +589,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/platformHistory.ts",
   "src/trading/screenerPipeline.ts",
   "src/trading/slack/agent.ts",
-  "src/workflows/createWorkflowPorts.ts",
+  "src/supra/supraflo/adapters/createWorkflowPorts.ts",
   "src/workflows/manualOptionsScreen.ts",
   "src/workflows/optionsScreenWorkflow.ts",
   "src/workflows/optionsStageSeam.ts",
@@ -605,7 +604,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/workflows/stageReportProduction.ts",
   "src/workflows/stageRunnerCheckpointAdapter.ts",
   "src/workflows/strategyScreenPorts.ts",
-  "src/workflows/workflowInstanceSeam.ts",
+  "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
 ]
 
 /**

@@ -40,11 +40,11 @@ import {
   jobRunRecorderFromStore,
   type JobDurableSleepRequest,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
-import { sleepChannelFromStep } from "../src/workflows/workflowEventWait";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { sleepChannelFromStep } from "../src/supra/supraflo/adapters/workflowEventWait";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 const JOB_ID = "sleeper";
 

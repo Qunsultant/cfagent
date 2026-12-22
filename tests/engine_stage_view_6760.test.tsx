@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { RunDetail } from "../src/client/WorkflowRunsPanel";
-import type { JobStageView } from "../src/services/jobPipelineEngine";
+import type { JobStageView } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { stagesFromEngineViews, type WorkflowRun } from "../src/services/workflowRuns";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
