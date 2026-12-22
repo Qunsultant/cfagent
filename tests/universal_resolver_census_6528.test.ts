@@ -976,7 +976,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/scheduleControls.ts", "resolveEffectiveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveEffectiveStaleAsyncJobReap", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveScheduleControlsView", "standalone", 1, "CANONICAL"],
-  ["src/services/scheduleManagement.deprecated.ts", "resolveScheduleUpdate", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/scheduledEffectiveMode.ts", "resolveScheduledEffectiveMode", "standalone", 1, "CANONICAL"],
   ["src/services/scheduledReports.ts", "resolveCanonicalReportBody", "standalone", 1, "CANONICAL"],
   ["src/services/scheduledReports.ts", "resolveCanonicalReportBodyWithBackfill", "standalone", 1, "CANONICAL"],
