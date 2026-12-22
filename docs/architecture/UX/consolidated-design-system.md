@@ -857,7 +857,7 @@ resolve; nothing may cite it as a live mechanism.
 | §2.3 primitives | `docs/architecture/UX/design-system-01.md` §1; `src/client/components/ui/index.ts` inventory; `composable_ui_primitives.test.ts` |
 | §2.4 composition | `ux-architecture.md` §8–§11, §13–§16; `docs/architecture/UX/design-system-01.md` §2; `gitops.md` §7 (pin rule) |
 | §2.5 Toast vs Notice | `ux-architecture.md` §6 (Toasts; global toast standard, #2283 decision: transient → Toast, persistent → Notice, no `alert()`/`confirm()`) |
-| §2.6 ADR-0004 | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` verbatim in substance |
+| §2.6 ADR-0004 | `docs/architecture/adr/UX/0004-ux-token-architecture-no-exemptions.md` verbatim in substance |
 | §2.7 gates | `docs/architecture/UX/design-system-01.md` §1 (gates); `gitops.md` §7, §22; the ratchet/freeze/inventory/contrast/ceiling test files |
 | §2.8 DoD | `ux-architecture.md` §19–§21 |
 | §3 themes | Plan doc (three themes one mechanism, theme axes); `theme.ts`; `tokens.css` theme maps; `landing.ts` theme code |

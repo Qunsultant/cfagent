@@ -5,7 +5,7 @@
 - Deciders: owner, #CTO-mbshr
 - Issue: #2041
 - Implementing PR: TBD (slices S1–S4, one PR each, after design approval; S1 — skeleton + Leg 0/1 — is the first slice)
-- Related: docs/architecture/adr/0017-workflowport-is-not-a-dag.md,
+- Related: docs/architecture/adr/application/0017-workflowport-is-not-a-dag.md,
   `src/workflows/paymentWorkflow.ts`,
   `src/workflows/paymentWorkflowFlow.ts`,
   `src/workflows/screenerWorkflow.ts`,

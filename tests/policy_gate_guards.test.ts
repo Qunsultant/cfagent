@@ -327,6 +327,33 @@ describe("REST foss routes", () => {
       runGit(tempRepoDir, ["commit", "-m", `refactor: archive header report ${i}`]);
     }
 
+    // Branch 8f: snapshot-style live-successor move — identical copies
+    // added at new live paths in one commit, then one delete-only
+    // commit per old path (7 > guard limit 5). Git pairs each old/new
+    // path as a rename in the overall diff, so these are renames, not
+    // per-file deletions (#8051 ADR domain move).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-live-successor-paired"]);
+    fs.mkdirSync(path.join(tempRepoDir, "docs", "plans", "domain"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.copyFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        path.join(tempRepoDir, "docs", "plans", "domain", `report-${i}.md`)
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "8051-live-successor.md"),
+      "### Added\n\n- **Live successor fixture (#8051):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "docs: add live successor copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `docs: move report ${i} to domain`]);
+    }
+
     // Branch 9: deprecation that names its superseding module.
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-deprecation-good"]);
@@ -974,6 +1001,19 @@ describe("rewritten wrapper", () => {
         PR_LABELS: "lane:coo-spr9",
       },
       ["--base", "main", "--head", "branch-archive-header"]
+    );
+    expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
+  });
+
+  it("passes >5 delete-only commits paired with live rename successors", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "docs: move reports to domain folder (#8051) #ceo-aimp",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-live-successor-paired"]
     );
     expect(res.stdout).not.toContain("batched-rename guard");
     expect(res.status).toBe(0);
