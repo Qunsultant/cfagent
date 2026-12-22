@@ -11912,61 +11912,6 @@
       ],
       "constraints": {}
     },
-    "mas_feed_datasets": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "created_at",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "source_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "dataset",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "job_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "run_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "status",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "as_of",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "rows_persisted",
-          "type": "INTEGER",
-          "pk": 0
-        },
-        {
-          "name": "artifact_json",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
     "data_lifecycle_recreate_reports": {
       "columns": [
         {
@@ -12164,6 +12109,183 @@
         {
           "name": "updated_at_ms",
           "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "unified_schedule_settings": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "research_tasks": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "idempotency_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "trigger",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "heartbeat_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "path",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "report_run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "error",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "evaluation_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "research_task_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": 1
+        },
+        {
+          "name": "task_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk:task_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "task_id"
+          ]
+        }
+      }
+    },
+    "mas_feed_datasets": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "dataset",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "job_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "as_of",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "rows_persisted",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "artifact_json",
+          "type": "TEXT",
           "pk": 0
         }
       ],
@@ -13393,6 +13515,37 @@
       "table": "agent_bulk_move_targets",
       "columns": [
         "target_version_id"
+      ],
+      "unique": false
+    },
+    "research_task_history_task_idx": {
+      "table": "research_task_history",
+      "columns": [
+        "task_id",
+        "id"
+      ],
+      "unique": false
+    },
+    "research_tasks_idempotency_idx": {
+      "table": "research_tasks",
+      "columns": [
+        "idempotency_key"
+      ],
+      "unique": false
+    },
+    "research_tasks_status_heartbeat_idx": {
+      "table": "research_tasks",
+      "columns": [
+        "status",
+        "heartbeat_at"
+      ],
+      "unique": false
+    },
+    "research_tasks_user_created_idx": {
+      "table": "research_tasks",
+      "columns": [
+        "user_login",
+        "created_at"
       ],
       "unique": false
     },
