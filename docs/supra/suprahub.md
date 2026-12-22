@@ -45,10 +45,10 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 | RSIHub | CAIO | AI, agent, and improvement | SupraSyn, SupraRSI | — | — |
 | FinHub | CFO | Finance and capital | SupraPay, SupraRev, SupraSub | — | — |
 | GRCHub | CLO | Legal, risk, compliance, governance | SupraPre, SupraAud, SupraIVV (owner ruling 2026-12-17) | Compliance, risk, gov | [hubs/grchub.md](hubs/grchub.md) |
-| InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research | — |
+| InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research | [hubs/invhub.md](hubs/invhub.md) |
 | SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraWho (owner-ratified 2026-12-15) | — | [hubs/sechub.md](hubs/sechub.md) |
 
-> **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. Indexed here: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md), [GRCHub](hubs/grchub.md) and [OpsHub](hubs/opshub.md) (2026-12-17, hub reallocation). Remaining hubs follow as their programs reach slice 1.
+> **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. Indexed here: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md), [InvHub](hubs/invhub.md) (2026-12-20, #7725), [GRCHub](hubs/grchub.md) and [OpsHub](hubs/opshub.md) (2026-12-17, hub reallocation). Remaining hubs follow as their programs reach slice 1.
 
 Notes on ownership:
 
