@@ -290,6 +290,5 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 
 Design: deterministic autopilot/trading policy is a Worker service consumed over existing doors (Worker autopilot handler, SupraTik monthly evaluation); agents hold no autopilot state, tables, or storage ports. Alarm plane stays SupraTik-only; shim deletion is gated on zero-inventory proof, not on code removal. Close-out pin ratchets remaining Orchestrator DO counts to zero as parallel extraction PRs merge.
 
-## DO-exit programme 2026-12-21 (#7585 slice)
 
-One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
+Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
