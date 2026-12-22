@@ -69,7 +69,7 @@ export const EQUITY_SCREENER_INVENTORY: ReadonlyArray<InventorySection> = [
   { row: 13, capability: "Navigation cards new screen / provider health", surface: "equityhub", tab: "stocks", kind: "custom", audience: "consumer", where: "stocks, EquityHub.tsx" },
   { row: 14, capability: "Context notices provider/pattern/fell-back", surface: "equityhub", tab: "new-screen", kind: "custom", audience: "consumer", where: "new-screen, EquityHub.tsx" },
   { row: 15, capability: "Universe & filters form", surface: "equityhub", tab: "new-screen", kind: "generated", audience: "consumer", where: "new-screen, EquityHub.tsx" },
-  { row: 16, capability: "Stock criteria panel, 7 toggles", surface: "equityhub", tab: "new-screen", kind: "generated", audience: "consumer", where: "new-screen, StockCriteriaPanel.tsx" },
+  { row: 16, capability: "Stock criteria panel, 29 generated toggles (#8015)", surface: "equityhub", tab: "new-screen", kind: "generated", audience: "consumer", where: "new-screen, StockCriteriaPanel.tsx" },
   { row: 17, capability: "Last run criteria read-back grid", surface: "equityhub", tab: "new-screen", kind: "generated", audience: "consumer", where: "new-screen, StockCriteriaPanel.tsx" },
   { row: 18, capability: "Delivery & report form Slack/email/webhook/PDF", surface: "equityhub", tab: "new-screen", kind: "generated", audience: "consumer", where: "new-screen, EquityHub.tsx" },
   { row: 19, capability: "Run action + summary/error/recovery", surface: "equityhub", tab: "new-screen", kind: "generated", audience: "consumer", where: "new-screen, EquityHub.tsx" },

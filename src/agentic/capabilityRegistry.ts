@@ -193,7 +193,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "feed-index-refresh",
     stage: "feed",
     capability: "Index-list refresh: Wikipedia tables and ETF holdings files into the stored index lists",
-    source: "src/services/indexListJob.ts#executeIndexListRefreshJob (#1980)",
+    source: "src/supra/supratap/core/indexListJob.ts#executeIndexListRefreshJob (#1980)",
     inputs: ["index list store", "index list fetch service", "index ids"],
     outputs: ["index list descriptors", "per-index failures"],
     provenance: "index id + snapshot date",
