@@ -17,7 +17,7 @@
  * sink, so the event lands before the mutation returns) vs void
  * (executor dep, fire-and-forget).
  */
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type { AuditEvent } from "../../../types";
 
 export interface ScheduleAuditEvent {

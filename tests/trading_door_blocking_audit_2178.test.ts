@@ -46,7 +46,7 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 const baseEnv = { SERVICE_USER_LOGIN: "svc-trader" } as Env;
 

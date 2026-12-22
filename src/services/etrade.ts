@@ -68,7 +68,7 @@ import {
 } from "../config/quoteModes";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

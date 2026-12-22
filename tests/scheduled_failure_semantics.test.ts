@@ -139,7 +139,7 @@ import type { Env } from "../src/types";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 
 /**

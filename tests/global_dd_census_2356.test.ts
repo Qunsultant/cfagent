@@ -133,7 +133,7 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // No repository port can express a rowid window (the where-language
   // cannot address rowid; that extension is #4751's later slice), and the
   // checkpoint itself is written through the settings port, not here.
-  ["src/services/auditChainVerification.ts", 1, "issue #2437 audit-chain window read: bounded rowid-window SELECT over the instance's own mas_events; no port expresses a rowid window"],
+  ["src/supra/supraaud/core/auditChainVerification.ts", 1, "issue #2437 audit-chain window read: bounded rowid-window SELECT over the instance's own mas_events; no port expresses a rowid window"],
 ];
 
 /** The step-4c families: zero above-layer sites remain. */
@@ -585,8 +585,9 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   paused_schedules: {
-    // #7865: writer archived (zero callers); live pause state in unified_schedules.
-    layer: [],
+    // #3123: the legacy table is frozen — its only writer is the
+    // deprecated adapter; live pause state lives in unified_schedules.
+    layer: ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts"],
   },
   unified_schedules: {
     layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],
@@ -880,7 +881,7 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  the same `audit-list` op (the generic kv `list` only ever
  *  saw segment rows, so a table-substrate write was invisible
  *  to the flag-OFF composition — the S5 one-store property,
- *  tests/audit_one_store_5084.test.ts:152), so the security
+ *  tests/supra/supraaud/static/audit-one-store.static-pin.small.i3.test.ts:152), so the security
  *  layer composed exactly one funnel site as well
  *  (createStoreSender "sessions"). Both sites are now gone
  *  under #7080 (see the 5d delta above).

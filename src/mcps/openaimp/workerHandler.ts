@@ -15,7 +15,7 @@
 import type { Env } from "../../types";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { createD1McpStore, MCP_GLOBAL_SCOPE_ID } from "../../data/d1McpStore";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { traceIdOfTraceparent } from "../../observability/meshTrace";

@@ -3,7 +3,7 @@
  * is the ONLY module that maps a Worker binding to the run-record
  * port implementation: domain code imports this helper and the port
  * types, never a store client. Mirrors
- * src/data/createAuditEventPorts.ts (#6102).
+ * src/supra/supraaud/adapters/createAuditEventPorts.ts (#6102).
  *
  * Absence of the binding is a normal, non-error state:
  * `createJobRunRecordAdapter` returns null and callers keep their

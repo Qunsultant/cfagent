@@ -1451,3 +1451,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: none — unique logic moved into the generated panel, never archived.
 - ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
 - Deletion condition: n/a (replaced in place).
+
+## 2026-12-22 — SecHub residency slice 2: SupraAud home (#8125)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/auditLogPorts.ts`, `src/data/auditPolicyPorts.ts`, `src/data/d1AuditAdapter.ts`, `src/data/d1AuditEventAdapter.ts`, `src/data/d1AuditPolicyAdapter.ts`, `src/data/inMemoryAuditPolicyAdapter.ts`, `src/data/createAuditEventPorts.ts`, `src/data/createAuditPolicyPorts.ts`, `src/services/auditGate.ts`, `src/services/auditChainVerification.ts`, `src/services/auditTamperAlert.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-22
+- Reason: security-audit code lives in the SupraAud capability home inside SupraHub; the data/services folders held it as parallel residency.
+- Replacement: `src/supra/supraaud/{ports,adapters,core}/` behind the `@supra/aud` barrel.
+- Consumers at deprecation: none on old paths — all consumers rerouted to `@supra/aud` in the same PR; zero old-path imports pinned by `tests/supra/supraaud/static/supraaud-residency.static-pin.small.i3.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

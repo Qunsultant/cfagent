@@ -22,7 +22,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import {
   agentReports,
   masJobOutcomes,
@@ -47,7 +47,7 @@ import { loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   verifyStoredAuditChainAndAlertCheckpointedD1Async,
-} from "../src/services/auditChainVerification";
+} from "@supra/aud";
 import type { AuditEvent } from "../src/types";
 
 const FIXED_NOW = new Date("2026-10-18T12:00:00.000Z").getTime();

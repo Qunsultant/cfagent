@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { computeMarketplaceRevenueSummary } from "../data/marketplacePorts";
 import { requireOrm } from "../data/ormFacade";
 import {

@@ -42,7 +42,7 @@ import {
   NIGHTLY_RESEARCH_RECORD_ID,
 } from "../../../services/researchScheduleGuard";
 import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
 import { describeResearchExecution } from "../../../services/researchExecutionView";
 import { researchUniverseIds } from "../../../trading";
