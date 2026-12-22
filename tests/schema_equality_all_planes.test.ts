@@ -82,7 +82,7 @@ const EXTRA_D1_TABLES_7385 = [
 ];
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (238 tables / 195 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (241 tables / 199 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -175,8 +175,13 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 tables, D1-only — no new overlap): tables 227 → 229,
     // indexes unchanged at 192. S4 (#6118) then adds the three join
     // tables + three reverse indexes: 232 tables / 195 indexes.
-    expect(Object.keys(model.tables).length).toBe(238); // #7385: +6 SessionQuota-exit tables
-    expect(Object.keys(model.indexes).length).toBe(195);
+    // #7894 adds migration 20261217144600 (unified_schedule_settings,
+    // no index) and #7895 adds migration 20261218001338
+    // (research_tasks + research_task_history + 4 indexes): combined
+    // 238 → 241 tables, 195 → 199 indexes. Re-seeded via
+    // computeCombinedUnion.
+    expect(Object.keys(model.tables).length).toBe(241);
+    expect(Object.keys(model.indexes).length).toBe(199);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -272,7 +277,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #6118 (S4 join tables) re-seeds it: d1 tables 228 → 231 and
       // d1 indexes 156 → 159 (three join tables + three reverse
       // indexes; the three JSON FK columns leave the parent tables).
-      d1: [237, 159], // #7385: +6 SessionQuota-exit tables, no new indexes
+      // #7894 adds migration 20261217144600 (unified_schedule_settings,
+      // no index): d1 tables 237 → 238. #7895 adds migration
+      // 20261218001338 (research_tasks + research_task_history +
+      // 4 indexes): d1 tables 238 → 240, d1 indexes 159 → 163.
+      d1: [240, 163],
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],
