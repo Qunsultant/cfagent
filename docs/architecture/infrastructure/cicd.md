@@ -320,6 +320,11 @@ barrel pass-through). The full suite runs sharded on the nightly schedule;
 the nightly release follows only a green scheduled run. Parameters and
 defaults live in `config/quality-gates.json` under `ci.*`; repository
 variables are not used. Deployment remains disabled and Docker only.
+One named exception to pin exclusion: any `docs/` change (or a change
+to `scripts/generate-document-index.mjs` / `config/document-index.json`)
+selects `tests/document_index_pin_8051.test.ts`, so a document move
+without regenerating the per-folder indexes (`npm run docs:index`)
+fails named in existing CI (#8051 slice 6).
 
 ## Playwright rendered-page tracking (#8168, #3837)
 
