@@ -744,9 +744,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(29) // #8255 +doc-sync-map.json; #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json, #8018 +stock-screener-delivery.json;
-    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(29);
+    // Derived invariant (#8168): config JSON on disk == catalogue, no hand count.
+    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json")).sort();
+    expect(jsonOnDisk).toEqual(CONFIG_JSON_FILES.map((f) => f.replace("config/", "")).sort());
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
