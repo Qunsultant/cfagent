@@ -117,7 +117,7 @@ import {
   AgentDbAuditHistoryCommand,
   AgentDbReportsListCommand,
 } from "../src/mcps/openaimp/agentDbReadCommands";
-import { handleChainStatusRoute } from "../src/data/chainStatusRoute";
+import { handleChainStatusRoute } from "../src/supra/supratik/doors/chainStatusRoute";
 import { handleJobHistoryRoute } from "../src/data/shardJobRoute";
 import {
   handleAuditHistoryRoute,
@@ -130,7 +130,7 @@ import { recordPlanOutcome } from "../src/agentic/compositionMemory";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
-import type { ChainRow, ScheduleRow } from "../src/data/chainSchedulePorts";
+import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
 import type {
   AuditEventRow,

@@ -74,8 +74,8 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { runStorageRetention } from "../src/supra/suprasec/core/audit/storageRetention";
 import { getStoredTokens } from "../src/supra/suprasec/core/identity/etradeOAuth";
 import { resolveValidatedExecutionAccountContext } from "../src/services/accountBindings";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAudit";
 import {
   handleSchedulesRoutes,

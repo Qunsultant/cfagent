@@ -46,7 +46,12 @@ import {
   AGENTIC_LOOP_UNAVAILABLE_REASON,
   type ScheduleProvenance,
 } from "../schedule";
-import type { AgentScheduleLoopSettings } from "./agentScheduleLoopSettings";
+import {
+  type AgentScheduleLoopSettings,
+  createD1PendingScheduleApprovalPort,
+  type PendingScheduleApprovalPort,
+  type UnifiedScheduleRecord,
+} from "@supra/tik";
 import type { Permission } from "@supra/sec/authz/authorization";
 import { authorize, type AuthorizationDecision } from "@supra/sec/authz/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
@@ -62,10 +67,6 @@ import {
 } from "../data/createJobRunRecordPorts";
 import type { AgentScheduleItem } from "../types";
 import type { Env } from "../types";
-import {
-  createD1PendingScheduleApprovalPort,
-  type PendingScheduleApprovalPort,
-} from "../data/d1PendingScheduleApprovalsAdapter";
 import type {
   ResolvedScheduleTiming,
   ScheduleAlarmLike,
@@ -73,7 +74,6 @@ import type {
   UnifiedOpResult,
   UnifiedStoreLike,
 } from "./unifiedScheduleManagement";
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
 import { isExternalSendStage } from "./workflowStageSchedule";
 import type { ResolvedWorkflowStage } from "./workflowStageSchedule";

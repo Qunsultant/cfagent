@@ -62,7 +62,7 @@ import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
 import {
   UNIFIED_SCHEDULE_INDEXES,
   ensureUnifiedScheduleIndexes,
-} from "../src/data/unifiedScheduleIndexSchema";
+} from "../src/supra/supratik/adapters/unifiedScheduleIndexSchema";
 import {
   JOB_RUN_RECORD_INDEXES,
   ensureJobRunRecordIndexes,

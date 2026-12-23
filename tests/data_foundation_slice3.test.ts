@@ -56,13 +56,13 @@ import {
   isChainOperationAllowed,
   type ChainOperation,
   type ChainRole,
-} from "../src/data/chainAuthority";
+} from "../src/supra/supratik/core/chainAuthority";
 import {
   handleAuditHistoryRoute,
   handleReportsRoute,
   handleSeedReportsRoute,
 } from "../src/data/auditReportRoute";
-import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
+import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–2). */

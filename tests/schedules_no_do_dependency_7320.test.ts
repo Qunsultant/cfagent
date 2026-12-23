@@ -48,7 +48,7 @@ const SCHEDULES_FAMILY = [
   "src/server/routes/handlers/schedules.ts",
   "src/services/goalScheduleService.ts",
   "src/services/unifiedScheduleManagement.ts",
-  "src/data/createUnifiedSchedulePorts.ts",
+  "src/supra/supratik/adapters/createUnifiedSchedulePorts.ts",
   "src/services/agentScheduleTool.ts",
 ];
 

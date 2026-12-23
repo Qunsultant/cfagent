@@ -107,7 +107,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "Three execution systems — Orchestrator durable schedules, ScheduledAgent goals, and Worker cron triggers — behind ONE logical schedule store (issue #3121 Phase 2, #3123): the unified ScheduleStore port (`unified_schedules`, one record model, one management service), physically placed by ownership — OrchestratorAgent instances host screen/followup/worker-duty records, the ScheduledAgent hosts goal records — with the Agents SDK scheduler staying the alarm substrate.",
     evidence:
-      "SCHEDULE_SYSTEMS in this module; src/data/unifiedSchedulePorts.ts; src/services/unifiedScheduleManagement.ts; src/agents/scheduled-agent.ts goals in the unified store; OrchestratorAgent this.schedule API arms the alarm.",
+      "SCHEDULE_SYSTEMS in this module; src/supra/supratik/ports/unifiedSchedulePorts.ts; src/services/unifiedScheduleManagement.ts; src/agents/scheduled-agent.ts goals in the unified store; OrchestratorAgent this.schedule API arms the alarm.",
   },
   {
     question: "Which component manages durable schedules?",
@@ -121,7 +121,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "No. One logical store now holds both (the unified `unified_schedules` table behind the ScheduleStore port), but different creation surfaces (/api/schedule/goals vs /api/schedules/create) and different execution (tick-evaluated, budget-checked job creation vs direct callback wake). Treating a goal id as a schedule id, or vice versa, is a category error.",
     evidence:
-      "config/builtin-scheduled-goals.json (built-in goals) vs src/agents/orchestrator.ts CREATABLE_SCHEDULE_CALLBACKS; src/server.ts scheduled() */30 dispatch; src/data/unifiedSchedulePorts.ts (one record model, kind=goal vs kind=screen).",
+      "config/builtin-scheduled-goals.json (built-in goals) vs src/agents/orchestrator.ts CREATABLE_SCHEDULE_CALLBACKS; src/server.ts scheduled() */30 dispatch; src/supra/supratik/ports/unifiedSchedulePorts.ts (one record model, kind=goal vs kind=screen).",
   },
   {
     question: "What, if anything, unifies the two user-facing systems today?",

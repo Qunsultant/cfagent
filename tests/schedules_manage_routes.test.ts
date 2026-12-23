@@ -10,8 +10,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 const NOW = "2026-11-12T00:00:00.000Z";

@@ -17,7 +17,7 @@ const BASELINE = new Set([
   "src/data/ormColumnMaps.ts",
   "src/data/ormSchema.ts",
   "src/data/strategyProfilePorts.deprecated.ts",
-  "src/data/unifiedScheduleIndexSchema.ts",
+  "src/supra/supratik/adapters/unifiedScheduleIndexSchema.ts",
 ]);
 
 function walk(dir: string): string[] {

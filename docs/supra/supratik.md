@@ -182,3 +182,19 @@ re-exports the archived Orchestrator mesh client
 superseded by `src/services/platformTurnTools.ts`, #6771). The
 re-export had zero consumers; no schedule behaviour, tool name, schema,
 or auth change. Scheduling ownership and doors are unchanged.
+
+## Data-ports home move (2026-12-23, programme #7675)
+
+The unified schedule store/ports/adapters, schedule settings
+(unified_schedule_settings + agent loop settings), tick history,
+pending schedule approvals, the tikGoal store, and the chain
+schedule ports/projection/authority/status door moved from
+`src/data/` (loop-settings definition from `src/services/`) into
+`src/supra/supratik/{ports,adapters,config,core,doors}/`.
+Production consumers outside the capability consume them only
+through the `@supra/tik` barrel; capability-internal consumers use
+relative imports. Old paths are archived path-mirrored as
+`.deprecated.ts` with superseded-by headers, zero callers both
+ways, never deleted. No behaviour, schema, table, door name or
+scope change; D1 tables and the drizzle schema home are unchanged.
+Proof: `tests/supratik_data_ports_home.test.ts`.

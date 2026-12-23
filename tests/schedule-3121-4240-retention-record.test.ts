@@ -28,7 +28,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   UNIFIED_SCHEDULE_KINDS,
   type UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   RETENTION_RECORD_ID,
   RETENTION_ORIGIN,
@@ -40,8 +40,8 @@ import {
   updateUnifiedSchedule,
   reconcileSystemScheduleRecords,
 } from "../src/services/unifiedScheduleManagement";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

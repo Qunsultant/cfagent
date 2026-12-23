@@ -18,11 +18,11 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AgentScheduleLoopSettingsAdapter,
   type D1AgentScheduleLoopSettingsAdapter,
-} from "../src/data/d1AgentScheduleLoopSettingsAdapter";
+} from "../src/supra/supratik/adapters/d1AgentScheduleLoopSettingsAdapter";
 import {
   AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   AGENT_SCHEDULE_LOOP_SETTINGS_KEY,
-} from "../src/services/agentScheduleLoopSettings";
+} from "../src/supra/supratik/config/agentScheduleLoopSettings";
 import {
   getAgentConfigEntry,
   resolveAgentConfigAsync,

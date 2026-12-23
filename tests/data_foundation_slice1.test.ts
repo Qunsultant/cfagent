@@ -32,8 +32,8 @@ import {
   createD1ChainScheduleDb,
   D1ChainScheduleAdapter,
   ensureChainScheduleSchema,
-} from "../src/data/d1ChainScheduleAdapter";
-import { InMemoryChainScheduleAdapter } from "../src/data/inMemoryChainScheduleAdapter";
+} from "../src/supra/supratik/adapters/d1ChainScheduleAdapter";
+import { InMemoryChainScheduleAdapter } from "../src/supra/supratik/adapters/inMemoryChainScheduleAdapter";
 import {
   applyMigrations,
 } from "../src/data/migrationRunner.deprecated";
@@ -46,18 +46,18 @@ import type {
   ChainRow,
   ChainScheduleStore,
   ScheduleRow,
-} from "../src/data/chainSchedulePorts";
+} from "../src/supra/supratik/ports/chainSchedulePorts";
 import {
   chainRowFromRecord,
   projectTransition,
   reconcileChainSchedules,
   scheduleRowFromRecord,
   type DoScheduleRecord,
-} from "../src/data/chainScheduleProjection";
+} from "../src/supra/supratik/core/chainScheduleProjection";
 import {
   handleChainStatusRoute,
   handleReconcileChainsRoute,
-} from "../src/data/chainStatusRoute";
+} from "../src/supra/supratik/doors/chainStatusRoute";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 0). */
 class MockD1Database {
@@ -636,7 +636,7 @@ describe("port purity (#1651, R1/R9)", () => {
 
   it("no projection writer accepts a session or credential row", () => {
     const text = readFileSync(
-      resolve(__dirname, "../src/data/chainSchedulePorts.ts"),
+      resolve(__dirname, "../src/supra/supratik/ports/chainSchedulePorts.ts"),
       "utf8",
     );
     expect(text).not.toMatch(/session|credential/i);

@@ -38,8 +38,8 @@ import {
   resumeUnifiedSchedule,
   type ScheduleAlarmLike,
 } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const observe = readFileSync(

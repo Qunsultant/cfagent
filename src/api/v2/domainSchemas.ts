@@ -2457,7 +2457,7 @@ export const ScheduleSystemInfoSchema = z.object({
   execution: z.string(),
 }).catchall(z.unknown());
 
-/** One unified schedule record (src/data/unifiedSchedulePorts.ts). */
+/** One unified schedule record (src/supra/supratik/ports/unifiedSchedulePorts.ts). */
 export const UnifiedScheduleRecordSchema = z.object({
   id: z.string(),
   kind: z.string(),
@@ -3097,7 +3097,7 @@ export const ChainIdQuerySchema = z.object({
 });
 
 /**
- * GET /api/chains/status response (src/data/chainStatusRoute.ts
+ * GET /api/chains/status response (src/supra/supratik/doors/chainStatusRoute.ts
  * ChainStatusResponseBody): the tenant-scoped AgentDB projection
  * read — the previous shape (`chainId` + `jobs`) matched nothing
  * the handler emits.

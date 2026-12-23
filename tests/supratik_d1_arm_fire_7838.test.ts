@@ -11,8 +11,8 @@ vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class {} 
 vi.mock("agents/mcp", () => ({ McpAgent: class {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { createD1ScheduleAlarms } from "../src/supra/supratik/adapters/d1Alarms";
 import { fireDueUnifiedSchedules } from "../src/supra/supratik/core/fireDueUnifiedSchedules";
 import {

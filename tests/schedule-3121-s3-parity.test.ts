@@ -73,7 +73,7 @@ import { compileGoal } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import {

@@ -34,13 +34,13 @@
  */
 import { buildSchedulePayload, SCREENING_SCHEDULE_CALLBACKS } from "../trading";
 import type { Env } from "../types";
-import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
-import type {
-  ScheduleStore,
-  UnifiedScheduleKind,
-  UnifiedScheduleRecord,
-  UnifiedScheduleState,
-} from "../data/unifiedSchedulePorts";
+import {
+  createD1UnifiedSchedulePorts,
+  type ScheduleStore,
+  type UnifiedScheduleKind,
+  type UnifiedScheduleRecord,
+  type UnifiedScheduleState,
+} from "@supra/tik";
 import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
 import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, HEARTBEAT_ALARM_ORIGIN, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";

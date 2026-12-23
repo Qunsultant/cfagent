@@ -157,7 +157,7 @@ import {
   resumeUnifiedSchedule,
   updateUnifiedSchedule,
 } from "../src/services/unifiedScheduleManagement";
-import { createD1UnifiedSchedulePorts, createUnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts, createUnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { buildScheduleProvenance } from "../src/services/consolidatedScheduling";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";

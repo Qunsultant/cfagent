@@ -1460,3 +1460,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: none — unique logic moved into the generated panel, never archived.
 - ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
 - Deletion condition: n/a (replaced in place).
+
+## 2026-12-23 — SupraTik data-ports home move (programme #7675)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/{unifiedSchedulePorts,chainSchedulePorts,createUnifiedSchedulePorts,d1UnifiedScheduleAdapter,inMemoryUnifiedScheduleAdapter,unifiedScheduleIndexSchema,d1ScheduleSettings,d1AgentScheduleLoopSettingsAdapter,d1ScheduleTickHistoryAdapter,d1PendingScheduleApprovalsAdapter,tikGoalStore,createChainSchedulePorts,d1ChainScheduleAdapter,inMemoryChainScheduleAdapter,chainScheduleProjection,chainAuthority,chainStatusRoute}.ts`, `src/services/agentScheduleLoopSettings.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-23
+- Reason: SupraTik-owned data ports/adapters/settings/tick/pending/tikGoal/chain code lives in the SupraTik capability folder; `src/data/` and `src/services/` held it as parallel residency.
+- Replacement: `src/supra/supratik/{ports,adapters,config,core,doors}/` behind the `@supra/tik` barrel.
+- Consumers at deprecation: none on old paths — production consumers repointed to the barrel and tests to the new home in the same PR; zero old-path imports proven by `tests/supratik_data_ports_home.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
