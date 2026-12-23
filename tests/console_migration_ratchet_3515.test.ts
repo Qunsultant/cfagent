@@ -597,8 +597,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/workflows/paymentWorkflowFlow.ts",
   "src/supra/supraflo/adapters/sagaWorkflow.ts",
   "src/workflows/screenRunAspects.ts",
-  "src/workflows/screenerWorkflow.deprecated.ts",
-  "src/workflows/screenerWorkflowFlow.deprecated.ts",
   "src/workflows/screenerWorkflowRoutes.ts",
   "src/supra/supraflo/adapters/stageBoundaryEmitter.ts",
   "src/supra/supraflo/adapters/stageQueueTransport.ts",

@@ -248,7 +248,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(0);
   });
 
-  it("P05 screener: family is exactly 25", () => {
+  it("P05 screener: family is exactly 24", () => {
     // Deferred deterministic family, slice 3 (14) — `screener:${timestamp}`
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
@@ -260,7 +260,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/supra/supraflo/adapters/stageQueueTransport.ts:119, 343
     // - src/supra/supraflo/adapters/stageReportProduction.ts:221
     // - src/workflows/screenerCollation.ts:1047
-    // - src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
+    // - archive/src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
     // Literal-segment run ids, same deferred family (3) — derived from
     // universe / sector / timestamp, no randomUUID:
     // - src/workflows/screenerWorkflowRoutes.ts:57 —
@@ -296,7 +296,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(25); // #7838: mesh-door mint retired with the door; #8007: doors' two `screener:${timestamp}` generation-id templates + pdf key consolidate into core/screenerArtifactPlan.ts (2 templates), 26 -> 25
+    ).toBe(24); // #7838: mesh-door mint retired with the door; #8007: doors' two `screener:${timestamp}` generation-id templates + pdf key consolidate into core/screenerArtifactPlan.ts (2 templates), 26 -> 25; #7948 slice 7 archived screenerWorkflowFlow.deprecated.ts out of src (-1), 25 -> 24
   });
 
   it("P06 goal-screen: family is exactly 14", () => {
