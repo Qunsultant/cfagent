@@ -58,3 +58,8 @@ export * from "./core/stageConfig";
 export * from "./core/stageAdvice";
 
 export { createD1CancelPreviewStore } from "./adapters/d1CancelPreviewAdapter";
+export * from "./core/stageRuntimeIds";
+export * from "./core/stageMessage";
+export * from "./core/stageRunnerPlan";
+export * from "./core/stageRunnerCheckpoint";
+export * from "./ports/stageRunnerPorts";

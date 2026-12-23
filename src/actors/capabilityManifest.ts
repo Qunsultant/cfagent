@@ -669,9 +669,9 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
   owner: "Technology Platform",
   capabilities: {
     "durable state": {
-      module: "src/workflows/stageRunnerCheckpoint.ts",
+      module: "src/supra/supraflo/core/stageRunnerCheckpoint.ts",
       exportName: "createInMemoryStageCheckpointStore",
-      note: "Checkpoints persist per (runId, stage, unit) through the StageCheckpointStore seam (src/workflows/stageRunnerPorts.ts); the production adapter projects mas_async_jobs stage rows, and the job plane's adapter persists the checkpoint on the job instance record.",
+      note: "Checkpoints persist per (runId, stage, unit) through the StageCheckpointStore seam (src/supra/supraflo/ports/stageRunnerPorts.ts); the production adapter projects mas_async_jobs stage rows, and the job plane's adapter persists the checkpoint on the job instance record.",
     },
     tasks: {
       module: "src/services/jobPipelineEngine.ts",
@@ -679,9 +679,9 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
       note: "Jobs are defined by configuration alone and run through the job plane (define / configure / run / pause / resume / cancel / retry); the workflow flow (src/workflows/jobPipelineWorkflowFlow.ts) dispatches through the same control plane.",
     },
     dependencies: {
-      module: "src/workflows/stageRunnerPorts.ts",
+      module: "src/supra/supraflo/ports/stageRunnerPorts.ts",
       exportName: "assertStageRunnerPlan",
-      note: "A run plan carries its stage order, retry budgets, and pacing (RUNNER_STAGE_ORDER, planRun in src/workflows/stageRunnerPlan.ts); the plan asserts its order and refuses mixed-family plans.",
+      note: "A run plan carries its stage order, retry budgets, and pacing (RUNNER_STAGE_ORDER, planRun in src/supra/supraflo/core/stageRunnerPlan.ts); the plan asserts its order and refuses mixed-family plans.",
     },
     approvals: {
       module: "src/services/jobPipelineEngine.ts",
@@ -712,7 +712,7 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
     {
       id: "chains",
       door: "stage chains: plan, order, retry, pacing",
-      module: "src/workflows/stageRunnerPlan.ts",
+      module: "src/supra/supraflo/core/stageRunnerPlan.ts",
       exportName: "planRun",
     },
     {

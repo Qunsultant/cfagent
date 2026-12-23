@@ -23,7 +23,7 @@ import {
   resolveStageRetryBudget,
   type StageRunnerPlan,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 import {
   FANOUT_CAP_EXCEEDED,
   fanoutCapExceeded,
@@ -31,11 +31,11 @@ import {
   planRun,
   planStageFanout,
   resumeUnits,
-} from "../src/workflows/stageRunnerPlan";
+} from "../src/supra/supraflo/core/stageRunnerPlan";
 import {
   checkpointFromStageRows,
   createInMemoryStageCheckpointStore,
-} from "../src/workflows/stageRunnerCheckpoint";
+} from "../src/supra/supraflo/core/stageRunnerCheckpoint";
 
 function stage(overrides: Partial<StageRunnerStage> = {}): StageRunnerStage {
   return {

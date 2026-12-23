@@ -97,7 +97,7 @@ import {
   OPTIONS_PIPELINE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
   type OptionsPipelineStage,
-} from "./stageRuntimeIds";
+} from "../supra/supraflo/core/stageRuntimeIds";
 import {
   comparisonJobId,
   optionsEngineStoresFromEnv,

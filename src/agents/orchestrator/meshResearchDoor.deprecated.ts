@@ -27,7 +27,7 @@ import { createSettingsPort } from "../../data/createSettingsPorts";
 import type { JobPipelineDeps, JobRunRecorder } from "../../services/jobPipelineEngine";
 import type { ResearchStepDeps } from "../../services/researchPipelineJobs";
 import { codedMessage } from "../../outcomes/outcomeAspects";
-import { RESEARCH_PIPELINE_STAGES, type ResearchPipelineStage } from "../../workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES, type ResearchPipelineStage } from "../../supra/supraflo/core/stageRuntimeIds";
 import {
   controlResearchStage,
   dispatchResearchEngineRun,

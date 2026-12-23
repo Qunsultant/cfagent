@@ -96,6 +96,7 @@ class MockD1Database {
   }
 }
 
+
 const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");

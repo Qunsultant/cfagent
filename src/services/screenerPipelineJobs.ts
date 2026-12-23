@@ -99,7 +99,7 @@ import {
   optionsStageStorageFromArtifacts,
 } from "../workflows/optionsScreenEngine";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import { OPTIONS_PIPELINE_STAGES } from "../workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
 import { stampUniverseDepsStageInput } from "../workflows/optionsStepPorts";
 
 /** The step names a screener job's configuration references. */

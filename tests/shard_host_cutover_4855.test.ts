@@ -79,7 +79,7 @@ import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
 } from "../src/workflows/optionsWorkflowHost";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";

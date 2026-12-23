@@ -838,7 +838,11 @@ def evaluate_policy(
         ).stdout.splitlines():
             _parts = _line.split("\t")
             if len(_parts) == 3 and _parts[0].startswith("R"):
-                _rename_paired_old.add(_parts[1])
+                # Archive successors pair only via _paired_archive_move
+                # (identical or deprecation-header copy); a body-edited
+                # archive copy must not pair through rename similarity.
+                if not _parts[2].startswith("archive/"):
+                    _rename_paired_old.add(_parts[1])
         _delete_only = 0
         for _c in _commits:
             _st = subprocess.run(

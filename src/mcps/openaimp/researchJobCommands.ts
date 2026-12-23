@@ -20,7 +20,7 @@ import {
   type ResearchStageOp,
 } from "../../workflows/researchScreenEngine";
 import { createWorkflowResearchDispatch } from "../../workflows/researchWorkflowStageDeps";
-import { RESEARCH_PIPELINE_STAGES } from "../../workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
 import { researchEngineJobId } from "../../workflows/researchDataPorts";
 import {
   ANALYZE_OODA_STEP,

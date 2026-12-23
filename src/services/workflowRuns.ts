@@ -574,7 +574,7 @@ const STAGE_LABELS: Record<string, string> = {
   serve: "Serve — artifact retrieval",
   deliver: "Deliver — channel dispatch",
   analysis: "Analysis — screen evaluation",
-  // #2869 stage-message ids (src/workflows/stageMessage.ts) — labeled
+  // #2869 stage-message ids (src/supra/supraflo/core/stageMessage.ts) — labeled
   // here so a stage message's id renders as its stage, never raw.
   // Keys are lowercase because stageLabel lowercases before lookup;
   // "deliver" above is shared with the #2869 deliver stage.

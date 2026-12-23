@@ -437,9 +437,9 @@ export type LegTerminal =
  * and the catalog read one declaration; tests/payment_saga_stage_ids_3191.test.ts
  * scans this file and fails if the two drift.
  */
-export { SAGA_STEP_IDS } from "./stageRuntimeIds";
-export type { SagaStepId } from "./stageRuntimeIds";
-import type { SagaStepId as SagaStepIdValue } from "./stageRuntimeIds";
+export { SAGA_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
+export type { SagaStepId } from "../supra/supraflo/core/stageRuntimeIds";
+import type { SagaStepId as SagaStepIdValue } from "../supra/supraflo/core/stageRuntimeIds";
 type SagaStepId = SagaStepIdValue;
 
 export async function pollLegToTerminal(

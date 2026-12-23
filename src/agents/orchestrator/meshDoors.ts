@@ -1639,7 +1639,7 @@ export async function definePipelineJobFromSpecViaDoor(
     /** Issue #4781 S2 — per-stage fan-out cap. */
     stageMaxParallel?: Record<string, number>;
     /** Issue #4781 S2 — per-stage retry bucket. */
-    stageRetryBuckets?: Record<string, import("../../workflows/stageRunnerPorts").StageRetryBucket>;
+    stageRetryBuckets?: Record<string, import("../../supra/supraflo/ports/stageRunnerPorts").StageRetryBucket>;
     /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
     stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
   } = {},

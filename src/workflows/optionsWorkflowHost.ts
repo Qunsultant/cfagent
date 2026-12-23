@@ -133,7 +133,7 @@ import {
   type BrokerStageInput,
   type UniverseDepsStageInput,
 } from "./optionsStepPorts";
-import { OPTIONS_PIPELINE_STAGES } from "./stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
 import { startManagedWorkflowInstance } from "./workflowInstanceSeam";
 import { workflowIdForJob } from "./workflowPorts";
 

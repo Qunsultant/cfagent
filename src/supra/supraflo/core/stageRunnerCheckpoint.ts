@@ -23,7 +23,7 @@
  * read model about the same row.
  */
 
-import type { PipelineStage } from "../types";
+import type { PipelineStage } from "../../../types";
 import {
   runnerStageForPipelineStage,
   type StageCheckpointStore,
@@ -31,7 +31,7 @@ import {
   type StageRunnerPlan,
   type StageUnitCheckpoint,
   type StageUnitStatus,
-} from "./stageRunnerPorts";
+} from "../ports/stageRunnerPorts";
 
 /** The subset of an mas_async_jobs / AsyncJobRecord row this projection reads. */
 export interface StageRowLike {

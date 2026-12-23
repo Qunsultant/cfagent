@@ -35,7 +35,7 @@
  * the in-memory adapter the foundation's InMemoryRepository.
  */
 
-import type { StageRetryBucket, StageRunnerCheckpoint } from "../workflows/stageRunnerPorts";
+import type { StageRetryBucket, StageRunnerCheckpoint } from "../supra/supraflo/ports/stageRunnerPorts";
 import type {
   JobRunKind,
   JobRunTrigger,

@@ -14,8 +14,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OPTIONS_PIPELINE_STAGES, TRADE_APPROVAL_STEP_IDS } from "../src/workflows/stageRuntimeIds";
-import { STAGE_IDS_BY_FAMILY } from "../src/workflows/stageMessage";
+import { OPTIONS_PIPELINE_STAGES, TRADE_APPROVAL_STEP_IDS } from "../src/supra/supraflo/core/stageRuntimeIds";
+import { STAGE_IDS_BY_FAMILY } from "../src/supra/supraflo/core/stageMessage";
 import { workflowById } from "../src/workflows/workflowCatalog";
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -91,7 +91,7 @@ describe("the catalog stays importable from the browser (#3191)", () => {
     // client bundle and breaks the frontend build - it did, once.
     expect(catalog).not.toMatch(/from "\.\.\/agents\//);
     expect(catalog).not.toMatch(/from "\.\/(paymentWorkflowFlow|sagaWorkflowFlow)"/);
-    const shared = readFileSync("src/workflows/stageRuntimeIds.ts", "utf8");
+    const shared = readFileSync("src/supra/supraflo/core/stageRuntimeIds.ts", "utf8");
     expect(shared).not.toMatch(/^import /m);
   });
 });

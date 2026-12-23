@@ -15,7 +15,7 @@ import {
   resolveStageRetryBudget,
   runnerStageForPipelineStage,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 function stage(over: Partial<StageRunnerStage> = {}): StageRunnerStage {
   return {

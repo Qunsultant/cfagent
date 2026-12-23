@@ -32,8 +32,8 @@ import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import {
   assertStageRunnerPlan,
   jobStageId,
-} from "../src/workflows/stageRunnerPorts";
-import { createInMemoryStageCheckpointStore } from "../src/workflows/stageRunnerCheckpoint";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
+import { createInMemoryStageCheckpointStore } from "../src/supra/supraflo/core/stageRunnerCheckpoint";
 
 const HUBS_MD = readFileSync("docs/supra/hubs/README.md", "utf8");
 const CAPABILITIES_MD = readFileSync(
