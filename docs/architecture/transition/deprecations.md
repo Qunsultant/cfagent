@@ -1458,3 +1458,10 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: none — unique logic moved into the generated panel, never archived.
 - ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
 - Deletion condition: n/a (replaced in place).
+
+## 2026-12-22 — Alpaca provider home + trading credentials (#8046)
+
+- What: `src/supra/supratap/adapters/providers/alpaca/` and `src/trading/alpaca/credentials.ts`.
+- Successor: `src/supra/supratap/adapters/brokers/alpaca/` (Alpaca is a broker, never a provider; owner correction 2026-12-22), consumed via `@supra/tap/brokers/alpaca`.
+- Archive: `archive/src/supra/supratap/adapters/providers/alpaca/README.deprecated.md`, `archive/src/trading/alpaca/credentials.deprecated.ts`.
+- Consumers at deprecation: none on old paths — all repointed in same PR, pinned by `tests/supratap_alpaca_provider_8043.test.ts` and `tests/feed_registry_move_7412.test.ts`.

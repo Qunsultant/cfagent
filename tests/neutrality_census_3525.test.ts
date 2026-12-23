@@ -2234,22 +2234,22 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/telemetry/resourceUsagePorts.ts", "etrade", 1],
   ["src/trading/agent.ts", "alpaca", 1],
   ["src/trading/agent.ts", "etrade", 4],
-  ["src/trading/alpaca/credentialResolution.ts", "alpaca", 2],
+  ["src/trading/alpaca/credentialResolution.ts", "alpaca", 3], // #8046 broker-alias path raise, disposition: path-only
   ["src/trading/alpaca/credentialStore.ts", "alpaca", 8],
   ["src/trading/alpaca/credentialStore.ts", "etrade", 3],
-  ["src/trading/alpaca/credentials.ts", "alpaca", 6],
+  ["src/supra/supratap/adapters/brokers/alpaca/credentials.ts", "alpaca", 6],
   ["src/trading/alpaca/fillLots.ts", "alpaca", 4],
   // #8043 INTEGRATION: Alpaca adapter home in SupraTap; brand names belong there.
   ["docs/architecture/design/supratap-design.md", "alpaca", 6],
   ["docs/supra/supratap.md", "alpaca", 11],
-  ["src/supra/supratap/adapters/providers/alpaca/index.ts", "alpaca", 3],
-  ["src/supra/supratap/adapters/providers/alpaca/occSymbol.ts", "alpaca", 8],
-  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "alpaca", 28], // #8043 path raise,
-  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "etrade", 5],
+  ["src/supra/supratap/adapters/brokers/alpaca/index.ts", "alpaca", 3],
+  ["src/supra/supratap/adapters/brokers/alpaca/occSymbol.ts", "alpaca", 8],
+  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "alpaca", 28], // #8043 path raise,
+  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "etrade", 5],
   // #7402 S2 INTEGRATION: the new watchlist-write methods throw the
   // adapter's own credential error, naming the broker whose credentials
   // are missing — the same wording the list read already uses.
-  ["src/trading/alpaca/platform.ts", "alpaca", 116], // #8043 barrel path raise,
+  ["src/trading/alpaca/platform.ts", "alpaca", 117], // #8043 barrel path raise,
   ["src/trading/alpaca/platform.ts", "etrade", 8],
   // #3515 S3 batch 4 INTEGRATION: the console migration adds the
   // module-logger component line ("trading/alpaca/signIn") plus two
@@ -3781,7 +3781,6 @@ const BASELINE: Array<[string, string, number]> = [
   // provider is its job; the listings README names the exchange
   // listing source file it maps. 6 rows, no PLATFORM growth, no
   // existing row raised.
-  ["src/supra/supratap/adapters/providers/alpaca/README.md", "alpaca", 9],
   ["src/supra/supratap/adapters/providers/etrade/README.md", "etrade", 9],
   ["src/supra/supratap/adapters/providers/nasdaq/README.md", "nasdaq", 6],
   ["src/supra/supratap/adapters/providers/public/README.md", "public.com", 1],
@@ -3911,7 +3910,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/adapters/providers/public/README.md", "nasdaq", 1],
   ["src/supra/suprares/adapters/providers/tastytrade/README.md", "tastytrade", 3],
   ["src/supra/suprares/adapters/providers/yahoo/README.md", "yahoo", 4],
-  ["src/supra/supratap/adapters/brokers/alpaca/README.md", "alpaca", 3],
+  ["src/supra/supratap/adapters/brokers/alpaca/README.md", "alpaca", 4], // #8046 broker-home README, disposition: path-only
   ["src/supra/supratap/adapters/brokers/etrade/README.md", "etrade", 3],
   ["src/supra/supratap/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 3],
   ["src/supra/supratap/adapters/brokers/tastytrade/README.md", "tastytrade", 3],

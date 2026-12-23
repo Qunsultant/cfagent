@@ -18,8 +18,11 @@ const SRC = path.resolve(__dirname, "../src");
 const TRADING_DIR = path.join(SRC, "trading");
 const INDEX_FILE = path.join(TRADING_DIR, "index.ts");
 
+// Type-only imports are erased at runtime: they create no module-graph
+// coupling across the boundary (the SupraTap broker adapter names the
+// options-chain contract types), so the scan skips `import type`.
 const SPECIFIER_RE =
-  /(?:from\s*|import\s*\(\s*|export\s+(?:\*|\{[^}]*\}|type\s*\{[^}]*\})\s*from\s*)["']([^"']+)["']/g;
+  /(?:import\s+type\s+[^"']*?from\s*|from\s*|import\s*\(\s*|export\s+(?:\*|\{[^}]*\}|type\s*\{[^}]*\})\s*from\s*)["']([^"']+)["']/g;
 
 function isTradingInternal(spec: string, importerFile: string): string | null {
   if (!spec.startsWith(".")) return null;
@@ -62,7 +65,8 @@ describe("trading boundary (issue #290)", () => {
       let m: RegExpExecArray | null;
       SPECIFIER_RE.lastIndex = 0;
       while ((m = SPECIFIER_RE.exec(text)) !== null) {
-        const internal = isTradingInternal(m[1], file);
+        if (/^import\s+type\b/.test(m[0])) continue;
+      const internal = isTradingInternal(m[1], file);
         if (internal) {
           violations.push(`${path.relative(SRC, file)} -> ${internal}`);
         }

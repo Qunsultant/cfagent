@@ -92,7 +92,6 @@ const PINNED_STAR_REEXPORTS = [
   "./alpaca/fillLots",
   // Issue #3351: the Alpaca sign-in surface, exported through the boundary so
   // route handlers never import a trading-internal path (issue #290).
-  "./alpaca/credentials",
   "./alpaca/credentialStore",
   "./alpaca/credentialResolution",
   "./alpaca/signIn",
@@ -170,7 +169,8 @@ const PINNED_STAR_REEXPORTS = [
 
 /** Pinned named re-exports (the #290 MAX_SCAN_SYMBOLS disambiguation; #4270 adds toLeg — a star export of legs would make contractKey ambiguous). */
 const PINNED_NAMED_REEXPORTS = [
-  "formatOccSymbol, parseOccSymbol, type OccContract from @supra/tap/providers/alpaca", // #8043
+  "formatOccSymbol, parseOccSymbol, type OccContract from @supra/tap/brokers/alpaca", // #8043
+  "alpacaTradingSide, normalizeAlpacaBaseUrl, withAlpacaCredentials, type AlpacaSide from @supra/tap/brokers/alpaca", // #8046 credentials home
   "MAX_SCAN_SYMBOLS from ./options/opportunityScanner",
   "toLeg from ./options/strategies/legs",
 ];

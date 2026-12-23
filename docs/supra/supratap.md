@@ -162,18 +162,13 @@ in `docs/architecture/design/supratap-design.md`.
 ## Alpaca adapter home (issue 8043, corrected 2026-12-22)
 
 Alpaca is a broker. Its data reads (options contracts/snapshots/chains,
-OCC symbol codec) belong in `src/supra/supratap/adapters/brokers/alpaca/`.
-They currently sit under `adapters/providers/alpaca/` from #8196, which
-predates this correction; moving them is code work outside the document
-change that recorded the decision. Orders, lifecycle, and fills are
-SupraExe; credentials stay SupraSec references.
-Alpaca data reads (options contracts/snapshots/chains, OCC symbol codec)
-live in `src/supra/supratap/adapters/providers/alpaca/`, moved as-is from
+OCC symbol codec, credential-name bridging) live in
+`src/supra/supratap/adapters/brokers/alpaca/`, moved as-is from
 `src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
-server-only `@supra/tap/providers/alpaca` alias, registered against seed
-adapterKind `alpaca-market-data` precedence 1. Orders/fills/account stay
-trading/SupraExe; credentials stay SupraSec. The Alpaca class inside
-`src/services/marketDataResearch.ts` remains a named #7553 remainder.
+server-only `@supra/tap/brokers/alpaca` alias, registered against seed
+adapterKind `alpaca-market-data` precedence 1. Orders, lifecycle, and
+fills are SupraExe; credential references stay SupraSec. The Alpaca class
+inside `src/services/marketDataResearch.ts` remains a named #7553 remainder.
 Adapter homes (#8046, #7553): Nasdaq listings and Yahoo data-mode live
 in `adapters/providers/{nasdaq,yahoo}/`; Public is a broker, so its data
 reads live in `adapters/brokers/public/` (one home per source, brokers

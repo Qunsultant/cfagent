@@ -91,10 +91,10 @@ export * from "./public/platform";
 export * from "./tastytrade/platform";
 export * from "./tastytrade/credentials";
 export * from "./alpaca/fillLots";
-export { formatOccSymbol, parseOccSymbol, type OccContract } from "@supra/tap/providers/alpaca"; // #8043 SupraTap home
+export { formatOccSymbol, parseOccSymbol, type OccContract } from "@supra/tap/brokers/alpaca"; // #8043 SupraTap home
 // Issue #3351: the sign-in surface. Exported through the boundary so route
 // handlers never import a trading-internal path (issue #290).
-export * from "./alpaca/credentials";
+export { alpacaTradingSide, normalizeAlpacaBaseUrl, withAlpacaCredentials, type AlpacaSide } from "@supra/tap/brokers/alpaca";
 export * from "./alpaca/credentialStore";
 export * from "./alpaca/credentialResolution";
 export * from "./alpaca/signIn";

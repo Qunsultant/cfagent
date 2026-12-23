@@ -22,7 +22,7 @@
  * saying whether *this user* signed in is the defect #3351 exists to end.
  */
 import type { Env } from "../../types";
-import type { AlpacaSide } from "./credentials";
+import type { AlpacaSide } from "@supra/tap/brokers/alpaca";
 import {
   getAlpacaCredentials,
   type AlpacaCredentialRecord,
