@@ -1,0 +1,136 @@
+/**
+ * Playwright aggregator advisory behaviour (#8168, owner direction
+ * 2026-12-23).
+ *
+ * The playwright-gate job header in ci.yml declares Playwright advisory /
+ * never blocking (#3837), but the test-and-verify aggregator introduced by
+ * #8260 exited 1 when playwright-gate failed or was cancelled, so a
+ * Playwright job timeout blocked PRs whose fast gates passed (#8271).
+ *
+ * This is a behaviour test, not a pin: it extracts the aggregator step's
+ * shell from ci.yml, substitutes the GitHub Actions expressions with
+ * concrete gate results, executes the shell, and asserts the exit code.
+ * It passes only while the aggregator decision itself is advisory for
+ * Playwright and still blocking for the real gates.
+ */
+import { describe, it, expect } from "vitest";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const ciYml = readFileSync(
+  new URL("../.github/workflows/ci.yml", import.meta.url),
+  "utf-8"
+);
+
+/** Extract the `run: |` shell block of the aggregator decision step. */
+function aggregatorShell(): string {
+  const lines = ciYml.split("\n");
+  const stepIdx = lines.findIndex((l) =>
+    l.includes("Fail unless fast-gates succeeded")
+  );
+  if (stepIdx < 0) throw new Error("aggregator step not found in ci.yml");
+  const runIdx = lines.findIndex(
+    (l, i) => i > stepIdx && /^\s*run: \|\s*$/.test(l)
+  );
+  if (runIdx < 0) throw new Error("aggregator run block not found in ci.yml");
+  const block: string[] = [];
+  for (let i = runIdx + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === "") {
+      block.push("");
+      continue;
+    }
+    if (!line.startsWith("          ")) break;
+    block.push(line.slice(10));
+  }
+  return block.join("\n");
+}
+
+type GateResults = Record<string, string>;
+
+function runAggregator(overrides: GateResults): number {
+  const values: GateResults = {
+    "needs.load-environment.result": "success",
+    "needs.load-environment.outputs.docs_only": "false",
+    "needs.load-environment.outputs.tree_already_verified": "false",
+    "needs.load-environment.outputs.verified_by_run_id": "",
+    "needs.fast-gates.result": "success",
+    "needs.coverage-gate.result": "skipped",
+    "needs.test-shard.result": "skipped",
+    "needs.playwright-gate.result": "success",
+    "github.event_name": "pull_request",
+    ...overrides,
+  };
+  const shell = aggregatorShell().replace(
+    /\$\{\{\s*([^}]+?)\s*\}\}/g,
+    (_m, expr: string) => values[expr] ?? ""
+  );
+  const summary = join(mkdtempSync(join(tmpdir(), "agg-")), "summary.md");
+  const res = spawnSync("bash", ["-c", shell], {
+    encoding: "utf-8",
+    env: {
+      ...process.env,
+      GITHUB_STEP_SUMMARY: summary,
+      GITHUB_REPOSITORY: "Qunsultant/cfagent",
+    },
+  });
+  return res.status ?? 1;
+}
+
+describe("ci.yml aggregator: Playwright advisory (#8168)", () => {
+  it("does not block when Playwright fails but fast gates pass", () => {
+    expect(
+      runAggregator({ "needs.playwright-gate.result": "failure" })
+    ).toBe(0);
+  });
+
+  it("does not block when Playwright is cancelled (job timeout) but fast gates pass", () => {
+    expect(
+      runAggregator({ "needs.playwright-gate.result": "cancelled" })
+    ).toBe(0);
+  });
+
+  it("passes when Playwright succeeds and fast gates pass", () => {
+    expect(
+      runAggregator({ "needs.playwright-gate.result": "success" })
+    ).toBe(0);
+  });
+
+  it("still blocks when fast gates fail, whatever Playwright did", () => {
+    expect(
+      runAggregator({
+        "needs.fast-gates.result": "failure",
+        "needs.playwright-gate.result": "success",
+      })
+    ).toBe(1);
+    expect(
+      runAggregator({
+        "needs.fast-gates.result": "failure",
+        "needs.playwright-gate.result": "cancelled",
+      })
+    ).toBe(1);
+  });
+
+  it("still blocks on nightly shard failure/cancellation", () => {
+    expect(runAggregator({ "needs.test-shard.result": "failure" })).toBe(1);
+    expect(runAggregator({ "needs.test-shard.result": "cancelled" })).toBe(1);
+  });
+
+  it("still blocks a schedule run whose shards did not succeed", () => {
+    expect(
+      runAggregator({
+        "github.event_name": "schedule",
+        "needs.test-shard.result": "skipped",
+        "needs.playwright-gate.result": "cancelled",
+      })
+    ).toBe(1);
+  });
+
+  it("still blocks when load-environment did not succeed", () => {
+    expect(
+      runAggregator({ "needs.load-environment.result": "failure" })
+    ).toBe(1);
+  });
+});
