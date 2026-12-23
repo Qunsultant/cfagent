@@ -1588,6 +1588,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
   ["src/supra/suprapub/adapters/researchPublish.ts", "etrade", 2],
   ["src/supra/supratik/core/scheduleCallbacks.ts", "etrade", 1],
+  // #8303 slice C: callback contract types extracted to scheduleCallbackTypes.ts;
+  // the one row is the dispatch-stub method name autoRenewETradeTokens (data-bearing
+  // identifier, moved not new brand framing).
+  ["src/supra/supratik/core/scheduleCallbackTypes.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/skillPacks.ts", "etrade", 1],
