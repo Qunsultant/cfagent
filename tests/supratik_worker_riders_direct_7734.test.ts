@@ -6,9 +6,10 @@
  * stub. With `tickRiderFetch` wired to the direct door
  * (`createDirectTickFetch` / `createWorkerTickFetch`), reflection,
  * reports-index-backfill, the lifecycle digest, and the outcome
- * recorder run in process; ONLY adaptation and corpus-sync fall
- * through to the legacy stub fetch (named residue: adaptation
- * weights DO store, corpus meta Orchestrator storage).
+ * recorder run in process; adaptation runs its route handler in
+ * process too (deprecated-archive-all domain C); ONLY corpus-sync
+ * falls through to the legacy stub fetch (named residue: corpus
+ * meta Orchestrator storage).
  *
  * Retention is NOT swapped in this slice: the Worker retention
  * entry still POSTs trigger-retention to the Orchestrator (its
@@ -73,7 +74,7 @@ function makeDeps(
 }
 
 describe("#7734 Worker tick riders direct", () => {
-  it("runs reflection/backfill/digest/outcome in process; legacy fallthrough is only adaptation + corpus-sync", async () => {
+  it("runs reflection/adaptation/backfill/digest/outcome in process; legacy fallthrough is only corpus-sync", async () => {
     mockDispatchDiscreteJob.mockClear();
     const legacyPaths: string[] = [];
     const auditTypes: string[] = [];
@@ -91,15 +92,20 @@ describe("#7734 Worker tick riders direct", () => {
       incrementAutopilotOrdersToday: async () => undefined,
       schedule: async () => ({}) as never,
       cancelSchedule: async () => false,
+      // Adaptation runs in process; its track-record leg fails so
+      // the observer must record that failure through the DIRECT
+      // outcome door (audit), never through the legacy stub.
+      getResearchAgent: () =>
+        ({
+          getTrackRecord: async () => {
+            throw new Error("adaptation leg failed");
+          },
+          getResearchConfig: async () => null,
+        }) as never,
+      writeSetting: async () => undefined,
       legacyFetch: async (request) => {
         const path = new URL(request.url).pathname;
         legacyPaths.push(path);
-        // Adaptation fails on the legacy leg: the observer must
-        // record that failure through the DIRECT outcome door
-        // (audit), never through the legacy stub.
-        if (path.endsWith("/adaptation/weights/run")) {
-          throw new Error("adaptation legacy leg failed");
-        }
         return new Response("{}", { status: 200 });
       },
     });
@@ -107,11 +113,8 @@ describe("#7734 Worker tick riders direct", () => {
 
     await runTickEntryPoint(deps);
 
-    // Legacy fallthrough: exactly adaptation + corpus-sync, in order.
-    expect(legacyPaths).toEqual([
-      "/adaptation/weights/run",
-      "/knowledge/corpus-sync",
-    ]);
+    // Legacy fallthrough: exactly corpus-sync.
+    expect(legacyPaths).toEqual(["/knowledge/corpus-sync"]);
     // Reports backfill + digest dispatched as discrete jobs in process.
     expect(
       mockDispatchDiscreteJob.mock.calls.map((call) => call[1]),
@@ -141,13 +144,13 @@ describe("#7734 Worker tick riders direct", () => {
     expect(reflection.status).toBe(200);
     await post("/trading/reports/index-backfill-sweep");
     await post("/lifecycle/digest/run-due");
-    await post("/adaptation/weights/run");
+    const adaptation = (await post("/adaptation/weights/run")) as Response;
+    // In process: no RESEARCH_AGENT binding in this env, so the
+    // handler answers its named 503 instead of delegating.
+    expect(adaptation.status).toBe(503);
     await post("/knowledge/corpus-sync");
 
-    expect(legacyPaths).toEqual([
-      "/adaptation/weights/run",
-      "/knowledge/corpus-sync",
-    ]);
+    expect(legacyPaths).toEqual(["/knowledge/corpus-sync"]);
     expect(
       mockDispatchDiscreteJob.mock.calls.map((call) => call[1]),
     ).toEqual(["reports-index-backfill", "lifecycle-digest"]);

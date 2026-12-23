@@ -846,13 +846,13 @@ describe("no live chain calls (#4280)", () => {
     return out;
   }
 
-  it("startScheduledShardedChain lives only in its deprecated module (plus tests)", () => {
+  it("startScheduledShardedChain lives only in its archived module (plus tests)", () => {
     const offenders: string[] = [];
     for (const path of walk("src")) {
       const text = readFileSync(path, "utf8");
       if (!text.includes("startScheduledShardedChain")) continue;
       const rel = path.split(/[\\/]/).join("/");
-      if (rel === "src/workflows/startScheduledShardedChain.deprecated.ts") continue;
+      
       offenders.push(rel);
     }
     expect(offenders).toEqual([]);
@@ -864,7 +864,7 @@ describe("no live chain calls (#4280)", () => {
     expect(read("workflows/screenExecutionBroker.ts")).not.toContain("startScheduledShardedChain");
   });
 
-  it("planFeedStart is called only from the deprecated module (and its own file)", () => {
+  it("planFeedStart is called only from the archived module (and its own file)", () => {
     // Live uses only: the G7 note and aspect docs name planFeedStart in
     // prose, which is history, not a call. A call is `planFeedStart(` or
     // a destructured import `{ planFeedStart }`.
@@ -873,10 +873,7 @@ describe("no live chain calls (#4280)", () => {
       const text = readFileSync(path, "utf8");
       if (!/planFeedStart\s*\(/.test(text) && !/\{\s*planFeedStart\s*\}/.test(text)) continue;
       const rel = path.split(/[\\/]/).join("/");
-      if (
-        rel === "src/supra/supraflo/core/shardJobs.ts" ||
-        rel === "src/workflows/startScheduledShardedChain.deprecated.ts"
-      ) {
+      if (rel === "src/supra/supraflo/core/shardJobs.ts") {
         continue;
       }
       offenders.push(rel);

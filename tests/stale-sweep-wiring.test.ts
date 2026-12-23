@@ -10,9 +10,10 @@
  * ScheduledAgent (items 2–3): the service-trigger reconcile leg and the
  * callback methods live on ScheduledAgent now; the one-shot sweep legs
  * stay on the orchestrator's onStart too (additive, per-instance rows),
- * and the ledger-sweep execution stays in
- * sweepStaleLedgerTasksUnrecorded on the orchestrator, reached via the
- * execute RPC. The onStart pins below therefore read both hosts.
+ * and the ledger-sweep execution is the sweepStaleLedgerTasks
+ * module door (scheduledCallbacks.ts), called directly by the
+ * firing host (deprecated-archive-all domain C). The onStart pins
+ * below therefore read both hosts.
  *
  * Source-evidence tests, the repo idiom for Durable Object wiring that
  * vitest cannot instantiate. Ledger sweep semantics themselves are
@@ -39,6 +40,16 @@ const scheduler =
     path.join(process.cwd(), "src/supra/supratik/core/callbackExecution.ts"),
     "utf8"
   );
+
+// Deprecated-archive-all (domain C): the sweep execution is the
+// sweepStaleLedgerTasks module door in scheduledCallbacks.ts.
+const callbacks = fs.readFileSync(
+  path.join(process.cwd(), "src/agents/orchestrator/scheduledCallbacks.ts"),
+  "utf8"
+);
+const sweepBody = callbacks.slice(
+  callbacks.indexOf("export async function sweepStaleLedgerTasks("),
+);
 
 const management = fs.readFileSync(
   path.join(process.cwd(), "src/services/unifiedScheduleManagement.ts"),
@@ -85,7 +96,7 @@ describe("stale sweep wiring (#618)", () => {
   });
 
   it("sweeps both ledgers for the resolved user", () => {
-    const cb = region("async sweepStaleLedgerTasks(");
+    const cb = sweepBody;
     expect(cb).toContain("sweepStaleResearchTasks()");
     expect(cb).toContain("sweepStaleScreenerTasks()");
     expect(cb).toContain("getScreenerExecutionContext()");
@@ -93,7 +104,7 @@ describe("stale sweep wiring (#618)", () => {
   });
 
   it("isolates each ledger's sweep so one failure cannot block the other", () => {
-    const cb = region("async sweepStaleLedgerTasks(");
+    const cb = sweepBody;
     const catches = cb.match(/catch/g) ?? [];
     expect(catches.length).toBeGreaterThanOrEqual(2);
   });
@@ -152,7 +163,7 @@ describe("stale sweep wiring (#618)", () => {
 
 describe("retention pruning rides the sweep callback (#635)", () => {
   it("the callback also prunes both ledgers", () => {
-    const cb = region("async sweepStaleLedgerTasks(");
+    const cb = sweepBody;
     expect(cb).toContain("pruneExpiredResearchTasks(");
     expect(cb).toContain("pruneExpiredScreenerTasks(");
   });
@@ -163,7 +174,7 @@ describe("stale async-job sweep wiring (#3784)", () => {
     // The callback moved to ScheduledAgent (item 2); the local sweep
     // calls the SupraTik direct host fn (core/jobs.ts) with the
     // asyncJobs context — Issue #7215 moved the local leg direct,
-    // and the orchestrator's sweep rides the deprecated RPC.
+    // and the orchestrator-session sweep rides the named live door (core/orchestratorExecution.ts).
     expect(scheduler).toContain("async sweepStaleAsyncJobs(");
     const cb = schedulerRegion("async sweepStaleAsyncJobs(");
     expect(cb).toContain("sweepStaleAsyncJobsOnHost(this.asyncJobsContext())");

@@ -28,9 +28,12 @@
  *    summary (no HTTP in the unit path).
  */
 import { describe, expect, it } from "vitest";
-import { externalIndexSql, externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import {
+  externalIndexSql,
+  externalTableSql,
+  d1MigrationSql,
+} from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import {
   createD1UsageEventMirrorDb,
   D1UsageEventMirrorAdapter,

@@ -72,7 +72,8 @@ export interface DdlOccurrence {
 /** Files the pin allows to carry DDL: the component itself + the D1 runner. */
 export const ALLOWED_DDL_HOMES = [
   "src/data/schemaComponent/",
-  "src/data/migrationRunner.deprecated.ts", // S4 (#6118) renamed migrationRunner.ts → migrationRunner.deprecated.ts (gitops §22); same file, same role.
+  "src/data/migrationReconciler.ts", // live migration home (runner + reconciler); DDL text itself lives in externalDdl/migrations SQL.
+  "src/data/externalDdl.ts", // externalized DDL catalogue home.
 ] as const;
 
 function isAllowedHome(relPath: string): boolean {

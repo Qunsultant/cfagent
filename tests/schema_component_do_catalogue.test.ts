@@ -57,12 +57,11 @@ import {
   doIndexSql,
   doStatementSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue.deprecated";
-import {
   remainderAlterSql,
   remainderFrozenTableSql,
-} from "../src/data/schemaComponent/remainderCatalogue.deprecated";
-import { ormIndexSql, ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
+  ormIndexSql,
+  ORM_CATALOGUE_ENTRIES,
+} from "../src/data/externalDdl";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import { resolveStatementText } from "../src/data/schemaComponent/executor";
 import {
@@ -572,8 +571,8 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     expect(inline).toEqual(DO_REMAINING_INLINE_DDL);
   });
 
-  it("the DO catalogue is registered in the schemaComponent barrel", async () => {
-    const barrel = await import("../src/data/schemaComponent");
+  it("the DO catalogue is registered in the externalDdl live home", async () => {
+    const barrel = await import("../src/data/externalDdl");
     expect(barrel.DO_CATALOGUE).toBe(DO_CATALOGUE);
     expect(barrel.buildDoCatalogue).toBe(buildDoCatalogue);
     expect(barrel.doTableSql).toBe(doTableSql);

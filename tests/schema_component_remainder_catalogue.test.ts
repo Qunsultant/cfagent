@@ -42,22 +42,16 @@ import {
   remainderIndexSql,
   remainderStatementSql,
   remainderTableSql,
-} from "../src/data/schemaComponent/remainderCatalogue.deprecated";
-import {
   DO_CATALOGUE_ENTRIES,
   doIndexSql,
   doStatementSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue.deprecated";
-import {
   D1_CATALOGUE_ENTRIES,
   d1TableSql,
-} from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import {
   ORM_CATALOGUE_ENTRIES,
   ormIndexSql,
   ormTableSql,
-} from "../src/data/schemaComponent/ormCatalogue.deprecated";
+} from "../src/data/externalDdl";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import { resolveStatementText } from "../src/data/schemaComponent/executor";
 import {
@@ -776,8 +770,8 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
     expect(inline).toEqual([]);
   });
 
-  it("the remainder catalogue is registered in the schemaComponent barrel", async () => {
-    const barrel = await import("../src/data/schemaComponent");
+  it("the remainder catalogue is registered in the externalDdl live home", async () => {
+    const barrel = await import("../src/data/externalDdl");
     expect(barrel.REMAINDER_CATALOGUE).toBe(REMAINDER_CATALOGUE);
     expect(barrel.buildRemainderCatalogue).toBe(buildRemainderCatalogue);
     expect(barrel.remainderTableSql).toBe(remainderTableSql);
