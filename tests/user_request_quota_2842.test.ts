@@ -31,8 +31,8 @@ import { DEFAULT_USER_REQUEST_QUOTA, USER_REQUEST_QUOTA_WINDOWS, quotaConsumptio
 import {
   createInMemoryUserRequestQuotaPort,
   createUserRequestQuotaPort,
-} from "../src/data/createUserRequestQuotaPorts";
-import type { UserRequestQuotaPort } from "../src/data/userRequestQuotaPorts";
+} from "@supra/sec";
+import type { UserRequestQuotaPort } from "@supra/sec";
 
 /** node:sqlite stand-in for the DO SqlStorage seam (exec-only). */
 function sqliteSeam() {
