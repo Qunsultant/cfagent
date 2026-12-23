@@ -117,21 +117,30 @@ interface StubState {
 
 function installFetch(state: StubState, calls: FetchCall[]) {
   const mock = vi.fn(async (input: unknown, init?: RequestInit) => {
-    const url = String(input);
-    const method = init?.method ?? "GET";
+    // Typed platform client passes a Request object (#7884).
+    const request = input as Request;
+    const rawUrl = typeof input === "string" ? input : request.url;
+    const url = rawUrl.replace(/^https?:\/\/[^/]+/, "");
+    const method = init?.method ?? request.method ?? "GET";
     let body: unknown;
-    if (typeof init?.body === "string") {
+    const rawBody =
+      typeof init?.body === "string"
+        ? init.body
+        : method !== "GET" && typeof input !== "string"
+          ? await request.clone().text().catch(() => "")
+          : "";
+    if (rawBody) {
       try {
-        body = JSON.parse(init.body);
+        body = JSON.parse(rawBody);
       } catch {
-        body = init.body;
+        body = rawBody;
       }
     }
     calls.push({ method, url, body });
     if (state.failAll) {
       return Response.json({ error: "Store unavailable." }, { status: 500 });
     }
-    if (url.startsWith("/api/social/posts")) {
+    if (url.startsWith("/api/v2/pub/social-posts")) {
       return Response.json({
         ok: true,
         date: "2026-10-24",
@@ -150,17 +159,17 @@ function installFetch(state: StubState, calls: FetchCall[]) {
         ],
       });
     }
-    if (url.startsWith("/api/social/brief")) {
+    if (url.startsWith("/api/v2/pub/social-briefs")) {
       if (method === "POST") return Response.json({ ok: true, date: "2026-10-24" });
       return Response.json(
         { ok: true, date: "2026-10-24", brief: state.brief ?? null },
         { status: state.briefStatus ?? 200 },
       );
     }
-    if (url.startsWith("/api/social/approvals")) {
+    if (url.startsWith("/api/v2/pub/social-approvals")) {
       return Response.json({ ok: true, date: "2026-10-24", approvals: state.approvals ?? [] });
     }
-    if (url.startsWith("/api/social/token-health")) {
+    if (url.startsWith("/api/v2/pub/social-tokens/health")) {
       return Response.json({
         ok: true,
         channels: state.tokenChannels ?? Object.values(TOKEN_CHANNELS),
@@ -261,7 +270,7 @@ describe("socialPostingApi request shapes", () => {
     installFetch({ brief: "Hello" }, calls);
     const result = await getBrief("2026-10-24");
     expect(result.brief).toBe("Hello");
-    expect(calls).toEqual([{ method: "GET", url: "/api/social/brief?date=2026-10-24", body: undefined }]);
+    expect(calls).toEqual([{ method: "GET", url: "/api/v2/pub/social-briefs?date=2026-10-24", body: undefined }]);
   });
 
   it("saveBrief posts the exact text and date as JSON", async () => {
@@ -271,7 +280,7 @@ describe("socialPostingApi request shapes", () => {
     expect(result.date).toBe("2026-10-24");
     expect(calls).toHaveLength(1);
     expect(calls[0].method).toBe("POST");
-    expect(calls[0].url).toBe("/api/social/brief");
+    expect(calls[0].url).toBe("/api/v2/pub/social-briefs");
     expect(calls[0].body).toEqual({ text: "Hello Threads", date: "2026-10-24" });
   });
 
@@ -292,8 +301,8 @@ describe("socialPostingApi request shapes", () => {
     const health = await getTokenHealth();
     expect(health.channels.threads.presence).toBe("configured");
     expect(health.rawChannels).toHaveLength(5);
-    expect(calls.map((c) => c.url)).toContain("/api/social/approvals?date=2026-10-24");
-    expect(calls.map((c) => c.url)).toContain("/api/social/token-health");
+    expect(calls.map((c) => c.url)).toContain("/api/v2/pub/social-approvals?date=2026-10-24");
+    expect(calls.map((c) => c.url)).toContain("/api/v2/pub/social-tokens/health");
   });
 });
 
@@ -321,8 +330,8 @@ describe("SocialPostingPanel", () => {
     expect(container.textContent).toContain("Pending approval draft");
   });
 
-  it("renders token health rows when server returns record format for backward compatibility", async () => {
-    installFetch({ tokenChannels: TOKEN_CHANNELS }, []);
+  it("renders token health rows from the registry door array format", async () => {
+    installFetch({ tokenChannels: Object.values(TOKEN_CHANNELS) }, []);
     await renderPanel();
     clickButton(buttonByText("Token health"));
     expect(container.textContent).toContain("Threads — Configured · validity Unknown");
@@ -346,7 +355,7 @@ describe("SocialPostingPanel", () => {
     await flush();
     clickButton(buttonByText("Save brief"));
     await flush();
-    const post = calls.find((c) => c.method === "POST" && c.url === "/api/social/brief");
+    const post = calls.find((c) => c.method === "POST" && c.url === "/api/v2/pub/social-briefs");
     expect(post?.body).toEqual({ text: "My typed post", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     expect(container.textContent).toContain("Brief saved");
   });
@@ -360,7 +369,7 @@ describe("SocialPostingPanel", () => {
     await flush();
     expect(buttonByText("Save brief").disabled).toBe(true);
     expect(container.textContent).toContain(`4000`);
-    expect(calls.some((c) => c.method === "POST" && c.url === "/api/social/brief")).toBe(false);
+    expect(calls.some((c) => c.method === "POST" && c.url === "/api/v2/pub/social-briefs")).toBe(false);
   });
 
   it("trigger posts to the trigger route, shows the tick result, and leaves the goal disabled", async () => {

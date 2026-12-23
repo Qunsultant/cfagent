@@ -313,6 +313,10 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
+## SupraPub one-job wiring (#7884)
+
+Deliver-job channel vocabulary `DELIVER_CHANNEL_IDS` (slack/email/webhook/ux) is defined once in the catalogue (`catalogue/channels.ts`); SupraSet `pub.deliverJob.channels` and SupraPub deliverJobs consume it, no local copy (#7884).
+
 ## #8129 6d-1 Stock Copilot family move (2026-12-23)
 
 `OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`)

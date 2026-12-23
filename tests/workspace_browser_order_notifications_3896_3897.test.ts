@@ -15,6 +15,7 @@ import { thinkWorkspaceEndpointFromPath } from "../src/actors/thinkPortMapping";
 import { formatOrderNotificationPayload, notifyOrderExecution } from "@supra/pub/delivery";
 import { STOCK_COPILOT_MCP_STEERING, buildStockCopilotSystemPrompt } from "../src/agents/prompts/stockCopilotPrompt";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -34,8 +35,8 @@ describe("Issue #3896 — Synchronous Browser, Web Fetch/Search, and Sandbox MCP
       "run_quant_backtest",
       "think_trade_validation",
       "dispatch_trading_webhook",
-      "slack_dispatch_transaction_snap",
-      "slack_send_pre_trade_approval",
+      "pub_slack_transaction_snap",
+      "pub_slack_pre_trade_approval",
     ];
     for (const toolName of syncTools) {
       expect(isSynchronousMcpTool(toolName), `Expected ${toolName} to be synchronous`).toBe(true);
@@ -120,6 +121,7 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
     ]);
 
     const ctx = {
+      env: { AGENT_DB: new MockD1Database() },
       sql: sql as any,
       getScreenerExecutionContext: async () => ({ userLogin: "mubasher" }),
       hostWorkspace: {
@@ -327,7 +329,7 @@ describe("PortThink Workspace Port & Channel Inheritance (#3491 / #3896)", () =>
         sql: { exec: () => [] },
       },
     };
-    const agent = new AnySubclassedAgent(ctx as never, {} as never);
+    const agent = new AnySubclassedAgent(ctx as never, { AGENT_DB: new MockD1Database() } as never);
 
     // 1. Write via PortThink.fetch (POST /agents/.../workspace/file)
     const writeRes = await agent.fetch(

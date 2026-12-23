@@ -212,6 +212,22 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
  * verified to reach the gateway only through a named hub.
  */
 const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
+  "src/supra/suprapub/doors/operations.ts": {
+    reason: "#7884 registry: Slack ticket/snap operations delegate to the SlackAgent/BrowserAgent mesh door (agent-hosted delivery, no SupraPub DO adapter); extraction of that hosting is the named loose end.",
+    owner: "#7884 / #7579",
+  },
+  "src/supra/suprapub/doors/webhookDoors.ts": {
+    reason: "#7884 registry: schedule-webhook operation delegates to the schedule followup handler (SupraFlo hosting concern); no SupraPub DO adapter.",
+    owner: "#7884 / #7579",
+  },
+  "src/supra/suprapub/doors/webhookOps.ts": {
+    reason: "#7884 registry: schedule-webhook operation delegates to the schedule followup handler (SupraFlo hosting concern); no SupraPub DO adapter.",
+    owner: "#7884 / #7579",
+  },
+  "src/supra/suprasec/doors/commercialRoutes.ts": {
+    reason: "Route registration delegating to payments/platform handlers — same documented exception as iaaaRoutes.ts/authPublicRoutes.ts; pre-existing on main, surfaced by #7884 rebase affected-test run.",
+    owner: "SupraSec",
+  },
   "src/supra/suprasec/doors/iaaaRoutes.ts": {
     reason: "Route registration for the auth handlers — same documented exception as authHandlers.ts.",
     owner: "SupraSet",
