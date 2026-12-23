@@ -25,7 +25,7 @@ Technical: there is no single machine-checked statement of how work is done, whe
 
 ## 3. End-state — Singularity of everything
 
-SupraLab is the company; **SupraHub is the platform** — a platform of platforms and a workflow of workflows. Each of the 29 SupraStack capabilities runs on its own Worker (multi-worker architecture), independently deployable and manageable, and is consumed by the rest of the platform only through defined ports. One engine (SupraFlo), one scheduler (SupraTik), one ledger (SupraRec). One of everything, everywhere.
+SupraLab is the company; **SupraHub is the platform** — a platform of platforms and a workflow of workflows. Each SupraStack capability (count owned by `docs/supra/suprahub.md`, never restated here) runs on its own Worker (multi-worker architecture), independently deployable and manageable, and is consumed by the rest of the platform only through defined ports. One engine (SupraFlo), one scheduler (SupraTik), one ledger (SupraRec). One of everything, everywhere.
 
 ## 4. How every task is worked — standing directive (owner, 2026-12-04)
 
@@ -47,7 +47,7 @@ Regression analysis before any task. No DOs for deterministic work. Always name 
 
 ## 6. Platform of platforms — composition
 
-**Platform: SupraHub.** 29 capabilities: Orchestration — SupraFlo, SupraTik, SupraQue; Data — SupraTap; Research — SupraBox (sandboxing), SupraSim, SupraRes (all screening + research); RSI — SupraKno, SupraAud, SupraSyn (not available); Live — SupraExe, SupraCap; Safety — SupraPre, SupraLin, SupraSec; Platform — SupraExp, SupraRec, SupraSet, SupraReg, SupraPub, SupraWho, SupraPay, SupraVia, SupraWay, SupraSku; Commercial — SupraRev, SupraSoc, SupraSub, SupraMkt.
+**Platform: SupraHub.** Capabilities (count in `docs/supra/suprahub.md`): Orchestration — SupraFlo, SupraTik, SupraQue; Data — SupraTap; Research — SupraBox (sandboxing), SupraSim, SupraRes (all screening + research); RSI — SupraKno, SupraAud, SupraSyn (not available); Live — SupraExe, SupraCap; Safety — SupraPre, SupraLin, SupraSec; Platform — SupraExp, SupraRec, SupraSet, SupraReg, SupraPub, SupraWho, SupraPay, SupraVia, SupraWay, SupraSku; Commercial — SupraRev, SupraSoc, SupraSub, SupraMkt.
 
 **Common capabilities for the platform of platforms** (every platform consumes these through ports; none builds its own): SupraRec (one ledger), SupraReg (one registry), SupraSet (one configuration), SupraWho (identity), SupraSec (security), SupraPub (delivery/publishing), SupraPay (payment leg), SupraVia (routing), SupraWay (composition), SupraSku (product catalog).
 
@@ -98,3 +98,23 @@ No lane's work is included in this overall plan.
 2. File the six #7048 sub-issues proposed in `docs/supra/hubs/opshub.md` (parent #7048, `lane:coo-spr9`).
 3. Other lanes create their hub documents in `docs/supra/hubs/` (ask posted to #agentic-org with this PR).
 4. Bring the plan to the discussion: decisions 1–12 in the discussion brief ride on it.
+
+## 12. SupraOne — one implementation; the sole agentic duty (owner direction 2026-12-23)
+
+**SupraOne is the operating model of the agentic enterprise** — canonical
+document [`../supra/supraone.md`](../supra/supraone.md), programme #8287
+under SupraPod #7697. Create on reuse proof, Survivor on evidence,
+Deprecate on proof better-or-equivalent, Archive on evidence; the twelve
+proof criteria and evidence record live in
+`docs/agents/deprecation-process.md` §9/§10. SupraOne identification is
+required on every issue and every PR from 2026-12-23. Every lane reviews
+`archive/` and everything it archived: restore-or-equivalent discussed
+and dispositioned per file, counts reported honestly.
+
+**The sole agentic duty is to prove SupraOne today, mechanically
+generated** (supraone.md §5): gate results, generated census deltas,
+per-file dispositions with survivors named, failures by class root-caused
+with the mechanism fix made or filed the same day. A day with no proof
+generated is a failed duty day. This section defines the duty; schedule
+and cron bodies change only on owner approval of the exact proposed
+change, tracked under #8292.
