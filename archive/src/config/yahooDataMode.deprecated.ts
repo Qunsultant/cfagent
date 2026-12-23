@@ -1,3 +1,5 @@
+// DEPRECATED (#8046): superseded by src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts — moved as-is into SupraTap provider home; archive copy, do not import.
+// superseded-by: src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts
 /**
  * The stock screen's explicit data mode (issue #4436, F8, D2 2026-11-13).
  *

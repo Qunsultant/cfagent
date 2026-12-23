@@ -18,8 +18,8 @@
  * in-memory adapters. No live network.
  */
 import { describe, it, expect } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
+import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -223,12 +223,14 @@ async function makeHarness() {
 
 async function makeCtx(overrides?: Partial<DataProviderRoutesDeps>) {
   const { door } = await makeHarness();
-  const sql = new MockSqlStorage();
-  seedProviderConfigs(sql);
+  const configPort = new InMemoryProviderConfigAdapter();
+  await configPort.seedProviderConfigs();
+  await configPort.seedCapabilityRoutes();
   const auditRows: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
-    sql,
+    configPort,
+    capturePort: new InMemoryProviderCaptureAdapter(),
     userLogin: ACTOR,
     recordAudit: (type, _agent, payload) => {
       auditRows.push({ type, payload });

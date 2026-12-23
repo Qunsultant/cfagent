@@ -61,7 +61,7 @@ import {
 } from "../src/services/goalLegHostDispatch";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";
 import {
   optionsStageStorageFromArtifacts,

@@ -1,4 +1,5 @@
 # SupraTap adapters/providers/alpaca/
+<!-- superseded-by: src/supra/supratap/adapters/brokers/alpaca/README.md -->
 
 Layout: docs/supra/suprahub.md §4 standard capability layout
 (decided 2026-12-04), consumed per SW-45 (docs/supra/supraway.md):
