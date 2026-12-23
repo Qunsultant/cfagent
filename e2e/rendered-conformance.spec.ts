@@ -136,7 +136,14 @@ for (const route of routes) {
     // capture itself is impossible for every route — the webServer
     // never coming up, which Playwright surfaces before any test.
     try {
-      await page.goto(route.url);
+      // domcontentloaded, not load: the dev server's module graph /
+      // HMR socket can hold the load event past the test timeout on a
+      // cold compile, killing the test before capture-failed can be
+      // recorded. The h1/disabled wait below is the readiness gate.
+      await page.goto(route.url, {
+        waitUntil: "domcontentloaded",
+        timeout: cfg.waitsMs.routeReady,
+      });
       // A capability can be DISABLED by feature flag in this environment:
       // wait for either a visible h1 or the disabled notice, then branch.
       await page
@@ -304,7 +311,7 @@ async function captureScreenshot(
   }
   try {
     mkdirSync(cfg.screenshot.captureDir, { recursive: true });
-    await page.screenshot({ path: join(cfg.screenshot.captureDir, `${id}.png`), fullPage: cfg.screenshot.fullPage });
+    await page.screenshot({ path: join(cfg.screenshot.captureDir, `${id}.png`), fullPage: cfg.screenshot.fullPage, timeout: cfg.timeoutsMs.expect });
     return { state: "captured", detail: "no committed baseline; captured to artifact" };
   } catch (err) {
     return { state: "not-captured", detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 160) : String(err) };
