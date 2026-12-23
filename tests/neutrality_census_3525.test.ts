@@ -1300,8 +1300,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/suprasec-2280-do-rows-read-rca.md", "etrade", 1],
   ["docs/architecture/survey/supraset-6528-recount.md", "etrade", 6],
   ["docs/architecture/survey/supraset-phase5-survey-synthesis.md", "etrade", 4],
-  ["docs/architecture/survey/supratik-3121-s0-inventory-p2.md", "etrade", 9],
-  ["docs/architecture/survey/supratik-3121-s0-inventory.md", "etrade", 9],
   ["docs/architecture/agentic/agents-sdk-conformance-matrix.md", "etrade", 5],
   ["docs/architecture/agentic/doors-and-layers.md", "alpaca", 1],
   ["docs/architecture/agentic/doors-and-layers.md", "etrade", 2],

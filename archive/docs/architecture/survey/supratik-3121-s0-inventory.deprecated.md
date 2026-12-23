@@ -1,3 +1,20 @@
+# Deprecated — #3121 Slice S0 scheduling inventory (survey copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051).**
+> Duplicate of the single-source owning document
+> `docs/architecture/scheduling/3121-s0-inventory.md`, which is the superset:
+> it carries the S6 final-parity amendment (§9.7) and the later amendments
+> (#3393/#3394/#4186/#4203/#3313/#3314/#3310/#4237, §9.8/§9.9). Earlier promoted copy: predates the S6 final-parity amendment (§9.7) and every later amendment in the scheduling copy.
+> The only unique content in this copy — the 2026-12-11 historical status
+> header — was reconciled into the scheduling single source in the same PR.
+> No live consumers: inbound references and parity tests cite the scheduling
+> copy; only the generated survey index entry and one neutrality-census row
+> pointed here, both updated in this PR. Archived path-mirrored; original
+> preserved verbatim below.
+> superseded-by: docs/architecture/scheduling/3121-s0-inventory.md
+
+---
+
 # #3121 Slice S0 — Scheduling feature inventory + target design + parity harness
 
 **Status as of promotion (2026-12-11):** historical S0 inventory. The
