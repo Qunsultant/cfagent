@@ -55,7 +55,7 @@ import {
 } from "../../../services/workflowRuns";
 import {
   scheduleRunsFromItems,
-} from "../../../services/workflowLifecycle";
+} from "../../../supra/supraflo/core/workflowLifecycle";
 import { mapSagaAuditToJobs } from "./sagaStatus";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
@@ -65,7 +65,7 @@ import {
   type JobRunRecorder,
   type JobStageView,
   type JobStagesRead,
-} from "../../../services/jobPipelineEngine";
+} from "../../../supra/supraflo/core/jobPipelineEngine";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";

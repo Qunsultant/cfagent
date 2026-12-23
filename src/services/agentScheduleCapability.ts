@@ -75,8 +75,8 @@ import type {
 } from "./unifiedScheduleManagement";
 import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
-import { isExternalSendStage } from "./workflowStageSchedule";
-import type { ResolvedWorkflowStage } from "./workflowStageSchedule";
+import { isExternalSendStage } from "../supra/supraflo/core/workflowStageSchedule";
+import type { ResolvedWorkflowStage } from "../supra/supraflo/core/workflowStageSchedule";
 import {
   activateCreatedSchedule,
   pauseUnifiedSchedule,
@@ -628,7 +628,7 @@ export interface AgentGoalScheduleAdapter {
  * The stages adapter (#3310): the unified-store record for one
  * pipeline job stage, armed through the SDK alarm substrate with the
  * internal-only `runWorkflowStage` callback. Implemented by
- * `createWorkflowStageScheduleAdapter` (src/services/workflowStageSchedule.ts)
+ * `createWorkflowStageScheduleAdapter` (src/supra/supraflo/core/workflowStageSchedule.ts)
  * over the one management service — no second management path.
  */
 export interface AgentWorkflowStageScheduleAdapter {

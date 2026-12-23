@@ -35,6 +35,7 @@
 import type { DataProviderId } from "../../../trading";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
+
 import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
 import type { StageChainConfig } from "../../../types";
@@ -55,14 +56,14 @@ import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
-import { GENERATE_PIPELINE_CATALOG } from "../../../services/generatePipelineJobs";
+import { GENERATE_PIPELINE_CATALOG } from "../../supraflo/adapters/generatePipelineJobs";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "../../../services/jobPipelineEngine";
-import { withSchedulePreserved } from "../../../services/jobPipelineEngine";
-import { JobStepRegistry, type JobStepContext, type JobStepResult } from "../../../services/jobPipelineSteps";
+} from "../../supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../../supraflo/core/jobPipelineEngine";
+import { JobStepRegistry, type JobStepContext, type JobStepResult } from "../../supraflo/core/jobPipelineSteps";
 
 /** The step name a deliver job's configuration references. */
 export const DELIVER_APPLY_STEP = "deliver.apply";

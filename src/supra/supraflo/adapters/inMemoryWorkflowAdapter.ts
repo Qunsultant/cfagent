@@ -57,14 +57,17 @@ import type { MessagingPorts } from "../../../messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../../../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../../../services/jobPipelineSteps";
-import type { JobStepContext } from "../../../services/jobPipelineSteps";
+} from "../core/jobPipelineEngine";
+
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../../../services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../../../services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../../../services/generatePipelineJobs";
+
+import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../core/jobPipelineSteps";
+import type { JobStepContext } from "../core/jobPipelineSteps";
+
+import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../adapters/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../adapters/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP } from "./storePipelineJobs";
 import {
@@ -89,7 +92,8 @@ import {
   runScreenOnGenericHost,
   type ScreenerEngineStep,
 } from "../../../workflows/screenDispatch";
-import type { JobPipelineDeps } from "../../../services/jobPipelineEngine";
+
+import type { JobPipelineDeps } from "../core/jobPipelineEngine";
 import {
   goalShardRequest,
   shardCommandFor,

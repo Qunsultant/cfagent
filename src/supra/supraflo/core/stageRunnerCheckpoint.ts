@@ -18,7 +18,7 @@
  *
  * Stored statuses are the closed AsyncJobStatus set (queued / running /
  * completed / failed). held and skipped ride a COMPLETED row's result in
- * the stage-chain read model (src/services/stageChain.ts); this
+ * the stage-chain read model (src/supra/supraflo/core/stageChain.ts); this
  * projection does not re-derive them, so it cannot disagree with that
  * read model about the same row.
  */
