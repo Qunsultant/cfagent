@@ -38,8 +38,8 @@ import {
 import { listAllRuns, triggerGoal, triggerResearchRun } from "./jobsApi";
 import { apiFetch } from "./apiFetch";
 import { platformApiClientArchived, platformApiClient } from "./v2/apiClient";
-import { attachWorkflowRuns, type WorkflowLedgerEntry } from "../services/runLedgerWorkflowRuns";
-import type { WorkflowRun } from "../services/workflowRuns";
+import { attachWorkflowRuns, type WorkflowLedgerEntry } from "../supra/supraflo/core/runLedgerWorkflowRuns";
+import type { WorkflowRun } from "../supra/supraflo/core/workflowRuns";
 import { RunDetail } from "./WorkflowRunsPanel";
 import { attachReportRuns, type ReportLedgerEntry } from "./runLedgerReportRuns";
 import {
@@ -62,7 +62,7 @@ import {
   isMissingIdLiteral,
   normalizeJobRunRecord,
   type JobRunRecord,
-} from "../services/jobRunRecords";
+} from "../supra/supraflo/core/jobRunRecords";
 import { navigateToTab } from "./router";
 import {
   RUN_LEDGER_FILTER_LABELS,

@@ -2457,7 +2457,7 @@ export const ScheduleSystemInfoSchema = z.object({
   execution: z.string(),
 }).catchall(z.unknown());
 
-/** One unified schedule record (src/data/unifiedSchedulePorts.ts). */
+/** One unified schedule record (src/supra/supratik/ports/unifiedSchedulePorts.ts). */
 export const UnifiedScheduleRecordSchema = z.object({
   id: z.string(),
   kind: z.string(),
@@ -3009,7 +3009,7 @@ export const AsyncJobIdParamsSchema = z.object({
   jobId: z.string(),
 });
 
-/** One projected async-job row (src/services/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
+/** One projected async-job row (src/supra/supraflo/core/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
 export const AsyncJobProjectedRowSchema = z.object({
   job_id: z.string(),
   capability: z.string(),
@@ -3097,7 +3097,7 @@ export const ChainIdQuerySchema = z.object({
 });
 
 /**
- * GET /api/chains/status response (src/data/chainStatusRoute.ts
+ * GET /api/chains/status response (src/supra/supratik/doors/chainStatusRoute.ts
  * ChainStatusResponseBody): the tenant-scoped AgentDB projection
  * read — the previous shape (`chainId` + `jobs`) matched nothing
  * the handler emits.
@@ -3181,7 +3181,7 @@ export const RetentionPurgeReportSchema = z.object({
   auditOk: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** One workflow-run stage row (src/services/workflowRuns.ts WorkflowRunStage). */
+/** One workflow-run stage row (src/supra/supraflo/core/workflowRuns.ts WorkflowRunStage). */
 export const WorkflowRunStageSchema = z.object({
   key: z.string(),
   order: z.number(),
@@ -3198,7 +3198,7 @@ export const WorkflowRunArtifactSchema = z.object({
   url: z.string(),
 }).catchall(z.unknown());
 
-/** A run's schedule provenance (src/services/workflowLifecycle.ts WorkflowRunSchedule). */
+/** A run's schedule provenance (src/supra/supraflo/core/workflowLifecycle.ts WorkflowRunSchedule). */
 export const WorkflowRunScheduleSchema = z.object({
   mechanism: z.enum(["cron-trigger", "queue", "agent-scheduler", "workflow-binding", "manual", "unknown"]),
   identity: z.string().nullable(),
@@ -3223,7 +3223,7 @@ export const WorkflowRunDocumentsSchema = z.object({
   csvError: z.string().nullable().optional(),
 }).catchall(z.unknown());
 
-/** One grouped workflow run (src/services/workflowRuns.ts WorkflowRun). */
+/** One grouped workflow run (src/supra/supraflo/core/workflowRuns.ts WorkflowRun). */
 export const WorkflowRunSchema = z.object({
   id: z.string(),
   runId: z.string(),

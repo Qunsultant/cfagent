@@ -1,5 +1,5 @@
 import React from "react";
-import { FlowLeaderboardItem } from "../../../trading";
+import { FlowLeaderboardItem } from "../../../trading/client";
 
 interface FlowSummaryDualBarsProps {
   bullishItems: FlowLeaderboardItem[];

@@ -21,7 +21,7 @@ import {
   type WorkflowDeclaration,
   type WorkflowFamily,
 } from "../supra/supraflo/core/workflowCatalog";
-import type { WorkflowRun, WorkflowRunStage } from "../services/workflowRuns";
+import type { WorkflowRun, WorkflowRunStage } from "../supra/supraflo/core/workflowRuns";
 import { platformApiClientArchived } from "./v2/apiClient";
 
 const MODE_AXES: ReadonlyArray<{ key: keyof StageDeclaration["modes"]; label: string }> = [

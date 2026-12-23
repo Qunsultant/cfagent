@@ -49,7 +49,7 @@ import type {
   ApprovalWorkflowHost,
 } from "../services/approvalWorkflowPorts";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { z } from "zod";
 import { resolveAiModelName } from "./model";
 import type { Env } from "../types";

@@ -13,8 +13,8 @@ import type {
   StrategyLeg,
   StrategyRecommendationResult,
   StrategyEvaluation,
-} from "../../trading";
-import { contractKey, reviseCandidate, toLeg } from "../../trading";
+} from "../../trading/client";
+import { contractKey, reviseCandidate, toLeg } from "../../trading/client";
 import { useStrategyCatalog } from "@supra/reg/client";
 import type { ScreenedOptionContractItem } from "../../types";
 import { ResearchReportActions } from "../ResearchReportActions";

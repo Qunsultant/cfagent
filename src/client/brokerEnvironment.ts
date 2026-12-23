@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "./apiFetch";
-import { brokerHasPaperMode, isBrokerId } from "../trading";
+import { brokerHasPaperMode, isBrokerId } from "../trading/client";
 import type { TradingMode } from "../config/modeSwitch";
 
 export type BrokerEnvironment = TradingMode;

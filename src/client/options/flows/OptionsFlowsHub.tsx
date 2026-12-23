@@ -67,7 +67,7 @@ import {
   FlowSummary,
   FlowFilterConfig,
   SavedFilterPreset,
-} from "../../../trading";
+} from "../../../trading/client";
 import {
   DEFAULT_SAVED_PRESETS,
   DEFAULT_FILTER_CONFIG,
@@ -80,7 +80,7 @@ import {
   summarizeFlowProvenance,
   FLOW_PROVENANCE_LABELS,
   FLOW_PROVENANCE_NOTICE,
-} from "../../../trading";
+} from "../../../trading/client";
 import { newsSentimentPresentation } from "./newsSentimentDisplay";
 import { FlowFiltersSidebar } from "./FlowFiltersSidebar";
 import { FlowSummaryDualBars } from "./FlowSummaryDualBars";

@@ -1,6 +1,6 @@
 import React from "react";
 import { Select, TextInput, Button } from "../components/ui";
-import type { StrategyProfile } from "../../trading";
+import type { StrategyProfile } from "../../trading/client";
 import type {
   CreatableJob,
   DiscoveryInputModel,

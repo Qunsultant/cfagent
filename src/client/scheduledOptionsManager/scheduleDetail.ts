@@ -1,4 +1,4 @@
-import type { StrategyProfile } from "../../trading";
+import type { StrategyProfile } from "../../trading/client";
 import type { ScheduledTaskItem } from "./types";
 import type { ScheduleProvenance } from "../../schedule";
 import { scheduleSourceDisplay } from "@supra/tik/config";

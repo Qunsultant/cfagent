@@ -1,7 +1,7 @@
 /**
  * Issue #1676 ([AGENTIC] Slice 2) — job-history and
  * jobs-reconcile route handlers (mirrors
- * src/data/chainStatusRoute.ts).
+ * src/supra/supratik/doors/chainStatusRoute.ts).
  *
  * Pure handlers: no env, no binding, no store client. The
  * server wires them to the composition root; these handlers

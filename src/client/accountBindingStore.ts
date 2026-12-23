@@ -33,9 +33,9 @@ import {
   type AccountBindingTuple,
   type AccountType,
   type TradingType,
-} from "../trading";
+} from "../trading/client";
 
-export type { AccountBindingScope, TradingType } from "../trading";
+export type { AccountBindingScope, TradingType } from "../trading/client";
 
 
 export interface ActiveBindingQuery {

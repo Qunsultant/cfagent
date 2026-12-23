@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CardHeader, Select, TextInput, Modal, Button, Disclosure, Grid } from "../components/ui";
 import { useTenantProviders } from "../tenantProviders";
-import { brokerPresentation } from "../../trading";
+import { brokerPresentation } from "../../trading/client";
 import { ActiveBindingBadge } from "../ActiveBindingBadge";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
 import { useBrokerEnvironment } from "../brokerEnvironment";

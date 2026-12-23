@@ -49,11 +49,11 @@ import type {
   WorkflowRunStage,
   WorkflowRunStatus,
   WorkflowRunTrigger,
-} from "../services/workflowRuns";
+} from "../supra/supraflo/core/workflowRuns";
 import type {
   WorkflowLifecycleState,
   WorkflowScheduleMechanism,
-} from "../services/workflowLifecycle";
+} from "../supra/supraflo/core/workflowLifecycle";
 import {
   WORKFLOW_RUN_SORT_DEFAULT,
   nextWorkflowRunSort,
@@ -256,7 +256,7 @@ function statusLabel(status: WorkflowRunStatus): string {
 /**
  * Issue #3784: the run-level status display. "Stuck" is a display
  * derivation on running + flagged (`run.stuck`, derived in
- * src/services/workflowRuns.ts runFromJobs from the stuck-alert
+ * src/supra/supraflo/core/workflowRuns.ts runFromJobs from the stuck-alert
  * claim) — NOT a new WorkflowRunStatus and NOT a lifecycle state,
  * so the recorded status and the STATUS_TONE map stay untouched.
  * A stuck run renders with the warning tone: it needs operator

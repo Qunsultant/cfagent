@@ -21,7 +21,7 @@
  */
 import React from "react";
 import { Grid, Select, TextInput } from "../components/ui";
-import { BROKER_CATALOG, brokerPresentation, type BrokerId } from "../../trading";
+import { BROKER_CATALOG, brokerPresentation, type BrokerId } from "../../trading/client";
 import type { CreatableJob, ScheduleFormState } from "./types";
 
 export interface RunTargetFieldsProps {
