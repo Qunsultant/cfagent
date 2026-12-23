@@ -168,11 +168,13 @@ categorizes operations by owning capability with catalogue counts,
 enforces response projection (declared fields only, undeclared
 stripped at the door, pin-proven), archives emptied route modules
 lossless, and updates docs/ways in the same PR. Batch 1: the
-commercial/billing/payments family: non-soc split moves 120 of 144
-operations into SupraSku (27), SupraSub (21), SupraPay (24),
-SupraMkt (10), SupraRev (1), SupraSec (37); the SupraSoc slice (24)
-stays in the remainder route module until CLO #8008 direct soc
-doors land, then archives with zero-importer proof. Rule is
+commercial/billing/payments family: all 144 operations live in
+SupraSku (27), SupraSub (21), SupraPay (24), SupraSoc (24),
+SupraMkt (10), SupraRev (1), SupraSec (37) doors; the non-soc 120
+landed in PR #8242 and the SupraSoc 24 were reconformed from
+PR #7813 (CLO #8008 covers biz/tenant doors, not the
+referral/lifecycle operations). The emptied remainder route module
+is archived lossless with zero importers. Rule is
 supravia-SW-9 in
 [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md),
 pinned by `tests/supravia_phase_b_batch1_7388.test.ts`.

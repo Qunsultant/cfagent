@@ -1,3 +1,9 @@
+# @deprecated — superseded by `docs/operations/operating-model.md`
+#
+# Deprecated 2026-12-23 (#8297, parent SupraOne #8287): consolidated
+# into `docs/operations/operating-model.md`, archived path-mirrored here. Do not edit;
+# successor above is live. Archived original below.
+
 # Collaboration and Exception Handling Process
 
 > Process document under the master index [`process-index.md`](process-index.md) (#7724). Moved verbatim from `gitops.md`; gitops keeps a pointer. This document wins its own domain; gitops wins GitHub-delivery conflicts.

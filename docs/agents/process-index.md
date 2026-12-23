@@ -17,7 +17,7 @@
 - [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
 - [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
-- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../collaboration/index.md), communication cadence in [`../communication/`](../communication/index.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
+- [`docs/operations/operating-model.md`](../operations/operating-model.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../operations/operating-model.md), communication cadence in [`../communication/`](../operations/operating-model.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, derived invariants and generated census over hand-maintained lists (legacy pins being retired, issue 8168), framework vs product vs capability.
@@ -40,7 +40,8 @@
 | copilot-broker-capability.md | docs/architecture/product/ | Stock Copilot product document |
 | tech-standards.md | docs/technology/ | technology standards |
 | workflow-runs.md | docs/architecture/product/ | product workflow record |
-| operating-plan.md | docs/agentic-org/ | organization operating plan |
+| agentic-fleet-operating-plan.md | docs/plans/ | fleet operating plan (priorities/sequence) |
+| operating-model.md | docs/operations/ | communication, collaboration, coordination |
 | governance-v2.md | merged into governance-checklist.md, original archived | consolidation |
 | gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
 | rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |
