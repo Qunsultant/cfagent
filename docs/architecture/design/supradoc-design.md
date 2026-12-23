@@ -149,3 +149,9 @@ Live verification is blocked while deploy is held by the owner; a merge is
 not a deploy and no live proof is claimed until then. Slice states above
 reflect only what was verified on main at writing (2026-12-11); a slice PR
 that changes a state updates this table in the same PR.
+
+Live-generation fix (#7800, 2026-12-21): RCA was contract mismatch, not
+container staleness alone — door accepted markdown/no-timestamp payloads
+the renderers then failed, and the seam swallowed outcomes into a generic
+code. Markdown renders canonically, timestamp normalizes at the seam,
+failures carry outcomes, run references resolve in the seam.

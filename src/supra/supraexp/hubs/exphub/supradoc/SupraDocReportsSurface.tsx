@@ -54,7 +54,15 @@ const RUN_KIND_TO_TYPE: Record<string, string> = {
  * lacks the type's required data fails coded at the door. */
 export function existingRunPayload(run: ExistingRun, detail: Record<string, unknown>): Record<string, unknown> {
   const type = RUN_KIND_TO_TYPE[run.kind ?? ""] ?? "screener";
-  return { type, data: { title: run.title, summary: run.summary, runId: run.runId, ...detail } };
+  // Issue #7800: /api/runs/details is the traceability model, not
+  // canonical data — send the reference (runId/reportId) and let the
+  // SupraDoc seam resolve the canonical row owner-scoped. Recorded
+  // arrays ride only when the detail actually carries them.
+  const recorded: Record<string, unknown> = {};
+  for (const k of ["opportunities", "contracts", "ideas", "setups", "hits", "counts", "symbols", "outcomes", "asOf", "goalKind", "timestamp"]) {
+    if (detail[k] !== undefined) recorded[k] = detail[k];
+  }
+  return { type, data: { title: run.title, summary: run.summary, runId: run.runId, ...(run.reportId ? { reportId: run.reportId } : {}), ...recorded } };
 }
 export async function generateFromExistingRun(run: ExistingRun, fetchFn: FetchFn = fetch): Promise<unknown> {
   const r = await fetchFn(`/api/runs/details?id=${encodeURIComponent(run.reportId ?? run.id)}`);

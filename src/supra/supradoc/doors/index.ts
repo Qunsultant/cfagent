@@ -2,14 +2,19 @@
  * Issue #7800: direct in-process execution, no SupraFlo in MCP invocation;
  * substrate/shared wiring via capabilities.ts with call trace. */
 import type { Env } from "../../../types";
-import { generateSupraDocReportAsset, getSupraDocReportAsset, listSupraDocReportAssets } from "../core/reportAssets";
+import { generateSupraDocReportAsset, getSupraDocReportAsset, isAssetFailure, listSupraDocReportAssets } from "../core/reportAssets";
 import { SUPRADOC_OPERATIONS, type SupraDocOperation } from "./schema";
 import { wireSupraDocCapabilities } from "./capabilities";
 export { SUPRADOC_OPERATIONS, type SupraDocOperation };
 export * from "./schema";
 export * from "./capabilities";
 async function dispatch(env: Env, actingLogin: string, op: SupraDocOperation, raw: unknown) {
-  const input = SUPRADOC_OPERATIONS[op].input.parse(raw) as Record<string, unknown>;
+  let input: Record<string, unknown>;
+  try {
+    input = SUPRADOC_OPERATIONS[op].input.parse(raw) as Record<string, unknown>;
+  } catch (e) {
+    return { ok: false, code: "SUPRADOC_INPUT_INVALID", error: e instanceof Error ? e.message : String(e) };
+  }
   const wired = wireSupraDocCapabilities(actingLogin, input);
   if ("ok" in wired) {
     if (wired.code === "SUPRADOC_IDENTITY_REQUIRED" && op !== "generate_report_asset") {
@@ -20,7 +25,8 @@ async function dispatch(env: Env, actingLogin: string, op: SupraDocOperation, ra
   const trace = { capabilitiesInvoked: wired.invoked, execution: "direct-in-process" as const };
   if (op === "generate_report_asset") {
     const result = await generateSupraDocReportAsset(env, { type: input.type, data: input.data, formats: input.formats, config: input.config, userLogin: actingLogin } as never);
-    if (!result) return { ok: false, code: "SUPRADOC_GENERATION_FAILED", error: "generation failed or canonical row could not be stored", ...trace };
+    if (!result) return { ok: false, code: "SUPRADOC_GENERATION_FAILED", error: "generation returned no asset", ...trace };
+    if (isAssetFailure(result)) return { ...result, ...trace };
     return { ok: true, ...result, ...trace };
   }
   if (op === "get_report_asset") {
@@ -34,4 +40,6 @@ async function dispatch(env: Env, actingLogin: string, op: SupraDocOperation, ra
 export const supraDocV2Door = { operations: Object.keys(SUPRADOC_OPERATIONS), dispatch };
 export const supraDocMcpDoor = { operations: Object.keys(SUPRADOC_OPERATIONS), dispatch };
 export const SUPRADOC_DOORS = [] as const;
-export * from "./mcpTools";
+// mcpTools exports ride the capability barrel directly: exporting
+// them here cycles doors/index <-> doors/mcpTools and can leave
+// registerSupraDocMcpTools undefined under some import orders.

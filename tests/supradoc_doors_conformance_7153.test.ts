@@ -6,7 +6,8 @@ describe("SupraDoc doors conformance (#7153)", () => {
     expect(supraDocV2Door.operations).toEqual(Object.keys(SUPRADOC_OPERATIONS));
   });
   it("schema rejects malformed input on both doors", async () => {
-    await expect(supraDocV2Door.dispatch({} as never, "u", "get_report_asset", {})).rejects.toThrow();
-    await expect(supraDocMcpDoor.dispatch({} as never, "u", "get_report_asset", {})).rejects.toThrow();
+    // Coded refusal on both doors, never a bare throw / invalid_request.
+    await expect(supraDocV2Door.dispatch({} as never, "u", "get_report_asset", {})).resolves.toMatchObject({ ok: false, code: "SUPRADOC_INPUT_INVALID" });
+    await expect(supraDocMcpDoor.dispatch({} as never, "u", "get_report_asset", {})).resolves.toMatchObject({ ok: false, code: "SUPRADOC_INPUT_INVALID" });
   });
 });

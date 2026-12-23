@@ -91,8 +91,10 @@ const tikOperations = (): OperationDeclaration[] =>
 const tapOperations = (): OperationDeclaration[] =>
   SUPRATAP_DOOR_OPERATIONS.map((op) =>
     defineOperation({
-      capability: "supratap",
-      slug: "tap",
+      // Uniform fields live on the one definition in the door home
+      // (#7793); this catalogue reads them, never restates them.
+      capability: op.capability,
+      slug: op.slug,
       operation: op.operation,
       apiName: op.apiName,
       mcpName: op.mcpName,
@@ -102,7 +104,7 @@ const tapOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
+      source: op.source,
     }),
   );
 

@@ -853,6 +853,8 @@ export interface FeedStepDeps {
    * check reads the same budget the consumer does.
    */
   feedJobMaxAgeDays?: { wikipedia: number; holdings: number };
+  /** The run clock threaded to the runner deps' freshness guard. */
+  now?: () => Date;
 }
 
 /** The coded refusal every unwired feed step fails its run with. */
@@ -1358,6 +1360,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       ...(deps.feedJobMaxAgeDays
         ? { feedJobMaxAgeDays: deps.feedJobMaxAgeDays }
         : {}),
+      ...(deps.now ? { now: deps.now } : {}),
     };
     const result: FeedRunResult =
       def.dataset === "fundamentals"
