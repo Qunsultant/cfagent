@@ -3,7 +3,7 @@
  *
  * One server catalogue, consumed by every surface: the Tools tab, the
  * chat Endpoints tab (McpApiExplorer), and the IAAA admin MCP tab all
- * read GET /api/mcp/catalog instead of the hand-maintained
+ * read GET /api/v2/mcp/catalogs instead of the hand-maintained
  * `src/client/mcpEndpointsData.ts`. A newly registered tool appears in
  * every surface after deploy, with no client-file edit.
  *
@@ -32,6 +32,19 @@ import {
   type MCPToolDefinition,
 } from "./index";
 import { resolveToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { operationEntries } from "../../supra/suprareg/catalogue/operationCatalogue";
+
+/** Served operation entry, derived from SupraReg OPERATION_CATALOGUE. */
+export interface ServedOperationEntry {
+  id: string;
+  name: string;
+  capability: string;
+  method: string;
+  path: string;
+  summary: string;
+  mcpTool: string;
+  scope: string;
+}
 
 export interface ServedMcpTool {
   name: string;
@@ -49,6 +62,8 @@ export interface ServedMcpCatalog {
     protocolVersion: string;
   };
   tools: ServedMcpTool[];
+  /** Generated operation catalogues registered in SupraReg (#7949). */
+  operations: ServedOperationEntry[];
   resources: MCPResourceDefinition[];
   prompts: MCPPromptDefinition[];
 }
@@ -72,6 +87,16 @@ export function buildMcpCatalog(): ServedMcpCatalog {
       description: tool.description,
       inputSchema: tool.inputSchema,
       scope: resolveToolScope(tool.name),
+    })),
+    operations: operationEntries().map((op) => ({
+      id: op.apiName,
+      name: op.apiName,
+      capability: op.capability,
+      method: op.method,
+      path: op.path,
+      summary: op.description,
+      mcpTool: op.mcpName,
+      scope: op.scope,
     })),
     resources: [...MCP_RESOURCES],
     prompts: [...MCP_PROMPTS],

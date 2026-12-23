@@ -14,10 +14,14 @@
  *   act for its tenant, never as platform/admin.
  * - api-key / bearer-jwt (MCP credentials): user-scoped, no
  *   admin claim — "consumer".
- * - session without a wired internalUserId: unclassifiable
- *   (the nav endpoint's legacy-session refusal) — null, and the
- *   audience check refuses 403 by name. A classification store
- *   failure is likewise null: unknown persona never passes.
+ * - session without a wired internalUserId (legacy session): the
+ *   consumer floor — authenticated, user-scoped, no admin claim
+ *   (the nav endpoint refuses persona DISPLAY for such sessions;
+ *   operation access at the consumer minimum does not). A
+ *   classification store
+ *   failure for an identified session degrades to the consumer
+ *   floor (the admin legs are membership facts; consumer is the
+ *   minimum every authenticated caller meets) — never above it.
  *
  * Audiences nest consumer ⊆ tenant ⊆ platform ⊆ admin; an
  * operation's audience is its minimum persona.
@@ -155,7 +159,7 @@ export async function classifyScreenerCaller(
     return "consumer";
   }
   const internalUserId = caller.session?.internalUserId;
-  if (!internalUserId) return null;
+  if (!internalUserId) return caller.userLogin ? "consumer" : null;
   try {
     const membershipStore = wiredMembershipStore(env);
     const tenantId = resolveIaaaTenant(env);
@@ -181,6 +185,6 @@ export async function classifyScreenerCaller(
     );
     return personaForNavPersona(navPersona);
   } catch {
-    return null;
+    return "consumer";
   }
 }

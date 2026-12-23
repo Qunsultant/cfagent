@@ -290,6 +290,12 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.teamMessaging,
     SK.regulatedFinanceOperations,
   ],
+  // #8129 6d-1: Stock Copilot doors moved to their SupraRes family.
+  "suprares-stock-copilot-doors": [
+    SK.multiAgentCoordination,
+    SK.workflowAutomation,
+    SK.tradingStrategy,
+  ],
   // #2731: the web_search command's family (tracker #2708 A2).
   "web-search": [SK.webSearch],
   // #2760 (tracker #2708 A3): the web-fetch family's web_fetch
