@@ -15,6 +15,17 @@ Rules enforced:
 
 Usage:
     python3 scripts/ci/verify_pr_closure.py <branch_or_commit> [--base <base_ref>] [--ignore-changelog] [--head-ref <branch>]
+    python3 scripts/ci/verify_pr_closure.py --parse-supersedes <body_file>
+    python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json> [--proof-markdown]
+
+Successor-proof mode (#8112): a successor PR declares `Supersedes #<old>` in
+its body. Once the successor has merged, the old PR may close automatically
+iff both PRs reference the same issue and every functional file the old PR
+changed is also changed by the successor (docs/changelog old-only files are
+allowed and named). Successor-improved content therefore passes, while an
+old-only functional file or an issue mismatch fails closed (alert, no close).
+The bundle is JSON: {old_pr, successor_pr, old_files, successor_files,
+old_text, successor_text} where *_text is title + body.
 """
 
 import argparse
@@ -129,11 +140,169 @@ def check_unmerged_diff(
     return False, changed_files, message
 
 
+
+SUPERSEDES_RE = re.compile(r"(?im)^\s*supersedes\s+#(\d+)\b")
+ISSUE_REF_RE = re.compile(
+    r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?)\s+"
+    r"(?:[\w.-]+/[\w.-]+)?#(\d+)\b"
+)
+TITLE_ISSUE_RE = re.compile(r"\(#(\d+)\)")
+
+
+def parse_supersedes(body: str) -> List[int]:
+    """Old PR numbers declared by structured `Supersedes #<old>` lines."""
+    seen: List[int] = []
+    for match in SUPERSEDES_RE.finditer(body or ""):
+        number = int(match.group(1))
+        if number not in seen:
+            seen.append(number)
+    return seen
+
+
+def extract_issue_refs(text: str, exclude: Optional[List[int]] = None) -> List[int]:
+    """Issue numbers a PR references: closing/refs keywords + title `(#N)`.
+
+    Bare `#N` mentions (budget blockers, cross-references) do not count, so
+    two PRs merely mentioning the same unrelated issue cannot pass.
+    """
+    excluded = set(exclude or [])
+    refs: List[int] = []
+    for pattern in (ISSUE_REF_RE, TITLE_ISSUE_RE):
+        for match in pattern.finditer(text or ""):
+            number = int(match.group(1))
+            if number not in excluded and number not in refs:
+                refs.append(number)
+    return refs
+
+
+def is_allowance_file(path: str) -> bool:
+    """Docs/changelog files an old PR may hold alone without blocking close."""
+    return (
+        path.startswith("changelog.d/")
+        or path.startswith("docs/")
+        or path.endswith(".md")
+    )
+
+
+def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
+    """Decide automatic superseded closure from a successor-proof bundle."""
+    old_pr = int(bundle.get("old_pr") or 0)
+    successor_pr = int(bundle.get("successor_pr") or 0)
+    old_files = [str(f) for f in bundle.get("old_files") or []]
+    successor_files = [str(f) for f in bundle.get("successor_files") or []]
+    old_issues = extract_issue_refs(
+        str(bundle.get("old_text") or ""), exclude=[old_pr, successor_pr]
+    )
+    successor_issues = extract_issue_refs(
+        str(bundle.get("successor_text") or ""), exclude=[old_pr, successor_pr]
+    )
+    shared_issues = [n for n in old_issues if n in successor_issues]
+    successor_set = set(successor_files)
+    old_only = [f for f in old_files if f not in successor_set]
+    old_only_functional = [f for f in old_only if not is_allowance_file(f)]
+    old_only_allowance = [f for f in old_only if is_allowance_file(f)]
+    declared = old_pr in parse_supersedes(str(bundle.get("successor_text") or ""))
+
+    reasons: List[str] = []
+    if not declared:
+        reasons.append(
+            f"successor PR #{successor_pr} does not declare `Supersedes #{old_pr}`"
+        )
+    if not shared_issues:
+        reasons.append(
+            f"issue mismatch: old PR references {old_issues or 'no issue'}, "
+            f"successor references {successor_issues or 'no issue'}"
+        )
+    if old_only_functional:
+        reasons.append(
+            "old-only functional file(s) not changed by successor: "
+            + ", ".join(old_only_functional)
+        )
+
+    safe = not reasons
+    return {
+        "mode": "successor-proof",
+        "old_pr": old_pr,
+        "successor_pr": successor_pr,
+        "declared": declared,
+        "safe_to_close": safe,
+        "shared_issues": shared_issues,
+        "old_issues": old_issues,
+        "successor_issues": successor_issues,
+        "old_files": old_files,
+        "successor_files": successor_files,
+        "old_only_functional": old_only_functional,
+        "old_only_allowance": old_only_allowance,
+        "reasons": reasons,
+        "message": (
+            f"Safe to close: PR #{old_pr} is superseded by merged PR "
+            f"#{successor_pr}; same issue(s) {shared_issues}; old changed-file "
+            f"set is a subset of the successor's"
+            + (
+                f" except docs/changelog allowance {old_only_allowance}."
+                if old_only_allowance
+                else "."
+            )
+            if safe
+            else "Refusing automatic closure: " + "; ".join(reasons)
+        ),
+    }
+
+
+def proof_markdown(result: Dict[str, object]) -> str:
+    """Proof bundle comment recorded on the old PR before it auto-closes."""
+    def bullets(files: object) -> str:
+        items = list(files or [])  # type: ignore[arg-type]
+        return "\n".join(f"- `{f}`" for f in items) or "- (none)"
+
+    verdict = "PASS" if result["safe_to_close"] else "FAIL"
+    return (
+        f"<!-- superseded-proof: old={result['old_pr']} "
+        f"successor={result['successor_pr']} verdict={verdict} -->\n"
+        f"## Superseded proof bundle (#8112)\n\n"
+        f"- Old PR: #{result['old_pr']}\n"
+        f"- Successor PR: #{result['successor_pr']} "
+        f"(declares `Supersedes #{result['old_pr']}`: {result['declared']})\n"
+        f"- Shared issue(s): {result['shared_issues'] or 'none'} "
+        f"(old {result['old_issues']}, successor {result['successor_issues']})\n"
+        f"- Verdict: **{verdict}** — {result['message']}\n\n"
+        f"### Old PR changed files\n{bullets(result['old_files'])}\n\n"
+        f"### Successor PR changed files\n{bullets(result['successor_files'])}\n\n"
+        f"### Old-only functional files\n{bullets(result['old_only_functional'])}\n\n"
+        f"### Old-only docs/changelog allowance\n{bullets(result['old_only_allowance'])}\n\n"
+        f"*Verifier: `scripts/ci/verify_pr_closure.py --successor-proof` "
+        f"(gitops §11/§24, #3437/#8112). The closure watchdog accepts this "
+        f"recorded proof only after re-verifying it; a `superseded` label "
+        f"alone is never proof.*"
+    )
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Verify whether a branch or PR can be safely closed as superseded without work loss."
     )
-    parser.add_argument("target", help="Branch name, commit SHA, or PR number to evaluate")
+    parser.add_argument(
+        "target",
+        nargs="?",
+        default="",
+        help="Branch name, commit SHA, or PR number to evaluate",
+    )
+    parser.add_argument(
+        "--parse-supersedes",
+        metavar="BODY_FILE",
+        help="Print old PR numbers declared by `Supersedes #<old>` lines, one per line",
+    )
+    parser.add_argument(
+        "--successor-proof",
+        metavar="BUNDLE_JSON",
+        help="Verify a successor-proof bundle JSON file (see module docstring)",
+    )
+    parser.add_argument(
+        "--proof-markdown",
+        action="store_true",
+        help="With --successor-proof, print the proof bundle comment instead of JSON",
+    )
     parser.add_argument("--base", default="origin/main", help="Base branch (default: origin/main)")
     parser.add_argument(
         "--ignore-changelog",
@@ -155,6 +324,24 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+
+    if args.parse_supersedes:
+        with open(args.parse_supersedes, encoding="utf-8") as handle:
+            for number in parse_supersedes(handle.read()):
+                print(number)
+        return 0
+
+    if args.successor_proof:
+        with open(args.successor_proof, encoding="utf-8") as handle:
+            result = verify_successor_proof(json.load(handle))
+        if args.proof_markdown:
+            print(proof_markdown(result))
+        else:
+            print(json.dumps(result, indent=2))
+        return 0 if result["safe_to_close"] else 1
+
+    if not args.target:
+        parser.error("target is required unless --parse-supersedes/--successor-proof is given")
 
     safe, changes, msg = check_unmerged_diff(
         target=args.target,
