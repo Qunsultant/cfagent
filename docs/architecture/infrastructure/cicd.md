@@ -334,7 +334,12 @@ result (failure or job-timeout cancellation), same pattern as coverage.
   template (full geometry) / hub / shell (rendered + no-overflow) /
   exception (recorded, not captured) — with named reason and owner.
   A route without a disposition fails generation; explicit exclusions
-  only, each with reason+owner in config. No pinned route count.
+  only, each with reason+owner in config. No pinned route count. The
+  generator module must stay loadable through `require()` (no
+  `import.meta`): Playwright transpiles the spec to CommonJS, and an
+  `import.meta` there kills the shard at load with "No tests found"
+  before any route is captured — regression-tested in
+  `tests/playwright_route_universe_8168.test.ts`.
 - **Modes.** Nightly (`schedule`) and dispatch run all configured
   routes. PR/merge-group run related routes only (changed surface
   file/directory) plus the shared/global critical smoke set

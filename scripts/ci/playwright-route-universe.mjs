@@ -18,9 +18,14 @@
 // Playwright is advisory, separate from the blocking screener tests.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// No import.meta here: Playwright transpiles the e2e spec to CommonJS
+// and loads this module through require(), where import.meta is a
+// SyntaxError and the whole shard dies at load ("No tests found",
+// #8168 shard-1 fast fail). Every consumer (CI selector, Playwright
+// spec, behaviour tests) runs from the repository root, and callers
+// may pass an explicit root; the default is that working directory.
+export const REPO_ROOT = process.cwd();
 
 export function loadCiConfig(root = REPO_ROOT) {
   return JSON.parse(readFileSync(join(root, "config/quality-gates.json"), "utf8"));

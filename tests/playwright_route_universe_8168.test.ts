@@ -13,6 +13,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 // @ts-expect-error plain-JS shared CI module, no type declarations
 import {
   loadCiConfig,
@@ -134,6 +135,19 @@ describe("playwright route universe (#8168)", () => {
     expect(nightly.budget.withinBudget).toBe(true);
     const pr = run("pull_request", "src/client/components/ui/button.tsx\n");
     expect(pr.routes).toEqual([...cfg.smokeRouteIds].sort());
+  });
+
+  it("loads through require() the way Playwright's CJS-transpiled spec loads it", () => {
+    // Regression (#8168 shard-1 fast fail): the universe module used
+    // import.meta, which is a SyntaxError when Playwright transpiles
+    // the spec to CommonJS and require()s this .mjs — the shard died
+    // at load with "No tests found" before capturing any route.
+    const cjs = createRequire(join(ROOT, "e2e", "rendered-conformance.spec.ts"));
+    const mod = cjs("../scripts/ci/playwright-route-universe.mjs");
+    expect(typeof mod.routeUniverse).toBe("function");
+    expect(mod.routeUniverse(ROOT, cfg).map((r: { id: string }) => r.id)).toEqual(
+      universe.map((r: { id: string }) => r.id),
+    );
   });
 
   it("waits/workers/timeouts are externalized, not hardcoded in config or spec", () => {
