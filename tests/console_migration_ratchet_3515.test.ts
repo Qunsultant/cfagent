@@ -407,7 +407,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraflo/core/asyncJobs.ts",
   "src/services/autopilotPolicy.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
-  "src/agents/orchestrator/meshMcpClient.ts",
   "src/agents/orchestrator/nlqPorts.ts",
   "src/supra/suprapub/adapters/reportDispatch.ts",
   "src/supra/suprapub/adapters/researchPublish.ts",

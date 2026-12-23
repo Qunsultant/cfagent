@@ -1611,7 +1611,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/brokerConnect.ts", "etrade", 4],
   ["src/server/routes/handlers/brokerEnvironment.ts", "etrade", 9],
   ["src/supra/supraset/config/stockCopilotSchemas.ts", "etrade", 1],
-  ["src/agents/orchestrator/settingsWebhook.deprecated.ts", "alpaca", 1],
   ["src/server/routes/handlers/brokerGate.ts", "etrade", 11],
   ["src/server/routes/handlers/brokerOptions.ts", "etrade", 2],
   // #3883 INTEGRATION: the cancel route selects the engine by broker id, so
@@ -2396,7 +2395,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/types.ts", "etrade", 82],
   ["src/types.ts", "yahoo", 3],
   // Issue #4676 / #3410 INTEGRATION: IBKR Hosted MCP v1 config, OAuth 2.1 + PKCE + DCR seam, and mesh registration.
-  ["src/agents/orchestrator/meshMcpClient.ts", "interactive brokers / ibkr", 36],
   ["src/config/ibkr.ts", "interactive brokers / ibkr", 10],
   ["src/supra/suprasec/core/identity/ibkrOAuth.ts", "interactive brokers / ibkr", 79],
   ["src/trading/accountBindings.ts", "interactive brokers / ibkr", 4],

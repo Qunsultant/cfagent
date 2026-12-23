@@ -309,3 +309,11 @@ SupraPub failed-send retry policy on the one settings contract
 settings door (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
+
+## #8128 6c-0 config retirement (2026-12-23)
+
+`config/pin-registry.json` drops the trigger row for the archived
+Orchestrator mesh client (`meshMcpClient.ts`, archived path-mirrored
+under `archive/src/agents/orchestrator/`). Config data only: no
+setting, default, or limit changes; the pin-registry mechanism itself
+is legacy retiring under the generated-census programme.

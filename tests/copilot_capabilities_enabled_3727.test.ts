@@ -49,7 +49,7 @@ import {
 import {
   OPENAIMP_NLQ_TOOL_KEY,
   chatNlqTurnGate,
-} from "../src/agents/orchestrator/meshMcpClient";
+} from "../src/services/platformTurnTools";
 import { resolveChatNlqTurnMode } from "../src/config/chatNlqModes";
 import { resolveScreenerNdGate, SCREENER_ND_MODE_SWITCH } from "../src/config/screenerModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
