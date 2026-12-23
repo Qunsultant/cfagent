@@ -20,7 +20,7 @@ import type {
   ScheduleStore,
   UnifiedScheduleRecord,
 } from "../src/data/unifiedSchedulePorts";
-import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
+import { D1AuditEventStore, createD1AuditEventDb } from "@supra/aud";
 import { getBuiltinScheduledGoals } from "../src/config/builtinScheduledGoals";
 
 vi.mock("@cloudflare/ai-chat", () => {

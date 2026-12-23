@@ -134,6 +134,7 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // cannot address rowid; that extension is #4751's later slice), and the
   // checkpoint itself is written through the settings port, not here.
   // #7530: auditChainVerification window read moved to the D1 events port.
+  ["src/supra/supraaud/core/auditChainVerification.ts", 1, "issue #2437 audit-chain window read: bounded rowid-window SELECT over the instance's own mas_events; no port expresses a rowid window"],
 ];
 
 /** The step-4c families: zero above-layer sites remain. */
@@ -871,7 +872,7 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  the same `audit-list` op (the generic kv `list` only ever
  *  saw segment rows, so a table-substrate write was invisible
  *  to the flag-OFF composition — the S5 one-store property,
- *  tests/audit_one_store_5084.test.ts:152), so the security
+ *  tests/supra/supraaud/static/audit-one-store.static-pin.small.i3.test.ts:152), so the security
  *  layer composed exactly one funnel site as well
  *  (createStoreSender "sessions"). Both sites are now gone
  *  under #7080 (see the 5d delta above).
