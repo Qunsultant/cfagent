@@ -50,7 +50,7 @@ import {
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import type {
   DataProvider,
   DataResult,

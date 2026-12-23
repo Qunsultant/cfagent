@@ -8,7 +8,7 @@ import {
   RESEARCH_PIPELINE_STAGES,
   buildResearchJobDefinition,
 } from "../src/services/researchPipelineJobs";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 
 describe("Issue #5118 (Sub-issue 2 of #5109) — Research Services", () => {
   it("registers analyze.ooda alongside analyze.apply and evaluate.apply in the composed step registry", async () => {

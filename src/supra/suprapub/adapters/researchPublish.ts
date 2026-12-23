@@ -79,7 +79,6 @@ export interface ResearchPublishDeps {
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
 }
 
-
 /**
  * SupraDoc #7152 (named removal): generateAndStoreResearchReport was
  * removed — it generated the PDF (generateReportStage), the workbook +
@@ -105,8 +104,8 @@ async function runSupraDocResearchGenerate(
   report: ResearchReport,
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
 ): Promise<ResearchPublication> {
-  const { JobStepRegistry, directStepContextFields } = await import("../../../services/jobPipelineSteps");
   const { GenerateJobRegistry } = await import("@supra/doc");
+  const { JobStepRegistry, directStepContextFields } = await import("../../supraflo/core/jobPipelineSteps");
   const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
     "@supra/doc"
   );
@@ -611,7 +610,6 @@ export function createScheduledResearchExecute<R>(
         )
       : triggerScheduledResearch(publish, userLogin);
 }
-
 
 /** Issue #319: opt-in email delivery of the stored research summary. */
 export async function sendResearchSummaryEmail(

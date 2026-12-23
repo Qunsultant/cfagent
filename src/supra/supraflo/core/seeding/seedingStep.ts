@@ -6,7 +6,7 @@
  * them, so one SupraRec ledger row per run carries what the run
  * wrote.
  */
-import type { JobStepRegistry } from "../../../../services/jobPipelineSteps";
+import type { JobStepRegistry } from "../jobPipelineSteps";
 import {
   SEED_RUN_STEP,
   runSeedingJob,

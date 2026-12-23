@@ -20,7 +20,7 @@ import {
   startDiscreteJob,
   DEFAULT_DISCRETE_JOB_AWAIT_TIMEOUT_MS,
   DEFAULT_DISCRETE_JOB_POLL_MS,
-} from "../src/services/discreteJobDispatch";
+} from "../src/supra/supraflo/core/discreteJobDispatch";
 
 function fakeBinding(output: unknown, status = "complete") {
   const instances = new Map<string, unknown>();

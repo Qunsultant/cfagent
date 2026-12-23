@@ -55,7 +55,7 @@ import {
   vocabularyStageForNodeKind,
   type JobRunOutcome,
   type JobStageView,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { SCREENER_NODE_KINDS, screenerDefinitionJobId } from "../services/screenerPipelineJobs";
 import { screenerDefaultExecutionMode } from "../supra/supraflo/config/screenerExecutionMode";
 import type { ResolvedRunContext } from "../services/scheduledReports";

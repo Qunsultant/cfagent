@@ -259,3 +259,43 @@ split by what the code computes, not its filename:
   completes (executions 1/1/2/1, 4/4 stages completed, ledger record
   completed, brief restored) — expected equals actual. Moved
   workflow catalogue validates (7 families).
+## Slice 8 (agents/services/workflows remainder + legacy sweep, recomposed onto slices 1-7 merged tree 2026-12-23, supersedes #8151)
+- Moved into home (26): engine/stage core from src/services
+  (jobPipelineEngine, jobPipelineControlFactory, jobPipelineSteps,
+  jobPipelineEvents, jobPipelineDeadLetter, agenticStageControl,
+  workflowStageSchedule, workflowLifecycle, stageChain,
+  stageInMemoryExecution, stageTimeouts, jobStageEvents,
+  jobStageStatus, pipelineChains, discreteJobDispatch,
+  discreteJobExecutors, discreteJobResidency, pipelineJobResidency,
+  asyncJobGate, jobCatalogueResolution -> core/); stage families
+  analyze/chain/generate/options PipelineJobs + jobPipelineWorkflowFlow
+  -> adapters/; orchestrator pipelinePolicySettings -> config/.
+  (pipeline/pipelineDispatcher/scheduledTasksPipelineDoors/runBridge
+  and workflows residency already moved by slice 5.) Importers
+  rewired repo-wide; old-path import references verified on the
+  composed tree.
+- Legacy archived (34): zero-prod-importer .deprecated files
+  (exact-import census) + cascade + test-only meshResearchDoor,
+  feedsFamily, startScheduledShardedChain -> archive/ path-mirrored.
+  Legacy deprecated-named in src 54 -> 21.
+- Census after slice 8 (composed tree, slices 1-7 merged): home
+  62 -> 88 files; workflows 56 -> 54, agents 80 -> 74, services
+  317 -> 292; archive 316 -> 350.
+- Remaining legacy 21, all prod-imported live code: client
+  CSS/panel 12, data/schema+migration 8, SupraTik
+  orchestratorDelegation 1. Caller extraction / canonical rename
+  per owning lane; filed as sub-issue #8142 under #7948, never parallel.
+- Remaining SupraFlo-owned outside home, itemized + filed:
+  DO agent classes 10 bound none zero-caller (#8143);
+  services enrich/research/screener/optionsChain PipelineJobs +
+  shardExecutors (#8140); workflows product-family flows/blocks
+  options/saga/payment/screener/research/stock (#8141); records
+  ledger services workflowRuns/jobRunRecords/runLedger* (#8144);
+  orchestrator remainder #8139. All parented under #7948.
+  Not zero; no claim otherwise.
+- Runtime proof: tests/supraflo_home_slice8_7948 executes moved
+  JobStepRegistry record step through home planner/checkpoint,
+  feed->analysis->store->serve x 5 units: expected 20 planned
+  entries / 21 attempts / 20 completed rows / 1 named failure
+  (slice8_injected_failure:u4, resumed exactly) / 0
+  never-attempted — actual matches.

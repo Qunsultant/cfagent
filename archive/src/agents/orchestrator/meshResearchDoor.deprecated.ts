@@ -28,17 +28,18 @@ import {
   RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY,
   resolveResearchJobConfig,
   type ResearchStorageMode,
-} from "../../config/researchJobConfig";
-import { createSettingsPort } from "../../data/createSettingsPorts";
-import type { JobPipelineDeps, JobRunRecorder } from "../../services/jobPipelineEngine";
-import type { ResearchStepDeps } from "../../services/researchPipelineJobs";
-import { codedMessage } from "../../outcomes/outcomeAspects";
-import { RESEARCH_PIPELINE_STAGES, type ResearchPipelineStage } from "../../supra/supraflo/core/stageRuntimeIds";
+} from "../../../../src/config/researchJobConfig";
+import { createSettingsPort } from "../../../../src/data/createSettingsPorts";
+import type { SqlStorage } from "../../../../src/orm";
+import type { JobPipelineDeps, JobRunRecorder } from "../../../../src/supra/supraflo/core/jobPipelineEngine";
+import type { ResearchStepDeps } from "../../../../src/services/researchPipelineJobs";
+import { codedMessage } from "../../../../src/outcomes/outcomeAspects";
+import { RESEARCH_PIPELINE_STAGES, type ResearchPipelineStage } from "../../../../src/supra/supraflo/core/stageRuntimeIds";
 import {
   controlResearchStage,
   dispatchResearchEngineRun,
   executeResearchStageControl,
-} from "../../workflows/researchScreenEngine";
+} from "../../../../src/workflows/researchScreenEngine";
 
 export interface ResearchDeliverGateResult {
   stage: "deliver";

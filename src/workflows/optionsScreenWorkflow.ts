@@ -21,6 +21,7 @@
  */
 import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
 import { assertBlockConforms, type BlockDefinition } from "../supra/supraflo/core/blocks/blockContract";
+
 import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
 import { stageIdempotencyKey, type StageMessage } from "../supra/supraflo/core/stageMessage";
 import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
@@ -36,7 +37,6 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/optionsScreenWorkflow",
 });
-
 
 export interface OptionsStageInput {
   runId: string;

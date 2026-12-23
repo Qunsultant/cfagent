@@ -34,7 +34,7 @@ import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
@@ -61,7 +61,7 @@ import {
   ensureAnalyzePipelineJobs,
   resolveAnalyzeJob,
   type AnalyzeStepDeps,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import type {
   DataProvider,
   DataResult,

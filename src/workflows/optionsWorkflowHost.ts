@@ -99,10 +99,10 @@ import {
   JobPipelineControl,
   type JobRunRecorder,
   type JobStageView,
-} from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
+import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 import {
   buildOptionsChainJobDefinition,
   chainRunProvenance,

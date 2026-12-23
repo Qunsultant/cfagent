@@ -39,8 +39,8 @@ pause/resume/cancel/retry/replay with one ledger (`supralab.md` §2; the ledger
 contract is SupraRec's, [`suprarec.md`](suprarec.md)).
 
 - **j-stack** names only the core inside SupraFlo: the `JobPipelineControl`
-  engine (`src/services/jobPipelineEngine.ts`), the stage runner
-  (`src/workflows/stageRunnerPlan.ts`, `stageRunnerCheckpoint.ts`), journal
+  engine (`src/supra/supraflo/core/jobPipelineEngine.ts`, slice 8 #7948), the stage runner
+  (`src/supra/supraflo/core/stageRunnerPlan.ts`, `stageRunnerCheckpoint.ts`, slice 2 #7948), journal
   ports, and aspects (retry, observability hooks). The whole capability is never
   called j-stack.
 - SupraFlo is the **only executor**. SupraVia admits work through explicit
@@ -212,8 +212,8 @@ one-ledger contract.
 
 ## 7. Standalone boundary
 
-SupraFlo code is currently scattered (`src/services/jobPipeline*.ts`,
-`src/workflows/`, `src/config/`, `src/data/`) and deploys only inside the
+SupraFlo code is converging into the home (slices 1-4, 6-8 #7948;
+remainder itemized in `docs/plans/supraflo-migration-7948-census.md`) and deploys only inside the
 single Worker. One codebase boundary with SupraHub-common dependencies only,
 proven by a standalone Worker deployment of the stock screener, is #6900
 (open; blocked on #6899 and #5828).
@@ -271,7 +271,7 @@ src/supra/supraflo/
   index.ts     The capability surface other capabilities import.
 ```
 
-Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `adapters/` holds the stage transport/consumers since #7948 slice 3 (stageQueueTransport, stageBoundaryEmitter, stageReportConsumer/Production, stageTabularConsumer, stageRunnerCheckpointAdapter), since #7948 slice 4 the workflow classes (jobPipelineWorkflow, paymentWorkflow, sagaWorkflow, discreteJobWorkflow, portThinkWorkflow; bindings/class_names unchanged, `src/server/exports.ts` re-exports same names, no barrel re-export of the classes), and since #7948 slice 5 the workflow residency adapters (cfWorkflowAdapter, createWorkflowPorts, inMemoryWorkflowAdapter, workflowInstanceSeam, runBridge); slices 1-2 put the pure stage engine and stage contract in `core/`+`ports/`, slice 5 adds pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks to `core/`, pipelineDispatcher/pipelineTick/scheduledTasksPipelineDoors to `doors/`, and legRegistry/plannerPort/workflowCommandEnvelope to `ports/`; since #7948 slice 6, `core/` also holds shardJobs (shard.execute planning/advance), `adapters/` storePipelineJobs (generic store.apply engine stage), and `doors/` supraFloJobs (unified submit/ID door), moved from `src/services/`; the 11 product-owned `src/services/*Jobs.ts` families stay with their owning lanes. Legacy sweep (#7948 slice 7): zero-caller screenerWorkflow/screenerWorkflowFlow deprecated workflows archived path-mirrored under `archive/src/workflows/`; 10 DO classes remain bound with production callers (none zero-caller), 49 deprecated-named files remain in src for slice 8 / owning lanes. `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
+Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `adapters/` holds the stage transport/consumers since #7948 slice 3 (stageQueueTransport, stageBoundaryEmitter, stageReportConsumer/Production, stageTabularConsumer, stageRunnerCheckpointAdapter), since #7948 slice 4 the workflow classes (jobPipelineWorkflow, paymentWorkflow, sagaWorkflow, discreteJobWorkflow, portThinkWorkflow; bindings/class_names unchanged, `src/server/exports.ts` re-exports same names, no barrel re-export of the classes), and since #7948 slice 5 the workflow residency adapters (cfWorkflowAdapter, createWorkflowPorts, inMemoryWorkflowAdapter, workflowInstanceSeam, runBridge); slices 1-2 put the pure stage engine and stage contract in `core/`+`ports/`, slice 5 adds pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks to `core/`, pipelineDispatcher/pipelineTick/scheduledTasksPipelineDoors to `doors/`, and legRegistry/plannerPort/workflowCommandEnvelope to `ports/`; since #7948 slice 6, `core/` also holds shardJobs (shard.execute planning/advance), `adapters/` storePipelineJobs (generic store.apply engine stage), and `doors/` supraFloJobs (unified submit/ID door), moved from `src/services/`; the 11 product-owned `src/services/*Jobs.ts` families stay with their owning lanes. Legacy sweep (#7948 slice 7): zero-caller screenerWorkflow/screenerWorkflowFlow deprecated workflows archived path-mirrored under `archive/src/workflows/`; 10 DO classes remain bound with production callers (none zero-caller), slice 8 archives the zero-prod-importer deprecated set (remainder filed #8142). since #7948 slice 8, `engine/` is `core/jobPipelineEngine.ts` + `jobPipelineControlFactory.ts` and `stages/` is `core/jobPipelineSteps.ts` + analyze/chain/generate/options `*PipelineJobs` in `adapters/` (enrich/research/screener/optionsChain families remain, filed #8140); `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
 
 ## Startup gate liveness/readiness (#7654/#7857/#7882)
 

@@ -13,7 +13,7 @@
  * because a completion that silently skipped its chained schedule is the
  * defect this issue exists to end.
  */
-import type { JobPipelineControl } from "../services/jobPipelineEngine";
+import type { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   completionMatchesTrigger,
   parseCompletionTrigger,

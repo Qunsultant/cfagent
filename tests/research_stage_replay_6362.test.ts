@@ -25,7 +25,7 @@ import {
 } from "../src/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 const RUN_ID = "run-6362-replay";
 

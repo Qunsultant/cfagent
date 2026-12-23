@@ -592,7 +592,6 @@ export async function runSagaWorkflowFlow(
   );
   const endSaga = finisher.endSaga;
 
-
   try {
     // Leg 0 — start the payment child, poll it to terminal.
     const payment = await doStage("start-payment-leg", () =>

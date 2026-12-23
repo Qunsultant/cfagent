@@ -324,3 +324,5 @@ SupraRes operations registry
 (`src/supra/suprares/doors/stockCopilotMcpTools.ts`). Catalogue
 discovery only: tool names, scopes and synchronous execution are
 unchanged; the generated-catalogue direction (#8168) is unaffected.
+
+SupraFlo slice 8 (#7948): catalogue/seed-row imports of jobPipelineSteps/engine now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraReg semantics unchanged.

@@ -11,12 +11,12 @@
  * a 404; an unknown or ambiguous stage refuses with the stages that do
  * exist, never a silent null.
  */
-import type { JobStatusView } from "../../../services/jobPipelineEngine";
+import type { JobStatusView } from "../../../supra/supraflo/core/jobPipelineEngine";
 import {
   buildJobStatusReport,
   resolveSubJob,
   type JobStatusReport,
-} from "../../../services/jobStageStatus";
+} from "../../../supra/supraflo/core/jobStageStatus";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

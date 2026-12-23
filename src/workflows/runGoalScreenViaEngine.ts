@@ -51,7 +51,7 @@ import { workflowTenantId } from "./screenerWorkflowRoutes";
 import {
   resolveGoalScreenAwaitDeadlineMs,
   resolveStageTimeoutMs,
-} from "../services/stageTimeouts";
+} from "../supra/supraflo/core/stageTimeouts";
 import {
   workflowStatusUrl,
   WorkflowError,

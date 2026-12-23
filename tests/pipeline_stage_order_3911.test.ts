@@ -39,7 +39,7 @@ import {
   STOCK_COPILOT_MCP_STEERING,
   type StockCopilotPromptCapability,
 } from "../src/agents/prompts/stockCopilotPrompt";
-import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
+import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineChains";
 import {
   buildFeedJobRegistry,
   runFeedJob,

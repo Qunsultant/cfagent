@@ -1098,7 +1098,7 @@ function runConfirmationToItem(row: {
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
     const { latestSuccessfulBackfillRunAt } = await import(
-      "../../../services/discreteJobExecutors"
+      "../../../supra/supraflo/core/discreteJobExecutors"
     );
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
@@ -1134,7 +1134,7 @@ function runConfirmationToItem(row: {
           ? "scheduled"
           : "manual";
       const { startDiscreteJob } = await import(
-        "../../../services/discreteJobDispatch"
+        "../../../supra/supraflo/core/discreteJobDispatch"
       );
       const { instanceId } = await startDiscreteJob(deps.env as Env, "reports-index-backfill", {
         trigger,

@@ -6,9 +6,9 @@
  */
 /** @deprecated #7577 §22 rename. Superseded by `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`. Frozen, zero consumers. */
 /** Issue #5976 — the chat/MCP config door: one owner, no second store. */
-import type { ResearchConfig } from "../../services/researchConfig";
-import { BusinessError } from "../../outcomes/outcomeAspects";
-import type { ResearchAgent } from "../research-agent";
+import type { ResearchConfig } from "../../../../src/services/researchConfig";
+import { BusinessError } from "../../../../src/outcomes/outcomeAspects";
+import type { ResearchAgent } from "../../../../src/agents/research-agent";
 
 export async function readResearchConfig(
   agent: ResearchAgent | null,

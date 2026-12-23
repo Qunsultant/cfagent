@@ -112,7 +112,7 @@ import type { OptionChainSource } from "../trading";
 // Issue #290: the trading boundary index is the only path out of src/trading.
 import { alpacaTradingSide } from "../trading";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,

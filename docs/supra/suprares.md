@@ -302,3 +302,5 @@ hand-rolled registration wrapper is deleted. Metadata and the
 catalogue/chat compatibility view derive from the declarations.
 No HTTP route is mounted by this slice; the recorded catalogue
 path is grandfathered as-is.
+
+SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.

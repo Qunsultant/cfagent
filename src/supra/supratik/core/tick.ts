@@ -38,7 +38,7 @@
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { EtradeBrokerRouteDeps } from "../../../server/routes/handlers/etradeBroker";
-import { dispatchDiscreteJob } from "../../../services/discreteJobDispatch";
+import { dispatchDiscreteJob } from "../../supraflo/core/discreteJobDispatch";
 import { handleReflectionRun } from "../../../server/routes/handlers/etradeBrokerLearning";
 import { handleScheduledJobOutcomeRoute } from "../../../server/routes/handlers/scheduledJobOutcome";
 

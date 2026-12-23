@@ -31,7 +31,7 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
   type JobStepJournalMeta,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 
 /** The dependencies every J1–J7 metrics observer needs. */
 export interface OtelJobPipelineMetricsObserverDeps {

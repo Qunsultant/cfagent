@@ -17,9 +17,9 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,
   createScreenerStepRegistryRetired5828,

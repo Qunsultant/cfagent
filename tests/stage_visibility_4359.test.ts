@@ -33,8 +33,8 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobStageView,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import {
   buildWorkflowRunsPage,

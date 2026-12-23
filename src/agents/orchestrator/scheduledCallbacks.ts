@@ -26,7 +26,8 @@ import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { ScheduleWatchdogSweepResult } from "./scheduleWatchdog";
 import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
-import { workflowStageId } from "../../services/workflowStageSchedule";
+
+import { workflowStageId } from "../../supra/supraflo/core/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";

@@ -20,9 +20,9 @@ import {
   type JobPipelineDeps,
   type JobRunRecorder,
   type JobStageView,
-} from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 import {
   awaitResearchJobSettlement,
   researchWorkflowResidencyAvailable,

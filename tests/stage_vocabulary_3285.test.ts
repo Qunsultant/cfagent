@@ -87,7 +87,7 @@ describe("3285-P02 the status disagreement cannot recur", () => {
   const stageSurfaces = [
     "src/supra/supraflo/ports/stageRunnerPorts.ts",
     "src/supra/supraflo/core/workflowCatalog.ts",
-    "src/services/jobPipelineEngine.ts",
+    "src/supra/supraflo/core/jobPipelineEngine.ts",
     "src/services/workflowRuns.ts",
   ].map((path) => readFileSync(path, "utf8"));
 
