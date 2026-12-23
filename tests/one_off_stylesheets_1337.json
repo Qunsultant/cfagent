@@ -10,7 +10,7 @@
     "reason": "grandfathered (#1337)"
   },
   {
-    "path": "src/client/apiKeysPanel.deprecated.css",
+    "path": "archive/src/client/apiKeysPanel.deprecated.css",
     "lines": 130,
     "reason": "grandfathered (#1337)"
   },
@@ -20,17 +20,17 @@
     "reason": "Options Strategy Card and Copilot subnav styling (#2563; tokens only)"
   },
   {
-    "path": "src/client/dataProvidersPanel.deprecated.css",
+    "path": "archive/src/client/dataProvidersPanel.deprecated.css",
     "lines": 373,
     "reason": "Tabular presentation and consolidated provider connectivity (#2723; tokens only); feed-jobs column growth (#3535; tokens only); feed status block growth (issue #3530; tokens only)"
   },
   {
-    "path": "src/client/docsAndReports.deprecated.css",
+    "path": "archive/src/client/docsAndReports.deprecated.css",
     "lines": 164,
     "reason": "Docs and Reports page layout (new page; tokens only)"
   },
   {
-    "path": "src/client/iaaaAdminPanel.deprecated.css",
+    "path": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "lines": 83,
     "reason": "grandfathered (#1337)"
   },
@@ -85,17 +85,17 @@
     "reason": "grandfathered (#1337)"
   },
   {
-    "path": "src/client/roleGrantsPanel.deprecated.css",
+    "path": "archive/src/client/roleGrantsPanel.deprecated.css",
     "lines": 108,
     "reason": "Role grants panel (issue #2688; tokens only)"
   },
   {
-    "path": "src/client/serviceTokensPanel.deprecated.css",
+    "path": "archive/src/client/serviceTokensPanel.deprecated.css",
     "lines": 177,
     "reason": "Service tokens panel (issue #2681; tokens only)"
   },
   {
-    "path": "src/client/loggedInUsersPanel.deprecated.css",
+    "path": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "lines": 113,
     "reason": "Logged-in users panel (issue #2836; tokens only)"
   },
@@ -110,12 +110,12 @@
     "reason": "grandfathered (#1337)"
   },
   {
-    "path": "src/client/workflowRuns.deprecated.css",
+    "path": "archive/src/client/workflowRuns.deprecated.css",
     "lines": 268,
     "reason": "Workflow Runs ledger layout (#2095) — page-specific grid/table layout, token values only"
   },
   {
-    "path": "src/client/agentsPanel.deprecated.css",
+    "path": "archive/src/client/agentsPanel.deprecated.css",
     "lines": 59,
     "reason": "Agents view layout (#2469, Agent Mesh S20/G9) — page-specific fleet/detail layout in the Workflow Runs page's pattern, token values only"
   },

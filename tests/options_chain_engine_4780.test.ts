@@ -36,7 +36,7 @@ import {
   type OptionsChainStepDeps,
 } from "../src/services/optionsChainPipelineJobs";
 import type { ShardChainContext } from "../src/types";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (rel: string) => readFileSync(join(here, "..", "src", rel), "utf8");

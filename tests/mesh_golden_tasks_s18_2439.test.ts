@@ -1026,7 +1026,6 @@ async function a2aErrorCode(res: Response): Promise<number | undefined> {
 /* Golden drivers — agent-as-a-tool (research publish dispatch)        */
 /* ------------------------------------------------------------------ */
 
-
 function makeResearchDriver() {
   const sql = new MockSqlStorage();
   const facetCalls: Array<{ cls: unknown; input: { trigger: string; userLogin: string } }> = [];
