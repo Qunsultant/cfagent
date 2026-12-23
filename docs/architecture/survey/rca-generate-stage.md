@@ -12,9 +12,9 @@
 
 ### 1.1 The input generate received — the envelope, traced exactly
 
-The six stages are siblings under one `research` wrapper node (`src/config/jobDefinitionCatalog.ts:323-347`): root → `research` (`noop`) → `[feed, enrich, analyze, generate, deliver, evaluate]`. In the sequential branch the engine passes each sibling the previous sibling's composed output as its `input` (`src/services/jobPipelineEngine.ts:3484`: `current = await this.execNode(ctx, children[i], childPath(path, i), current)`), and each node persists its own composed output to `<keyPart(ownPath)>/stage-output` (`:3445`). Generate (`0/3`) therefore receives analyze's (`0/2`) composed output as `ctx.input`.
+The six stages are siblings under one `research` wrapper node (`src/supra/supraflo/core/jobDefinitionCatalog.ts:323-347`): root → `research` (`noop`) → `[feed, enrich, analyze, generate, deliver, evaluate]`. In the sequential branch the engine passes each sibling the previous sibling's composed output as its `input` (`src/services/jobPipelineEngine.ts:3484`: `current = await this.execNode(ctx, children[i], childPath(path, i), current)`), and each node persists its own composed output to `<keyPart(ownPath)>/stage-output` (`:3445`). Generate (`0/3`) therefore receives analyze's (`0/2`) composed output as `ctx.input`.
 
-Analyze's composed output is the publish **envelope**, not the report. The analyze step handler treats `deps.runOodaAnalysis(...)` as returning the report (`src/services/researchPipelineJobs.ts:310-327`):
+Analyze's composed output is the publish **envelope**, not the report. The analyze step handler treats `deps.runOodaAnalysis(...)` as returning the report (`src/supra/supraflo/adapters/researchPipelineJobs.ts:310-327`):
 
 ```ts
 const report = await deps.runOodaAnalysis({ ... feed, enrich, deferPublication: true });
@@ -55,7 +55,7 @@ So generate's `ctx.input` for this run was, exactly:
 
 ### 1.2 The `usable` check — the only failing conjunct
 
-The generate handler (`src/services/researchPipelineJobs.ts:216-243`):
+The generate handler (`src/supra/supraflo/adapters/researchPipelineJobs.ts:216-243`):
 
 ```ts
 registry.register(RESEARCH_GENERATE_STEP, async (ctx) => {
@@ -233,7 +233,7 @@ Two fixes, different homes — concurring with the analyze RCA §4, not re-decid
 
 ### 4.1 THE DEFECT — the envelope unwrap: NEW sub-issue under #5109
 
-- **What:** the analyze step must return the report, not the publish envelope. Unwrap `result.report` in the inline dispatch's `runOodaAnalysis` (`src/workflows/researchScreenEngine.ts:252-260`), matching the residency's contract (`src/workflows/researchWorkflowStageDeps.ts:89-96`, re-verified on this head: fail closed when `!result.success || !result.report`, return `result.report as ResearchReport`). One seam; the step handler is shared with the residency, so the unwrap must NOT go in the handler (the residency already unwraps — a handler-side unwrap would double-unwrap and break it). The `wiredDeps` wrapper (`:264-269`) is the natural home for the unwrap — it already intercepts the result to capture the outcome; it must capture the *unwrapped* outcome.
+- **What:** the analyze step must return the report, not the publish envelope. Unwrap `result.report` in the inline dispatch's `runOodaAnalysis` (`src/workflows/researchScreenEngine.ts:252-260`), matching the residency's contract (`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts:89-96`, re-verified on this head: fail closed when `!result.success || !result.report`, return `result.report as ResearchReport`). One seam; the step handler is shared with the residency, so the unwrap must NOT go in the handler (the residency already unwraps — a handler-side unwrap would double-unwrap and break it). The `wiredDeps` wrapper (`:264-269`) is the natural home for the unwrap — it already intercepts the result to capture the outcome; it must capture the *unwrapped* outcome.
 - **Why it is its own issue, not part of #6416:** it is not a ledger question. It breaks publication for every engine run with feed/enrich present: generate/deliver can never run, no canonical report or PDF is ever stored, the analyze descriptor is vacuous, and the OODA page banner over-claims "canonical report stored" with an empty reportId. #6416 is the feed ledger-surfacing fix; this defect is the reason the generate/deliver stages are 0ms. It is also the reason the #6355 live-verification criterion "analyze consuming persisted feed/enrich outputs with no second fetch" was the wrong shape of proof: the consumption was real, but the handoff downstream of it was broken.
 - **Also in scope for the same issue (same drift, same file area):** set `requireStageInputs: true` on the inline dispatch's deps, matching the residency — so a missing feed/enrich input throws `research_stage_input_missing` instead of silently running the from-scratch path (analyze RCA §1.1). Two lines, same review, same test.
 - **Files a fix PR would touch (no code changes now):**

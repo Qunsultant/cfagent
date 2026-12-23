@@ -98,7 +98,7 @@ Distinctive-seam notes per shape are in the route-shape survey handoff. Key stal
 - B1. Payments-flow switch resolved twice (dead env-only copy in src/agents/routes/payments.ts:250, zero callers).
 - B2. Agent-access mode third one-off env-only resolver (src/security/agentAccess.ts:1183-1208).
 - B3. Env-only twin entry points — recorded (the twins are removed as part of mode unification, but the pattern is recorded).
-- B4. A job's schedule defaults live in two catalogs (config/job-catalogue.json vs JobDefinitionSpec.schedule in src/config/jobDefinitionCatalog.ts:155).
+- B4. A job's schedule defaults live in two catalogs (config/job-catalogue.json vs JobDefinitionSpec.schedule in src/supra/supraflo/core/jobDefinitionCatalog.ts:155).
 - B7. Two job registries keyed by job id (config/job-catalogue.json via jobCatalogue.ts vs JOB_DEFINITION_SPECS in jobDefinitionCatalog.ts:160).
 - B8. Three value-resolution mechanisms (*Modes cascade, agentConfigResolver, vocabulary.ts resolveValue, plus mode-less resolveUniversalContext) — convergence is a design decision, not a Phase 5 given.
 - Resolver dedup (587 → 106) — separate later issue, NOT filed until Phase 5 lands.

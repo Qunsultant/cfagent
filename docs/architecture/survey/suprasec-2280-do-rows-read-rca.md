@@ -160,7 +160,7 @@ Confidence: high on the mechanism and the arithmetic; the queue size (~3k) is in
 
 | Query | Index | Cost |
 |---|---|---|
-| `SELECT * FROM mas_job_outcomes ORDER BY created_at DESC LIMIT 50` (`services/jobOutcomes.ts:137`) | added in #2294 | was whole table |
+| `SELECT * FROM mas_job_outcomes ORDER BY created_at DESC LIMIT 50` (`supra/supraflo/core/jobOutcomes.ts:137`) | added in #2294 | was whole table |
 | `SELECT payload_json FROM mas_async_jobs WHERE status NOT IN ('completed','failed')` (`services/scheduledTasks.ts:773`) | none on `status` | whole table, 48×/day |
 | `SELECT … FROM mas_reports … LIMIT ? OFFSET ?` (`services/reportSemanticIndex.ts:263`) | `created_at` yes, OFFSET still | `O(offset+limit)` per page; a sweep is `O(N²/limit)` |
 | retention batches on `mas_events` / `mas_messages` / `mas_memory` | none on `created_at` | whole table per batch |
@@ -280,7 +280,7 @@ growth, not per-request cost).
 - `src/security/sessionStore.ts` — `execCounted`, the measurement pattern.
 - `src/security/durableKv.ts` — `store_op` v2 emission.
 - `src/security/storageRetention.ts` — retention decisions.
-- `src/services/jobOutcomes.ts` — outcome feed, prune, index.
+- `src/supra/supraflo/core/jobOutcomes.ts` — outcome feed, prune, index.
 - `src/services/scheduledTasks.ts` — async-jobs gate scan.
 - `src/services/reportSemanticIndex.ts`, `corpusSync.ts` — OFFSET sweeps.
 - `src/agents/resourceGoals.ts` — session-scoped cap alert.

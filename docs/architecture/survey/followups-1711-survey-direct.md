@@ -90,7 +90,7 @@ Date: Mon 2026-11-23. Programme container #6324; N12 is #6337 (cross-family dire
 
 ## 3. The engine step: the fail-closed contract exists — but only in one residency
 
-`src/services/researchPipelineJobs.ts`:
+`src/supra/supraflo/adapters/researchPipelineJobs.ts`:
 
 - Feed step :149-179, enrich step :181-210, analyze.ooda :265-324.
 - Analyze reads feed/enrich from `ctx.input` (:283-293): `ctx.input.feed` (enrich
@@ -105,7 +105,7 @@ Date: Mon 2026-11-23. Programme container #6324; N12 is #6337 (cross-family dire
 - Feed/enrich steps return `{stage, runId, status: "not_configured"}` stubs when
   their dep is unwired (:161-167, :190-196) — with the guard off, analyze then
   proceeds on the stub and the pipeline re-fetches inline.
-- Production deps `createWorkflowResearchStepDeps` (`src/workflows/researchWorkflowStageDeps.ts`):
+- Production deps `createWorkflowResearchStepDeps` (`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts`):
   :63 `requireStageInputs: true`; :15-17 comment says a missing input "is a coded
   stage-input failure — never a silent re-fetch in the workflow residency";
   :83-96 `runOodaAnalysis` calls the orchestrator door's `runResearchAndPublish(stage:

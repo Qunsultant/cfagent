@@ -13,7 +13,7 @@
 ### 1.1 The analyze step, end to end — inputs verified from the analyze side
 
 The engine chains the six stages as siblings under one `research` wrapper node
-(`src/config/jobDefinitionCatalog.ts:323-347`): root → `research` (`noop`) →
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:323-347`): root → `research` (`noop`) →
 `[feed, enrich, analyze, generate, deliver, evaluate]`. In the sequential
 branch the engine passes each sibling the previous sibling's composed output
 as its `input` (`src/services/jobPipelineEngine.ts:3484`:
@@ -22,7 +22,7 @@ and each node persists its own composed output to
 `<keyPart(ownPath)>/stage-output` (`:3445`). So analyze (`0/2`) receives the
 enrich artifact as `ctx.input`.
 
-The analyze step handler (`src/services/researchPipelineJobs.ts:282-329`)
+The analyze step handler (`src/supra/supraflo/adapters/researchPipelineJobs.ts:282-329`)
 detects the threaded inputs by shape:
 
 ```ts
@@ -45,7 +45,7 @@ enrich is present (`:321`).
 **`requireStageInputs` is OFF in the inline dispatch.** The guard
 (`:298-301`) throws `research_stage_input_missing` only when
 `deps.requireStageInputs` is set. It is set in the workflow-residency deps
-(`src/workflows/researchWorkflowStageDeps.ts:63`, `requireStageInputs: true`)
+(`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts:63`, `requireStageInputs: true`)
 — which have no production caller — and is **absent** from the dispatch deps
 (`src/workflows/researchScreenEngine.ts:252-260`). In the live run that did
 not matter (both inputs were present), but the fail-closed behavior the
@@ -636,7 +636,7 @@ pipeline/dispatch defect, the other is a ledger-read gap.
   envelope. Unwrap `result.report` in the inline dispatch's
   `runOodaAnalysis` (`src/workflows/researchScreenEngine.ts:252-260`),
   matching the residency's contract
-  (`src/workflows/researchWorkflowStageDeps.ts:89-96`): fail closed
+  (`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts:89-96`): fail closed
   when `!result.success || !result.report`. One seam; the step handler
   is shared with the residency, so the unwrap must NOT go in the
   handler (the residency already unwraps — a handler-side unwrap would
@@ -689,7 +689,7 @@ pipeline/dispatch defect, the other is a ledger-read gap.
 - **What:** add the analyze detail synthesis to #6416's read-path fix
   (same PR if #6416 has not landed, otherwise a follow-on change under
   #6416): in `stagesFromEngineViews`
-  (`src/services/workflowRuns.ts`), synthesize the analyze detail and
+  (`src/supra/supraflo/core/workflowRuns.ts`), synthesize the analyze detail and
   evidence object from the artifact's embedded report per §3.2
   (handling both the envelope shape and the post-unwrap bare-report
   shape). No route change beyond #6416's.
