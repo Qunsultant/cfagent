@@ -317,7 +317,7 @@ export async function runSeedingJob(
       name: "definitions",
       table: "job_pipeline_definitions",
       expected: catalogue.length,
-      count: async () => (await definitionsStore.listDefinitions()).length,
+      count: async () => definitionsStore.countDefinitions ? definitionsStore.countDefinitions() : (await definitionsStore.listDefinitions()).length,
       insert: async () => {
         for (const raw of catalogue) {
           await definitionsStore.saveDefinition(toJobDefinition(raw, null, nowIso));
