@@ -1,6 +1,6 @@
 /** #7654 — single implementation in core (§4 layout); cataloged errors, config ports. */
 
-import { getPipelineDispatcher } from "../doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry } from "../../../trading";
@@ -43,7 +43,7 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type { AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";

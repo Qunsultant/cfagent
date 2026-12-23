@@ -27,7 +27,7 @@ import { DatabaseORM } from "../../../orm";
 import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { requestInvalidResponse } from "../../../api/requestValidation";
 import { runRestTool } from "./restToolBridge";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import {
   AUDIT_WRITE_MODE_SWITCH,
   auditConfigErrorEvent,
@@ -44,7 +44,7 @@ import { createSettingsPort } from "../../../data/createSettingsPorts";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   parseAuditChainVerificationRecord,
-} from "../../../services/auditChainVerification";
+} from "@supra/aud";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

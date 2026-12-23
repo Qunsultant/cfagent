@@ -205,7 +205,7 @@
  * default, host/R1, in-memory/R3, selected by
  * `PIPELINE_JOB_RESIDENCY`); the feed resolver is feed-only by
  * design and never answers it — and `resolveResidency`
- * (`src/supra/supraflo/core/scheduledTasksPipeline.ts`, interface-method,
+ * (`src/agents/scheduledTasksPipeline.ts`, interface-method,
  * CANONICAL), the dispatch core's slot carrying that same resolver
  * (the core holds the resolver, it defines no new question — the
  * census counts the interface declaration, so it gets a row).
@@ -710,7 +710,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpoint", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpointSecret", "standalone", 1, "CANONICAL"],
   ["src/config/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
-  ["src/data/auditPolicyPorts.ts", "resolveAuditPolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraaud/ports/auditPolicyPorts.ts", "resolveAuditPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUnlimitedFreeGrantUpdate", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUserClass", "standalone", 1, "CANONICAL"],
   ["src/data/d1QueryLogger.ts", "resolveD1QueryLoggerPolicy", "standalone", 1, "CANONICAL"],
@@ -1108,7 +1108,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supraflo/core/stageConfig.ts", "resolveStageConfig", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/ports/stageRunnerPorts.ts", "resolveStageRetryBudget", "standalone", 1, "CANONICAL"],
   ["src/workflows/universeDepsResidency.ts", "resolveUniverseDepsFromStageInput", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/adapters/workflowInstanceSeam.ts", "resolveWorkflowRunId", "standalone", 1, "CANONICAL"],
+  ["src/workflows/workflowInstanceSeam.ts", "resolveWorkflowRunId", "standalone", 1, "CANONICAL"],
   // Issue #6659 — the report-body access point's env policy resolver.
   // CANONICAL: it answers a NEW question (the report-body store's policy),
   // not a tenant/context question the universal resolver owns.
@@ -1126,7 +1126,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // interface-method is the dispatch core's slot for that same
   // resolver, counted because the census counts the declaration.
   ["src/services/pipelineJobResidency.ts", "resolvePipelineJobResidency", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "resolveResidency", "interface-method", 1, "CANONICAL"],
+  ["src/agents/scheduledTasksPipeline.ts", "resolveResidency", "interface-method", 1, "CANONICAL"],
   // Issue #6115 — the D1 referential-spine resolvers.
   // CANONICAL: each answers a NEW question no existing resolver answers
   // (the FK gate-memo key for a raw D1 binding, and the issuer's tenant

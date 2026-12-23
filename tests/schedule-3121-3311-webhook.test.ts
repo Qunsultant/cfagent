@@ -38,7 +38,8 @@ vi.mock("../src/services/scheduledTasks", () => ({
 vi.mock("../src/supra/suprasec/core/audit/storageRetention", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("../src/services/auditTamperAlert", () => ({
+vi.mock("@supra/aud", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/aud")>()),
   verifyStoredAuditChainAndAlert: vi.fn(() => ({
     valid: true,
     brokenIndex: null,

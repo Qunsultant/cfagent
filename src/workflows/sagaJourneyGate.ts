@@ -56,7 +56,7 @@
  * or delivery cannot resolve them.
  */
 
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { sagaCompensationDisclosure } from "./sagaCompensation";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 

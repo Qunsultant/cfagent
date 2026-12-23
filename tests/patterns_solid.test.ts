@@ -38,7 +38,7 @@ import {
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import type { IMcpToolCommand, IPaymentGatewayStrategy, McpToolContext } from "../src/patterns/interfaces";
 import { z } from "zod";
 

@@ -9,7 +9,7 @@
  */
 
 import type { IAuditObserver, IAuditPublisher, AuditEvent } from "./interfaces";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

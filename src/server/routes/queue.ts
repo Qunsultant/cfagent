@@ -42,13 +42,13 @@ import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import {
   WebhookNoHandlerError,
   type SlackDeliveryEnv,
 } from "@supra/pub";
-import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
-import { fireDuePipelineSchedules } from "../../supra/supraflo/doors/pipelineTick";
+import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
+import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
 import { canDispatchScheduleCallbackFromWorker, dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";

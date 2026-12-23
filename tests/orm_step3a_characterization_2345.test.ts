@@ -48,7 +48,7 @@
  */
 import { MockD1Database } from "./mock-d1";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { createAuditEventAdapter } from "../src/data/createAuditEventPorts";
+import { createAuditEventAdapter } from "@supra/aud";
 import { describe, expect, it } from "vitest";
 import {
   DatabaseORM,

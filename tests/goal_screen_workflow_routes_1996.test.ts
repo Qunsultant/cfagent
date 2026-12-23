@@ -15,7 +15,7 @@ import {
   buildGoalScreenCommand,
   startGoalScreenWorkflow,
 } from "../src/services/goalScreenWorkflowSubmission";
-import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
+import { WorkflowError } from "../src/workflows/workflowPorts";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
@@ -27,7 +27,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import type { Env } from "../src/types";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import { STOCK_SCREENING_PROVIDER_ID } from "../src/trading/screeningProvider";

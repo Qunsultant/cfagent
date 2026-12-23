@@ -47,7 +47,8 @@ const { stubAuditRows } = vi.hoisted(() => ({
     createdAt: string;
   }>,
 }));
-vi.mock("../src/data/createAuditEventPorts", () => ({
+vi.mock("@supra/aud", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/aud")>()),
   auditEventPort: async () => ({
     create: async (record: any) => {
       const stored = {

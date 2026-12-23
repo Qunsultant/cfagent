@@ -25,7 +25,7 @@ import {
   mintScannerReceiptToken,
   verifyScannerReceiptToken,
 } from "../../data/d1McpStore";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { newAsyncJobId } from "../../services/executionTreeIds";

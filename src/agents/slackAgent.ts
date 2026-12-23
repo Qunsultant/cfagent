@@ -81,7 +81,7 @@ import {
   type TradingIntegrationsRouteDeps,
 } from "../server/routes/handlers/tradingIntegrations";
 import type { NLQSchedulingPort } from "./nlq/types";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type { AgentName, AuditEvent } from "../types";
 
 export class SlackAgent extends PortThink {

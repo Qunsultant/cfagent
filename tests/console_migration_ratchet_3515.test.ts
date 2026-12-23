@@ -529,8 +529,8 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/adaptationAudit.ts",
   "src/services/agenticPayments.ts",
   "src/services/aiSearch.ts",
-  "src/services/auditGate.ts",
-  "src/services/auditTamperAlert.ts",
+  "src/supra/supraaud/core/auditGate.ts",
+  "src/supra/supraaud/core/auditTamperAlert.ts",
   "src/services/cfpayLedger.ts",
   "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
   "src/services/corpusAiSearchIndex.ts",
@@ -588,7 +588,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/platformHistory.ts",
   "src/trading/screenerPipeline.ts",
   "src/trading/slack/agent.ts",
-  "src/supra/supraflo/adapters/createWorkflowPorts.ts",
+  "src/workflows/createWorkflowPorts.ts",
   "src/workflows/manualOptionsScreen.ts",
   "src/workflows/optionsScreenWorkflow.ts",
   "src/workflows/optionsStageSeam.ts",
@@ -603,7 +603,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraflo/adapters/stageReportProduction.ts",
   "src/supra/supraflo/adapters/stageRunnerCheckpointAdapter.ts",
   "src/workflows/strategyScreenPorts.ts",
-  "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
+  "src/workflows/workflowInstanceSeam.ts",
 ]
 
 /**
