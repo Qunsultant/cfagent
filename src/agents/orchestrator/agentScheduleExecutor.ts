@@ -1,8 +1,4 @@
-import {
-  createD1UnifiedSchedulePorts,
-  type AgentScheduleLoopSettings,
-  type AgentScheduleLoopSettingsResolution,
-} from "@supra/tik";
+import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
@@ -21,6 +17,8 @@ import {
   resolveEffectiveScheduleStartPaused,
 } from "../../services/scheduleControls";
 import type { Env } from "../../types";
+import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoopSettings";
+import type { AgentScheduleLoopSettingsResolution } from "../../services/agentScheduleLoopSettings";
 import { createGoalScheduleService } from "@supra/tik";
 import { getScheduledAgentDoor } from "./meshDoors";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
