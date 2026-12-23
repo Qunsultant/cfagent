@@ -936,7 +936,6 @@ describe("conformance feedSnapshots — keep-per-symbol prune (both adapters)", 
 /* Paused schedules — RETIRED (#3123)                                  */
 /* ------------------------------------------------------------------ */
 /* Issue #3121 Phase 2 (#3123): the paused-schedule port is retired
- * by deprecation rename (src/data/pausedSchedulePorts.deprecated.ts
  * and friends); pause is a record state in the unified store. The
  * conformance for the unified store — save/get/list/remove,
  * listByKind/listByState, clearPaused, across the DO-SQLite and
@@ -954,7 +953,7 @@ describe("#2337 structural pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns", () => {
@@ -979,7 +978,6 @@ describe("#2337 structural pins", () => {
       "src/data/ivHistoryPorts.ts",
       "src/supra/suprares/ports/strategyProfilePorts.ts",
       "src/data/feedSnapshotPorts.ts",
-      "src/data/pausedSchedulePorts.deprecated.ts",
     ]) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/from\s+["']drizzle-orm/);
@@ -1004,7 +1002,6 @@ describe("#2337 structural pins", () => {
       ["src/trading/options/ivHistoryStore.ts", "../../data/ivHistoryPorts"],
       ["src/trading/options/strategyProfileStore.ts", "@supra/res"],
       ["src/services/feedSnapshotStore.ts", "../data/feedSnapshotPorts"],
-      ["src/services/scheduleManagement.deprecated.ts", "../data/pausedSchedulePorts.deprecated"],
       ["src/enrichment/enrichmentStore.ts", "../data/doSqliteEnrichmentAdapter"],
     ];
     for (const [file, needle] of shims) {

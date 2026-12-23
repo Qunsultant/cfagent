@@ -320,13 +320,13 @@ SupraExp's Chat and Voice channels ride on **PortThink** — the shared agent ba
 
 PortThink's products are the shared platform products the fleet stands on (#3700) and the fleet agent classes built on the base.
 
-**Platform product — the Generic workflow capability (#3700).** The one workflow engine (the #2869/#2601 stage contract + stage runner, the #3533 job plane, chains, uniform stage control) as a Technology Platform product every domain platform consumes. Features, in `platforms.md` §3's own terms: **durable state** (checkpoints per run/stage/unit), **tasks** (jobs defined by configuration; define/configure/run/pause/resume/cancel/retry), **dependencies** (stage order, retry budgets, pacing asserted by plan), **approvals** (the job-plane wait seam; workflow approval waits on the Agents SDK `step.waitForEvent` substrate), **cancellation** (terminal, surfaced, downstream stages never run). Surfaces (doors): stage-ops (run/re-run/stop/resume/cancel/retire/schedule/re-schedule), job-plane (define/configure/run/pause/resume/cancel/retry), chains (plan/order/retry/pacing), run-records (record/list/latest).
+**Platform product — the Generic workflow capability (#3700).** The one workflow engine (the #2869/#2601 stage contract + stage runner, the #3533 job plane, chains, uniform stage control) as a Technology Platform product every domain platform consumes. Features, in `hubs/README.md` §3's own terms: **durable state** (checkpoints per run/stage/unit), **tasks** (jobs defined by configuration; define/configure/run/pause/resume/cancel/retry), **dependencies** (stage order, retry budgets, pacing asserted by plan), **approvals** (the job-plane wait seam; workflow approval waits on the Agents SDK `step.waitForEvent` substrate), **cancellation** (terminal, surfaced, downstream stages never run). Surfaces (doors): stage-ops (run/re-run/stop/resume/cancel/retire/schedule/re-schedule), job-plane (define/configure/run/pause/resume/cancel/retry), chains (plan/order/retry/pacing), run-records (record/list/latest).
 
 **Fleet agent classes (12), each a PortThink product with its capability posture:**
 
 | Class | What it is | Enabled beyond the fleet defaults |
 |---|---|---|
-| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (price-catalogue gate). |
+| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (CBO price-catalogue gate). |
 | **ResearchAgent** | Research. | Fleet defaults. |
 | **TradingAgent** | Trading execution. | Fleet defaults. |
 | **PaymentsAgent** | Payments. | payments (DID-attested drafts, x402/MPP premium legs, BudgetGuard, price-catalogue gate). |
@@ -647,7 +647,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
 | OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
-| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` |
+| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/UX/0004-ux-token-architecture-no-exemptions.md` |
 | ADD.md — Standards conformance | 15-factor methodology; AOP (exception handling, coded messages, logging, externalized configuration, security, transaction management); Semantic Layer Standards; Contract-First & Composability; OpenTelemetry & cloud-native observability | `docs/architecture/enterprise/ADD-guidelines.md` |
 | Neutrality census #3525 | Shrink-only provider-brand census: a new file×term row must be neutralized or baselined with a census disposition + reason in the same PR; counts may only shrink | `tests/neutrality_census_3525.test.ts` |
 | Composed-page gate #4825 | Rendered tabs == registry tabs (count + labels, in registry order); exactly one h1; exactly one template shell; filled slots in canonical order; exactly one visible sub-tab panel; the #6501 tab-strip invariant (DOM presence is not visibility) | `tests/template_composed_gate_4825.test.tsx`; `ux-architecture.md` §20 |
@@ -823,7 +823,7 @@ their own issue/PR, not a docs PR.**
   a named risk refusal was found in `src/client` (closest: a coded 409 message in the
   checkout panel). The contract stands; the rendering is an open verification item.
 - **AG-UI / A2UI / A2A / UCP / ACP-commerce are surveyed, not implemented.** #3082 Phase 0
-  survey is not yet published (issue open, part of #3046); zero in code.
+  survey is not yet published (issue open, `lane:cpo-dhmp`, part of #3046); zero in code.
   A2A exists server-side only (`src/a2a/`) with no UI surface.
 - **Two ADRs carry the number 0004** (`0004-screener-workflows.md` and
   `0004-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
@@ -868,3 +868,27 @@ canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.
 Design record: `docs/architecture/design/supraexp-design.md`;
 way: supraexp-SW-5.
+
+## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
+
+Ctrl+K contains EVERY surface: top-level nav routes + synthetic
+items, every sub-menu item (all parents, sub-tabs included), and
+every deep-link surface value, deduped by canonical address
+(tab + view + params). One definition
+(`src/supra/supraexp/config/nav-config.json`) generates the SupraReg
+`navSurface` registration and the Ctrl+K index via
+`scripts/generate-ctrlk-index.mjs`. **CI/CD generates on every PR**:
+`package.json` `prebuild`/`pretest` run the generator before every
+build/test, so no manual regeneration step exists; the drift suite
+`tests/ctrlk_generated_7947.test.ts` fails if committed output is
+stale. Each entry carries derived `personas` (from
+`personaCompositions`, else audience rank).
+
+The header persona selector (consumer / tenant / platform / admin,
+persisted, default consumer; `src/client/persona.ts`,
+`PersonaSelector`) filters left/top nav, sub-menus and Ctrl+K to
+the selected composition. A direct URL outside the composition is
+refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
+silently redirected. Server doors enforce the same minimum
+persona (`personaDoorRefusal` / screener doors,
+`SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).

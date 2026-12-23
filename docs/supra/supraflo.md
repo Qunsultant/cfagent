@@ -22,6 +22,15 @@ This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
 landed is marked with its issue.
 
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Workflow execution: runs, stages, retry, lifecycle | Data adapters, research logic, scheduling decisions |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. What SupraFlo is
 
 SupraFlo is the entire workflow capability of SupraHub: durable, controllable
@@ -290,9 +299,12 @@ parameterized by `HUB_CONFIG` (the hub wrangler config) and
 bundle the entry, and the runtime image carries only `bundle/` +
 the generated `wrangler.hub.jsonc` + production deps — never the
 whole platform source/docs/dist tree the suprahub `Dockerfile`
-copies. Per-hub bundle budgets live in `config/hub-image.json`; runtime
-contents are pinned by `tests/hub_image_packaging.test.ts`. Measured
-hub bundle: 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+copies. Compose `tekhub` builds it with
+`HUB_CONFIG=wrangler.tekhub.jsonc`, `HUB_PORT=8788`; suprahub keeps
+the platform image. Per-hub bundle budgets live in
+`config/hub-image.json`; runtime contents are pinned by
+`tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
+5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
 ## onStart evacuation (#7893)
 

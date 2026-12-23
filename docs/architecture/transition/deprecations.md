@@ -1005,11 +1005,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-11-11 — unified schedule store supersedes the duplicated per-kind schedule paths (#3123)
 
-- File: `src/data/pausedSchedulePorts.ts` → `src/data/pausedSchedulePorts.deprecated.ts`
-- File: `src/data/doSqlitePausedScheduleAdapter.ts` → `src/data/doSqlitePausedScheduleAdapter.deprecated.ts`
-- File: `src/data/inMemoryPausedScheduleAdapter.ts` → `src/data/inMemoryPausedScheduleAdapter.deprecated.ts`
-- File: `src/services/scheduleManagement.ts` → `src/services/scheduleManagement.deprecated.ts`
-- File: `src/client/scheduleApi.ts` → `src/client/scheduleApi.deprecated.ts`
+- File: `src/data/pausedSchedulePorts.ts` → `archive/src/data/pausedSchedulePorts.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/data/doSqlitePausedScheduleAdapter.ts` → `archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/data/inMemoryPausedScheduleAdapter.ts` → `archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/services/scheduleManagement.ts` → `archive/src/services/scheduleManagement.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/client/scheduleApi.ts` → `archive/src/client/scheduleApi.deprecated.ts` (archived 2026-12-22 #7865)
 - Date: 2026-11-11
 - Reason: Issue #3123 (sub-issue of #3121) unifies the six schedule
   stores, the split run ledger, and the ten management code paths
@@ -1418,29 +1418,6 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
-## 2026-12-17 — ResearchAgent DO task store (#7895)
-
-- Deprecated in place: `src/data/doSqliteResearchTaskStore.deprecated.ts`
-  (`DoSqliteResearchTaskStore` + `InMemoryResearchTaskStore`, moved from
-  `doSqliteResearchStoreAdapter.ts` / `inMemoryResearchStoreAdapters.ts`
-  with superseded-by markers; the `research_task_store` DO table is
-  frozen history, readable as history only, never merged into D1 —
-  suprarec-SW-3).
-- Date: 2026-12-17
-- Reason: the research task ledger is SupraRec run-ledger data; a DO
-  must not own it. ResearchAgent defines no onStart; recovery is a
-  bounded D1 service sweep.
-- Replacement: D1 `research_tasks` + `research_task_history`
-  (migration `20261218001338_research_tasks_7895`) behind
-  `ResearchTaskLedgerStore` (`src/data/d1ResearchTaskLedgerAdapter.ts`,
-  `src/data/inMemoryResearchTaskLedgerAdapter.ts`,
-  `src/data/createResearchTaskLedger.ts`); sweep in
-  `src/services/researchTaskRecoverySweep.ts`.
-- Consumers at deprecation: none — zero live importers pinned by
-  `tests/research_ledger_d1_7895.test.ts`.
-- Deletion condition: archive-move with the ResearchAgent class
-  archival (elimination phase 3, #7214 remainder); deletion from
-  `archive/` only via a Policy Gate amendment.
 ## 2026-12-20 — SupraDoc storage/index/config residency (#7800)
 
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/config/{reportBodyStore,reportGeneratorModes}.ts`, `src/services/{reportBodyStore,reportBlobStore,reportAiSearchIndex,reportSemanticIndex,parentScreenReportStore,canonicalReportLeg,reportTimestamp,stockReportFormatStatus}.ts`, `src/data/{canonicalReportPorts,canonicalReportStorePorts,createCanonicalReportStorePorts,doSqliteCanonicalReportStoreAdapter,inMemoryCanonicalReportStoreAdapters}.ts` → `archive/<old path>.deprecated.ts`.
@@ -1465,3 +1442,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
 - Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+### Hand-defined screener criteria panels (#8015)
+- Date: 2026-12-20
+- Reason: panels hand-defined filter fields (stock 7/29, options 22/29) — a second drifting definition of the filter vocabulary.
+- Replacement: one definition `src/supra/suprares/components/screenerFilterFields.ts` (29+29) + generated `ScreenerCriteriaPanel.tsx`; panel files are thin bindings.
+- Consumers at deprecation: none for the retired field lists/`extra` carry/renamed IV state — grep-verified in `src/`; parity pin `tests/screener_filter_parity_8015.test.ts`.
+- Archived: none — unique logic moved into the generated panel, never archived.
+- ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
+- Deletion condition: n/a (replaced in place).

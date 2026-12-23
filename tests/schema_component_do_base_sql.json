@@ -299,15 +299,6 @@
       ]
     },
     {
-      "adapter": "SqlPausedScheduleStore",
-      "file": "doSqlitePausedScheduleAdapter.deprecated.ts",
-      "trigger": "list()",
-      "queries": [
-        "CREATE TABLE IF NOT EXISTS paused_schedules (\n      id TEXT PRIMARY KEY,\n      callback TEXT NOT NULL,\n      payload_json TEXT,\n      sched_type TEXT NOT NULL,\n      cron TEXT,\n      interval_seconds INTEGER,\n      time INTEGER,\n      delay_seconds INTEGER,\n      paused_at TEXT NOT NULL\n    )",
-        "SELECT * FROM paused_schedules ORDER BY paused_at ASC"
-      ]
-    },
-    {
       "adapter": "SqlPendingScheduleApprovalStore",
       "file": "doSqlitePendingScheduleApprovalsAdapter.ts",
       "trigger": "loadAll()",
@@ -389,7 +380,7 @@
     },
     {
       "adapter": "DoSqliteResearchTaskStore",
-      "file": "doSqliteResearchTaskStore.deprecated.ts",
+      "file": "doSqliteResearchStoreAdapter.ts",
       "trigger": "ensureSchema()",
       "queries": [
         "CREATE TABLE IF NOT EXISTS research_task_store (\n      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL\n    )"

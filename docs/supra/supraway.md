@@ -352,7 +352,7 @@ Every change that touches a capability maintains that capability's record in the
 
 ### The quality way (suprahub-SW-21)
 
-**Owner capability:** SupraIVV (program #7770; allocation in [`suprahub.md`](suprahub.md) §1) — this way is its governing pattern; capability ways in [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
+**Owner capability:** SupraIVV (SecHub, program #7770) — this way is its governing pattern; capability ways in [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
 
 **Pattern:** quality is built once, platform-wide, not per capability. Every capability owns its test suite in a home mirroring its source home — `tests/supra/<capability>/` mirrors `src/supra/<capability>/` (core, doors, ports, adapters), so a capability's tests are found where its code lives and move with it (suprahub-SW-8). New tests land mirrored; existing flat `tests/` suites migrate to their capability home on touch (suprahub-SW-7/SW-8), never in a big-bang move. A PR runs only the tests its diff can affect — changed tests, transitive importers (relative and `@supra/*` alias), and textual path references (census/pin suites that read files) — selected deterministically by `scripts/ci/select-affected-tests.mjs`. Selection fails safe to the full suite for cross-cutting, unclassified, empty, or over-threshold diffs, and the full suite always runs nightly on main (scheduled workflow) and on manual dispatch, so no regression can hide behind selection for more than a day. Fast gates and required checks run on every PR unchanged. **First-attempt merge is the goal:** before push, the preflight gate (`npm run preflight`, `scripts/ci/preflight.mjs`) replicates CI locally — stale-base check (branch on current base head, rebase first), pin impact preview (which pin/census suites the diff triggers, from `config/pin-registry.json`), fast gates, and the exact affected-test set CI will select (full shards only when CI would run full, or `--full`; `--preview-only` shows stale/pin/affected without running gates). A PR is marked ready only when preflight is green on the pushed head. Every agent runs the one unified preflight conformance checklist (`docs/agents/governance-checklist.md`: claim/base, design conformance incl. ADD.md and named SupraWays, tests incl. pin registry/catalogue consolidation, minimum documentation update in every PR (capability, capability SupraWay, hub, architecture, design, platform, process, changelog), pre-publish local gate, serial merge and gitops §15 close-out) before publishing — no per-lane variants. This is the one quality mechanism for every capability; a capability-specific CI path is drift (suprahub-SW-1).
 **Intent:** only necessary tests per PR, no regression — faster CI with the full-suite proof preserved nightly and on any diff selection cannot prove safe.
@@ -366,11 +366,11 @@ Every change that touches a capability maintains that capability's record in the
 
 ### The delivery way (suprapub-SW-1)
 
-Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11); its mechanism is `deliverOnce` (#7165) + the D1 claim store `mas_delivery_claims`, with channel adapters consolidating into `src/supra/suprapub/` slice by slice (slice 1: Slack). Allocation: [`suprahub.md`](suprahub.md) §1. Former global id SW-59.
+Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11); its mechanism is `deliverOnce` (#7165) + the D1 claim store `mas_delivery_claims`, with channel adapters consolidating into `src/supra/suprapub/` slice by slice (slice 1: Slack). Steward: TekHub, CTO lane. Former global id SW-59.
 
 ### The channel way (suprapub-SW-2)
 
-A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry (SupraReg). Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a door of its own. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11). Allocation: [`suprahub.md`](suprahub.md) §1. Former global id SW-60.
+A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry (SupraReg). Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a door of its own. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11). Steward: TekHub, CTO lane. Former global id SW-60.
 
 ### Former global numbering — mapping
 
@@ -822,7 +822,7 @@ those standards where necessary").
 - SupraStack updates: `docs/supra/`.
 
 (All paths verified to exist 2026-12-01. The investment platform already
-lives in `docs/agentic-org/platforms.md` — CIO, Investment and portfolio
+lives in `docs/supra/hubs/README.md` — CIO, Investment and portfolio
 platform; CFO row covers FinOps and investment appraisal. The
 platform-plan already lives in
 `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
@@ -852,7 +852,7 @@ per enhancement.
 - Operational excellence: anomalies discovered/resolved to ensure
   consistency across the platform.
 - Platform improvements / enhancements / optimizations / consolidation:
-  one of everything, `platforms.md`, `docs/supra`.
+  one of everything, `hubs/README.md`, `docs/supra`.
 
 ## 8. How SupraStack gets improved
 
@@ -1186,7 +1186,7 @@ not resolve.
   OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
   §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
   SOLID, GRASP, 15-factor, AOP, OTEL).
-- Platforms and gaps: `docs/agentic-org/platforms.md` (investment
+- Platforms and gaps: `docs/supra/hubs/README.md` (investment
   platform: CIO row). Target architecture:
   `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad

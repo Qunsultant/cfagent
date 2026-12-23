@@ -1,6 +1,6 @@
 # SupraWho — the one execution-context carrier
 
-**Status:** Capability document, 2026-12-01. Issue: #7013. Identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud.
+**Status:** Capability document, 2026-12-01. Issue: #7013. **Owner:** CISO-bhdm / SecHub (owner-ratified 2026-12-15; program #7682). Identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud.
 **Capability map:** [`supralab.md`](supralab.md). **Contract:**
 `src/security/executionContext.ts`. **Consolidation programme:** #6998 (open).
 
@@ -17,6 +17,14 @@ SupraWho carries identity and scope. It does not decide trust policy
 (SupraSec), execute work (SupraFlo), resolve configuration values (SupraSet),
 register identities (SupraReg), or keep the run record (SupraRec stamps the
 context facts a run used).
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Who executes: actor, tenant, selected account and mode | Permission decisions, adapters, data, configuration values |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
 
 ## 1. The carrier contract
 
@@ -116,16 +124,18 @@ Who consumes it, and how:
   subscriptions.
 - **SupraFlo / SupraTik** — run/schedule ownership: who initiated, delegated,
   and whom the run is for; delegation narrows, never widens.
-- **Agents** — lane identity (for example an agent lane id) plus user context,
+- **Agents** — lane identity (for example COO-spr9) plus user context,
   carried into every tool/API call the agent makes.
 - **Login/session flows** — GitHub/Google sign-in maps to a SupraWho
   principal; sessions are references to it, not a second identity store.
 
 Identity is consumed without authorization too (SupraRec attribution,
 SupraPub sender, SupraPay payer) — which is why SupraWho stays an
-independent capability rather than folding into SupraSec. Identity is a
-security primitive: who → allowed → secret stays one audit surface.
-Consumers read through the port either way.
+independent capability rather than folding into SupraSec. Its home hub is
+SecHub (owner-ratified 2026-12-15, program #7682; COO recommended SecHub,
+CISO confirmed): identity is a security primitive, and one hub owns
+who → allowed → secret with one audit surface. Consumers read through the
+port either way, so the home costs no consumer change.
 
 ## 3. Boundaries
 

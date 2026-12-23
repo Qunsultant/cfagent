@@ -10,12 +10,20 @@ enforcement, threat detection, and secrets — secret storage, rotation,
 and scoped issuance of credentials to capabilities through its port.
 No capability holds its own secret store; a secret a capability needs is
 issued by SupraSec, never copied into config, code, or another store. It guards the platform. A security finding
-cannot be overruled by an agent seeking release — that is the security boundary
-(platforms.md §2), and it holds for every lane.
+cannot be overruled by an agent seeking release — that is the CISO boundary
+(hubs/README.md §2), and it holds for every lane.
 
 SupraSec does not execute jobs, decide when work fires, or carry the
 execution context. It decides trust; SupraWho carries the context that trust
 decision travels in.
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Permission decisions, identity/access policy, credential references and custody | Adapters, data, execution context carriage |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
 
 ## 1. Trust contract
 
@@ -98,19 +106,21 @@ declared. Threat detection and containment are incomplete.
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
   `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
-  platform-wide naming mechanism is #7843 / SupraVia #7845
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone service mode (#7781, extraction PR 3): the same doors
-  served alone by a dedicated service entry (own D1 with the security
-  tables, zero DO bindings, profile-gated compose service). SupraHub
-  consumes it behind a mode switch (`in-process` default; `standalone`
-  proxies security paths via the client port, fail-closed 503, plus
+- Standalone SecHub service (#7781, extraction PR 3): the same doors
+  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
+  own D1 `sechubdb` with the security tables, zero DO bindings,
+  `sechub` compose service). SupraHub consumes it behind the
+  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
+  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (caller resolution, execution context, MCP, PDP checks).
+  in-process (caller resolution, execution context, MCP, PDP checks);
+  see `docs/supra/hubs/sechub.md`.
 
 **Open:**
 
@@ -141,6 +151,7 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
+Commercial doors (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 ## Future technology evaluation (#7736, after extraction)
 
 Existing-only extraction first; the following are evaluation candidates
