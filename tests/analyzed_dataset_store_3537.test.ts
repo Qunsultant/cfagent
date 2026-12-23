@@ -3,7 +3,7 @@
  * Issue #3537 (Pipeline J4) — the analyzed-dataset store: the
  * analyze stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle) (#8170 archived the DO adapter)
  *    adapters share one semantics: newest-first per analyze
  *    job, keep-per-job prune, latestUsable skipping
  *    failed/empty runs so a failed run never poisons reads;
@@ -26,6 +26,7 @@ import {
   D1AnalyzedDatasetStore,
   ensureAnalyzedDatasetSchema,
 } from "../src/data/d1AnalyzedDatasetAdapter";
+// #8170 archived the DO dataset adapter; in-memory + D1 residencies remain.
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { createAnalyzedDatasetPorts } from "../src/data/createAnalyzedDatasetPorts";
 import {

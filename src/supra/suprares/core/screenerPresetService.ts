@@ -25,7 +25,9 @@ import {
   deleteD1ScreenerPreset,
   insertD1ScreenerPreset,
   listD1ScreenerPresets,
+  seedSystemScreenerPresets,
 } from "../../../data/d1ScreenerPresetsAdapter";
+import { DEFAULT_SCREENER_PRESETS } from "../../suprareg/catalogue/screenerPresets";
 import type { ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
 import { ScreenerServiceError } from "./screenerServiceError";
 
@@ -41,12 +43,17 @@ export interface ScreenerPreset {
   criteria: unknown;
   createdAt: string;
   updatedAt: string;
+  /** Issue #8015: 'system' catalogue default vs 'user' own/clone. */
+  scope: "system" | "user";
+  clonedFrom: string | null;
 }
 
 export interface PresetCreateInput {
   name?: unknown;
   assetClass?: unknown;
   criteria?: unknown;
+  /** Source preset id when saving a customized clone (#8015). */
+  clonedFrom?: unknown;
 }
 
 /** Test seam: the D1 preset store, faked in unit tests. */
@@ -54,6 +61,7 @@ export interface ScreenerPresetStore {
   list(userLogin: string): Promise<ScreenerPresetRow[]>;
   insert(row: ScreenerPresetRow): Promise<void>;
   delete(id: string, userLogin: string): Promise<boolean>;
+  seedDefaults?(now: string): Promise<void>;
 }
 
 function rowToPreset(row: ScreenerPresetRow): ScreenerPreset {
@@ -64,6 +72,8 @@ function rowToPreset(row: ScreenerPresetRow): ScreenerPreset {
     criteria: JSON.parse(row.criteria_json) as unknown,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    scope: row.scope === "system" ? "system" : "user",
+    clonedFrom: row.cloned_from ?? null,
   };
 }
 
@@ -122,6 +132,7 @@ export function createScreenerPresetService(
       list: (userLogin) => listD1ScreenerPresets(db, userLogin),
       insert: (row) => insertD1ScreenerPreset(db, row),
       delete: (id, userLogin) => deleteD1ScreenerPreset(db, id, userLogin),
+      seedDefaults: (now) => seedSystemScreenerPresets(db, DEFAULT_SCREENER_PRESETS, now),
     };
   };
 
@@ -132,6 +143,9 @@ export function createScreenerPresetService(
     ): Promise<{ presets: ScreenerPreset[] }> {
       const presets = requireStore("list");
       try {
+        // #8015: catalogue defaults live in the same D1 ledger as
+        // system rows; seeding is an idempotent upsert by stable id.
+        await presets.seedDefaults?.(new Date().toISOString());
         const rows = await presets.list(userLogin);
         return { presets: rows.map(rowToPreset) };
       } catch (err) {
@@ -152,6 +166,10 @@ export function createScreenerPresetService(
       try {
         const now = new Date().toISOString();
         const id = crypto.randomUUID();
+        const clonedFrom =
+          typeof input.clonedFrom === "string" && input.clonedFrom.trim() !== ""
+            ? input.clonedFrom.trim()
+            : null;
         await presets.insert({
           id,
           user_login: userLogin,
@@ -160,6 +178,8 @@ export function createScreenerPresetService(
           criteria_json: JSON.stringify(validated.criteria),
           created_at: now,
           updated_at: now,
+          scope: "user",
+          cloned_from: clonedFrom,
         });
         return {
           preset: {
@@ -169,6 +189,8 @@ export function createScreenerPresetService(
             criteria: validated.criteria,
             createdAt: now,
             updatedAt: now,
+            scope: "user",
+            clonedFrom,
           },
         };
       } catch (err) {

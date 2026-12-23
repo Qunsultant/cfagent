@@ -4812,6 +4812,11 @@ export const masScreenerPresets = sqliteTable("mas_screener_presets", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
+  // Issue #8015: 'system' = catalogue-seeded default, 'user' = own/clone.
+  // Declared after tenant_id: the preset-scope migration appends them
+  // by ALTER TABLE, so this is their physical column order.
+  scope: text("scope").notNull().default("user"),
+  clonedFrom: text("cloned_from"),
 },
   (table) => [
     foreignKey({

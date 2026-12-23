@@ -88,7 +88,9 @@ const TRANCHE_FILES = [
   "src/data/doSqliteDiscoverySetupAdapter.ts",
   "src/data/doSqliteEnrichmentAdapter.ts",
   "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-  "src/data/doSqliteIndexListAdapter.ts",
+  // #8170 archived the index-list DO adapter; scan its archived
+  // successor — the tranche pin (zero inline DML) still holds there.
+  "archive/src/data/doSqliteIndexListAdapter.deprecated.ts",
   "src/data/doSqliteIvHistoryAdapter.ts",
   "src/data/doSqliteScanRunAdapter.ts",
   "src/data/doSqliteStrategyProfileAdapter.ts",
@@ -196,7 +198,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) plus the #8135 deprecated copy", () => {
+  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) and the #8015 preset-adapter archive, less the #8170 pending-approvals archive", () => {
     // pin-source: fixed historical baseline 115 write / 120 read = 235
     // (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store
     // funnel). #7800 moved doSqliteCanonicalReportStoreAdapter out of
@@ -208,13 +210,12 @@ describe("DO mechanism mix (#4385)", () => {
       "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
     );
     // #8135 added .deprecated copies of eight zero-consumer DO
-    // adapters beside the originals (snapshot publish cannot
-    // rename; #7531 archives the originals). Only the pending-
-    // schedule-approvals copy carries inline statements, and it
-    // duplicates the original's — derive its counts by scanning
-    // the copy, never a hand-updated literal.
-    const deprecatedCopy = scanFile(
-      "src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
+    // adapters beside the originals; #8170 then archived both the
+    // pending-schedule-approvals original and its copy, so its
+    // statements leave this census — derive the counts by scanning
+    // the archived successor, never a hand-updated literal.
+    const archivedPending = scanFile(
+      "archive/src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
     );
     let write = 0;
     let read = 0;
@@ -223,9 +224,19 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(115 - moved.write + deprecatedCopy.write);
-    expect(read).toBe(120 - moved.read + deprecatedCopy.read);
-    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read);
+    // #8225 archived the deprecated paused-schedule DO adapter and
+    // #8015 archives the DO screener-preset adapter (presets D1-only);
+    // both leave this census. Derive their counts by scanning the
+    // archived successors, never hand-updated literals.
+    const archivedPaused = scanFile(
+      "archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
+    );
+    const archivedPreset = scanFile(
+      "archive/src/data/doSqliteScreenerPresetAdapter.deprecated.ts",
+    );
+    expect(write).toBe(115 - moved.write - archivedPending.write - archivedPaused.write - archivedPreset.write);
+    expect(read).toBe(120 - moved.read - archivedPending.read - archivedPaused.read - archivedPreset.read);
+    expect(write + read).toBe(235 - moved.write - moved.read - archivedPending.write - archivedPending.read - archivedPaused.write - archivedPaused.read - archivedPreset.write - archivedPreset.read);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {

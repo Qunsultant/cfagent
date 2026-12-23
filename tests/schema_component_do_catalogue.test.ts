@@ -69,6 +69,9 @@ import {
 } from "../src/data/schemaComponent/equalityHarness";
 
 import { DoSqliteAdaptationAuditStore } from "../src/data/doSqliteAdaptationAuditAdapter";
+// #8170 archived the analyzed/delivery/enriched/generated dataset DO
+// adapters; their frozen statement lists replay from the catalogues
+// below (the #6101/#7298 precedent), labels staying the base pin's.
 import { DoSqliteAutopilotStateStore } from "../src/data/doSqliteAutopilotStateAdapter";
 import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
 import { DoSqliteChallengerStore } from "../src/data/doSqliteChallengerAdapter";
@@ -113,7 +116,6 @@ import {
   SCREEN_RUN_LOCK_SCHEMA_MIGRATION,
   DoSqliteScreenRunLock,
 } from "../src/data/doSqliteScreenRunLockAdapter";
-import { DoSqliteScreenerPresetStore } from "../src/data/doSqliteScreenerPresetAdapter";
 import { DoSqliteScreeningActivityStore } from "../src/data/doSqliteScreeningActivityAdapter";
 import { DoSqliteStockCopilotPositionStore } from "../src/data/doSqliteStockCopilotStoreAdapter";
 import {
@@ -484,6 +486,8 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteSettingsAdapter(rec as never).ensureSchema());
   cap("DoSqliteOutcomeTrackingStore", "doSqliteOutcomeTrackingAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteOutcomeTrackingStore(rec as never, new DoSqliteGoalScenarioStore(rec as never)).ensureTable());
+  // #8170 archived the pending-approvals DO adapter; replay its
+  // frozen loadAll() statements (ensure + list) from the catalogue.
   cap("SqlPendingScheduleApprovalStore", "doSqlitePendingScheduleApprovalsAdapter.ts", "loadAll()", (rec) => {
     rec.exec(doTableSql("pending_schedule_approvals"));
     rec.exec("SELECT * FROM pending_schedule_approvals ORDER BY requested_at ASC");
@@ -514,8 +518,6 @@ async function driveAll(): Promise<BaseCapture[]> {
     callEnsure(new SqlScanRunStore(rec as never) as unknown as AnyStore, "ensure"));
   cap("DoSqliteScreenRunLock", "doSqliteScreenRunLockAdapter.ts", "ensureSchema() [legacy]", (rec) =>
     new DoSqliteScreenRunLock(rec as never).ensureSchema());
-  cap("DoSqliteScreenerPresetStore", "doSqliteScreenerPresetAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteScreenerPresetStore(rec as never).ensureSchema());
   cap("DoSqliteScreeningActivityStore", "doSqliteScreeningActivityAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteScreeningActivityStore(rec as never).ensureTable());
   cap("DoSqliteStockCopilotPositionStore", "doSqliteStockCopilotStoreAdapter.ts", "ensureSchema()", (rec) =>
@@ -551,7 +553,7 @@ async function driveAll(): Promise<BaseCapture[]> {
   return captures;
 }
 
-/** The delegated files (the DO adapters + the two schema-marker modules). */
+/** The 39 delegated files (the DO adapters + the two schema-marker modules; #8170 archived six dataset/index-list/pending adapters out of this list). */
 const DO_DELEGATED_FILES: string[] = [
   "data/doSchemaMarker.ts",
   "data/doSchemaMigrations.ts",
@@ -586,7 +588,6 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSqliteRunRegistryAdapter.ts",
   "data/doSqliteScanRunAdapter.ts",
   "data/doSqliteScreenRunLockAdapter.ts",
-  "data/doSqliteScreenerPresetAdapter.ts",
   "data/doSqliteScreeningActivityAdapter.ts",
   "data/doSqliteStockCopilotStoreAdapter.ts",
   "data/doSqliteStockCopilotSurfaceAdapter.ts",
@@ -670,9 +671,9 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(55); // #7865 -1 archived paused adapter // #7385: DoSessionQuotaAdapter capture deleted
+    expect(base.length).toBe(54); // #8015 preset DO adapter archived; #7865 -1 archived paused adapter; #7385 DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
-    expect(actual.length).toBe(55);
+    expect(actual.length).toBe(54); // #8015 + #7865
     const actualByKey = new Map(
       actual.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
     );
@@ -700,6 +701,24 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
   });
 
   it("the exported DDL consts resolve from externalized SQL, and managed migrations ride them", () => {
+    // #8170: the dataset adapters' DDL consts left with them; the
+    // catalogue statements they resolved from still resolve here.
+    expect(doTableSql("job_analyzed_datasets")).toContain("job_analyzed_datasets");
+    expect(doIndexSql("idx_job_analyzed_datasets_job")).toContain(
+      "idx_job_analyzed_datasets_job",
+    );
+    expect(doTableSql("job_delivery_datasets")).toContain("job_delivery_datasets");
+    expect(doIndexSql("idx_job_delivery_datasets_job")).toContain(
+      "idx_job_delivery_datasets_job",
+    );
+    expect(doTableSql("job_enriched_datasets")).toContain("job_enriched_datasets");
+    expect(doIndexSql("idx_job_enriched_datasets_job")).toContain(
+      "idx_job_enriched_datasets_job",
+    );
+    expect(doTableSql("job_generated_datasets")).toContain("job_generated_datasets");
+    expect(doIndexSql("idx_job_generated_datasets_job")).toContain(
+      "idx_job_generated_datasets_job",
+    );
     expect(JOB_PIPELINE_DEFINITIONS_DDL).toBe(
       doTableSql("job_pipeline_definitions"),
     );
@@ -710,6 +729,8 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
       doTableSql("job_pipeline_artifacts"),
     );
     expect(MAS_SETTINGS_DDL).toBe(doTableSql("mas_settings"));
+    // The archived dataset migrations' `up` lists were exactly
+    // [table DDL, index DDL] from the catalogue (asserted above).
     expect(SCREEN_RUN_LOCK_SCHEMA_MIGRATION.up).toEqual([
       doTableSql("screen_run_locks"),
     ]);

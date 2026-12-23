@@ -105,6 +105,12 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "20261213172223_sessionstore_exit_7385.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
+  // Issue #8015 — preset scope/cloned_from columns; the fixture
+  // carries them, exactly like production after deploy.
+  const presetScopeSql = readFileSync(
+    path.join(MIGRATIONS_DIR, "20261220230000_preset_scope_8015.sql"),
+    "utf8",
+  ).replaceAll("--> statement-breakpoint", ";");
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
     "--> statement-breakpoint",
     ";",
@@ -121,10 +127,11 @@ function getCachedInitSql(): string {
       `${profilesBrokerSql};\n` +
     `${watchdogMarkersSql};\n` +
     `${sessionQuotaExitSql};\n` +
+    `${presetScopeSql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_same_exodus.sql'), ('0011_join_tables_6118.sql'), ('0012_catalog_kind_equity_7558.sql'), ('20261213172223_sessionstore_exit_7385.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_async_jobs_d1_ledger_7505', 1), ('0009_strategy_profiles_broker', 1), ('0010_same_exodus', 1), ('0011_join_tables_6118', 1), ('0012_catalog_kind_equity_7558', 1), ('20261213172223_sessionstore_exit_7385', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_same_exodus.sql'), ('0011_join_tables_6118.sql'), ('0012_catalog_kind_equity_7558.sql'), ('20261213172223_sessionstore_exit_7385.sql'), ('20261220230000_preset_scope_8015.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_async_jobs_d1_ledger_7505', 1), ('0009_strategy_profiles_broker', 1), ('0010_same_exodus', 1), ('0011_join_tables_6118', 1), ('0012_catalog_kind_equity_7558', 1), ('20261213172223_sessionstore_exit_7385', 1), ('20261220230000_preset_scope_8015', 1);\n`;
   return cachedInitSql;
 }
 

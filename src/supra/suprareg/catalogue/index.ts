@@ -42,6 +42,7 @@ export type { UniverseSlug } from "./universes";
 export * from "./routes";
 export * from "./serviceDefaults";
 export { NAV_SURFACES, type NavSurfaceEntry } from "./navSurfaces.generated";
+export * from "./screenerPresets"; // #8015 default preset definitions
 export {
   ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,
   MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,
