@@ -11,8 +11,28 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 
   const content = readFileSync(workflowPath, "utf-8");
 
-  it("triggers on pull_request_target closed events", () => {
-    expect(content).toMatch(/pull_request_target:\s*\n\s*types:\s*\[closed\]/);
+  it("triggers on pull_request_target opened/reopened/edited/closed events", () => {
+    expect(content).toMatch(
+      /pull_request_target:\s*\n\s*types:\s*\[opened, reopened, edited, closed\]/,
+    );
+  });
+
+  it("labels declared superseded PRs and auto-closes on successor merge (#8112)", () => {
+    expect(content).toContain("label-superseded:");
+    expect(content).toContain("close-superseded:");
+    expect(content).toContain("--parse-supersedes");
+    expect(content).toContain("--successor-proof");
+    expect(content).toContain("superseded_proof_bundle.sh");
+    expect(content).toContain('gh pr edit "$OLD" --add-label "superseded"');
+    expect(content).toContain('gh pr close "$OLD"');
+  });
+
+  it("watchdog accepts recorded successor proof only after re-verification (#8112)", () => {
+    expect(content).toContain("superseded-proof: old=$PR_NUMBER successor=");
+    expect(content).toContain("Recorded successor proof re-verified");
+    expect(content).toContain(
+      "github.event.action == 'closed' && github.event.pull_request.merged == false",
+    );
   });
 
   it("pins runner to ubuntu-24.04", () => {
