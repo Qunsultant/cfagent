@@ -182,8 +182,18 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
                     key = match.groupdict().get("cap") or ""
                     groups.setdefault(key, []).append(path)
         for cap, hits in sorted(groups.items()):
+            docs_all = [d.replace("{cap}", cap) for d in rule.get("docsAll", [])]
+            missing = [d for d in docs_all if d not in touched_set]
+            if missing:
+                failures.append(
+                    f"(o) doc-sync [{rule.get('id')}]: code {hits[0]}"
+                    + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
+                    + f" missing required document(s) {', '.join(missing)} "
+                    f"({rule.get('owner')}); update each in this PR, "
+                    f"or declare 'Process documentation impact: none — <reason>'"
+                )
             docs = [d.replace("{cap}", cap) for d in rule.get("docsAny", [])]
-            if not any(d in touched_set for d in docs):
+            if docs and not any(d in touched_set for d in docs):
                 failures.append(
                     f"(o) doc-sync [{rule.get('id')}]: code {hits[0]}"
                     + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
