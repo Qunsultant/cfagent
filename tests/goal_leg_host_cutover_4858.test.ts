@@ -46,12 +46,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import type { TenantBrokerSelectionRead } from "../src/services/providerConnections";
 import {
   goalLegDispatchRoute,
@@ -82,7 +82,7 @@ import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
 } from "../src/workflows/optionsWorkflowHost";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import { runGoalDrivenScreen } from "../src/services/goalDrivenScreen";

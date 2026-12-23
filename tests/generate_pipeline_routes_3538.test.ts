@@ -30,7 +30,7 @@ import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatase
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -54,14 +54,15 @@ import {
   ANALYZE_PIPELINE_CATALOG,
   buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
+
 import {
   GENERATE_PIPELINE_CATALOG,
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
   type GenerateJobSurfaceView,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";

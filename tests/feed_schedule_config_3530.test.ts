@@ -27,7 +27,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobScheduleHost,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
 import {
   createFeedStepRegistry,

@@ -34,7 +34,7 @@ import type {
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
@@ -64,7 +64,7 @@ import {
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 const SWITCH_KEY = FEED_JOB_CONFIG_KEYS.useStoredDefinitions;
 // No fixed calendar literals: the run clock reads the wall clock at load.

@@ -38,7 +38,7 @@ import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { FEED_PULL_STEP, createFeedStepRegistry } from "@supra/tap";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
