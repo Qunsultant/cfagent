@@ -72,6 +72,10 @@ its implementation issue is #6743 (sub-issue of #3121).
 - **Open decisions:** ADR 0042's D4 and D6 remain undecided; this document
   does not settle them.
 
+## Dispatch parity (#7604/#7605, 2026-12-22)
+
+The Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
+
 ## 5. Boundaries
 
 - SupraTik never executes jobs, never journals steps, never owns run records.
@@ -162,3 +166,4 @@ Residue: handler/workerHandler (CPO #7793 command layer, tests only in src),
 orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
+

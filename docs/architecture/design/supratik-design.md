@@ -204,6 +204,10 @@ Not used: SupraTap (ingest — opposite direction), SupraRes (screening —
 consumer only), SupraCap / SupraPre (allocation and risk decisions are
 never SupraTik's).
 
+## Dispatch parity (#7604/#7605, 2026-12-22)
+
+The Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
+
 ## Slice status (updated by every slice PR)
 
 | Slice | State |
@@ -307,3 +311,4 @@ Residue: handler/workerHandler (CPO #7793 command layer, tests only in src),
 orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
+
