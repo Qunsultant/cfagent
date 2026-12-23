@@ -667,7 +667,7 @@ export interface Env {
   // Any other value FAILS CLOSED to the surface legacy and is logged
   // + audited as jobs.config_error. Resolution order (run > session
   // > user > global env > built-in) lives in
-  // src/config/asyncJobModes.ts.
+  // src/supra/supraflo/core/asyncJobModes.ts.
   // #6720 unread (kept for reference): HTTP_DELIVERY_MODE?: string;
   // #4171/#6715 — feed-job residency selection (non-secret,
   // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
@@ -681,7 +681,7 @@ export interface Env {
   // owner-set). PIPELINE_JOB_RESIDENCY: "workflow" (R2, the
   // default) | "host" (R1) | "in-memory" (R3), case-insensitive
   // with padded values accepted. Resolution lives in
-  // src/services/pipelineJobResidency.ts; an undeclared value
+  // src/supra/supraflo/core/pipelineJobResidency.ts; an undeclared value
   // refuses by name. Feed jobs never read this var (#4171/#6715
   // resolver reads FEED_ only). No production value is set here:
   // unset resolves to workflow.

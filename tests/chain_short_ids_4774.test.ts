@@ -78,12 +78,12 @@ import {
 import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
-} from "../src/config/jobDefinitionCatalog";
+} from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   CHAIN_PIPELINE_CATALOG,
   FEED_CHAIN_SHORT_ID,
   resolvePipelineChain,
-} from "../src/services/chainPipelineJobs";
+} from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import {
   OPTIONS_CHAIN_SHORT_ID,
   buildOptionsChainJobDefinition,
@@ -102,7 +102,7 @@ import {
   stepExecutionId,
   traceStepInstanceId,
 } from "../src/services/executionTreeIds";
-import { jobStageActionEvent } from "../src/services/jobPipelineEvents";
+import { jobStageActionEvent } from "../src/supra/supraflo/core/jobPipelineEvents";
 import type { ShardChainContext } from "../src/types";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -142,7 +142,7 @@ describe("chain short ids (#4774)", () => {
     }
     // The shape id names no lineage: resolution by it refuses.
     expect(resolvePipelineChain("feedsrc")).toBeNull();
-    const jobs = src("services/chainPipelineJobs.ts");
+    const jobs = src("supra/supraflo/adapters/chainPipelineJobs.ts");
     expect(jobs).toContain("label: `feedsrc — ${feed.label}`");
     expect(jobs).toContain("name: `feedsrc — ${chain.sourceId} ${chain.dataset} (${chain.universe})`");
     expect(jobs).not.toContain("Pipeline — ");
@@ -151,7 +151,7 @@ describe("chain short ids (#4774)", () => {
   it("P03: the screener spec carries stockscr", () => {
     expect(jobDefinitionSpec("screener").shortId).toBe("stockscr");
     expect(listJobDefinitionSpecs().find((s) => s.id === "screener")?.shortId).toBe("stockscr");
-    const catalog = src("config/jobDefinitionCatalog.ts");
+    const catalog = src("supra/supraflo/core/jobDefinitionCatalog.ts");
     expect(catalog).toContain('shortId: "stockscr"');
   });
 
@@ -183,7 +183,7 @@ describe("chain short ids (#4774)", () => {
   });
 
   it("P06: no ambiguous 'the pipeline' remains in the renamed surfaces", () => {
-    const jobs = src("services/chainPipelineJobs.ts");
+    const jobs = src("supra/supraflo/adapters/chainPipelineJobs.ts");
     expect(jobs).not.toContain("where is the pipeline?");
     expect(jobs).toContain("where is the feedsrc chain?");
 
@@ -275,7 +275,7 @@ describe("chain short ids (#4774)", () => {
     expect(stepExecutionId("run:m9x-1", "job:feed", 0, "AAPL", 0)).toBe(
       "step:m9x-1:feed:0:AAPL:0",
     );
-    const engine = src("services/jobPipelineEngine.ts");
+    const engine = src("supra/supraflo/core/jobPipelineEngine.ts");
     expect(engine).toContain("stepExecutionId(ctx.runId, path, stepIndex, eff.shardKey, itemIndex)");
     expect(engine).not.toContain("job-step:");
     // The stage-action event id shares the stage id's run-body /
@@ -349,8 +349,8 @@ describe("chain short ids (#4774)", () => {
     // private `rsr_` template (#5911 retired the last one); async jobs
     // mint a UUID; ledger rows carry their `id` PK. No instance level is
     // id-less.
-    const engine = src("services/jobPipelineEngine.ts");
-    expect(engine).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "./executionTreeIds"');
+    const engine = src("supra/supraflo/core/jobPipelineEngine.ts");
+    expect(engine).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "../../../services/executionTreeIds"');
     expect(engine).toContain("deps.newRunId ?? newRunId");
     expect(engine).not.toContain("`run:${this.now().getTime().toString(36)}-${(++counter).toString(36)}`");
     const research = src("services/researchPipeline.ts");
@@ -430,7 +430,7 @@ describe("ruled family ids (#5430)", () => {
     };
     const scanned: string[] = [
       ...sourceFiles(join(here, "..", "src", "workflows")),
-      join(here, "..", "src", "services", "chainPipelineJobs.ts"),
+      join(here, "..", "src", "supra", "supraflo", "adapters", "chainPipelineJobs.ts"),
       join(here, "..", "src", "supra", "supratap", "feed", "catalog", "feedPipelineJobs.ts"),
       ...[
         "chain_short_ids_4774.test.ts",
@@ -448,10 +448,10 @@ describe("ruled family ids (#5430)", () => {
         );
       }
     }
-    const chains = src("services/chainPipelineJobs.ts");
+    const chains = src("supra/supraflo/adapters/chainPipelineJobs.ts");
     expect(chains).not.toContain("}-pipeline");
     expect(chains).not.toContain('"-pipeline"');
-    const registry = src("services/pipelineChains.ts");
+    const registry = src("supra/supraflo/core/pipelineChains.ts");
     expect(registry).not.toContain("}-pipeline");
     expect(registry).not.toContain('"-pipeline"');
   });

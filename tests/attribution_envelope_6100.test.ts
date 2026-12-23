@@ -16,7 +16,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import type { Env } from "../src/types";
 import { linkAuditRow } from "@supra/sec/audit/auditChain";

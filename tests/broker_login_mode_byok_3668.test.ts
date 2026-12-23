@@ -9,7 +9,7 @@ import { SettingsMenu } from "../src/client/BrokerDynamicMenu";
 import { ToastProvider } from "../src/client/components/ui";
 import { ToolResultView } from "../src/client/chat/ToolResultView";
 import { getTradingAgentConfig, TRADING_AGENT_CONFIG_BASELINE } from "../src/config/tradingAgentConfig";
-import { ProposeStockTradeCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { setTenantProvidersStateForTest, resetTenantProvidersStateForTest } from "../src/client/tenantProviders";
 import { setBrokerEnvironmentForTest } from "../src/client/brokerEnvironment";
@@ -74,7 +74,6 @@ describe("Issue #3668: Broker Login, Mode Switching, BYOK & Neutral Drafting", (
 
   describe("3. Broker-Neutral Trade Proposal Door", () => {
     it("routes propose_stock_trade to tenant's configured broker (alpaca) when provider is omitted", async () => {
-      const command = new ProposeStockTradeCommand();
       const mockAudit = vi.fn();
       const tradingCalls: any[] = [];
       const fakeTradingStub = {
@@ -107,7 +106,8 @@ describe("Issue #3668: Broker Login, Mode Switching, BYOK & Neutral Drafting", (
         audit: mockAudit,
       } as any;
 
-      const result = await command.execute(
+      const result: any = await executeTradingTool(
+        "propose_stock_trade",
         {
           symbol: "AAPL",
           action: "BUY",

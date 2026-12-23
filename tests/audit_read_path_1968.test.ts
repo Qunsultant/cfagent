@@ -28,7 +28,7 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import type { AuditEvent } from "../src/types";
 
 const req = (method: string, path: string) =>

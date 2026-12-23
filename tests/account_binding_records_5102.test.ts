@@ -92,13 +92,13 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
 }));
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,
   type JobRunRecord,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   createD1JobRunRecordDb,
@@ -121,7 +121,7 @@ import {
   runSummaryFromJobRunRecord,
   runSummaryFromReport,
 } from "../src/services/runSummaries";
-import { runFromJobRunRecord } from "../src/services/workflowRuns";
+import { runFromJobRunRecord } from "../src/supra/supraflo/core/workflowRuns";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";

@@ -46,8 +46,8 @@ const FAMILY_FILES = [
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
-  "src/services/asyncJobGate.ts",
   "src/supra/supraflo/core/shardJobs.ts",
+  "src/supra/supraflo/core/asyncJobGate.ts",
 ] as const;
 
 const DATA_LAYER_FILES: Array<[string, number]> = [

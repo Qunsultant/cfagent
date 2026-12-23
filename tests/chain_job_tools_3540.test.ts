@@ -31,7 +31,7 @@ import {
 import { MeshDoorError } from "@supra/via/door-identity";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -52,27 +52,28 @@ import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ensureAnalyzePipelineJobs,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
+
 import {
   ensureGeneratePipelineJobs,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
   PIPELINE_CHAIN_STAGE_ORDER,
-} from "../src/services/pipelineChains";
+} from "../src/supra/supraflo/core/pipelineChains";
 import {
   CHAIN_PIPELINE_CATALOG,
   buildChainSurfaceView,
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
-} from "../src/services/chainPipelineJobs";
+} from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type {
   MarketDataResearchCompanyFundamentals,
