@@ -231,7 +231,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 - Related: [blueprint-01](../blueprint/blueprint-01.md),
   [ABOK target blueprint](../blueprint/abok-target-blueprint.md),
-  [design assessment-02](../design/assessment-02.md).
+  [design analysis](../design/design-analysis.md).
 - A consolidated diagrams doc (system flow, component relationships)
   is pending under this parent issue (#1449); no owner is assigned by
   guess.

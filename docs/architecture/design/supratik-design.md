@@ -324,4 +324,22 @@ only on zero-caller proof, callers migrated same PR.
 - Consumed: CPO #7793 (no command/interaction layer added; existing command file only repoints its import) and CBO #8193 (non-SupraTik meshDoors families stay for 6c-1+).
 - Goal-store reconciliation gap (named, not swapped): `api_tik_goal_*` executor uses the tikGoal store while the goal service/handler/mesh goal door use `unified_schedules` kind='goal'; reconciling them (incl. legacy client schedule-create payloads) is its own build under #8306 follow-up, not a silent rewire in this move.
 
-Folder-move slice A (config/catalogue): the owned job catalogue, built-in scheduled goals, and system schedules (JSON + readers), schedule modes/vocabularies (list/row/source/sections, run-ledger), and firing guards/gates (due guard, kill-switch, firing-rate alert, frequency floor, paused trigger, start-paused, heartbeat watchdog, missed-schedule grace, goal-run retention, scheduled-job alert, stale async-job reap) now live physically in `src/supra/supratik/config/` behind the client-safe `@supra/tik/config` entry plus `@supra/tik/config/catalogue` for the trading-importing catalogue reader (tsconfig + vite aliases, before `@supra/tik`, split to avoid module cycles into low-level schedule services); external consumers repoint to those barrels, values and behaviour unchanged, proof derived from the catalogue data in `tests/supratik_config_folder_move.test.ts` (no hand pin). Host config/types stay named exports of the capability barrel, not the client-safe config entry. Residue: `src/services/scheduleControls.ts` (managed-settings service), job-definition catalogue (SupraFlo substrate), orchestrator schedule files and data ports remain outside for their own slices.
+## Data-ports home move (2026-12-23, programme #7675)
+
+The unified schedule store/ports/adapters, schedule settings
+(unified_schedule_settings + agent loop settings), tick history,
+pending schedule approvals, the tikGoal store, and the chain
+schedule ports/projection/authority/status door moved from
+`src/data/` (loop-settings definition from `src/services/`) into
+`src/supra/supratik/{ports,adapters,config,core,doors}/`.
+Production consumers outside the capability consume them only
+through the `@supra/tik` barrel; capability-internal consumers use
+relative imports. Old paths are archived path-mirrored as
+`.deprecated.ts` with superseded-by headers, zero callers both
+ways, never deleted. No behaviour, schema, table, door name or
+scope change; D1 tables and the drizzle schema home are unchanged.
+Proof: `tests/supratik_data_ports_home.test.ts`.
+
+Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
+
+Folder-move slice A (config/catalogue): the owned job catalogue, built-in scheduled goals, and system schedules (JSON + readers), schedule modes/vocabularies (list/row/source/sections, run-ledger), and firing guards/gates (due guard, kill-switch, firing-rate alert, frequency floor, paused trigger, start-paused, heartbeat watchdog, missed-schedule grace, goal-run retention, scheduled-job alert, stale async-job reap) now live physically in `src/supra/supratik/config/` behind the client-safe `@supra/tik/config` entry plus `@supra/tik/config/catalogue` for the trading-importing catalogue reader (tsconfig + vite aliases, before `@supra/tik`, split to avoid module cycles into low-level schedule services); external consumers repoint to those barrels, values and behaviour unchanged, proof derived from the catalogue data in `tests/supratik_config_folder_move.test.ts` (no hand pin). Host config/types stay named exports of the capability barrel, not the client-safe config entry. Residue: `src/services/scheduleControls.ts` (managed-settings service), job-definition catalogue (SupraFlo substrate), orchestrator schedule files remain outside for their own slices.

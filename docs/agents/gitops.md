@@ -1037,7 +1037,7 @@ Do **not** rely on GitHub's auto-merge request to merge here, and never pass str
 - The flags make the CLI exit without enqueuing.
 - Worse, an auto-merge request records the repository's **default** merge method — SQUASH on this repo — even when the mutation asks for `mergeMethod: REBASE` (verified 2026-11-12 on a live PR: the mutation returned SQUASH). Historically under the rebase-only ruleset that request could never merge, so the PR sat green, `CLEAN` and unmerged (#4267, #4219, #4244, #4283, #4285, #4297, #4303); enrollment remains queue entry regardless of allowed method.
 
-The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gate completion** (`workflow_run` on CI, `Policy Gate`, `CodeQL`, `Secret Scanning`, PR-branch runs only), on `pull_request` (immediately, when the head is already green), and via a **re-enqueue watchdog** (`check_run` completions + manual dispatch, #7096): a re-run's `workflow_run` completion may not fire enrollment (#5889), but a re-run's check completion does, so the watchdog re-enrolls a green + CLEAN + unqueued PR whose head is older than 15 minutes. The 5-minute sweep is deleted (#7096 — schedules are throttled to hours, so a cron sweep is not a real retry). The verdict is the head's whole `statusCheckRollup`, not the triggering workflow's conclusion — that is what removes the original race: the 19:10:24Z run on 2026-11-13 carried PR #4442's branch, was rejected with UNPROCESSABLE (required status check "Policy Gate" is in progress), and nothing retried (#4444). Schedules are not a reliable retry here: 30+ minutes after #4489 merged neither new schedule had produced a run, while a `*/15` workflow was running about five times a day — so the event carries the latency and the watchdog only catches stragglers (#4490). A ready flip fires no CI completion, so `ready_for_review` is its own trigger, and the ready half (`auto-ready-drafts.yml`) uses the same gate-completion trigger. The flip itself is `markPullRequestReadyForReview` (GraphQL): the REST `POST /pulls/{n}/ready_for_review` answers 404 here, and a flip that leaves the PR a draft fails the run instead of reporting "already ready" (#4495). The label, the gating workflow set and the sweep limit live in `config/auto-merge.json`, read from the default branch so a PR cannot widen its own eligibility (the run that introduces the file reads its own ref and logs a warning — a bootstrap path that never fires again). PRs authored by an account in `excludedAuthors` (Dependabot today) are never labelled for automation, never flipped ready and never enrolled — an owner rule, recorded 2026-11-14. The workflow creates no auto-merge request at all. A flagless `gh pr merge --auto` is the trap that produced the stall and is not a substitute for a queue entry. The queue call itself runs on a short-lived App token: `enqueuePullRequest` is FORBIDDEN to a workflow token (#4322).
+The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gate completion** (`workflow_run` on CI, `Policy Gate`, `CodeQL`, `Secret Scanning`, PR-branch runs only), on `pull_request` (immediately, when the head is already green), and via a **re-enqueue watchdog** (`check_run` completions + manual dispatch, #7096): a re-run's `workflow_run` completion may not fire enrollment (#5889), but a re-run's check completion does, so the watchdog re-enrolls a green + CLEAN + unqueued PR whose head is older than 15 minutes. The 5-minute sweep is deleted (#7096 — schedules are throttled to hours, so a cron sweep is not a real retry). The verdict is the head's required checks by name (`config/auto-merge.json` `requiredChecks`, judged by `scripts/ci/enrollment-verdict.mjs`; advisory checks such as Playwright shards are excluded and a missing required check fails closed, #8168), read from the head's `statusCheckRollup`, not the triggering workflow's conclusion — that is what removes the original race: the 19:10:24Z run on 2026-11-13 carried PR #4442's branch, was rejected with UNPROCESSABLE (required status check "Policy Gate" is in progress), and nothing retried (#4444). Schedules are not a reliable retry here: 30+ minutes after #4489 merged neither new schedule had produced a run, while a `*/15` workflow was running about five times a day — so the event carries the latency and the watchdog only catches stragglers (#4490). A ready flip fires no CI completion, so `ready_for_review` is its own trigger, and the ready half (`auto-ready-drafts.yml`) uses the same gate-completion trigger. The flip itself is `markPullRequestReadyForReview` (GraphQL): the REST `POST /pulls/{n}/ready_for_review` answers 404 here, and a flip that leaves the PR a draft fails the run instead of reporting "already ready" (#4495). The label, the gating workflow set and the sweep limit live in `config/auto-merge.json`, read from the default branch so a PR cannot widen its own eligibility (the run that introduces the file reads its own ref and logs a warning — a bootstrap path that never fires again). PRs authored by an account in `excludedAuthors` (Dependabot today) are never labelled for automation, never flipped ready and never enrolled — an owner rule, recorded 2026-11-14. The workflow creates no auto-merge request at all. A flagless `gh pr merge --auto` is the trap that produced the stall and is not a substitute for a queue entry. The queue call itself runs on a short-lived App token: `enqueuePullRequest` is FORBIDDEN to a workflow token (#4322).
 
 Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE then; **2026-12-15 owner flip: queue SQUASH, allowed Rebase+Squash (#7712)**. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
 
@@ -1111,7 +1111,12 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      carry named successor merge-tree absorption evidence** — `identical`
      (old-head blob equals the blob in the successor's merge-commit
      tree), `moved` (blob at a named different merge-tree path),
-     `deleted` (present at old base, absent in the merge tree), or
+     `deleted` (present at old base, absent in the merge tree),
+     `successor-evolved` (shared file evolved past the old-head blob in
+     the successor merge tree, but **every substantive old-delta hunk —
+     old head vs old base, added lines present and removed lines absent —
+     is covered** in the merge-tree union, with hunks/delta-lines
+     covered == total named; one uncovered hunk is unabsorbed), or
      `obsolete` (structured
      `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim);
      old-only docs/changelog files are a named allowance. A successor
@@ -1124,6 +1129,17 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      reached main later was not absorbed by this successor. Security/money paths need
      equivalence approved by someone other than the proposer for
      `deleted`/`obsolete` (claim comment author = approver ≠ proposer).
+   - **Joint successors** (content landed through several PRs, e.g.
+     #7813 via #8242 + #8296): declare the set with a structured
+     `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
+     (or `Supersedes #<old> jointly with #<other>`), and the bundle
+     (`superseded_proof_bundle.sh <old> <a>,<b> <out>`) proves absorption
+     as the **union** over every successor's merge tree — per file, and
+     per old-delta hunk for `successor-evolved`. Fail closed: **any**
+     joint successor unmerged or without a merge commit, any declared
+     joint member missing from the bundle, or any successor without a
+     declaration fails the whole proof; a partial union never closes
+     the old PR, and unabsorbed delta is never force-closed.
    - On PASS it posts the proof bundle comment (successor PR, file-set
      comparison, verifier output, `superseded-proof` marker), labels,
      auto-closes the old PR, and deletes its branch.
@@ -1853,3 +1869,5 @@ CI optimization (#8168) implements the ruled sequence: related tests on pull
 requests, full suite sharded nightly, nightly release only after green
 nightly checks, parameters in `config/quality-gates.json`, deployment
 disabled and Docker only. The doc-sync gate (#8255) is already merged.
+
+SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supraflo/core/jobCatalogue.ts import paths updated to the SupraFlo capability home (`src/supra/supraflo/core/`); no CI/CD, process, or configuration rule change.

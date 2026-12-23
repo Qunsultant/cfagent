@@ -78,7 +78,7 @@ sweep is the second detection path, not a replacement.
 `WorkflowRunJobRow` carries `stuck_alerted_at` through
 `readWorkflowRunJobs` (`src/agents/routes/workflowRuns.ts`); the
 run model derives `WorkflowRun.stuck` in `runFromJobs`
-(`src/services/workflowRuns.ts`) — true only when the run is still
+(`src/supra/supraflo/core/workflowRuns.ts`) — true only when the run is still
 `running` AND at least one job carries the claim. "Stuck" is a
 display derivation, NOT a new stored status and NOT a lifecycle
 state: the recorded status stays "running", the lifecycle stays
