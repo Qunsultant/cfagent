@@ -44,6 +44,7 @@ import { InMemoryReselectionStore } from "./inMemoryReselectionAdapter";
 import { InMemoryStrategyPolicyStore } from "./inMemoryStrategyPolicyAdapter";
 import { InMemoryStrategyWeightsStore } from "./inMemoryStrategyWeightsAdapter";
 import type { AdaptationAuditStore } from "./adaptationAuditPorts";
+import { D1AdaptationAuditStore } from "@supra/lin";
 import type { ChallengerSqlExecutor, ChallengerStore } from "./challengerPorts";
 import type { ReselectionStore } from "./reselectionPorts";
 import type {
@@ -89,4 +90,11 @@ export function createInMemoryStrategyClusterPorts(): StrategyClusterPorts {
     settingsRead: new InMemorySettingsReadAdapter(),
     settings: new InMemorySettingsAdapter(),
   };
+}
+
+/** #7530 DO-exit: async D1 adaptation-audit root (AGENT_DB). The
+ *  sync cluster root remains for the transactional promotion unit
+ *  until it moves; async consumers compose here. */
+export function createD1AdaptationAuditPort(db: D1Database): D1AdaptationAuditStore {
+  return new D1AdaptationAuditStore(db);
 }

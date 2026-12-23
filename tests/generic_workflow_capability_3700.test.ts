@@ -35,7 +35,7 @@ import {
 } from "../src/workflows/stageRunnerPorts";
 import { createInMemoryStageCheckpointStore } from "../src/workflows/stageRunnerCheckpoint";
 
-const PLATFORMS_MD = readFileSync("docs/agentic-org/platforms.md", "utf8");
+const HUBS_MD = readFileSync("docs/supra/hubs/README.md", "utf8");
 const CAPABILITIES_MD = readFileSync(
   "docs/architecture/agentic/agent-capabilities.md",
   "utf8",
@@ -49,7 +49,7 @@ function section(doc: string, heading: string, nextHeading: string): string {
 }
 
 describe("manifest registration (#3700)", () => {
-  it("declares the engine as a Technology Platform product in platforms.md's own terms", () => {
+  it("declares the engine as a Technology Platform product in the hubs overview's own terms", () => {
     const cap = GENERIC_WORKFLOW_CAPABILITY;
     expect(cap.id).toBe("generic-workflow-capability");
     expect(cap.name).toBe("Generic workflow capability");
@@ -316,8 +316,8 @@ describe("registry join (#3700)", () => {
 });
 
 describe("documentation truth (#3700)", () => {
-  it("platforms.md names the product at the §3 workflow-execution layer", () => {
-    const section3 = section(PLATFORMS_MD, "## 3.", "## 4.");
+  it("hubs overview names the product at the §3 workflow-execution layer", () => {
+    const section3 = section(HUBS_MD, "## 3.", "## 4.");
     expect(section3).toContain("Generic workflow capability");
     expect(section3).toContain("Technology Platform");
     for (const term of PLATFORM_CAPABILITY_TERMS) {

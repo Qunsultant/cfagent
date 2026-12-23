@@ -140,12 +140,14 @@ verify session/membership state lands only in `sechubdb`.
   and never write security state.
 ## Consolidation note
 
-This document is the rename/consolidation of
-`docs/agentic-org/platforms-ciso.md` (owner directive 2026-12-13): the hub
+This document is the rename/consolidation of the former CISO lane
+platform document (owner directive 2026-12-13; that source no longer
+exists as a live path — this hub document is its successor): the hub
 definition above merged with the CISO lane substance below, one home, no
-duplication. Other lanes consolidate their `platforms-*.md` into hub
-documents (`docs/supra/hubs/<hub>.md`) the same way, indexed from
-[`suprahub.md`](suprahub.md). Stale items corrected on consolidation:
+duplication. Other lanes consolidate into hub documents
+(`docs/supra/hubs/<hub>.md`) the same way, indexed from
+[`../suprahub.md`](../suprahub.md) and the hubs overview
+([README.md](README.md)). Stale items corrected on consolidation:
 SessionStore DO deleted (PR #7705 merged 2026-12-13); SupraAud is a SecHub
 capability; deployment is the container stack (technical detail in
 `docs/architecture/technical/`).
