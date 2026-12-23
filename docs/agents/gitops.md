@@ -1790,3 +1790,8 @@ then the pending capability and documentation slices.
 
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
+
+CI optimization (#8168) implements the ruled sequence: related tests on pull
+requests, full suite sharded nightly, nightly release only after green
+nightly checks, parameters in `config/quality-gates.json`, deployment
+disabled and Docker only. The doc-sync gate (#8255) is already merged.
