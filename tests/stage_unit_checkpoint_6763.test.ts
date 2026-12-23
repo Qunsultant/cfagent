@@ -18,8 +18,8 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   projectStageViews,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { stagesFromEngineViews } from "../src/services/workflowRuns";
 import { analysisCountsFromOutput } from "../src/services/screenerPipelineJobs";
 

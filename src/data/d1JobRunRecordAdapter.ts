@@ -713,7 +713,7 @@ export class D1JobRunRecordStore {
  * because DO SQLite is synchronous, so this async D1 class does
  * not pretend to implement it directly. The pipeline engine
  * consumes run records through the async seam in
- * src/services/jobPipelineEngine.ts (JobRunRecorder), which this
+ * src/supra/supraflo/core/jobPipelineEngine.ts (JobRunRecorder), which this
  * class satisfies structurally — one record shape, one table,
  * two residencies.
  */

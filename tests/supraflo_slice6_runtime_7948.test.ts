@@ -19,7 +19,7 @@ import {
   submitSupraFloJob,
   type ShardRow,
 } from "@supra/flo";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 function stepCtx(over: Partial<JobStepContext>): JobStepContext {
   return {
@@ -134,7 +134,7 @@ describe("slice 6 moved executors execute real jobs (#7948)", () => {
         },
       },
     } as never;
-    const { DISCRETE_JOB_IDS } = await import("../src/services/discreteJobExecutors");
+    const { DISCRETE_JOB_IDS } = await import("../src/supra/supraflo/core/discreteJobExecutors");
     const result = await submitSupraFloJob({
       env,
       job: DISCRETE_JOB_IDS[0],

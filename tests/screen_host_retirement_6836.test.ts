@@ -25,9 +25,9 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
-import { createJobPipelineControl } from "../src/services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../src/supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   prepareScreenDispatch,
   type ScreenerEngineDispatchDeps,

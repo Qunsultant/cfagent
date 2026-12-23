@@ -70,17 +70,21 @@ import {
   type PipelineRunOutcome,
   type ScheduledTasksPipelineDeps,
 } from "../core/scheduledTasksPipeline";
-import type { JobPipelineControl } from "../../../services/jobPipelineEngine";
+
 import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
-import type { JobStatusView } from "../../../services/jobPipelineEngine";
-import type { JobStagesRead } from "../../../services/jobPipelineEngine";
+
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
-import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
-import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
+
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { PipelineChainSurfaceView } from "../../../services/chainPipelineJobs";
+
+import type { JobPipelineControl } from "../core/jobPipelineEngine";
+import type { JobStatusView } from "../core/jobPipelineEngine";
+import type { JobStagesRead } from "../core/jobPipelineEngine";
+import type { AnalyzeJobSurfaceView } from "../adapters/analyzePipelineJobs";
+import type { GenerateJobSurfaceView } from "../adapters/generatePipelineJobs";
+import type { PipelineChainSurfaceView } from "../adapters/chainPipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import type { Env } from "../../../types";

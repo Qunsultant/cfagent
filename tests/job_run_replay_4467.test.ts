@@ -21,9 +21,9 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { buildJobRunRecord } from "../src/services/jobRunRecords";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 
 function makeHarness() {

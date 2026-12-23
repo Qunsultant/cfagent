@@ -30,13 +30,13 @@ import {
   createJobPipelineControl,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { asyncCapabilityJobId } from "../src/services/asyncCapabilitySteps";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 

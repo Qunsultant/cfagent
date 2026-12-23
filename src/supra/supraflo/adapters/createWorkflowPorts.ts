@@ -31,13 +31,13 @@ import {
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import type { Env } from "../../../types";
 import type { WorkflowPort } from "../ports/workflowPorts";
+
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/adapters/createWorkflowPorts",
 });
-
 
 export interface WorkflowEnv {
   JOB_PIPELINE_WORKFLOW?: unknown;

@@ -16,7 +16,7 @@ import {
   createFeedStepRegistry,
   resolveUniverseIndex,
 } from "@supra/tap";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const SYMBOLS = [{ symbol: "AAA" }, { symbol: "BBB" }];
 

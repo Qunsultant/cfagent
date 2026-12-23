@@ -47,7 +47,7 @@ import {
   FEED_PULL_STEP,
   type FeedStepDeps,
 } from "@supra/tap";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {

@@ -178,7 +178,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 2,
     role: "PortThink base schedule/scheduleEvery overrides: the fleet's single arming funnel, delegating to the SDK methods after the #3923 state-off enforcement check (delegation, not arming — the choke point that refuses capability_requires_state:scheduler on ephemeral instances, #3741/#3923)",
   },
-  "src/services/jobPipelineEngine.ts": {
+  "src/supra/supraflo/core/jobPipelineEngine.ts": {
     count: 3,
     role: "job pipeline schedule arming through the JobScheduleHost port (#3534): the definition registration at defineJob + the stage control plane's schedule / re-schedule operations (#3549); payloads are validated job configs and arming is host-mediated, never an inline SDK call",
   },

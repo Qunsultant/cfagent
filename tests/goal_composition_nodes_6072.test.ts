@@ -21,7 +21,7 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import {
   GOAL_COMPOSITION_STEPS,

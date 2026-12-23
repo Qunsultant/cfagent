@@ -21,7 +21,7 @@ import {
   scheduleProvenanceForJobs,
   type ScheduleRecord,
   type WorkflowLifecycleState,
-} from "../src/services/workflowLifecycle";
+} from "../src/supra/supraflo/core/workflowLifecycle";
 import {
   filterWorkflowRuns,
   runFromJobs,

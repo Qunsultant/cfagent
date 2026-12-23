@@ -39,7 +39,7 @@ import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { Env } from "../types";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import {
   readTenantBrokerSelection,

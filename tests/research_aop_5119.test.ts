@@ -7,7 +7,7 @@ import {
 } from "../src/config/researchJobConfig";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 import { maskAccountId } from "../src/config/accountBindings";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   ANALYZE_OODA_STEP,
   EVALUATE_APPLY_STEP,

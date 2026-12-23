@@ -681,7 +681,7 @@ export interface Env {
   // owner-set). PIPELINE_JOB_RESIDENCY: "workflow" (R2, the
   // default) | "host" (R1) | "in-memory" (R3), case-insensitive
   // with padded values accepted. Resolution lives in
-  // src/services/pipelineJobResidency.ts; an undeclared value
+  // src/supra/supraflo/core/pipelineJobResidency.ts; an undeclared value
   // refuses by name. Feed jobs never read this var (#4171/#6715
   // resolver reads FEED_ only). No production value is set here:
   // unset resolves to workflow.

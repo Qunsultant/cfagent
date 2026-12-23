@@ -35,7 +35,7 @@ import {
   type JobRunRecordInput,
 } from "../services/jobRunRecords";
 import type { JobRunRecord } from "./jobRunRecordPorts";
-import type { JobRunRecorder } from "../services/jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 

@@ -40,7 +40,7 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import { createStructuredLogger } from "../observability/structuredLogger";
 import type { OpportunityScanResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   readTenantBrokerSelection,
   type TenantBrokerSelectionRead,

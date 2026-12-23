@@ -24,8 +24,8 @@
  * invalid (fail closed: an operator typo can never silently stop
  * attribute storage or delete profiles).
  */
-import { BusinessError } from "../../outcomes/outcomeAspects";
-import { createOrmPorts } from "../../data/createOrmPorts";
+import { BusinessError } from "../../../../src/outcomes/outcomeAspects";
+import { createOrmPorts } from "../../../../src/data/createOrmPorts";
 import {
   IDP_PROFILE_ATTRIBUTE_SET_KEY,
   IDP_PROFILE_RETENTION_DAYS_KEY,
@@ -33,7 +33,7 @@ import {
   validateIdpProfileConfig,
   type IdpProfileConfig,
 } from "@supra/sec/config/idpProfileConfig";
-import type { UniversalEnvContext } from "../../config/environment";
+import type { UniversalEnvContext } from "../../../../src/config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the IDP profile config needs. */

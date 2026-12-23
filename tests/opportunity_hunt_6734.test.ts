@@ -70,7 +70,7 @@ import {
   readPersistedTechnicalsBars,
 } from "@supra/tap";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
-import { executeOpportunityHuntJob } from "../src/services/discreteJobExecutors";
+import { executeOpportunityHuntJob } from "../src/supra/supraflo/core/discreteJobExecutors";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   buildHuntRunRecordInput,

@@ -68,7 +68,8 @@ import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
 } from "@supra/doc";
-import type { GenerateStepDeps } from "../../../services/generatePipelineJobs";
+
+import type { GenerateStepDeps } from "../adapters/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "@supra/pub/jobs";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
@@ -94,9 +95,11 @@ import {
   INDEX_MIN_MEMBERS,
 } from "../../../trading";
 import { fetchAllUsStockListings } from "@supra/tap";
-import type { OptionsWorkflowStepDeps } from "../../../services/optionsPipelineJobs";
 import { optionsChainStepDepsForWorkflow } from "../../../services/optionsChainPipelineJobs";
 import { createWorkflowResearchStepDeps } from "../../../workflows/researchWorkflowStageDeps";
+
+import type { OptionsWorkflowStepDeps } from "../adapters/optionsPipelineJobs";
+
 import { createHoldingsCsvFetcher } from "@supra/tap";
 import { fetchWikipediaIndexHtml } from "../../../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
@@ -107,17 +110,17 @@ import {
   seedingStepDepsForHost,
 } from "@supra/flo";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import type { JobPipelineDeps } from "../../../services/jobPipelineEngine";
-import type { JobEventSender } from "../../../services/jobPipelineEngine";
-import type { JobPipelineTerminateRun } from "../../../services/jobPipelineEngine";
-import type { JobPipelineRestartRun } from "../../../services/jobPipelineEngine";
+import type { JobPipelineDeps } from "../core/jobPipelineEngine";
+import type { JobEventSender } from "../core/jobPipelineEngine";
+import type { JobPipelineTerminateRun } from "../core/jobPipelineEngine";
+import type { JobPipelineRestartRun } from "../core/jobPipelineEngine";
 import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
 import { JobPipelineError } from "../config/jobPipelineConfig";
 import {
   runJobPipelineWorkflowFlow,
   type JobPipelineWorkflowPayload,
-} from "../../../workflows/jobPipelineWorkflowFlow";
-import type { JobRunOutcome } from "../../../services/jobPipelineEngine";
+} from "./jobPipelineWorkflowFlow";
+import type { JobRunOutcome } from "../core/jobPipelineEngine";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../../../observability/meshTrace";
@@ -125,7 +128,7 @@ import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerCollationTailDeps } from "../../../workflows/screenerCollation";
 import { screenCommandFromArtifact } from "../../../workflows/screenerCollation";
 
-export type { JobPipelineWorkflowPayload } from "../../../workflows/jobPipelineWorkflowFlow";
+export type { JobPipelineWorkflowPayload } from "./jobPipelineWorkflowFlow";
 
 /** String-valued env entries (the registries' knob source) — one shared implementation, ./envStrings. */
 

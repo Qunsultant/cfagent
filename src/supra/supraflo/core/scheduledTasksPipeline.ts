@@ -66,11 +66,15 @@ import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetP
 import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
-import { envStrings } from "./envStrings";
+
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
 import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
-import { deadLetterRunSink } from "../../../services/jobPipelineDeadLetter";
+
+
+import { envStrings } from "../core/envStrings";
+
+import { deadLetterRunSink } from "../core/jobPipelineDeadLetter";
 import {
   JobPipelineControl,
   resolveRunNowTrigger,
@@ -79,18 +83,22 @@ import {
   type JobScheduleHost,
   type JobStagesRead,
   type JobStatusView,
-} from "../../../services/jobPipelineEngine";
+} from "./jobPipelineEngine";
 import { JobPipelineError } from "../config/jobPipelineConfig";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
 } from "../config/jobPipelineConfig";
-import { buildJobStatusReport, resolveSubJob } from "../../../services/jobStageStatus";
+
 import { isJobStageId, jobStageNodePath } from "../ports/stageRunnerPorts";
-import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
-import { addressableStages, jobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
+
 import { buildJobConfigFromSpec } from "../../../services/jobDefinitionSpecBuilder";
 import { buildFeedRunInputDefinition } from "../../../services/runInputCarrier";
+import { buildJobStatusReport, resolveSubJob } from "../core/jobStageStatus";
+
+import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
+import { addressableStages, jobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
+
 import {
   bindJobDefinitionParams,
   bindStageOverrides,
@@ -101,7 +109,9 @@ import {
 } from "../../../agents/scheduledTasksCompletion";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
-import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
+
+
+import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import {
   buildFeedJobRegistry,
   FEED_JOB_DEFAULTS,
@@ -115,13 +125,14 @@ import {
 import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
-} from "../../../services/pipelineJobResidency";
+} from "./pipelineJobResidency";
 import { type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
-import type { JobPipelineWorkflowOperation } from "../../../workflows/jobPipelineWorkflowFlow";
+
+import type { JobPipelineWorkflowOperation } from "../adapters/jobPipelineWorkflowFlow";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
@@ -159,7 +170,8 @@ import {
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
 } from "../../../services/screenerPipelineJobs";
-import type { OptionsWorkflowStepDeps } from "../../../services/optionsPipelineJobs";
+
+import type { OptionsWorkflowStepDeps } from "../adapters/optionsPipelineJobs";
 import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
@@ -173,7 +185,7 @@ import {
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
   type AnalyzeStepDeps,
-} from "../../../services/analyzePipelineJobs";
+} from "../adapters/analyzePipelineJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
@@ -184,22 +196,23 @@ import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
   type GenerateStepDeps,
-} from "../../../services/generatePipelineJobs";
+} from "../adapters/generatePipelineJobs";
 import { createDeliveryDatasetPorts } from "../../../data/createDeliveryDatasetPorts";
+
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
   PIPELINE_CHAIN_CODES,
   PIPELINE_CHAIN_STAGE_ORDER,
   type PipelineChainStageKind,
-} from "../../../services/pipelineChains";
+} from "./pipelineChains";
 import {
   buildChainSurfaceView,
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
   CHAIN_PIPELINE_CATALOG,
   type PipelineChainSurfaceView,
-} from "../../../services/chainPipelineJobs";
+} from "../adapters/chainPipelineJobs";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createHoldingsCsvFetcher } from "@supra/tap";
 import { fetchWikipediaIndexHtml } from "../../../services/indexListJob";

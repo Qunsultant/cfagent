@@ -1853,3 +1853,5 @@ CI optimization (#8168) implements the ruled sequence: related tests on pull
 requests, full suite sharded nightly, nightly release only after green
 nightly checks, parameters in `config/quality-gates.json`, deployment
 disabled and Docker only. The doc-sync gate (#8255) is already merged.
+
+SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/config/jobCatalogue.ts import paths updated to the SupraFlo capability home (`src/supra/supraflo/core/`); no CI/CD, process, or configuration rule change.

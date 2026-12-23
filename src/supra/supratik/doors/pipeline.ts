@@ -68,16 +68,16 @@ import {
   type JobRunTrigger,
 } from "../../../data/jobRunRecordPorts";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
-import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
+import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
-import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
+import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import {
   resolveRunNowTrigger,
   type JobStagesRead,
   type JobStatusView,
-} from "../../../services/jobPipelineEngine";
+} from "../../supraflo/core/jobPipelineEngine";
 import { buildFeedRunInputDefinition } from "../../../services/runInputCarrier";
 import { structuredLog } from "../config/host";
 import {

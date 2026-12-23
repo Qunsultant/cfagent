@@ -44,7 +44,7 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
   type JobStepJournalMeta,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { OTEL_J1J7_COMPONENT } from "./otelLogs";
 
 /** The dependencies every J1–J7 traces observer needs. */

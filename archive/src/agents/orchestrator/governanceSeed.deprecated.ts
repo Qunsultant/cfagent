@@ -19,14 +19,14 @@
  * no-op. Throws when AGENT_DB is unbound — the caller surfaces
  * the error, never a fabricated result.
  */
-import { createGovernanceAdapter } from "../../data/createGovernancePorts";
-import { BusinessError } from "../../outcomes/outcomeAspects";
-import { ensureGovernanceSchema } from "../../data/d1GovernanceAdapter";
+import { createGovernanceAdapter } from "../../../../src/data/createGovernancePorts";
+import { BusinessError } from "../../../../src/outcomes/outcomeAspects";
+import { ensureGovernanceSchema } from "../../../../src/data/d1GovernanceAdapter";
 import {
   seedGovernanceHalt,
   type GovernedHaltState,
-} from "../../data/governedHalt";
-import type { UniversalEnvContext } from "../../config/environment";
+} from "../../../../src/data/governedHalt";
+import type { UniversalEnvContext } from "../../../../src/config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the governance seed needs. */

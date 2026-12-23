@@ -26,8 +26,8 @@ import {
   jobRunRecorderFromStore,
   projectStageViews,
   type JobStageView,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   buildWorkflowRunsPage,
   runFromReportDocument,
@@ -46,7 +46,7 @@ import {
   D1AuditReportAdapter,
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
-import type { JobStagesRead } from "../src/services/jobPipelineEngine";
+import type { JobStagesRead } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 const T0 = Date.parse("2026-11-28T19:30:34.235Z");
 

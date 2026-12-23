@@ -117,7 +117,7 @@ const KNOWN_ORPHANS = [
   "src/client/ApprovalsPanel.tsx",
   // Deprecated in place in #7523 (Feeds page + Schedules run ledger
   // folded into Workflows); preserved under §22.
-  "src/client/FeedsPanel.deprecated.tsx",
+  "archive/src/client/FeedsPanel.deprecated.tsx",
   "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
 ];
 

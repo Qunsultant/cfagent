@@ -11,7 +11,7 @@
  *   run deadline) whenever a run deadline applies (feed jobs);
  *   non-feed jobs carry the stage timeout alone.
  * - Decision 2: `timeoutMs?: number` on JobNodeConfig; the global
- *   default lives in src/services/stageTimeouts.ts (defaults table
+ *   default lives in src/supra/supraflo/core/stageTimeouts.ts (defaults table
  *   + STAGE_TIMEOUT_MS env knob + resolveStageTimeoutMs, fail-closed
  *   by name), resolved node → env-resolved default; stageForNode
  *   reads it and clamps to the run bound threaded from executeRun.
@@ -35,7 +35,7 @@ import {
   resolveStockScreenAwaitDeadlineMs,
   STAGE_TIMEOUT_KNOB,
   STAGE_TIMEOUTS,
-} from "../src/services/stageTimeouts";
+} from "../src/supra/supraflo/core/stageTimeouts";
 import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   DEFAULT_PIPELINE_POLICY,
@@ -58,8 +58,8 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { createFeedStepRegistry } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
