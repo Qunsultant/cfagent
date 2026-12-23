@@ -141,8 +141,8 @@ import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
-import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort, createDeliveryClaimsDoor, type DeliveryClaimInput, type DeliveryClaimResult, type DeliveryClaimsDoor } from "@supra/pub/delivery";
-import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
+import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort } from "@supra/pub/delivery";
+import { readSettingRaw, writeSetting, createReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
 import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
@@ -1240,10 +1240,8 @@ export class OrchestratorAgent extends PortThink {
     return {
       env: this.env,
       getOrm: () => this.getOrm(),
-      // Issue #7146 (Gap 4b) — new confirmation holds write to
-      // D1 from cutover forward (migration 0110); null when
-      // AGENT_DB is unbound, in which case the DO port is the
-      // fallback inside createReportConfirmation.
+      // #7884: D1 is the only confirmation store; null when
+      // AGENT_DB is unbound fails closed by name.
       reportConfirmationStore: createReportConfirmationAdapter(this.env),
       sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
@@ -2418,16 +2416,6 @@ export class OrchestratorAgent extends PortThink {
     return createReportConfirmation(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
   }
 
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportConfirmation);
-  private getReportConfirmation(id: string): Promise<any | null> {
-    return getReportConfirmation(undefined, undefined, this.reportDispatchContext(), id);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (decideReportConfirmation);
-  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): Promise<void> {
-    return decideReportConfirmation(undefined, undefined, this.reportDispatchContext(), id, status, decidedBy);
-  }
-
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (storeResearchReportCanonicalAsync);
   private async storeResearchReportCanonicalAsync(
     bodyJson: string,
@@ -2545,38 +2533,7 @@ export class OrchestratorAgent extends PortThink {
     return persistOptionsServeReport(undefined, undefined, this.reportDispatchContext(), outcome);
   }
 
-  /**
-   * Issue #4438 (audit item E-3 from #3943's §15): door —
-   * the durable delivery-suppression claims door. The
-   * workflow residency has no DO SQLite of its own, so its
-   * deliver stage claims through this door, into this (the
-   * shared) Orchestrator instance's mas_delivery_claims —
-   * the SAME table the screener executor claims into — so a
-   * delivery suppressed once stays suppressed across a
-   * restart/retry in every residency. Thin wrappers over
-   * the one seam, like the generate door above: the claim
-   * lands in the DO's SQL store before the caller sends.
-   */
-  async tryClaimDelivery(
-    input: DeliveryClaimInput,
-  ): Promise<DeliveryClaimResult> {
-    return this.deliveryClaimsDoor().tryClaimDelivery(input);
-  }
-
-  async wasClaimedDelivery(
-    input: DeliveryClaimInput,
-  ): Promise<DeliveryClaimResult> {
-    return this.deliveryClaimsDoor().wasClaimedDelivery(input);
-  }
-
-  async releaseDeliveryClaim(input: DeliveryClaimInput): Promise<void> {
-    await this.deliveryClaimsDoor().releaseDeliveryClaim(input);
-  }
-
-  /** The claims door over this instance's durable claims store (#4438). */
-  private deliveryClaimsDoor(): DeliveryClaimsDoor {
-    return createDeliveryClaimsDoor(createLazySupraPubSuppressor(this.env)); // #7893 D1 only
-  }
+  // #7884: claims DO door deleted — D1 mas_delivery_claims only.
 
   async deliverWorkflowScreenOutcome(
     outcome: ScreenerRunOutcome,
