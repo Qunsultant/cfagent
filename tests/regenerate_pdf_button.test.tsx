@@ -75,7 +75,7 @@ describe("Issue #1325 — RegeneratePdfButton", () => {
       pdfStatus: "generated",
       pdfKey: "screener:pdf:abc",
       timestamp: "2026-10-25T12:00:00.000Z",
-      reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3Aabc",
+      reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aabc",
     });
     const onRegenerated = vi.fn();
     await render(<RegeneratePdfButton onRegenerated={onRegenerated} />);
@@ -86,7 +86,7 @@ describe("Issue #1325 — RegeneratePdfButton", () => {
     });
     await flush();
     expect(calls).toHaveLength(1);
-    expect(calls[0].url).toContain("/screener/report:regenerate");
+    expect(calls[0].url).toContain("/screener/reports:regenerate");
     expect(calls[0].method).toBe("POST");
     expect(onRegenerated).toHaveBeenCalledTimes(1);
     expect(container.textContent || "").not.toContain("No stored run");

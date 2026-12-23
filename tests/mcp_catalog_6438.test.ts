@@ -3,7 +3,7 @@
  *
  * One server catalogue, consumed by every surface: the Tools tab, the
  * chat Endpoints tab (McpApiExplorer), and the IAAA admin MCP tab all
- * read the served catalogue (GET /api/v2/mcp/catalog) instead of the
+ * read the served catalogue (GET /api/v2/mcp/catalogs) instead of the
  * hand-maintained `src/client/mcpEndpointsData.ts`. The pins below are
  * the completeness contract for that move:
  *
@@ -30,6 +30,7 @@ import {
   GENERATED_SCREENER_TOOLS,
   GENERATED_SUPRASOC_TOOLS,
   GENERATED_OPTIONS_COPILOT_TOOLS,
+  GENERATED_STOCK_COPILOT_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
@@ -142,6 +143,7 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
       ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
       ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
+      ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
     ]));
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
@@ -288,7 +290,7 @@ describe("mcp catalog 6438 — fetch + parse fail closed", () => {
     });
     const catalog = await fetchMcpCatalog();
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe("/api/v2/mcp/catalog");
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/v2/mcp/catalogs");
     expect(catalog.tools[0].name).toBe("knowledge_search");
     expect(catalog.tools[0].category).toBe("mcp:read");
   });
