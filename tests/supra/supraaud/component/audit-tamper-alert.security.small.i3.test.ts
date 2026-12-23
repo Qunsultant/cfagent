@@ -11,21 +11,28 @@
  * hide the original break.
  */
 import { describe, it, expect } from "vitest";
-import { MockSqlStorage } from "../../../mock-sql";
+import { MockD1Database } from "../../../mock-d1";
+import { createAuditEventAdapter } from "@supra/aud";
+import type { AsyncEventLogPort } from "../../../../src/data/asyncEventLogPorts";
 import { DatabaseORM, verifyStoredAuditChain } from "../../../../src/orm";
 import type { AuditEvent } from "../../../../src/types";
 import { diagnoseAuditChain } from "@supra/sec/audit/auditChain";
 import {
-  recordTamperAlert,
-  verifyStoredAuditChainAndAlert,
+  recordTamperAlertAsync,
+  verifyStoredAuditChainAndAlertD1,
   verifyAndAlertD1Chain,
 } from "@supra/aud";
 import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 
 function makeOrm() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  return { sql, orm };
+  const db = new MockD1Database();
+  const orm = new DatabaseORM(db as never);
+  const events = createAuditEventAdapter({ AGENT_DB: db })!;
+  const tamperPayload = (id: string) =>
+    db.sqlite
+      .prepare(`UPDATE mas_events SET payload = ? WHERE id = ?`)
+      .run(JSON.stringify({ jobId: "tampered" }), id);
+  return { db, orm, events, tamperPayload };
 }
 
 function event(id: string, type: string, payload: Record<string, unknown>): AuditEvent {
@@ -39,9 +46,10 @@ function event(id: string, type: string, payload: Record<string, unknown>): Audi
   };
 }
 
-function tamperAlerts(orm: DatabaseORM): Array<{ payload: Record<string, unknown> }> {
-  return orm.events
-    .findMany({})
+async function tamperAlerts(
+  events: AsyncEventLogPort,
+): Promise<Array<{ payload: Record<string, unknown> }>> {
+  return (await events.findMany({}))
     .filter((r) => r.type === "audit.tamper_detected")
     .map((r) => ({
       payload:
@@ -52,12 +60,12 @@ function tamperAlerts(orm: DatabaseORM): Array<{ payload: Record<string, unknown
 }
 
 describe("tamper diagnosis (#3156)", () => {
-  it("diagnoses a tampered payload with its index and reason", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    sql.exec(`UPDATE mas_events SET payload = ? WHERE id = ?`, JSON.stringify({ jobId: "tampered" }), "a1");
-    const rows = orm.events.findMany({}).map((r) => ({
+  it("diagnoses a tampered payload with its index and reason", async () => {
+    const { orm, events, tamperPayload } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    tamperPayload("a1");
+    const rows = (await events.findMany({})).map((r) => ({
       id: r.id,
       sessionId: r.sessionId,
       type: r.type,
@@ -73,11 +81,11 @@ describe("tamper diagnosis (#3156)", () => {
     expect(diagnosis.reason).toMatch(/hash/i);
   });
 
-  it("a valid chain diagnoses clean", () => {
-    const { orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    const rows = orm.events.findMany({}).map((r) => ({
+  it("a valid chain diagnoses clean", async () => {
+    const { orm, events } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    const rows = (await events.findMany({})).map((r) => ({
       id: r.id,
       sessionId: r.sessionId,
       type: r.type,
@@ -92,55 +100,55 @@ describe("tamper diagnosis (#3156)", () => {
 });
 
 describe("mas_events verification-failure alert (#3156)", () => {
-  it("a corrupted chain records an audit.tamper_detected alert carrying brokenIndex + reason", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    sql.exec(`UPDATE mas_events SET payload = ? WHERE id = ?`, JSON.stringify({ jobId: "tampered" }), "a1");
-    const result = verifyStoredAuditChainAndAlert(orm);
+  it("a corrupted chain records an audit.tamper_detected alert carrying brokenIndex + reason", async () => {
+    const { orm, events, tamperPayload } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    tamperPayload("a1");
+    const result = await verifyStoredAuditChainAndAlertD1(events);
     expect(result.valid).toBe(false);
     expect(result.alertRecorded).toBe(true);
     expect(result.alertId).toMatch(/^tamper_/);
-    const alerts = tamperAlerts(orm);
+    const alerts = await tamperAlerts(events);
     expect(alerts).toHaveLength(1);
     expect(alerts[0].payload.chain).toBe("mas_events");
     expect(alerts[0].payload.brokenIndex).toBe(0);
     expect(typeof alerts[0].payload.reason).toBe("string");
   });
 
-  it("a valid chain records no alert", () => {
-    const { orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    const result = verifyStoredAuditChainAndAlert(orm);
+  it("a valid chain records no alert", async () => {
+    const { orm, events } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    const result = await verifyStoredAuditChainAndAlertD1(events);
     expect(result.valid).toBe(true);
     expect(result.alertRecorded).toBe(false);
     expect(result.alertId).toBeUndefined();
-    expect(tamperAlerts(orm)).toHaveLength(0);
+    expect(await tamperAlerts(events)).toHaveLength(0);
   });
 
-  it("an alert write failure throws — never silent, never swallowed", () => {
-    expect(() =>
-      recordTamperAlert(
+  it("an alert write failure throws — never silent, never swallowed", async () => {
+    await expect(
+      recordTamperAlertAsync(
         {
-          create: () => {
+          create: async () => {
             throw new Error("audit store down");
           },
-        },
+        } as never,
         { chain: "mas_events", brokenIndex: 0, reason: "hash recomputation mismatch" },
       ),
-    ).toThrow("audit store down");
+    ).rejects.toThrow("audit store down");
   });
 
-  it("appending the alert onto a broken tail does NOT repair or hide the break", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    sql.exec(`UPDATE mas_events SET payload = ? WHERE id = ?`, JSON.stringify({ jobId: "tampered" }), "a1");
-    verifyStoredAuditChainAndAlert(orm);
+  it("appending the alert onto a broken tail does NOT repair or hide the break", async () => {
+    const { orm, events, tamperPayload } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    tamperPayload("a1");
+    await verifyStoredAuditChainAndAlertD1(events);
     // The alert row chained onto the tail; the original break persists.
-    expect(verifyStoredAuditChain(orm)).toBe(false);
-    expect(tamperAlerts(orm)).toHaveLength(1);
+    expect(await verifyStoredAuditChain(orm)).toBe(false);
+    expect(await tamperAlerts(events)).toHaveLength(1);
   });
 });
 
@@ -158,7 +166,7 @@ describe("d1-chain verification-failure alert (#3156)", () => {
     const result = await verifyAndAlertD1Chain(
       port,
       {
-        create: (r: AuditEvent) => {
+        create: async (r: AuditEvent) => {
           recorded.push(r);
           return r;
         },
@@ -183,7 +191,7 @@ describe("d1-chain verification-failure alert (#3156)", () => {
     const result = await verifyAndAlertD1Chain(
       port,
       {
-        create: (r: AuditEvent) => {
+        create: async (r: AuditEvent) => {
           recorded.push(r);
           return r;
         },
