@@ -22,7 +22,7 @@ import {
   triggerLabel,
   type SagaChainRunInput,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { scheduleProvenanceForJobs } from "../src/supra/supraflo/core/workflowLifecycle";
 
 function job(overrides: Partial<WorkflowRunJobRow> & { job_id: string }): WorkflowRunJobRow {

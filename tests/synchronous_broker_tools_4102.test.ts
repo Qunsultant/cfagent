@@ -17,7 +17,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 
 type BrokerId = keyof typeof BROKER_CATALOG;
 const SLOTS = ["quote", "preview", "place", "orders", "cancel"] as const;
