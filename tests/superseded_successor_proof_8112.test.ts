@@ -6,7 +6,9 @@ import path from "node:path";
 
 // Behaviour tests for successor-proof mode (#8112): a merged successor that
 // declares `Supersedes #<old>` closes the old PR automatically iff same issue
-// + old changed-file set subset of successor's (+docs/changelog allowance).
+// + every old functional file carries named main-absorption evidence
+// (identical/moved/deleted/obsolete). Successor file-subset alone, a
+// `superseded` label, or an unmerged successor never passes.
 const scriptPath = path.resolve(__dirname, "../scripts/ci/verify_pr_closure.py");
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
@@ -27,17 +29,25 @@ function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   }
 }
 
+const identical = (path: string) => ({
+  path,
+  kind: "identical",
+  evidence: `old-head blob of ${path} identical to main`,
+});
+
 const base = {
   old_pr: 8210,
   successor_pr: 8248,
+  successor_merged: true,
   old_files: ["src/a.ts", "tests/a.test.ts"],
   successor_files: ["src/a.ts", "tests/a.test.ts", "src/b.ts"],
+  absorption: [identical("src/a.ts"), identical("tests/a.test.ts")],
   old_text: "Wire riders (#7734)\nRefs #7734. Budget #7231 named.",
   successor_text: "Wire riders (#7734)\nFixes #7734\nSupersedes #8210 (fresh linear branch).",
 };
 
 describe("successor-proof verifier (#8112)", () => {
-  it("passes when old file set is a subset of the successor's, same issue", () => {
+  it("passes when every old functional file is absorbed on main, same issue", () => {
     const { status, stdout } = runProof(base);
     expect(status).toBe(0);
     const result = JSON.parse(stdout);
@@ -55,7 +65,8 @@ describe("successor-proof verifier (#8112)", () => {
     const result = JSON.parse(stdout);
     expect(result.safe_to_close).toBe(false);
     expect(result.old_only_functional).toEqual(["src/unique.ts"]);
-    expect(result.message).toContain("old-only functional");
+    expect(result.message).toContain("unabsorbed functional delta");
+    expect(result.unabsorbed_functional).toEqual(["src/unique.ts"]);
   });
 
   it("fails on issue mismatch even when files are a subset", () => {
@@ -157,6 +168,12 @@ describe("successor-proof verifier (#8112)", () => {
       "src/moved-away.ts",
       "src/identical.ts",
     ]);
+    expect(result.absorption.map((e: any) => e.kind)).toEqual([
+      "identical",
+      "identical",
+      "deleted",
+      "identical",
+    ]);
   });
 
   it("absorbed list cannot excuse a file outside the old-only set mismatch", () => {
@@ -188,6 +205,140 @@ describe("successor-proof verifier (#8112)", () => {
     expect(stdout).toContain("src/a.ts");
     expect(stdout).toContain("src/b.ts");
     expect(stdout).toContain("declaration: successor-declaration");
+  });
+
+
+  it("fails on successor subset alone: touched file not absorbed on main", () => {
+    // The #8256/#8282 flaw: successor changed the same files, so subset
+    // passed even though the old delta never landed on main.
+    const { status, stdout } = runProof({ ...base, absorption: [] });
+    expect(status).toBe(1);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(false);
+    expect(result.unabsorbed_functional).toEqual([
+      "src/a.ts",
+      "tests/a.test.ts",
+    ]);
+    expect(result.message).toContain("unabsorbed functional delta");
+  });
+
+  it("fails when the successor is unmerged (#8150 stays open)", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      successor_merged: false,
+    });
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).message).toContain("is not merged");
+  });
+
+  it("a superseded label never bypasses absorption", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      absorption: [],
+      old_labels: ["superseded"],
+    });
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).safe_to_close).toBe(false);
+  });
+
+  it("passes moved absorption naming the main path, fails unnamed", () => {
+    const moved = {
+      ...base,
+      absorption: [
+        identical("tests/a.test.ts"),
+        {
+          path: "src/a.ts",
+          kind: "moved",
+          moved_to: "src/supra/tik/a.ts",
+          evidence: "old-head blob present on main at src/supra/tik/a.ts",
+        },
+      ],
+    };
+    expect(runProof(moved).status).toBe(0);
+    const unnamed = {
+      ...moved,
+      absorption: [
+        identical("tests/a.test.ts"),
+        { path: "src/a.ts", kind: "moved", evidence: "moved somewhere" },
+      ],
+    };
+    const { status, stdout } = runProof(unnamed);
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).message).toContain("moved_to");
+  });
+
+  it("security/money obsolete needs equivalence + approver != proposer", () => {
+    const money = {
+      ...base,
+      old_files: ["src/payments/charge.ts"],
+      successor_files: ["src/payments/charge.ts"],
+      absorption: [],
+    };
+    const claim = (author: string) => [
+      {
+        author,
+        body: "Obsolete-Evidence: path=src/payments/charge.ts proposed-by=@alice equivalence=successor charges through SupraPay door api_pay_charge with same amount/idempotency semantics",
+      },
+    ];
+    // No claim at all: unabsorbed.
+    expect(runProof(money).status).toBe(1);
+    // Self-approved claim: proposer == approver fails.
+    const selfApproved = runProof({ ...money, old_comments: claim("alice") });
+    expect(selfApproved.status).toBe(1);
+    expect(JSON.parse(selfApproved.stdout).message).toContain(
+      "approver must differ",
+    );
+    // Independent approver passes and is named in the proof.
+    const approved = runProof({ ...money, old_comments: claim("bob") });
+    expect(approved.status).toBe(0);
+    const record = JSON.parse(approved.stdout).absorption[0];
+    expect(record.kind).toBe("obsolete");
+    expect(record.approver).toBe("bob");
+    expect(record.proposer).toBe("alice");
+  });
+
+  it("security/money deleted absorption also needs approved equivalence", () => {
+    const deleted = {
+      ...base,
+      old_files: ["src/auth/session.ts"],
+      successor_files: ["src/auth/session.ts"],
+      absorption: [
+        {
+          path: "src/auth/session.ts",
+          kind: "deleted",
+          evidence: "present at old base, absent on main",
+        },
+      ],
+    };
+    const bare = runProof(deleted);
+    expect(bare.status).toBe(1);
+    expect(JSON.parse(bare.stdout).message).toContain("equivalence");
+    const approved = runProof({
+      ...deleted,
+      old_comments: [
+        {
+          author: "carol",
+          body: "Obsolete-Evidence: path=src/auth/session.ts proposed-by=@alice equivalence=session handling moved to SupraSec door with same expiry semantics",
+        },
+      ],
+    });
+    expect(approved.status).toBe(0);
+  });
+
+  it("non-sensitive obsolete passes on named equivalence alone", () => {
+    const { status } = runProof({
+      ...base,
+      old_files: ["src/legacy-widget.ts"],
+      successor_files: ["src/legacy-widget.ts"],
+      absorption: [],
+      old_comments: [
+        {
+          author: "alice",
+          body: "Obsolete-Evidence: path=src/legacy-widget.ts proposed-by=@alice equivalence=widget replaced by generated surface in successor",
+        },
+      ],
+    });
+    expect(status).toBe(0);
   });
 
   it("parses successor references from old PR text, ignoring unpublished successors", () => {
