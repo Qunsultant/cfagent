@@ -85,7 +85,7 @@ import {
   type JobListScopedModes,
   type ResolvedHttpDeliveryMode,
   type ResolvedJobListEnvelope,
-} from "./asyncJobModes";
+} from "../supra/supraflo/core/asyncJobModes";
 import {
   resolveChatNlqTurnMode,
   type ChatNlqScopedModes,

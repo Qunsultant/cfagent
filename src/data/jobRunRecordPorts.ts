@@ -194,7 +194,7 @@ export interface LedgerLinkage {
  * `scheduleId`, `asyncJobId`, `workflowId` (extended, not a rewrite).
  * Optional on the interface so rows stored before S1 still parse;
  * the builder always fills them on new rows (see
- * `src/services/jobRunRecords.ts`), and the read normalizer fills
+ * `src/supra/supraflo/core/jobRunRecords.ts`), and the read normalizer fills
  * them as `unknown`/null on legacy rows (see
  * `src/services/consolidatedScheduling.ts`).
  */
@@ -220,7 +220,7 @@ export interface JobRunRecord {
    * to the original: original / re-run / resume / replay) and the
    * origin run id. Optional on the interface so rows stored before
    * #4767 still parse; the builder always fills them on new rows
-   * (see `src/services/jobRunRecords.ts`), and the read normalizer
+   * (see `src/supra/supraflo/core/jobRunRecords.ts`), and the read normalizer
    * fills them as `original`/null on legacy rows. `originRunId` is
    * the run this execution retried (re-run) or the run itself
    * (resume/replay, same run id) — never an invented link.

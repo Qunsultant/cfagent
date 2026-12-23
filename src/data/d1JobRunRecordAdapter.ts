@@ -25,7 +25,7 @@ import {
   type HuntRuleReference,
   type JobRunRecord,
 } from "./jobRunRecordPorts";
-import { normalizeJobRunRecord } from "../services/jobRunRecords";
+import { normalizeJobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import type { JobOutcomeInput, JobOutcomeRow } from "./jobOutcomePorts";
 
 /** Drizzle D1 database object carrying the run-record schema. */
@@ -713,7 +713,7 @@ export class D1JobRunRecordStore {
  * because DO SQLite is synchronous, so this async D1 class does
  * not pretend to implement it directly. The pipeline engine
  * consumes run records through the async seam in
- * src/services/jobPipelineEngine.ts (JobRunRecorder), which this
+ * src/supra/supraflo/core/jobPipelineEngine.ts (JobRunRecorder), which this
  * class satisfies structurally — one record shape, one table,
  * two residencies.
  */

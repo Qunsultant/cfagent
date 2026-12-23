@@ -17,7 +17,7 @@ import {
   DIRECTION_TAGS,
   DIRECTION_TAG_LABELS,
   isDirectionTag,
-} from "../../trading";
+} from "../../trading/client";
 import "./strategyDiscovery.deprecated.css";
 
 export interface StrategyInfo {

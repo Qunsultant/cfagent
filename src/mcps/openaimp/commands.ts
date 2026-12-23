@@ -161,14 +161,6 @@ import {
   CheckPaymentBudgetCommand,
   GetPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
-  ProposeStockTradeCommand,
-  ProposeOptionsTradeCommand,
-  GetTradingAccountsCommand,
-  GetTradingPositionsCommand,
-  GetTradingQuoteCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-  GetTradeApprovalStatusCommand,
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
@@ -252,7 +244,7 @@ import {
   levelsForJobListEnvelope,
   resolveJobListEnvelope,
   type JobListEnvelope,
-} from "../../config/asyncJobModes";
+} from "../../supra/supraflo/core/asyncJobModes";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,
@@ -1554,11 +1546,6 @@ export const McpToolFactory = PlatformCommandRegistry;
     // (list/get) through the same typed doors. Same identity
     // discipline as batch A; no command reaches TradingAgent's
     // approval door — execution stays behind it until S9/G4.
-    self.registerTool(new ProposeStockTradeCommand());
-    self.registerTool(new ProposeOptionsTradeCommand());
-    self.registerTool(new GetTradingAccountsCommand());
-    self.registerTool(new GetTradingPositionsCommand());
-    self.registerTool(new GetTradingQuoteCommand());
     registerSupraDocMcpTools((t) => self.registerTool(t)); // #7800 direct registration, no commands
 
     // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
@@ -1570,9 +1557,6 @@ export const McpToolFactory = PlatformCommandRegistry;
     // server-side, never an argument), and the run's status reads
     // from the workflow binding (get_trade_approval_status). The
     // synchronous settle still has no command.
-    self.registerTool(new StartTradeApprovalCommand());
-    self.registerTool(new DecideTradeApprovalCommand());
-    self.registerTool(new GetTradeApprovalStatusCommand());
 
     // Agent Mesh G1 doors (#2351, S7 batch C): the chat turn reaches
     // BrowserAgent (snap/capture/scrape) and SlackAgent (approval

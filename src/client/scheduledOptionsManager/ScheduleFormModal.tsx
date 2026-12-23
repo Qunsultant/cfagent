@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { CardHeader, Select, TextInput, Modal, Button, Disclosure, Grid } from "../components/ui";
 import { useTenantProviders } from "../tenantProviders";
-import { brokerPresentation } from "../../trading";
+import { brokerPresentation } from "../../trading/client";
 import { ActiveBindingBadge } from "../ActiveBindingBadge";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
 import { useBrokerEnvironment } from "../brokerEnvironment";
 import { listPresets, type ScreenerPreset } from "../ScreenerPresetManager";
 import type { CreatableJob } from "./types";
-import { creatableJobCatalogueEntries } from "../../config/jobCatalogue";
+import { creatableJobCatalogueEntries } from "../../supra/supraflo/core/jobCatalogue";
 import {
   DiscoveryFormSections,
   type DiscoveryFormSectionsProps,

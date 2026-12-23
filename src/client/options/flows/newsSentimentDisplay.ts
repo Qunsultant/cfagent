@@ -1,4 +1,4 @@
-import type { NewsFlowItem } from "../../../trading";
+import type { NewsFlowItem } from "../../../trading/client";
 
 /**
  * Issue #132: how a news item's sentiment is presented in the flows hub.

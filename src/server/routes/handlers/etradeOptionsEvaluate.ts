@@ -26,7 +26,7 @@ import {
 } from "../../../workflows/optionsScreenEngine";
 import { discoveryBrokerStageInput } from "../../../services/discoveryService";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../../../services/jobPipelineEngine";
+import type { JobRunRecorder } from "../../../supra/supraflo/core/jobPipelineEngine";
 import type { BrokerStageInput } from "../../../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
@@ -34,7 +34,7 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../../../workflows/optionsWorkflowHost";
+} from "../../../supra/supraflo/adapters/optionsWorkflowHost";
 import { panelResultToPipelineResult } from "../../../workflows/strategyScreenPorts";
 import type { PanelDiscoveryResult } from "../../../services/recommendationKernel";
 import { resolveAiModelName } from "../../../agents/model";

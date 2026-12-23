@@ -1,4 +1,4 @@
-import { brokerDisplayName } from "../trading";
+import { brokerDisplayName } from "../trading/client";
 import type { TradeRecord } from "../types";
 
 /**
