@@ -167,3 +167,7 @@ storage symbols are defined only inside `src/supra/supradoc/`, moved
 storage/index/config modules are gone live and archived path-mirrored
 with successor markers, and outside consumers import only through
 `@supra/doc/storage` / `@supra/doc/client`.
+
+## Reports Declared Doors (#8358)
+
+Declared Doors pattern applied to the three report tools: name/scope/HITL/execution parity pinned in tests/report_doors_supradoc.test.ts.

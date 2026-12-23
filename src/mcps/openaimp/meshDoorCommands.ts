@@ -37,9 +37,9 @@
  *     broker accounts through TradingAgent.
  *   - `get_trading_positions` (mcp:read)  — their positions.
  *   - `get_trading_quote`     (mcp:read)  — a symbol quote.
- *   - `list_report_assets`    (mcp:read)  — the acting user's
- *     report assets (metadata) through ReportAssetAgent.
- *   - `get_report_asset`      (mcp:read)  — one asset by key.
+ *   Report tools are RETIRED as commands (#8358): list/get/generate
+ *   report assets are SupraDoc Declared Doors
+ *   (src/supra/supradoc/doors/mcpTools.ts), mcp:read/mcp:read/mcp:write.
  * Batch B deliberately had no command reaching TradingAgent's
  * approval door: no execute/approve/decide command existed in this
  * family, by design — order execution stayed behind the existing
@@ -114,8 +114,6 @@ import type {
 import {
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
-  listReportAssetsViaDoor,
-  getReportAssetViaDoor, generateReportAssetViaDoor,
   sendTransactionSnapViaDoor,
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
@@ -123,8 +121,6 @@ import {
   dispatchTransactionSnapViaDoor,
   type PaymentBudgetDoorResult,
   type PaymentsOverviewDoorResult,
-  type ReportAssetsDoorResult,
-  type ReportAssetDoorResult,
   type TransactionSnapDoorInput,
   type PreTradeApprovalDraftDoorInput,
   type PreTradeApprovalTicketDoorResult,

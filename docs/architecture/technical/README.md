@@ -43,3 +43,23 @@ folder are listed once, in the master index
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Purpose
+
+The one vendor/technology home. No architecture lives here.
+
+## What belongs here
+
+Vendor/product/technology evaluation, selection, realization, migration/exit notes.
+
+## What does not belong here
+
+Architecture of any kind (domain folders, blueprints/, enterprise/) — technical documents realize neutral architecture, never define it. Domains carry just domain architecture; no per-domain technical-architecture documents.
+
+## Contents summary
+
+3 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+All folders link here only for realization. Overall structure: [architecture README](../README.md).

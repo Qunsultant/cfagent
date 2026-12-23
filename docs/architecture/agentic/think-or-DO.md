@@ -245,7 +245,7 @@ Input normalize → delta upsert into session (upsert-by-id) → `beforeTurn()` 
 - `docs/architecture/agentic/think-conformance.md` (baseline `f063104`, 2026-10-20; verdicts; findings F1–F6)
 - `docs/architecture/agentic/think-roles-decision.md` (2026-10-20 inventory; "Think is a chat harness" test; migration path conditioned on owner marking OrchestratorAgent Required)
 - `docs/architecture/code/component-taxonomy-01.md` §5 (§5.1 Level 3 current; Level 3 limitations; Level 4 RSI roadmap)
-- `docs/architecture/blueprint/abok-target-blueprint.md` (from main via raw URL; §12 ADR-0004 Approved; §19 Top-10 item 2; Agent SDK port table rows; §13 NFRs)
+- `docs/architecture/blueprints/abok-target-blueprint.md` (from main via raw URL; §12 ADR-0004 Approved; §19 Top-10 item 2; Agent SDK port table rows; §13 NFRs)
 - `src/actors/` (`actorPorts.ts`, `actorSessionStore.ts`, `actorTurnRunner.ts`, `cfAgentsAdapter.ts`, `inMemoryActorAdapter.ts`, `createActorPorts.ts`)
 - `src/a2a/` (`agent-cards.ts` six cards, `index.ts` dispatch + token gate)
 - `src/agents/orchestrator/researchPublish.ts` (`ctx.runAgentTool(ResearchAgent, …)`), `src/agents/orchestrator.ts` (accessors, turn stash, gateway turn), `src/agents/orchestrator/chatTurnHelpers.ts:202` (retrieval graph-expansion failure log — #1740 grounding path)

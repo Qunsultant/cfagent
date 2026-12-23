@@ -70,3 +70,23 @@
 ## What is NOT in this folder
 
 - **Agentic UX (#3082)** — separate workstream; not consolidated here.
+
+## Purpose
+
+User-experience architecture: surfaces, navigation, interaction structure.
+
+## What belongs here
+
+UX structure, shell/navigation architecture, accessibility structure.
+
+## What does not belong here
+
+Visual design detail (design/), product requirements (product/).
+
+## Contents summary
+
+14 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+design/ for UX design; enterprise/ for overall structure. Overall structure: [architecture README](../README.md).

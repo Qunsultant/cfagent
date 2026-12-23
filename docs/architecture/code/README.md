@@ -158,3 +158,23 @@ as resolved.
 | Repo AGENTS.md's deprecation summary lags gitops §22 (rename-to-`*.deprecated.*` + ledger is the current form) | Tracked follow-up: AGENTS.md deprecation-form update (`08` follows §22) |
 | The AOP fit-gap analysis cites `src/errors/errorCatalog.json` as live; it is `errorCatalog.deprecated.json` and the live system is the single catalog | Recorded in `03` and `14`; the assessment itself is retained as history (assessments are not rewritten) |
 | `api-mcp.md` records API violations as remediations, and its counts are stale (17 tools vs the live 118) | `09` is written from current code and the security docs; the assessment is cited as history only |
+
+## Purpose
+
+Code architecture: structure and organization of the codebase.
+
+## What belongs here
+
+Module structure, layering, code organization rules.
+
+## What does not belong here
+
+Runtime/application architecture (application/), standards text (standards/).
+
+## Contents summary
+
+20 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+application/, standards/, guidelines/. Overall structure: [architecture README](../README.md).

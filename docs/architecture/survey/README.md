@@ -88,3 +88,23 @@ canonical location are indexed here, not copied again:
   repo and is not copied into this tree.
 
 Index created by the CISO lane copy (#CISO-bhdm), 2026-11-16, issue #4800.
+
+## Purpose
+
+Surveys: dated research/snapshot records.
+
+## What belongs here
+
+Survey reports, dated evidence snapshots.
+
+## What does not belong here
+
+Current architecture (domain folders) — surveys are historical, never the single source when a domain document exists.
+
+## Contents summary
+
+145 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+Domain folders hold current truth. Overall structure: [architecture README](../README.md).

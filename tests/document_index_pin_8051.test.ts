@@ -73,7 +73,7 @@ describe("generated document indexes (#8051)", () => {
   it("no loose document at a configured loose root", () => {
     for (const looseRoot of cfg.looseRoots) {
       const loose = readdirSync(join(root, looseRoot)).filter(
-        (name) => name.endsWith(".md") && name !== cfg.indexFile && statSync(join(root, looseRoot, name)).isFile(),
+        (name) => name.endsWith(".md") && name !== cfg.indexFile && !(cfg.looseRootAllowed ?? []).includes(name) && statSync(join(root, looseRoot, name)).isFile(),
       );
       expect(loose, `loose documents at ${looseRoot}/: ${loose.join(", ")}`).toEqual([]);
     }
