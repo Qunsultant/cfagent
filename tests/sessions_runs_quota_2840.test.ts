@@ -98,7 +98,7 @@ import { runResourceCapAlert } from "../src/agents/resourceGoals";
 import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 import { createInMemoryScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
 import { createInMemoryAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
+import { startWorkflowInstance } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import { makeLedgerStub } from "./ledger-stub";
 import { createMemoryIdentityBindingStore } from "../src/supra/suprasec/core/identity/identityBinding";
 import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAudit";

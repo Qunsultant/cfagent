@@ -22,7 +22,7 @@ import {
   type WorkflowJobCommand,
   type WorkflowPort,
   type WorkflowStatus,
-} from "./workflowPorts";
+} from "../ports/workflowPorts";
 
 import {
   startManagedWorkflowInstance,

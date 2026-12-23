@@ -178,7 +178,7 @@ describe("4362-P05 one engine control plane", () => {
     // Issue #6796 — the DO method is a 1-line delegation; the five stage
     // ops live in the one module control-plane function, which the
     // dispatcher calls (and the DO delegates to).
-    const controlPlane = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
+    const controlPlane = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
     for (const op of ["runStage", "rerunStage", "stopStage", "resumeStage", "cancelStage"]) {
       expect(controlPlane).toContain(`control.${op}(`);
     }

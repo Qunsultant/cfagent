@@ -97,14 +97,14 @@
  * projection replays are no-ops.
  */
 
-import type { TradingMode } from "../config/modeSwitch";
-import type { StageName } from "../messaging/messagingPorts";
-import type { ScenarioDefinition } from "../services/goalScenarioEngine";
-import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../types";
-import type { BrokerId } from "../trading";
-import type { StockScreenDelivery } from "./stockScreenRunSpec";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { isYahooDataMode } from "./stockScreenPlanner";
+import type { TradingMode } from "../../../config/modeSwitch";
+import type { StageName } from "../../../messaging/messagingPorts";
+import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
+import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../../../types";
+import type { BrokerId } from "../../../trading";
+import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { isYahooDataMode } from "../../../workflows/stockScreenPlanner";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 
 /** Re-exported for workflow callers (single import surface). */
@@ -237,7 +237,7 @@ export interface GoalScreenCommand {
   /** Issue #4436: "yahoo" runs the stock leg on the Yahoo engine (scheduled full-dataset runs). */
   provider?: "yahoo";
   /** Issue #4436: the run's explicit data mode, stamped onto the result before artifact generation. */
-  yahooDataMode?: import("./stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../../../workflows/stockScreenPlanner").YahooDataMode;
   /**
    * Issue #4279 ([One engine] #3550 S4): caller base filters, merged
    * per-field over the plan defaults (the A2A entry's
@@ -286,7 +286,7 @@ export interface WorkflowJobCommand {
    * start. Absent = the family default from configuration; never a
    * second hard-coded mode.
    */
-  executionMode?: import("../data/jobPipelinePorts").JobExecutionMode;
+  executionMode?: import("../../../data/jobPipelinePorts").JobExecutionMode;
   /** Owner login. Required — fail closed without an identity (#1185). */
   userLogin: string;
   /** Shards to run in parallel (computed by the starter from the request). */
@@ -881,7 +881,7 @@ export interface ParentScreenReportInput {
    * from the command + collation and stamped onto the parent
    * canonical body at the store seam.
    */
-  resolvedRunContext?: import("../services/scheduledReports").ResolvedRunContext;
+  resolvedRunContext?: import("../../../services/scheduledReports").ResolvedRunContext;
   /** ISO timestamp for the parent row's created_at. */
   createdAt: string;
 }

@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import {
   DEFAULT_STAGE_PACING_TIER,

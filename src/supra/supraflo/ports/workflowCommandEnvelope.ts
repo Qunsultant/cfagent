@@ -25,7 +25,7 @@
 import {
   isMessageEnvelope,
   type MessageEnvelope,
-} from "../messaging/messagingPorts";
+} from "../../../messaging/messagingPorts";
 import {
   assertWorkflowJobCommand,
   type WorkflowJobCommand,

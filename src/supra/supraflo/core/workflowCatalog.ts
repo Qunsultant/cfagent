@@ -24,15 +24,15 @@
  * note below is stale history, kept only in the field doc.
  */
 
-import { STAGE_NAMES, type StageName } from "../messaging/messagingPorts";
-import { chainId } from "../services/executionTreeIds";
+import { STAGE_NAMES, type StageName } from "../../../messaging/messagingPorts";
+import { chainId } from "../../../services/executionTreeIds";
 import {
   OPTIONS_PIPELINE_STAGES,
   PAYMENT_STEP_IDS,
   SAGA_STEP_IDS,
   TRADE_APPROVAL_STEP_IDS,
-} from "../supra/supraflo/core/stageRuntimeIds";
-import type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
+} from "./stageRuntimeIds";
+import type { StageRetryBucket } from "../ports/stageRunnerPorts";
 
 /** The families the programme covers. */
 export type WorkflowFamily =

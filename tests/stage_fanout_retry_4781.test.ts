@@ -44,7 +44,7 @@ import {
   type StageRunnerStage,
 } from "../src/supra/supraflo/ports/stageRunnerPorts";
 import { fanoutCapExceeded, planRun, planStageFanout } from "../src/supra/supraflo/core/stageRunnerPlan";
-import { DEFAULT_MAX_PARALLEL_SHARDS } from "../src/workflows/workflowPorts";
+import { DEFAULT_MAX_PARALLEL_SHARDS } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   DEFAULT_PIPELINE_POLICY,
   RETRY_BUCKET_NAMES,

@@ -23,7 +23,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowCollation,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 type D1Database = any;
 

@@ -21,7 +21,7 @@ import {
   buildScreenerJobDefinition,
   SCREENER_NODE_STEPS,
 } from "../src/services/screenerPipelineJobs";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 function marketCommand(): WorkflowJobCommand {
   return {

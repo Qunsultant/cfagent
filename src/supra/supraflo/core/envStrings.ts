@@ -10,7 +10,7 @@
  * Non-string bindings (D1, R2, DO namespaces, workflow
  * bindings) are not env knobs and are dropped, never stringified.
  */
-import type { Env } from "../types";
+import type { Env } from "../../../types";
 
 export function envStrings(env: Env): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = {};

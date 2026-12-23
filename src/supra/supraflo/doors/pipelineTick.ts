@@ -27,27 +27,27 @@ import {
   dispatchScheduledPipelineJob,
   pipelineScheduleTaskId,
   type ScheduledTasksPipelineDeps,
-} from "../agents/scheduledTasksPipeline";
-import { readPipelineDispatcherSeams } from "../agents/pipelineDispatcher";
-import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
+} from "../core/scheduledTasksPipeline";
+import { readPipelineDispatcherSeams } from "./pipelineDispatcher";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
-} from "../data/d1JobRunRecordAdapter";
+} from "../../../data/d1JobRunRecordAdapter";
 import {
   declaredTaskIntervalSeconds,
   filterUndeclaredTasks,
   seedDeclaredTaskRecords,
-} from "../services/unifiedScheduleManagement";
-import { isDue } from "../schedule";
+} from "../../../services/unifiedScheduleManagement";
+import { isDue } from "../../../schedule";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { Env } from "../types";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { Env } from "../../../types";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/pipelineTick",
+  component: "supra/supraflo/doors/pipelineTick",
 });
 
 export interface PipelineTickResult {

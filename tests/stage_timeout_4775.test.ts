@@ -36,7 +36,7 @@ import {
   STAGE_TIMEOUT_KNOB,
   STAGE_TIMEOUTS,
 } from "../src/services/stageTimeouts";
-import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/workflows/workflowPorts";
+import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   DEFAULT_PIPELINE_POLICY,
   resolvePipelinePolicy,
@@ -109,7 +109,7 @@ describe("stage default is the pipeline-policy stage deadline (#6757)", () => {
 
   it("the workflow port carries no second literal for the shard timeout", () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-    const ports = readFileSync(resolve(root, "src/workflows/workflowPorts.ts"), "utf8");
+    const ports = readFileSync(resolve(root, "src/supra/supraflo/ports/workflowPorts.ts"), "utf8");
     expect(ports).not.toMatch(/DEFAULT_SHARD_TIMEOUT_MS\s*=\s*10\s*\*\s*60\s*\*\s*1000/);
     expect(ports).toMatch(
       /DEFAULT_SHARD_TIMEOUT_MS\s*=\s*DEFAULT_PIPELINE_POLICY\.stageTimeoutMs/,
