@@ -39,8 +39,8 @@ import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP } from "../src/supra/supraflo/adapters/storePipelineJobs";
 import {

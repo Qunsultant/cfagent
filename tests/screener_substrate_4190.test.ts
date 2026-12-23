@@ -39,7 +39,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   vocabularyStageForNodeKind,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
 import {
   buildFeedJobRegistry,
@@ -52,13 +52,14 @@ import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, DELIVER_APPLY_STEP 
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
+
 import { STORE_APPLY_STEP } from "../src/supra/supraflo/adapters/storePipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import {
   SCREENER_ANALYSIS_STEP,
   SCREENER_DELIVER_STEP,
