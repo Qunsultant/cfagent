@@ -169,7 +169,24 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   identity: {
-    GET: entry(empty, z.object({ code })),
+    // Field-for-field the handler body (toPlatformIdentityView + code,
+    // agenticPayments identity read) in handler order: door projection
+    // (#7388) strips undeclared fields, so a code-only schema would
+    // silently drop the identity view from the /api spelling.
+    GET: entry(
+      empty,
+      z.object({
+        userLogin: z.string(),
+        tenantId: z.string().nullable(),
+        currentTenantId: z.string().nullable(),
+        currentTenantSource: z.string(),
+        hasAccount: z.boolean(),
+        tier: z.string(),
+        creditsUSD: z.number(),
+        includedRunsRemaining: z.number(),
+        code,
+      }),
+    ),
   },
   accountCredits: {
     POST: entry(
@@ -473,7 +490,17 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         code,
         monetizationEnabled: z.boolean(),
         prices: unknown,
-        network: z.string().optional(),
+        topUpLimits: z
+          .object({ minUSD: z.number(), maxUSD: z.number() })
+          .nullable()
+          .optional(),
+        network: z
+          .object({
+            stripeMode: z.string(),
+            x402Network: z.string().nullable(),
+            acceptsMainnet: z.boolean(),
+          })
+          .optional(),
         browserPaymentScope: unknown.optional(),
         failurePolicy: unknown.optional(),
       }),
