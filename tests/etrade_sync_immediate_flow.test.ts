@@ -131,9 +131,9 @@ describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
     expect(forwarded[0].asyncEligible).toBeNull();
   });
 
-  it("GET /api/screener/stocks returns 404 in Worker with zero DO forwards (#6858)", async () => {
+  it("GET /api/v2/screener/stocks returns 404 in Worker with zero DO forwards (#6858)", async () => {
     const { env, forwarded } = await makeEnv();
-    const res = await worker.fetch(req("/api/screener/stocks"), env);
+    const res = await worker.fetch(req("/api/v2/screener/stocks"), env);
     expect(res.status).toBe(404);
     expect(forwarded).toHaveLength(0);
   });

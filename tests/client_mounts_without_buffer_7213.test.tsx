@@ -77,7 +77,7 @@ describe("client mounts without Buffer (#7213)", () => {
               createdAt: "2026-10-27T12:00:00.000Z",
               status: "completed",
               resultCount: 12,
-              reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
+              reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
               xlsxUrl: null,
               csvUrl: null,
               source: "screener",
