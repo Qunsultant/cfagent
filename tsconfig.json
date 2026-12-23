@@ -210,7 +210,7 @@
       "@supra/sec/sessions/sessionCap": ["./src/supra/suprasec/core/sessions/sessionCap.ts"],
       "@supra/sec/sessions/sessionPolicy": ["./src/supra/suprasec/core/sessions/sessionPolicy.ts"],
       "@supra/sec/sessions/sessionRotation": ["./src/supra/suprasec/core/sessions/sessionRotation.ts"],
-      "@supra/sec/throttle/csrf.deprecated": ["./src/supra/suprasec/core/throttle/csrf.deprecated.ts"],
+      "@supra/sec/throttle/csrf.deprecated": ["./archive/src/supra/suprasec/core/throttle/csrf.deprecated"],
       "@supra/sec/throttle/outboundRateLimiter": ["./src/supra/suprasec/core/throttle/outboundRateLimiter.ts"],
       "@supra/sec/throttle/promptInjectionSanitize": ["./src/supra/suprasec/core/throttle/promptInjectionSanitize.ts"],
       "@supra/sec/throttle/rateLimiter": ["./src/supra/suprasec/core/throttle/rateLimiter.ts"],
