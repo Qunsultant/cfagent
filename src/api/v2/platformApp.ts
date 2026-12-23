@@ -23,7 +23,7 @@ import { registerSupraPayCommercialRoutes } from "@supra/pay";
 import { registerCommercialRoutes } from "./routes/commercialRoutes"; // SupraSoc remainder only, pending CLO #8008
 import { registerSupraMktCommercialRoutes } from "@supra/mkt";
 import { registerSupraRevCommercialRoutes } from "@supra/rev";
-import { registerSupraSecCommercialRoutes } from "../../supra/suprasec/doors/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
+import { registerSupraSecCommercialRoutes } from "@supra/sec/doors/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
 import { dispatchOpenApiDomainApp } from "./routes/domainBridge";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
