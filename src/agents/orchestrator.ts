@@ -105,7 +105,7 @@ import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnowne
 
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
-import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
+import { autonomousOptionsAnalysis as autonomousOptionsAnalysisModule, autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, sweepStaleLedgerTasks as sweepStaleLedgerTasksModule, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
 import {
   enforceScheduleBinding as enforceScheduleBindingGuard,
   outcomeWithBinding as outcomeWithBindingGuard,
@@ -652,7 +652,8 @@ export class OrchestratorAgent extends PortThink {
       }
       case "autonomousOptionsAnalysis": {
         return {
-          outcome: await this.executeOptionsAnalysisRun(
+          outcome: await autonomousOptionsAnalysisModule(undefined, undefined,
+            this.scheduledCallbacksContext(),
             p as unknown as AutonomousOptionsAnalysisOptions & { userLogin: string; environment?: ETradeEnvironment },
           ),
         };
@@ -727,7 +728,16 @@ export class OrchestratorAgent extends PortThink {
         return { outcome: undefined };
       }
       case "sweepStaleLedgerTasks": {
-        const result = await this.sweepStaleLedgerTasksUnrecorded(p as { userLogin?: string });
+        const result = await sweepStaleLedgerTasksModule(
+          {
+            env: this.env,
+            sessionKey: () => this.sessionKey(),
+            getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+            getResearchAgent: (login: string) => this.getResearchAgent(login),
+            getScreenerDoors: (login: string) => this.getScreenerDoors(login),
+          },
+          p as { userLogin?: string },
+        );
         return { outcome: staleLedgerSweepOutcome(result), result };
       }
       case "sweepStaleAsyncJobs": {
@@ -965,116 +975,6 @@ export class OrchestratorAgent extends PortThink {
           descriptor: reportId ?? "research run published",
         }
       : { outcome: "failure", error: failureError ?? "research run failed" });
-  }
-
-  /**
-   * Issue #3121 (SupraTik phase 1, item 2) — the
-   * `autonomousOptionsAnalysis` execution core, extracted unchanged
-   * from the method's `runAnalysis` closure (the service construction
-   * through the outcome return) so `executeScheduleCallback` can run
-   * it without the recording wrapper. The owner login and environment
-   * arrive resolved in the payload (ScheduledAgent resolves them from
-   * its stored screener context); the guard, the unowned check, and
-   * the duplicate-slot suppression all run on ScheduledAgent before
-   * this is called. The service, the orchestrator-run record, and the
-   * client broadcast all stay on this host, where their stores and
-   * readers live.
-   */
-  private async executeOptionsAnalysisRun(
-    payload: AutonomousOptionsAnalysisOptions & { userLogin: string; environment?: ETradeEnvironment },
-  ): Promise<ScheduledCallbackOutcome> {
-    // The pending-turn wait lived in the callback method; it moves here
-    // with the execution — the pending chat turn is this host's stash
-    // (waitForPendingTurn polls this.pendingTurn), and the service runs
-    // here. Best-effort: a timeout never fails the run.
-    try {
-      await this.waitForPendingTurn({ timeout: 30_000 });
-    } catch {
-      // Continue if timeout or unhandled
-    }
-    const userLogin = payload.userLogin;
-    const environment = payload.environment;
-    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(this.env)).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {blobStorage:this.ctx.storage,env:this.env,capturePort:(await buildDataProviderPorts(this.env)).captures}, undefined, screenerEventsQueue(this.env), undefined, undefined, undefined, {});
-    const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
-    if ((res as any).skipped) {
-      return { outcome: "skipped", detail: "service skipped" };
-    }
-    if (res.data?.sharded) {
-      return { outcome: "success", descriptor: "sharded to the one engine; the chain job's stages carry the outcome" };
-    }
-    // Issue #223 + #910 + #2091: history row + canonical row, via
-    // the shared recorder (extracted so orchestrator.ts stays
-    // within the #992 size budget). Failures warn inside it and
-    // never turn a completed analysis into a failed one.
-    const { recordOptionsOrchestratorRun } = await import("../services/optionsServeRecord");
-    await recordOptionsOrchestratorRun(
-      { orm: this.getOrm() as never, storage: this.ctx.storage, env: this.env },
-      {
-        timestamp: res.timestamp,
-        success: res.success,
-        trigger: payload?.trigger,
-        thesis: payload?.thesis || "bullish",
-        symbols: res.data?.symbols || payload?.symbols || [],
-        withTrades: res.data?.withTrades ?? 0,
-        summary: res.data?.summary || "",
-        opportunities: res.data?.opportunities || [],
-        error: res.error,
-        pdfKey: res.data?.pdfKey ?? null,
-        xlsxKey: res.data?.xlsxKey ?? null,
-        csvKey: res.data?.csvKey ?? null,
-        reportUrl: res.data?.reportUrl ?? null,
-        canonicalReportId: res.data?.canonicalReportId ?? null,
-        scanRunId: (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ?? null,
-        userLogin: userLogin || undefined,
-      },
-    );
-    if (res.success && res.data) {
-      if (typeof (this as any).broadcast === "function") {
-        try {
-          (this as any).broadcast(
-            JSON.stringify({
-              type: "options_alert",
-              title: "Autonomous Options Intelligence Alert",
-              summary: res.data.summary,
-              symbols: res.data.symbols,
-              withTrades: res.data.withTrades,
-              opportunities: res.data.opportunities,
-              notifications: res.data.notifications,
-              timestamp: res.timestamp,
-            })
-          );
-        } catch {
-          // Non-critical broadcast error
-        }
-      }
-    } else if (!res.success) {
-      // Failure surfacing (issue #112): mirror the success broadcast
-      // for failures — the service audits the failure and records a
-      // session message, and live clients get this broadcast.
-      // Deliberately no throw: platform callback retry is not used
-      // for scheduled jobs — see the failure contract on
-      // ScheduledTasksService.
-      if (typeof (this as any).broadcast === "function") {
-        try {
-          (this as any).broadcast(
-            JSON.stringify({
-              type: "options_alert",
-              title: "Autonomous Options Intelligence Failed",
-              success: false,
-              symbols: payload?.symbols,
-              error: res.error,
-              timestamp: res.timestamp,
-            })
-          );
-        } catch {
-          // Non-critical broadcast error
-        }
-      }
-    }
-    // Issue #2964: the run's outcome for the recording wrapper.
-    return res.success
-      ? { outcome: "success", descriptor: res.data?.summary || "options analysis complete" }
-      : { outcome: "failure", error: res.error ?? "options analysis failed" };
   }
 
   private nlqPortsContext(): NlqPortsDeps {
@@ -1741,95 +1641,18 @@ export class OrchestratorAgent extends PortThink {
 
 
   /**
-   * Issue #3121 #4242: the sweep records its own run (recordScheduleCallbackRun, the #3394 wrapper, mirroring the internal-only callbacks) — before this slice, SDK firings of the sweep left no per-run ledger record, so the home could not show its last run. The sweep-result object maps to an outcome through staleLedgerSweepOutcome (counts in detail); the wrapper's schedule is the normalized record id, never the SDK alarm id (a substrate id that changes on re-arm). The execution stays in sweepStaleLedgerTasksUnrecorded below.
+   * Issue #3121 #4242: the sweep records its own run (recordScheduleCallbackRun, the #3394 wrapper, mirroring the internal-only callbacks) — before this slice, SDK firings of the sweep left no per-run ledger record, so the home could not show its last run. The sweep-result object maps to an outcome through staleLedgerSweepOutcome (counts in detail); the wrapper's schedule is the normalized record id, never the SDK alarm id (a substrate id that changes on re-arm). The execution is the sweepStaleLedgerTasks module door (scheduledCallbacks.ts).
    */
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
    * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
    * an alarm armed on this host keeps firing; the run is recorded once,
-   * on ScheduledAgent. The unrecorded sweep stays below — the execute
-   * entry point runs it on this host, where its stores live.
+   * on ScheduledAgent. The execute entry point runs the module door on this host.
    */
   async sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
     return this.scheduledAgentCallbacks().sweepStaleLedgerTasks(payload);
   }
 
-  /**
-   * Issue #618 (R4 follow-up): Cloudflare Agents Scheduled Callback
-   * that closes stale research and screener task records (#615) for
-   * this instance's user. Each ledger is swept in isolation so one
-   * failure cannot block the other; swept tasks end escalated, never
-   * auto-rerun.
-   */
-  private async sweepStaleLedgerTasksUnrecorded(payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
-    const context = await this.getScreenerExecutionContext();
-    const userLogin = context?.userLogin || payload?.userLogin;
-    if (!userLogin) {
-      structuredLog.warn("orchestrator.stale_task_sweep_skipped_no_owner", {
-        message: "[OrchestratorAgent] Skipping stale-task sweep without an authenticated account owner.",
-      });
-      return { userLogin: null, researchSwept: 0, screenerSwept: 0, researchPruned: 0, screenerPruned: 0 };
-    }
-    let researchSwept = 0;
-    try {
-      const research = this.getResearchAgent(userLogin);
-      if (research) researchSwept = (await research.sweepStaleResearchTasks()).length;
-    } catch (error) {
-      structuredLog.warn("orchestrator.stale_research_sweep_failed", {
-        message: `[OrchestratorAgent] Stale research sweep failed for ${userLogin}:`,
-        userLogin,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-    let screenerSwept = 0;
-    try {
-      screenerSwept = (await this.getScreenerDoors(userLogin).sweepStaleScreenerTasks()).length;
-    } catch (error) {
-      structuredLog.warn("orchestrator.stale_screener_sweep_failed", {
-        message: `[OrchestratorAgent] Stale screener sweep failed for ${userLogin}:`,
-        userLogin,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-    // Issue #635: retention pruning rides the same maintenance path,
-    // in its own isolated legs — a prune failure never affects sweeps.
-    let researchPruned = 0;
-    try {
-      const research = this.getResearchAgent(userLogin);
-      if (research) researchPruned = (await research.pruneExpiredResearchTasks()).length;
-    } catch (error) {
-      structuredLog.warn("orchestrator.research_retention_prune_failed", {
-        message: `[OrchestratorAgent] Research retention prune failed for ${userLogin}:`,
-        userLogin,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-    let screenerPruned = 0;
-    try {
-      screenerPruned = (await this.getScreenerDoors(userLogin).pruneExpiredScreenerTasks()).length;
-    } catch (error) {
-      structuredLog.warn("orchestrator.screener_retention_prune_failed", {
-        message: `[OrchestratorAgent] Screener retention prune failed for ${userLogin}:`,
-        userLogin,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-    const [usageEventsPrunedDo, usageEventsPrunedMirror, usageEventsPrunedResearch] = await pruneUsageEventsMaintenance(undefined, undefined, this.usageEventsCtx(), userLogin);
-    if (researchSwept > 0 || screenerSwept > 0 || researchPruned > 0 || screenerPruned > 0 || usageEventsPrunedDo > 0 || usageEventsPrunedResearch > 0) {
-      structuredLog.info("orchestrator.task_maintenance_summary", {
-        message: `[OrchestratorAgent] Task maintenance for ${userLogin}: research swept=${researchSwept} pruned=${researchPruned}; screener swept=${screenerSwept} pruned=${screenerPruned}; usage-events pruned do=${usageEventsPrunedDo} research=${usageEventsPrunedResearch} mirror=${usageEventsPrunedMirror}.`,
-        userLogin,
-        researchSwept,
-        researchPruned,
-        screenerSwept,
-        screenerPruned,
-        usageEventsPrunedDo,
-        usageEventsPrunedResearch,
-        usageEventsPrunedMirror,
-      });
-    }
-    return { userLogin, researchSwept, screenerSwept, researchPruned, screenerPruned };
-  }
 
   // Issue #3121 (SupraTik phase 1, item 6) — DEPRECATED: the
   // strategy-scan arm moved to ScheduledAgent with the dispatch (superseded by ScheduledAgent.ensureStrategyScanSchedule).

@@ -64,6 +64,63 @@ import {
 import { isAdBeaconsPaused, setAdBeaconsPaused } from "./adBeacons";
 import { RunDetailSections } from "./components/RunDetailsModal";
 import type { RunDetail } from "./runDetails";
+import {
+  isMissingIdLiteral,
+  normalizeJobRunRecord,
+  type JobRunRecord,
+} from "../services/jobRunRecords";
+
+/**
+ * A null linkage id is a recorded fact: rendered, never dropped.
+ * Issue #3650 — the literal "undefined"/"null" is a missing id
+ * stringified upstream, so it reads as missing here too, never as
+ * an id. One definition for every layer: `isMissingIdLiteral`.
+ * (Moved from the archived ScheduleRunLedgerPanel; this panel is
+ * the one ledger, #7523.)
+ */
+export function ledgerLinkageCell(value: string | null | undefined): string {
+  if (typeof value !== "string" || !value.trim() || isMissingIdLiteral(value)) return "—";
+  return value;
+}
+
+export function ledgerLinkageTitle(value: string | null | undefined): string {
+  if (typeof value !== "string" || !value.trim() || isMissingIdLiteral(value)) {
+    return "not applicable";
+  }
+  return value;
+}
+
+/** A linkage id is clickable only when it is a real id (#3650). */
+function usableLinkageId(value: string | null | undefined): value is string {
+  return typeof value === "string" && !!value.trim() && !isMissingIdLiteral(value);
+}
+
+/**
+ * Merge the two ledger read streams into one newest-first list. Both
+ * streams are already newest-first; the merge re-sorts by start time
+ * so a goal run and a schedule run interleave correctly.
+ */
+export function mergeLedgerRuns(
+  scheduleRuns: JobRunRecord[],
+  goalRuns: JobRunRecord[],
+): JobRunRecord[] {
+  const merged = [...scheduleRuns, ...goalRuns].map(normalizeJobRunRecord);
+  merged.sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
+  return merged;
+}
+
+/** Apply the home's deep-link filter: a run id is a job id. */
+export function filterLedgerRuns(
+  runs: JobRunRecord[],
+  scheduleId: string | null | undefined,
+  runId: string | null | undefined,
+): JobRunRecord[] {
+  if (runId) return runs.filter((r) => r.jobId === runId);
+  if (scheduleId) {
+    return runs.filter((r) => r.scheduleId === scheduleId || r.jobId === scheduleId);
+  }
+  return runs;
+}
 
 interface WorkflowRunsResponse {
   count?: number;
@@ -732,6 +789,10 @@ export function WorkflowRunsPanel() {
     statusFilter !== "all" ||
     lifecycleFilter !== "all" ||
     scheduleFilter !== "all" ||
+    reportsFilter !== "all" ||
+    familyFilter !== "all" ||
+    jobFilter !== null ||
+    scheduleIdFilter !== null ||
     query.trim() !== "";
 
   const selected = useMemo(() => runs.find((run) => run.id === selectedId) ?? null, [runs, selectedId]);
@@ -953,25 +1014,25 @@ export function WorkflowRunsPanel() {
       header: "Linkage",
       render: (run: WorkflowRun) => (
         <div className="ui-stack">
-          {run.engineJobId ? (
+          {usableLinkageId(run.engineJobId) ? (
             <Button variant="secondary" size="sm" onClick={() => setJobFilter(run.engineJobId ?? null)} title={`Show run history for ${run.engineJobId}`}>
               {run.engineJobId}
             </Button>
           ) : (
-            <span className="ui-meta-sm">—</span>
+            <span className="ui-meta-sm" title={ledgerLinkageTitle(run.engineJobId)}>—</span>
           )}
           {(run.ledgerOperation || run.ledgerSystem) && (
             <span className="ui-meta-sm">{[run.ledgerOperation, run.ledgerSystem].filter(Boolean).join(" · ")}</span>
           )}
-          <span className="ui-meta-sm">{`schedule: ${run.scheduleId ?? "—"}`}</span>
-          {run.asyncJobId ? (
+          <span className="ui-meta-sm" title={ledgerLinkageTitle(run.scheduleId)}>{`schedule: ${ledgerLinkageCell(run.scheduleId)}`}</span>
+          {usableLinkageId(run.asyncJobId) ? (
             <Button variant="secondary" size="sm" onClick={() => setSelectedAsyncJobId(run.asyncJobId ?? null)} title={`Open job detail for ${run.asyncJobId}`}>
               {run.asyncJobId}
             </Button>
           ) : (
             <span className="ui-meta-sm">async: —</span>
           )}
-          <span className="ui-meta-sm">{`workflow: ${run.workflowId ?? "—"}`}</span>
+          <span className="ui-meta-sm" title={ledgerLinkageTitle(run.workflowId)}>{`workflow: ${ledgerLinkageCell(run.workflowId)}`}</span>
           {run.brokerId && (
             <span className="ui-meta-sm">
               {`${run.brokerId}${run.mode ? ` · ${run.mode}` : ""}${run.modeSource === "pin" ? " · pin" : ""} · ${formatRecordBindingLabel(run)}`}
@@ -1218,7 +1279,12 @@ export function WorkflowRunsPanel() {
                       onClick={() => {
                         setTriggerFilter("all");
                         setStatusFilter("all");
+                        setLifecycleFilter("all");
+                        setScheduleFilter("all");
                         setReportsFilter("all");
+                        setFamilyFilter("all");
+                        setJobFilter(null);
+                        setScheduleIdFilter(null);
                         setQuery("");
                       }}
                     >

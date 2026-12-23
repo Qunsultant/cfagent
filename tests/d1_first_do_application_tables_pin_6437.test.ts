@@ -56,9 +56,11 @@
  * an exception is a decision, not a silent refresh.
  */
 import { describe, expect, it } from "vitest";
-import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue.deprecated";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import {
+  DO_CATALOGUE_ENTRIES,
+  ORM_CATALOGUE_ENTRIES,
+  REMAINDER_CATALOGUE_ENTRIES,
+} from "../src/data/externalDdl";
 import type { CatalogueEntry } from "../src/data/schemaComponent/catalogueTypes";
 
 /**

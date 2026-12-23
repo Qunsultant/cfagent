@@ -552,8 +552,8 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
     expect(src).toContain("platformApiClient");
   });
 
-  it("slice 2: ScheduleRunLedgerPanel runs calls go through the typed client", () => {
-    const src = read("ScheduleRunLedgerPanel.deprecated.tsx");
+  it("slice 2: WorkflowRunsPanel runs calls go through the typed client", () => {
+    const src = read("WorkflowRunsPanel.tsx");
     expect(src).not.toContain('apiFetch("/api/runs?kind=all&limit=100")');
     expect(src).not.toContain("apiFetch(`/api/runs/details?");
     expect(src).toContain("platformApiClient");
@@ -918,8 +918,8 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(jobsApi).not.toContain("fetch(`/api/schedules/${encodeURIComponent(id)}`");
   });
 
-  it("slice 6: ScheduleRunLedgerPanel + adminQueueApi list calls go through the typed client", () => {
-    const ledger = read("ScheduleRunLedgerPanel.deprecated.tsx");
+  it("slice 6: WorkflowRunsPanel + adminQueueApi list calls go through the typed client", () => {
+    const ledger = read("WorkflowRunsPanel.tsx");
     expect(ledger).not.toContain('apiFetch("/api/workflow-runs?limit=100")');
     expect(ledger).toContain("platformApiClient");
     const queue = read("adminQueueApi.ts");

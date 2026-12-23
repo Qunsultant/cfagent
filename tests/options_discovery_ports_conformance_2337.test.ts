@@ -88,7 +88,7 @@ import type {
 import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
 import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import { agentIvHistory } from "../src/data/drizzleSchema";
 import type { StrategyProfileSpec } from "../src/trading/options/strategyProfile";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";

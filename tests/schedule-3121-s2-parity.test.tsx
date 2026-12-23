@@ -69,8 +69,8 @@ import {
   filterLedgerRuns,
   ledgerLinkageCell,
   ledgerLinkageTitle,
-  ScheduleRunLedgerPanel,
-} from "../src/client/ScheduleRunLedgerPanel.deprecated";
+  WorkflowRunsPanel,
+} from "../src/client/WorkflowRunsPanel";
 import { isOverviewGateRefusal, ScheduleQueueView } from "../src/client/ScheduleQueueView";
 import { SchedulesHome } from "../src/client/SchedulesHome";
 import { SchedulesPanel } from "../src/client/SchedulesPanel";
@@ -500,30 +500,63 @@ function fetchStub(
   );
 }
 
-const LINKED_RUN = {
-  system: "orchestrator-schedule",
-  jobId: "sched-1",
-  operation: "autonomousMarketScreen",
-  started: "2026-11-05T10:00:00.000Z",
-  finished: "2026-11-05T10:01:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
+function workflowRun(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "run-1",
+    runId: "run-1",
+    workflow: "Workflow",
+    family: "stock",
+    title: "Run",
+    source: "job-outcome",
+    trigger: "manual",
+    triggerDetail: "Manual",
+    triggeredBy: null,
+    status: "completed",
+    startedAt: "2026-11-12T10:00:00.000Z",
+    finishedAt: "2026-11-12T10:01:00.000Z",
+    durationMs: 60000,
+    stageCount: 0,
+    completedStages: 0,
+    failedStages: 0,
+    stages: [],
+    inputs: {},
+    outputs: {},
+    artifacts: [],
+    deliveryStates: {},
+    error: null,
+    fanoutCapReason: null,
+    resumedSkippedUnits: [],
+    ...over,
+  };
+}
+
+const LINKED_RUN = workflowRun({
+  id: "run-sched-1",
+  runId: "run-sched-1",
+  engineJobId: "sched-1",
+  title: "Market screen",
   trigger: "scheduled",
+  triggerDetail: "Scheduled",
+  startedAt: "2026-11-05T10:00:00.000Z",
   scheduleId: "sched-1",
   asyncJobId: "job-1",
   workflowId: "wf-1",
-  descriptor: "Scanned 400 symbols",
-};
+  ledgerOperation: "autonomousMarketScreen",
+  ledgerSystem: "orchestrator-schedule",
+});
 
-const LEGACY_RUN = {
-  system: "scheduled-agent-goal",
-  jobId: "daily-qa-sweep",
-  operation: "qa.sweep",
-  started: "2026-11-05T09:30:00.000Z",
-  finished: "2026-11-05T09:31:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
-};
+const LEGACY_RUN = workflowRun({
+  id: "run-legacy",
+  runId: "run-legacy",
+  engineJobId: "daily-qa-sweep",
+  title: "QA sweep",
+  trigger: "unknown",
+  triggerDetail: "Not recorded",
+  startedAt: "2026-11-05T09:30:00.000Z",
+  scheduleId: null,
+  asyncJobId: null,
+  workflowId: null,
+});
 
 const OVERVIEW = {
   tenantId: "primary",
@@ -545,35 +578,39 @@ const OVERVIEW = {
 describe("S2-P09 ledger panel — legacy and linked rows both render, nulls as dashes (#3121)", () => {
   it("renders the four linkage columns with nulls as '—' and trigger 'unknown'", async () => {
     fetchStub((url) => {
-      // The one merged read (#3123): the server merges both halves,
-      // so the stub serves both rows on the one endpoint.
-      if (url.includes("/api/ledger/runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN] } };
+      // The one ledger read (#7523): both rows on the workflow-runs endpoint.
+      if (url.includes("/api/workflow-runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN], totalMatched: 2 } };
       return null;
     });
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const text = container.textContent ?? "";
     expect(text).toContain("sched-1");
     expect(text).toContain("daily-qa-sweep");
     expect(text).toContain("job-1");
     expect(text).toContain("wf-1");
-    // The legacy row's nulls render as em dashes (four linkage cells:
-    // schedule/async/workflow are "—"; trigger reads "unknown").
-    expect(text).toContain("unknown");
-    expect(text).toContain("—");
+    // The legacy row's nulls render as em dashes in the Linkage cell
+    // (schedule/async/workflow are "—"; trigger reads "Not recorded").
+    expect(text).toContain("Not recorded");
+    expect(text).toContain("schedule: —");
+    expect(text).toContain("async: —");
+    expect(text).toContain("workflow: —");
     expect(text).toContain("Trigger");
-    expect(text).toContain("Async job");
-    expect(text).toContain("Workflow");
+    expect(text).toContain("Linkage");
   });
 
-  it("a run filter shows only that job's history", async () => {
+  it("a job filter shows only that job's history", async () => {
+    window.history.pushState(null, "", "/?tab=workflow-runs&job=daily-qa-sweep");
+    const calls: string[] = [];
     fetchStub((url) => {
-      // The one merged read (#3123), filtered by jobId server-side;
-      // the stub emulates the filter by returning only the matching row.
-      if (url.includes("/api/ledger/runs")) return { status: 200, body: { runs: [LEGACY_RUN] } };
+      calls.push(url);
+      // The one ledger read, filtered by jobId server-side; the stub
+      // emulates the filter by returning only the matching row.
+      if (url.includes("/api/workflow-runs")) return { status: 200, body: { runs: [LEGACY_RUN], totalMatched: 1 } };
       return null;
     });
-    await render(<ScheduleRunLedgerPanel runId="daily-qa-sweep" />);
+    await render(<WorkflowRunsPanel />);
+    expect(calls.some((u) => u.includes("jobId=daily-qa-sweep"))).toBe(true);
     await settle();
     const text = container.textContent ?? "";
     expect(text).toContain("daily-qa-sweep");
@@ -686,15 +723,16 @@ describe("S2-P12 schedule deep link — focus opens the detail, a missing id rep
 });
 
 describe("S2-P13 one of everything — one UX, one ledger read path, pure core (#3121)", () => {
-  it("the ledger view reuses the JobsPanel reads instead of a second read path", () => {
-    const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
+  it("the one ledger uses the one workflow-runs read instead of a second read path", () => {
+    const ledger = read("src/client/WorkflowRunsPanel.tsx");
     expect(ledger).toContain('from "./jobsApi"');
-    // Issue #3121 Phase 2 (#3123) — the one merged ledger read.
-    expect(ledger).toContain("listAllRuns");
+    // #7523 — the one ledger read, through the typed client.
+    expect(ledger).toContain('platformApiClientArchived("GET", "/api/workflow-runs"');
     expect(ledger).not.toContain("listScheduleRuns");
     expect(ledger).not.toContain("listGoalRuns");
     expect(ledger).not.toContain("fetch(`/api/schedules/runs");
     expect(ledger).not.toContain("fetch(`/api/schedule/runs");
+    expect(ledger).not.toContain("/api/ledger/runs");
   });
 
   it("the home's pure module uses no Cloudflare, no fetch, no window", () => {

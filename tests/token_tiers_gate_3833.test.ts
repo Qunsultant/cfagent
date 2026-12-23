@@ -35,7 +35,7 @@ const ROOT = join(__dirname, "..");
 const CLIENT = join(ROOT, "src", "client");
 const TOKENS_CSS = join(CLIENT, "tokens.css");
 const PRIMITIVES_CSS = join(CLIENT, "components", "ui", "primitives.css");
-const DEPRECATED_CSS = join(CLIENT, "styles.deprecated.css");
+const STYLES_CSS = join(CLIENT, "styles.css");
 const AUDIT_SCRIPT = join(ROOT, "scripts", "token-tiers-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "token_tiers_baseline_3833.json");
 
@@ -227,14 +227,14 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
   for (const f of files) {
     const src = stripComments(f.src);
     const isPrims = f.rel === "src/client/components/ui/primitives.css";
-    const isDeprecated = f.rel === "src/client/styles.deprecated.css";
+    const isStylesSheet = f.rel === "src/client/styles.css";
     for (const m of src.matchAll(VAR_RE)) {
       const name = m[1];
       const entry = { file: f.rel, line: lineOf(src, m.index), token: name };
-      if (isBrandNetwork(name) && !isPrims && !isDeprecated) {
+      if (isBrandNetwork(name) && !isPrims && !isStylesSheet) {
         violations.push({ check: "brand-use", key: `brand-use:${entry.file}:${entry.line}:${name}`, ...entry });
       }
-      if (isBrandNetwork(name) && isDeprecated) {
+      if (isBrandNetwork(name) && isStylesSheet) {
         brandUsesOutsidePrimitives.push(entry);
       }
       if (isBrandAlias(name) && !isPrims) {

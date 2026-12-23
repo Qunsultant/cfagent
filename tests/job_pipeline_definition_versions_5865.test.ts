@@ -22,8 +22,10 @@ const JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL = readFileSync(
   "src/data/ddl/do/do_legacy_compat.sql",
   "utf8",
 );
-import { externalTableSql } from "../src/data/externalDdl";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import {
+  externalTableSql,
+  d1MigrationSql,
+} from "../src/data/externalDdl";
 
 function definition(version: number, marker: string): JobDefinition {
   return {

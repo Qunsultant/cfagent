@@ -31,7 +31,7 @@ import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedScheduleP
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import { unifiedSchedules } from "../src/data/drizzleSchema";
 import type {

@@ -27,9 +27,11 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
-import { externalTableSql } from "../src/data/externalDdl";
+} from "../src/data/migrationReconciler";
+import {
+  INITIAL_SCHEMA_SQL,
+  externalTableSql,
+} from "../src/data/externalDdl";
 import {
   strategies,
   strategyUsage,

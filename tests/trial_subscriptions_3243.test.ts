@@ -45,7 +45,7 @@ import {
   applyMigrations,
   DRIZZLE_MIGRATIONS,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import {
   MS_PER_DAY,
   isTrialSubscription,

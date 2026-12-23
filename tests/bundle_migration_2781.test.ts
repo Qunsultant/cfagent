@@ -15,8 +15,8 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
+} from "../src/data/migrationReconciler";
+import { INITIAL_SCHEMA_SQL } from "../src/data/externalDdl";
 import { createD1ProductBundleDb } from "../src/data/d1ProductBundleAdapter";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 

@@ -15,14 +15,14 @@ import {
   planMigrationStatements,
   planPreCutoverReconciliation,
 } from "../scripts/ci/predeploy-d1-migrate.mjs";
-import * as migrationRunner from "../src/data/migrationRunner.deprecated";
+import * as migrationRunner from "../src/data/migrationReconciler";
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   migrateD1Database,
   type DataMigration,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as {

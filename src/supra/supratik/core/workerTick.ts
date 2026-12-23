@@ -6,14 +6,12 @@
  * shared Orchestrator stub. This factory builds the SAME direct
  * fetch door the alarm tick already uses (`createDirectTickFetch`,
  * core/tick.ts — no second dispatch list, no re-implementation)
- * from Worker-available legs, so reflection, reports-index-
- * backfill, the lifecycle digest, and the outcome recorder run
- * in process on the Worker. Only adaptation and corpus-sync fall
+ * from Worker-available legs, so reflection, adaptation,
+ * reports-index-backfill, the lifecycle digest, and the outcome
+ * recorder run in process on the Worker. Only corpus-sync falls
  * through to `legacyFetch` (the Orchestrator stub), named residue:
- * adaptation weights live in the ResearchAgent DO store and the
- * corpus-sync meta lives in Orchestrator storage — neither has a
- * Worker door yet (corpus consumes the CLO SupraKno doors when
- * they land; this slice builds no corpus door).
+ * corpus-sync meta lives in Orchestrator storage with no D1 home
+ * yet (blocker in core/orchestratorExecution.ts).
  *
  * Residue named plainly: the reflection handler's ORM leg has no
  * Worker home yet — `runReflection` is synchronous over DO
@@ -32,7 +30,8 @@
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import { agentDbBinding } from "../../../config/envBindings";
-import { readScheduleSetting } from "../../../data/d1ScheduleSettings";
+import { readScheduleSetting, writeScheduleSetting } from "../../../data/d1ScheduleSettings";
+import { researchAgentForLogin } from "./research";
 import { createScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { persistScreenerReportCanonicalFromEnv } from "@supra/pub/research";
 import {
@@ -82,6 +81,15 @@ export function createWorkerTickFetch(
       }
     },
     audit,
+    getResearchAgent: (login) =>
+      researchAgentForLogin(
+        (env as { RESEARCH_AGENT?: unknown }).RESEARCH_AGENT,
+        login,
+      ),
+    writeSetting: async (key, value) => {
+      const db = agentDbBinding(env);
+      if (db) await writeScheduleSetting(db, key, value);
+    },
     getScreenerDoors: (login) =>
       createScreenerDoors(env as never, { userLogin: login ?? userLogin }),
     persistScreenerReportCanonical: (result) =>

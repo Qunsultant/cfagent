@@ -1,3 +1,4 @@
+/** @deprecated Archived path-mirrored per gitops §22 (deprecated-archive-all, domain C). Superseded by dispatchResearchEngineRun / executeResearchStageControl (src/workflows/researchScreenEngine.ts); HITL #277 deliver gate extracted to src/workflows/researchDeliverGate.ts. Zero live consumers; frozen record, do not import. */
 /**
  * @deprecated (gitops section 22) — superseded by
  * dispatchResearchEngineRun (src/workflows/researchScreenEngine.ts) and the run_research_job MCP command (Qunsultant/cfagent#8128, 6c-0 of #7466).

@@ -15,9 +15,8 @@
  *   never arms an alarm — the host adapter wires the ports, the
  *   engine only consumes them.
  * - adapters/ — D1 first (production), DO deprecated (the
- *   drain), the DO host adapter that wires the extracted
- *   services to the ScheduledAgent DO, and the deprecated
- *   orchestrator delegations (never deleted).
+ *   drain), and the DO host adapter that wires the extracted
+ *   services to the ScheduledAgent DO.
  * - config/ — the externalized configuration, one home per
  *   value, plus the host config/types the agent file no longer
  *   owns (#7606).
@@ -48,7 +47,7 @@ export * from "./ports";
  * drop it from the barrel. The barrel therefore names the
  * adapter exports that live ONLY in the adapters: the D1
  * discovery-family factories, the D1 budget/tick adapters, the
- * DO host adapter, and the deprecated delegations.
+ * DO host adapter, and the orchestrator execution door.
  */
 export {
   createD1DiscoveryRunDb,
@@ -68,9 +67,9 @@ export {
 } from "./adapters/doHost";
 export { scheduledAgentBudgetService } from "./adapters/budget";
 export {
-  scheduledAgentDeprecatedDelegationService,
-  createDeprecatedOrchestratorLegacyFetch,
-} from "./adapters/orchestratorDelegation.deprecated";
+  executeScheduleCallbackOnOrchestrator,
+  createOrchestratorLegacyFetch,
+} from "./core/orchestratorExecution";
 export * from "./config";
 export * from "./core/callbacks";
 export * from "./core/research";

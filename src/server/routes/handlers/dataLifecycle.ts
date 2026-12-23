@@ -157,7 +157,7 @@ import {
   verifyRecreate,
   type LegReport,
   type RecreateStep,
-} from "../../../data/schemaComponent/recreateRunner.deprecated";
+} from "../../../data/schemaComponent/executor";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

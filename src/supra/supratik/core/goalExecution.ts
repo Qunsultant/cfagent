@@ -97,7 +97,7 @@ import {
 } from "../core/goals";
 import { createDirectTickFetch } from "../core/tick";
 import { runGoalTick } from "../core/tickEngine";
-import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation.deprecated";
+import { createOrchestratorLegacyFetch } from "../core/orchestratorExecution";
 
 export const scheduledAgentGoalExecutionService = {
   /**
@@ -873,10 +873,12 @@ export const scheduledAgentGoalExecutionService = {
           persistScreenerReportCanonicalModule(undefined, undefined, this.reportDispatchContext(), result),
         getAutopilotState: () => this.getAutopilotState(),
         incrementAutopilotOrdersToday: () => this.incrementAutopilotOrdersToday(),
+        getResearchAgent: (login) => this.getResearchAgent(login),
+        writeSetting: (key, value) => this.writeSetting(key, value),
         schedule: (when, callback, payload) =>
           this.host.schedule(when, callback as never, payload),
         cancelSchedule: (id) => this.host.cancelSchedule(id),
-        legacyFetch: createDeprecatedOrchestratorLegacyFetch(this.host.bindings.orchestratorAgent),
+        legacyFetch: createOrchestratorLegacyFetch(this.host.bindings.orchestratorAgent),
       }),
       createSink: () => createObservabilitySink(env),
       dispatchAndAwait: async (promise) => {

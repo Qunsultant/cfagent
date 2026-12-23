@@ -39,17 +39,25 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue.deprecated";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
-import { createCatalogue } from "../src/data/schemaComponent/catalogue";
-import type { SchemaCatalogue } from "../src/data/schemaComponent/catalogue";
+import {
+  D1_CATALOGUE_ENTRIES,
+  DO_CATALOGUE_ENTRIES,
+  ORM_CATALOGUE_ENTRIES,
+  REMAINDER_CATALOGUE_ENTRIES,
+} from "../src/data/externalDdl";
+import {
+  createCatalogue,
+  type SchemaCatalogue,
+  type UncreatableLayer,
+} from "../src/data/schemaComponent/catalogue";
 import type { CatalogueEntry } from "../src/data/schemaComponent/catalogueTypes";
 import {
   executeStatement,
   resolveStatementText,
   type SqlExecutor,
+  legOfEntry,
+  renameTarget,
+  type RecreateLeg,
 } from "../src/data/schemaComponent/executor";
 import {
   createSchemaError,
@@ -61,12 +69,6 @@ import {
   isEmptyDiff,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
-import type { UncreatableLayer } from "../src/data/schemaComponent/recreatePlanner.deprecated";
-import {
-  legOfEntry,
-  renameTarget,
-  type RecreateLeg,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -369,7 +371,7 @@ export function resolveCombinedSteps(): ResolvedStep[] {
   // that follows a rename-away or drop of the same (leg, table)
   // inherits that step's phase, so it cannot run before the table is
   // cleared — the same rule the production runner applies
-  // (recreateRunner.resolveRecreatePlan), computed here independently
+  // (executor.resolveRecreatePlan), computed here independently
   // so the "matches the P4 harness's phased order" test still
   // cross-checks two implementations. The key is (leg, table): legs
   // are separate stores. S1 (#6115) proved a table-keyed rule wrong:

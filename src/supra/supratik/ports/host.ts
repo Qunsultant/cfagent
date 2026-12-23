@@ -249,12 +249,10 @@ export interface ScheduledAgentServiceSurface {
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1
-  // unified store and this host's settings/alarms. The execution
-  // branches whose data still lives on the orchestrator (retention)
-  // delegate to the
-  // shared orchestrator instance instead — see
-  // isDelegatedScheduleExecutionPath below — until their data moves
-  // (item 5, or P5/#4239 for retention). The manual callback triggers
+  // unified store and this host's settings/alarms. Every execution
+  // branch serves on this host (deprecated-archive-all domain C:
+  // trigger-retention included — its stores are D1-resident). The
+  // manual callback triggers
   // (:id/trigger, bulk trigger) and trigger-screen/trigger-renew run
   // here through the callback methods (item 2).
   // ---------------------------------------------------------------------
@@ -1017,7 +1015,6 @@ export interface ScheduledAgentServiceSurface {
  */
 export interface ScheduledAgentInternalSurface {
   unifiedScheduleStore(): Promise<ScheduleStore>;
-  ledgerPost(): ((req: Request) => Promise<Response>) | null;
   getGoals(): Promise<ScheduledGoal[]>;
   loadGoalRecords(): Promise<{
     goals: ScheduledGoal[];
@@ -1054,9 +1051,6 @@ export interface ScheduledAgentInternalSurface {
   scheduledTasksObserveContext(): ScheduledTasksObserveDeps;
   scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps;
   executeCopilotCycleDirect(
-    args: CopilotCycleExecutionArgs,
-  ): Promise<ScheduledCallbackOutcome>;
-  executeCopilotCycleOnOrchestrator(
     args: CopilotCycleExecutionArgs,
   ): Promise<ScheduledCallbackOutcome>;
   asyncJobsContext(): AsyncJobsDeps;
@@ -1115,11 +1109,6 @@ export interface ScheduledAgentInternalSurface {
   getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
   removeUnownedBaselineSchedules(): Promise<void>;
   scheduleBindingGuardDeps(): ScheduleBindingGuardDeps;
-  executeScheduleCallbackOnOrchestrator(
-    callback: string,
-    payload?: unknown,
-  ): Promise<ScheduleCallbackExecutionResult>;
-  delegateScheduleExecutionToOrchestrator(request: Request): Promise<Response>;
   runAlarmTickWork(userLogin: string): Promise<void>;
   postScheduleAuditEvent(event: {
     type: string;

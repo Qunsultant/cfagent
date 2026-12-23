@@ -289,7 +289,7 @@
     ".github/workflows/deploy.yml",
     "src/data/externalDdl.ts",
     "src/data/migrationReconciler.ts",
-    "src/data/migrationRunner.deprecated.ts",
+    "src/data/migrationReconciler.ts",
     "src/data/migrations/",
     "src/data/schemaComponent/"
    ]
@@ -318,9 +318,9 @@
    "triggers": [
     "src/client/",
     "src/client/PatternsPanel.tsx",
-    "src/client/catalog/index.deprecated.ts",
-    "src/server/catalog.deprecated.ts",
-    "src/server/routes/handlers/catalog.deprecated.ts",
+    "archive/src/client/catalog/index.deprecated.ts",
+    "archive/src/server/catalog.deprecated.ts",
+    "archive/src/server/routes/handlers/catalog.deprecated.ts",
     "src/server/routes/handlers/etradeOptions.ts",
     "src/supra/suprareg/api/catalogRoutes.ts",
     "src/supra/suprareg/client/catalogApi.ts",
@@ -553,7 +553,7 @@
     "src/data/drizzleSchema.ts",
     "src/data/migrations/0000_initial_schema.sql",
     "src/data/migrations/0004_spine_default_parents.sql",
-    "src/data/migrations/index.deprecated.ts",
+    "src/data/externalDdl.ts",
     "src/data/migrations/meta/_journal.json",
     "src/server/routes/copilotSchedulesWorkerApi.ts",
     "src/server/routes/handlers/paidStockScreenSeam.ts",
@@ -713,7 +713,7 @@
     "src/client/ScreenersHub.tsx",
     "src/client/StockHub.tsx",
     "src/client/featureFlagClasses.ts",
-    "src/client/options/strategyLibrary.deprecated.ts",
+    "archive/src/client/options/strategyLibrary.deprecated.ts",
     "src/client/pollingConfig.ts",
     "src/client/quotes/symbolSetResolver.ts",
     "src/client/routes.ts"

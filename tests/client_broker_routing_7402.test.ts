@@ -78,7 +78,6 @@ const ALLOWED_FILES = new Set([
   "src/client/brokerEndpoints.ts",
   "src/client/brokerPortfolio.ts",
   "src/client/iaaaEndpointCatalog.ts",
-  "src/client/mcpEndpointsData.deprecated.ts",
   "src/client/restEndpointOverlay.ts",
   "src/client/restEndpointsData.ts",
   "src/client/WorkflowsHub.tsx",

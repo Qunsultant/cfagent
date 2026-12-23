@@ -16,12 +16,12 @@
  * the list stays a deployment fact, not a component constant.
  */
 import { describe, expect, it } from "vitest";
-import { createCatalogue } from "../src/data/schemaComponent/catalogue";
 import {
+  createCatalogue,
   buildRecreateReport,
   planRecreate,
   type UncreatableLayer,
-} from "../src/data/schemaComponent/recreatePlanner.deprecated";
+} from "../src/data/schemaComponent/catalogue";
 import type { ExecutionReport } from "../src/data/schemaComponent/executor";
 import {
   INDEX_ENTRY,

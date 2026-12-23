@@ -51,7 +51,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaIdentityAliases,

@@ -108,7 +108,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { accountBindingAuditFields } from "../src/services/accountBindings";
 import {

@@ -43,9 +43,11 @@ import {
 import { InMemoryTradeAdapter } from "../src/data/inMemoryTradeAdapter";
 import { createTradePorts } from "../src/data/createTradePorts";
 import { masTrades } from "../src/data/drizzleSchema";
-import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import {
+  externalTableSql,
+  d1MigrationSql,
+} from "../src/data/externalDdl";
+import { applyMigrations } from "../src/data/migrationReconciler";
 import type { TradeRecord } from "../src/types";
 import type { TradePort } from "../src/data/tradePorts";
 import { sessionScopeWhere } from "../src/data/tradePorts";

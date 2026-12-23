@@ -15,6 +15,7 @@ import type { DatabaseORM } from "../../orm";
 import type { Env } from "../../types";
 import {
   ScheduledTasksService,
+  type AutonomousOptionsAnalysisOptions,
   type AutonomousStrategyDiscoveryOptions,
 } from "../../services/scheduledTasks";
 import {
@@ -1269,4 +1270,212 @@ export async function runWorkflowStage(
   } catch (err) {
     return { outcome: "failure", error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/**
+ * Archive-all (domain C) — the `autonomousOptionsAnalysis`
+ * execution core as a direct module door, extracted verbatim from
+ * OrchestratorAgent's private `executeOptionsAnalysisRun` (the last
+ * execution that rode the orchestrator-delegation RPC, superseded
+ * by this direct door, #7215/#7615). The owner login and environment arrive resolved in
+ * the payload (the firing host resolves them from its stored
+ * screener context); the guard, the unowned check, and the
+ * duplicate-slot suppression run on the firing host before this is
+ * called. The pending-turn wait is the deps' `waitUntilStable`
+ * (trivially true on a host with no chat turns, the #7215 direct-
+ * callback precedent); the run-history row lands in D1 through
+ * `recordOptionsOrchestratorRun` (optionsRunsStorageFromEnv), and
+ * the client broadcast rides `deps.self`, exactly as the other
+ * direct callbacks broadcast.
+ */
+export async function autonomousOptionsAnalysis(
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload: AutonomousOptionsAnalysisOptions & { userLogin: string; environment?: ETradeEnvironment },
+): Promise<ScheduledCallbackOutcome> {
+  void execution;
+  void universal;
+  try {
+    await deps.waitUntilStable({ timeout: 30_000 });
+  } catch {
+    // Continue if timeout or unhandled
+  }
+  const userLogin = payload.userLogin;
+  const environment = payload.environment;
+  const service = new ScheduledTasksService(deps.env, deps.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, {blobStorage:deps.agentCtx.storage,env:deps.env,capturePort:(await buildDataProviderPorts(deps.env)).captures}, undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, {});
+  const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
+  if ((res as any).skipped) {
+    return { outcome: "skipped", detail: "service skipped" };
+  }
+  if (res.data?.sharded) {
+    return { outcome: "success", descriptor: "sharded to the one engine; the chain job's stages carry the outcome" };
+  }
+  const { recordOptionsOrchestratorRun } = await import("../../services/optionsServeRecord");
+  await recordOptionsOrchestratorRun(
+    { orm: deps.getOrm() as never, storage: deps.agentCtx.storage, env: deps.env },
+    {
+      timestamp: res.timestamp,
+      success: res.success,
+      trigger: payload?.trigger,
+      thesis: payload?.thesis || "bullish",
+      symbols: res.data?.symbols || payload?.symbols || [],
+      withTrades: res.data?.withTrades ?? 0,
+      summary: res.data?.summary || "",
+      opportunities: res.data?.opportunities || [],
+      error: res.error,
+      pdfKey: res.data?.pdfKey ?? null,
+      xlsxKey: res.data?.xlsxKey ?? null,
+      csvKey: res.data?.csvKey ?? null,
+      reportUrl: res.data?.reportUrl ?? null,
+      canonicalReportId: res.data?.canonicalReportId ?? null,
+      scanRunId: (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ?? null,
+      userLogin: userLogin || undefined,
+    },
+  );
+  if (res.success && res.data) {
+    if (typeof (deps.self as any).broadcast === "function") {
+      try {
+        (deps.self as any).broadcast(
+          JSON.stringify({
+            type: "options_alert",
+            title: "Autonomous Options Intelligence Alert",
+            summary: res.data.summary,
+            symbols: res.data.symbols,
+            withTrades: res.data.withTrades,
+            opportunities: res.data.opportunities,
+            notifications: res.data.notifications,
+            timestamp: res.timestamp,
+          })
+        );
+      } catch {
+        // Non-critical broadcast error
+      }
+    }
+  } else if (!res.success) {
+    if (typeof (deps.self as any).broadcast === "function") {
+      try {
+        (deps.self as any).broadcast(
+          JSON.stringify({
+            type: "options_alert",
+            title: "Autonomous Options Intelligence Failed",
+            success: false,
+            symbols: payload?.symbols,
+            error: res.error,
+            timestamp: res.timestamp,
+          })
+        );
+      } catch {
+        // Non-critical broadcast error
+      }
+    }
+  }
+  return res.success
+    ? { outcome: "success", descriptor: res.data?.summary || "options analysis complete" }
+    : { outcome: "failure", error: res.error ?? "options analysis failed" };
+}
+
+/** The host surface the stale-ledger sweep executes against. */
+export interface SweepStaleLedgerTasksDeps {
+  env: Env;
+  sessionKey: () => string;
+  getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
+  getResearchAgent: (userLogin: string) => {
+    sweepStaleResearchTasks: () => Promise<unknown[]>;
+    pruneExpiredResearchTasks: () => Promise<unknown[]>;
+  } | null;
+  getScreenerDoors: (userLogin: string) => {
+    sweepStaleScreenerTasks: () => Promise<unknown[]>;
+    pruneExpiredScreenerTasks: () => Promise<unknown[]>;
+  };
+}
+
+export interface SweepStaleLedgerTasksResult {
+  userLogin: string | null;
+  researchSwept: number;
+  screenerSwept: number;
+  researchPruned: number;
+  screenerPruned: number;
+}
+
+/**
+ * Archive-all (domain C) — the stale-ledger sweep as a
+ * direct module door, extracted verbatim from OrchestratorAgent's
+ * private `sweepStaleLedgerTasksUnrecorded` (it rode the
+ * orchestrator-delegation RPC, superseded by this direct door,
+ * #7215/#7615). Each ledger is swept
+ * in isolation so one failure cannot block the other; swept tasks
+ * end escalated, never auto-rerun. Retention pruning rides the
+ * same maintenance path, in its own isolated legs.
+ */
+export async function sweepStaleLedgerTasks(
+  deps: SweepStaleLedgerTasksDeps,
+  payload?: { userLogin?: string },
+): Promise<SweepStaleLedgerTasksResult> {
+  const context = await deps.getScreenerExecutionContext();
+  const userLogin = context?.userLogin || payload?.userLogin;
+  if (!userLogin) {
+    structuredLog.warn("scheduledCallbacks.stale_task_sweep_skipped_no_owner", {
+      message: "[ScheduledAgent] Skipping stale-task sweep without an authenticated account owner.",
+    });
+    return { userLogin: null, researchSwept: 0, screenerSwept: 0, researchPruned: 0, screenerPruned: 0 };
+  }
+  let researchSwept = 0;
+  try {
+    const research = deps.getResearchAgent(userLogin);
+    if (research) researchSwept = (await research.sweepStaleResearchTasks()).length;
+  } catch (error) {
+    structuredLog.warn("scheduledCallbacks.stale_research_sweep_failed", {
+      message: `[ScheduledAgent] Stale research sweep failed for ${userLogin}:`,
+      userLogin,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  let screenerSwept = 0;
+  try {
+    screenerSwept = (await deps.getScreenerDoors(userLogin).sweepStaleScreenerTasks()).length;
+  } catch (error) {
+    structuredLog.warn("scheduledCallbacks.stale_screener_sweep_failed", {
+      message: `[ScheduledAgent] Stale screener sweep failed for ${userLogin}:`,
+      userLogin,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  let researchPruned = 0;
+  try {
+    const research = deps.getResearchAgent(userLogin);
+    if (research) researchPruned = (await research.pruneExpiredResearchTasks()).length;
+  } catch (error) {
+    structuredLog.warn("scheduledCallbacks.research_retention_prune_failed", {
+      message: `[ScheduledAgent] Research retention prune failed for ${userLogin}:`,
+      userLogin,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  let screenerPruned = 0;
+  try {
+    screenerPruned = (await deps.getScreenerDoors(userLogin).pruneExpiredScreenerTasks()).length;
+  } catch (error) {
+    structuredLog.warn("scheduledCallbacks.screener_retention_prune_failed", {
+      message: `[ScheduledAgent] Screener retention prune failed for ${userLogin}:`,
+      userLogin,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  const { pruneUsageEventsMaintenance } = await import("@supra/lin");
+  const [usageEventsPrunedDo, usageEventsPrunedMirror, usageEventsPrunedResearch] = await pruneUsageEventsMaintenance(undefined, undefined, { env: deps.env, sessionKey: deps.sessionKey }, userLogin);
+  if (researchSwept > 0 || screenerSwept > 0 || researchPruned > 0 || screenerPruned > 0 || usageEventsPrunedDo > 0 || usageEventsPrunedResearch > 0) {
+    structuredLog.info("scheduledCallbacks.task_maintenance_summary", {
+      message: `[ScheduledAgent] Task maintenance for ${userLogin}: research swept=${researchSwept} pruned=${researchPruned}; screener swept=${screenerSwept} pruned=${screenerPruned}; usage-events pruned do=${usageEventsPrunedDo} research=${usageEventsPrunedResearch} mirror=${usageEventsPrunedMirror}.`,
+      userLogin,
+      researchSwept,
+      researchPruned,
+      screenerSwept,
+      screenerPruned,
+      usageEventsPrunedDo,
+      usageEventsPrunedResearch,
+      usageEventsPrunedMirror,
+    });
+  }
+  return { userLogin, researchSwept, screenerSwept, researchPruned, screenerPruned };
 }

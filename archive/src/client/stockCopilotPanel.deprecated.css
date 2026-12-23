@@ -1,0 +1,95 @@
+/** @deprecated superseded; archived #CDO-mha7 */
+/**
+ * DEPRECATED — S-U7 (#5178): renamed to stockCopilotPanel.deprecated.css per gitops §22.
+ * Superseded by src/client/components/ui/primitives.css (ui-* utilities) and
+ * src/client/tokens.css (design tokens). 12 selectors, 12 with live users
+ * in 3 files; rules unchanged, import updated to the new path.
+ * Deletion needs zero consumers plus an owner decision plus a gate
+ * amendment; deletion is never part of a program slice (gitops §22).
+ * See docs/architecture/transition/deprecations.md.
+ */
+/* Stock Copilot panel (issue #3422, #3521) — scp- prefixed, token-only. */
+
+.scp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.75rem 1rem 0;
+  flex: 1;
+  min-height: 0;
+}
+
+.scp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.scp-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scp-title {
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.scp-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scp-desc {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+}
+
+.scp-section-title {
+  font-size: var(--font-size-body-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-top: 0.25rem;
+}
+
+.scp-feed {
+  display: flex;
+  flex-direction: column;
+}
+
+.scp-feed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--color-border-medium);
+  font-size: var(--font-size-body-sm);
+}
+
+.scp-feed-main {
+  flex: 1;
+  color: var(--color-text-primary);
+}
+
+.scp-feed-time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  white-space: nowrap;
+}
+
+/* #3738: the voice control's typed-request row (mic + send). */
+.scp-voice-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.scp-voice-input > :first-child {
+  flex: 1;
+}

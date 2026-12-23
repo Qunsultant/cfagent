@@ -190,7 +190,7 @@ describe("Issue #6040 — the MCP path and the manual route agree on the job id"
 describe("Issue #6040 — the Copilot research door is retired, not left hollow", () => {
   const retired = join(REPO, "archive/src/agents/orchestrator/meshResearchDoor.deprecated.ts");
 
-  it("keeps the retired door as a .deprecated module that names its successor", () => {
+  it("keeps the retired door archived path-mirrored, naming its successor", () => {
     const source = readFileSync(retired, "utf8");
     expect(source).toMatch(/@deprecated/);
     expect(source).toContain("dispatchResearchEngineRun");
@@ -198,7 +198,7 @@ describe("Issue #6040 — the Copilot research door is retired, not left hollow"
 
   it("has no production importer left", () => {
     const importers = sourceFiles().filter((path) =>
-      readFileSync(path, "utf8").includes("meshResearchDoor"),
+      /from\s+"[^"]*meshResearchDoor/.test(readFileSync(path, "utf8")),
     );
     expect(importers.map((path) => relative(REPO, path))).toEqual([]);
   });

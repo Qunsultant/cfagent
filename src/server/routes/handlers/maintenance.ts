@@ -69,7 +69,7 @@ import {
   selectSteps,
   UNCREATABLE_LAYERS,
   verifyRecreate,
-} from "../../../data/schemaComponent/recreateRunner.deprecated";
+} from "../../../data/schemaComponent/executor";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

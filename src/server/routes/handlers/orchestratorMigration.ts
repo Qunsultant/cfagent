@@ -39,8 +39,8 @@ import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session"
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
-import { buildCombinedCatalogue } from "../../../data/schemaComponent/recreateRunner.deprecated";
-import { remainderStatementSql } from "../../../data/schemaComponent/remainderCatalogue.deprecated";
+import { buildCombinedCatalogue } from "../../../data/schemaComponent/executor";
+import { remainderStatementSql } from "../../../data/externalDdl";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

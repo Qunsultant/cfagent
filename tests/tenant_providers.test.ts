@@ -16,7 +16,7 @@ import {
   resolveTenantBroker,
 } from "../src/services/tenantProviders";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveOutcome, codedMessage } from "../src/outcomes/outcomeAspects";
 import { recordStrategyScreenRun } from "../src/services/optionsServeRecord";

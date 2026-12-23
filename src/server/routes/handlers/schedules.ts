@@ -402,15 +402,13 @@ export interface SchedulesRouteDeps {
 }
 
 /**
- * Issue #3121 (SupraTik phase 1) — the schedules paths whose
- * execution still lives on the orchestrator (their data has not
- * moved): the retention sweep and the three options-discovery
- * triggers. ScheduledAgent delegates these (its onRequest) and
- * the orchestrator's narrowed routeRequest branch serves only
- * these; every other schedules path belongs to ScheduledAgent.
- * feed-snapshot is NOT here since item 5: the route mints feed
- * jobs against ScheduledAgent's async-job surface, and the jobs
- * execute locally there.
+ * Issue #3121 (SupraTik phase 1) — the schedules paths the
+ * orchestrator's narrowed routeRequest branch still serves (the
+ * Worker 04:00 retention entry fetches the orchestrator directly).
+ * ScheduledAgent serves the full family including trigger-retention
+ * (deprecated-archive-all domain C: the retention stores are
+ * D1-resident, so nothing delegates from ScheduledAgent any more);
+ * every other schedules path belongs to ScheduledAgent alone.
  */
 export function isDelegatedScheduleExecutionPath(path: string): boolean {
   return (

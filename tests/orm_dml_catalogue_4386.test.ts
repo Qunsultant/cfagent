@@ -61,8 +61,10 @@ import { DO_DML_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doDmlEntri
 import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
 import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";
 import { SchemaErrorCode } from "../src/data/schemaComponent/schemaErrors";
-import { doTableSql } from "../src/data/schemaComponent/doCatalogue.deprecated";
-import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue.deprecated";
+import {
+  doTableSql,
+  ormTableSql,
+} from "../src/data/externalDdl";
 import { Repository } from "../src/data/ormRepositoryCore";
 import {
   EVENT_COLUMN_MAP,

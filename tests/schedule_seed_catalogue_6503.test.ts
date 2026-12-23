@@ -12,12 +12,12 @@ import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 import {
   D1_CATALOGUE_ENTRIES,
   D1_MIGRATION_CODES,
-} from "../src/data/schemaComponent/d1Catalogue.deprecated";
+} from "../src/data/externalDdl";
 import {
   planForLeg,
   resolveRecreatePlan,
   selectSteps,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/executor";
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
 
 const SEED_LITERAL_TS = "2026-11-25T00:00:00.000Z";

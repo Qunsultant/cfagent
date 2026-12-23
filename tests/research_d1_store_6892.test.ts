@@ -31,7 +31,7 @@ import { DatabaseSync } from "node:sqlite";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations, type MigrationDb } from "../src/data/migrationRunner.deprecated";
+import { applyMigrations, type MigrationDb } from "../src/data/migrationReconciler";
 import {
   createD1ResearchStoreDb,
   createD1ResearchStorePorts,

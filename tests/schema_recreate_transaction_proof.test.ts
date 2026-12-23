@@ -52,7 +52,7 @@ import {
   selectSteps,
   verifyRecreate,
   type RecreateStep,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/executor";
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
 
 const REBUILD_CREATE_CODE = "schema.d1.agent_price_catalogue.create_table";

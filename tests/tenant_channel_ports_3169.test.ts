@@ -21,7 +21,7 @@ import {
   TENANT_CHANNEL_IDS,
 } from "../src/data/tenantChannelPorts";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 
 describe("tenant channel port: channel ids and defaults (#3169)", () => {
   it("names exactly the five delivery channels, in panel order", () => {

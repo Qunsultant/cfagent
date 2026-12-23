@@ -34,7 +34,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { agentProfileIdempotencyKeys, agentUserProfiles } from "../src/data/drizzleSchema";
 import {

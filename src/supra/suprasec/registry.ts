@@ -72,7 +72,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "core/throttle",
     slice: 2,
     status: "landed",
-    occupants: ["csrf.deprecated.ts", "outboundRateLimiter.ts", "promptInjectionSanitize.ts", "rateLimiter.ts", "sessionQuotaResilience.ts", "userRequestQuota.ts", "webhookReplay.ts", "webhookSecurity.ts"],
+    occupants: ["outboundRateLimiter.ts", "promptInjectionSanitize.ts", "rateLimiter.ts", "sessionQuotaResilience.ts", "userRequestQuota.ts", "webhookReplay.ts", "webhookSecurity.ts"],
   },
   {
     family: "crypto",

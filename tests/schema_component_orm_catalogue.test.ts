@@ -74,9 +74,9 @@ import {
   ormAuditChainAlterSql,
   ormIndexSql,
   ormTableSql,
-} from "../src/data/schemaComponent/ormCatalogue.deprecated";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+  D1_CATALOGUE_ENTRIES,
+  REMAINDER_CATALOGUE_ENTRIES,
+} from "../src/data/externalDdl";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import {
   runEqualityCheck,

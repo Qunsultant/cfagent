@@ -1,18 +1,115 @@
+/**
+ * Externalized DDL home: the one live module that loads the
+ * migration SQL assets (`src/data/migrations/*.sql`, journal) and
+ * the DO compat / framework / bookkeeping SQL, parses them into
+ * catalogue entries, and resolves single statements by table,
+ * index, or catalogue code. Schema creation itself is pre-deploy
+ * only (`scripts/ci/predeploy-d1-migrate.mjs`); this module only
+ * carries the statement text and catalogue assembly the runtime
+ * recreate/migration jobs and tests resolve through.
+ */
+import journal from "./migrations/meta/_journal.json";
+import m0000 from "./migrations/0000_initial_schema.sql";
+import m0001 from "./migrations/0001_seeds.sql";
+import m0002 from "./migrations/0002_restore_stock_market_screen.sql";
+import m0003 from "./migrations/0003_schedule_tick_history.sql";
+import m0004 from "./migrations/0004_spine_default_parents.sql";
+import m0005 from "./migrations/0005_useful_princess_powerful.sql";
+import m0006 from "./migrations/0006_key_atomization_6117.sql";
+import m0007 from "./migrations/0007_job_definition_seeds.sql";
+import m0008 from "./migrations/0008_async_jobs_d1_ledger_7505.sql";
+import m0009 from "./migrations/0009_strategy_profiles_broker.sql";
+import m0010 from "./migrations/0010_same_exodus.sql";
+import m0011 from "./migrations/0011_join_tables_6118.sql";
+import m0012 from "./migrations/0012_catalog_kind_equity_7558.sql";
+import mSessionstoreExit7385 from "./migrations/20261213172223_sessionstore_exit_7385.sql";
+import doFrameworkIndexesSql from "./ddl/do/do_framework_indexes.sql";
+import doLegacyCompatSql from "./ddl/do/do_legacy_compat.sql";
+import runnerBookkeepingSql from "./ddl/d1/bookkeeping.sql";
+import recreateSeedsSql from "./ddl/d1/recreate_seeds.sql";
 import {
-  DO_FRAMEWORK_INDEXES_SQL,
-  DO_LEGACY_COMPAT_SQL,
-  GENERATED_SQL_MIGRATIONS,
-  INITIAL_SCHEMA_SQL,
-  RECREATE_SEEDS_SQL,
-  RUNNER_BOOKKEEPING_SQL,
-  SEEDS_SQL,
-  splitSqlBreakpoints,
-} from "./migrations/index.deprecated";
+  createCatalogue,
+  type SchemaCatalogue,
+} from "./schemaComponent/catalogue";
 import type {
   CatalogueEntry,
   SchemaPlane,
   StatementKind,
 } from "./schemaComponent/catalogueTypes";
+import { BusinessError } from "../outcomes/outcomeAspects";
+
+export interface DrizzleJournalEntry {
+  idx: number;
+  version: string;
+  when: number;
+  tag: string;
+  breakpoints: boolean;
+}
+
+export interface GeneratedSqlMigration {
+  tag: string;
+  version: number;
+  when: number;
+  sql: string;
+  statements: string[];
+}
+
+export function splitSqlBreakpoints(rawSql: string): string[] {
+  return rawSql
+    .split("--> statement-breakpoint")
+    .map((s) => s.trim())
+    // #7654: DDL-only migrations may be comment-only (seed rows
+    // moved to the seeding job) — a comment chunk is no statement.
+    .filter((s) => s.replace(/--.*$/gm, "").trim().length > 0);
+}
+
+const SQL_BY_TAG: Record<string, string> = {
+  "0000_initial_schema": m0000,
+  "0001_seeds": m0001,
+  "0002_restore_stock_market_screen": m0002,
+  "0003_schedule_tick_history": m0003,
+  "0004_spine_default_parents": m0004,
+  "0005_useful_princess_powerful": m0005,
+  "0006_key_atomization_6117": m0006,
+  "0007_job_definition_seeds": m0007,
+  "0008_async_jobs_d1_ledger_7505": m0008,
+  "0009_strategy_profiles_broker": m0009,
+  "0010_same_exodus": m0010,
+  "0011_join_tables_6118": m0011,
+  "0012_catalog_kind_equity_7558": m0012,
+  "20261213172223_sessionstore_exit_7385": mSessionstoreExit7385,
+};
+
+export const DRIZZLE_JOURNAL: {
+  version: string;
+  dialect: string;
+  entries: DrizzleJournalEntry[];
+} = journal;
+
+export const GENERATED_SQL_MIGRATIONS: GeneratedSqlMigration[] =
+  journal.entries.map((entry) => {
+    const raw = SQL_BY_TAG[entry.tag];
+    if (typeof raw !== "string") {
+      throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+        reason: `Missing imported SQL migration asset for journal entry "${entry.tag}"`,
+      });
+    }
+    return {
+      tag: entry.tag,
+      version: entry.idx + 1,
+      when: entry.when,
+      sql: raw,
+      statements: splitSqlBreakpoints(raw),
+    };
+  });
+
+export const INITIAL_SCHEMA_SQL = m0000;
+export const SEEDS_SQL = m0001;
+export const RECREATE_SEEDS_SQL = recreateSeedsSql;
+export const DO_FRAMEWORK_INDEXES_SQL = doFrameworkIndexesSql;
+export const DO_LEGACY_COMPAT_SQL = doLegacyCompatSql;
+export const RUNNER_BOOKKEEPING_SQL = runnerBookkeepingSql;
+
 
 export type DdlStatementClass =
   | "create_table"
@@ -48,7 +145,7 @@ interface ParsedExternalDdl {
    * migration version so the catalogue can map version → codes.
    * Convention: post-0001 migrations are data-only. A future DDL
    * migration re-opens this mapping (its statements are schema, not
-   * seed) — see D1_MIGRATION_CODES in d1Catalogue.ts.
+   * seed) — see D1_MIGRATION_CODES below.
    */
   laterMigrationSeedStatements: Array<{ version: number; statement: string }>;
   allSchemaStatements: string[];
@@ -564,7 +661,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   // Issue #7353, #7320 slice 2 — post-0001 migration DATA statements
   // enter the catalogue as seed entries under their migration version
   // (`seed.d1.<table>.v<version>_seed_<n>`), so the version → codes
-  // map in d1Catalogue.ts assembles every Drizzle migration's SQL.
+  // map below assembles every Drizzle migration's SQL.
   // DDL statements are schema entries, not seeds (see getParsed).
   const laterIdxByVersion = new Map<number, number>();
   for (const { version, statement } of parsed.laterMigrationSeedStatements) {
@@ -582,4 +679,364 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
     });
   }
   return entries;
+}
+
+/* ------------------------------------------------------------------ */
+/* D1 catalogue (derived from `src/data/migrations/*.sql`, #7279) */
+/* ------------------------------------------------------------------ */
+
+export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
+  buildExternalD1CatalogueEntries();
+
+/**
+ * Normalize a DDL statement for comparison: the catalogue injects
+ * `IF NOT EXISTS` into CREATE TABLE/INDEX statements
+ * (ensureIfNotExists) while the migration SQL carries the raw
+ * generated text. Both sides normalize the same way, so a
+ * catalogue entry matches exactly the migration statement it came
+ * from.
+ */
+function normalizeDdlStatement(statement: string): string {
+  return statement
+    .trim()
+    .replace(/;+$/, "")
+    .replace(/\bIF NOT EXISTS\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Derived from the Drizzle journal (#7279, #7320 slice 2): each
+ * journal version's codes are the catalogue entries whose statement
+ * appears in that version's SQL — so a new migration (version 3+)
+ * maps itself with no hand-listed table names. The recreate-seed
+ * entries belong to no journal version and stay out of every
+ * version's list, as before.
+ */
+const codesByVersion: Record<number, readonly string[]> = {};
+for (const migration of GENERATED_SQL_MIGRATIONS) {
+  if (
+    migration.tag === "0006_key_atomization_6117" ||
+    migration.tag === "0011_join_tables_6118"
+  ) {
+    codesByVersion[migration.version] = [];
+    continue;
+  }
+  const statements = new Set(
+    splitSqlBreakpoints(migration.sql).map(normalizeDdlStatement),
+  );
+  codesByVersion[migration.version] = D1_CATALOGUE_ENTRIES.filter((entry) =>
+    statements.has(normalizeDdlStatement(entry.statement)),
+  ).map((entry) => entry.code);
+}
+export const D1_MIGRATION_CODES: Record<number, readonly string[]> =
+  codesByVersion;
+
+export const D1_MIGRATION_VERSIONS: readonly number[] =
+  GENERATED_SQL_MIGRATIONS.map((migration) => migration.version);
+
+export interface D1MigrationSqlShape {
+  prefix: string;
+  separator: string;
+  suffix: string;
+}
+
+export const DEFAULT_D1_MIGRATION_SQL_SHAPE: D1MigrationSqlShape = {
+  prefix: "",
+  separator: ";\n",
+  suffix: ";",
+};
+
+export const D1_MIGRATION_SQL_SHAPES: Readonly<
+  Partial<Record<number, D1MigrationSqlShape>>
+> = {};
+
+export function buildD1Catalogue(): SchemaCatalogue {
+  const catalogue = createCatalogue();
+  for (const entry of D1_CATALOGUE_ENTRIES) {
+    catalogue.register(entry);
+  }
+  return catalogue;
+}
+
+export const D1_CATALOGUE: SchemaCatalogue = buildD1Catalogue();
+
+export function d1StatementSql(code: string): string {
+  return D1_CATALOGUE.get(code).statement;
+}
+
+export function d1TableSql(table: string): string {
+  return externalTableSql(table);
+}
+
+export function d1IndexSql(indexName: string): string {
+  return externalIndexSql(indexName);
+}
+
+function stripForeignKeyConstraints(sqlText: string): string {
+  return sqlText
+    .replace(
+      /,\s*(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*\([^)]+\)\s*REFERENCES\s+[\w"`]+(?:\s*\([^)]+\))?(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|NO\s+ACTION|SET\s+NULL|SET\s+DEFAULT))*/gi,
+      "",
+    )
+    .replace(
+      /\s+REFERENCES\s+[\w"`]+(?:\s*\([^)]+\))?(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|NO\s+ACTION|SET\s+NULL|SET\s+DEFAULT))*/gi,
+      "",
+    );
+}
+
+/**
+ * Look up the externalized `create_table` entry for a table, stripping
+ * cross-table FK constraints for single-table DO/SQLite fallback callers.
+ */
+export function findLatestD1CreateTableEntry(
+  table: string,
+): CatalogueEntry | undefined {
+  for (let i = D1_CATALOGUE_ENTRIES.length - 1; i >= 0; i--) {
+    const candidate = D1_CATALOGUE_ENTRIES[i];
+    if (candidate.table === table && candidate.code.endsWith(".create_table")) {
+      return {
+        ...candidate,
+        statement: stripForeignKeyConstraints(candidate.statement),
+      };
+    }
+  }
+  return undefined;
+}
+
+export function d1MigrationSql(version: number): string {
+  const codes = D1_MIGRATION_CODES[version];
+  if (!codes) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no D1 catalogue section for migration version ${version}`,
+    });
+  }
+  const statements = codes.map((code) =>
+    D1_CATALOGUE.get(code).statement.trim().replace(/;+$/, ""),
+  );
+  return statements.join(";\n") + ";";
+}
+
+/* ------------------------------------------------------------------ */
+/* DO compat catalogue (derived from `do_legacy_compat.sql`, #7279) */
+/* ------------------------------------------------------------------ */
+
+export const DO_CATALOGUE_ENTRIES: CatalogueEntry[] = listLegacyRecords()
+  .filter(
+    (r) =>
+      (r.plane === "do" || r.plane === "index") &&
+      !r.code.endsWith(".drop_table") &&
+      (r.index !== undefined || r.parameters !== undefined),
+  )
+  .map((r) => ({
+    code: r.code,
+    plane: r.plane,
+    table: r.table,
+    ...(r.index ? { index: r.index } : {}),
+    statement: r.statement,
+    kind: r.kind,
+    form: r.parameters && r.parameters.length > 0 ? "parameterized" : "literal",
+    ...(r.parameters && r.parameters.length > 0
+      ? { parameters: r.parameters }
+      : {}),
+  }));
+
+export function buildDoCatalogue(): SchemaCatalogue {
+  const catalogue = createCatalogue();
+  for (const entry of DO_CATALOGUE_ENTRIES) {
+    catalogue.register(entry);
+  }
+  return catalogue;
+}
+
+export const DO_CATALOGUE: SchemaCatalogue = buildDoCatalogue();
+
+export function doTableSql(table: string): string {
+  const entry = findLatestD1CreateTableEntry(table);
+  if (!entry) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no externalized SQL entry for table ${table}`,
+    });
+  }
+  if (table === "mas_discovery_alerts") {
+    return entry.statement.replace(
+      /\)\s*;?\s*$/,
+      ",\n\tCONSTRAINT `mas_discovery_alerts_scope_symbol_thesis_day_uq` UNIQUE (`scope_key`,`symbol`,`thesis`,`day`)\n);",
+    );
+  }
+  return entry.statement;
+}
+
+export function doIndexSql(indexName: string): string {
+  return externalIndexSql(indexName);
+}
+
+export function doStatementSql(
+  code: string,
+  params: Record<string, string> = {},
+): string {
+  if (tryGetLegacyStatement(code)) {
+    return getLegacyStatement(code, params);
+  }
+  const tableMatch = code.match(/^schema\.do\.([^.]+)\.create_table$/);
+  const table = tableMatch?.[1];
+  if (!table) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no DO catalogue entry for ${code}`,
+    });
+  }
+  const entry = findLatestD1CreateTableEntry(table);
+  if (!entry) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no D1 replacement entry for ${table}`,
+    });
+  }
+  if (table === "mas_reports") {
+    if (!params.TABLE) {
+      throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+        reason: "MISSING_PARAMETER: TABLE",
+      });
+    }
+    return entry.statement.replace(/\bmas_reports\b/, params.TABLE);
+  }
+  return entry.statement;
+}
+
+/* ------------------------------------------------------------------ */
+/* ORM/framework index catalogue (derived from `do_framework_indexes.sql`, #7279) */
+/* ------------------------------------------------------------------ */
+
+export const ORM_CATALOGUE_ENTRIES: CatalogueEntry[] =
+  listDoFrameworkIndexNames().map((idxName) => ({
+    code: `schema.index.cf_agents_jobs.create_index_${idxName}`,
+    plane: "index",
+    table: "cf_agents_jobs",
+    index: idxName,
+    statement: getDoFrameworkIndexSql(idxName),
+    kind: "schema",
+    form: "literal",
+  }));
+
+export function buildOrmCatalogue(): SchemaCatalogue {
+  const catalogue = createCatalogue();
+  for (const entry of ORM_CATALOGUE_ENTRIES) {
+    catalogue.register(entry);
+  }
+  return catalogue;
+}
+
+export const ORM_CATALOGUE: SchemaCatalogue = buildOrmCatalogue();
+
+export function ormTableSql(table: string): string {
+  const entry = findLatestD1CreateTableEntry(table);
+  if (!entry) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no externalized SQL entry for table ${table}`,
+    });
+  }
+  return entry.statement;
+}
+
+export function ormAuditChainAlterSql(column: string): string {
+  const exactCode = `schema.orm.mas_events.alter_table_add_column_${column}`;
+  if (tryGetLegacyStatement(exactCode)) {
+    return findLegacyAlterSql("mas_events", column);
+  }
+  return findLegacyAlterSql("mas_events", "event_hash").replace(
+    /\bevent_hash\b/,
+    column,
+  );
+}
+
+export function ormTransactionTenantAlterSql(): string {
+  return findLegacyAlterSql("mas_transactions", "tenant_id");
+}
+
+export function ormIndexSql(indexName: string): string {
+  return externalIndexSql(indexName);
+}
+
+/* ------------------------------------------------------------------ */
+/* Remainder compat catalogue (derived from `do_legacy_compat.sql`, #7279) */
+/* ------------------------------------------------------------------ */
+
+export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = listLegacyRecords()
+  .filter(
+    (r) =>
+      !r.code.endsWith(".drop_table") &&
+      !(
+        (r.plane === "do" || r.plane === "index") &&
+        (r.index !== undefined || r.parameters !== undefined)
+      ),
+  )
+  .map((r) => ({
+    code: r.code,
+    plane: r.plane,
+    table: r.table,
+    ...(r.index ? { index: r.index } : {}),
+    statement: r.statement,
+    kind: r.kind,
+    form: r.parameters && r.parameters.length > 0 ? "parameterized" : "literal",
+    ...(r.parameters && r.parameters.length > 0
+      ? { parameters: r.parameters }
+      : {}),
+  }));
+
+export function buildRemainderCatalogue(): SchemaCatalogue {
+  const catalogue = createCatalogue();
+  for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
+    catalogue.register(entry);
+  }
+  return catalogue;
+}
+
+export const REMAINDER_CATALOGUE: SchemaCatalogue = buildRemainderCatalogue();
+
+export function remainderTableSql(table: string): string {
+  const entry = findLatestD1CreateTableEntry(table);
+  if (!entry) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no externalized SQL entry for table ${table}`,
+    });
+  }
+  return entry.statement;
+}
+
+export function remainderD1TableSql(table: string): string {
+  return externalTableSql(table);
+}
+
+export function remainderFrozenTableSql(table: string): string {
+  return getLegacyStatement(`schema.do.${table}.create_table_v1`);
+}
+
+export function remainderIndexSql(indexName: string): string {
+  return externalIndexSql(indexName);
+}
+
+export function remainderAlterSql(table: string, column: string): string {
+  return findLegacyAlterSql(table, column);
+}
+
+export function remainderStatementSql(
+  code: string,
+  params: Record<string, string> = {},
+): string {
+  if (tryGetLegacyStatement(code)) {
+    return getLegacyStatement(code, params);
+  }
+  const tableMatch = code.match(/^schema\.do\.([^.]+)\.create_table$/);
+  const table = tableMatch?.[1];
+  if (!table) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no remainder catalogue entry for ${code}`,
+    });
+  }
+  const entry = findLatestD1CreateTableEntry(table);
+  if (!entry) {
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+      reason: `no remainder or D1 entry for ${code}`,
+    });
+  }
+  return entry.statement;
 }

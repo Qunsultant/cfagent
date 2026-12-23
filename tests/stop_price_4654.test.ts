@@ -20,8 +20,10 @@ import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/serve
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { MockD1Database } from "./mock-d1";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import {
+  D1_CATALOGUE_ENTRIES,
+  remainderAlterSql,
+} from "../src/data/externalDdl";
 import { TRADE_COLUMN_MAP } from "../src/data/ormColumnMaps";
 
 type Row = Record<string, unknown>;

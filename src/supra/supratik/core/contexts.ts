@@ -80,11 +80,14 @@ export const scheduledAgentContextsService = {
    * recording) lives here now. Issue #7215 — the domain execution
    * runs directly on this host now for runResearchSchedule,
    * runWorkflowStage, autoRenewETradeTokens, autonomousMarketScreen,
-   * autonomousGoalScreen, autonomousStrategyDiscovery and
-   * collectIvHistory (in-process module calls behind their doors);
-   * the remaining executions still ride the deprecated
-   * `executeScheduleCallbackOnOrchestrator` RPC (see its @deprecated
-   * note). Each method records its run through
+   * autonomousGoalScreen, autonomousStrategyDiscovery,
+   * collectIvHistory, autonomousOptionsAnalysis,
+   * expireStaleOrderDraft, sendScheduledReminder and
+   * sweepStaleLedgerTasks (in-process module calls behind their
+   * doors); only the session-scoped async-job legs ride
+   * `executeScheduleCallbackOnOrchestrator`
+   * (core/orchestratorExecution.ts, blocker named there). Each
+   * method records its run through
    * `recordScheduleCallbackRun` against this host's sql (kill-switch,
    * paused/deleted gate, D1 ledger row — the wiring flag resolved in
    * item 1). The SDK fires these as method.call(this, payload,

@@ -35,7 +35,7 @@ import { describe, expect, it } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
 import {
   DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import {

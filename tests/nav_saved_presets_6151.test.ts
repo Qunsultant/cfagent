@@ -71,9 +71,9 @@ import {
 import {
   externalIndexSql,
   externalTableSql,
+  D1_MIGRATION_CODES,
 } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
-import { D1_MIGRATION_CODES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import {
   agentNavPresets,
   agentNavPresetState,

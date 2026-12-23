@@ -49,11 +49,11 @@
  * behind the burning per-user instances.
  */
 import type { SqlStorage } from "../orm";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
+import { ormIndexSql } from "./externalDdl";
 
 /**
  * #4282 P2a: the index SQL lives in the schema catalogue
- * (src/data/schemaComponent/ormCatalogue.ts); this array is the same
+ * (src/data/externalDdl.ts); this array is the same
  * statements by name, so callers reading it see identical SQL.
  */
 export const FRAMEWORK_QUEUE_INDEXES: Array<{ name: string; sql: string }> = [

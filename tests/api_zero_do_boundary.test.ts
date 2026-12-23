@@ -97,7 +97,6 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
     // literal is a live call site or a constant a call site uses.
     const CLIENT_ROOT = join(ROOT, "src", "client");
     const EXCLUDED_FILES = new Set([
-      "mcpEndpointsData.deprecated.ts",
       "iaaaEndpointCatalog.ts",
     ]);
     const paths = new Set<string>();

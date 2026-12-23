@@ -22,7 +22,7 @@ import {
   applyMigrations,
   DRIZZLE_MIGRATIONS,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { agentCommercialAccounts } from "../src/data/drizzleSchema";
 import {
   assertUnlimitedFreeGrant,

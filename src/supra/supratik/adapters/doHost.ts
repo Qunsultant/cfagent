@@ -6,7 +6,7 @@
  * (src/agents/scheduled-agent.ts) is a thin wrapper: it installs
  * these delegates and owns nothing deterministic — no data, no
  * logic, no config, no doors. Every method body lives in
- * ../core, ../doors, ../config, or the deprecated adapter, and
+ * ../core, ../doors, or ../config, and
  * reaches DO/Think surfaces only through the host port
  * (../ports/host.ts).
  *
@@ -43,7 +43,6 @@ import { scheduledAgentSynthesizedService } from "../core/synthesized";
 import { scheduledAgentNlqService } from "../doors/nlq";
 import { scheduledAgentScreenerService } from "../doors/screener";
 import { scheduledAgentApprovalsService } from "../core/approvals";
-import { scheduledAgentDeprecatedDelegationService } from "./orchestratorDelegation.deprecated";
 import {
   createScheduledAgentHostState,
   type ScheduledAgentHostPort,
@@ -71,7 +70,6 @@ export const scheduledAgentService = {
   ...scheduledAgentNlqService,
   ...scheduledAgentScreenerService,
   ...scheduledAgentApprovalsService,
-  ...scheduledAgentDeprecatedDelegationService,
 };
 
 export const SCHEDULED_AGENT_SERVICE_METHODS = Object.keys(

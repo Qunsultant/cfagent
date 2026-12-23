@@ -355,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames, with the client deprecated set archived path-mirrored under archive/src/client/ (#CDO-mha7)", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -371,61 +371,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/client/FeedsPanel.deprecated.tsx",
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
-      "src/client/accountPanels.deprecated.css",
-      "src/client/agenticWalletPanel.deprecated.css",
-      "src/client/agentsPanel.deprecated.css",
-      "src/client/apiKeysPanel.deprecated.css",
-      "src/client/catalog/index.deprecated.ts",
-      "src/client/dataProvidersPanel.deprecated.css",
-      "src/client/docsAndReports.deprecated.css",
-      "src/client/feedsFamily.deprecated.ts",
-      "src/client/iaaaAdminPanel.deprecated.css",
-      "src/client/loggedInUsersPanel.deprecated.css",
-      "src/client/mcpEndpointsData.deprecated.ts",
-      "src/client/options/optionsResearch.deprecated.css",
-      "src/client/options/strategyDiscovery.deprecated.css",
-      "src/client/options/strategyLibrary.deprecated.ts",
-      "src/client/optionsResearch.deprecated.css",
-      "src/client/portfolioRiskPanel.deprecated.css",
-      "src/client/reports.deprecated.css",
-      "src/client/roleGrantsPanel.deprecated.css",
-      "src/client/scannerPanel.deprecated.css",
-      "src/client/serviceTokensPanel.deprecated.css",
-      "src/client/stockCopilotPanel.deprecated.css",
-      "src/client/styles.deprecated.css",
-      "src/client/workflowRuns.deprecated.css",
-      "src/client/workflowsHub.deprecated.css",
-      // #8135: eight zero-consumer DO adapters retired in place.
-      "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
-      "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-      "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
-      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
-      "src/data/migrationRunner.deprecated.ts",
-      "src/data/migrations/index.deprecated.ts",
-      "src/data/schemaComponent/d1Catalogue.deprecated.ts",
-      "src/data/schemaComponent/doCatalogue.deprecated.ts",
-      "src/data/schemaComponent/ormCatalogue.deprecated.ts",
-      "src/data/schemaComponent/recreatePlanner.deprecated.ts",
-      "src/data/schemaComponent/recreateRunner.deprecated.ts",
-      "src/data/schemaComponent/remainderCatalogue.deprecated.ts",
-      "src/data/strategyProfilePorts.deprecated.ts",
-      "src/errors/errorAspects.deprecated.ts",
-      "src/errors/errorCatalog.deprecated.json",
-      "src/server/catalog.deprecated.ts",
-      "src/server/routes/handlers/catalog.deprecated.ts",
-      "src/services/researchStructureArms.deprecated.ts",
-      "src/shared/optionsStrategyVocabulary.deprecated.ts",
-      "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
-      "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
-      "src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
-      "src/supra/suprasec/core/throttle/csrf.deprecated.ts",
-      // #7606: deprecated orchestrator delegations moved out of the agent file.
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
-      "src/trading/options/strategies/catalog.deprecated.ts",
-      "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
-      "src/workflows/startScheduledShardedChain.deprecated.ts",
+      // #8135 DO adapters archived path-mirrored (deprecated-archive-all).
     ]);
   });
 

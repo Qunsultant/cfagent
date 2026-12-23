@@ -39,8 +39,8 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import {
   doIndexSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue.deprecated";
-import { D1_CATALOGUE } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+  D1_CATALOGUE,
+} from "../src/data/externalDdl";
 import {
   createD1RunRegistryPorts,
   createInMemoryRunRegistryPorts,

@@ -552,7 +552,6 @@ describe("3123-P06 one merged read", () => {
 
   it("the panels use the one merged read and nothing else for run history", () => {
     for (const panel of [
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/JobsPanel.tsx",
       "src/client/ScheduledGoalsPanel.tsx",
     ]) {
@@ -561,6 +560,12 @@ describe("3123-P06 one merged read", () => {
       expect(body).not.toContain("listGoalRuns(");
       expect(body).not.toContain("listScheduleRuns(");
     }
+    // The one ledger (#7523) reads the merged workflow-runs endpoint.
+    const ledger = source("src/client/WorkflowRunsPanel.tsx");
+    expect(ledger).toContain('platformApiClientArchived("GET", "/api/workflow-runs"');
+    expect(ledger).not.toContain("listGoalRuns(");
+    expect(ledger).not.toContain("listScheduleRuns(");
+    expect(ledger).not.toContain("/api/ledger/runs");
   });
 });
 

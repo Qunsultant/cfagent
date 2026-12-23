@@ -42,15 +42,17 @@ import {
   verifyRecreate,
   type RecreatePlan,
   type SchemaProbe,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/executor";
 import {
   combinedExpectedModel,
   resolveCombinedSteps,
   UNCREATABLE_LAYERS as HARNESS_UNCREATABLE_LAYERS,
 } from "./schema_equality_harness";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import {
+  D1_CATALOGUE_ENTRIES,
+  ORM_CATALOGUE_ENTRIES,
+  REMAINDER_CATALOGUE_ENTRIES,
+} from "../src/data/externalDdl";
 import {
   diffSchema,
   emptySchemaModel,

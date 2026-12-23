@@ -15,7 +15,7 @@ import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerSta
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import type { BreakerPersistedState, BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 1). */

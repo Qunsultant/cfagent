@@ -325,7 +325,7 @@ describe("mcp catalog 6438 — the retired file has zero importers", () => {
     return out;
   }
 
-  it("no src/client file imports mcpEndpointsData (the deprecated file excluded)", () => {
+  it("no src/client file imports mcpEndpointsData (archived under archive/src/client/)", () => {
     const importers = clientFiles(join(__dirname, "..", "src", "client"))
       .filter((file) => /from\s+["'].*mcpEndpointsData["']/.test(readFileSync(file, "utf8")))
       .map((file) => file.replace(join(__dirname, "..") + "/", ""));

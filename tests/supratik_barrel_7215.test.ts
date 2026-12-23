@@ -11,8 +11,10 @@ const read = (relativePath: string) =>
 // binding (tsconfig, vite, SupraReg) agree. The scheduling engine
 // inside the capability never touches DO APIs directly (no
 // ctx.storage, no env.*_AGENT, no alarm()), and the three old
-// delegation functions on ScheduledAgent stay deprecated in place,
-// never deleted. A drift in any one place fails this pin.
+// delegation functions are archived path-mirrored
+// (deprecated-archive-all domain C); the two legs with named
+// blockers live in core/orchestratorExecution.ts. A drift in any
+// one place fails this pin.
 
 // The public surface the barrel must keep exporting (the names the
 // host consumes). Not an exhaustive list — the names that would
@@ -35,7 +37,7 @@ const BARREL_EXPORTS = [
   "createGoalFiringMarkerStore",
   "claimGoalFiring",
   "releaseGoalFiring",
-  "createDeprecatedDoBudgetCheckPort",
+  "createD1BudgetCheckPort",
   "createD1ScanRunDb",
 ] as const;
 
@@ -155,29 +157,53 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
     }
   });
 
-  it("the three delegation functions are deprecated in place, never deleted", () => {
-    // #7606: the deprecated bodies moved out of the agent file
-    // into the SupraTik deprecated adapter, in place, never deleted.
-    const host = read(
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
+  it("the delegation functions are archived; only the named-blocker door stays live", () => {
+    // Deprecated-archive-all (domain C): the deprecated adapter is
+    // archived path-mirrored, never deleted; delegateSchedule-
+    // ExecutionToOrchestrator and executeCopilotCycleOnOrchestrator
+    // have no live definition anywhere in the capability, and
+    // executeScheduleCallbackOnOrchestrator lives only in the
+    // named-blocker door (core/orchestratorExecution.ts).
+    const archived = read(
+      "archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
     );
     const agent = read("src/agents/scheduled-agent.ts");
     for (const name of DEPRECATED_DELEGATIONS) {
       expect(agent, `${name} must not live in the agent file`).not.toContain(
         `async ${name}(`,
       );
+      expect(archived, `${name} must survive in the archive`).toContain(name);
     }
-    for (const name of DEPRECATED_DELEGATIONS) {
-      expect(host, `${name} must still exist`).toContain(name);
-      // The definition site (not the first call site): the
-      // @deprecated note sits on the method's JSDoc.
-      const defIdx = host.indexOf(`async ${name}(`);
-      expect(defIdx, `${name} must have a definition`).toBeGreaterThan(-1);
-      const window = host.slice(Math.max(0, defIdx - 1500), defIdx);
-      expect(
-        window,
-        `${name} must carry a @deprecated #7215 note`,
-      ).toContain("@deprecated #7215");
+    const liveFiles = [
+      ...sourceFiles("src/supra/supratik/core"),
+      ...sourceFiles("src/supra/supratik/doors"),
+      ...sourceFiles("src/supra/supratik/adapters"),
+      ...sourceFiles("src/supra/supratik/ports"),
+      ...sourceFiles("src/supra/supratik/config"),
+    ];
+    const strip = (src: string) =>
+      src
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .split("\n")
+        .filter((line) => !line.trim().startsWith("//"))
+        .join("\n");
+    for (const file of liveFiles) {
+      const src = strip(read(file));
+      expect(src, `${file} must not define delegateScheduleExecutionToOrchestrator`).not.toContain(
+        "delegateScheduleExecutionToOrchestrator",
+      );
+      expect(src, `${file} must not define executeCopilotCycleOnOrchestrator`).not.toContain(
+        "executeCopilotCycleOnOrchestrator",
+      );
+      if (file !== "src/supra/supratik/core/orchestratorExecution.ts") {
+        expect(src, `${file} must not define executeScheduleCallbackOnOrchestrator`).not.toContain(
+          "function executeScheduleCallbackOnOrchestrator",
+        );
+      }
     }
+    const door = read("src/supra/supratik/core/orchestratorExecution.ts");
+    expect(door).toContain("export async function executeScheduleCallbackOnOrchestrator");
+    expect(door).toContain("export function createOrchestratorLegacyFetch");
   });
 });
+
