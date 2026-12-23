@@ -15,6 +15,8 @@ import { join } from "node:path";
 import {
   PERSONA_SETTING_KEYS,
   PIPELINE_POLICY_SETTING_KEYS,
+  PUB_DELIVER_JOB_SETTING_KEYS,
+  PUB_RETRY_SETTING_KEYS,
   QUOTA_POLICY_SETTING_KEYS,
   SUPRASET_SETTING_FAMILIES,
   SupraSetDoorRefusal,
@@ -90,6 +92,7 @@ describe("SupraSet foundation (#7627)", () => {
     expect(resolveSettingFamily("quota").keys).toBe(QUOTA_POLICY_SETTING_KEYS);
     expect(resolveSettingFamily("persona").keys).toBe(PERSONA_SETTING_KEYS);
     expect(resolveSettingFamily("persona").owner).toBe("SupraExp");
+    expect(resolveSettingFamily("pub").keys).toEqual([...PUB_RETRY_SETTING_KEYS, ...PUB_DELIVER_JOB_SETTING_KEYS]);
     expect(() => resolveSettingFamily("nope")).toThrow(
       "unknown SupraSet settings family: nope",
     );

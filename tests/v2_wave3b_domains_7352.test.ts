@@ -38,7 +38,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     expect(doc.paths["/api/broker/gate"]?.get).toBeDefined();
     expect(doc.paths["/api/enrichment/status"]?.get).toBeDefined();
     expect(doc.paths["/api/saga/journey-gates"]?.get).toBeDefined();
-    expect(doc.paths["/api/social/brief"]?.get).toBeDefined();
+    expect(doc.paths["/api/v2/pub/social-briefs"]?.get).toBeDefined();
     expect(doc.paths["/api/privacy/status"]?.get).toBeDefined();
     expect(doc.paths["/api/v2/me"]?.get).toBeDefined();
     expect(doc.paths["/api/telemetry/summary"]?.get).toBeDefined();
@@ -87,7 +87,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
       ["GET", "/api/broker/gate", 401],
       ["GET", "/api/enrichment/status", 401],
       ["GET", "/api/saga/journey-gates", 401],
-      ["GET", "/api/social/brief", 401],
+      ["GET", "/api/v2/pub/social-briefs", 401],
       ["GET", "/api/privacy/status", 401],
       ["GET", "/api/v2/me", 200],
       ["GET", "/api/telemetry/summary", 401],

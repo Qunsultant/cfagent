@@ -18,7 +18,6 @@ const MOVES: Record<string, string> = {
   "src/services/optionsRunAlertFormat.ts": "src/supra/suprapub/core/optionsRunAlertFormat.ts",
   "src/agents/social/approvals.ts": "src/supra/suprapub/core/socialApprovals.ts",
   "src/agents/social/briefStore.ts": "src/supra/suprapub/ports/socialBriefStore.ts",
-  "src/services/deliveryClaimsDoor.ts": "src/supra/suprapub/doors/deliveryClaimsDoor.ts",
   "src/agents/social/interactions.ts": "src/supra/suprapub/doors/socialInteractions.ts",
   "src/agents/orchestrator/goalScreenDispatch.ts": "src/supra/suprapub/doors/goalScreenDispatch.ts",
   "src/agents/orchestrator/researchPublish.ts": "src/supra/suprapub/adapters/researchPublish.ts",
@@ -54,6 +53,11 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe("suprapub remainder (#7579 slice 5)", () => {
   it("moved modules exist in capability homes; old homes archived", () => {
+    // #7884: the claims door itself is retired (D1 suppressor in
+    // core/suppressor.ts); both homes archived, zero callers.
+    expect(existsSync("src/supra/suprapub/doors/deliveryClaimsDoor.ts")).toBe(false);
+    expect(existsSync("archive/src/supra/suprapub/doors/deliveryClaimsDoor.deprecated.ts")).toBe(true);
+    expect(existsSync("src/supra/suprapub/core/suppressor.ts")).toBe(true);
     for (const [oldPath, newPath] of Object.entries(MOVES)) {
       expect(existsSync(newPath), newPath).toBe(true);
       expect(existsSync(oldPath), oldPath).toBe(false);

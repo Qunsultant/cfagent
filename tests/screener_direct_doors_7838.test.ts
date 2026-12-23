@@ -271,14 +271,14 @@ describe("mesh remnants zero + archive zero-caller (#7838)", () => {
 });
 
 describe("#7793 registry shrink-only pins, exact (#7838)", () => {
-  it("registrations shrink-only (SupraDoc direct tools left commands, #7800), consumer import files 8, agent imports 0, direct-execution sites 8; screener adds zero", () => {
+  it("registrations 159, consumer import files 8, agent imports 0, direct-execution sites 8; screener adds zero", () => {
     const commands = readFileSync("src/mcps/openaimp/commands.ts", "utf8");
     const commandRegistrations = (commands.match(/self\.registerTool\(new /g) ?? []).length;
     const domain = readFileSync("src/services/platformDomainCommands.ts", "utf8");
     const bootstrapRegistrations = (domain.match(/^registerBootstrapDomainCommand\(/gm) ?? []).length;
-    expect(commandRegistrations).toBeLessThanOrEqual(157);
+    expect(commandRegistrations).toBe(150); // #7884: -2 hand Slack commands (pub_slack_* registry ops)
     expect(bootstrapRegistrations).toBe(9);
-    expect(commandRegistrations + bootstrapRegistrations).toBeLessThanOrEqual(166);
+    expect(commandRegistrations + bootstrapRegistrations).toBe(159);
 
     const consumerFiles: string[] = [];
     let agentImports = 0;
