@@ -24,3 +24,23 @@ document; the documents themselves are the record.
 - [Business Architecture Assessment 01](assessment/assessment-01.md) — business architecture assessment
 - [Analysis and execution workflows](analysis-and-execution-workflows.md) — operational analysis/execution workflow directory
 - [Broker parity matrix](broker-parity-matrix.md) — one row per capability, one column per broker
+
+## Purpose
+
+Business architecture: capabilities, workflows, value streams.
+
+## What belongs here
+
+Business capability/workflow architecture, screener workflow.
+
+## What does not belong here
+
+Implementation design (design/), product plans (docs/plans/).
+
+## Contents summary
+
+19 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+enterprise/, product/, strategy/. Overall structure: [architecture README](../README.md).

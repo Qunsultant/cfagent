@@ -71,3 +71,23 @@ listing.
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Purpose
+
+Architectural principles: rules that must always hold.
+
+## What belongs here
+
+Principle statements with rationale.
+
+## What does not belong here
+
+Patterns (patterns/), enforceable standards (standards/).
+
+## Contents summary
+
+0 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+standards/ enforce principles; patterns apply them. Overall structure: [architecture README](../README.md).

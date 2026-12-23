@@ -356,3 +356,7 @@ capability home; formerly `src/workflows/`). Comment path only —
 SupraDoc semantics unchanged.
 SupraFlo slice 5 (#7948): report-leg/generate imports of the pipeline executor now resolve to `src/supra/supraflo/core/pipeline.ts` (capability home; formerly `src/agents/pipeline.ts`). Import path only — SupraDoc semantics unchanged.
 SupraFlo slice 8 (#7948): report/generate imports of jobPipelineSteps/engine now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraDoc semantics unchanged.
+
+## Reports Declared Doors (#8358)
+
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.

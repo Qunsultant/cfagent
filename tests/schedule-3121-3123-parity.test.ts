@@ -681,10 +681,10 @@ describe("3123-P10 before/after counts", () => {
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
       "src/data/drizzleSchema.ts",
-      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
     ]);
     expect(source("src/supra/supratik/ports/unifiedSchedulePorts.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",

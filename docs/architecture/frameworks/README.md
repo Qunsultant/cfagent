@@ -62,3 +62,23 @@ listing.
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Purpose
+
+Frameworks: structured ways of thinking/building.
+
+## What belongs here
+
+Framework definitions and application guidance.
+
+## What does not belong here
+
+Patterns (patterns/), vendor frameworks realization (technical/).
+
+## Contents summary
+
+0 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+approaches/, patterns/, principles/. Overall structure: [architecture README](../README.md).

@@ -74,3 +74,23 @@ listing.
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Purpose
+
+Proven reusable solutions to recurring problems.
+
+## What belongs here
+
+Named patterns with context, forces, consequences.
+
+## What does not belong here
+
+Complete target shapes (blueprints/), advice (guidelines/).
+
+## Contents summary
+
+0 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+blueprints/, approaches/. Overall structure: [architecture README](../README.md).

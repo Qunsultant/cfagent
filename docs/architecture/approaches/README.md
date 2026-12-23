@@ -67,3 +67,23 @@ listing.
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Purpose
+
+Named approaches: how a class of problem is tackled.
+
+## What belongs here
+
+Approach definitions and selection criteria.
+
+## What does not belong here
+
+Reusable solutions (patterns/), complete target shapes (blueprints/).
+
+## Contents summary
+
+0 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+patterns/, principles/, guidelines/. Overall structure: [architecture README](../README.md).
