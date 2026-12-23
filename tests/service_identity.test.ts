@@ -52,7 +52,7 @@ import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/id
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { createMembership } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 
 const SERVICE_LOGIN = "svc-background";

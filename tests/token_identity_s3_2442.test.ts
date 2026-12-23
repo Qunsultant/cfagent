@@ -22,12 +22,12 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../src/data/d1CredentialAdapter";
+} from "@supra/sec";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   D1LoginAliasStore,
   createD1SessionDb,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { fetchBrokerBalanceSnapshot } from "../src/services/autopilotPolicy";
 import { handleEtradeDiagnostics } from "../src/server/routes/handlers/etradeBrokerDiagnostics";

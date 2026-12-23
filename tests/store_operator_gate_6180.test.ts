@@ -15,7 +15,7 @@ import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipSto
 import { createMembership } from "@supra/sec/authz/authorization";
 import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
 import { createKvBindingStore } from "@supra/sec/identity/iaaaLogin";
-import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
+import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 10_000;

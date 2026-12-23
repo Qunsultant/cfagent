@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderLandingPage } from "../src/landing";
-import { renderLoginPage } from "../src/oauth";
+import { renderLoginPage } from "@supra/sec";
 
 describe("pre-login pages", () => {
   it("landing page explains capabilities and links to sign-in", () => {

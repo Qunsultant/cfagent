@@ -31,7 +31,7 @@ import {
   getSessionIdCandidates,
   listSessionFamilyEntries,
   setSessionCookie,
-} from "../src/supra/suprasec/core/sessions/session";
+} from "@supra/sec";
 
 const NOW = Date.now();
 const HOUR = 60 * 60 * 1000;

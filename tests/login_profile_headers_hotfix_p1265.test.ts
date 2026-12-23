@@ -45,7 +45,7 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createState, listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { createState, listSessionFamilyEntries } from "@supra/sec";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
