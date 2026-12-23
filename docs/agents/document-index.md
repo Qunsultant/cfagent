@@ -41,12 +41,8 @@ docs/
     standards.md                    Documentation standards (extends architecture standards)
     impact-and-synchronization.md   Documentation impact, synchronization, completion
     templates/                      architecture / design / capability / hub / supraway / plans
-  collaboration/
-    index.md                        Collaboration home
-    operating-model.md              Identity, handoffs, event routes, canonical state, autonomy
-  communication/
-    index.md                        Communication home
-    operating-cadence.md            Channels, continuous monitoring, daily rhythm
+  operations/
+    operating-model.md              Communication, collaboration, coordination (single document)
   plans/
     <hub>-plans.md                  One per hub — created first
   architecture/
