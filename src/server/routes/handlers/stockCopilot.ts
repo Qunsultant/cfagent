@@ -57,10 +57,7 @@ import {
   createStockCopilotPositionPort,
 } from "../../../data/createStockCopilotStorePorts";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import type {
-  CopilotPositionRecord,
-  StockCopilotStoreSqlExecutor,
-} from "../../../data/stockCopilotStorePorts";
+import type { CopilotPositionRecord } from "../../../data/stockCopilotStorePorts";
 import type { Env } from "../../../types";
 import {
   isStockCopilotPaperEnabled,
@@ -123,12 +120,13 @@ import {
 } from "./copilotChannelProjection";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** The subset of OrchestratorAgent surface these handlers need. */
 export interface StockCopilotRouteDeps {
   env: Env;
-  /** The instance's storage handle the ports compose over. */
-  sql?: StockCopilotStoreSqlExecutor;
+  /** Legacy DO handle, retained for caller compatibility; unused (#7530: ports compose over the AGENT_DB binding). */
+  sql?: unknown;
   /** The instance's KV storage handle (the #4001 dispatch-probe
    *  read). Optional: read-only hosts omit it and the probe reads
    *  null. */
@@ -290,17 +288,17 @@ export async function handleStockCopilotRoutes(
     return Response.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  const positions = createStockCopilotPositionPort((deps.sql as any));
-  const activity = createStockCopilotActivityPort((deps.sql as any));
-  const control = createStockCopilotControlPort((deps.sql as any));
+  const positions = createStockCopilotPositionPort(resolveAgentDbBinding(deps.env));
+  const activity = createStockCopilotActivityPort(resolveAgentDbBinding(deps.env));
+  const control = createStockCopilotControlPort(resolveAgentDbBinding(deps.env));
 
   if (isStatusRead) {
     try {
-      positions.ensureSchema();
-      activity.ensureSchema();
-      control.ensureSchema();
+      await positions.ensureSchema();
+      await activity.ensureSchema();
+      await control.ensureSchema();
       const flagEnabled = isStockCopilotPaperEnabled(deps.env);
-      const controlRecord = control.getControl(userLogin);
+      const controlRecord = await control.getControl(userLogin);
       const paused = controlRecord?.paused === true;
       const now = new Date();
       const marketOpen = isUsMarketOpen(now);
@@ -326,7 +324,7 @@ export async function handleStockCopilotRoutes(
       });
       // Issue #5100 (F3 of #5094): the bound account for the resolved selection.
       const activeBinding = await resolveStockCopilotActiveBinding(deps.env, userLogin, selection);
-      const rawActivity = activity.listActivity(userLogin, ACTIVITY_LIMIT);
+      const rawActivity = await activity.listActivity(userLogin, ACTIVITY_LIMIT);
       // Issue #5085 (S6): the runs ledger is the source of truth for
       // "did the run happen" — lastCycle is a projection of the
       // newest copilot cycle ledger row, never the activity table.
@@ -415,11 +413,9 @@ export async function handleStockCopilotRoutes(
         voiceBackend: await projectStockCopilotVoiceBackend(deps),
         userLogin,
         controlUpdatedAt: controlRecord?.updatedAt ?? null,
-        openPositions: positions.listOpenPositions(userLogin).map(projectOpenPosition),
-        closedPositions: positions
-          .listClosedPositions(userLogin, CLOSED_POSITION_LIMIT)
-          .map(projectClosedPosition),
-        activity: activity.listActivity(userLogin, ACTIVITY_LIMIT),
+        openPositions: (await positions.listOpenPositions(userLogin)).map(projectOpenPosition),
+        closedPositions: (await positions.listClosedPositions(userLogin, CLOSED_POSITION_LIMIT)).map(projectClosedPosition),
+        activity: await activity.listActivity(userLogin, ACTIVITY_LIMIT),
         // Issue #3899 (RC3): the panel's liveness proof — null until a
         // cycle actually fires and records.
         lastCycle,
@@ -439,20 +435,19 @@ export async function handleStockCopilotRoutes(
 
   if (isIntrospectRead) {
     try {
-      positions.ensureSchema();
-      activity.ensureSchema();
-      control.ensureSchema();
+      await positions.ensureSchema();
+      await activity.ensureSchema();
+      await control.ensureSchema();
       const introspection = await introspectStockCopilot({
         env: deps.env,
         userLogin,
         readSettingRaw: deps.readSettingRaw,
-        positionPort: positions,
-        activityPort: activity,
-        controlPort: control,
+        positionPort: positions as never,
+        activityPort: activity as never,
+        controlPort: control as never,
         // Issue #3899 (RC3): the real commercial store, composed from
         // env by the resolver when absent — never the fake default.
         commercial: deps.commercial,
-        sql: (deps.sql as any),
       });
       return Response.json(introspection);
     } catch (err) {
@@ -486,11 +481,10 @@ export async function handleStockCopilotRoutes(
         env: deps.env,
         userLogin,
         readSettingRaw: deps.readSettingRaw,
-        positionPort: positions,
-        activityPort: activity,
-        controlPort: control,
+        positionPort: positions as never,
+        activityPort: activity as never,
+        controlPort: control as never,
         commercial: deps.commercial,
-        sql: (deps.sql as any),
       });
       const proposal = introspection.reflection.capabilityProposals.find(
         (p) => p.gapId === gapId,
@@ -533,11 +527,11 @@ export async function handleStockCopilotRoutes(
 
   if (isLearningsRead) {
     try {
-      const memory = createStockCopilotMemoryPort((deps.sql as any));
-      memory.ensureSchema();
+      const memory = createStockCopilotMemoryPort(resolveAgentDbBinding(deps.env));
+      await memory.ensureSchema();
       const limitParam = url.searchParams.get("limit");
       const limit = limitParam ? parseInt(limitParam, 10) : 20;
-      const learnings = memory.listLearnings(
+      const learnings = await memory.listLearnings(
         userLogin,
         Number.isFinite(limit) && limit > 0 ? limit : 20,
       );
@@ -713,8 +707,8 @@ export async function handleStockCopilotRoutes(
       >;
     }
     if (hasPaused) {
-      control.ensureSchema();
-      control.setControl({
+      await control.ensureSchema();
+      await control.setControl({
         userLogin,
         paused: body.paused as boolean,
         updatedAt: new Date().toISOString(),

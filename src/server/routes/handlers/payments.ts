@@ -88,7 +88,7 @@ import {
   nativeWebhookRecordInput,
 } from "../../../services/nativeWebhook";
 import type { AgentName, Env, TransactionRecord } from "../../../types";
-import { DatabaseORM, type SqlStorage } from "../../../orm";
+import { DatabaseORM } from "../../../orm";
 import { checkAuditGate } from "../../../services/auditGate";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
@@ -141,12 +141,12 @@ import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 /** The subset of OrchestratorAgent surface the payments handlers need. */
 export interface PaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent — was `this.env`). */
   env: Env;
   /** SQLite accessor (owner: OrchestratorAgent — was the routeRequest-local `sql`). */
-  ensureTables?: () => SqlStorage;
   /**
    * #1644: ORM accessor for command execution. Optional — routes without
    * it build a DatabaseORM over ensureTables() (same tables, no seeding).
@@ -371,11 +371,9 @@ export async function handlePaymentsRoutes(
   sessionId: string,
 ): Promise<Response | null> {
   void execution;
-  const sql = deps.ensureTables?.();
-  // #6882: Worker execution path leaves sql undefined when no DO storage is attached.
-  // Preserve line count above confirm-draft exception (#5606).
+  // #7530: the ORM composes over D1 (the AGENT_DB binding) only.
   const getOrBuildOrm = () =>
-    deps.getOrm?.() ?? (sql ? new DatabaseORM(sql) : (undefined as unknown as DatabaseORM));
+    deps.getOrm?.() ?? (resolveAgentDbBinding(deps.env) ? new DatabaseORM(resolveAgentDbBinding(deps.env)) : (undefined as unknown as DatabaseORM));
   const ledger = () => getOrBuildOrm()?.transactions;
   // Multi-Gateway Payments & DID Management API
   // ==========================================
@@ -559,12 +557,12 @@ export async function handlePaymentsRoutes(
       // #2779: ensure usage_events before the read — production
       // ensureTables() covers mas_events + mas_transactions but not
       // usage_events, so without this a zero-receipt account 500s.
-      if (!sql) {
+      if (!resolveAgentDbBinding(deps.env)) {
         return Response.json({ count: 0, receipts: [], kind: kindParam });
       }
-      ensureUsageEventsTable(sql);
+      await ensureUsageEventsTable(resolveAgentDbBinding(deps.env) as never);
       const orm = getOrBuildOrm();
-      const result = readReceipts({ sql, orm }, login, {
+      const result = await readReceipts({ db: resolveAgentDbBinding(deps.env) as never, orm }, login, {
         limit,
         kind: kindParam as ReceiptKind | "all",
       });
@@ -680,7 +678,7 @@ export async function handlePaymentsRoutes(
         // "pending_checkout" is a stored status the
         // TransactionRecord union predates (it names only the
         // HITL vocabulary); the stored value is unchanged.
-        ledger().create({
+        await ledger().create({
           id: draftId,
           sessionId,
           action,
@@ -871,7 +869,7 @@ export async function handlePaymentsRoutes(
         if (decision === "approved") {
           // Retrieve draft from mas_transactions (via the
           // ledger port's findById — the same row, camelCase).
-          const tx = ledger().findById(draftId);
+          const tx = await ledger().findById(draftId);
           const paymentService = new PaymentGatewayService(deps.env);
 
           let checkoutUrl = tx?.checkoutUrl || "";
@@ -918,7 +916,7 @@ export async function handlePaymentsRoutes(
           // replaces, no status guard (a missing draft still
           // lands here and matches 0 rows: the recovered
           // silent-success behaviour, pinned as found).
-          ledger().completeWithGateway(draftId, {
+          await ledger().completeWithGateway(draftId, {
             gatewayRef,
             checkoutUrl,
             authorizerDid: userDid,
@@ -943,7 +941,7 @@ export async function handlePaymentsRoutes(
             authorizerDid: userDid,
           });
         } else {
-          ledger().rejectWithNote(draftId, {
+          await ledger().rejectWithNote(draftId, {
             authorizerDid: userDid,
             note: note || "Rejected by reviewer",
             updatedAt: now,
@@ -970,7 +968,7 @@ export async function handlePaymentsRoutes(
       // and maps to 404 below, preserving that behavior. A rejected
       // decision moves no money and is never gated.
       if (decision === "approved") {
-        const hitlTx = ledger().findById(draftId);
+        const hitlTx = await ledger().findById(draftId);
         if (hitlTx && (hitlTx.action === "charge" || hitlTx.action === "invoice" || hitlTx.action === "refund")) {
           const gateAction =
             hitlTx.action === "refund"
@@ -1062,7 +1060,7 @@ export async function handlePaymentsRoutes(
         const now = new Date().toISOString();
         // #2360: the port's id-OR-gateway_ref completion —
         // the same statement, the reference bound twice.
-        ledger().completeByIdOrGatewayRef(orderId, now);
+        await ledger().completeByIdOrGatewayRef(orderId, now);
         deps.audit("payment.captured", "payments", { orderId, gateway, captureId: result.captureId });
       }
 
@@ -1128,11 +1126,17 @@ export async function handlePaymentsRoutes(
         //      names THIS instance; anything else is a misroute and is
         //      refused loud — an instance never settles on another
         //      tenant's behalf;
-        //   2. a draft row in THIS store is owned by possession and
-        //      settles here;
+        //   2. a draft row owned by THIS instance (row session_id ===
+        //      this session) settles here — ownership by possession.
+        //      #7530: mas_transactions lives in shared D1, so mere row
+        //      visibility is NOT possession; another session's row
+        //      must still route to its owner, or the settlement audit
+        //      lands under the receiver's session instead of the owner's;
         //   3. otherwise the draft-owner registry (written by every
         //      create path — src/payments/draftOwners.ts) names the
-        //      owner, and the verified webhook is forwarded to it.
+        //      owner (falling back to the row's own session_id, the
+        //      same identity the registry records), and the verified
+        //      webhook is forwarded to it.
         // A settlement that matches no draft is LOUD (error response +
         // payment.settled_webhook_unmatched audit + console.error),
         // never a silent { received: true }.
@@ -1160,12 +1164,12 @@ export async function handlePaymentsRoutes(
             { status }
           );
         };
-        const settleHere = (): Response => {
+        const settleHere = async (): Promise<Response> => {
           // #2360: existence probe + settle completion via
           // the ledger port (findById / completeById — the
           // same row, the same unguarded UPDATE).
-          if (!ledger().findById(draftId)) return auditUnmatched("owner_row_missing", 404);
-          ledger().completeById(draftId, now);
+          if (!(await ledger().findById(draftId))) return auditUnmatched("owner_row_missing", 404);
+          await ledger().completeById(draftId, now);
           deps.audit("payment.settled_webhook", "payments", { draftId, provider, raw: body?.type || body?.event_type });
           return Response.json({ received: true, settled: true, draftId });
         };
@@ -1274,15 +1278,15 @@ export async function handlePaymentsRoutes(
         const routedOwner = request.headers.get(SETTLEMENT_OWNER_HEADER);
         if (routedOwner) {
           if (routedOwner !== sessionId) return auditUnmatched("misrouted", 502);
-          return settleHere();
+          return await settleHere();
         }
 
-        const localRow = ledger().findById(draftId);
-        if (localRow) return settleHere();
+        const localRow = await ledger().findById(draftId);
+        if (localRow && localRow.sessionId === sessionId) return await settleHere();
 
-        const owner = await resolveDraftOwner(deps.env, draftId);
+        const owner = (await resolveDraftOwner(deps.env, draftId)) ?? localRow?.sessionId ?? null;
         if (!owner) return auditUnmatched("unknown_draft", 404);
-        if (owner === sessionId) return settleHere();
+        if (owner === sessionId) return await settleHere();
 
         // Forward the verified webhook to the owning instance, which
         // re-verifies the signature and settles against its own store —

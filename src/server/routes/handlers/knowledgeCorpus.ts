@@ -102,10 +102,7 @@ import {
   runCorpusAiSearchIndexBackfill,
 } from "../../../services/corpusAiSearchIndex";
 import { publishDocument } from "@supra/doc/publish";
-import {
-  settingReadFromSql,
-  settingWriteFromSql,
-} from "../../../services/screeningFlags";
+import { createSettingsPort } from "../../../data/createSettingsPorts";
 import type { SqlStorage } from "../../../orm";
 // Issue #1169 (S4-4): the seed manifest is a checked-in repo file;
 // JSON imports are the established idiom (cf.
@@ -132,6 +129,7 @@ import {
 } from "../../../aspects/errorCodes";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 interface BlobStorage {
   get<T>(key: string): Promise<T | undefined>;
@@ -140,6 +138,7 @@ interface BlobStorage {
 
 export interface KnowledgeCorpusRouteDeps {
   env: {
+    AGENT_DB?: D1Database;
     REPORTS_BUCKET?: R2Bucket;
     KNOWLEDGE_SERVING_ENABLED?: string;
     // Issue #1169 S4-4: AI + Vectorize joined the env (type-only
@@ -266,8 +265,7 @@ async function recordCorpusSyncRun(
   request: Request,
   result: CorpusSyncResult
 ): Promise<void> {
-  const sql = deps.sql;
-  if (!sql) return;
+  if (!resolveAgentDbBinding(deps.env)) return;
   try {
     const deliveryStates: Record<string, string> = {};
     let present = 0;
@@ -572,8 +570,7 @@ export async function handleKnowledgeCorpusRoutes(
     // #1333 run row. Recording never changes the responses below.
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
-    const sql = deps.sql;
-    if (!sql) {
+    if (!resolveAgentDbBinding(deps.env)) {
       await recordCorpusSyncOutcome(deps, sessionId, {
         outcome: "skipped",
         traceId,
@@ -585,10 +582,10 @@ export async function handleKnowledgeCorpusRoutes(
         reason: "report-store-unavailable",
       });
     }
-    const readSetting = settingReadFromSql(sql);
+    const settings = createSettingsPort(resolveAgentDbBinding(deps.env));
     const decision = shouldFireCorpusSyncTick(
       new Date(),
-      readSetting(CORPUS_SYNC_LAST_RUN_KEY)
+      await settings.get(CORPUS_SYNC_LAST_RUN_KEY)
     );
     if (!decision.fire) {
       await recordCorpusSyncOutcome(deps, sessionId, {
@@ -622,7 +619,7 @@ export async function handleKnowledgeCorpusRoutes(
         }),
     });
     if (result.completed) {
-      settingWriteFromSql(sql)(CORPUS_SYNC_LAST_RUN_KEY, result.ranAt);
+      await settings.set(CORPUS_SYNC_LAST_RUN_KEY, result.ranAt);
     }
     await recordCorpusSyncOutcome(
       deps,

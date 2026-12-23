@@ -165,7 +165,6 @@ async function consumeQueuedAnalysisDoneInWorker(
       const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
-        storage: storage as never,
         result: input.result as never,
         userLogin: input.userLogin,
         formats: ["pdf"],

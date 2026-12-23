@@ -105,6 +105,7 @@
  *     NLQ.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import type {
@@ -944,19 +945,14 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
 /* ------------------------------------------------------------------ */
 
 export function meshStockCopilotDoorContextFromMcp(context: McpToolContext): StockCopilotDoorDeps {
-  const storage = context.storage as unknown as
-    | { sql?: any }
-    | undefined;
-  const sql = storage?.sql;
-  if (!sql) {
+  if (!resolveAgentDbBinding(context.env)) {
     throw new MeshDoorError(
       "door_unavailable",
-      "Stock Copilot door cannot access SQLite: executing context carries no instance SQL storage.",
+      "Stock Copilot door requires the D1 AGENT_DB binding (#7530).",
     );
   }
   return {
     env: context.env,
-    sql: sql,
     // #7893: SupraSet D1 settings only — no DO mas_settings port.
     readSettingRaw: (key: string) =>
       readActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key),
@@ -1183,7 +1179,7 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipel
   ): Promise<PlatformRemediationResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const sql = context.orm?.getSql?.() ?? (context.storage as any)?.sql;
+    const sql = (context.storage as any)?.sql;
     const result = await remediatePlatformGaps({
       env: context.env,
       userLogin: actingLogin ?? "owner",
