@@ -1,0 +1,2 @@
+### Added
+- SupraOne operating model (`docs/supra/supraone.md`, programme #8287 under SupraPod #7697): one implementation — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence; SupraOne identification required on every issue and PR; sole agentic duty defined in the operating plan; pointers from process-index, deprecation-process, gitops §22, suprahub, suprapod and the issue/PR templates.

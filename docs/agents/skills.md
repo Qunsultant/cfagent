@@ -58,7 +58,9 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Build an API or MCP | `docs/architecture/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/code/` 09 API and 10 MCP standards |
 | Agents, workflows, schedules, queues lifecycle | `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
 | Settle what a word means | `docs/architecture/reference/vocabulary.md` |
-| Retire or deprecate something | `docs/architecture/transition/deprecations.md` |
+| Retire or deprecate something | `docs/supra/supraone.md` (model) + `docs/agents/deprecation-process.md` §9/§10 (process); ledger `docs/architecture/transition/deprecations.md` |
+| Create, consolidate, or check for duplicates | `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence; identification on every issue/PR |
+| Daily / agentic duty | `docs/supra/supraone.md` §5 — sole duty: prove SupraOne today; operating plan carries the definition |
 
 Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` — read a specific one only when its issue names it.
 
@@ -102,15 +104,19 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - 2026-12-13: synced to AGENTS.md/suprahub.md inside the #7385 PR (owner directive): SupraTik COO/OpsHub-owned with TekHub runtime stewardship, SupraRSI under RSIHub, capability counts no longer restated, `src/supra/<capability>/` home stated as done, stale #7201 item removed.
 
 - **Composable Platform Program (#7665)** — SupraHub as a composable suite of
-  independently deployable sub-platforms; 32 capability programs, daily duty
+  independently deployable sub-platforms; capability programs (counts in suprahub.md only), sole duty prove SupraOne today
   chain of three in availability order, daily products. Plan:
   `docs/plans/composable-platform-program.md`. Governance summary:
   `docs/agentic-org/agentic-roles.md`.
-- **Deprecation process** — how code is retired: extract deterministic
-  ownership, prove zero callers both ways, deprecate in place
-  (`.deprecated.ts` + successor marker), move to repo-root `archive/`
-  path-mirrored. `docs/agents/deprecation-process.md` (gitops.md §22 points
-  here).
+- **SupraOne** — one implementation, the operating model
+  (`docs/supra/supraone.md`, programme #8287): Create on reuse proof,
+  Survivor on evidence, Deprecate on proof better-or-equivalent, Archive
+  on evidence; identification on every issue/PR; sole agentic duty §5.
+- **Deprecation process** — how code is retired under SupraOne: successor
+  proven better-or-equivalent and consumed, zero callers both ways,
+  evidence record, deprecate in place (`.deprecated.ts` + successor
+  marker), move to repo-root `archive/` path-mirrored.
+  `docs/agents/deprecation-process.md` §9/§10 (gitops.md §22 points here).
 - **Documentation promotion** — any documentation created is promoted to
   GitHub the same day (issue filing or committed file in the next code PR);
   local-only document older than a day = failure class "unpromoted
