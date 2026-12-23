@@ -55,5 +55,9 @@ export * from "./doors/strategyProfileDoors";
 // (delegates to the legacy options engine handler); server
 // consumers import src/supra/suprares/doors/optionsRoutes
 // directly, same boundary as screenerDoors above.
+// #8129 (6d-1): stockCopilotDoor/stockCopilotMcpTools are NOT
+// barrel-exported — server-only doors, same boundary as
+// screenerDoors/optionsRoutes above; server consumers import
+// src/supra/suprares/doors/stockCopilotMcpTools directly.
 export { D1StrategyReviewStore } from "./adapters/d1StrategyReviewAdapter";
 export { D1GoalScenarioStore } from "./adapters/d1GoalScenarioAdapter";

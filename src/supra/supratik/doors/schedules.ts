@@ -1,16 +1,10 @@
 /**
- * SupraTik doors — schedules (#7215).
+ * SupraTik doors — schedules (#7215, #8306).
  *
- * The schedules route family, mounted on the scheduling host.
- * The routes module is unchanged; only the host changed, so the
- * paths and contracts are the same ones the orchestrator served.
- * This door is the barrel's re-export of that one home — no
- * second route table lives here.
+ * The schedules route family and its helpers now live in this
+ * capability folder (./schedulesHandler.ts, moved from
+ * src/server/routes/handlers/schedules.ts in slice D). Paths and
+ * contracts are unchanged; this door is the barrel's re-export of
+ * that one home — no second route table lives here.
  */
-export {
-  handleSchedulesRoutes,
-  isDelegatedScheduleExecutionPath,
-  makeRunScheduleCallback,
-  makeScheduleAlarmsPort,
-  type SchedulesRouteDeps,
-} from "../../../server/routes/handlers/schedules";
+export * from "./schedulesHandler";

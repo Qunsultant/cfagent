@@ -20,7 +20,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 import { MockSqlStorage } from "./mock-sql";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";

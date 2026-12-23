@@ -27,13 +27,13 @@ import {
   isDelegatedScheduleExecutionPath,
   makeRunScheduleCallback,
   type SchedulesRouteDeps,
-} from "../../../server/routes/handlers/schedules";
+} from "./schedulesHandler";
 
 export const scheduledAgentRequestService = {
   // ---------------------------------------------------------------------
   // Issue #3121 (SupraTik phase 1, item 1) — the /api/schedules route
   // family, mounted on this host. The routes module
-  // (src/server/routes/handlers/schedules.ts) is unchanged; only the host
+  // (src/supra/supratik/doors/schedulesHandler.ts) is unchanged; only the host
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1

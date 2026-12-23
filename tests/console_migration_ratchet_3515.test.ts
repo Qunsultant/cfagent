@@ -432,7 +432,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/server/routes/handlers/payments.ts",
   "src/server/routes/handlers/premium.ts",
   "src/server/routes/handlers/sagaEntry.ts",
-  "src/server/routes/handlers/schedules.ts",
+  "src/supra/supratik/doors/schedulesHandler.ts",
   "src/server/routes/handlers/screenerResearch.ts",
   "src/agents/scheduled-agent.ts",
   "src/supra/suprares/doors/screenerA2aDoors.ts",

@@ -12,7 +12,7 @@ import {
   dispatchScheduledA2A,
   scheduledA2AOutcome,
   type ScheduledA2AOutcome,
-} from "../../../agents/scheduledA2aDispatch";
+} from "./scheduledA2aDispatch";
 
 export const scheduledAgentA2aService = {
   /**

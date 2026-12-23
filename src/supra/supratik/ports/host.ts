@@ -36,7 +36,7 @@ import type {
 import type {
   ScheduleWatchdogSweepResult,
 } from "../../../agents/orchestrator/scheduleWatchdog";
-import type { ScheduledA2AOutcome } from "../../../agents/scheduledA2aDispatch";
+import type { ScheduledA2AOutcome } from "../doors/scheduledA2aDispatch";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import type {
   PipelineChainSurfaceView,
@@ -83,10 +83,10 @@ import type { AsyncJobPayload } from "../../../types";
 import type { ScheduledAgentCronOpts } from "../config/host";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import type { ScheduleStore, UnifiedScheduleRecord } from "./unifiedSchedulePorts";
-import type { GoalScheduleService } from "../../../services/goalScheduleService";
+import type { GoalScheduleService } from "../core/goalScheduleService";
 import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
 import type { ScheduledTasksPipelineDeps } from "../../../agents/scheduledTasksPipeline";
-import type { SchedulesRouteDeps } from "../../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
 import type { ScheduleMaintenanceDeps } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { ScheduleWatchdogDeps } from "../../../agents/orchestrator/scheduleWatchdog";
 import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
@@ -245,7 +245,7 @@ export interface ScheduledAgentServiceSurface {
   // ---------------------------------------------------------------------
   // Issue #3121 (SupraTik phase 1, item 1) — the /api/schedules route
   // family, mounted on this host. The routes module
-  // (src/server/routes/handlers/schedules.ts) is unchanged; only the host
+  // (src/supra/supratik/doors/schedulesHandler.ts) is unchanged; only the host
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1

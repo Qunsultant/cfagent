@@ -36,7 +36,7 @@ import {
   loadGoalRecordsFromStore,
   saveGoalsToStore,
   type GoalScheduleService,
-} from "../../../services/goalScheduleService";
+} from "./goalScheduleService";
 import {
   buildJobRunRecord,
   type JobRunRecord,
@@ -62,7 +62,7 @@ export const scheduledAgentStoresService = {
 
   /**
    * Issue #6935 slice 5 — the goal load/save live once in the
-   * Worker-side goal service (`src/services/goalScheduleService.ts`).
+   * Worker-side goal service (`src/supra/supratik/core/goalScheduleService.ts`).
    * This host's methods delegate to it, passing this host's D1 store;
    * the firing engine (`onCron`,
    * `triggerGoal`) and the approval/tick paths call these wrappers

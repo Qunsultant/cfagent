@@ -22,7 +22,7 @@ import type {
   ETradeOptionChainContract,
 } from "../types";
 import type { OptionChainSource } from "./optionChainSource";
-import { type NasdaqStockListing } from "../services/nasdaqListings";
+import { type NasdaqStockListing } from "@supra/tap";
 import type { NasdaqUniverseDeps } from "./screenerPipeline";
 import { getScreenerConfig, type EtapiScreenerConfig } from "../config/etapiConfig";
 import { createStructuredLogger } from "../observability/structuredLogger";

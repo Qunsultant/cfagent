@@ -137,7 +137,7 @@ describe("SchedulesPanel renders no err.message and no client-composed outcome c
 });
 
 describe("schedules handler carries the service outcome (#7320)", () => {
-  const handler = read("../src/server/routes/handlers/schedules.ts");
+  const handler = read("../src/supra/supratik/doors/schedulesHandler.ts");
 
   it("bulk response carries code + message from the summary", () => {
     expect(handler).toContain("code: summary.code,");
