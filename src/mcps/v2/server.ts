@@ -487,7 +487,7 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("@supra/sec"),
     import("../../services/executionTreeIds"),
     import("../../supra/supraflo/doors/supraFloJobs"),
-    import("../../config/asyncJobModes"),
+    import("../../supra/supraflo/core/asyncJobModes"),
   ]);
 
   let count = 0;

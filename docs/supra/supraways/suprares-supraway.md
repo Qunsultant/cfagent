@@ -90,7 +90,7 @@ Mechanism: manual screens dispatch through `src/workflows/screenDispatch.ts`
 and `CfWorkflowAdapter.start` (`src/workflows/cfWorkflowAdapter.ts`) into
 `JobPipelineWorkflow`; scheduled screens fire from SupraTik into the same
 host and the same registered definition (`screener` in
-`src/config/jobDefinitionCatalog.ts`). Landed for the screener by #6836
+`src/supra/supraflo/core/jobDefinitionCatalog.ts`). Landed for the screener by #6836
 (manual) and #7131 (scheduled joins the same job).
 
 
@@ -233,7 +233,7 @@ A job is a registered definition in SupraReg; the engine executes it; the
 pipeline is config, not code. Intent: the definition is the job. Determinism:
 as the definition's. Dispatch: any. Residency: R2. Evidence: the definition
 id + version pinned on the run record. Mechanism:
-`src/config/jobDefinitionCatalog.ts` — job specs validated on load,
+`src/supra/supraflo/core/jobDefinitionCatalog.ts` — job specs validated on load,
 addressable by id + version (`screener` is the ten-node stock screen:
 feed→store→enrich→store→analyze→store→generate→store→deliver→store);
 definitions are defined/stored through the job-definition API into D1
@@ -491,11 +491,3 @@ nothing for agents/Durable Objects. Enforcement:
 `tests/research_platform_context_7743.test.ts`,
 `tests/suprares_structure_7743.test.ts`, census ratchet
 `tests/platform_context_catalogue_census_7758.test.ts`.
-
-### The framework door way (supravia-SW-11, #8167)
-
-Options Copilot doors declare with `defineDoor` and register
-through SupraVia `registerDoors` — no hand-rolled wrapper in the
-SupraRes home, gate/HITL/execution preserved verbatim, metadata
-and catalogue view derived from the declaration. Enforcement:
-`tests/framework_door_middleware_8167.test.ts`.

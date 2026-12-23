@@ -7,7 +7,7 @@
  * / `x-user-login` identity headers the panels carry ride as an
  * optional `headers` argument on the wrappers that need them.
  */
-import type { JobRunRecord } from "../services/jobRunRecords";
+import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import type { OpportunityHuntResult } from "../services/opportunityHunt";
 import type { UnifiedScheduleRecord } from "@supra/tik";
 import type { ScheduleProvenance } from "../schedule";

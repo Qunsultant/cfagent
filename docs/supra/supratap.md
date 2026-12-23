@@ -191,3 +191,5 @@ change; SupraTap remains the one data door.
 SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraTap semantics unchanged.
 
 SupraFlo slice 8 (#7948): feed pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTap semantics unchanged.
+
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.

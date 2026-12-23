@@ -33,7 +33,7 @@ import {
 import {
   buildJobRunRecord,
   type JobRunRecordInput,
-} from "../services/jobRunRecords";
+} from "../supra/supraflo/core/jobRunRecords";
 import type { JobRunRecord } from "./jobRunRecordPorts";
 import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";

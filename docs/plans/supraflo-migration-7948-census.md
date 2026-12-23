@@ -161,7 +161,7 @@ split by what the code computes, not its filename:
   SupraTik core/jobs + doors/jobs.
 - `src/client/scheduledOptionsManager/systemJobs.ts` discrepancy
   resolved: client-only derived view of the one externalized
-  catalogue (`config/jobCatalogue.ts`); no server duplicate
+  catalogue (`supra/supraflo/core/jobCatalogue.ts`); no server duplicate
   exists. It stays client UX, pinned by
   `tests/job_catalogue_5880.test.ts`.
 - Census after slice 6 (composed tree on main 0d4d3a0f2, slices

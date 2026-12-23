@@ -7,7 +7,7 @@ import { universeOptions, withLegacyValue } from "../vocabularyOptions";
 import { useBrokerEnvironment } from "../brokerEnvironment";
 import { listPresets, type ScreenerPreset } from "../ScreenerPresetManager";
 import type { CreatableJob } from "./types";
-import { creatableJobCatalogueEntries } from "../../config/jobCatalogue";
+import { creatableJobCatalogueEntries } from "../../supra/supraflo/core/jobCatalogue";
 import {
   DiscoveryFormSections,
   type DiscoveryFormSectionsProps,

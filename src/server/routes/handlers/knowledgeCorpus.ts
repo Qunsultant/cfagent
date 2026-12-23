@@ -91,7 +91,7 @@ import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobA
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
-import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
+import type { JobOutcomeTrigger } from "../../../supra/supraflo/core/jobOutcomes";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";

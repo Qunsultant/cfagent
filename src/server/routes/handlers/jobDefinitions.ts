@@ -11,8 +11,8 @@
  * one engine job). Reusing that path means the UX flow schedules through the
  * same alarm machinery every other schedule uses.
  */
-import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
-import { resolveEnumSource } from "../../../config/jobDefinitionParamRegistry";
+import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../../supra/supraflo/core/jobDefinitionCatalog";
+import { resolveEnumSource } from "../../../supra/supraflo/core/jobDefinitionParamRegistry";
 import { axisValueIds } from "../../../config/vocabulary";
 import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";

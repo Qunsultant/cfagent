@@ -22,7 +22,7 @@
  */
 
 import { PortThinkWorkflow } from "../supra/supraflo/adapters/portThinkWorkflow";
-import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
+import type { PlatformStepContext } from "../supra/supraflo/core/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";

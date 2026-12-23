@@ -54,7 +54,7 @@ import {
   startComparisonWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import type { RiskProfile, StrategyRequest, StrategyScreenFilter } from "../trading";
 
 /** The comparison legs' dispatch decision: the host, or the unchanged sync dispatch. */

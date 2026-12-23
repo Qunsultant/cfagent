@@ -34,7 +34,7 @@ import { runOptionsStrategyAction, type OptionsStrategyIntent } from "../nlqOpti
 import {
   controlOptionsStage,
   type OptionsStageControlOperation,
-} from "../../workflows/optionsStageControl";
+} from "../../supra/supraflo/core/optionsStageControl";
 import type { DatabaseORM } from "../../orm";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { listMessagesBySessionD1, requireMessageDb } from "../../data/d1MessageAdapter";

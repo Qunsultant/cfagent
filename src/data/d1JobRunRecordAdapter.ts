@@ -25,7 +25,7 @@ import {
   type HuntRuleReference,
   type JobRunRecord,
 } from "./jobRunRecordPorts";
-import { normalizeJobRunRecord } from "../services/jobRunRecords";
+import { normalizeJobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import type { JobOutcomeInput, JobOutcomeRow } from "./jobOutcomePorts";
 
 /** Drizzle D1 database object carrying the run-record schema. */

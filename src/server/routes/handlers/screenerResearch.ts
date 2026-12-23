@@ -37,7 +37,7 @@ import {
   triggerManualResearch,
   runWithResearchRunId,
 } from "../../../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../../../services/researchPipelineJobs";
+import { createAgentResearchStepDeps } from "../../../supra/supraflo/adapters/researchPipelineJobs";
 import {
   NIGHTLY_RESEARCH_RECORD_ID,
 } from "../../../services/researchScheduleGuard";

@@ -62,7 +62,7 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import type { PanelDiscoveryResult } from "../services/recommendationKernel";
 

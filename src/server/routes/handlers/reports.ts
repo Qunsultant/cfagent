@@ -24,7 +24,7 @@ import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { RunSummary } from "../../../services/runSummaries";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../../supra/supraflo/core/jobRunRecords";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
@@ -1238,7 +1238,7 @@ function runConfirmationToItem(row: {
       // detail lookup. Best-effort like scan/discovery above — the
       // list surface names an unreadable D1 ledger in storeErrors.
       try {
-        const { listD1JobRunRecords } = await import("../../../services/jobRunRecordReads");
+        const { listD1JobRunRecords } = await import("../../../supra/supraflo/core/jobRunRecordReads");
         const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
         const records = deps.jobRunRecordReader
           ? await deps.jobRunRecordReader(100)

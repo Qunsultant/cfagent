@@ -71,7 +71,7 @@ import {
   jobsConfigErrorEvent,
   levelsForHttpDelivery,
   resolveHttpDeliveryMode,
-} from "../../config/asyncJobModes";
+} from "../../supra/supraflo/core/asyncJobModes";
 import {
   MCP_PROMPTS,
   MCP_RESOURCES,
@@ -137,8 +137,8 @@ export interface OpenaimpMcpHandlerContext {
   scopedKnowledgeModes?: import("../../config/knowledgeMemoryModes").KnowledgeScopedModes;
   scopedMemoryModes?: import("../../config/knowledgeMemoryModes").MemoryScopedModes;
   /** #1724: HTTP_DELIVERY_MODE / JOB_LIST_ENVELOPE carriers, forwarded likewise. */
-  scopedHttpDeliveryModes?: import("../../config/asyncJobModes").HttpDeliveryScopedModes;
-  scopedJobListModes?: import("../../config/asyncJobModes").JobListScopedModes;
+  scopedHttpDeliveryModes?: import("../../supra/supraflo/core/asyncJobModes").HttpDeliveryScopedModes;
+  scopedJobListModes?: import("../../supra/supraflo/core/asyncJobModes").JobListScopedModes;
   /** #1729: GOAL_COMPILE_MODE carrier, forwarded likewise. */
   scopedGoalChainModes?: import("../../config/goalChainModes").GoalChainScopedModes;
   /** #1724: HTTP_DELIVERY_MODE run level — the `x-delivery-mode` header on the /mcp POST. */
