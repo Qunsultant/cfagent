@@ -359,7 +359,13 @@ result (failure or job-timeout cancellation), same pattern as coverage.
   timeout) plus configured overhead must stay inside the shard budget
   and the job timeout — that prevents the 30-minute job-timeout
   cancellation. `durationBudget.maxFailures` fail-fast stops a broken
-  capture environment early. Behaviour proof:
+  capture environment early. A route that cannot be captured
+  (navigation refused/timeout, evaluate failure) is recorded
+  `capture-failed` in the tracking summary, never a test failure;
+  the run fails only when the webServer never comes up. The config
+  test timeout must exceed the sum of the configured waits plus the
+  expect timeout, or a cold-compile route dies by test timeout
+  before it can be recorded. Behaviour proof:
   `tests/playwright_route_universe_8168.test.ts` and
   `tests/ci_playwright_aggregator_advisory_8168.test.ts`.
 - **Screenshots.** Diff vs a committed baseline is recorded where one

@@ -137,6 +137,16 @@ describe("playwright route universe (#8168)", () => {
     expect(pr.routes).toEqual([...cfg.smokeRouteIds].sort());
   });
 
+  it("test timeout exceeds the sum of configured waits, so a slow route records instead of timing out", () => {
+    // Regression (#8168 shard-1): test timeout equalled the route
+    // budget while the configured waits alone summed to it, so a
+    // cold-compile route died by test timeout — which no in-spec
+    // capture-failed recording can catch — instead of being tracked.
+    const waits = Object.values(cfg.waitsMs as Record<string, number>).reduce((a, b) => a + b, 0);
+    expect(cfg.timeoutsMs.test).toBeGreaterThan(waits + cfg.timeoutsMs.expect);
+    expect(cfg.durationBudget.routeBudgetMs).toBeGreaterThanOrEqual(cfg.timeoutsMs.test);
+  });
+
   it("loads through require() the way Playwright's CJS-transpiled spec loads it", () => {
     // Regression (#8168 shard-1 fast fail): the universe module used
     // import.meta, which is a SyntaxError when Playwright transpiles

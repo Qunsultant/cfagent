@@ -64,7 +64,7 @@ interface RouteRecord {
 
 const records: RouteRecord[] = [];
 
-test.afterAll(() => {
+test.afterAll(({}, testInfo) => {
   mkdirSync("test-results", { recursive: true });
   const summary = {
     recordedAt: new Date().toISOString(),
@@ -74,7 +74,7 @@ test.afterAll(() => {
     routes: records,
   };
   writeFileSync(
-    join("test-results", `tracking-summary-shard-${shardIndex}.json`),
+    join("test-results", `tracking-summary-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`),
     JSON.stringify(summary, null, 2),
   );
   for (const r of records) {
@@ -130,140 +130,151 @@ for (const route of routes) {
         detail: `exception disposition (${route.owner}): ${route.reason}` });
       return;
     }
-    await page.goto(route.url);
-    // A capability can be DISABLED by feature flag in this environment:
-    // wait for either a visible h1 or the disabled notice, then branch.
-    await page
-      .waitForFunction(
-        () => {
-          const hasVisibleH1 = Array.from(document.querySelectorAll("h1")).some((el) => {
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0;
-          });
-          return hasVisibleH1 || document.body.innerText.includes("is Disabled");
-        },
-        { timeout: cfg.waitsMs.routeReady },
-      )
-      .catch(() => null);
-    const isDisabled = await page.evaluate(() => document.body.innerText.includes("is Disabled"));
-    if (isDisabled) {
-      const noOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
-      );
-      const shot = await captureScreenshot(page, route.id);
-      done({ outcome: "disabled", checks: { noOverflow }, geometry: null,
-        screenshot: shot.state, detail: shot.detail });
-      return;
-    }
-    const h1 = page.locator("h1:visible").first();
-    const h1Visible = await h1
-      .waitFor({ state: "visible", timeout: cfg.waitsMs.visibleH1 })
-      .then(() => true)
-      .catch(() => false);
-    if (!h1Visible) {
-      done({ outcome: "capture-failed", checks: { rendered: false }, geometry: null,
-        screenshot: "not-captured", detail: "no visible h1 and no disabled notice" });
-      return;
-    }
-    await page
-      .locator(".ui-page-shell-sections .ui-card")
-      .first()
-      .waitFor({ state: "attached", timeout: cfg.waitsMs.cardAttached })
-      .catch(() => null);
-
-    const g = await page.evaluate((): RouteGeometry => {
-      const root = document.documentElement;
-      const rootStyle = getComputedStyle(root);
-      // Tokens resolve in rem (1rem = the live root font size, which
-      // the density settings can move off 16px) — resolve to px.
-      const rootFontPx = parseFloat(rootStyle.fontSize);
-      const toPx = (v: string): number => {
-        const t = v.trim();
-        return t.endsWith("rem") ? parseFloat(t) * rootFontPx : parseFloat(t);
-      };
-      const insetPx = toPx(rootStyle.getPropertyValue("--content-inset"));
-      const visible = (el: Element): boolean => {
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
-      };
-      // The app retains other hubs' shells mounted but hidden (zero
-      // size) — the ACTIVE container is the visible one. The inset is
-      // relative to the content area, not the viewport: the left nav
-      // sits left of the shell, so the shell's (or the page frame's)
-      // own left edge is the zero the doctrine measures from. Exactly
-      // one of the two exists per route (jsdom gate).
-      const contentEl =
-        Array.from(document.querySelectorAll(".ui-page-shell, .ui-page-frame")).find(visible) ??
-        null;
-      const contentLeft = contentEl ? contentEl.getBoundingClientRect().left : null;
-      const visibleH1s = Array.from(document.querySelectorAll("h1")).filter(visible);
-      const h1Left = visibleH1s.length > 0 ? visibleH1s[0].getBoundingClientRect().left : null;
-      // The first card inside the ACTIVE container is a top-level card.
-      const card = contentEl?.querySelector(".ui-card") ?? null;
-      let cardBorderLeft: number | null = null;
-      let cardPadLeft: number | null = null;
-      let cardTextLeft: number | null = null;
-      if (card) {
-        cardBorderLeft = card.getBoundingClientRect().left;
-        cardPadLeft = parseFloat(getComputedStyle(card).paddingLeft);
-        // First in-flow text inside the card: the text the doctrine
-        // places one pad inside the border. Absolutely/fixed positioned
-        // children (badges, menus) are not page text; skip them.
-        const walker = document.createTreeWalker(card, NodeFilter.SHOW_ELEMENT);
-        let node: Element | null;
-        while ((node = walker.nextNode() as Element | null)) {
-          const directText = Array.from(node.childNodes).some(
-            (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "",
-          );
-          if (!directText) continue;
-          const style = getComputedStyle(node);
-          if (style.position === "absolute" || style.position === "fixed") continue;
-          if (style.visibility === "hidden" || style.display === "none") continue;
-          const rect = node.getBoundingClientRect();
-          if (rect.width === 0 || rect.height === 0) continue;
-          cardTextLeft = rect.left;
-          break;
-        }
+    // Capture is advisory tracking: a route that cannot be captured
+    // (navigation refused/timeout, evaluate failure) is recorded as
+    // capture-failed, never a test failure. The run fails only when
+    // capture itself is impossible for every route — the webServer
+    // never coming up, which Playwright surfaces before any test.
+    try {
+      await page.goto(route.url);
+      // A capability can be DISABLED by feature flag in this environment:
+      // wait for either a visible h1 or the disabled notice, then branch.
+      await page
+        .waitForFunction(
+          () => {
+            const hasVisibleH1 = Array.from(document.querySelectorAll("h1")).some((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            });
+            return hasVisibleH1 || document.body.innerText.includes("is Disabled");
+          },
+          { timeout: cfg.waitsMs.routeReady },
+        )
+        .catch(() => null);
+      const isDisabled = await page.evaluate(() => document.body.innerText.includes("is Disabled"));
+      if (isDisabled) {
+        const noOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+        );
+        const shot = await captureScreenshot(page, route.id);
+        done({ outcome: "disabled", checks: { noOverflow }, geometry: null,
+          screenshot: shot.state, detail: shot.detail });
+        return;
       }
-      return {
-        insetPx,
-        contentLeft,
-        h1Left,
-        visibleH1Count: visibleH1s.length,
-        hasCard: card !== null,
-        cardBorderLeft,
-        cardPadLeft,
-        cardTextLeft,
-        docScrollWidth: root.scrollWidth,
-        viewportWidth: window.innerWidth,
-      };
-    });
+      const h1 = page.locator("h1:visible").first();
+      const h1Visible = await h1
+        .waitFor({ state: "visible", timeout: cfg.waitsMs.visibleH1 })
+        .then(() => true)
+        .catch(() => false);
+      if (!h1Visible) {
+        done({ outcome: "capture-failed", checks: { rendered: false }, geometry: null,
+          screenshot: "not-captured", detail: "no visible h1 and no disabled notice" });
+        return;
+      }
+      await page
+        .locator(".ui-page-shell-sections .ui-card")
+        .first()
+        .waitFor({ state: "attached", timeout: cfg.waitsMs.cardAttached })
+        .catch(() => null);
 
-    const tol = 1;
-    const allChecks: Record<string, boolean> = { rendered: true };
-    allChecks.h1AtInset =
-      g.contentLeft !== null && g.h1Left !== null &&
-      Math.abs(g.h1Left - g.contentLeft - g.insetPx) <= tol;
-    allChecks.singleH1 = cfg.singleH1Exceptions[route.id]
-      ? g.visibleH1Count > 1
-      : g.visibleH1Count === 1;
-    if (g.hasCard) {
-      allChecks.cardBorderAtInset =
-        g.contentLeft !== null && g.cardBorderLeft !== null &&
-        Math.abs(g.cardBorderLeft - g.contentLeft - g.insetPx) <= tol;
-      allChecks.cardTextOnePadInside =
-        g.cardBorderLeft !== null && g.cardPadLeft !== null && g.cardTextLeft !== null &&
-        Math.abs(g.cardTextLeft - (g.cardBorderLeft + g.cardPadLeft)) <= tol;
+      const g = await page.evaluate((): RouteGeometry => {
+        const root = document.documentElement;
+        const rootStyle = getComputedStyle(root);
+        // Tokens resolve in rem (1rem = the live root font size, which
+        // the density settings can move off 16px) — resolve to px.
+        const rootFontPx = parseFloat(rootStyle.fontSize);
+        const toPx = (v: string): number => {
+          const t = v.trim();
+          return t.endsWith("rem") ? parseFloat(t) * rootFontPx : parseFloat(t);
+        };
+        const insetPx = toPx(rootStyle.getPropertyValue("--content-inset"));
+        const visible = (el: Element): boolean => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+        };
+        // The app retains other hubs' shells mounted but hidden (zero
+        // size) — the ACTIVE container is the visible one. The inset is
+        // relative to the content area, not the viewport: the left nav
+        // sits left of the shell, so the shell's (or the page frame's)
+        // own left edge is the zero the doctrine measures from. Exactly
+        // one of the two exists per route (jsdom gate).
+        const contentEl =
+          Array.from(document.querySelectorAll(".ui-page-shell, .ui-page-frame")).find(visible) ??
+          null;
+        const contentLeft = contentEl ? contentEl.getBoundingClientRect().left : null;
+        const visibleH1s = Array.from(document.querySelectorAll("h1")).filter(visible);
+        const h1Left = visibleH1s.length > 0 ? visibleH1s[0].getBoundingClientRect().left : null;
+        // The first card inside the ACTIVE container is a top-level card.
+        const card = contentEl?.querySelector(".ui-card") ?? null;
+        let cardBorderLeft: number | null = null;
+        let cardPadLeft: number | null = null;
+        let cardTextLeft: number | null = null;
+        if (card) {
+          cardBorderLeft = card.getBoundingClientRect().left;
+          cardPadLeft = parseFloat(getComputedStyle(card).paddingLeft);
+          // First in-flow text inside the card: the text the doctrine
+          // places one pad inside the border. Absolutely/fixed positioned
+          // children (badges, menus) are not page text; skip them.
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_ELEMENT);
+          let node: Element | null;
+          while ((node = walker.nextNode() as Element | null)) {
+            const directText = Array.from(node.childNodes).some(
+              (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "",
+            );
+            if (!directText) continue;
+            const style = getComputedStyle(node);
+            if (style.position === "absolute" || style.position === "fixed") continue;
+            if (style.visibility === "hidden" || style.display === "none") continue;
+            const rect = node.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            cardTextLeft = rect.left;
+            break;
+          }
+        }
+        return {
+          insetPx,
+          contentLeft,
+          h1Left,
+          visibleH1Count: visibleH1s.length,
+          hasCard: card !== null,
+          cardBorderLeft,
+          cardPadLeft,
+          cardTextLeft,
+          docScrollWidth: root.scrollWidth,
+          viewportWidth: window.innerWidth,
+        };
+      });
+
+      const tol = 1;
+      const allChecks: Record<string, boolean> = { rendered: true };
+      allChecks.h1AtInset =
+        g.contentLeft !== null && g.h1Left !== null &&
+        Math.abs(g.h1Left - g.contentLeft - g.insetPx) <= tol;
+      allChecks.singleH1 = cfg.singleH1Exceptions[route.id]
+        ? g.visibleH1Count > 1
+        : g.visibleH1Count === 1;
+      if (g.hasCard) {
+        allChecks.cardBorderAtInset =
+          g.contentLeft !== null && g.cardBorderLeft !== null &&
+          Math.abs(g.cardBorderLeft - g.contentLeft - g.insetPx) <= tol;
+        allChecks.cardTextOnePadInside =
+          g.cardBorderLeft !== null && g.cardPadLeft !== null && g.cardTextLeft !== null &&
+          Math.abs(g.cardTextLeft - (g.cardBorderLeft + g.cardPadLeft)) <= tol;
+      }
+      allChecks.noOverflow = g.docScrollWidth <= g.viewportWidth + tol;
+      // Profile checks only: hub/shell record rendered+overflow, template
+      // records the full geometry doctrine.
+      const checks: Record<string, boolean> = {};
+      for (const name of route.checks) {
+        if (name in allChecks) checks[name] = allChecks[name];
+      }
+      const shot = await captureScreenshot(page, route.id);
+      done({ outcome: "rendered", checks, geometry: g, screenshot: shot.state, detail: shot.detail });
+    } catch (err) {
+      done({ outcome: "capture-failed", checks: { rendered: false }, geometry: null,
+        screenshot: "not-captured",
+        detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 200) : String(err) });
     }
-    allChecks.noOverflow = g.docScrollWidth <= g.viewportWidth + tol;
-    // Profile checks only: hub/shell record rendered+overflow, template
-    // records the full geometry doctrine.
-    const checks: Record<string, boolean> = {};
-    for (const name of route.checks) {
-      if (name in allChecks) checks[name] = allChecks[name];
-    }
-    const shot = await captureScreenshot(page, route.id);
-    done({ outcome: "rendered", checks, geometry: g, screenshot: shot.state, detail: shot.detail });
   });
 }
 

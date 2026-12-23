@@ -150,14 +150,14 @@
         "cardAttached": 5000
       },
       "timeoutsMs": {
-        "test": 45000,
+        "test": 90000,
         "expect": 10000,
         "webServer": 90000
       },
       "durationBudget": {
         "overheadMs": 300000,
         "shardBudgetMs": 600000,
-        "routeBudgetMs": 45000,
+        "routeBudgetMs": 90000,
         "maxFailures": 1
       },
       "screenshot": {
