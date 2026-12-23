@@ -373,7 +373,7 @@ describe("G02 pinned: goal.schedule pending only, REST create live behind an all
     const modes = readFileSync(resolve(__dirname, "../src/config/goalChainModes.ts"), "utf8");
     expect(modes).not.toContain("GOAL_SCHEDULE_MODE");
     expect(modes).not.toContain("SCHEDULE_MODE");
-    const schedules = readFileSync(resolve(__dirname, "../src/server/routes/handlers/schedules.ts"), "utf8");
+    const schedules = readFileSync(resolve(__dirname, "../src/supra/supratik/doors/schedulesHandler.ts"), "utf8");
     expect(schedules).toContain("creatableScheduleCallbacks");
     expect(schedules).toContain("is not allowed: POST /api/schedules/create only accepts");
     const goalChain = readFileSync(resolve(__dirname, "../src/mcps/openaimp/goalChainCommands.ts"), "utf8");

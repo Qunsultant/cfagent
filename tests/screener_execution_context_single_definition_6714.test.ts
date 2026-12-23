@@ -44,7 +44,7 @@ const CANONICAL_FILE = "src/agents/orchestrator/scheduleMaintenance.ts";
 const FORMER_MIRROR_FILES: string[] = [
   "src/agents/orchestrator.ts",
   "src/server/routes/handlers/screenerResearch.ts",
-  "src/server/routes/handlers/schedules.ts",
+  "src/supra/supratik/doors/schedulesHandler.ts",
   "src/server/routes/handlers/copilotChannels.ts",
   "src/server/routes/handlers/stockCopilot.ts",
   "src/server/routes/handlers/reports.ts",

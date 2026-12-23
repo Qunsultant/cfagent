@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPorts";
-import { isDelegatedScheduleExecutionPath } from "../src/server/routes/handlers/schedules";
+import { isDelegatedScheduleExecutionPath } from "../src/supra/supratik/doors/schedulesHandler";
 
 describe("issue #7217 — SupraTik options-discovery D1 store move", () => {
   it("fails closed at point of use instead of selecting a DO fallback", async () => {

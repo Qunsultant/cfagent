@@ -8,7 +8,7 @@
  * through the one schedule store with payloads built by the one
  * shared builder (buildSchedulePayload, src/trading/screeningSchemas):
  *
- *   1. REST create route        src/server/routes/handlers/schedules.ts
+ *   1. REST create route        src/supra/supratik/doors/schedulesHandler.ts
  *   2. NLQ executor             src/agents/nlq/execution.ts (via the
  *                               scheduling port in nlqPorts.ts)
  *   3. UI (ScheduledOptionsManager / StrategyDiscoveryPanel) — via
@@ -106,7 +106,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 3,
     role: "migration re-arm: re-arms exported schedules on the target instance from the migration payload (#2681)",
   },
-  "src/server/routes/handlers/schedules.ts": {
+  "src/supra/supratik/doors/schedulesHandler.ts": {
     count: 3,
     role: "the alarms adapter arm only (makeScheduleAlarmsPort, 3: cron/interval/delayed, #3123 unified-store alarms port) — the create route and the approve path write paused records instead of arming (#6482 P12), and resume/update re-arm through the adapter; payloads arrive builder-validated",
   },
@@ -211,7 +211,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
 
   it("every screening creation/validation path routes through buildSchedulePayload", () => {
     for (const file of [
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "src/agents/nlq/execution.ts",
       "src/services/unifiedScheduleManagement.ts",
       "src/agents/orchestrator/scheduleMaintenance.ts",
@@ -221,7 +221,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
   });
 
   it("the three trigger routes are run-now paths validated by the builder (not creation paths)", () => {
-    const src = readFileSync("src/server/routes/handlers/schedules.ts", "utf8");
+    const src = readFileSync("src/supra/supratik/doors/schedulesHandler.ts", "utf8");
     const occurrences = src.split("applyCreationDefaults: false").length - 1;
     expect(occurrences).toBe(3);
   });

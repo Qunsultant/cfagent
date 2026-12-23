@@ -285,7 +285,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Re-arm, not creation: the exported payload (with its original provenance) rides along unchanged.",
   },
   {
-    file: "src/server/routes/handlers/schedules.ts",
+    file: "src/supra/supratik/doors/schedulesHandler.ts",
     kind: "sdk-schedule",
     count: 3,
     disposition: "supratik-path",
@@ -782,7 +782,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
   // --- Manual triggers: run-now through the callback methods. ---
   
   {
-    file: "src/agents/scheduledA2aDispatch.ts",
+    file: "src/supra/supratik/doors/scheduledA2aDispatch.ts",
     kind: "manual-trigger",
     count: 2,
     disposition: "declared-consumer",
@@ -806,7 +806,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Run-now through the SupraTik mesh door: the door triggers a goal, it never arms one.",
   },
   {
-    file: "src/server/routes/handlers/schedules.ts",
+    file: "src/supra/supratik/doors/schedulesHandler.ts",
     kind: "manual-trigger",
     count: 1,
     disposition: "declared-consumer",
@@ -880,7 +880,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
   {
     id: "sdk-alarms",
     status: "supratik-path",
-    evidence: ["src/agents/scheduled-agent.ts", "src/server/routes/handlers/schedules.ts"],
+    evidence: ["src/agents/scheduled-agent.ts", "src/supra/supratik/doors/schedulesHandler.ts"],
     note: "The SupraTik path for firing: the SDK alarms are the live tick driver (the heartbeat alarm is the one recurring alarm) until the phase-2 dispatcher move retires them for Worker crons.",
   },
   {
@@ -923,7 +923,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
     id: "manual-trigger",
     status: "declared-consumer",
     evidence: [
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "src/services/unifiedScheduleManagement.ts",
     ],
     note: "Run-now through the callback methods: the single and bulk trigger routes fire a schedule's own callback now through the one unified trigger; they never arm a schedule.",

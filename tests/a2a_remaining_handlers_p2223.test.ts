@@ -61,7 +61,7 @@ import {
   dispatchScheduledA2A,
   scheduledA2AOutcome,
   type ScheduledA2AExecutor,
-} from "../src/agents/scheduledA2aDispatch";
+} from "../src/supra/supratik/doors/scheduledA2aDispatch";
 import {
   RESEARCH_A2A_OPERATIONS,
   dispatchResearchA2A,

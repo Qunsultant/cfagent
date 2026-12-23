@@ -1688,7 +1688,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/premium.ts", "yahoo", 7],
   ["src/server/routes/handlers/reports.ts", "alpaca", 1],
   ["src/server/routes/handlers/routeIdentity.ts", "etrade", 1],
-  ["src/server/routes/handlers/schedules.ts", "etrade", 21],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "etrade", 21],
   ["src/server/routes/handlers/screenerResearch.ts", "yahoo", 1],
   ["src/supra/suprasec/doors/serviceUser.ts", "etrade", 44],
   ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],

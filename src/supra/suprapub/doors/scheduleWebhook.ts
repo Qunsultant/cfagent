@@ -4,7 +4,7 @@
  *
  * A workflow step calls this route; ScheduledAgent's follow-up is
  * minted on the async-job chain by the OrchestratorAgent DO route
- * (src/server/routes/handlers/schedules.ts) through the one submitAsyncJob
+ * (src/supra/supratik/doors/schedulesHandler.ts) through the one submitAsyncJob
  * minter. This module is the single-owner edge handler, following
  * the NLQ webhook precedent (src/server/routes/messaging.ts,
  * handleNlqWebhookRequest) exactly:
@@ -37,7 +37,7 @@ import { verifyHmacSha256Signature } from "@supra/sec/throttle/webhookSecurity";
 import { pickWebhookSignature } from "../../../api/ingress";
 import { scheduleWebhookFollowupBodySchema } from "../../../api/ingressSchemas";
 import { deriveScheduleWebhookNonce, sharedMemoryReplayStore } from "@supra/sec/throttle/webhookReplay";
-import { handleSchedulesRoutes } from "../../../server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "@supra/tik";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
 
 /** The one canonical spelling for the schedule webhook (no legacy aliases). */
