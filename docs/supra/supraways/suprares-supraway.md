@@ -491,3 +491,11 @@ nothing for agents/Durable Objects. Enforcement:
 `tests/research_platform_context_7743.test.ts`,
 `tests/suprares_structure_7743.test.ts`, census ratchet
 `tests/platform_context_catalogue_census_7758.test.ts`.
+
+### The framework door way (supravia-SW-11, #8167)
+
+Options Copilot doors declare with `defineDoor` and register
+through SupraVia `registerDoors` — no hand-rolled wrapper in the
+SupraRes home, gate/HITL/execution preserved verbatim, metadata
+and catalogue view derived from the declaration. Enforcement:
+`tests/framework_door_middleware_8167.test.ts`.
