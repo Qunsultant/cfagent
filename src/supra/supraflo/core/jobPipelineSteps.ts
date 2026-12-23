@@ -16,11 +16,11 @@
  * re-invoke a step whose segment was in flight at checkpoint
  * time, and the persisted artifact is simply rewritten.
  */
-import { JobPipelineError } from "../config/jobPipelineConfig";
+import { JobPipelineError } from "./jobPipelineConfig";
 import {
   resolveStepExecutionConfig,
   type StepExecutionConfig,
-} from "../config/stepExecutionPolicy";
+} from "./stepExecutionPolicy";
 import type {
   JobRunKind,
   JobRunTrigger,

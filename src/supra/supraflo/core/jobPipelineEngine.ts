@@ -101,7 +101,7 @@ import {
   normalizeJobRunTrigger,
 } from "../../../data/jobRunRecordPorts";
 import { createJobPipelineStageCheckpointStore } from "../../../data/jobPipelineStageCheckpoint";
-import { buildJobRunRecord, isMissingIdLiteral } from "../../../services/jobRunRecords";
+import { buildJobRunRecord, isMissingIdLiteral } from "./jobRunRecords";
 import { recordLedgerRun } from "../../../services/unifiedLedger";
 import {
   JobPipelineError,
@@ -109,13 +109,13 @@ import {
   mergeJobConfigPatch,
   resolveExecutionMode,
   resolveJobDefinition,
-} from "../config/jobPipelineConfig";
+} from "./jobPipelineConfig";
 import type { JobStepContext, JobStepRegistry } from "./jobPipelineSteps";
 import {
   resolveStepExecutionConfig,
   type PlatformStepContext,
   type StepExecutionConfig,
-} from "../config/stepExecutionPolicy";
+} from "./stepExecutionPolicy";
 import {
   ASYNC_CAPABILITIES,
   asyncCapabilityJobId,

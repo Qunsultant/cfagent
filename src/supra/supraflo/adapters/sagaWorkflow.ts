@@ -66,7 +66,7 @@
  */
 
 import { PortThinkWorkflow } from "./portThinkWorkflow";
-import type { PlatformStepContext } from "../config/stepExecutionPolicy";
+import type { PlatformStepContext } from "../core/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../../../types";

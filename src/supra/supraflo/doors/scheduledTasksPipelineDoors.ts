@@ -19,7 +19,7 @@ import {
   buildScreenerMarketOutcome,
   overlayEngineDelivery,
   type ScreenerStepDeps,
-} from "../../../services/screenerPipelineJobs";
+} from "../adapters/screenerPipelineJobs";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { createScreenerStageServices } from "../../../services/screenerStageServices";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";

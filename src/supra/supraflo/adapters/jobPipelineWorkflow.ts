@@ -56,11 +56,11 @@ import { resolveUniverseDepsFromStageInput } from "../../../workflows/universeDe
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
 import { envStrings as envStringsFromEnv } from "../core/envStrings";
-import { createPipelineStepRegistry } from "../../../services/enrichPipelineJobs";
+import { createPipelineStepRegistry } from "./enrichPipelineJobs";
 import {
   buildWorkflowDeliverService,
   screenerStepDepsForWorkflow,
-} from "../../../services/screenerPipelineJobs";
+} from "./screenerPipelineJobs";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../../../services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
@@ -95,8 +95,8 @@ import {
   INDEX_MIN_MEMBERS,
 } from "../../../trading";
 import { fetchAllUsStockListings } from "@supra/tap";
-import { optionsChainStepDepsForWorkflow } from "../../../services/optionsChainPipelineJobs";
-import { createWorkflowResearchStepDeps } from "../../../workflows/researchWorkflowStageDeps";
+import { optionsChainStepDepsForWorkflow } from "./optionsChainPipelineJobs";
+import { createWorkflowResearchStepDeps } from "./researchWorkflowStageDeps";
 
 import type { OptionsWorkflowStepDeps } from "../adapters/optionsPipelineJobs";
 
@@ -115,7 +115,7 @@ import type { JobEventSender } from "../core/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../core/jobPipelineEngine";
 import type { JobPipelineRestartRun } from "../core/jobPipelineEngine";
 import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
-import { JobPipelineError } from "../config/jobPipelineConfig";
+import { JobPipelineError } from "../core/jobPipelineConfig";
 import {
   runJobPipelineWorkflowFlow,
   type JobPipelineWorkflowPayload,

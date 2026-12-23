@@ -52,7 +52,7 @@ import type {
 import { withSchedulePreserved } from "../core/jobPipelineEngine";
 import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP } from "@supra/tap";
 import { buildAllFeedPipelineJobDefinitions } from "@supra/tap";
-import { buildAllEnrichPipelineJobDefinitions } from "../../../services/enrichPipelineJobs";
+import { buildAllEnrichPipelineJobDefinitions } from "./enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "./analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "./generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";

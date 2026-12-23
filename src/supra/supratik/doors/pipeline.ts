@@ -71,7 +71,7 @@ import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
+import type { EnrichJobSurfaceView } from "../../supraflo/adapters/enrichPipelineJobs";
 import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import {
   resolveRunNowTrigger,

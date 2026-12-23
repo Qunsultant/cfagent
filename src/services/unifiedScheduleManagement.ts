@@ -51,7 +51,7 @@ import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForId,
   jobCatalogueEntryForOperation,
-} from "../config/jobCatalogue";
+} from "../supra/supraflo/core/jobCatalogue";
 import type { ScheduleSource } from "../config/scheduleSourceModes";
 import {
   WORKER_CRON_TRIGGERS_INVENTORY,

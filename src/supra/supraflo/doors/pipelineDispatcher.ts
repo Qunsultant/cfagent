@@ -75,7 +75,7 @@ import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipeline
 
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 import type { FeedJobSurfaceView } from "@supra/tap";
-import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
+import type { EnrichJobSurfaceView } from "../adapters/enrichPipelineJobs";
 
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 

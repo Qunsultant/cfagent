@@ -38,7 +38,7 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import type { ShardPayload, ShardRow } from "../supra/supraflo/core/shardJobs";
 import {
   assessFeedGate,

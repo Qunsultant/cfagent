@@ -22,7 +22,7 @@ import { fetchSlackPost } from "@supra/pub";
 import { resolveMissedScheduleGraceMs } from "../../../config/missedScheduleAlert";
 import { renderChannelText } from "../../../outcomes/outcomeAspects";
 import type { ScheduledGoal } from "../../../schedule";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import {
   findMissedGoalFiring,
   missedFiringDetail,

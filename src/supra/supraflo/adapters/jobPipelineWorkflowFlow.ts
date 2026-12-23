@@ -33,19 +33,19 @@ import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureMigrationJobDefinition, ensureSeedingJobDefinition } from "@supra/flo";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { ensureEnrichPipelineJobs } from "../../../services/enrichPipelineJobs";
+import { ensureEnrichPipelineJobs } from "./enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "./analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "./generatePipelineJobs";
 import { ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureChainPipelineJobs } from "./chainPipelineJobs";
 import { envStrings as envStringsFromEnv } from "../core/envStrings";
 import type { Env } from "../../../types";
-import { JobPipelineError } from "../config/jobPipelineConfig";
+import { JobPipelineError } from "../core/jobPipelineConfig";
 
 import type {
   PlatformStepContext,
   StepExecutionConfig,
-} from "../config/stepExecutionPolicy";
+} from "../core/stepExecutionPolicy";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import {
@@ -61,7 +61,7 @@ import {
 import {
   buildScreenerRunInputs,
   screenerDefinitionJobId,
-} from "../../../services/screenerPipelineJobs";
+} from "./screenerPipelineJobs";
 
 export interface JobPipelineWorkflowPayload {
   jobId: string;
