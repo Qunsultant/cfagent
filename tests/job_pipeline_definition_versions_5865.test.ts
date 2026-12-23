@@ -16,7 +16,12 @@
 import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
-import { JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL } from "../src/data/doSqliteJobPipelineAdapter";
+import { readFileSync } from "node:fs";
+// #7530: the backfill statement is externalized DDL now.
+const JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL = readFileSync(
+  "src/data/ddl/do/do_legacy_compat.sql",
+  "utf8",
+);
 import { externalTableSql } from "../src/data/externalDdl";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 
@@ -111,7 +116,7 @@ describe("5865-P05 the D1 consolidated schema creates the table", () => {
   });
 });
 
-describe("5865-P06 the D1 residency backfills too, not just the DO one", () => {
+describe("5865-P06 the D1 residency schema is DDL-only (no backfill)", () => {
   it("migration DDL-only; seeding writes definition + version rows (#7654)", () => {
     const schemaSql = d1MigrationSql(1);
     const seedSql = d1MigrationSql(2);

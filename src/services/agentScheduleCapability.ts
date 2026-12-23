@@ -99,7 +99,6 @@ import { resolveEffectiveScheduleFloor } from "./scheduleControls";
 
 /** Issue #6482 — the cron-gap estimator moved to the floor leaf (src/services/scheduleFrequencyFloor.ts); re-exported so existing import sites keep working. */
 export { estimateCronMinGapMinutes } from "./scheduleFrequencyFloor";
-import type { SqlStorage } from "../orm";
 import type { NLQSchedulingPort } from "../agents/nlq/types";
 
 /* =====================================================================
@@ -1717,9 +1716,9 @@ export async function removeAgentSdkScheduleRecord(
  */
 export function nlqPortToScheduleAlarms(
   port: NLQSchedulingPort,
-  resolveFloor?: () => number,
+  resolveFloor?: () => Promise<number>,
 ): ScheduleAlarms {
-  const floorSeconds = () => resolveFloor?.() ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
+  const floorSeconds = async () => (await resolveFloor?.()) ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
   const floorTiming = (timing: ResolvedScheduleTiming): ScheduleFloorTiming =>
     timing.type === "cron"
       ? { type: "cron", cron: timing.cron }
@@ -1733,12 +1732,12 @@ export function nlqPortToScheduleAlarms(
       return found ? (found as unknown as ScheduleAlarmLike) : undefined;
     },
     cancel: (id) => port.cancelSchedule(id),
-    checkFloor: (timing) => {
-      const refusal = refuseBelowFloorTiming(floorTiming(timing), floorSeconds());
+    checkFloor: async (timing) => {
+      const refusal = refuseBelowFloorTiming(floorTiming(timing), await floorSeconds());
       return refusal.ok ? { ok: true } : { ok: false, message: refusal.message };
     },
     arm: async (timing, callback, payload, options) => {
-      const refusal = refuseBelowFloorTiming(floorTiming(timing), floorSeconds());
+      const refusal = refuseBelowFloorTiming(floorTiming(timing), await floorSeconds());
       if (!refusal.ok) throw refusal.error;
       // Issue #6482 — a recorded idempotent opt-out rides the SDK
       // arm (default idempotent: true); interval arms take no options.
@@ -1886,12 +1885,11 @@ export function nlqPortToAgentSdkAdapter(
  * pending approvals) identically on every channel, so no channel gets
  * a private enforcement path.
  */
-export function createAgentScheduleExecutorDepsForDo(
+export async function createAgentScheduleExecutorDepsForDo(
   env: Env,
-  sql: SqlStorage,
   audit: (type: string, payload: Record<string, unknown>) => void,
   stores: AgentScheduleExecutorDeps["stores"],
-): AgentScheduleExecutorDeps {
+): Promise<AgentScheduleExecutorDeps> {
   const pdpDeps = createAgentSchedulePdpDeps(env);
   // Issue #6101 — the ledger store is the D1 store (built
   // synchronously; its schema ensures lazily on first use). The
@@ -1905,7 +1903,7 @@ export function createAgentScheduleExecutorDepsForDo(
   // schedules home governs agent arms without a redeploy. The
   // budget threshold keeps the env-carrier value.
   const agentSchedule = resolveEnvironmentConfig(env).agentSchedule;
-  const effectiveFloor = resolveEffectiveScheduleFloor(sql, env);
+  const effectiveFloor = await resolveEffectiveScheduleFloor(env);
   return {
     pdp: (input) => evaluateAgentSchedulePdp(pdpDeps, input),
     config: { ...agentSchedule, minIntervalSeconds: effectiveFloor.seconds },

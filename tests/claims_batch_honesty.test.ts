@@ -19,7 +19,7 @@
  *
  * Harnesses follow the repo patterns: jsdom component rendering from
  * tests/scheduled_options_manager.test.ts (real apiFetch against a
- * stubbed global fetch), the MockSqlStorage ORM from
+ * stubbed global fetch), the FakeD1Database ORM from
  * tests/scheduled_tasks.test.ts, and source pins from the other
  * #115-family honesty suites.
  */
@@ -28,7 +28,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 // #6102 (jsdom): this file MUST NOT import tests/mock-d1.ts — it
 // imports node:sqlite, which cannot bundle in jsdom and fails the
@@ -165,7 +165,7 @@ describe("F20 — dispatchOutboundWebhook signing honesty", () => {
 // ===========================================================================
 
 describe("F19 — dispatchReminder failure propagation", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const sessionId = "reminder_test_trader";
   // #6102: the service's audit() resolves the port via
@@ -174,9 +174,8 @@ describe("F19 — dispatchReminder failure propagation", () => {
   let env: Env;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     stubAuditRows.length = 0;
     env = { APP_ENV: "TEST" } as unknown as Env;
   });
@@ -205,7 +204,7 @@ describe("F19 — dispatchReminder failure propagation", () => {
     expect((await pollAuditEvents("reminder.dispatched")).length).toBe(1);
     expect(stubAuditEvents("reminder.dispatch_failed").length).toBe(0);
     expect(
-      orm.messages.findMany({ where: { sessionId } }).some((m) => m.content.includes("Stretch and hydrate"))
+      (await orm.messages.findMany({ where: { sessionId } })).some((m) => m.content.includes("Stretch and hydrate"))
     ).toBe(true);
   });
 

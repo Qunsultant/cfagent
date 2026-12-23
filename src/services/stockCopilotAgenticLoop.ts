@@ -87,18 +87,18 @@ function round2(v: number): number {
  * as a cycle error, never thrown — a record failure must not fail
  * the cycle that was refused.
  */
-function recordAgenticRefusal(
+async function recordAgenticRefusal(
   deps: StockCopilotDeps & { memory?: StockCopilotMemoryPort },
   result: StockCopilotAgenticCycleResult,
   cycleAt: string,
   outcome: "refused" | "inactive" | "outside_sessions",
   detail: string,
   session: CopilotSessionId | null,
-): void {
+): Promise<void> {
   if (!deps.activity) return;
   try {
-    deps.activity.ensureSchema();
-    deps.activity.appendActivity({
+    await deps.activity.ensureSchema();
+    await deps.activity.appendActivity({
       id: crypto.randomUUID(),
       userLogin: deps.userLogin,
       cycleAt,
@@ -126,17 +126,17 @@ function recordAgenticRefusal(
  * so a persistent outside-sessions state is visible from the moment
  * it began without a record per firing.
  */
-function recordAgenticOutsideSessionsTransition(
+async function recordAgenticOutsideSessionsTransition(
   deps: StockCopilotDeps & { memory?: StockCopilotMemoryPort },
   result: StockCopilotAgenticCycleResult,
   cycleAt: string,
   session: CopilotSessionId | null,
-): void {
+): Promise<void> {
   if (!deps.activity) return;
   const detail = `${STOCK_COPILOT_OUTSIDE_ENABLED_SESSIONS}:${session ?? "none"}`;
   try {
-    deps.activity.ensureSchema();
-    const last = deps.activity.listActivity(deps.userLogin, 1)[0];
+    await deps.activity.ensureSchema();
+    const last = (await deps.activity.listActivity(deps.userLogin, 1))[0];
     if (last && last.outcome === "outside_sessions" && last.detail === detail) {
       return;
     }
@@ -148,7 +148,7 @@ function recordAgenticOutsideSessionsTransition(
     });
     return;
   }
-  recordAgenticRefusal(deps, result, cycleAt, "outside_sessions", detail, session);
+  await recordAgenticRefusal(deps, result, cycleAt, "outside_sessions", detail, session);
 }
 
 export async function runStockCopilotAgenticCycle(
@@ -190,7 +190,7 @@ export async function runStockCopilotAgenticCycle(
     // Issue #3899 (RC2): a refused cycle is a recorded cycle — the
     // deterministic path records its refusals, and the agentic path
     // must too, so lastCycle reflects every firing.
-    recordAgenticRefusal(deps, result, nowIso, "refused", "disabled", null);
+    await recordAgenticRefusal(deps, result, nowIso, "refused", "disabled", null);
     return result;
   }
 
@@ -212,7 +212,7 @@ export async function runStockCopilotAgenticCycle(
     result.status = "mode_unresolved";
     result.refusal = STOCK_COPILOT_MODE_UNRESOLVED;
     // Issue #3899 (RC2): record the refusal — see the disabled gate.
-    recordAgenticRefusal(deps, result, nowIso, "refused", STOCK_COPILOT_MODE_UNRESOLVED, session);
+    await recordAgenticRefusal(deps, result, nowIso, "refused", STOCK_COPILOT_MODE_UNRESOLVED, session);
     return result;
   }
   const selection = deps.selection.selection;
@@ -224,7 +224,7 @@ export async function runStockCopilotAgenticCycle(
       result.status = "inactive_broker";
       result.refusal = STOCK_COPILOT_INACTIVE_BROKER;
       // Issue #3899 (RC2): record the refusal — see the disabled gate.
-      recordAgenticRefusal(deps, result, nowIso, "inactive", STOCK_COPILOT_INACTIVE_BROKER, session);
+      await recordAgenticRefusal(deps, result, nowIso, "inactive", STOCK_COPILOT_INACTIVE_BROKER, session);
       return result;
     }
   }
@@ -236,7 +236,7 @@ export async function runStockCopilotAgenticCycle(
     // Issue #3899 (RC2): record the refusal — one transition record
     // per state change, mirroring the deterministic path (#3398), so
     // a persistent outside-sessions state does not spam the feed.
-    recordAgenticOutsideSessionsTransition(deps, result, nowIso, session);
+    await recordAgenticOutsideSessionsTransition(deps, result, nowIso, session);
     return result;
   }
 
@@ -251,8 +251,8 @@ export async function runStockCopilotAgenticCycle(
   );
   if (learningThresholds.enabled && deps.memory) {
     try {
-      deps.memory.ensureSchema();
-      const priorLearnings = deps.memory.listLearnings(
+      await deps.memory.ensureSchema();
+      const priorLearnings = await deps.memory.listLearnings(
         deps.userLogin,
         learningThresholds.window,
       );
@@ -454,8 +454,8 @@ export async function runStockCopilotAgenticCycle(
       : [criticVerdict.reason, policyNote].filter(Boolean).join(" — ");
 
   if (deps.activity) {
-    deps.activity.ensureSchema();
-    deps.activity.appendActivity({
+    await deps.activity.ensureSchema();
+    await deps.activity.appendActivity({
       id: crypto.randomUUID(),
       userLogin: deps.userLogin,
       cycleAt: nowIso,
@@ -471,9 +471,9 @@ export async function runStockCopilotAgenticCycle(
 
   // 7. Learning Distillation (Persist to Tenancy Memory)
   if (deps.memory && criticVerdict.distilledLearnings.length > 0) {
-    deps.memory.ensureSchema();
+    await deps.memory.ensureSchema();
     for (const l of criticVerdict.distilledLearnings) {
-      deps.memory.recordLearning({
+      await deps.memory.recordLearning({
         id: crypto.randomUUID(),
         userLogin: deps.userLogin,
         cycleId: nowIso,

@@ -76,7 +76,7 @@ import {
   type PremiumRouteDeps,
 } from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 // #5609 (G-7): the premium routes resolve their price from the
 // approved in-memory catalogue fixture. Paid metering also binds D1
@@ -346,7 +346,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
     // write path (ensureTables + env, inline when no bucket is bound) —
     // the assertions read the stored rows back instead of spying on the
     // old synchronous ORM call.
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
     const mock = new MockD1Database();
     const env = { AGENT_DB: mock as unknown as never };
     const ctx = {
@@ -426,9 +426,8 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
   });
 
   it("paid fulfillment returns confidence from the pipeline result (screenScore / 100)", async () => {
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
     const orm = new DatabaseORM(sql as any);
-    (orm as any).initializeSchema("s3_test");
     const env = {
       AGENT_DB: new MockD1Database(),
       X402_NETWORK: "base-sepolia",
@@ -450,7 +449,7 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
     // so this route-level served expectation supplies it too.
     const ctx = {
       env,
-      sql: new MockSqlStorage(),
+      sql: new FakeD1Database(),
       getOrm: () => orm,
       getScreenerDoors: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),

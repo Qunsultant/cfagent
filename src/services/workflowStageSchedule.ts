@@ -17,7 +17,7 @@
  * one management service (unified store + alarms port) with a
  * registry port (the ScheduledAgent door in production).
  */
-import { jobStageId } from "../workflows/stageRunnerPorts";
+import { jobStageId } from "../supra/supraflo/ports/stageRunnerPorts";
 import type { JobDefinition, JobNodeConfig } from "../data/jobPipelinePorts";
 import type { ScheduleProvenance } from "../schedule";
 import {

@@ -88,7 +88,6 @@ import { JobPipelineControl } from "../services/jobPipelineEngine";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
-import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
 import type { OptionsStageStorage } from "./optionsScreenPorts";
 import type { DynamicOptionsScreener, OptionChainSource } from "../trading";
@@ -98,7 +97,7 @@ import {
   OPTIONS_PIPELINE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
   type OptionsPipelineStage,
-} from "./stageRuntimeIds";
+} from "../supra/supraflo/core/stageRuntimeIds";
 import {
   comparisonJobId,
   optionsEngineStoresFromEnv,
@@ -149,8 +148,6 @@ export type OptionsStageControlDecodedShape =
   | "unknown";
 
 export interface OptionsStageControlInput {
-  /** @deprecated Superseded by D1 stores from src/workflows/optionsScreenEngine.ts. */
-  sql?: SqlStorage;
   /** @deprecated Ignored; stage artifacts are read from the D1 engine store. */
   storage?: OptionsStageStorage;
   /**

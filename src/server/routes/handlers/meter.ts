@@ -44,7 +44,6 @@
  */
 
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";
-import type { CanonicalReportStoreSqlExecutor } from "@supra/doc/storage";
 import { DuplicateUsageEventError } from "@supra/doc/storage";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
@@ -66,7 +65,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 
 export interface MeterRouteDeps {
-  sql: CanonicalReportStoreSqlExecutor;
+  /** Legacy DO sql handle, retained for caller compatibility; unused (#7530: D1 only). */
+  sql?: unknown;
   env: unknown;
   /**
    * Test seam: override the tier resolver. Defaults to the store
@@ -155,7 +155,7 @@ export async function handleMeterRoutes(
       deps.resolveTier ?? createMeterTierResolver(deps.env),
       userLogin,
     );
-    const meter = createCanonicalReportStorePorts(deps.sql).usage;
+    const meter = createCanonicalReportStorePorts((deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB).usage;
     const row = {
       id: `use_${receiptId}`,
       userLogin,
@@ -182,8 +182,8 @@ export async function handleMeterRoutes(
       );
     }
     try {
-      meter.ensureSchema();
-      meter.insertEvent(row);
+      await meter.ensureSchema();
+      await meter.insertEvent(row);
     } catch (err) {
       if (err instanceof DuplicateUsageEventError) {
         // Already cached; the D1 row above is the record.

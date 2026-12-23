@@ -18,7 +18,7 @@ import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import { resolvePromptBrokerTools } from "../src/agents/chatPrompt";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const HUMAN_DID = "did:user:github:boss";
@@ -86,8 +86,7 @@ function installFetch(): Call[] {
 }
 
 function context() {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("sess_4660");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     env: SANDBOX_ENV,
     orm,

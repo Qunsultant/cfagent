@@ -32,7 +32,7 @@ import { OPTIONS_STRATEGY_BROKER_IDS } from "../../suprareg/catalogue/brokers";
 import {
   OPTIONS_PIPELINE_STAGES,
   type OptionsPipelineStage,
-} from "../../../workflows/stageRuntimeIds";
+} from "../../supraflo/core/stageRuntimeIds";
 import {
   meshOptionsStrategyDoorContextFromMcp,
   runOptionsStrategyScreenViaDoor,
@@ -52,7 +52,7 @@ import {
 import { resolveIaaaTenant } from "@supra/sec";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { newAsyncJobId } from "../../../services/executionTreeIds";
-import { submitSupraFloMcpJob } from "../../../services/supraFloJobs";
+import { submitSupraFloMcpJob } from "../../supraflo/doors/supraFloJobs";
 
 /**
  * Issue #2428 (Agent Mesh S17): record this door call's hop on the

@@ -21,7 +21,7 @@ vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeService } from "../src/services/etrade";
 import { MarketDataResearchService } from "../src/services/marketDataResearch";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
@@ -50,8 +50,7 @@ const PAPER_ENV = {
 } as unknown as Env;
 
 function makeOrm(sessionId: string): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(sessionId);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -133,7 +132,7 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
         quantity: 10,
         orderType: "LIMIT",
       })).rejects.toThrow(/no limit price was supplied|ask.*limit|provide a limit price/i);
-    expect(orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
+    expect(await orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
   });
 
   it("a LIMIT draft with a user-supplied limit is created with user price provenance", async () => {
@@ -149,7 +148,7 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
     expect(draft.estimatedPrice).toBe(340.0);
     expect(draft.limitPrice).toBe(340.0);
     expect(draft.priceSource).toEqual({ kind: "user" });
-    const saved = orm.trades.findById(draft.orderId);
+    const saved = await orm.trades.findById(draft.orderId);
     expect(saved?.priceSourceJson).toBe(JSON.stringify({ kind: "user" }));
   });
 
@@ -176,7 +175,7 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
         ctx,
       ),
     ).rejects.toThrow(/no limit price was supplied|provide a limit price/i);
-    expect(orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
+    expect(await orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
   });
 
   it("the MCP preview command returns priceSource on a created draft", async () => {
@@ -328,7 +327,7 @@ describe("guardrail (1): placeOrder refuses an unprovenanced limit price (#3782c
 
   it("placeOrderRemote forwards the stored draft's provenance, so an approved draft executes", async () => {
     const orm = makeOrm("sess_3782");
-    orm.trades.create({
+    await orm.trades.create({
       id: "alp_ord_seed",
       sessionId: "sess_3782",
       symbol: "AAPL",

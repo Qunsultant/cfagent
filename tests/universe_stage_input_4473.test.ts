@@ -87,11 +87,11 @@ import {
   startOptionsScreenWorkflow,
   startStrategyScreenWorkflow,
 } from "../src/workflows/optionsWorkflowHost";
-import { optionsStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
+import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
 import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";
 import type { NasdaqStockListing } from "../src/services/nasdaqListings";

@@ -32,8 +32,8 @@ export type { CopilotPositionRecord } from "../data/stockCopilotStorePorts";
 export class StockCopilotPositionStore {
   constructor(private readonly positions: StockCopilotPositionPort) {}
 
-  ensureTables(): void {
-    this.positions.ensureSchema();
+  async ensureTables(): Promise<void> {
+    await this.positions.ensureSchema();
   }
 
   async openPosition(input: {
@@ -51,7 +51,7 @@ export class StockCopilotPositionStore {
     entryOrderType?: string | null;
     openedAt?: string;
   }): Promise<CopilotPositionRecord> {
-    this.ensureTables();
+    await this.ensureTables();
     const record: CopilotPositionRecord = {
       id: crypto.randomUUID(),
       userLogin: input.userLogin,
@@ -71,13 +71,13 @@ export class StockCopilotPositionStore {
       exitPrice: null,
       exitReason: null,
     };
-    this.positions.insertPosition(record);
+    await this.positions.insertPosition(record);
     return record;
   }
 
   async listOpenPositions(userLogin: string): Promise<CopilotPositionRecord[]> {
-    this.ensureTables();
-    return this.positions.listOpenPositions(userLogin);
+    await this.ensureTables();
+    return await this.positions.listOpenPositions(userLogin);
   }
 
   async closePosition(
@@ -89,8 +89,8 @@ export class StockCopilotPositionStore {
       closedAt?: string;
     },
   ): Promise<void> {
-    this.ensureTables();
-    this.positions.closePosition(id, {
+    await this.ensureTables();
+    await this.positions.closePosition(id, {
       exitBrokerOrderRef: patch.exitBrokerOrderRef,
       exitPrice: patch.exitPrice,
       exitReason: patch.exitReason,

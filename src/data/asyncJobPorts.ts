@@ -13,7 +13,7 @@
  * R1/R2). Adapters: d1AsyncJobAdapter.ts (production, D1 only since #7505),
  * inMemoryAsyncJobAdapter.ts (test double). The legacy modules
  * (src/supra/supraflo/core/asyncJobs.ts, src/services/
- * asyncJobGate.ts, src/services/shardJobs.ts' chain reader,
+ * asyncJobGate.ts, src/supra/supraflo/core/shardJobs.ts' chain reader,
  * src/server/routes/handlers/workflowRuns.ts, src/server/routes/handlers/
  * maintenance.ts) serve through these ports; their pure domain
  * logic (display names, follow-up planning, chain planning,

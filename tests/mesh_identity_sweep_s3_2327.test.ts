@@ -90,9 +90,11 @@ import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
+import { createD1BudgetCheckPort } from "../src/supra/supratik/adapters/do";
+import { GUARD_ALLOWLIST } from "../src/agents/payments-agent";
 import { compileGoal } from "../src/orchestrate";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
@@ -133,12 +135,13 @@ beforeEach(() => {
 
 function makeResearchAgent(): ResearchAgent {
   const agent = Object.create(ResearchAgent.prototype) as ResearchAgent;
-  (agent as any).env = {};
+  const sql = new FakeD1Database();
+  (agent as any).env = { AGENT_DB: sql };
   (agent as any).ctx = {
     storage: {
       get: async () => null,
       put: async () => {},
-      sql: new MockSqlStorage(),
+      sql,
     },
   };
   return agent;
@@ -237,10 +240,11 @@ describe("ResearchAgent evaluation/refresh identity (#2327)", () => {
   function seedRun(agent: ResearchAgent, report: any) {
     (agent as any).ensureTables();
     const sql = (agent as any).ctx.storage.sql;
-    sql.exec(
+    sql.sqlite.prepare(
       `INSERT INTO research_runs
          (run_id, trigger, user_login, created_at, rules_version, status, ideas_count, report_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
       report.runId,
       report.trigger,
       report.userLogin ?? "",
@@ -280,7 +284,7 @@ describe("ResearchAgent evaluation/refresh identity (#2327)", () => {
 // ---------------------------------------------------------------------------
 
 function makePublishCtx() {
-  const sql = new MockSqlStorage();
+  const sql = new FakeD1Database();
   return {
     env: {},
     agentCtx: { storage: { sql } },
@@ -341,9 +345,8 @@ describe("research scheduled-tick route — retired (#6503)", () => {
     // outcome write window-independent; the dispatch itself stays
     // mocked. (The fire decision itself still reads the live clock —
     // see the fake-timer pin above, #6471.)
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("default_trader");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     return {
       getScreenerDoors: () => {
         throw new Error("unused in this pin");
@@ -412,12 +415,11 @@ function makePaymentsCtx() {
 }
 
 // The payments_guard.test.ts harness: a real ledger owner (DatabaseORM
-// over MockSqlStorage) served through the real agentic-payments route
+// over FakeD1Database) served through the real agentic-payments route
 // handler, bound as ORCHESTRATOR_AGENT.
 function makeLedgerEnv(): any {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("default_trader");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const routeCtx = {
     env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
     getOrm: () => orm,
@@ -489,18 +491,33 @@ function makeScheduledHarness() {
   const env = {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the agent never reads the "goals" KV key.
+    // #7530 DO-exit — the budget check is the D1-native port over
+    // mas_transactions, not a PAYMENTS_AGENT DO stub; no payments
+    // binding is supplied, so a regression to the stub fails closed.
     AGENT_DB: new MockD1Database(),
-    PAYMENTS_AGENT: {
-      idFromName: () => "payments-default",
-      get: () => ({
-        budgetCheck: async (req: any) => {
-          budgetCalls.push(req);
-          return { allowed: true };
-        },
-      }),
-    },
   } as any;
   return { budgetCalls, store, ctx, env };
+}
+
+// Observe the real budget port: replace the agent's
+// budgetCheckPort with a recording wrapper around the actual
+// D1-native port the production wiring builds (same env, same
+// GUARD_ALLOWLIST — src/supra/supratik/adapters/budget.ts), so
+// every check input is recorded and the verdict — allowlist,
+// ledger-derived spend, fail-closed identity — is the
+// production one, not a stub's. (Wrapping the installed
+// delegate instead recurses: the runtime facade resolves the
+// own-property override for the delegate's internal call too.)
+function spyBudgetPort(agent: any, env: any, budgetCalls: any[]) {
+  agent.budgetCheckPort = () => {
+    const port = createD1BudgetCheckPort(env, GUARD_ALLOWLIST);
+    return {
+      check: async (input: any) => {
+        budgetCalls.push(input);
+        return port.check(input);
+      },
+    };
+  };
 }
 
 function dueCron() {
@@ -512,6 +529,7 @@ describe("ScheduledAgent budget-check threading (#2327)", () => {
   it("onCron names the budget bucket explicitly on every goal check", async () => {
     const { budgetCalls, store, ctx, env } = makeScheduledHarness();
     const agent = new (ScheduledAgent as any)(ctx, env);
+    spyBudgetPort(agent, env, budgetCalls);
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
       budgetCents: 5000,
       budgetCapCents: 10000,
@@ -537,6 +555,7 @@ describe("ScheduledAgent budget-check threading (#2327)", () => {
   it("fireSynthesizedSchedule names the budget bucket explicitly", async () => {
     const { budgetCalls, ctx, env } = makeScheduledHarness();
     const agent = new (ScheduledAgent as any)(ctx, env);
+    spyBudgetPort(agent, env, budgetCalls);
     const chain = compileGoal("Send me yesterday's report by email", { budgetCents: 0 });
     if (!chain) throw new Error("test chain did not compile");
     await agent.synthesizeSchedule(chain, { id: "s3-thread-onefire" });

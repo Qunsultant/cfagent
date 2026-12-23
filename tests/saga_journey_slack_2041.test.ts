@@ -21,7 +21,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -31,13 +31,12 @@ import {
 
 const TEAM_ID = "T_JOURNEY";
 
-let sql: MockSqlStorage;
+let sql: FakeD1Database;
 let orm: DatabaseORM;
 
 beforeEach(() => {
-  sql = new MockSqlStorage();
-  orm = new DatabaseORM(sql);
-  orm.initializeSchema(`slack_${TEAM_ID}`);
+  sql = new FakeD1Database();
+  orm = new DatabaseORM(sql as never);
 });
 
 afterEach(() => {

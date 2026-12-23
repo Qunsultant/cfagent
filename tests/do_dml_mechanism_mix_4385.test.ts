@@ -48,7 +48,7 @@
  * Baseline: evidence-p6b/scan-do-dml-1501f5f4.txt (52 files,
  * 142 write / 155 read = 297).
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DO_DML_CATALOGUE } from "../src/data/schemaComponent/doDmlCatalogue";
 
@@ -135,13 +135,10 @@ const NAMED_EXEMPTIONS: Array<{
 ];
 
 describe("DO mechanism mix (#4385)", () => {
-  it("the 9 tranche files hold zero inline raw-DML statements", () => {
-    const hits: string[] = [];
+  it("the 9 tranche files are deleted (#7530 DO-exit)", () => {
     for (const file of TRANCHE_FILES) {
-      const { write, read } = scanFile(file);
-      if (write + read > 0) hits.push(`${file}: write=${write} read=${read}`);
+      expect(existsSync(file), file).toBe(false);
     }
-    expect(hits, "inline DML survives in a tranche file").toEqual([]);
   });
 
   it("the catalogue holds the tranche + the ORM core + the route-held pair + P6e: 83 entries", () => {
@@ -196,26 +193,14 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) plus the #8135 deprecated copy", () => {
-    // pin-source: fixed historical baseline 115 write / 120 read = 235
-    // (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store
-    // funnel). #7800 moved doSqliteCanonicalReportStoreAdapter out of
-    // src/data into the SupraDoc home (singularity: owned storage lives
-    // in its capability home), so its statements leave this census.
-    // Expected counts are derived by scanning the moved adapter at its
-    // successor path — never hand-updated literals (suprahub-SW-23).
-    const moved = scanFile(
-      "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
-    );
-    // #8135 added .deprecated copies of eight zero-consumer DO
-    // adapters beside the originals (snapshot publish cannot
-    // rename; #7531 archives the originals). Only the pending-
-    // schedule-approvals copy carries inline statements, and it
-    // duplicates the original's — derive its counts by scanning
-    // the copy, never a hand-updated literal.
-    const deprecatedCopy = scanFile(
-      "src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
-    );
+  it("the remaining inline count is exactly the named exemptions (#7530)", () => {
+    // #7530: every DO adapter is deleted; only the two schema-ledger
+    // substrate files remain under src/data/do*, carrying exactly
+    // their exempted statements.
+    expect(doFiles()).toEqual([
+      "src/data/doSchemaMarker.ts",
+      "src/data/doSchemaMigrations.ts",
+    ]);
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {
@@ -223,9 +208,9 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(115 - moved.write + deprecatedCopy.write);
-    expect(read).toBe(120 - moved.read + deprecatedCopy.read);
-    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read);
+    expect(write).toBe(3);
+    expect(read).toBe(2);
+    expect(write + read).toBe(5);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {
@@ -240,9 +225,7 @@ describe("DO mechanism mix (#4385)", () => {
     expect(exemptTotal).toBe(5); // #7385: kv_store funnel exemption deleted with SessionQuota
   });
 
-  it("the P6c boundary is closed: doSqliteOrmAdapters.ts holds zero inline statements", () => {
-    const { write, read } = scanFile("src/data/doSqliteOrmAdapters.ts");
-    expect(write).toBe(0);
-    expect(read).toBe(0);
+  it("the P6c boundary is closed: doSqliteOrmAdapters.ts is deleted (#7530)", () => {
+    expect(existsSync("src/data/doSqliteOrmAdapters.ts")).toBe(false);
   });
 });

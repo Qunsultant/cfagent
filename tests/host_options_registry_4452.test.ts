@@ -49,7 +49,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import {
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import {
   OPTIONS_SCREEN_STEP,
   strategyScreenJobDefinition,
@@ -59,8 +59,8 @@ import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
 import {
   OptionsStepPortsError,
 } from "../src/workflows/optionsStepPorts";
-import type { StageQueueSend } from "../src/workflows/stageQueueTransport";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { MockD1Database } from "./mock-d1";
 
 /** The node:sqlite DO-storage double (tests/job_pipeline_3534 idiom). */

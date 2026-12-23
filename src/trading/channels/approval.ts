@@ -50,9 +50,9 @@ export interface ApprovalTrade {
 }
 
 export interface ApprovalTradeStore {
-  findById(id: string): ApprovalTrade | null | undefined;
-  findMany(args: { where: { status: string }; orderBy: string; limit: number }): ApprovalTrade[];
-  update(id: string, patch: Record<string, unknown>): unknown;
+  findById(id: string): Promise<ApprovalTrade | null | undefined>;
+  findMany(args: { where: { status: string }; orderBy: string; limit: number }): Promise<ApprovalTrade[]>;
+  update(id: string, patch: Record<string, unknown>): Promise<unknown>;
 }
 
 /** The ETradeService surface the engine needs (structural — no import). */
@@ -110,15 +110,15 @@ function tierRefusal(
   return null;
 }
 
-function findDraft(
+async function findDraft(
   trades: ApprovalTradeStore | null | undefined,
   orderId: string | undefined,
   allowLatestFallback: boolean
-): ApprovalTrade | null {
+): Promise<ApprovalTrade | null> {
   if (!trades) return null;
-  if (orderId) return trades.findById(orderId) ?? null;
+  if (orderId) return (await trades.findById(orderId)) ?? null;
   if (!allowLatestFallback) return null;
-  const pending = trades.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 });
+  const pending = await trades.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 });
   return pending.length > 0 ? pending[0] : null;
 }
 
@@ -155,7 +155,7 @@ export async function approvePreviewedOrder(args: {
   const refusal = tierRefusal(args.principal, "trade", "approval");
   if (refusal) return { kind: "tier_refused", reason: refusal };
 
-  const targetTrade = findDraft(args.trades, args.orderId, args.allowLatestFallback !== false);
+  const targetTrade = await findDraft(args.trades, args.orderId, args.allowLatestFallback !== false);
   if (!targetTrade) return { kind: "not_found", orderId: args.orderId };
   if (targetTrade.status !== "previewed") return { kind: "not_previewed", trade: targetTrade };
 
@@ -198,7 +198,7 @@ export async function approvePreviewedOrder(args: {
       userLogin: args.userLogin,
     });
     if (args.trades) {
-      args.trades.update(targetTrade.id, {
+      await args.trades.update(targetTrade.id, {
         status: execRes.success ? "executed" : "rejected",
         authorizerDid: args.authorizerDid,
         orderRef: execRes.executionId || execRes.brokerOrderRef,
@@ -244,7 +244,7 @@ export async function approvePreviewedOrder(args: {
   };
 }
 
-export function cancelPreviewedOrder(args: {
+export async function cancelPreviewedOrder(args: {
   trades: ApprovalTradeStore | null | undefined;
   principal?: ChannelPrincipal | null;
   orderId?: string;
@@ -253,14 +253,14 @@ export function cancelPreviewedOrder(args: {
   /** Slack event cancel stamps the authorizer; email/voice/interaction cancel do not. */
   stampAuthorizerDid?: string;
   timestamp: string;
-}): CancelOutcome {
+}): Promise<CancelOutcome> {
   const refusal = tierRefusal(args.principal, "preview", "cancellation");
   if (refusal) return { kind: "tier_refused", reason: refusal };
 
   if (args.lookup === "by_id") {
     if (!args.orderId) return { kind: "not_found", orderId: args.orderId };
     if (args.trades) {
-      args.trades.update(args.orderId, {
+      await args.trades.update(args.orderId, {
         status: "rejected",
         updatedAt: args.timestamp,
         ...(args.stampAuthorizerDid ? { authorizerDid: args.stampAuthorizerDid } : {}),
@@ -269,11 +269,11 @@ export function cancelPreviewedOrder(args: {
     return { kind: "cancelled", orderId: args.orderId };
   }
 
-  const targetTrade = findDraft(args.trades, args.orderId, true);
+  const targetTrade = await findDraft(args.trades, args.orderId, true);
   if (!targetTrade) return { kind: "not_found", orderId: args.orderId };
   if (targetTrade.status !== "previewed") return { kind: "not_previewed", trade: targetTrade };
   if (args.trades) {
-    args.trades.update(targetTrade.id, {
+    await args.trades.update(targetTrade.id, {
       status: "rejected",
       updatedAt: args.timestamp,
       ...(args.stampAuthorizerDid ? { authorizerDid: args.stampAuthorizerDid } : {}),

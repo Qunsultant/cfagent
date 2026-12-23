@@ -7,7 +7,7 @@
  * user_login column discipline preserved by the port exactly
  * as today. This module carries the record types and the port
  * interface ONLY (ADR 0002 R1/R2): no store client, no env
- * binding, no SQL. Adapters: doSqliteGoalScenarioAdapter.ts
+ * binding, no SQL. Adapters: src/supra/suprares/adapters/d1GoalScenarioAdapter.ts
  * (production, the legacy goalScenarioStore moved into the
  * layer), inMemoryGoalScenarioAdapter.ts (test double). The
  * types moved here from src/services/goalScenarioStore.ts,

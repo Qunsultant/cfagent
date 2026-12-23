@@ -46,7 +46,7 @@ import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
 import { handleA2A } from "../src/a2a/index";
 import { PaymentsAgent } from "../src/agents/payments-agent";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
@@ -372,7 +372,7 @@ describe("A2A entrypoint reaches PaymentsAgent (#2223 payments)", () => {
 // ---------------------------------------------------------------------------
 // Money path: the REAL PaymentsAgent through its real handleA2A.
 // Harness mirrors tests/payments_guard.test.ts (#896): a real ledger
-// owner (DatabaseORM over MockSqlStorage) served through the REAL
+// owner (DatabaseORM over FakeD1Database) served through the REAL
 // agentic-payments routes, bound as ORCHESTRATOR_AGENT. Only the
 // facilitator's HTTP transport is stubbed — the class's own
 // verification logic (proof parsing, simulated-proof rejection,
@@ -392,9 +392,8 @@ function makeCtx() {
 }
 
 function makeLedgerEnv(): any {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("default_trader");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const routeCtx = {
     env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
     getOrm: () => orm,

@@ -11,6 +11,7 @@
  * (Adapter S5 owns dispatch centralization; this adapter does not
  * duplicate it).
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import { AgentChatTurnRunner, generateTextModelTurn, type ModelTurnFn } from "./actorTurnRunner";
 import { ActorSessionQuota, type SessionStorageBackend } from "./actorSessionStore";
 import type { StructuredLogger } from "../observability/structuredLogger";
@@ -34,7 +35,7 @@ import {
   listWorkspaceSqlFiles,
   readWorkspaceSqlFile,
   writeWorkspaceSqlFile,
-} from "../data/doSqliteWorkspaceStoreAdapter";
+} from "@supra/kno";
 
 /** DO ctx.storage satisfies this; the cast keeps the port free of SDK types. */
 export function createCfActorSession(storage: SessionStorageBackend): ActorSessionPort {
@@ -162,26 +163,30 @@ async function listHostWorkspaceRecursive(
 }
 
 /**
- * Durable Object + Think workspace adapter (#3491 / #3896).
- * Reads/writes both Think's built-in workspace host (`_hostReadFile`,
- * `_hostWriteFile`, `_hostDeleteFile`, `_hostListFiles`) and the DO's
- * SQLite table (`mas_agent_workspace_files`) + KV fallback.
+ * Think workspace adapter (#3491 / #3896), #7530 DO-exit form.
+ * Reads/writes Think's built-in workspace host (`_hostReadFile`,
+ * `_hostWriteFile`, `_hostDeleteFile`, `_hostListFiles`) and the D1
+ * table (`mas_agent_workspace_files`, SupraKno home). Fail-closed
+ * without AGENT_DB — no DO SQLite/KV fallback, no in-memory twin.
  */
 export function createCfActorWorkspace(
-  storage?: {
-    get?(key: string): Promise<unknown>;
-    put?(key: string, value: unknown): Promise<void>;
-    delete?(key: string): Promise<unknown>;
-    sql?: { exec(sql: string, ...params: unknown[]): Iterable<unknown> };
-  },
+  db: D1Database | undefined,
   hostWorkspace?: WorkspaceHostLike
 ): ActorWorkspacePort {
-  const memoryFallback = new Map<string, { path: string; content: string; size: number; updatedAt: string; scopeId: string }>();
+  const requireDb = (): D1Database => {
+    if (!db) {
+      throw new BusinessError(
+        "Actor workspace unavailable: AGENT_DB is not bound (#7530)",
+      );
+    }
+    return db;
+  };
 
   return {
     readFile: async (rawPath: string, scopeId = "default") => {
       const resolved = resolveThinkWorkspacePath(rawPath);
       if (!resolved.ok) return null;
+      const database = requireDb();
 
       if (hostWorkspace?.readFile) {
         for (const candidate of resolved.candidates) {
@@ -196,21 +201,13 @@ export function createCfActorWorkspace(
         }
       }
 
-      const sqlFound = readWorkspaceSqlFile(storage?.sql, scopeId, resolved.path);
-      if (sqlFound) {
-        return sqlFound;
-      }
-
-      const memEntry = memoryFallback.get(`${scopeId}::${resolved.path}`);
-      if (memEntry) {
-        return { content: memEntry.content, updatedAt: memEntry.updatedAt };
-      }
-      return null;
+      return readWorkspaceSqlFile(database, scopeId, resolved.path);
     },
 
     writeFile: async (rawPath: string, content: string, scopeId = "default") => {
       const resolved = resolveThinkWorkspacePath(rawPath);
       if (!resolved.ok) throw new Error(resolved.error);
+      const database = requireDb();
       const size = new TextEncoder().encode(content).byteLength;
       const updatedAt = new Date().toISOString();
 
@@ -222,15 +219,7 @@ export function createCfActorWorkspace(
         }
       }
 
-      writeWorkspaceSqlFile(storage?.sql, scopeId, resolved.path, content, size, updatedAt);
-
-      memoryFallback.set(`${scopeId}::${resolved.path}`, {
-        path: resolved.path,
-        content,
-        size,
-        updatedAt,
-        scopeId,
-      });
+      await writeWorkspaceSqlFile(database, scopeId, resolved.path, content, size, updatedAt);
 
       return {
         path: resolved.path,
@@ -243,6 +232,7 @@ export function createCfActorWorkspace(
     deleteFile: async (rawPath: string, scopeId = "default") => {
       const resolved = resolveThinkWorkspacePath(rawPath);
       if (!resolved.ok) return false;
+      const database = requireDb();
       let deleted = false;
 
       if (hostWorkspace?.deleteFile) {
@@ -256,11 +246,7 @@ export function createCfActorWorkspace(
         }
       }
 
-      if (deleteWorkspaceSqlFile(storage?.sql, scopeId, resolved.path)) {
-        deleted = true;
-      }
-
-      if (memoryFallback.delete(`${scopeId}::${resolved.path}`)) {
+      if (await deleteWorkspaceSqlFile(database, scopeId, resolved.path)) {
         deleted = true;
       }
 
@@ -268,6 +254,7 @@ export function createCfActorWorkspace(
     },
 
     listFiles: async (dir = THINK_WORKSPACE_ROOT, scopeId = "default") => {
+      const database = requireDb();
       const resolved = resolveThinkWorkspacePath(dir);
       const targetDir = resolved.ok ? resolved.path : THINK_WORKSPACE_ROOT;
       const byPath = new Map<string, ActorWorkspaceFileEntry>();
@@ -277,7 +264,7 @@ export function createCfActorWorkspace(
         byPath.set(f.path, f);
       }
 
-      const rows = listWorkspaceSqlFiles(storage?.sql, scopeId);
+      const rows = await listWorkspaceSqlFiles(database, scopeId);
       for (const row of rows) {
         if (targetDir !== THINK_WORKSPACE_ROOT && !row.path.startsWith(targetDir)) continue;
         byPath.set(row.path, {
@@ -288,21 +275,6 @@ export function createCfActorWorkspace(
           updatedAt: row.updated_at,
           ...thinkWorkspaceUrls(row.path),
         });
-      }
-
-      for (const entry of memoryFallback.values()) {
-        if (entry.scopeId !== scopeId) continue;
-        if (targetDir !== THINK_WORKSPACE_ROOT && !entry.path.startsWith(targetDir)) continue;
-        if (!byPath.has(entry.path)) {
-          byPath.set(entry.path, {
-            name: thinkWorkspaceFileName(entry.path),
-            path: entry.path,
-            type: "file",
-            size: entry.size,
-            updatedAt: entry.updatedAt,
-            ...thinkWorkspaceUrls(entry.path),
-          });
-        }
       }
 
       return Array.from(byPath.values()).sort((a, b) => a.path.localeCompare(b.path));

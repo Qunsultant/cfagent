@@ -311,3 +311,10 @@ landed-vs-open evidence in this document.
 ## Delivery claims D1-only (#7893)
 
 Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLazySupraPubSuppressor`, fail-closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.
+
+## Stage transport import (#7948 slice 3)
+
+`reportDispatch` publishes analysis-done via `publishAnalysisDone`
+imported from `src/supra/supraflo/adapters/stageQueueTransport`
+(SupraFlo capability home; formerly `src/workflows/`). Import path
+only — SupraPub semantics unchanged.

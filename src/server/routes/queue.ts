@@ -31,8 +31,8 @@ import { agentDbBinding, discreteJobWorkflowBinding } from "../../config/envBind
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
-import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../workflows/stageQueueTransport";
-import { consumeAnalysisDoneMessage } from "../../workflows/stageReportProduction";
+import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../supra/supraflo/adapters/stageQueueTransport";
+import { consumeAnalysisDoneMessage } from "../../supra/supraflo/adapters/stageReportProduction";
 import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
@@ -165,7 +165,6 @@ async function consumeQueuedAnalysisDoneInWorker(
       const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
-        storage: storage as never,
         result: input.result as never,
         userLogin: input.userLogin,
         formats: ["pdf"],

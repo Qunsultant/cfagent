@@ -61,10 +61,10 @@ describe("Factor 6 durable claims / checkpoints (#2860)", () => {
 
   it("the only production caller of consumeAnalysisDone is the SQL-or-fallback helper", () => {
     const callers = walkSrc(/consumeAnalysisDone\(/).filter(
-      (p) => p !== "src/workflows/stageReportConsumer.ts",
+      (p) => p !== "src/supra/supraflo/adapters/stageReportConsumer.ts",
     );
-    expect(callers).toEqual(["src/workflows/stageReportProduction.ts"]);
-    const helper = readFileSync("src/workflows/stageReportProduction.ts", "utf8");
+    expect(callers).toEqual(["src/supra/supraflo/adapters/stageReportProduction.ts"]);
+    const helper = readFileSync("src/supra/supraflo/adapters/stageReportProduction.ts", "utf8");
     expect(helper).toContain("createSqlStageClaimStore");
   });
 
@@ -76,7 +76,7 @@ describe("Factor 6 durable claims / checkpoints (#2860)", () => {
   });
 
   it("the stage-runner checkpoint projection reads durable job rows and never writes", () => {
-    const src = readFileSync("src/workflows/stageRunnerCheckpoint.ts", "utf8");
+    const src = readFileSync("src/supra/supraflo/core/stageRunnerCheckpoint.ts", "utf8");
     expect(src).toContain("mas_async_jobs");
     expect(src).not.toContain("INSERT INTO");
     expect(src).not.toContain("UPDATE ");

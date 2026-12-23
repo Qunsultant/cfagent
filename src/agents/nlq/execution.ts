@@ -1,3 +1,4 @@
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import {
   buildSchedulePayload,
@@ -393,7 +394,7 @@ async function executeNLQQueryCore(
 
   // 1. List Tables & Schema
   if (plan.domain === "tables") {
-    const tables = orm.listTables();
+    const tables = await orm.listTables();
     return {
       plan,
       domain: "tables",
@@ -472,7 +473,7 @@ async function executeNLQQueryCore(
       // and disclose that the balance is a simulated local-ledger figure —
       // a $50.00 local starting credit plus/minus locally recorded entries,
       // NOT an on-chain wallet balance.
-      const wallet = paymentService.getWalletStatusSync();
+      const wallet = await paymentService.getWalletStatus();
 
       return {
         plan,
@@ -500,7 +501,7 @@ async function executeNLQQueryCore(
 
     if (action === "set_limit") {
       const limit = plan.agenticPaymentsData?.limitUSD ?? 0.05;
-      paymentService.setAutoApproveLimit(limit);
+      await paymentService.setAutoApproveLimit(limit);
       return {
         plan,
         domain: "agentic_payments",
@@ -520,7 +521,7 @@ async function executeNLQQueryCore(
     }
 
     if (action === "micropayments_list") {
-      const allTx = orm.transactions ? orm.transactions.findMany({ limit: plan.limit || 25, orderBy: "created_at DESC" }) : [];
+      const allTx = orm.transactions ? await orm.transactions.findMany({ limit: plan.limit || 25, orderBy: "created_at DESC" }) : [];
       const micropayments = allTx.filter((t) => t.gateway === "x402" || t.gateway === "mpp");
       return {
         plan,
@@ -575,19 +576,19 @@ async function executeNLQQueryCore(
       };
     }
 
-    const created = orm.categories.create({
+    const created = await orm.categories.create({
       id,
       name: catName,
       slug,
       description: plan.categoryData?.description || `Category for ${catName} referrals`,
       icon: plan.categoryData?.icon || "🏷️",
       isActive: true,
-      sortOrder: (orm.categories.count() || 0) + 1,
+      sortOrder: ((await orm.categories.count()) || 0) + 1,
       createdAt: now,
       updatedAt: now,
     });
 
-    const allCategories = orm.categories.findMany({ orderBy: "sort_order ASC" });
+    const allCategories = await orm.categories.findMany({ orderBy: "sort_order ASC" });
 
     return {
       plan,
@@ -627,7 +628,7 @@ async function executeNLQQueryCore(
         executedAt,
       };
     }
-    const data = orm.getTableData(table, { search: plan.terms, limit: plan.limit });
+    const data = await orm.getTableData(table, { search: plan.terms, limit: plan.limit });
     return {
       plan,
       domain: "table_data",
@@ -1147,7 +1148,7 @@ async function executeNLQQueryCore(
         symbols = ["NVDA", "AAPL", "MSFT", "AMD"];
       }
 
-      const saved = orm.saveWatchlist({
+      const saved = await orm.saveWatchlist({
         name,
         userLogin: sessionId,
         symbols,
@@ -1176,7 +1177,7 @@ async function executeNLQQueryCore(
     }
 
     if (action === "watchlist_list") {
-      const all = orm.getWatchlists(sessionId);
+      const all = await orm.getWatchlists(sessionId);
       return {
         plan,
         domain: "trading",
@@ -2575,7 +2576,7 @@ async function executeNLQQueryAsyncCore(
         // The runner itself refuses without env, and reports
         // non-persistence without a ledger — never a degraded
         // quant-only run.
-        comparisonRunner: createComparisonRunner({ client: etrade.client, env, ledgerSql: orm }),
+        comparisonRunner: createComparisonRunner({ client: etrade.client, env, ledgerSql: resolveAgentDbBinding(env) ?? null }),
         // Issue #28: profile resolution is scoped to the session's
         // login — the same fallback chain the ETradeService above uses.
         userLogin: deps?.userLogin ?? login,
@@ -3088,7 +3089,7 @@ async function executeNLQQueryAsyncCore(
     const slug = catName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const now = new Date().toISOString();
     const id = `cat_${slug.slice(0, 16)}_${crypto.randomUUID().slice(0, 4)}`;
-    const mp = await orm.marketplacePorts(env ?? {});
+    const mp = await orm.marketplacePorts();
     const created = await mp.categories.create({
       id,
       name: catName,

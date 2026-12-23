@@ -49,10 +49,12 @@
  *
  * Harness: the #3429 gate suite's module mocks (tenantProviders +
  * the commercial composition seam — binding seams only), the
- * voice_trading suite's MockSqlStorage ORM, and a fake
+ * voice_trading suite's FakeD1Database ORM, and a fake
  * ORCHESTRATOR_AGENT namespace at the actor-gateway seam.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 
 const state = vi.hoisted(() => ({
   /** resolveTenantBroker's answer — the #3429 desk gate's read. */
@@ -92,7 +94,7 @@ vi.mock("../src/data/createCommercialPorts", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createOrchestratorVoiceTurnForwarder,
   ETradeVoiceTradingService,
@@ -206,9 +208,8 @@ interface RouteDrive {
 
 function makeRouteDrive(envExtra: Record<string, unknown> = {}): RouteDrive {
   const audits: RouteDrive["audits"] = [];
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("session-3720");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const storage = {
     get: async () => null,
     put: async () => undefined,
@@ -221,6 +222,7 @@ function makeRouteDrive(envExtra: Record<string, unknown> = {}): RouteDrive {
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ORCHESTRATOR_AGENT: {} as never,
       ETRADE_ENVIRONMENT: "sandbox",
+      AGENT_DB: sql,
       ...envExtra,
     } as unknown as Env,
     getOrm: () => orm,
@@ -335,9 +337,8 @@ describe("issue #3720 / #4664 — voice order execution routes to the resolved c
   } as unknown as Env;
 
   function makeService(): ETradeVoiceTradingService {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("session-3720");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     return new ETradeVoiceTradingService(mockEnv, orm, "session-3720");
   }
 
@@ -353,7 +354,7 @@ describe("issue #3720 / #4664 — voice order execution routes to the resolved c
       userLogin: LOGIN,
       copilotBrokerId: "alpaca",
     });
-    // No draft exists in MockSqlStorage, so approvePreviewedOrder returns not_found
+    // No draft exists in FakeD1Database, so approvePreviewedOrder returns not_found
     // instead of refusing non-E*TRADE by name (#4664).
     expect(res.actionType).toBe("approval");
     expect(res.orderStatus).toBe("not_found");

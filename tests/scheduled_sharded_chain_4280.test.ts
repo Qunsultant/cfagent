@@ -874,7 +874,7 @@ describe("no live chain calls (#4280)", () => {
       if (!/planFeedStart\s*\(/.test(text) && !/\{\s*planFeedStart\s*\}/.test(text)) continue;
       const rel = path.split(/[\\/]/).join("/");
       if (
-        rel === "src/services/shardJobs.ts" ||
+        rel === "src/supra/supraflo/core/shardJobs.ts" ||
         rel === "src/workflows/startScheduledShardedChain.deprecated.ts"
       ) {
         continue;

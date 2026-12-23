@@ -78,7 +78,7 @@ import { TradingAgent } from "../src/agents/trading-agent";
 import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { getUserDid } from "../src/agents/did";
 import {
@@ -194,7 +194,7 @@ function makeChatHarness() {
   factoryOrms.length = 0;
   draftSeq = 0;
 
-  const sql = new MockSqlStorage();
+  const sql = new FakeD1Database();
   const runs = new Map<string, RuntimeRun>();
   let wfSeq = 0;
 
@@ -500,10 +500,9 @@ describe("mesh G4 enabling fix: the approval door settles from the agent's own s
       timestamp: new Date().toISOString(),
     }) as any);
     try {
-    const sql = new MockSqlStorage();
-    const seedOrm = new DatabaseORM(sql);
-    seedOrm.initializeSchema("trading:alice");
-    seedOrm.trades.create({
+    const sql = new FakeD1Database();
+    const seedOrm = new DatabaseORM(sql as never);
+    await seedOrm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
       id: "ord-real-1",
       sessionId: "seed-session",
       symbol: "NVDA",
@@ -541,8 +540,8 @@ describe("mesh G4 enabling fix: the approval door settles from the agent's own s
       decision: "approved",
     });
     expect(result.status).toBe("executed");
-    expect(seedOrm.trades.findById("ord-real-1")?.status).toBe("executed");
-    expect(seedOrm.trades.findById("ord-real-1")?.authorizerDid).toBe("did:user:github:alice");
+    expect((await seedOrm.trades.findById("ord-real-1"))?.status).toBe("executed");
+    expect((await seedOrm.trades.findById("ord-real-1"))?.authorizerDid).toBe("did:user:github:alice");
     } finally {
       placeSpy.mockRestore();
     }

@@ -10,7 +10,7 @@
  */
 import type { JobDefinitionSpec, JobStageSpec } from "../config/jobDefinitionCatalog";
 import type { JobExecutionMode } from "../data/jobPipelinePorts";
-import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
+import type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
 
 /** Issue #4466 — per-stage overrides the flow collects, keyed by stage kind. */
 export interface JobDefinitionPerStage {

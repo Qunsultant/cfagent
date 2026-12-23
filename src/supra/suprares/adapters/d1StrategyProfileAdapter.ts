@@ -23,6 +23,7 @@
  * bare-sql-handle legacy behaviour), ADR D-E.2 read-back verification
  * on writes.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { D1Database } from "@cloudflare/workers-types";
 import { and, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
@@ -216,9 +217,19 @@ export class D1StrategyProfileStore implements StrategyProfileStore {
       .where(eq(masStrategyProfiles.id, id))
       .limit(1);
     if (written.length === 0) {
-      throw new Error(`D1 strategy profile ${id} was not persisted after update`);
+      throw new BusinessError(`D1 strategy profile ${id} write verification failed: was not persisted after update`);
     }
-    return rowToProfile(written[0]);
+    const persisted = written[0];
+    if (
+      persisted.userLogin !== userLogin ||
+      persisted.name !== nextName ||
+      persisted.version !== row.version + 1 ||
+      persisted.specJson !== JSON.stringify(spec) ||
+      persisted.updatedAt !== stamp
+    ) {
+      throw new BusinessError(`D1 strategy profile ${id} write verification failed: read-back after update does not match the written row`);
+    }
+    return rowToProfile(persisted);
   }
 
   async delete(userLogin: string, id: string): Promise<boolean> {

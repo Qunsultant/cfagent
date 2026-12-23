@@ -19,8 +19,8 @@
  *    tenancy key — rows created under one session are invisible to
  *    another session's findMany and count.
  *  - The composition root resolves D1 by default when AGENT_DB is
- *    bound, the DO wrapper only when the lever is off, and
- *    undefined when neither handle exists.
+ *    bound, the host's async trades port only when the lever is
+ *    off, and undefined when neither handle exists.
  *  - The in-memory twin satisfies the same CRUD + tenancy
  *    behaviour as the D1 leg.
  *  - No backfill: the table starts empty; only rows written from
@@ -41,11 +41,7 @@ import {
   createInMemoryTradePorts,
 } from "../src/data/createTradePorts";
 import { InMemoryTradeAdapter } from "../src/data/inMemoryTradeAdapter";
-import {
-  createTradePorts,
-  SyncTradePortAdapter,
-} from "../src/data/createTradePorts";
-import { InMemoryRepository } from "../src/data/inMemoryOrmAdapters";
+import { createTradePorts } from "../src/data/createTradePorts";
 import { masTrades } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
 import { applyMigrations } from "../src/data/migrationRunner.deprecated";
@@ -357,25 +353,22 @@ describe("trade drafts D1 home (#7221)", () => {
     expect(await port.findMany()).toEqual([]);
   });
 
-  it("the composition root resolves D1 by default, the DO wrapper on the lever, undefined with neither handle", async () => {
+  it("the composition root resolves D1 by default, the host port on the lever, undefined with neither handle", async () => {
     const mock = new MockD1Database();
     const d1 = await createTradePorts({ AGENT_DB: mock as any }, undefined);
     expect(d1).toBeInstanceOf(D1TradeAdapter);
     expect(d1!.tableName).toBe("mas_trades");
 
-    const ormTrades = new InMemoryRepository<TradeRecord>(
-      "mas_trades",
-      "id",
-    );
-    const wrapped = await createTradePorts(
+    const ormTrades = new InMemoryTradeAdapter();
+    const hostPort = await createTradePorts(
       { AGENT_DB: mock as any, TRADES_D1_ENABLED: "false" },
       { trades: ormTrades },
     );
-    expect(wrapped).toBeInstanceOf(SyncTradePortAdapter);
-    expect(wrapped!.tableName).toBe("mas_trades");
-    // The wrapper is the DO leg, usable through the port.
-    await wrapped!.create(trade({ id: "tr-do", symbol: "AMZN" }));
-    expect((await wrapped!.findById("tr-do"))!.symbol).toBe("AMZN");
+    expect(hostPort).toBe(ormTrades);
+    expect(hostPort!.tableName).toBe("mas_trades");
+    // The host's async port is returned as-is, usable directly.
+    await hostPort!.create(trade({ id: "tr-host", symbol: "AMZN" }));
+    expect((await hostPort!.findById("tr-host"))!.symbol).toBe("AMZN");
 
     expect(await createTradePorts({}, undefined)).toBeUndefined();
     expect(

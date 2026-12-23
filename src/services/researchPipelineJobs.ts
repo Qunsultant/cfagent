@@ -9,7 +9,7 @@
  *     `reconcileResearchTaskWithRunRecord` with no silent second recorder.
  */
 import type { JobStepContext, JobStepRegistry } from "./jobPipelineSteps";
-import type { StepExecutionConfig } from "../supra/supraflo/config/stepExecutionPolicy";
+import type { StepExecutionConfig } from "@supra/flo";
 import type { ResearchEvaluation, ResearchReport } from "./researchPipeline";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -27,7 +27,7 @@ import {
 import {
   RESEARCH_PIPELINE_STAGES,
   type ResearchPipelineStage,
-} from "../workflows/stageRuntimeIds";
+} from "@supra/flo";
 import {
   researchArtifactKey,
   researchEngineJobId,

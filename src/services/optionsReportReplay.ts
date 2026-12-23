@@ -7,8 +7,10 @@
  * R2-pointer rows with missing/unresolvable objects), or its stored captures
  * are absent. Never overwrites the original run, its artifacts, or deliveries.
  */
-import type { SqlStorage } from "../orm";
-import { listCapturesByRun } from "../data/doSqliteProviderCaptureAdapter.deprecated";
+import {
+  createD1ProviderCaptureDb,
+  D1ProviderCaptureAdapter,
+} from "../data/d1ProviderCaptureAdapter";
 import type { DataCaptureRecord } from "../data/providerCapturePorts";
 import {
   resolveCanonicalReportBody,
@@ -18,6 +20,8 @@ import {
   recordUnifiedOptionsRun,
   type OptionsCanonicalStore,
 } from "./optionsServeRecord";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 export type ReplayFailureCode =
   | "FAILURE_REPLAY_RUN_NOT_FOUND"
@@ -34,11 +38,11 @@ export interface ReplayOptionsReportInput {
 }
 
 export interface ReplayOptionsReportDeps {
-  sql: SqlStorage;
   orm: OptionsCanonicalStore;
-  env?: Record<string, unknown>;
+  /** Must carry AGENT_DB (captures are D1, #7530) unless listCaptures is injected. */
+  env?: Record<string, unknown> & { AGENT_DB?: D1Database };
   findSourceReport: (sourceRunId: string, userLogin: string) => Promise<ScheduledReportHit | null>;
-  listCaptures?: (tenantId: string, runId: string) => DataCaptureRecord[];
+  listCaptures?: (tenantId: string, runId: string) => Promise<DataCaptureRecord[]> | DataCaptureRecord[];
   resolveBody?: (hit: ScheduledReportHit) => Promise<string | null>;
 }
 
@@ -111,9 +115,19 @@ export async function replayOptionsReport(
     typeof parsedBody.scanRunId === "string" && parsedBody.scanRunId
       ? parsedBody.scanRunId
       : hit.runId || sourceRunId;
+  // #7530 DO-exit: captures read from D1 (AGENT_DB); unbound
+  // refuses by name — never a DO capture table, never a live fetch.
   const captures = deps.listCaptures
-    ? deps.listCaptures(input.tenantId, captureRunId)
-    : listCapturesByRun(deps.sql, input.tenantId, captureRunId);
+    ? await deps.listCaptures(input.tenantId, captureRunId)
+    : resolveAgentDbBinding(deps.env)
+      ? await new D1ProviderCaptureAdapter(
+          createD1ProviderCaptureDb(resolveAgentDbBinding(deps.env) as D1Database),
+        ).listCapturesByRun(input.tenantId, captureRunId)
+      : (() => {
+          throw new BusinessError(
+            "Options report replay unavailable: AGENT_DB is not bound (#7530)",
+          );
+        })();
   const embeddedCaptureIds = Array.isArray(parsedBody.captureIds)
     ? parsedBody.captureIds.filter((c): c is string => typeof c === "string" && c.length > 0)
     : [];

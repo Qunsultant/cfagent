@@ -20,19 +20,17 @@ import {
   ensureD1Marketplace,
 } from "./d1MarketplaceAdapter";
 import type { MarketplacePorts } from "./marketplacePorts";
-import type { SqlStorage } from "./repositoryPorts";
 
 const cache = new WeakMap<object, Promise<MarketplacePorts>>();
 
 /**
  * Build (or recall) the marketplace ports for one instance.
- * `env.AGENT_DB` is required; `sqlFallback` remains only as the memoization key.
+ * `env.AGENT_DB` is required (fail closed, #7530).
  */
 export function buildMarketplacePorts(
   env: { AGENT_DB?: unknown },
-  sqlFallback: SqlStorage,
 ): Promise<MarketplacePorts> {
-  const key = sqlFallback as unknown as object;
+  const key = env as unknown as object;
   let pending = cache.get(key);
   if (!pending) {
     pending = build(env);

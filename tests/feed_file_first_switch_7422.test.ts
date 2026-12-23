@@ -63,7 +63,7 @@ import {
   type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
-import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
+import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 
 const SWITCH_KEY = FEED_JOB_CONFIG_KEYS.useStoredDefinitions;

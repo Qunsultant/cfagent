@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { PipelineStage } from "../src/types";
-import { PIPELINE_STAGE_ORDER, SHARD_RETRY_BUCKET } from "../src/services/shardJobs";
+import { PIPELINE_STAGE_ORDER, SHARD_RETRY_BUCKET } from "../src/supra/supraflo/core/shardJobs";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import {
   RUNNER_STAGE_ORDER,
@@ -15,7 +15,7 @@ import {
   resolveStageRetryBudget,
   runnerStageForPipelineStage,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 function stage(over: Partial<StageRunnerStage> = {}): StageRunnerStage {
   return {

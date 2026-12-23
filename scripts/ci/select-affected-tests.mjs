@@ -11,9 +11,10 @@
 // Affected set = union of:
 //   1. changed behavior test files themselves
 //   2. behavior tests that import a changed module within
-//      `affectedTestMaxDepth` hops (reverse import graph, relative +
-//      tsconfig path aliases; depth externalized in
-//      config/quality-gates.json). Unbounded transitive closure through
+//      direct importers only, plus one pass through a barrel
+//      (index.*) that re-exports a changed module. No expansion through
+//      non-barrel modules and no barrel-importer expansion: a changed
+//      barrel selects only tests importing it directly. Transitive closure through
 //      hub modules selects ~the whole suite (2,154 tests measured
 //      2026-12-22 on PRs #8204/#8201/#8203), which is the full-suite
 //      fallback in disguise and times out Fast gates at 30 min;
@@ -154,19 +155,23 @@ export function selectAffected(changed, root, depthOverride) {
   // Importers of every changed module, bounded to `affectedTestMaxDepth`
   // hops (#8168): unbounded closure through hub modules re-selects the
   // full suite and times out Fast gates.
-  const bound = Number.isFinite(depthOverride) && depthOverride >= 1
-    ? Math.floor(depthOverride)
-    : maxDepth(root);
-  const seen = new Set(frontier);
-  for (let depth = 0; depth < bound && frontier.length; depth++) {
-    const next = [];
-    for (const cur of frontier) {
-      for (const imp of importers.get(cur) ?? []) {
-        if (isTest(imp) && !isPinTest(imp, pins)) selected.add(imp);
-        if (!seen.has(imp)) { seen.add(imp); next.push(imp); }
+  // Direct-import selection (owner 2026-12-23): tests importing a changed
+  // module, plus tests importing a barrel (index.*) that imports/re-exports
+  // it. Never expand through a non-barrel importer, and never expand the
+  // importers of a changed barrel beyond its direct test importers. This
+  // removes the depth-2 hub explosion (1,324 files on #8249) while keeping
+  // barrel-mediated coverage. Typecheck covers transitive compile breakage;
+  // nightly/release full suite covers transitive behavior.
+  const isBarrel = (p) => /(^|\/)index\.(ts|tsx|mts|js|mjs)$/.test(p);
+  for (const cur of frontier) {
+    for (const imp of importers.get(cur) ?? []) {
+      if (isTest(imp) && !isPinTest(imp, pins)) selected.add(imp);
+      else if (isBarrel(imp) && imp !== cur) {
+        for (const imp2 of importers.get(imp) ?? []) {
+          if (isTest(imp2) && !isPinTest(imp2, pins)) selected.add(imp2);
+        }
       }
     }
-    frontier = next;
   }
   // COMMENTED OUT (#8168): pin-registry triggers + textual-reference
   // selection (existed to pull in fs-reading pin/census suites).
@@ -225,7 +230,7 @@ function main(argv) {
   let tests = [];
   if (mode === "affected") {
     tests = selectAffected(changed, root);
-    reason += `, depth<=${maxDepth(root)}, tests=${tests.length}`;
+    reason += `, direct+barrel, tests=${tests.length}`;
     // COMMENTED OUT (#8168): size-threshold full fallback.
   }
   const shardIdx = argv.indexOf("--shard");

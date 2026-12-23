@@ -20,7 +20,7 @@ import {
   type ResearchStageOp,
 } from "../../workflows/researchScreenEngine";
 import { createWorkflowResearchDispatch } from "../../workflows/researchWorkflowStageDeps";
-import { RESEARCH_PIPELINE_STAGES } from "../../workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
 import { researchEngineJobId } from "../../workflows/researchDataPorts";
 import {
   ANALYZE_OODA_STEP,
@@ -32,7 +32,6 @@ import { createJobPipelineControl } from "../../services/jobPipelineControlFacto
 import { createBuiltinStepRegistry } from "../../services/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../data/jobRunRecordPorts";
-import type { SqlStorage } from "../../orm";
 import { ResearchConfigService, type ResearchConfig } from "../../services/researchConfig";
 import type { ResearchSettingsPort } from "../../data/researchStorePorts";
 
@@ -66,7 +65,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
       throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
     }
 
-    const sql = context.orm as unknown as SqlStorage | undefined;
     const envRecord = context.env as unknown as Record<string, string | undefined> | undefined;
     const d1 = (context.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB;
 
@@ -76,7 +74,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
         stageId: input.stageId,
         op: input.op ?? "status",
         userLogin: actingLogin,
-        ...(sql ? { sql } : {}),
         ...(d1 ? { d1 } : {}),
         ...(envRecord ? { env: envRecord } : {}),
       });
@@ -98,7 +95,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
       const stages = await readResearchStages({
         runId: input.runId,
         userLogin: actingLogin,
-        ...(sql ? { sql } : {}),
         ...(d1 ? { d1 } : {}),
         ...(envRecord ? { env: envRecord } : {}),
       });
@@ -138,7 +134,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
       runId: input.runId,
       userLogin: actingLogin,
       trigger,
-      ...(sql ? { sql } : {}),
       ...(d1 ? { d1 } : {}),
       ...(envRecord ? { env: envRecord } : {}),
       // Issue #6035 (b) — the full env: a hosted deployment runs the job on

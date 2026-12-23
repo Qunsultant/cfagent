@@ -44,7 +44,7 @@ import {
   awaitResearchJobSettlement,
 } from "../src/workflows/researchWorkflowHost";
 import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
-import { RESEARCH_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

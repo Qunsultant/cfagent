@@ -3,7 +3,7 @@
  * Issue #3536 (Pipeline J3) — the enriched-dataset store: the
  * enrich stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle)
  *    adapters share one semantics: newest-first per enrich job,
  *    keep-per-job prune, latestUsable skipping failed/empty
  *    runs so a failed run never poisons reads;
@@ -25,11 +25,6 @@ import {
   D1EnrichedDatasetStore,
   ensureEnrichedDatasetSchema,
 } from "../src/data/d1EnrichedDatasetAdapter";
-import {
-  DoSqliteEnrichedDatasetStore,
-  ENRICHED_DATASET_SCHEMA_MIGRATION,
-  ENRICHED_DATASET_SCHEMA_STORE,
-} from "../src/data/doSqliteEnrichedDatasetAdapter";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { createEnrichedDatasetAdapter } from "../src/data/createEnrichedDatasetPorts";
 import {
@@ -43,7 +38,6 @@ import type {
   EnrichedDatasetStore,
   EnrichedDatasetStoreInput,
 } from "../src/data/enrichedDatasetPorts";
-import type { SqlStorage } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
@@ -94,18 +88,6 @@ class MockD1Database {
   }
 }
 
-/** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
 
 const JOB = "yahoo-quotes-enrich";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
@@ -210,13 +192,6 @@ describe("enriched-dataset store conformance (#3536)", () => {
     await conformance(() => new InMemoryEnrichedDatasetStore());
   });
 
-  it("DO-SQLite residency (legacy ensure)", async () => {
-    const sql = new SqliteTestStorage();
-    await conformance(
-      () => new DoSqliteEnrichedDatasetStore(sql as unknown as SqlStorage),
-    );
-  });
-
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
@@ -236,26 +211,6 @@ describe("enriched-dataset store conformance (#3536)", () => {
       "run-3",
       "run-2",
     ]);
-  });
-
-  it("the DO managed mode records its declared migration in the ledger", async () => {
-    const sql = new SqliteTestStorage();
-    const store = new DoSqliteEnrichedDatasetStore(sql as unknown as SqlStorage, {
-      schemaMigrationMode: "managed",
-    });
-    await store.store(input("run-1", T0));
-    const ledger = sql.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = ?",
-      )
-      .all(ENRICHED_DATASET_SCHEMA_STORE) as Array<{ version: number; name: string }>;
-    expect(ledger).toEqual([
-      {
-        version: ENRICHED_DATASET_SCHEMA_MIGRATION.version,
-        name: ENRICHED_DATASET_SCHEMA_MIGRATION.name,
-      },
-    ]);
-    expect((await store.latest(JOB))?.run.runId).toBe("run-1");
   });
 
   it("job_enriched_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {

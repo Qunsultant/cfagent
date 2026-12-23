@@ -86,7 +86,6 @@ export const STOCK_CSV_LATEST_KEY = "screener:latest.csv";
 
 export interface GenerateStockReportArtifactsInput {
   env: unknown;
-  storage: any;
   result: ScreenerRunResult;
   userLogin: string;
   /**
@@ -99,27 +98,17 @@ export interface GenerateStockReportArtifactsInput {
   formats?: StockReportFormat[];
   /** PDF section config; resolved from env (code defaults + overrides, #2088) when omitted. */
   pdfOptions?: { sections: unknown };
-  /**
-   * Issue #6699 — workflow residency blob storage: when set,
-   * the PDF leg generates + stores in-process instead of
-   * delegating to the ReportAssetAgent DO.
-   */
-  residencyStorage?: {
-    put: (key: string, value: unknown) => Promise<void>;
-    get: (key: string) => Promise<unknown>;
-  };
 }
 
 async function generatePdfLeg(
   input: GenerateStockReportArtifactsInput,
 ): Promise<StockReportArtifactOutcome> {
-  const { env, storage, result, userLogin } = input;
+  const { env, result, userLogin } = input;
   const pdfOptions = input.pdfOptions ?? {
     sections: resolveScreenerPdfSectionConfig(env as unknown as Record<string, string | undefined>),
   };
   const pipelineResult = await runReportPipeline(
-    env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
-    storage,
+    env as { REPORTS_BUCKET?: unknown },
     {
       type: "screener",
       trigger: result.trigger === "manual" ? "manual" : "scheduled",
@@ -132,9 +121,7 @@ async function generatePdfLeg(
       timestamp: result.timestamp,
       pdfOptions: pdfOptions as never,
     },
-    // Issue #4782 S3 — the settings map rides the PDF leg too.
     input.settings,
-    input.residencyStorage,
   );
   if (pipelineResult.pdfStatus === "generated") {
     result.pdfKey = pipelineResult.pdfKey;
@@ -159,7 +146,7 @@ async function generatePdfLeg(
 async function generateXlsxLeg(
   input: GenerateStockReportArtifactsInput,
 ): Promise<StockReportArtifactOutcome> {
-  const { env, storage, result } = input;
+  const { env, result } = input;
   // Issue #1278 (#1173 R5): generate+store retries under the R1 report
   // policy — a transient blob-store failure no longer fails the XLSX.
   const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>, input.settings).retry.report;
@@ -169,10 +156,10 @@ async function generateXlsxLeg(
     await withRetry(async () => {
       const xlsxBytes = generateScreenerXlsx(result);
       fileName = screenerXlsxFileName(result);
-      await putReportPdf(env as Parameters<typeof putReportPdf>[0], storage, xlsxKey, fileName, xlsxBytes);
-      await putReportPdf(env as Parameters<typeof putReportPdf>[0], storage, STOCK_XLSX_LATEST_KEY, fileName, xlsxBytes);
-      if (input.residencyStorage) {
-        const stored = await getReportPdf(env as Parameters<typeof getReportPdf>[0], storage, xlsxKey);
+      await putReportPdf(env as Parameters<typeof putReportPdf>[0], xlsxKey, fileName, xlsxBytes);
+      await putReportPdf(env as Parameters<typeof putReportPdf>[0], STOCK_XLSX_LATEST_KEY, fileName, xlsxBytes);
+      {
+        const stored = await getReportPdf(env as Parameters<typeof getReportPdf>[0], xlsxKey);
         if (!stored) {
           throw new BusinessError(
             "STOCK_XLSX_RESIDENCY_STORE_UNVERIFIED: workflow-residency XLSX write was not readable back — refusing to claim it generated",
@@ -200,7 +187,7 @@ async function generateXlsxLeg(
 async function generateCsvLeg(
   input: GenerateStockReportArtifactsInput,
 ): Promise<StockReportArtifactOutcome> {
-  const { env, storage, result } = input;
+  const { env, result } = input;
   // Issue #2062: every stock run records its full document set. Same
   // contract as the XLSX leg: retried under the R1 report policy, and
   // a real failure is recorded on the run instead of failing the screen.
@@ -211,10 +198,10 @@ async function generateCsvLeg(
     await withRetry(async () => {
       const csvBytes = new TextEncoder().encode(generateScreenerCsv(result));
       fileName = screenerCsvFileName(result);
-      await putReportPdf(env as Parameters<typeof putReportPdf>[0], storage, csvKey, fileName, csvBytes, "text/csv");
-      await putReportPdf(env as Parameters<typeof putReportPdf>[0], storage, STOCK_CSV_LATEST_KEY, fileName, csvBytes, "text/csv");
-      if (input.residencyStorage) {
-        const stored = await getReportPdf(env as Parameters<typeof getReportPdf>[0], storage, csvKey);
+      await putReportPdf(env as Parameters<typeof putReportPdf>[0], csvKey, fileName, csvBytes, "text/csv");
+      await putReportPdf(env as Parameters<typeof putReportPdf>[0], STOCK_CSV_LATEST_KEY, fileName, csvBytes, "text/csv");
+      {
+        const stored = await getReportPdf(env as Parameters<typeof getReportPdf>[0], csvKey);
         if (!stored) {
           throw new BusinessError(
             "STOCK_CSV_RESIDENCY_STORE_UNVERIFIED: workflow-residency CSV write was not readable back — refusing to claim it generated",

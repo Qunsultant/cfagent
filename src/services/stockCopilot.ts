@@ -645,18 +645,18 @@ async function attemptEntry(
  * collected into the result's errors, never thrown — the cycle's
  * contract is that per-item failures surface in the result.
  */
-function appendCycleActivity(
+async function appendCycleActivity(
   deps: StockCopilotDeps,
   result: StockCopilotCycleResult,
   cycleAt: string,
   outcome: "traded" | "no_trade" | "refused" | "inactive" | "outside_sessions",
   detail: string | null,
   session: CopilotSessionId | null,
-): void {
+): Promise<void> {
   if (!deps.activity) return;
   try {
-    deps.activity.ensureSchema();
-    deps.activity.appendActivity({
+    await deps.activity.ensureSchema();
+    await deps.activity.appendActivity({
       id: crypto.randomUUID(),
       userLogin: deps.userLogin,
       cycleAt,
@@ -684,17 +684,17 @@ function appendCycleActivity(
  * activity feed — a firing whose state matches the latest record's
  * outside state writes nothing.
  */
-function recordOutsideSessionsTransition(
+async function recordOutsideSessionsTransition(
   deps: StockCopilotDeps,
   result: StockCopilotCycleResult,
   cycleAt: string,
   session: CopilotSessionId | null,
-): void {
+): Promise<void> {
   if (!deps.activity) return;
   const detail = `${STOCK_COPILOT_OUTSIDE_ENABLED_SESSIONS}:${session ?? "none"}`;
   try {
-    deps.activity.ensureSchema();
-    const last = deps.activity.listActivity(deps.userLogin, 1)[0];
+    await deps.activity.ensureSchema();
+    const last = (await deps.activity.listActivity(deps.userLogin, 1))[0];
     if (last && last.outcome === "outside_sessions" && last.detail === detail) {
       return;
     }
@@ -706,7 +706,7 @@ function recordOutsideSessionsTransition(
     });
     return;
   }
-  appendCycleActivity(deps, result, cycleAt, "outside_sessions", detail, session);
+  await appendCycleActivity(deps, result, cycleAt, "outside_sessions", detail, session);
 }
 
 /**
@@ -781,7 +781,7 @@ export async function runStockCopilotCycle(
   if (!deps.selection.resolved) {
     result.status = "mode_unresolved";
     result.refusal = STOCK_COPILOT_MODE_UNRESOLVED;
-    appendCycleActivity(deps, result, nowIso, "refused", STOCK_COPILOT_MODE_UNRESOLVED, session);
+    await appendCycleActivity(deps, result, nowIso, "refused", STOCK_COPILOT_MODE_UNRESOLVED, session);
     return result;
   }
   const selection = deps.selection.selection;
@@ -792,14 +792,14 @@ export async function runStockCopilotCycle(
   if (!isCopilotBroker(selection.brokerId)) {
     result.status = "inactive_broker";
     result.refusal = STOCK_COPILOT_UNSUPPORTED_BROKER;
-    appendCycleActivity(deps, result, nowIso, "inactive", STOCK_COPILOT_UNSUPPORTED_BROKER, session);
+    await appendCycleActivity(deps, result, nowIso, "inactive", STOCK_COPILOT_UNSUPPORTED_BROKER, session);
     return result;
   }
   const copilotCapability = brokerCopilotCapability(selection.brokerId);
   if (!copilotCapability.supported || !copilotCapability.autonomousCycle) {
     result.status = "inactive_broker";
     result.refusal = STOCK_COPILOT_UNSUPPORTED_BROKER;
-    appendCycleActivity(deps, result, nowIso, "inactive", STOCK_COPILOT_UNSUPPORTED_BROKER, session);
+    await appendCycleActivity(deps, result, nowIso, "inactive", STOCK_COPILOT_UNSUPPORTED_BROKER, session);
     return result;
   }
 
@@ -824,7 +824,7 @@ export async function runStockCopilotCycle(
     } else {
       result.status = "refused_mode_mismatch";
       result.refusal = STOCK_COPILOT_MODE_MISMATCH;
-      appendCycleActivity(deps, result, nowIso, "refused", STOCK_COPILOT_MODE_MISMATCH, session);
+      await appendCycleActivity(deps, result, nowIso, "refused", STOCK_COPILOT_MODE_MISMATCH, session);
       return result;
     }
   }
@@ -836,7 +836,7 @@ export async function runStockCopilotCycle(
   // record for a persistent state.
   if (session === null || !enabledSessions.includes(session)) {
     result.status = "outside_enabled_sessions";
-    recordOutsideSessionsTransition(deps, result, nowIso, session);
+    await recordOutsideSessionsTransition(deps, result, nowIso, session);
     return result;
   }
 
@@ -876,8 +876,8 @@ export async function runStockCopilotCycle(
   // #3422: the per-instance pause control, read at firing time.
   let paused = false;
   if (deps.control) {
-    deps.control.ensureSchema();
-    paused = deps.control.getControl(deps.userLogin)?.paused === true;
+    await deps.control.ensureSchema();
+    paused = (await deps.control.getControl(deps.userLogin))?.paused === true;
   }
   if (paused) {
     await evaluateAllExits();
@@ -935,13 +935,13 @@ export async function runStockCopilotCycle(
   // reasons, or the plain no-signal outcome when nothing was
   // even attempted).
   if (result.entriesPlaced + result.exitsPlaced > 0) {
-    appendCycleActivity(deps, result, nowIso, "traded", null, session);
+    await appendCycleActivity(deps, result, nowIso, "traded", null, session);
   } else {
     const detail =
       result.rejections.length > 0
         ? [...new Set(result.rejections.map((r) => r.reason))].join("; ")
         : "no_entry_signals";
-    appendCycleActivity(deps, result, nowIso, "no_trade", detail, session);
+    await appendCycleActivity(deps, result, nowIso, "no_trade", detail, session);
   }
 
   return result;

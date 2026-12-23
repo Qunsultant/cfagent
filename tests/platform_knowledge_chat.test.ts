@@ -5,12 +5,12 @@ import { createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { handlerDispatch, makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { McpSystemFacade } from "../src/patterns/facade";
 import { LLMJudge } from "../src/agents/judge";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
 
 describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const mockEnv: Env = {
     AI: {} as any,
@@ -25,9 +25,9 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
   const sessionId = "session_platform_test";
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
+    (mockEnv as any).AGENT_DB = sql;
     auditLogs.length = 0;
   });
 
@@ -201,10 +201,12 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       expect(tools["knowledge_search"]).toBeUndefined();
       expect(tools["searchKnowledge"]).toBeUndefined();
 
+      // No sql override: the MCP manager's lifecycle storage is
+      // framework substrate (cf_agents_mcp_servers, sync DO sql),
+      // supplied by the testkit default — not the async app D1.
       const discovered = makeDiscoveredPlatformTools({
         dispatch: handlerDispatch(),
         resolveActingLogin: () => "knowledge-suite",
-        sql: new MockSqlStorage(),
       });
       const ensured = await discovered.ensure();
       expect(ensured.ready).toBe(true);

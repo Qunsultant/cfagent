@@ -29,6 +29,7 @@
  */
 import type { Env } from "../types";
 import { getActiveLearnings, recordLearning } from "./learnings";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 
 /** Domain promoted facts live in. */
 export const MEMORY_CONSOLIDATION_DOMAIN = "memory";
@@ -152,9 +153,9 @@ export interface ConsolidationFact {
 
 export interface MemoryConsolidationDeps {
   /** The OrchestratorAgent's `mas_memory` port (or a test double). */
-  memory: { listRecent(limit: number): ConsolidationFact[] };
-  /** The `mas_learnings` store (the learning writes + dedupe reads). */
-  sql: any;
+  memory: { listRecent(limit: number): Promise<ConsolidationFact[]> };
+  /** D1 AGENT_DB for `mas_learnings`; absent fails closed in learnings. */
+  db: D1Database | undefined;
   /** Optional VectorMemory seam: summary → void. */
   vectorRemember?: (summary: string) => Promise<void>;
   now?: () => Date;
@@ -175,14 +176,14 @@ export interface MemoryConsolidationReport {
  * `memory_consolidation_meta` learning newer than `intervalHours` means this
  * period already ran.
  */
-export function shouldConsolidate(
-  sql: any,
+export async function shouldConsolidate(
+  db: D1Database | undefined,
   policy: MemoryConsolidationPolicy,
   now: Date,
-): boolean {
+): Promise<boolean> {
   if (!policy.enabled) return false;
   try {
-    const meta = getActiveLearnings(sql, MEMORY_CONSOLIDATION_META_DOMAIN);
+    const meta = await getActiveLearnings(db, MEMORY_CONSOLIDATION_META_DOMAIN);
     if (meta.length === 0) return true;
     const newest = parseStoredTimestamp(meta[0].createdAt);
     return now.getTime() - newest >= policy.intervalHours * 3_600_000;
@@ -217,7 +218,7 @@ export async function consolidateMemory(
   const now = (deps.now ?? (() => new Date()))();
   let facts: ConsolidationFact[];
   try {
-    facts = deps.memory.listRecent(policy.scanLimit);
+    facts = await deps.memory.listRecent(policy.scanLimit);
   } catch {
     report.skippedReason = "memory_unreadable";
     return report;
@@ -225,7 +226,7 @@ export async function consolidateMemory(
 
   let existing: string[] = [];
   try {
-    existing = getActiveLearnings(deps.sql, MEMORY_CONSOLIDATION_DOMAIN).flatMap(
+    existing = (await getActiveLearnings(deps.db, MEMORY_CONSOLIDATION_DOMAIN)).flatMap(
       (l) => l.evidenceRefs,
     );
   } catch {
@@ -250,7 +251,7 @@ export async function consolidateMemory(
 
     const observation = `${fact.key} = ${fact.value}`;
     try {
-      recordLearning(deps.sql, {
+      await recordLearning(deps.db, {
         domain: MEMORY_CONSOLIDATION_DOMAIN,
         observation,
         evidenceRefs: [ref],
@@ -283,34 +284,34 @@ export async function consolidateMemory(
  */
 export async function runDailyMemoryConsolidation(params: {
   env: Env | undefined | null;
-  sql: any;
-  memory: { listRecent(limit: number): ConsolidationFact[] };
+  memory: { listRecent(limit: number): Promise<ConsolidationFact[]> };
   vectorRemember?: (summary: string) => Promise<void>;
   now?: () => Date;
 }): Promise<MemoryConsolidationReport | null> {
   const policy = resolveMemoryConsolidationPolicy(params.env);
   const now = (params.now ?? (() => new Date()))();
-  if (!shouldConsolidate(params.sql, policy, now)) return null;
+  const db = resolveAgentDbBinding(params.env) ?? undefined;
+  if (!(await shouldConsolidate(db, policy, now))) return null;
   const report = await consolidateMemory(
     {
       memory: params.memory,
-      sql: params.sql,
+      db,
       vectorRemember: params.vectorRemember,
       now: () => now,
     },
     policy,
   );
-  recordConsolidationRun(params.sql, report);
+  await recordConsolidationRun(db, report);
   return report;
 }
 
 /** Record the run so the daily guard sees it. Best-effort. */
-export function recordConsolidationRun(
-  sql: any,
+export async function recordConsolidationRun(
+  db: D1Database | undefined,
   report: MemoryConsolidationReport,
-): void {
+): Promise<void> {
   try {
-    recordLearning(sql, {
+    await recordLearning(db, {
       domain: MEMORY_CONSOLIDATION_META_DOMAIN,
       observation:
         `Memory consolidation ran: ${report.examined} durable fact(s) examined, ` +

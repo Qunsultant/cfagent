@@ -3,7 +3,7 @@ import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { resolveChannelBroker, resolveNoSelectionBroker } from "../src/trading";
@@ -308,9 +308,8 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
       marketCap: (stock.marketCap || 0) * 1e9,
     })));
     try {
-      const sql = new MockSqlStorage();
-      const orm = new DatabaseORM(sql);
-      orm.initializeSchema("voice-label-user");
+      const sql = new FakeD1Database();
+      const orm = new DatabaseORM(sql as never);
       const service = new ETradeVoiceTradingService(
         {
           APP_BASE_URL: "https://example.com",
@@ -345,9 +344,8 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
       marketCap: (stock.marketCap || 0) * 1e9,
     })));
     try {
-      const sql = new MockSqlStorage();
-      const orm = new DatabaseORM(sql);
-      orm.initializeSchema("slack-label-user");
+      const sql = new FakeD1Database();
+      const orm = new DatabaseORM(sql as never);
       const service = new ETradeSlackTradingService(
         {
           AI_SEARCH_ENDPOINT: "https://ai-search.internal",

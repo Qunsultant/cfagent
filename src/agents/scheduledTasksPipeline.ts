@@ -65,7 +65,7 @@ import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
-import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
+import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
 import { envStrings } from "../workflows/envStrings";
 import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../messaging/createJobPipelineMessaging";
@@ -86,7 +86,7 @@ import {
   resolveExecutionMode,
 } from "../supra/supraflo/config/jobPipelineConfig";
 import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
-import { isJobStageId, jobStageNodePath } from "../workflows/stageRunnerPorts";
+import { isJobStageId, jobStageNodePath } from "../supra/supraflo/ports/stageRunnerPorts";
 import { resolveWorkflowRunsStageReadLimit } from "../config/workflowRunsStageRead";
 import { addressableStages, jobDefinitionSpec } from "../config/jobDefinitionCatalog";
 import { buildJobConfigFromSpec } from "../services/jobDefinitionSpecBuilder";
@@ -2876,7 +2876,7 @@ export async function definePipelineJobFromSpec(
     /** Issue #4781 S2 — per-stage retry bucket. */
     stageRetryBuckets?: Record<
       string,
-      import("../workflows/stageRunnerPorts").StageRetryBucket
+      import("../supra/supraflo/ports/stageRunnerPorts").StageRetryBucket
     >;
     /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
     stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;

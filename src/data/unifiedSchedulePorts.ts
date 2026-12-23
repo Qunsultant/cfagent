@@ -48,11 +48,9 @@
  * This module carries the record types, the table name, the
  * kind/state vocabularies, and the store interfaces ONLY
  * (ADR 0002 R1/R2). Adapters: d1UnifiedScheduleAdapter.ts
- * (production — the live store, D1 via Drizzle),
- * doSqliteUnifiedScheduleAdapter.ts (legacy, retained unused —
- * sync class + async port adapter, DO SQLite; no live use after
- * #6503 — the DO tables are never read or written, their rows
- * left untouched),
+ * (production — the live store, D1 via Drizzle; no DO
+ * fallback after #6503 — the DO tables are never read or
+ * written, their rows left untouched),
  * inMemoryUnifiedScheduleAdapter.ts (test double). Factory:
  * createUnifiedSchedulePorts.ts.
  *

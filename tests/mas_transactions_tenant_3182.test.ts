@@ -17,7 +17,8 @@ import {
   ensureTransactionTenantColumn,
   SHARED_TABLE_DDL,
 } from "../src/data/ormSchema";
-import { DoSqliteTransactionLedgerAdapter } from "../src/data/doSqliteOrmAdapters";
+import { createOrmFamilyPorts } from "../src/data/createOrmFamilyPorts";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { InMemoryTransactionLedgerAdapter } from "../src/data/inMemoryOrmAdapters";
 import {
   aggregateCfpayRevenue,
@@ -100,7 +101,7 @@ describe("mas_transactions tenant_id DDL + migration (#3182)", () => {
     expect(cols.find((c) => c.name === "tenant_id")?.pk).toBe(0);
   });
 
-  it("pre-existing tables gain the column, legacy rows stay null, re-run is a no-op", () => {
+  it("pre-existing tables gain the column, re-run is a no-op", () => {
     const sql = new MockSqlStorage() as unknown as MockSqlStorage;
     // Simulate a table created before #3182: rewind the mock's catalog
     // to the legacy 16 columns (the mock preseeds the current DDL, and
@@ -128,14 +129,9 @@ describe("mas_transactions tenant_id DDL + migration (#3182)", () => {
     expect(cols.map((c) => c.name)).toContain("tenant_id");
     expect(cols[cols.length - 1].name).toBe("tenant_id");
 
-    // Legacy row: no tenant invented — explicitly null.
-    const tx = new DoSqliteTransactionLedgerAdapter(sql as never);
-    expect(tx.findById("legacy-1")?.tenantId ?? null).toBeNull();
-
     // Idempotent: a second run changes nothing and throws nothing.
     ensureTransactionTenantColumn(sql as never);
     expect(pragmaColumns(sql).map((c) => c.name).filter((n) => n === "tenant_id")).toHaveLength(1);
-    expect(tx.findById("legacy-1")?.tenantId ?? null).toBeNull();
   });
 });
 
@@ -183,37 +179,32 @@ describe("tenant stamping at write time (#3182)", () => {
 });
 
 describe("tenant-scoped reads (#3182)", () => {
-  function seedDo(): DoSqliteTransactionLedgerAdapter {
-    const sql = new MockSqlStorage() as unknown as MockSqlStorage;
-    ensureSharedTable(sql as never, "mas_transactions");
-    ensureTransactionTenantColumn(sql as never);
-    const tx = new DoSqliteTransactionLedgerAdapter(sql as never);
-    tx.replace(chargeRow("row-a1", "tenant-a"));
-    tx.replace(chargeRow("row-a2", "tenant-a"));
-    tx.replace(chargeRow("row-b1", "tenant-b"));
+  async function seedD1() {
+    const db = new FakeD1Database();
+    const tx = createOrmFamilyPorts({ AGENT_DB: db as never }).transactions;
+    await tx.replace(chargeRow("row-a1", "tenant-a"));
+    await tx.replace(chargeRow("row-a2", "tenant-a"));
+    await tx.replace(chargeRow("row-b1", "tenant-b"));
     // Legacy row: written before tenant stamping, no tenant_id value.
-    (sql as unknown as { exec: (q: string, ...a: unknown[]) => unknown }).exec(
-      LEGACY_INSERT,
-      ...legacyRow("row-legacy", "screener-payment:run-legacy"),
-    );
+    db.sqlite.prepare(LEGACY_INSERT).run(...(legacyRow("row-legacy", "screener-payment:run-legacy") as never[]));
     return tx;
   }
 
-  it("DO adapter: findByTenant returns only that tenant, never null-tenant rows", () => {
-    const tx = seedDo();
-    expect(tx.findMany()).toHaveLength(4);
-    expect(tx.findByTenant("tenant-a").map((r) => r.id).sort()).toEqual(["row-a1", "row-a2"]);
-    expect(tx.findByTenant("tenant-b").map((r) => r.id)).toEqual(["row-b1"]);
-    expect(tx.findByTenant("tenant-none")).toEqual([]);
+  it("D1 adapter: findByTenant returns only that tenant, never null-tenant rows", async () => {
+    const tx = await seedD1();
+    expect(await tx.findMany()).toHaveLength(4);
+    expect((await tx.findByTenant("tenant-a")).map((r) => r.id).sort()).toEqual(["row-a1", "row-a2"]);
+    expect((await tx.findByTenant("tenant-b")).map((r) => r.id)).toEqual(["row-b1"]);
+    expect(await tx.findByTenant("tenant-none")).toEqual([]);
     // The legacy row is unattributed, not any tenant's.
-    expect(tx.findById("row-legacy")?.tenantId ?? null).toBeNull();
+    expect((await tx.findById("row-legacy"))?.tenantId ?? null).toBeNull();
   });
 
-  it("DO adapter: a stamped row round-trips through replace()", () => {
-    const tx = seedDo();
-    expect(tx.findById("row-a1")?.tenantId).toBe("tenant-a");
-    tx.replace({ ...chargeRow("row-a1", "tenant-a"), status: "completed" });
-    expect(tx.findById("row-a1")?.tenantId).toBe("tenant-a");
+  it("D1 adapter: a stamped row round-trips through replace()", async () => {
+    const tx = await seedD1();
+    expect((await tx.findById("row-a1"))?.tenantId).toBe("tenant-a");
+    await tx.replace({ ...chargeRow("row-a1", "tenant-a"), status: "completed" });
+    expect((await tx.findById("row-a1"))?.tenantId).toBe("tenant-a");
   });
 
   it("in-memory adapter: same tenant scoping, same null exclusion", () => {

@@ -10,23 +10,34 @@
  * the persisted record.
  */
 import { describe, it, expect, vi } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import { DatabaseORM } from "../src/orm";
 import type { AuditEvent } from "../src/types";
 import { diagnoseAuditChainWindow } from "@supra/sec/audit/auditChain";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   parseAuditChainVerificationRecord,
-  readAuditChainWindow,
-  verifyStoredAuditChainAndAlertCheckpointed,
+  verifyStoredAuditChainAndAlertCheckpointedD1Async,
 } from "../src/services/auditChainVerification";
-import { settingReadFromSql, settingWriteFromSql } from "../src/services/screeningFlags";
+import { createAuditEventAdapter } from "../src/data/createAuditEventPorts";
+import { createSettingsPort } from "../src/data/createSettingsPorts";
+import type { AsyncEventLogPort } from "../src/data/asyncEventLogPorts";
 import { handleAuditRoutes, type AuditRouteDeps } from "../src/server/routes/handlers/audit";
 
 function makeOrm() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  return { sql, orm };
+  const db = new MockD1Database();
+  const orm = new DatabaseORM(db as never);
+  const events = createAuditEventAdapter({ AGENT_DB: db })!;
+  const settings = createSettingsPort(db as never);
+  const verify = () =>
+    verifyStoredAuditChainAndAlertCheckpointedD1Async(
+      events,
+      (key) => settings.get(key),
+      (key, value) => settings.set(key, value),
+    );
+  const execSql = (q: string, ...args: unknown[]) =>
+    db.sqlite.prepare(q).run(...(args as never[]));
+  return { db, orm, events, settings, verify, execSql };
 }
 
 function event(id: string, type: string, payload: Record<string, unknown>): AuditEvent {
@@ -40,8 +51,8 @@ function event(id: string, type: string, payload: Record<string, unknown>): Audi
   };
 }
 
-function chainRows(orm: DatabaseORM) {
-  return orm.events.findMany({ orderBy: "rowid ASC" }).map((r) => ({
+async function chainRows(events: AsyncEventLogPort) {
+  return (await events.readChainWindow(0)).map((r) => ({
     id: r.id,
     sessionId: r.sessionId,
     type: r.type,
@@ -53,9 +64,10 @@ function chainRows(orm: DatabaseORM) {
   }));
 }
 
-function tamperAlerts(orm: DatabaseORM): Array<{ payload: Record<string, unknown> }> {
-  return orm.events
-    .findMany({})
+async function tamperAlerts(
+  events: AsyncEventLogPort,
+): Promise<Array<{ payload: Record<string, unknown> }>> {
+  return (await events.findMany({}))
     .filter((r) => r.type === "audit.tamper_detected")
     .map((r) => ({
       payload:
@@ -65,19 +77,19 @@ function tamperAlerts(orm: DatabaseORM): Array<{ payload: Record<string, unknown
     }));
 }
 
-function storedRecord(sql: MockSqlStorage) {
+async function storedRecord(settings: ReturnType<typeof createSettingsPort>) {
   return parseAuditChainVerificationRecord(
-    settingReadFromSql(sql as never)(AUDIT_CHAIN_LAST_VERIFICATION_KEY),
+    await settings.get(AUDIT_CHAIN_LAST_VERIFICATION_KEY),
   );
 }
 
 describe("audit chain window diagnosis (#2437)", () => {
-  it("anchors on the given tail hash instead of genesis", () => {
-    const { orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    orm.events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
-    const rows = chainRows(orm);
+  it("anchors on the given tail hash instead of genesis", async () => {
+    const { events } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
+    const rows = await chainRows(events);
     // The tail window [a2, a3] verifies against a1's hash.
     expect(diagnoseAuditChainWindow(rows.slice(1), rows[0].eventHash)).toEqual({
       valid: true,
@@ -99,12 +111,12 @@ describe("audit chain window diagnosis (#2437)", () => {
 });
 
 describe("checkpointed verification (#2437)", () => {
-  it("first run establishes a genesis checkpoint with the tail position", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    orm.events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
-    const result = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
+  it("first run establishes a genesis checkpoint with the tail position", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
+    const result = await verify();
     expect(result.valid).toBe(true);
     expect(result.windowed).toBe(false);
     expect(result.rowsChecked).toBe(3);
@@ -112,10 +124,10 @@ describe("checkpointed verification (#2437)", () => {
     expect(result.checkpoint.valid).toBe(true);
     expect(result.checkpoint.anchorKind).toBe("genesis");
     expect(result.checkpoint.tailRowId).toBe(3);
-    const rows = chainRows(orm);
+    const rows = await chainRows(events);
     expect(result.checkpoint.tailHash).toBe(rows[2].eventHash);
     // The record is persisted: a later read finds the same checkpoint.
-    expect(storedRecord(sql)).toMatchObject({
+    expect(await storedRecord(settings)).toMatchObject({
       valid: true,
       rowsChecked: 3,
       tailRowId: 3,
@@ -124,44 +136,36 @@ describe("checkpointed verification (#2437)", () => {
     });
   });
 
-  it("later runs read only the post-checkpoint window", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    orm.events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
-    verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
-    orm.events.create(event("a4", "goal_screen.workflow_submitted", { jobId: "j2" }));
-    orm.events.create(event("a5", "goal_screen.run_failed", { jobId: "j2" }));
+  it("later runs read only the post-checkpoint window", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
+    await verify();
+    await events.create(event("a4", "goal_screen.workflow_submitted", { jobId: "j2" }));
+    await events.create(event("a5", "goal_screen.run_failed", { jobId: "j2" }));
 
-    const calls: Array<{ q: string; args: unknown[] }> = [];
-    const origExec = sql.exec.bind(sql);
-    const sqlWithSpy = sql as unknown as { exec: (...a: unknown[]) => Iterable<unknown> };
-    sqlWithSpy.exec = (q: string, ...a: unknown[]) => {
-      calls.push({ q, args: a });
-      return origExec(q, ...a);
-    };
-    const result = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
-    sqlWithSpy.exec = origExec;
+    const windowSpy = vi.spyOn(events, "readChainWindow");
+    const result = await verify();
     expect(result.valid).toBe(true);
     expect(result.windowed).toBe(true);
     expect(result.rowsChecked).toBe(2);
     expect(result.checkpoint.anchorKind).toBe("checkpoint");
     expect(result.checkpoint.tailRowId).toBe(5);
-    const rows = chainRows(orm);
-    expect(result.checkpoint.tailHash).toBe(rows[4].eventHash);
     // The only mas_events read is the bounded window query, bound to the
     // checkpoint tail — no full-table scan on the second run.
-    const eventReads = calls.filter((c) => c.q.includes("mas_events") && /SELECT/i.test(c.q));
-    expect(eventReads).toHaveLength(1);
-    expect(eventReads[0].q).toContain("WHERE rowid > ?");
-    expect(eventReads[0].args).toEqual([3]);
+    expect(windowSpy).toHaveBeenCalledTimes(1);
+    expect(windowSpy).toHaveBeenCalledWith(3);
+    windowSpy.mockRestore();
+    const rows = await chainRows(events);
+    expect(result.checkpoint.tailHash).toBe(rows[4].eventHash);
   });
 
-  it("an empty window verifies clean and refreshes verifiedAt without moving the tail", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    const first = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
-    const second = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
+  it("an empty window verifies clean and refreshes verifiedAt without moving the tail", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    const first = await verify();
+    const second = await verify();
     expect(second.valid).toBe(true);
     expect(second.windowed).toBe(true);
     expect(second.rowsChecked).toBe(0);
@@ -170,20 +174,20 @@ describe("checkpointed verification (#2437)", () => {
     expect(second.checkpoint.verifiedAt >= first.checkpoint.verifiedAt).toBe(true);
   });
 
-  it("sabotage: a tampered window row fails loud, alerts, and does NOT advance the checkpoint", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    orm.events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
-    const first = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
-    orm.events.create(event("a4", "goal_screen.workflow_submitted", { jobId: "j2" }));
-    orm.events.create(event("a5", "goal_screen.run_failed", { jobId: "j2" }));
-    sql.exec(
+  it("sabotage: a tampered window row fails loud, alerts, and does NOT advance the checkpoint", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
+    const first = await verify();
+    await events.create(event("a4", "goal_screen.workflow_submitted", { jobId: "j2" }));
+    await events.create(event("a5", "goal_screen.run_failed", { jobId: "j2" }));
+    execSql(
       `UPDATE mas_events SET payload = ? WHERE id = ?`,
       JSON.stringify({ jobId: "tampered" }),
       "a5",
     );
-    const result = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
+    const result = await verify();
     expect(result.valid).toBe(false);
     expect(result.windowed).toBe(true);
     expect(result.alertRecorded).toBe(true);
@@ -197,42 +201,42 @@ describe("checkpointed verification (#2437)", () => {
     expect(result.checkpoint.tailRowId).toBe(first.checkpoint.tailRowId);
     expect(result.checkpoint.tailHash).toBe(first.checkpoint.tailHash);
     // The alert row itself is recorded on the chain.
-    const alerts = tamperAlerts(orm);
+    const alerts = await tamperAlerts(events);
     expect(alerts).toHaveLength(1);
     expect(alerts[0].payload.brokenIndex).toBe(1);
     expect(String(alerts[0].payload.reason)).toMatch(/hash/i);
     // The persisted record is the failed attempt at the old tail.
-    expect(storedRecord(sql)).toMatchObject({
+    expect(await storedRecord(settings)).toMatchObject({
       valid: false,
       tailRowId: 3,
       brokenRowId: 5,
     });
   });
 
-  it("a corrupt stored checkpoint falls back to a full verification", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
-    settingWriteFromSql(sql as never)(AUDIT_CHAIN_LAST_VERIFICATION_KEY, "not-json{");
-    const result = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
+  it("a corrupt stored checkpoint falls back to a full verification", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await verify();
+    await settings.set(AUDIT_CHAIN_LAST_VERIFICATION_KEY, "not-json{");
+    const result = await verify();
     expect(result.valid).toBe(true);
     expect(result.windowed).toBe(false);
     expect(result.checkpoint.anchorKind).toBe("genesis");
     expect(result.checkpoint.tailRowId).toBe(2);
   });
 
-  it("genesis-pruned first run fails strict: no second genesis is invented", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    orm.events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
+  it("genesis-pruned first run fails strict: no second genesis is invented", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
     // The retention prune deleted the genesis row before any checkpoint
     // existed: the surviving chain's first row links to a deleted
     // predecessor, so the prefix is unverifiable — a loud failure, not a
     // silent re-anchor.
-    sql.exec(`DELETE FROM mas_events WHERE id = ?`, "a1");
-    const result = verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
+    execSql(`DELETE FROM mas_events WHERE id = ?`, "a1");
+    const result = await verify();
     expect(result.valid).toBe(false);
     expect(result.alertRecorded).toBe(true);
     expect(result.checkpoint.tailRowId).toBeNull();
@@ -240,20 +244,20 @@ describe("checkpointed verification (#2437)", () => {
 });
 
 describe("window read (#2437)", () => {
-  it("reads only rows after the given rowid, in insertion order", () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    orm.events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
-    const window = readAuditChainWindow(sql as never, 1);
+  it("reads only rows after the given rowid, in insertion order", async () => {
+    const { events, settings, verify, execSql } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await events.create(event("a3", "followup.schedule_failed", { jobId: "j1" }));
+    const window = await events.readChainWindow(1);
     expect(window.map((r) => r.id)).toEqual(["a2", "a3"]);
-    expect(window.map((r) => r.rowId)).toEqual([2, 3]);
-    expect(readAuditChainWindow(sql as never, 3)).toEqual([]);
+    expect(window.map((r) => r.rowid)).toEqual([2, 3]);
+    expect(await events.readChainWindow(3)).toEqual([]);
   });
 });
 
 describe("checkpoint record parse (#2437)", () => {
-  it("round-trips a valid record and rejects corrupt values", () => {
+  it("round-trips a valid record and rejects corrupt values", async () => {
     const record = {
       verifiedAt: "2026-11-17T10:00:00.000Z",
       valid: true,
@@ -284,10 +288,10 @@ describe("checkpoint record parse (#2437)", () => {
 });
 
 describe("GET /api/audit/chain-verification (#2437)", () => {
-  const auditCtx = (sql: MockSqlStorage, orm: DatabaseORM): AuditRouteDeps =>
+  const auditCtx = (db: MockD1Database, orm: DatabaseORM): AuditRouteDeps =>
     ({
-      ensureTables: () => sql as never,
       getOrm: () => orm,
+      env: { AGENT_DB: db },
       audit: vi.fn(),
       recordAudit: vi.fn(),
     }) as unknown as AuditRouteDeps;
@@ -296,11 +300,11 @@ describe("GET /api/audit/chain-verification (#2437)", () => {
     new Request(`https://agent.internal${path}`, { method: "GET" });
 
   it("reports never verified when no checkpoint exists", async () => {
-    const { sql, orm } = makeOrm();
+    const { db, orm, events, verify } = makeOrm();
     const res = await handleAuditRoutes(
       undefined,
       undefined,
-      auditCtx(sql, orm),
+      auditCtx(db, orm),
       get("/api/audit/chain-verification"),
       new URL("https://agent.internal/api/audit/chain-verification"),
       "/api/audit/chain-verification",
@@ -314,14 +318,14 @@ describe("GET /api/audit/chain-verification (#2437)", () => {
   });
 
   it("returns the persisted record after a verification run", async () => {
-    const { sql, orm } = makeOrm();
-    orm.events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
-    orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
-    verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
+    const { db, orm, events, verify } = makeOrm();
+    await events.create(event("a1", "goal_screen.workflow_submitted", { jobId: "j1" }));
+    await events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
+    await verify();
     const res = await handleAuditRoutes(
       undefined,
       undefined,
-      auditCtx(sql, orm),
+      auditCtx(db, orm),
       get("/api/audit/chain-verification"),
       new URL("https://agent.internal/api/audit/chain-verification"),
       "/api/audit/chain-verification",

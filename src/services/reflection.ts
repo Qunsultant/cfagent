@@ -5,7 +5,9 @@ import {
   summarizeJudgeScoreLearnings,
 } from "./judgeScoreFeedback";
 import type { Env } from "../types";
-import { createEvidenceSatellitePorts } from "../data/createEvidenceSatellitePorts";
+import { D1StrategyReviewStore } from "@supra/res";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type { StrategyCandidateReview } from "../data/strategyReviewPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -16,20 +18,24 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** Step 4c (#2356): reflection's strategy-review reads/writes go
- *  through the evidence-satellite port (composition root), not
- *  the legacy store functions. Its learnings calls are NOT
- *  ported — mas_learnings is gated on audit R-1 and stays on
- *  the legacy seam until that question is answered. */
-function listStrategyReviews(sql: any, decision?: string): StrategyCandidateReview[] {
-  return createEvidenceSatellitePorts(sql).strategyReviews.list(decision);
+ *  through the D1 strategy-review adapter; learnings go through
+ *  the D1 learnings service (AGENT_DB, fail-closed, #7530). */
+function strategyReviews(env?: Env): D1StrategyReviewStore {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "strategy reviews require the D1 AGENT_DB binding (#7530)" });
+  return new D1StrategyReviewStore(db);
+}
+async function listStrategyReviews(_sql: any, decision?: string, env?: Env): Promise<StrategyCandidateReview[]> {
+  return strategyReviews(env).list(decision);
 }
 
-function recordStrategyCandidates(
+async function recordStrategyCandidates(
   sql: any,
   symbol: string,
   candidates: Array<{ id: string; label: string; rank: number; rationale: string; quantStatus: string }>,
-): void {
-  createEvidenceSatellitePorts(sql).strategyReviews.recordCandidates(symbol, candidates);
+  env?: Env,
+): Promise<void> {
+  return strategyReviews(env).recordCandidates(symbol, candidates);
 }
 
 /**
@@ -93,18 +99,19 @@ export function reflectionFindingFamily(f: ReflectionFinding): string | null {
  * finding — a store failure is logged and skipped, never thrown.
  * Returns the number of candidates created.
  */
-export function createReflectionReviewCandidates(
+export async function createReflectionReviewCandidates(
   sql: any,
-  findings: ReflectionFinding[]
-): number {
+  findings: ReflectionFinding[],
+  env?: Env
+): Promise<number> {
   let created = 0;
-  let pending: ReturnType<typeof listStrategyReviews> | null = null;
+  let pending: StrategyCandidateReview[] | null = null;
   for (const f of findings) {
     const family = reflectionFindingFamily(f);
     if (!family) continue;
     const candidateId = `reflection:${f.domain}:${family}`;
     try {
-      if (pending === null) pending = listStrategyReviews(sql, "pending");
+      if (pending === null) pending = await listStrategyReviews(sql, "pending", env);
       if (
         pending.some(
           (r) => r.symbol === REFLECTION_REVIEW_SYMBOL && r.candidateId === candidateId
@@ -112,7 +119,7 @@ export function createReflectionReviewCandidates(
       ) {
         continue;
       }
-      recordStrategyCandidates(sql, REFLECTION_REVIEW_SYMBOL, [
+      await recordStrategyCandidates(sql, REFLECTION_REVIEW_SYMBOL, [
         {
           id: candidateId,
           label: `${family} (reflection proposal)`,
@@ -123,7 +130,7 @@ export function createReflectionReviewCandidates(
             `Reflection confidence: ${f.confidence.toFixed(2)}`,
           quantStatus: "unverified",
         },
-      ]);
+      ], env);
       created++;
       pending.push({
         id: "",
@@ -148,18 +155,18 @@ export function createReflectionReviewCandidates(
   return created;
 }
 
-export function runReflection(
+export async function runReflection(
   sql: any,
   now: Date = new Date(),
   env?: Env
-): {
+): Promise<{
   findings: ReflectionFinding[];
   learningsRecorded: number;
   learningsFailed?: number;
   analysisFailures?: number;
   reviewCandidatesCreated?: number;
   skipped?: string;
-} {
+}> {
   // Weekly guard: only fire on Sunday, and not if a reflection learning
   // was already recorded this week.
   if (now.getUTCDay() !== 0) {
@@ -169,7 +176,7 @@ export function runReflection(
   weekStart.setUTCDate(now.getUTCDate() - now.getUTCDay());
   weekStart.setUTCHours(0, 0, 0, 0);
   try {
-    const recent = getActiveLearnings(sql, "reflection_meta");
+    const recent = await getActiveLearnings(resolveAgentDbBinding(env) ?? undefined, "reflection_meta");
     if (recent.length > 0 && new Date(recent[0].createdAt) >= weekStart) {
       return { findings: [], learningsRecorded: 0, skipped: "already ran this week" };
     }
@@ -186,7 +193,7 @@ export function runReflection(
 
   // 1. Strategy review decisions → approval patterns.
   try {
-    const reviews = listStrategyReviews(sql);
+    const reviews = await listStrategyReviews(sql, undefined, env);
     const approved = reviews.filter((r) => r.decision === "approved");
     const rejected = reviews.filter((r) => r.decision === "rejected");
     if (approved.length + rejected.length >= 5) {
@@ -243,7 +250,7 @@ export function runReflection(
 
   // 2. Check for stale learnings that may need re-validation.
   try {
-    const learnings = getActiveLearnings(sql);
+    const learnings = await getActiveLearnings(resolveAgentDbBinding(env) ?? undefined);
     const now = Date.now();
     for (const l of learnings) {
       const ageDays = (now - new Date(l.createdAt).getTime()) / 86_400_000;
@@ -271,7 +278,7 @@ export function runReflection(
   // repeat pattern into a review candidate instead of a log line.
   try {
     const judgePolicy = resolveJudgeScoreFeedbackPolicy(env);
-    const judgeSummary = summarizeJudgeScoreLearnings(sql, {
+    const judgeSummary = await summarizeJudgeScoreLearnings(resolveAgentDbBinding(env) ?? undefined, {
       windowDays: judgePolicy.windowDays,
     });
     const judgeFinding = buildJudgeScoreFinding(judgeSummary, judgePolicy);
@@ -289,7 +296,7 @@ export function runReflection(
   let learningsFailed = 0;
   for (const f of findings) {
     try {
-      recordLearning(sql, {
+      await recordLearning(resolveAgentDbBinding(env) ?? undefined, {
         domain: f.domain,
         observation: `${f.observation} Proposed: ${f.proposedAdjustment}`,
         evidenceRefs: f.evidenceRefs,
@@ -315,7 +322,7 @@ export function runReflection(
   // learnings either way.
   let reviewCandidatesCreated = 0;
   try {
-    reviewCandidatesCreated = createReflectionReviewCandidates(sql, findings);
+    reviewCandidatesCreated = await createReflectionReviewCandidates(sql, findings, env);
   } catch (err) {
     structuredLog.error("reflection.review_candidate_wiring_failed", {
       message: `[Reflection] Review-candidate wiring failed; findings remain recorded as learnings: ${err instanceof Error ? err.message : String(err)}`,
@@ -334,7 +341,7 @@ export function runReflection(
     metaObservation = `Weekly reflection completed: ${findings.length} findings, ${learningsRecorded} learnings recorded, ${parts.join(", ")}.`;
   }
   try {
-    recordLearning(sql, {
+    await recordLearning(resolveAgentDbBinding(env) ?? undefined, {
       domain: "reflection_meta",
       observation: metaObservation,
       confidence: 1.0,

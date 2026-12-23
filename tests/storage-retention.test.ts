@@ -7,13 +7,13 @@
  * away oldest-first in bounded batches with a per-run cap, and one
  * mas_events row records each run.
  *
- * Harness: MockSqlStorage + DatabaseORM (tests/mock-sql.ts). The mock was
+ * Harness: FakeD1Database + DatabaseORM (tests/mock-sql.ts). The mock was
  * extended (issue #255) to support <, >, <=, >= in WHERE so the retention
  * cutoff predicate behaves like real SQLite.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { STORAGE_RETENTION_DEFAULT_DAYS, resolveRetentionDays, runStorageRetention, type StorageRetentionOptions } from "@supra/sec/audit/storageRetention";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -45,15 +45,14 @@ async function runPass(
 }
 
 function makeOrm(): DatabaseORM {
-  const sql = new MockSqlStorage();
-  const o = new DatabaseORM(sql);
-  o.initializeSchema("sess_retention_test");
+  const sql = new FakeD1Database();
+  const o = new DatabaseORM(sql as never);
   return o;
 }
 
-function seedMessage(daysAgo: number): string {
+async function seedMessage(daysAgo: number): string {
   const id = `msg_${seq++}`;
-  orm.messages.create({
+  await orm.messages.create({
     id,
     sessionId: "sess_retention_test",
     role: "user",
@@ -93,9 +92,9 @@ describe("resolveRetentionDays", () => {
 
 describe("runStorageRetention", () => {
   it("prunes rows older than the default 90d window and keeps fresh rows", async () => {
-    const oldId = seedMessage(91);
-    const freshId1 = seedMessage(10);
-    const freshId2 = seedMessage(1);
+    const oldId = await seedMessage(91);
+    const freshId1 = await seedMessage(10);
+    const freshId2 = await seedMessage(1);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
@@ -103,39 +102,39 @@ describe("runStorageRetention", () => {
     expect(res.pruned).toBe(1);
     expect(res.windowDays).toBe(90);
     expect(res.cutoffIso).toBe(isoDaysAgo(90));
-    expect(orm.messages.findById(oldId)).toBeNull();
-    expect(orm.messages.findById(freshId1)).not.toBeNull();
-    expect(orm.messages.findById(freshId2)).not.toBeNull();
+    expect(await orm.messages.findById(oldId)).toBeNull();
+    expect(await orm.messages.findById(freshId1)).not.toBeNull();
+    expect(await orm.messages.findById(freshId2)).not.toBeNull();
   });
 
   it("never deletes an unexpired row: a row exactly at the cutoff survives (#2928)", async () => {
-    const atCutoffId = seedMessage(90);
-    const olderId = seedMessage(91);
-    const freshId = seedMessage(10);
+    const atCutoffId = await seedMessage(90);
+    const olderId = await seedMessage(91);
+    const freshId = await seedMessage(10);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
     expect(res.pruned).toBe(1);
     expect(res.cutoffIso).toBe(isoDaysAgo(90));
-    expect(orm.messages.findById(olderId)).toBeNull();
-    expect(orm.messages.findById(atCutoffId)).not.toBeNull();
-    expect(orm.messages.findById(freshId)).not.toBeNull();
+    expect(await orm.messages.findById(olderId)).toBeNull();
+    expect(await orm.messages.findById(atCutoffId)).not.toBeNull();
+    expect(await orm.messages.findById(freshId)).not.toBeNull();
   });
 
   it("honors a custom window", async () => {
-    const oldId = seedMessage(40);
-    const freshId = seedMessage(20);
+    const oldId = await seedMessage(40);
+    const freshId = await seedMessage(20);
 
     const res = await runPass(orm, { retentionDays: 30, now: () => FIXED_NOW });
 
     expect(res.pruned).toBe(1);
-    expect(orm.messages.findById(oldId)).toBeNull();
-    expect(orm.messages.findById(freshId)).not.toBeNull();
+    expect(await orm.messages.findById(oldId)).toBeNull();
+    expect(await orm.messages.findById(freshId)).not.toBeNull();
   });
 
   it("prunes oldest first across batches", async () => {
-    for (const d of [200, 150, 120, 100]) seedMessage(d);
-    const freshId = seedMessage(5);
+    for (const d of [200, 150, 120, 100]) await seedMessage(d);
+    const freshId = await seedMessage(5);
 
     const res = await runPass(orm, {
       now: () => FIXED_NOW,
@@ -145,12 +144,12 @@ describe("runStorageRetention", () => {
 
     expect(res.pruned).toBe(4);
     expect(res.capped).toBe(false);
-    expect(orm.messages.count()).toBe(1);
-    expect(orm.messages.findById(freshId)).not.toBeNull();
+    expect(await orm.messages.count()).toBe(1);
+    expect(await orm.messages.findById(freshId)).not.toBeNull();
   });
 
   it("respects the per-run cap and flags it", async () => {
-    for (let i = 0; i < 5; i++) seedMessage(100 + i);
+    for (let i = 0; i < 5; i++) await seedMessage(100 + i);
 
     const first = await runPass(orm, {
       now: () => FIXED_NOW,
@@ -158,7 +157,7 @@ describe("runStorageRetention", () => {
     });
     expect(first.pruned).toBe(3);
     expect(first.capped).toBe(true);
-    expect(orm.messages.count()).toBe(2);
+    expect(await orm.messages.count()).toBe(2);
 
     const second = await runPass(orm, {
       now: () => FIXED_NOW,
@@ -166,12 +165,12 @@ describe("runStorageRetention", () => {
     });
     expect(second.pruned).toBe(2);
     expect(second.capped).toBe(false);
-    expect(orm.messages.count()).toBe(0);
+    expect(await orm.messages.count()).toBe(0);
   });
 
   it("is disabled when the window is <= 0: nothing touched, no audit event", async () => {
-    const id1 = seedMessage(300);
-    const id2 = seedMessage(1);
+    const id1 = await seedMessage(300);
+    const id2 = await seedMessage(1);
 
     for (const window of [0, -5]) {
       const res = await runPass(orm, { retentionDays: window, now: () => FIXED_NOW });
@@ -179,16 +178,16 @@ describe("runStorageRetention", () => {
       expect(res.pruned).toBe(0);
       expect(res.cutoffIso).toBeNull();
     }
-    expect(orm.messages.findById(id1)).not.toBeNull();
-    expect(orm.messages.findById(id2)).not.toBeNull();
+    expect(await orm.messages.findById(id1)).not.toBeNull();
+    expect(await orm.messages.findById(id2)).not.toBeNull();
     expect(
       await d1.store.findMany({ where: { type: "STORAGE_RETENTION" } })
     ).toHaveLength(0);
   });
 
   it("records one mas_events row per run with the run summary", async () => {
-    seedMessage(95);
-    seedMessage(2);
+    await seedMessage(95);
+    await seedMessage(2);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
@@ -208,7 +207,7 @@ describe("runStorageRetention", () => {
   });
 
   it("still records an audit event when nothing was pruned", async () => {
-    seedMessage(1);
+    await seedMessage(1);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 

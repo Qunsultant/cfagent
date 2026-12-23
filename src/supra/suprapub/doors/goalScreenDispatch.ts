@@ -39,19 +39,6 @@ import { resolveTenantChannelGate } from "../core/tenantChannelGate";
 export interface GoalScreenDispatchDeps {
   env: unknown;
   getOrm: () => DatabaseORM;
-  /**
-   * Issue #6699 — the screening-activity recorder. Defaults to
-   * the DO table write; workflow residency passes a named skip
-   * (mas_screening_activity is DO-resident until #6008 lands
-   * its D1 convergence).
-   */
-  recordActivity?: typeof recordScreeningActivity;
-  /**
-   * Issue #6699 — the activity SQL handle deliverScreeningContent
-   * records through. Defaults to the ORM; workflow residency
-   * passes null (the same named skip).
-   */
-  activitySql?: unknown;
 }
 
 /**
@@ -171,9 +158,6 @@ export async function persistWorkflowGoalScreenReport(
     );
   }
   await recordGoalRunOutcome(
-    typeof (orm as { getSql?: () => unknown }).getSql === "function"
-      ? ((orm as { getSql: () => unknown }).getSql() as any)
-      : undefined,
     {
       id: `goal-screen:${envelope.taskId}`,
       trigger: envelope.trigger,
@@ -193,7 +177,7 @@ export async function persistWorkflowGoalScreenReport(
     // (deps.env is unknown-typed here; the mount passes the full env).
     { env: deps.env as unknown as Partial<Env>, userLogin },
   );
-  (deps.recordActivity ?? recordScreeningActivity)(orm as any, {
+  await recordScreeningActivity(orm as any, {
     userLogin,
     kind: "screen_run",
     summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
@@ -205,7 +189,7 @@ export async function persistWorkflowGoalScreenReport(
       scenarioSource: envelope.scenarioSource,
     },
     refId: envelope.taskId,
-  });
+  }, deps.env as { AGENT_DB?: unknown });
   return stored.reportId;
 }
 
@@ -250,7 +234,7 @@ export async function deliverWorkflowGoalScreenOutcome(
     },
     ...(emailTo ? { emailTo } : {}),
     senders: createScreeningDeliverySenders(deps.env, orm, userLogin),
-    sql: (deps.activitySql === undefined ? orm : deps.activitySql) as any,
+    env: deps.env,
     userLogin,
     ...(channelGate ? { channelGate } : {}),
   });

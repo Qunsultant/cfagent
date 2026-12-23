@@ -73,6 +73,7 @@ import type {
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** The AiSearchAgent service instance (mirrors the #2250 command). */
 const AI_SEARCH_AGENT_SERVICE_INSTANCE = "aisearch";
@@ -121,7 +122,8 @@ function shapeAiAgentResponse(
 export interface SearchHubRouteDeps {
   env?: Env;
   userLogin?: string;
-  sql?: MASOptions["sql"];
+  /** Legacy DO handle, retained for caller compatibility; unused (#7530). */
+  sql?: unknown;
   audit?: MASOptions["audit"];
 }
 
@@ -214,9 +216,9 @@ export async function handleSearchHubRoutes(
     if (!query) {
       return Response.json({ error: "Query parameter is required" }, { status: 400 });
     }
-    if (!deps.sql) {
+    if (!resolveAgentDbBinding(deps.env)) {
       return Response.json(
-        { error: "MAS search requires its report store (mas_reports); instance-only results cannot stand in for the full MAS answer." },
+        { error: "MAS search requires its D1 report store (AGENT_DB); instance-only results cannot stand in for the full MAS answer." },
         { status: 500 }
       );
     }
@@ -230,7 +232,6 @@ export async function handleSearchHubRoutes(
       env: deps.env as Env,
       sessionId,
       requestId: crypto.randomUUID(),
-      sql: deps.sql,
       audit: deps.audit ?? (() => {}),
     });
     // Adapted call (not the tool): the installed `ai` Tool type

@@ -89,7 +89,10 @@
  * the same named code is thrown on both surfaces (the run record
  * carries the message).
  */
-import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
+// Leaf import: subclassing at module-evaluation time must not
+// depend on jobPipelineConfig finishing initialization first
+// (its SupraSet-barrel graph cycles back to this module).
+import { JobPipelineError } from "../supra/supraflo/config/jobPipelineError";
 import type { ScanRunStore } from "../data/scanRunPorts";
 import type { Env } from "../types";
 import {

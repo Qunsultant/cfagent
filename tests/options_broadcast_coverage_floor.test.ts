@@ -29,7 +29,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { OPTIONS_BROADCAST_COVERAGE_FLOOR, optionsCoverageBelowBroadcastFloor, formatDegradedCoverageNotice, formatLifecycleNotification, formatUndeliverableNotification, screenerOutcomeFromEvent, screenerOutcomeFromRunResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { OptionsPartialQualification } from "../src/trading/options/opportunityScanner";
@@ -295,7 +295,7 @@ describe("outcome plumbing carries the qualification", () => {
 });
 
 describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let env: Env;
   // #6102: the completed-run audit row lands in D1 now, via the
@@ -306,9 +306,8 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
 
   beforeEach(() => {
     mockDeliverGatedSlack.mockClear();
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const mockKv = new MockKVNamespace();
     const d1Mock = new MockD1Database();
     d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));

@@ -38,7 +38,7 @@
  * Harness mirrors tests/payment_webhook_default_deny.test.ts (#148) and
  * tests/payment_create_gateway_validation.test.ts (#156): agent-SDK module
  * mocks, one real OrchestratorAgent per instance over its own
- * MockSqlStorage, genuine HMAC signatures via the repo's crypto helper,
+ * FakeD1Database, genuine HMAC signatures via the repo's crypto helper,
  * fetch stubbed at the gateways' real endpoints. Draft-owner claims
  * land in the world's MockD1 `iaaa_claims` table (#7385), and the
  * ORCHESTRATOR_AGENT fake dispatches stub fetches to the addressed agent.
@@ -97,8 +97,8 @@ import { DraftPaymentCommand } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { registerDraftOwner, resolveDraftOwner } from "../src/payments/draftOwners";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockSqlStorage } from "./mock-sql";
-import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -140,7 +140,7 @@ class FakeAgentNamespace {
 interface World {
   env: Env;
   ns: FakeAgentNamespace;
-  agents: Map<string, { agent: OrchestratorAgent; sql: MockSqlStorage }>;
+  agents: Map<string, { agent: OrchestratorAgent; sql: FakeD1Database }>;
   // #6102: all four instances share ONE env (hence one memoized
   // audit port and one D1); rows are told apart by sessionId.
   d1Store: D1AuditEventStore;
@@ -148,7 +148,7 @@ interface World {
 
 function makeWorld(): World {
   const ns = new FakeAgentNamespace();
-  const d1Mock = new MockD1Database();
+  const d1Mock = new FakeD1Database();
   const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
   const env = {
     AI: {} as any,
@@ -163,12 +163,18 @@ function makeWorld(): World {
     STRIPE_WEBHOOK_SECRET: STRIPE_WH_SECRET,
   } as Env;
 
-  const agents = new Map<string, { agent: OrchestratorAgent; sql: MockSqlStorage }>();
+  const agents = new Map<string, { agent: OrchestratorAgent; sql: FakeD1Database }>();
   for (const identity of [RECEIVER, ALICE, BOB, DAVE]) {
-    const sql = new MockSqlStorage();
+    // #7530: one shared D1 store for every instance; rows are told
+    // apart by session_id, not by per-instance DO storage.
+    const sql = d1Mock;
     const ctx = {
       id: { toString: () => identity, name: identity },
-      storage: { sql },
+      // Framework substrate storage (cf_agents_* tables, sync DO sql)
+      // stays per-instance; application data lives in the shared D1
+      // above. Passing the async FakeD1 here makes every sync
+      // ensureTables exec a floating rejected promise.
+      storage: { sql: new MockSqlStorage() },
       waitUntil: vi.fn(),
     };
     const agent = new OrchestratorAgent(ctx as any, env);
@@ -202,8 +208,8 @@ async function stripeSignature(body: string, secret: string, ts = Math.floor(Dat
   return `t=${ts},v1=${v1}`;
 }
 
-const txRow = (sql: MockSqlStorage, draftId: string) =>
-  (Array.from(sql.exec("SELECT * FROM mas_transactions WHERE id = ?", draftId)) as any[])[0];
+const txRow = (sql: FakeD1Database, draftId: string) =>
+  sql.sqlite.prepare("SELECT * FROM mas_transactions WHERE id = ?").all(draftId)[0] as any;
 
 // #6102: audit rows land in D1 now (the DO mas_events table is
 // frozen history), one table shared by the world's four instances
@@ -244,7 +250,7 @@ async function createDraftViaRoute(world: World, identity: string): Promise<stri
   const draftId = json.transaction.id as string;
   // Model time passing between creation and the gateway webhook so the
   // settle UPDATE's updated_at is distinguishable (the #148 sentinel).
-  world.agents.get(identity)!.sql.exec("UPDATE mas_transactions SET updated_at = ? WHERE id = ?", SENTINEL_TS, draftId);
+  world.agents.get(identity)!.sql.sqlite.prepare("UPDATE mas_transactions SET updated_at = ? WHERE id = ?").run(SENTINEL_TS, draftId);
   return draftId;
 }
 
@@ -296,9 +302,9 @@ describe("gateway webhook settlement routes to the draft-owning instance (#932)"
   it("end to end: a draft created in a per-user instance settles from a webhook delivered to the receiver instance", async () => {
     const draftId = await createDraftViaRoute(world, ALICE);
 
-    // The draft lives ONLY in Alice's store, registered to Alice.
+    // The draft row is Alice's (session-scoped in the shared D1 store).
     expect(txRow(world.agents.get(ALICE)!.sql, draftId)).toBeTruthy();
-    expect(txRow(world.agents.get(RECEIVER)!.sql, draftId)).toBeUndefined();
+    expect(txRow(world.agents.get(RECEIVER)!.sql, draftId)?.session_id).toBe(ALICE);
     expect(await registeredOwner(world, draftId)).toBe(ALICE);
 
     const res = await postStripeWebhook(world, RECEIVER, draftId);
@@ -308,7 +314,7 @@ describe("gateway webhook settlement routes to the draft-owning instance (#932)"
     expect(json.settled).toBe(true);
 
     // The OWNING instance's row settled (updated_at advanced past the
-    // sentinel — MockSqlStorage applies only parameterized assignments,
+    // sentinel — FakeD1Database applies only parameterized assignments,
     // the #148 assertion style) and the settled audit landed THERE.
     const aliceSql = world.agents.get(ALICE)!.sql;
     expect(txRow(aliceSql, draftId)?.updated_at).not.toBe(SENTINEL_TS);
@@ -319,7 +325,7 @@ describe("gateway webhook settlement routes to the draft-owning instance (#932)"
     // The receiver audited no settlement of its own, and no other
     // instance was touched.
     expect(await auditsOf(world, RECEIVER, "payment.settled_webhook")).toHaveLength(0);
-    expect(txRow(world.agents.get(BOB)!.sql, draftId)).toBeUndefined();
+    expect(txRow(world.agents.get(BOB)!.sql, draftId)?.session_id).toBe(ALICE);
     expect(await auditsOf(world, BOB, "payment.settled_webhook")).toHaveLength(0);
   });
 
@@ -450,9 +456,8 @@ describe("every draft create path records the owning instance (#932)", () => {
   });
 
   it("the MCP draft_payment command registers its draft's owner", async () => {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("sess-mcp");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     const cmd = new DraftPaymentCommand();
     const out = (await cmd.execute(
       { amount: 10, currency: "USD", customer: "Acme Corp", gateway: "stripe" },
@@ -469,12 +474,13 @@ describe("every draft create path records the owning instance (#932)", () => {
   });
 
   it("the MAS draftPayment tool registers its draft's owner", async () => {
-    const sql = new MockSqlStorage();
+    // #7530: createMAS writes through env.AGENT_DB (the shared D1);
+    // there is no per-instance sql handle to pass or inspect.
+    const sql = world.env.AGENT_DB as unknown as FakeD1Database;
     const tools = createMAS({
       env: world.env,
       sessionId: "sess-mas",
       requestId: "req-932",
-      sql,
       audit: () => {},
     });
     const payload = (await (tools.draftPayment as any).execute({

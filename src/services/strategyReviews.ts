@@ -3,16 +3,17 @@
  * Stores LLM-ranked candidates with quant verification status; approve/reject
  * decisions feed back into ranking (stored as feedback for future runs).
  *
- * @deprecated Superseded by src/data/strategyReviewPorts.ts (port),
- * src/data/doSqliteStrategyReviewAdapter.ts (production adapter) and
- * src/data/createEvidenceSatellitePorts.ts (composition root) —
- * #1976 step 4c (#2356, ADR 0022 D-I step 4). This module is a
- * re-export shim: every function delegates to the DO adapter over
- * the caller's sql handle, statement-for-statement identical to
- * the pre-port implementation.
+ * DO-exit (#7530): every function is async over the D1 adapter
+ * (@supra/res D1StrategyReviewStore) resolved from the AGENT_DB binding
+ * via resolveAgentDbBinding; without the binding it fails closed
+ * with the catalogued BusinessError — no DO fallback. The leading
+ * sql parameter is retained positionally for callers not yet
+ * migrated and is ignored.
  */
 
-import { DoSqliteStrategyReviewStore } from "../data/doSqliteStrategyReviewAdapter";
+import { D1StrategyReviewStore } from "@supra/res";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
   StrategyCandidateInput,
   StrategyCandidateReview,
@@ -20,30 +21,36 @@ import type {
 
 export type { StrategyCandidateReview } from "../data/strategyReviewPorts";
 
-function store(sql: any): DoSqliteStrategyReviewStore {
-  return new DoSqliteStrategyReviewStore(sql);
+export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
+
+function store(env?: AgentDbEnv): D1StrategyReviewStore {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "strategy reviews require the D1 AGENT_DB binding (#7530)" });
+  return new D1StrategyReviewStore(db);
 }
 
-export function ensureStrategyReviewsTable(sql: any): void {
-  store(sql).ensureTable();
+export async function ensureStrategyReviewsTable(_sql: any, env?: AgentDbEnv): Promise<void> {
+  await store(env).ensureSchema();
 }
 
-export function recordStrategyCandidates(
-  sql: any,
+export async function recordStrategyCandidates(
+  _sql: any,
   symbol: string,
   candidates: StrategyCandidateInput[],
-): void {
-  store(sql).recordCandidates(symbol, candidates);
+  env?: AgentDbEnv,
+): Promise<void> {
+  return store(env).recordCandidates(symbol, candidates);
 }
 
-export function listStrategyReviews(sql: any, decision?: string): StrategyCandidateReview[] {
-  return store(sql).list(decision);
+export async function listStrategyReviews(_sql: any, decision?: string, env?: AgentDbEnv): Promise<StrategyCandidateReview[]> {
+  return store(env).list(decision);
 }
 
-export function decideStrategyReview(
-  sql: any,
+export async function decideStrategyReview(
+  _sql: any,
   id: string,
   decision: "approved" | "rejected",
-): boolean {
-  return store(sql).decide(id, decision);
+  env?: AgentDbEnv,
+): Promise<boolean> {
+  return store(env).decide(id, decision);
 }

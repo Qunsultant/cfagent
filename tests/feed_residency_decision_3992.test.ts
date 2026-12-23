@@ -146,7 +146,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // engages on MCP/REST paths. The verb is still exposed as
     // runPipelineJob and still delegates with (undefined, undefined, ctx).
     expect(dispatcher).toContain("runPipelineJob: withFeedJobConfig(runPipelineJob)");
-    const workflow = read("src/workflows/jobPipelineWorkflow.ts");
+    const workflow = read("src/supra/supraflo/adapters/jobPipelineWorkflow.ts");
     expect(workflow).toContain("runSettledObserver: feedRunSettledObserverForEnv(env)");
   });
 });

@@ -243,7 +243,7 @@ export class PublicPreviewOrderCommand implements IMcpToolCommand {
       // failure before rethrowing so Workflow Runs explains the block.
       const coded =
         (error as { code?: string })?.code || "order_preview_failed";
-      await recordTradingRunOutcome(context.orm?.getSql?.(), {
+      await recordTradingRunOutcome({
         orderId: `preview-refused-${input.symbol}-${Date.now()}`,
         status: "failed",
         action,
@@ -270,7 +270,7 @@ export class PublicPreviewOrderCommand implements IMcpToolCommand {
       takeProfitPercent: input.takeProfitPercent,
       stopLossPercent: input.stopLossPercent,
     });
-    await recordTradingRunOutcome(context.orm?.getSql?.(), {
+    await recordTradingRunOutcome({
       orderId: draft.orderId,
       status: "completed",
       action: draft.action,
@@ -388,7 +388,7 @@ export class PublicPlaceOrderCommand implements IMcpToolCommand {
           userLogin: context.actingLogin?.() ?? context.sessionId,
         })
       : undefined;
-    await recordTradingRunOutcome(context.orm?.getSql?.(), {
+    await recordTradingRunOutcome({
       orderId: input.orderId,
       status: result.success ? "completed" : "failed",
       action: result.action,

@@ -17,7 +17,7 @@ import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsServ
 import { DynamicOptionsScreener, platformChainSource } from "../src/trading";
 import { runOptionsScreenWorkflow } from "../src/workflows/optionsScreenWorkflow";
 import { createOptionsScreenPorts, optionsArtifactKey, type OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
-import type { StageClaimStore } from "../src/workflows/stageReportConsumer";
+import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import type { BrokerOptionChain } from "../src/types";
 
 // Issue #3460 slice 3: resolveEngineClient reads the broker through the

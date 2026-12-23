@@ -169,7 +169,24 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   identity: {
-    GET: entry(empty, z.object({ code })),
+    // #8261: declare the full identity view the handler returns
+    // (toPlatformIdentityView + code, in handler order) — door
+    // projection strips undeclared fields, so { code } alone made
+    // the /api spelling lose the identity the bare spelling keeps.
+    GET: entry(
+      empty,
+      z.object({
+        userLogin: z.string(),
+        tenantId: z.string().nullable(),
+        currentTenantId: z.string().nullable(),
+        currentTenantSource: z.string(),
+        hasAccount: z.boolean(),
+        tier: z.string(),
+        creditsUSD: z.number(),
+        includedRunsRemaining: z.number(),
+        code,
+      }),
+    ),
   },
   accountCredits: {
     POST: entry(
@@ -473,7 +490,13 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         code,
         monetizationEnabled: z.boolean(),
         prices: unknown,
-        network: z.string().optional(),
+        // #8261: handler returns topUpLimits (null when the policy
+        // store is unavailable) between prices and network; declare
+        // it in handler order or door projection strips it.
+        topUpLimits: z
+          .object({ minUSD: z.number(), maxUSD: z.number() })
+          .nullable(),
+        network: unknown.optional(),
         browserPaymentScope: unknown.optional(),
         failurePolicy: unknown.optional(),
       }),

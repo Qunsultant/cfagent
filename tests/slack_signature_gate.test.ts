@@ -30,7 +30,7 @@
  *
  * Harnesses follow the repo patterns: module mocks from
  * tests/options_flow_provenance.test.ts (which also drives
- * src/server.ts), the MockSqlStorage agent harness from
+ * src/server.ts), the FakeD1Database agent harness from
  * tests/browser_and_slack_agents.test.ts, source pins from the other
  * #115-family honesty suites.
  */
@@ -108,7 +108,7 @@ import {
 import { gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
@@ -408,7 +408,7 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
 
 describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
   const agentTeam = "T147AGENT";
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
 
   const baseEnv = {
@@ -432,7 +432,7 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
   // The link is driven through the real issue + confirm flow over
   // D1 (#7385).
   const linkedConfiguredEnv = async (userId: string): Promise<Env> => {
-    const env = { ...configuredEnv, AGENT_DB: new MockD1Database() as unknown as D1Database } as unknown as Env;
+    const env = { ...configuredEnv, AGENT_DB: sql as unknown as D1Database } as unknown as Env;
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(agentTeam, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);
@@ -446,8 +446,8 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
     waitUntil: vi.fn(),
   });
 
-  function seedPreviewedTrade(id: string) {
-    orm.trades.create({
+  async function seedPreviewedTrade(id: string) {
+    await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       id,
       sessionId: `slack_${agentTeam}`,
       symbol: "MSFT",
@@ -487,9 +487,8 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
     )}`;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(`slack_${agentTeam}`);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -519,7 +518,7 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
   });
 
   it("unconfigured: forged 'approve' event → 503 and the order is NOT executed", async () => {
-    seedPreviewedTrade("ord_147_unconf_event");
+    await seedPreviewedTrade("ord_147_unconf_event");
     const agent = new SlackAgent(createMockCtx() as any, unconfiguredEnv);
     const res = await agent.onRequest(
       new Request("https://agent.internal/slack/events", {
@@ -529,7 +528,7 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
       })
     );
     expect(res.status).toBe(503);
-    expect(orm.trades.findById("ord_147_unconf_event")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_147_unconf_event"))?.status).toBe("previewed");
   });
 
   it("unconfigured: slash command → 503, handler never invoked", async () => {
@@ -545,7 +544,7 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
   });
 
   it("unconfigured: forged approve interaction → 503 and the order is NOT executed", async () => {
-    seedPreviewedTrade("ord_147_unconf_ix");
+    await seedPreviewedTrade("ord_147_unconf_ix");
     const agent = new SlackAgent(createMockCtx() as any, unconfiguredEnv);
     const res = await agent.onRequest(
       new Request("https://agent.internal/slack/interactions", {
@@ -555,11 +554,11 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
       })
     );
     expect(res.status).toBe(503);
-    expect(orm.trades.findById("ord_147_unconf_ix")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_147_unconf_ix"))?.status).toBe("previewed");
   });
 
   it("configured + valid signature: url_verification challenge answered", async () => {
-    const agent = new SlackAgent(createMockCtx() as any, configuredEnv);
+    const agent = new SlackAgent(createMockCtx() as any, { ...configuredEnv, AGENT_DB: sql } as unknown as Env);
     const body = JSON.stringify({ type: "url_verification", challenge: "agent_challenge_ok" });
     const headers = await slackSigHeaders(SECRET, body);
     const res = await agent.onRequest(
@@ -576,7 +575,7 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
 
   it("configured + valid signature: 'approve' event is processed and executes the order", async () => {
     stubBrokerPlacement();
-    seedPreviewedTrade("ord_147_ok_event");
+    await seedPreviewedTrade("ord_147_ok_event");
     const agent = new SlackAgent(createMockCtx() as any, await linkedConfiguredEnv("U_ATTACKER"));
     const body = approveEventBody("ord_147_ok_event");
     const headers = await slackSigHeaders(SECRET, body);
@@ -591,11 +590,11 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
     const json = (await res.json()) as any;
     expect(json.handled).toBe(true);
     expect(json.actionType).toBe("approval");
-    expect(orm.trades.findById("ord_147_ok_event")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_147_ok_event"))?.status).toBe("executed");
   });
 
   it("configured + invalid signature: 'approve' event → 401 and the order is NOT executed", async () => {
-    seedPreviewedTrade("ord_147_bad_sig");
+    await seedPreviewedTrade("ord_147_bad_sig");
     const agent = new SlackAgent(createMockCtx() as any, configuredEnv);
     const body = approveEventBody("ord_147_bad_sig");
     const headers = await slackSigHeaders("wrong-secret", body);
@@ -607,11 +606,11 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
       })
     );
     expect(res.status).toBe(401);
-    expect(orm.trades.findById("ord_147_bad_sig")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_147_bad_sig"))?.status).toBe("previewed");
   });
 
   it("configured + missing signature headers: 'approve' event → 401 and the order is NOT executed", async () => {
-    seedPreviewedTrade("ord_147_no_sig");
+    await seedPreviewedTrade("ord_147_no_sig");
     const agent = new SlackAgent(createMockCtx() as any, configuredEnv);
     const res = await agent.onRequest(
       new Request("https://agent.internal/slack/events", {
@@ -621,7 +620,7 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
       })
     );
     expect(res.status).toBe(401);
-    expect(orm.trades.findById("ord_147_no_sig")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_147_no_sig"))?.status).toBe("previewed");
   });
 
   it("configured + valid signature: slash command is processed", async () => {

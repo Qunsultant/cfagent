@@ -76,7 +76,7 @@ import {
   planServeJob,
   type ShardPayload,
   type ShardRow,
-} from "../services/shardJobs";
+} from "../supra/supraflo/core/shardJobs";
 import {
   executeShardJob,
   type ShardExecutorDeps,

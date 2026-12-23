@@ -31,8 +31,8 @@ import {
   PAYMENT_STEP_IDS,
   SAGA_STEP_IDS,
   TRADE_APPROVAL_STEP_IDS,
-} from "./stageRuntimeIds";
-import type { StageRetryBucket } from "./stageRunnerPorts";
+} from "../supra/supraflo/core/stageRuntimeIds";
+import type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
 
 /** The families the programme covers. */
 export type WorkflowFamily =

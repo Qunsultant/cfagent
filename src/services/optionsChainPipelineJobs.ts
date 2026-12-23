@@ -71,7 +71,7 @@ import {
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
 import { getSymbolEventCalendar } from "./eventCalendar";
 import { resolvePipelinePolicy } from "@supra/set";
-import { SHARD_RETRY_BUCKET } from "./shardJobs";
+import { SHARD_RETRY_BUCKET } from "../supra/supraflo/core/shardJobs";
 import { withRetry } from "./resilience";
 import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
@@ -85,7 +85,7 @@ import {
   serveReportStage,
   type ShardArtifactRow,
 } from "@supra/doc";
-import { consumeTabularGenerate } from "../workflows/stageTabularConsumer";
+import { consumeTabularGenerate } from "../supra/supraflo/adapters/stageTabularConsumer";
 import { buildShardScanRequest, shardBrokerStageInput } from "./shardExecutors";
 import {
   memoryStageClaims,
@@ -103,7 +103,7 @@ import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRu
 import type { JobRunRecorder } from "./jobPipelineEngine";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
-import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
+import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "./jobPipelineSteps";
 import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,
@@ -172,15 +172,6 @@ export interface OptionsChainStepDeps {
   blobPut: (key: string, fileName: string, bytes: Uint8Array, contentType: string) => Promise<void>;
   /** Read one report blob back (the store step's read-back verification). */
   blobGet: (key: string) => Promise<{ bytes: Uint8Array; fileName: string } | undefined>;
-  /**
-   * Issue #6699 — workflow residency blob storage for the PDF
-   * leg: when set, the PDF generates + stores in-process
-   * instead of delegating to the ReportAssetAgent DO.
-   */
-  pdfResidencyStorage?: {
-    put: (key: string, value: unknown) => Promise<void>;
-    get: (key: string) => Promise<unknown>;
-  };
   /** Write one per-format canonical mas_reports row through the residency's canonical seam. */
   storeReport: (input: ScheduledReportInput) => Promise<unknown>;
   /** Write the serve-record summary row (`recordOptionsServeReport`) through the residency's serve seam (#5170). */
@@ -201,20 +192,6 @@ export interface OptionsChainStepDeps {
   optionsRunStorage?: unknown;
 }
 
-/**
- * The blob meta store the report pipeline writes through: a no-op.
- * The meta is a cache, not the source of truth — with R2 bound the
- * bytes live in R2 and the fileName rides R2 customMetadata, and the
- * read-back uses the direct-R2 fallback, so dropping the meta loses
- * nothing recoverable. The blob seam refuses by name when R2 is
- * unbound (below), so the legacy DO-storage path — bytes base64'd
- * into the meta store — is never silently dropped.
- */
-const nullBlobMetaStorage = {
-  get: async <T>(_key: string): Promise<T | undefined> => undefined,
-  put: async (_key: string, _value: unknown): Promise<void> => undefined,
-};
-
 /** The production blob seam: R2 is the blob home; without it the chain cannot generate reports. */
 function defaultBlobPut(env: Env) {
   return async (key: string, fileName: string, bytes: Uint8Array, contentType: string): Promise<void> => {
@@ -223,13 +200,13 @@ function defaultBlobPut(env: Env) {
         "OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND: the options-chain generate step needs the REPORTS_BUCKET binding — refusing to generate a report with nowhere durable to put it.",
       );
     }
-    await putReportPdf(env, nullBlobMetaStorage as never, key, fileName, bytes, contentType);
+    await putReportPdf(env, key, fileName, bytes, contentType);
   };
 }
 
 function defaultBlobGet(env: Env) {
   return async (key: string): Promise<{ bytes: Uint8Array; fileName: string } | undefined> => {
-    const found = await getReportPdf(env, nullBlobMetaStorage as never, key);
+    const found = await getReportPdf(env, key);
     return found ?? undefined;
   };
 }
@@ -289,7 +266,6 @@ export function optionsChainStepDepsForWorkflow(env: Env): OptionsChainStepDeps 
     chainSourceFor: (args) => resolveChainSourceForRequest(env, args),
     blobPut: defaultBlobPut(env),
     blobGet: defaultBlobGet(env),
-    pdfResidencyStorage: nullBlobMetaStorage,
     storeReport: (input) => recordPipelineGenerateReportFromEnv(env, input),
     recordServeReport: (outcome) => persistOptionsServeReportFromEnv(env, outcome),
     deliverOutcome: (payload, userLogin, deliveryId, chainId) =>
@@ -565,12 +541,8 @@ async function runOptionsChainGenerate(
   });
   try {
     if (format === "pdf") {
-      // runReportPipeline ignores its legacy storage argument;
-      // pdfResidencyStorage is the workflow-residency blob seam
-      // (#6699), absent on the DO-host builder.
       const out = await runReportPipeline(
-        deps.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
-        { put: async () => undefined, get: async () => undefined },
+        deps.env as { REPORTS_BUCKET?: unknown },
         {
           type: "options",
           trigger: chain.trigger ?? "scheduled",
@@ -580,8 +552,6 @@ async function runOptionsChainGenerate(
           summary: `Evaluated ${(dataset.coverage as { evaluated?: number } | undefined)?.evaluated ?? (dataset as { scanned?: number }).scanned ?? 0} of ${(dataset.coverage as { considered?: number } | undefined)?.considered ?? (dataset as { scanned?: number }).scanned ?? 0} underlyings; ${(dataset as { withTrades?: number }).withTrades ?? 0} actionable setups.`,
           timestamp: chain.timestamp,
         },
-        undefined,
-        deps.pdfResidencyStorage,
       );
       if (out.pdfStatus !== "generated" || !out.pdfKey) {
         return failed(out.pdfError || "PDF generation failed in the report pipeline.");

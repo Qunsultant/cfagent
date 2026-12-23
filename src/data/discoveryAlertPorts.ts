@@ -25,7 +25,7 @@
  *
  * This module carries the record types and the port interface
  * ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteDiscoveryAlertAdapter.ts (production),
+ * d1DiscoveryAlertAdapter.ts (production),
  * inMemoryDiscoveryAlertAdapter.ts (test double). The types
  * moved here from src/trading/options/discoveryAlertStore.ts,
  * which is now a re-export shim.

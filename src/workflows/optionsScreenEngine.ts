@@ -43,10 +43,8 @@
  * Runs and addressable by control (which refuses stage ops on it by
  * name — there are no stages to drive).
  */
-import type { SqlStorage } from "../orm";
 import {
   createJobPipelineStoresFromD1,
-  createJobPipelineStoresFromSql,
   type JobPipelineStores,
 } from "../data/createJobPipelinePorts";
 import type { JobArtifactStore } from "../data/jobPipelinePorts";
@@ -89,8 +87,8 @@ import {
   panelResultToPipelineResult,
   type StrategyScreenAgents,
 } from "./strategyScreenPorts";
-import type { StageMessage } from "./stageMessage";
-import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "./stageRuntimeIds";
+import type { StageMessage } from "../supra/supraflo/core/stageMessage";
+import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 import type { PanelDiscoveryResult } from "../services/recommendationKernel";
 import type { ProductionComparisonResult } from "../services/comparisonRunner";
 import type { ScanRunStore } from "../data/scanRunPorts";
@@ -350,20 +348,6 @@ export interface OptionsEngineEnv {
   AGENT_DB?: unknown;
   IAAA_TENANT_ID?: unknown;
   PLATFORM_ID?: unknown;
-}
-
-/**
- * Legacy adapter for tests that exercise the synchronous SQLite store.
- * Runtime composition must use optionsEngineStoresFromEnv/D1.
- */
-export function optionsEngineStoresFromSql(
-  sql: SqlStorage,
-  env?: OptionsEngineEnv | null,
-): OptionsEngineStores {
-  return {
-    stores: createJobPipelineStoresFromSql(sql),
-    runRecorder: jobRunRecorderFromEnv(env ?? null),
-  };
 }
 
 /**

@@ -1,54 +1,19 @@
 /**
- * Issue #3121 Phase 2 (#3123, reuse) — composition root for the
- * unified schedule store. This is the ONLY module that maps a DO
- * storage handle to the store implementations: domain code imports
- * this helper and the port types, never a store client.
+ * Issue #6503 / #7530 DO-exit — composition root for the
+ * unified schedule store. The live store is D1 ONLY:
+ * `createD1UnifiedSchedulePorts` builds the D1 adapter from a
+ * bound AGENT_DB and THROWS when the binding is absent. There
+ * is no DO fallback, ever — an unbound host refuses the
+ * schedule control plane rather than silently reading/writing
+ * a DO table. No rows are copied — D1 starts empty.
  *
- * Issue #6503 — the live store is D1 ONLY (owner direction
- * 2026-11-25, FAIL CLOSED tap): `createD1UnifiedSchedulePorts`
- * builds the D1 adapter from a bound AGENT_DB and THROWS when the
- * binding is absent. There is no DO fallback, ever — an unbound
- * host refuses the schedule control plane rather than silently
- * reading/writing a DO table. Deploy must bind AGENT_DB on both DO
- * hosts. The DO factory below is retained but unused after the
- * cutover (no file deletion, gate i): no live call site may use it;
- * the DO tables are never read or written, no rows are copied —
- * D1 starts empty (NO-COPY owner direction 2026-11-25).
+ * #CDO-mha7
  */
-import type { DoTransactionStorage } from "../aspects/transactionAspect";
-import type { SqlStorage } from "../orm";
-import { DoSqliteUnifiedScheduleStore, SqlUnifiedScheduleStore } from "./doSqliteUnifiedScheduleAdapter";
 import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
 } from "./d1UnifiedScheduleAdapter";
-import type { ScheduleStore, SyncScheduleStore } from "./unifiedSchedulePorts";
-
-export interface UnifiedSchedulePorts {
-  /** The async port adapter (ScheduledAgent + async call sites). */
-  unifiedSchedules: ScheduleStore;
-  /** The synchronous surface (the orchestrator routes, sync over DO SQLite). */
-  unifiedSchedulesSync: SyncScheduleStore;
-}
-
-export interface UnifiedSchedulePortInputs {
-  /** The DO sql executor (ctx.storage.sql-shaped). */
-  sql: SqlStorage;
-  /** The transaction-capable storage object (ctx.storage) when the
-   *  host supplies it — enables the withTransaction wrap on save. */
-  storage?: DoTransactionStorage;
-}
-
-export function createUnifiedSchedulePorts(
-  inputs: UnifiedSchedulePortInputs,
-): UnifiedSchedulePorts {
-  const { sql } = inputs;
-  const storage = inputs.storage as DoTransactionStorage | undefined;
-  return {
-    unifiedSchedules: new DoSqliteUnifiedScheduleStore(sql, storage),
-    unifiedSchedulesSync: new SqlUnifiedScheduleStore(sql),
-  };
-}
+import type { ScheduleStore } from "./unifiedSchedulePorts";
 
 export interface D1UnifiedSchedulePorts {
   /** The async port adapter over D1 — the live store. */

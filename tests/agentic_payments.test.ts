@@ -19,7 +19,7 @@ import {
   TRADING_PAID_SERVICES,
 } from "../src/services/agenticPayments";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -69,7 +69,7 @@ vi.mock("../src/services/x402Verifier", () => ({
 }));
 
 describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let mockEnv: Env;
   let paymentService: ETradeAgenticPaymentService;
@@ -77,9 +77,8 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
   let d1Store: D1AuditEventStore;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("trader_session_1");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const d1Mock = new MockD1Database();
     d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
 
@@ -336,7 +335,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       expect(fulfillMock).toHaveBeenCalled();
       expect(res.headers.get("PAYMENT-RESPONSE")).toBeDefined();
       expect(res.headers.get("Payment-Receipt")).toContain("id=rcpt_");
-      expect(meter.listByUser("x402:0xSubscriberWallet", 10)).toHaveLength(1);
+      expect(await meter.listByUser("x402:0xSubscriberWallet", 10)).toHaveLength(1);
 
       const body = await res.json() as any;
       expect(body.scannedEquities).toBe(20);
@@ -452,7 +451,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
         challenge
       );
 
-      const txs = orm.transactions.findMany();
+      const txs = await orm.transactions.findMany();
       expect(txs.length).toBeGreaterThan(0);
       const lastTx = txs[0];
       expect(lastTx.action).toBe("agentic_payment");
@@ -514,11 +513,11 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       expect(status.balanceUSD).toBe(50.0 + 0.05 - 0.03);
     });
 
-    it("allows dynamically adjusting HITL auto-approval limit", () => {
+    it("allows dynamically adjusting HITL auto-approval limit", async () => {
       expect(paymentService.getAutoApproveLimit()).toBe(0.05);
-      paymentService.setAutoApproveLimit(0.12);
+      await paymentService.setAutoApproveLimit(0.12);
       expect(paymentService.getAutoApproveLimit()).toBe(0.12);
-      expect(() => paymentService.setAutoApproveLimit(-0.01)).toThrow("cannot be negative");
+      await expect(paymentService.setAutoApproveLimit(-0.01)).rejects.toThrow("cannot be negative");
     });
   });
 
@@ -817,7 +816,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       expect(result.summary).toContain("/api/premium/options-scan");
       expect(result.rows.length).toBe(0);
       // G3: no simulated receipt is minted or recorded for the refusal.
-      expect(orm.transactions.findMany().filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
+      expect((await orm.transactions.findMany()).filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
     });
   });
 

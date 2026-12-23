@@ -26,7 +26,6 @@ import {
 import type { GoalDrivenScreenResult } from "../../../../services/goalDrivenScreen";
 import type { Env } from "../../../../types";
 import type { JobRunTrigger } from "../../../../data/jobRunRecordPorts";
-import type { SqlStorage } from "../../../../orm";
 import { yahooDataModeLabel } from "../../../../workflows/stockScreenPlanner";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
@@ -198,14 +197,9 @@ export interface GoalRunOutcomeRecord {
 }
 
 export async function recordGoalRunOutcome(
-  sql: SqlStorage | null | undefined,
   run: GoalRunOutcomeRecord,
   project?: { env: Partial<Env>; userLogin?: string | null },
 ): Promise<void> {
-  // Issue #6101 — `sql` is kept for call compatibility only; the
-  // outcome no longer touches the DO. The fold runs when the
-  // caller passes `project` (its env).
-  void sql;
   try {
     // Issue #6101 — when the caller passes `project` (its env),
     // the outcome folds directly onto D1 (no DO row, no
@@ -257,11 +251,6 @@ export interface GoalScreenArtifactOutcome {
   csvKey?: string;
   csvStatus: "generated" | "failed";
   csvError?: string;
-}
-
-interface BlobStorage {
-  get<T>(key: string): Promise<T | undefined>;
-  put(key: string, value: unknown): Promise<void>;
 }
 
 /**
@@ -321,7 +310,6 @@ export function toGoalScreenContentModel(input: unknown): GoalDrivenScreenResult
 }
 export async function generateAndStoreGoalScreenArtifacts(
   env: { REPORTS_BUCKET?: unknown },
-  storage: BlobStorage,
   result: GoalDrivenScreenResult,
   // Issue #4782 S3 — the per-tenant settings map, when the
   // caller has one (settings beat env in the resolver). Absent
@@ -360,7 +348,6 @@ export async function generateAndStoreGoalScreenArtifacts(
         async () => {
           await putReportPdf(
             env as { REPORTS_BUCKET?: R2Bucket },
-            storage,
             key,
             goalScreenFileName(format, result),
             bytes,

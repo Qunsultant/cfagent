@@ -10,7 +10,7 @@
  * granularity, with #3069's pinned meanings.
  *
  * Execution is a DRIVER over the stage-runner contract
- * (src/workflows/stageRunnerPorts.ts + stageRunnerPlan.ts), not
+ * (src/supra/supraflo/ports/stageRunnerPorts.ts + stageRunnerPlan.ts), not
  * a parallel stage machine: each node of the configured job
  * tree compiles to a one-stage StageRunnerPlan (stage id
  * `job:<nodePath>`); the runner's plan decisions — planRun
@@ -196,19 +196,19 @@ import {
   type StageRunnerStage,
   type StageRunnerStageId,
   type StageUnitCheckpoint,
-} from "../workflows/stageRunnerPorts";
+} from "../supra/supraflo/ports/stageRunnerPorts";
 import {
   fanoutCapExceeded,
   planNext,
   planRun,
   planStageFanout,
-} from "../workflows/stageRunnerPlan";
+} from "../supra/supraflo/core/stageRunnerPlan";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
   type OptionsPipelineStage,
   type StrategyPipelineStage,
-} from "../workflows/stageRuntimeIds";
+} from "../supra/supraflo/core/stageRuntimeIds";
 import type { PipelineStage } from "../types";
 
 /**

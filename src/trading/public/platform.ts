@@ -498,7 +498,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     });
     if (this.orm?.trades) {
       try {
-        this.orm.trades.create({
+        await this.orm.trades.create({
           id: draft.orderId,
           sessionId: params.sessionId || this.userLogin,
           symbol: draft.symbol,
@@ -533,7 +533,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
   ): Promise<BrokerOrderExecutionResult> {
     await this.refuseDeploymentCredential();
     const now = new Date().toISOString();
-    const record = this.orm?.trades?.findById(orderId) as
+    const record = await this.orm?.trades?.findById(orderId) as
       | {
           symbol?: string;
           action?: string;
@@ -553,7 +553,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
 
     if (decision === "rejected") {
       if (record && this.orm?.trades) {
-        this.orm.trades.update(orderId, { status: "rejected", authorizerDid, updatedAt: now });
+        await this.orm.trades.update(orderId, { status: "rejected", authorizerDid, updatedAt: now });
       }
       return {
         success: false,
@@ -624,7 +624,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
       stopLoss: notes.stopLoss as PlaceOrderParams["stopLoss"],
     });
     if (this.orm?.trades && execution.success) {
-      this.orm.trades.update(orderId, {
+      await this.orm.trades.update(orderId, {
         status: "submitted",
         authorizerDid,
         orderRef: execution.brokerOrderRef || orderId,

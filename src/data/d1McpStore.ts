@@ -252,7 +252,7 @@ export class D1McpStore {
     };
   }
 
-  /** @deprecated Superseded by `submitSupraFloMcpJob` in `src/services/supraFloJobs.ts`. */
+  /** @deprecated Superseded by `submitSupraFloMcpJob` in `src/supra/supraflo/doors/supraFloJobs.ts`. */
   async submitJob(input: SubmitMcpJobInput): Promise<McpJobRecord> {
     const ownerLogin = input.ownerLogin.trim();
     if (!ownerLogin) {
@@ -339,7 +339,7 @@ export class D1McpStore {
       .where(eq(agentMcpJobs.id, jobId));
   }
 
-  /** @deprecated Superseded by `getSupraFloMcpJob` in `src/services/supraFloJobs.ts`. */
+  /** @deprecated Superseded by `getSupraFloMcpJob` in `src/supra/supraflo/doors/supraFloJobs.ts`. */
   async getJobForOwner(jobId: string, ownerLogin: string): Promise<McpJobRecord | null> {
     const trimmedOwner = ownerLogin.trim();
     if (!trimmedOwner || !jobId.trim()) return null;

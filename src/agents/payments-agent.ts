@@ -69,6 +69,14 @@ export const GUARD_ALLOWLIST = [
   // spends nothing, budgetCents 1) — without this entry the goal
   // would be skipped at every monthly tick.
   "autopilot.evaluate",
+  // Synthesized chain goals (CHAIN_EXECUTE_OPERATION in
+  // src/agentic/chainFiring.ts): both budget-check call sites —
+  // the onCron goal tick for a materialized chain goal and
+  // fireSynthesizedSchedule for a one-shot — name this operation.
+  // Without this entry the real guard denied every chain firing
+  // as "operation not allowlisted" (masked while the check rode
+  // a stub; exposed by the #7530 D1-native budget port).
+  "chain.execute",
 ];
 
 export class PaymentsAgent extends PortThink {

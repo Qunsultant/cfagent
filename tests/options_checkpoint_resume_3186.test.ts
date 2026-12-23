@@ -22,8 +22,8 @@ import {
   runOptionsScreenWorkflow,
   type OptionsStagePort,
 } from "../src/workflows/optionsScreenWorkflow";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
-import { stageIdempotencyKey } from "../src/workflows/stageMessage";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
+import { stageIdempotencyKey } from "../src/supra/supraflo/core/stageMessage";
 
 function countingPorts(
   counts: Map<string, number>,

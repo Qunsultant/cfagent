@@ -36,7 +36,6 @@ import type { Env } from "../../../types";
 import { readSagaAuditRowsFromD1 } from "../../../workflows/sagaJourneyGate";
 import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import { unifiedRecordToAgentSdkScheduleItem } from "../../../services/agentScheduleCapability";
-import type { SqlStorage } from "../../../orm";
 import {
   buildWorkflowRunsPage,
   d1RecordLinkedToJobs,
@@ -71,18 +70,18 @@ import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePo
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";
 import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
-import { jobStageId } from "../../../workflows/stageRunnerPorts";
+import { jobStageId } from "../../../supra/supraflo/ports/stageRunnerPorts";
 import { isInnerShardScanJobId } from "../../../workflows/optionsScreenEngine";
 import { jobIdForGenerationId } from "../../../services/scheduledReports";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 export interface WorkflowRunsSql {
   exec: (query: string, ...args: unknown[]) => Iterable<unknown>;
 }
 
 export interface WorkflowRunsRouteDeps {
-  ensureTables?: () => SqlStorage;
   /** The verified login (src/server.ts sets x-user-login from the session). */
   userLogin: string;
   env?: Env;
@@ -200,8 +199,8 @@ export async function readWorkflowRunJobs(env: { AGENT_DB?: unknown }, sessionId
 }
 
 /** Flatten the stage-kind activity rows this surface joins on. */
-export function readWorkflowRunTransitions(sql: WorkflowRunsSql, userLogin: string, limit: number): WorkflowRunStageTransition[] {
-  return listScreeningActivity(sql, userLogin, limit)
+export async function readWorkflowRunTransitions(env: { AGENT_DB?: unknown } | undefined, userLogin: string, limit: number): Promise<WorkflowRunStageTransition[]> {
+  return (await listScreeningActivity(undefined as never, userLogin, limit, env as { AGENT_DB?: D1Database } | undefined))
     .filter((entry) => entry.kind === "stage")
     .map((entry) => {
       const detail =
@@ -622,7 +621,6 @@ export async function readPipelineRunStagesFromDispatcher(
 export async function readResearchRunStages(
   input: {
     userLogin: string;
-    sql?: SqlStorage;
     d1?: D1Database | null;
     stores?: JobPipelineDeps["stores"];
     runRecorder?: JobRunRecorder;
@@ -638,7 +636,6 @@ export async function readResearchRunStages(
       {
         runId,
         userLogin: input.userLogin,
-        ...(input.sql ? { sql: input.sql } : {}),
         ...(input.d1 ? { d1: input.d1 } : {}),
         ...(input.stores ? { stores: input.stores } : {}),
         ...(input.runRecorder ? { runRecorder: input.runRecorder } : {}),
@@ -689,9 +686,9 @@ export async function readResearchRunStages(
     // (a feed stage that ran) costs no extra read. The report lives in
     // the same orchestrator SQLite, on the research_runs port.
     const feedView = views.find((view) => view.kind === "feed");
-    if (feedView && !feedView.resultRef && feedView.stageOutput == null && input.sql) {
+    if (feedView && !feedView.resultRef && feedView.stageOutput == null && input.d1) {
       try {
-        const json = createResearchStorePorts(input.sql).runs.getReportJsonValue(runId);
+        const json = await createResearchStorePorts(input.d1).runs.getReportJsonValue(runId);
         const report = typeof json === "string" ? (JSON.parse(json) as unknown) : json;
         if (report && typeof report === "object") feedView.reportEvidence = report;
       } catch {
@@ -1091,7 +1088,6 @@ export async function handleWorkflowRunsRoutes(
               readResearchRunStages(
                 {
                   userLogin: deps.userLogin,
-                  ...(deps.ensureTables ? { sql: deps.ensureTables() } : {}),
                   d1: (deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
                 },
                 ids,
@@ -1183,13 +1179,13 @@ export async function handleWorkflowRunsRoutes(
   // mergeRunSummaries uses) is dropped, so one run never shows
   // twice if a leg ever writes both.
   let scanRuns: WorkflowRun[] = [];
-  if (deps.userLogin && (deps.scanRunReader || deps.ensureTables)) {
+  if (deps.userLogin && (deps.scanRunReader || resolveAgentDbBinding(deps.env))) {
     try {
       const reader =
         deps.scanRunReader ??
         (async (readLimit: number) => {
           const { buildOptionsDiscoveryPorts } = await import("../../../data/createOptionsDiscoveryPorts");
-          return (await buildOptionsDiscoveryPorts((deps as { env?: { AGENT_DB?: unknown } }).env ?? {}, { sql: deps.ensureTables!() })).scanRuns.list({
+          return (await buildOptionsDiscoveryPorts((deps as { env?: { AGENT_DB?: unknown } }).env ?? {})).scanRuns.list({
             limit: readLimit,
             userLogin: deps.userLogin,
           });

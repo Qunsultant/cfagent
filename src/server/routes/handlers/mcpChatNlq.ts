@@ -77,7 +77,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** The subset of OrchestratorAgent surface the MCP/chat/NLQ handlers need. */
 export interface McpChatNlqRouteDeps {
   getOrm?: () => DatabaseORM;
-  getStorageSql(): any;
   /**
    * Issue #1661: DO blob handle for full capture (mirrors the
    * getStorageSql idiom). Optional — mock ctxs without it degrade
@@ -345,21 +344,21 @@ export async function handleMcpChatNlqRoutes(
             deps.env,
             userLogin,
             userDid,
-            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.getStorageSql(), storage: deps.getStorage?.() })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.getStorageSql(), storage: deps.getStorage?.() })).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(deps.env, deps.getStorageSql(), (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: agentDb(deps.env) }).unifiedSchedules, {
+            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(deps.env)).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(deps.env, (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: agentDb(deps.env) }).unifiedSchedules, {
               // Issue #6503 — the start-paused control, resolved here so
               // a schedule created through chat/NLQ starts active when
               // the control is off (resume arms it through the NLQ
               // port's alarms).
-              startPaused: resolveEffectiveScheduleStartPaused(deps.getStorageSql(), deps.env).paused,
+              startPaused: (await resolveEffectiveScheduleStartPaused(deps.env)).paused,
               // Issue #6722 — the paused-trigger switch, resolved here
               // so a paused record can be triggered through chat/NLQ
               // when the switch is on (default OFF keeps the 409).
               allowPausedTrigger:
-                resolveEffectiveSchedulePausedTriggerEnabled(deps.getStorageSql(), deps.env).enabled,
-              alarms: nlqPortToScheduleAlarms(deps.nlqSchedulingPort(), () =>
-                resolveEffectiveScheduleFloor(deps.getStorageSql(), deps.env).seconds,
+                (await resolveEffectiveSchedulePausedTriggerEnabled(deps.env)).enabled,
+              alarms: nlqPortToScheduleAlarms(deps.nlqSchedulingPort(), async () =>
+                (await resolveEffectiveScheduleFloor(deps.env)).seconds,
               ),
-            }) }), socialBriefPort, storage: deps.getStorage?.(), discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, sql: deps.getStorageSql(), blobStorage: deps.getStorage?.(), platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), ...(nlqDpPorts?.config ? { configPort: nlqDpPorts.config } : {}), ...(nlqDpPorts?.captures ? { capturePort: nlqDpPorts.captures } : {}) }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, sql: deps.getStorageSql(), storage: deps.getStorage?.() }) }
+            }) }), socialBriefPort, storage: deps.getStorage?.(), discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, blobStorage: deps.getStorage?.(), platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), configPort: nlqDpPorts!.config, capturePort: nlqDpPorts!.captures }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, storage: deps.getStorage?.() }) }
           );
       deps.audit("nlq.executed", "nlq", {
         query,

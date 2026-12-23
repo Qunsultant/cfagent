@@ -72,7 +72,7 @@ describe("#7838 D1 ScheduleAlarms", () => {
     await expect(
       alarms.arm({ type: "interval", intervalSeconds: 3600 }, "cb", {}),
     ).rejects.toThrow();
-    expect(alarms.checkFloor?.({ type: "interval", intervalSeconds: 3600 })?.ok).toBe(false);
+    expect((await alarms.checkFloor?.({ type: "interval", intervalSeconds: 3600 }))?.ok).toBe(false);
     const a = await alarms.arm({ type: "interval", intervalSeconds: MONTH }, "cb", { x: 1 });
     const b = await alarms.arm({ type: "interval", intervalSeconds: MONTH }, "cb", { x: 1 });
     expect(b.id).toBe(a.id);
@@ -199,14 +199,18 @@ describe("#7838 fireDueUnifiedSchedules", () => {
 });
 
 describe("#7838 Worker schedules context", () => {
-  it("create/resume primitives arm D1 records with the settings snapshot floor", async () => {
+  it("create/resume primitives arm D1 records with the D1 settings floor", async () => {
     const d1 = new MockD1Database();
     const env = { AGENT_DB: d1 } as unknown as Env;
+    // #7530: the floor resolves from D1 mas_settings (no settingsSql
+    // snapshot executor); seed the managed value pre-arm.
+    d1.sqlite
+      .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .run("schedule.minIntervalSeconds", "60", "2026-12-17T12:00:00.000Z");
     const ctx = createWorkerSchedulesRouteContext({
       env,
       userLogin: "alice",
       audit: () => undefined,
-      settingsSnapshot: new Map([["schedule.minIntervalSeconds", "60"]]),
     });
     expect(ctx.agentCtx).toBeUndefined();
     const armed = await ctx.scheduleEvery(3600, "autonomousMarketScreen", { userLogin: "alice" });
@@ -215,8 +219,11 @@ describe("#7838 Worker schedules context", () => {
     expect((await ctx.getScheduleById(armed.id))?.id).toBe(armed.id);
     expect(await ctx.cancelSchedule(armed.id)).toBe(true);
     expect((await ctx.listSchedules()).map((s) => s.id)).not.toContain(armed.id);
-    // Settings snapshot executor reads/writes mas_settings shape.
-    const rows = Array.from(ctx.settingsSql!.exec("SELECT value FROM mas_settings WHERE key = ?", "schedule.minIntervalSeconds")) as Array<{ value: string }>;
-    expect(rows[0]?.value).toBe("60");
+    expect(ctx.settingsSql).toBeUndefined();
+    const row = await d1
+      .prepare("SELECT value FROM mas_settings WHERE key = ?")
+      .bind("schedule.minIntervalSeconds")
+      .first<{ value: string }>();
+    expect(row?.value).toBe("60");
   });
 });

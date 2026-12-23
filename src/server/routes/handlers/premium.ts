@@ -59,7 +59,7 @@ import {
 } from "../../../workflows/screenerWorkflowRoutes";
 import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
 import type { Env } from "../../../types";
-import type { DatabaseORM, SqlStorage } from "../../../orm";
+import type { DatabaseORM } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
@@ -103,6 +103,7 @@ import { resolvePayerWalletIdentity, type WalletLoginResolver } from "@supra/sec
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { TradingMode } from "../../../config/modeSwitch";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -142,13 +143,6 @@ export interface PremiumRouteDeps {
     trigger?: unknown;
     userLogin?: string;
   }) => Promise<void>;
-  /** Durable Object SQL storage (owner: OrchestratorAgent — was
-   *  `this.deps.storage.sql`). Issue #1206 (E5b): together with
-   *  blobStorage, supplies the data-provider platform deps for the
-   *  options scan. Optional: a host that owns no storage (unit
-   *  contexts) omits both handles and the scan constructs its
-   *  service exactly as before — no deps, nothing captured. */
-  sql?: SqlStorage;
   /** Durable Object storage (owner: OrchestratorAgent — was
    *  `this.deps.storage`): the capture blob seam's storage half. */
   blobStorage?: CaptureBlobStorage;
@@ -236,7 +230,6 @@ export function makePremiumRouteContext(host: unknown): PremiumRouteDeps {
   const h = host as PremiumRouteHost;
   return {
     env: h.env,
-    sql: h.ctx.storage.sql,
     blobStorage: h.ctx.storage,
     getOrm: () => h.getOrm!(),
     getScreenerDoors: (userLogin?: string) => h.getScreenerDoors!(userLogin),
@@ -310,9 +303,9 @@ export function premiumMeteredGateOptions(
   category: string,
   options?: { resolveWalletMappedLogin?: WalletLoginResolver },
 ): MeteredGateOptions {
-  // The scheduledReports.storePorts precedent: the composition
-  // root takes the host's sql handle; the cast matches that seam.
-  const meter = deps.sql ? createCanonicalReportStorePorts(deps.sql as never).usage : undefined;
+  // #7530: the canonical ports compose over D1 (AGENT_DB);
+  // unbound, there is no meter and the gate refuses (fail-closed).
+  const meter = resolveAgentDbBinding(deps.env) ? createCanonicalReportStorePorts(resolveAgentDbBinding(deps.env) ?? undefined).usage : undefined;
   const login = request.headers.get("x-user-login");
   if (login) {
     return {
@@ -503,15 +496,15 @@ export async function handlePremiumRoutes(
         // bootstraps the platform itself when deps are supplied, as
         // on the REST path. Without handles the service is
         // constructed exactly as before (no deps, nothing captured).
-        const platformDeps = deps.sql && deps.blobStorage
-          ? { sql: deps.sql, blobStorage: deps.blobStorage, env: deps.env }
-          : undefined;
         // #2303: the platform ports for the service's platform
-        // block (built from env; nulls when AGENT_DB is unbound).
-        const dpPorts = platformDeps
+        // block (built from env; fail-closed when AGENT_DB unbound).
+        const dpPorts = deps.blobStorage
           ? await buildDataProviderPorts(deps.env)
           : undefined;
-        const service = new UnifiedOptionsService(deps.env, userLogin, reqEnvLocal, deps.getOrm?.() as never, undefined, undefined, undefined, platformDeps, "premium", dpPorts);
+        const platformDeps = deps.blobStorage && dpPorts
+          ? { blobStorage: deps.blobStorage, env: deps.env, capturePort: dpPorts.captures }
+          : undefined;
+        const service = new UnifiedOptionsService(deps.env, userLogin, reqEnvLocal, deps.getOrm?.() as never, undefined, undefined, platformDeps, "premium", dpPorts);
         const serviceResponse = await service.execute({
           action: "screen",
           channel: "webhook",

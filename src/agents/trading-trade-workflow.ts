@@ -21,7 +21,7 @@
  * to runTradeApprovalFlow, which is unit-testable with a fake step.
  */
 
-import { PortThinkWorkflow } from "../workflows/portThinkWorkflow";
+import { PortThinkWorkflow } from "../supra/supraflo/adapters/portThinkWorkflow";
 import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
@@ -34,7 +34,7 @@ import {
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
-import { createStageBoundaryEmitter } from "../workflows/stageBoundaryEmitter";
+import { createStageBoundaryEmitter } from "../supra/supraflo/adapters/stageBoundaryEmitter";
 
 /** How long a proposal waits for its decision before lapsing. */
 export const TRADE_APPROVAL_TIMEOUT = "24 hours";
@@ -48,8 +48,8 @@ export const TRADE_APPROVAL_TIMEOUT = "24 hours";
  * tests/options_trading_stage_ids_3191.test.ts scans this file and fails if
  * the two drift.
  */
-export { TRADE_APPROVAL_STEP_IDS } from "../workflows/stageRuntimeIds";
-export type { TradeApprovalStepId } from "../workflows/stageRuntimeIds";
+export { TRADE_APPROVAL_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
+export type { TradeApprovalStepId } from "../supra/supraflo/core/stageRuntimeIds";
 
 /** Minimal structural step surface the flow needs (fakeable in tests). */
 export interface TradeApprovalStep {

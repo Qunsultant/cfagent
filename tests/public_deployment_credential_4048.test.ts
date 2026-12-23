@@ -37,7 +37,7 @@ import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const LOGIN = "owner@example.com";
@@ -115,8 +115,7 @@ function installFakeMcp(calls: RpcCall[]) {
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(LOGIN);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 

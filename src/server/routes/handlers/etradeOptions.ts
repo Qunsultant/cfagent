@@ -49,7 +49,7 @@ import {
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../../config/etapiConfig";
 import { resolveAiModelName } from "../../../agents/model";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
-import type { DatabaseORM, SqlStorage } from "../../../orm";
+import type { DatabaseORM } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { deliverGatedSlack } from "@supra/pub";
 import { screenerOutcomeFromRunResult } from "@supra/pub/delivery";
@@ -98,6 +98,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -123,8 +124,6 @@ export interface EtradeOptionsRouteDeps {
   /** Durable Object agent context (owner: OrchestratorAgent - was `this.deps`),
    * used for the SqlStorage-backed stores. */
   agentCtx?: AgentContext;
-  /** Table initializer (owner: OrchestratorAgent - was `this.ensureTables()`). */
-  ensureTables?: () => SqlStorage;
   /** Requested E*TRADE environment (owner: routeRequest local - stays inline,
    * shared with the watchlists module (#359-12); passed through here). */
   requestedEnv?: TradingMode | undefined;
@@ -248,7 +247,6 @@ export async function handleEtradeOptionsRoutes(
 ): Promise<Response | null> {
   void execution;
   void universal;
-  const sql = deps.ensureTables?.() as SqlStorage;
 
     // Issue #223: latest autonomous options-analysis runs. Results were only
     // ever visible in the live broadcast; the scheduler now keeps the last 20
@@ -344,16 +342,16 @@ export async function handleEtradeOptionsRoutes(
 
     // Persisted opportunity scan runs (issue #27): list -> diff -> by-id
     if (path.endsWith("/etrade/options/scans") && request.method === "GET") {
-      return handleOptionsScansList(request, url, sessionId, sql, deps);
+      return handleOptionsScansList(request, url, sessionId, deps);
     }
 
     if (path.endsWith("/etrade/options/scans/diff") && request.method === "GET") {
-      return handleOptionsScansDiff(request, url, sessionId, sql, deps);
+      return handleOptionsScansDiff(request, url, sessionId, deps);
     }
 
     const scanRunIdMatch = path.match(/\/etrade\/options\/scans\/([^/]+)$/);
     if (scanRunIdMatch && request.method === "GET") {
-      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch, deps);
+      return handleOptionsScanRunById(request, sessionId, scanRunIdMatch, deps);
     }
 
     // Issue #2180: discovery run report downloads (keys recorded on the
@@ -370,37 +368,37 @@ export async function handleEtradeOptionsRoutes(
 
     // Persisted scheduled-discovery runs (issue #126, PR-E)
     if (path.endsWith("/etrade/options/discovery-runs") && request.method === "GET") {
-      return handleOptionsDiscoveryRunsList(request, url, sessionId, sql, deps);
+      return handleOptionsDiscoveryRunsList(request, url, sessionId, deps);
     }
 
     const discoveryRunIdMatch = path.match(/\/etrade\/options\/discovery-runs\/([^/]+)$/);
     if (discoveryRunIdMatch && request.method === "GET") {
-      return handleOptionsDiscoveryRunById(request, sessionId, sql, discoveryRunIdMatch, deps);
+      return handleOptionsDiscoveryRunById(request, sessionId, discoveryRunIdMatch, deps);
     }
 
     // IV history (issue #15)
     if (path.endsWith("/etrade/options/iv-history") && request.method === "GET") {
-      return handleOptionsIvHistory(url, deps, sql);
+      return handleOptionsIvHistory(url, deps);
     }
 
     // Saved strategy profiles (issue #28)
     if (path.endsWith("/etrade/options/profiles") && request.method === "GET") {
-      return handleOptionsProfilesList(request, sessionId, sql, deps.env);
+      return handleOptionsProfilesList(request, sessionId, deps.env);
     }
 
     if (path.endsWith("/etrade/options/profiles") && request.method === "POST") {
-      return handleOptionsProfilesCreate(request, sessionId, sql, deps.env);
+      return handleOptionsProfilesCreate(request, sessionId, deps.env);
     }
 
     const profileIdMatch = path.match(/\/etrade\/options\/profiles\/([^/]+)$/);
     if (profileIdMatch && request.method === "GET") {
-      return handleOptionsProfileGet(request, sessionId, sql, profileIdMatch, deps.env);
+      return handleOptionsProfileGet(request, sessionId, profileIdMatch, deps.env);
     }
     if (profileIdMatch && request.method === "PUT") {
-      return handleOptionsProfileUpdate(request, sessionId, sql, profileIdMatch, deps.env);
+      return handleOptionsProfileUpdate(request, sessionId, profileIdMatch, deps.env);
     }
     if (profileIdMatch && request.method === "DELETE") {
-      return handleOptionsProfileDelete(request, sessionId, sql, profileIdMatch, deps.env);
+      return handleOptionsProfileDelete(request, sessionId, profileIdMatch, deps.env);
     }
 
     // ==========================================
@@ -424,7 +422,7 @@ export async function handleEtradeOptionsRoutes(
         usedSyntheticChains: false,
       };
       const orm = deps.getOrm?.() as DatabaseORM;
-      const cached = !forceRefresh ? orm.getOptionsChain(symbol) : null;
+      const cached = !forceRefresh ? await orm.getOptionsChain(symbol) : null;
 
       try {
         const userLogin = request.headers.get("x-user-login");
@@ -539,7 +537,7 @@ export async function handleEtradeOptionsRoutes(
         return Response.json({ error: "runId query parameter is required." }, { status: 400 });
       }
       try {
-        const outcomes = listComparisonOutcomes(deps.getOrm?.() as DatabaseORM, runId);
+        const outcomes = await listComparisonOutcomes(undefined as never, runId, deps.env);
         return Response.json({ runId, outcomes });
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : "Failed to read comparison outcomes." }, { status: 500 });
@@ -596,7 +594,7 @@ export async function handleEtradeOptionsRoutes(
           rankFn: (candidates, request, profile) => recommender.rank(candidates, request as unknown as StrategyRequest, profile),
           screenFn: (candidates, filter) => riskAgent.screenStrategies(candidates, filter),
           env: deps.env,
-          ledgerSql: deps.getOrm?.() as DatabaseORM,
+          ledgerSql: resolveAgentDbBinding(deps.env) ?? null,
         };
         // Issue #4896: the comparison dispatches through the
         // shared panel dispatch — the workflow host when the
@@ -615,7 +613,6 @@ export async function handleEtradeOptionsRoutes(
           riskProfile: parsedDiscovery.value.riskProfile ?? "balanced",
           strategyFilter: parsedDiscovery.value.strategyFilter,
           coreArgs,
-          storageSql: deps.agentCtx?.storage?.sql,
         });
         const { artifact, generationNotes } = comparison;
         return Response.json({

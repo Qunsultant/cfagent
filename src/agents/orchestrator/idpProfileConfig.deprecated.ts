@@ -23,7 +23,7 @@ import { createOrmPorts } from "../../data/createOrmPorts";
 import {
   IDP_PROFILE_ATTRIBUTE_SET_KEY,
   IDP_PROFILE_RETENTION_DAYS_KEY,
-  loadIdpProfileConfig,
+  loadIdpProfileConfigAsync,
   validateIdpProfileConfig,
   type IdpProfileConfig,
 } from "@supra/sec/config/idpProfileConfig";
@@ -32,23 +32,24 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the IDP profile config needs. */
 export interface IdpProfileConfigDeps {
-  sql: Parameters<typeof createOrmPorts>[0];
+  /** #7530 DO-exit: D1 (AGENT_DB); frozen deprecated copy, zero consumers — archive candidate. */
+  db: Parameters<typeof createOrmPorts>[0];
 }
 
 /** Read the effective IDP profile config (runtime overrides over shipped defaults). */
-export function runGetIdpProfileConfig(
+export async function runGetIdpProfileConfig(
   // #6983: the composed pair leads every handler signature. This
   // function reads no mode values and no identity, so the pair is
   // unused here; the caller passes no pair.
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: IdpProfileConfigDeps,
-): IdpProfileConfig {
+): Promise<IdpProfileConfig> {
   void execution;
   void universal;
-  const settings = createOrmPorts(deps.sql).settings;
-  settings.ensureSchema();
-  return loadIdpProfileConfig(settings);
+  const settings = createOrmPorts(deps.db).settings;
+  await settings.ensureSchema();
+  return loadIdpProfileConfigAsync((key) => settings.get(key));
 }
 
 /**
@@ -57,28 +58,28 @@ export function runGetIdpProfileConfig(
  * is refused with an Error, never stored. Returns the effective
  * config after the write.
  */
-export function runSetIdpProfileConfig(
+export async function runSetIdpProfileConfig(
   // #6983: the composed pair leads every handler signature (see runGetIdpProfileConfig).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: IdpProfileConfigDeps,
   value: unknown,
-): IdpProfileConfig {
+): Promise<IdpProfileConfig> {
   void execution;
   void universal;
   const checked = validateIdpProfileConfig(value);
   if (!checked.ok) {
     throw new BusinessError("FAILURE_IDP_PROFILE_CONFIG_INVALID", { reason: checked.reason });
   }
-  const settings = createOrmPorts(deps.sql).settings;
-  settings.ensureSchema();
-  settings.set(
+  const settings = createOrmPorts(deps.db).settings;
+  await settings.ensureSchema();
+  await settings.set(
     IDP_PROFILE_ATTRIBUTE_SET_KEY,
     JSON.stringify({
       storeAll: checked.value.storeAll,
       excludedAttributes: checked.value.excludedAttributes,
     }),
   );
-  settings.set(IDP_PROFILE_RETENTION_DAYS_KEY, String(checked.value.retentionDays));
-  return loadIdpProfileConfig(settings);
+  await settings.set(IDP_PROFILE_RETENTION_DAYS_KEY, String(checked.value.retentionDays));
+  return loadIdpProfileConfigAsync((key) => settings.get(key));
 }

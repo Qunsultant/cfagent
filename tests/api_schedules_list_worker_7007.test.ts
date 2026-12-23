@@ -153,7 +153,7 @@ describe("#7007 Worker schedules context — DO-free arm/fire (#7838)", () => {
     });
     expect(ctx.agentCtx).toBeUndefined();
     expect(ctx.alarms).toBeTruthy();
-    expect(ctx.settingsSql).toBeTruthy();
+    expect(ctx.settingsSql).toBeUndefined();
   });
 
   it("listSchedules/getScheduleById read the stored rows", async () => {

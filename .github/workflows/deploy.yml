@@ -2,11 +2,16 @@ name: Deploy NextGenTP
 
 permissions: {}
 
-# #7096: no workflow-level serial lock. The actual Cloudflare deploy is
-# serialized by the `deploy` job's own concurrency group below; the other
-# jobs (tag-release, QA, secret sync) are gated by deploy_allowed and by
-# `needs: deploy`, so they cannot run ahead of the deploy they belong to.
-# A queued deploy no longer blocks an unrelated job from a newer run.
+# Owner 2026-12-23: deployment is NOT enabled anywhere. Docker only;
+# deploy / secret-sync / post-deploy QA remain paused/disabled
+# (deploy_allowed is hard-false below and asserted against JSON config).
+# This existing workflow is optimized only for the nightly release
+# process: green nightly FULL suite in ci.yml -> release tag + notes here.
+# PRs run related tests only and never release. Hotfix is the sole manual
+# exception and still requires green CI for the exact commit; it also
+# never deploys. No new workflow.
+# Release tag increments are serialized by the tag-release concurrency
+# group so two releases cannot compute the same next patch.
 
 # Versioned canary rollout is deferred until #7034 provides distinct candidate
 # and stable URLs with version-specific metrics.
@@ -15,26 +20,28 @@ permissions: {}
 # runner migration is a deliberate, tested change.
 
 on:
-  # #7096: Deploy on every push to main directly. The merge-group CI already
-  # validated the tree that lands, so waiting for a post-merge CI run (which
-  # ci.yml no longer performs) added a full redundant test run before every
-  # deploy. A merge that bypassed the queue would deploy without the
-  # post-merge check; the ruleset enforces the queue, so that only happens
-  # on an admin override.
-  # Auto-deploy paused per owner direction (restore by uncommenting push below):
-  # push:
-  #   branches: [main]
+  # Nightly release only after the scheduled FULL suite in ci.yml succeeds
+  # on main. workflow_run carries the exact tested head_sha; load-environment
+  # tags that commit even if main moved while the suite ran.
+  workflow_run:
+    workflows: ["Continuous Integration & Test Verification"]
+    types: [completed]
+    branches: [main]
+  # Hotfix exception only: manual release from main after green CI for the
+  # exact commit (verified in load-environment). This never deploys.
   workflow_dispatch:
     inputs:
-      target_env:
-        description: "Target GitHub Environment (overrides src/config/environment.config.json)"
-        required: false
-        default: "CONFIG"
+      release_mode:
+        description: "Release mode (hotfix only; deployment remains disabled)"
+        required: true
+        default: "hotfix"
         type: choice
         options:
-          - "CONFIG"
-          - "PROD"
-          - "TEST"
+          - "hotfix"
+      hotfix_reason:
+        description: "Why this hotfix cannot wait for the nightly release"
+        required: true
+        type: string
 
 jobs:
   # ── Step 1: read src/config/environment.config.json or input to determine target environment ──
@@ -43,65 +50,113 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'schedule' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main' &&
+       inputs.release_mode == 'hotfix')
     outputs:
       target_env: ${{ steps.read-env.outputs.target_env }}
       deploy_sha: ${{ steps.read-env.outputs.deploy_sha }}
       deploy_commit_short: ${{ steps.read-env.outputs.deploy_commit_short }}
       deploy_allowed: ${{ steps.read-env.outputs.deploy_allowed }}
+      release_allowed: ${{ steps.read-env.outputs.release_allowed }}
+      release_mode: ${{ steps.read-env.outputs.release_mode }}
+      ci_runner: ${{ steps.read-env.outputs.ci_runner }}
+      ci_release_timeout: ${{ steps.read-env.outputs.ci_release_timeout }}
+      ci_tag_prefix: ${{ steps.read-env.outputs.ci_tag_prefix }}
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           sparse-checkout: |
             src/config/environment.config.json
+            config/quality-gates.json
 
-      - name: Read Active Environment from Config or Input
+      - name: Read release parameters and verify release gate
         id: read-env
         env:
-          DEPLOY_SHA: ${{ github.sha }}
-          TARGET_INPUT: ${{ inputs.target_env }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          HOTFIX_REASON: ${{ inputs.hotfix_reason }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ ! "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Resolved deploy SHA is not a full commit SHA."
+          CFG=config/quality-gates.json
+          # JSON is the single source for CI/release parameters/defaults.
+          # Deployment must stay disabled: fail named if config ever tries
+          # to enable it here (owner: Docker only, deploy paused).
+          if [ "$(jq -r '.ci.release.deployEnabled' "$CFG")" != "false" ]; then
+            echo "::error::ci.release.deployEnabled must remain false; deployment is not enabled anywhere (Docker only)."
+            exit 1
+          fi
+          if [ "$(jq -r '.ci.release.runtime' "$CFG")" != "docker-only" ]; then
+            echo "::error::ci.release.runtime must remain docker-only."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Resolved release SHA is not a full commit SHA."
             exit 1
           fi
           git fetch origin main --quiet
-          MAIN_SHA=$(git rev-parse origin/main)
-          if ! git merge-base --is-ancestor "$DEPLOY_SHA" origin/main; then
-            echo "::error::Deploy SHA $DEPLOY_SHA is not in the current main history."
+          if ! git merge-base --is-ancestor "$RELEASE_SHA" origin/main; then
+            echo "::error::Release SHA $RELEASE_SHA is not in current main history."
             exit 1
           fi
-          if [ "$DEPLOY_SHA" != "$MAIN_SHA" ]; then
-            echo "Deploy SHA $DEPLOY_SHA is stale; current main is $MAIN_SHA. Skipping deployment."
-            echo "deploy_allowed=false" >> "$GITHUB_OUTPUT"
-            echo "deploy_sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
-            echo "deploy_commit_short=${DEPLOY_SHA:0:8}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          INPUT_ENV="$TARGET_INPUT"
-          if [ -n "$INPUT_ENV" ] && [ "$INPUT_ENV" != "CONFIG" ]; then
-            TARGET_ENV="$INPUT_ENV"
-          else
-            TARGET_ENV=$(jq -r '.environment' src/config/environment.config.json)
-          fi
+          TARGET_ENV=$(jq -r '.environment' src/config/environment.config.json)
           if [[ ! "$TARGET_ENV" =~ ^(PROD|TEST)$ ]]; then
-            echo "::error::Unknown deployment environment: $TARGET_ENV"
+            echo "::error::Unknown environment in config: $TARGET_ENV"
             exit 1
           fi
-          echo "Active target environment: $TARGET_ENV"
-          echo "target_env=$TARGET_ENV" >> $GITHUB_OUTPUT
-          echo "deploy_sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
-          echo "deploy_commit_short=${DEPLOY_SHA:0:8}" >> "$GITHUB_OUTPUT"
-          # Deployment paused per owner direction (#7431) — restore deploy_allowed=true to re-enable:
-          # echo "deploy_allowed=true" >> "$GITHUB_OUTPUT"
-          echo "deploy_allowed=false" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            # Job-level if already proved: scheduled ci.yml, success, main.
+            # That scheduled run is the nightly FULL suite.
+            RELEASE_MODE="nightly"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RELEASE_MODE="hotfix"
+            if [ -z "${HOTFIX_REASON:-}" ]; then
+              echo "::error::Hotfix release requires hotfix_reason."
+              exit 1
+            fi
+            MAIN_SHA=$(git rev-parse origin/main)
+            if [ "$RELEASE_SHA" != "$MAIN_SHA" ]; then
+              echo "::error::Hotfix release must tag current main ($MAIN_SHA), not $RELEASE_SHA."
+              exit 1
+            fi
+            # Hotfix skips waiting for nightly, never skips tests: require a
+            # successful ci.yml run for this exact commit (related tests).
+            PAGE_SIZE=$(jq -r '.ci.apiPageSizes.workflowRuns' "$CFG")
+            GREEN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RELEASE_SHA&status=success&per_page=$PAGE_SIZE" \
+              --jq '.workflow_runs | length')
+            if [ "$GREEN" -lt 1 ]; then
+              echo "::error::Hotfix release refused: no successful CI run for exact commit $RELEASE_SHA."
+              exit 1
+            fi
+            echo "Hotfix reason: $HOTFIX_REASON"
+          else
+            echo "::error::Unsupported release event: $EVENT_NAME"
+            exit 1
+          fi
+          {
+            echo "target_env=$TARGET_ENV"
+            echo "deploy_sha=$RELEASE_SHA"
+            echo "deploy_commit_short=${RELEASE_SHA:0:8}"
+            # Hard-disabled: deploy, secret sync and QA can never run here.
+            echo "deploy_allowed=false"
+            echo "release_allowed=true"
+            echo "release_mode=$RELEASE_MODE"
+            echo "ci_runner=$(jq -r '.ci.runner' "$CFG")"
+            echo "ci_release_timeout=$(jq -r '.ci.timeoutsMinutes.release' "$CFG")"
+            echo "ci_tag_prefix=$(jq -r '.ci.release.tagPrefix' "$CFG")"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release mode: $RELEASE_MODE; commit: $RELEASE_SHA; deployment disabled (Docker only)."
 
   # ── Step 2: build & deploy using secrets from the GitHub Environment ──
   deploy:
@@ -584,47 +639,63 @@ jobs:
             echo "Secret sync failed — see the annotation above. The deployed code is unaffected; re-run this job after fixing the Cloudflare/GitHub secret." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  # ── Step 3: tag the deployed commit (issue #321) ──
-  # Tags every successful deploy for rollback and release tracking.
-  # Format: v0.1.<patch> auto-incrementing. Milestones bump minor/major manually.
+  # ── Step 3: nightly/hotfix release tag + notes (issue #321) ──
+  # Decoupled from deploy: deployment remains paused/disabled (Docker
+  # only). Nightly runs only after green scheduled FULL suite; hotfix is
+  # manual after green CI for the exact commit. Format from JSON tagPrefix
+  # (v0.1.<patch> auto-incrementing; milestones bump minor/major manually).
   tag-release:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.load-environment.outputs.ci_runner }}
     name: Tag Release
-    needs: [load-environment, deploy]
+    needs: [load-environment]
     permissions:
       contents: write
-    if: needs.load-environment.outputs.deploy_allowed == 'true'
-    timeout-minutes: 15
+    if: needs.load-environment.outputs.release_allowed == 'true'
+    timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_release_timeout) }}
+    concurrency:
+      group: release-tag
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ needs.load-environment.outputs.deploy_sha }}
           fetch-depth: 0
           fetch-tags: true
 
       - name: Create release tag
         env:
-          DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
+          RELEASE_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
+          RELEASE_MODE: ${{ needs.load-environment.outputs.release_mode }}
+          TAG_PREFIX: ${{ needs.load-environment.outputs.ci_tag_prefix }}
         run: |
-          # Get the latest v0.1.x tag, increment patch
-          LATEST=$(git tag --list 'v0.1.*' --sort=-v:refname | head -1)
-          if [ -z "$LATEST" ]; then
-            PATCH=0
+          set -euo pipefail
+          # Idempotent re-run: reuse an existing release tag on this commit.
+          EXISTING=$(git tag --list "${TAG_PREFIX}*" --points-at "$RELEASE_SHA" --sort=-v:refname | head -1)
+          LATEST=$(git tag --list "${TAG_PREFIX}*" --sort=-v:refname | head -1)
+          if [ -n "$EXISTING" ]; then
+            TAG="$EXISTING"
+            PREVIOUS_TAG=$(git tag --list "${TAG_PREFIX}*" --sort=-v:refname | grep -vx "$TAG" | head -1 || true)
+            echo "Reusing existing tag $TAG for commit $RELEASE_SHA"
           else
-            PATCH=$(echo "$LATEST" | sed 's/v0\.1\.//')
-            PATCH=$((PATCH + 1))
+            if [ -z "$LATEST" ]; then
+              PATCH=0
+            else
+              PATCH=${LATEST#"$TAG_PREFIX"}
+              PATCH=$((PATCH + 1))
+            fi
+            TAG="${TAG_PREFIX}$PATCH"
+            PREVIOUS_TAG="$LATEST"
+            echo "Creating $RELEASE_MODE release tag: $TAG for commit $RELEASE_SHA"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "$RELEASE_MODE release $RELEASE_SHA (deployment disabled; Docker only)" "$RELEASE_SHA"
+            git push origin "$TAG"
+            echo "Tagged $TAG"
           fi
-          TAG="v0.1.$PATCH"
-          echo "Creating tag: $TAG for commit $DEPLOY_SHA"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Deploy $DEPLOY_SHA to production" "$DEPLOY_SHA"
-          git push origin "$TAG"
-          echo "Tagged $TAG"
-          # Hand the computed tags to the release step (issue #321 follow-up):
-          # PREVIOUS_TAG scopes the generated notes to this deploy only.
+          # PREVIOUS_TAG scopes generated notes to this release only.
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          echo "PREVIOUS_TAG=$LATEST" >> "$GITHUB_ENV"
+          echo "PREVIOUS_TAG=$PREVIOUS_TAG" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         env:
@@ -645,7 +716,7 @@ jobs:
           notes="$workdir/notes.md"
 
           # Ask GitHub for exactly the commit list `--generate-notes` would
-          # print, scoped to this deploy. A failure here costs the commit list,
+          # print, scoped to this release. A failure here costs the commit list,
           # never the release: the curated changelog is the point of the step.
           generate_args=(-f tag_name="$RELEASE_TAG")
           if [ -n "${PREVIOUS_TAG:-}" ]; then
@@ -675,7 +746,7 @@ jobs:
           # One create with the finished body: `--generate-notes` cannot be
           # combined with --notes-file, and create-then-edit left a window where
           # a cancelled run published a release without its changelog.
-          gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file "$notes"
+          gh release create "$RELEASE_TAG" --title "$RELEASE_TAG (${{ needs.load-environment.outputs.release_mode }} release; deployment disabled)" --notes-file "$notes"
           echo "Published $RELEASE_TAG with the curated changelog and this deploy's commit list."
 
   # ── Step 4: post-deploy QA smoke test (ported from cfpay) ──
@@ -718,3 +789,4 @@ jobs:
           EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
           EXPECTED_CLIENT_ASSET: ${{ needs.deploy.outputs.client_asset }}
         run: node scripts/qa-smoke.mjs
+

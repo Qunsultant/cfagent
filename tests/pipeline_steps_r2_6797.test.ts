@@ -38,7 +38,7 @@ import { createBuiltinStepRegistry, JobStepRegistry } from "../src/services/jobP
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { registerOptionsWorkflowSteps } from "../src/services/optionsPipelineJobs";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
@@ -47,7 +47,7 @@ import {
   OPTIONS_SCREEN_ROOT_STEP,
   OPTIONS_SCREEN_STEP,
 } from "../src/workflows/optionsScreenEngine";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import {

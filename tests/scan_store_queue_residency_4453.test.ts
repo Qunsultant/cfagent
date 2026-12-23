@@ -48,7 +48,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import {
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
   strategyScreenJobDefinition,
@@ -57,8 +57,8 @@ import {
 import {
   stageQueueSendFromEnv,
   type StageQueueSend,
-} from "../src/workflows/stageQueueTransport";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/adapters/stageQueueTransport";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {
   const now = new Date();

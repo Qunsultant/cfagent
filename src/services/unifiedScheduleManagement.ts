@@ -688,7 +688,7 @@ export interface ScheduleAlarms {
    */
   checkFloor?(
     timing: ResolvedScheduleTiming,
-  ): { ok: true } | { ok: false; message: string };
+  ): Promise<{ ok: true } | { ok: false; message: string }>;
 }
 
 export interface UnifiedManagementDeps {
@@ -3570,7 +3570,7 @@ export async function updateUnifiedSchedule(
   // sub-monthly schedule is itself below the floor — so without
   // this the update reports 500 and the schedule is lost. A
   // port without checkFloor keeps the old arm-time refusal.
-  const floorCheck = deps.alarms.checkFloor?.(resolution.timing);
+  const floorCheck = await deps.alarms.checkFloor?.(resolution.timing);
   if (floorCheck && !floorCheck.ok) return fail(floorCheck.message, 400);
   // Issue #6210 — the cancel + re-arm is one atomic edit. The
   // timing validation above already runs before the cancel, but the

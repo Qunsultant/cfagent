@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { WORKFLOW_CATALOG, workflowById } from "../src/workflows/workflowCatalog";
-import { STAGE_IDS_BY_FAMILY } from "../src/workflows/stageMessage";
+import { STAGE_IDS_BY_FAMILY } from "../src/supra/supraflo/core/stageMessage";
 
 const read = (path: string) => readFileSync(path, "utf8");
 

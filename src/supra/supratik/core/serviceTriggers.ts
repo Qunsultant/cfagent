@@ -142,7 +142,7 @@ export const scheduledAgentServiceTriggerService = {
       // (retireSystemScheduleAlarms) — this host only ever sees its
       // own alarms.
       const context = await this.getScreenerExecutionContext().catch(() => undefined);
-      const floorSeconds = resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds;
+      const floorSeconds = (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds;
       const reconciled = await reconcileSystemScheduleRecords(
         {
           store: createD1UnifiedSchedulePorts({
@@ -152,7 +152,7 @@ export const scheduledAgentServiceTriggerService = {
             createD1UnifiedSchedulePorts({
               d1: this.host.bindings.agentDb,
             }).unifiedSchedules,
-            { resolveFloor: () => floorSeconds },
+            { resolveFloor: async () => floorSeconds },
           ),
         },
         new Date().toISOString(),

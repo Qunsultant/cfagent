@@ -17,7 +17,7 @@
  *    Worker-side pipeline dispatcher (#6796) and reports the run id.
  */
 import { describe, expect, it } from "vitest";
-import { jobStageId } from "../src/workflows/stageRunnerPorts";
+import { jobStageId } from "../src/supra/supraflo/ports/stageRunnerPorts";
 import {
   WORKFLOW_STAGE_CALLBACK,
   isExternalSendStage,

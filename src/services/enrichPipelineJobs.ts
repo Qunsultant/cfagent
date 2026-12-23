@@ -68,7 +68,7 @@ import { registerSupraDocGenerateStep } from "@supra/doc";
 import {
   registerStoreStep,
   type StoreStepDeps,
-} from "./storePipelineJobs";
+} from "../supra/supraflo/adapters/storePipelineJobs";
 import { registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   registerScreenerSteps,

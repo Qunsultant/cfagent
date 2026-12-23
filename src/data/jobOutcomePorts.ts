@@ -9,7 +9,7 @@
  * watermark (audit R-9: enumerated from the module's DDL,
  * not from any prior record). This module carries the record
  * types and the port interface ONLY (ADR 0002 R1/R2).
- * Adapters: doSqliteJobOutcomeAdapter.ts (production),
+ * Adapters: src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts (production),
  * inMemoryJobOutcomeAdapter.ts (test double). The types
  * moved here from src/services/jobOutcomes.ts, which is now
  * a re-export shim.

@@ -153,14 +153,17 @@ import {
   type StaleAsyncJobReapSource,
 } from "../config/staleAsyncJobReap";
 import { createSettingsPort } from "../data/createSettingsPorts";
-import type { SettingsSqlExecutor } from "../data/settingsReadPorts";
 import {
   createJobRunRecordAdapter,
   type D1JobRunRecordStore,
 } from "../data/createJobRunRecordPorts";
 
-/** Minimal SQL surface the controls read/write over (the SettingsPort seam). */
-export type ScheduleControlsSql = SettingsSqlExecutor;
+export type ScheduleSettingRead = (key: string) => Promise<string | null>;
+export type ScheduleSettingWrite = (key: string, value: string) => Promise<void>;
+type ScheduleEnv = { AGENT_DB?: unknown } | Record<string, unknown> | undefined | null;
+function dbOf(env: unknown): D1Database | undefined {
+  return (env as { AGENT_DB?: D1Database } | undefined | null)?.AGENT_DB;
+}
 
 /** The throttle marker for the firing-rate alert (last alert time, ISO). */
 export const SCHEDULE_FIRING_RATE_ALERT_LAST_AT_KEY = "schedule.firingRateAlertLastAt";
@@ -170,27 +173,29 @@ export const SCHEDULE_FIRING_RATE_ALERT_LAST_AT_KEY = "schedule.firingRateAlertL
  * failure reads as "no managed value" (null), never a throw — the
  * env carrier and the default still apply.
  */
-export function readScheduleManagedSetting(
-  sql: ScheduleControlsSql,
+export async function readScheduleManagedSetting(
+  env: unknown,
   key: string,
-): string | null {
+  read?: ScheduleSettingRead,
+): Promise<string | null> {
   try {
-    return createSettingsPort(sql as never).get(key);
+    if (read) return await read(key);
+    return await createSettingsPort(dbOf(env)).get(key);
   } catch {
     return null;
   }
 }
 
 /** Write one managed value (ensures the table first). */
-export function writeScheduleManagedSetting(
-  sql: ScheduleControlsSql,
+export async function writeScheduleManagedSetting(
+  env: unknown,
   key: string,
   value: string,
   updatedAt?: string,
-): void {
-  const port = createSettingsPort(sql as never);
-  port.ensureSchema();
-  port.set(key, value, updatedAt);
+): Promise<void> {
+  const port = createSettingsPort(dbOf(env));
+  await port.ensureSchema();
+  await port.set(key, value, updatedAt);
 }
 
 /** The effective floor with its source and the per-source values (for the home). */
@@ -203,11 +208,11 @@ export interface EffectiveScheduleFloor {
 }
 
 /** Resolve the effective floor: managed > env carrier > default (monthly). */
-export function resolveEffectiveScheduleFloor(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveScheduleFloor(
   env: unknown,
-): EffectiveScheduleFloor {
-  const managedRaw = readScheduleManagedSetting(sql, SCHEDULE_MIN_INTERVAL_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveScheduleFloor> {
+  const managedRaw = await readScheduleManagedSetting(env, SCHEDULE_MIN_INTERVAL_SETTING_KEY, read);
   // The env carrier is the #3122 resolver's value (same parse as the
   // capability has always used); the raw env record is the fallback
   // when the resolver cannot run (a bare test env).
@@ -242,11 +247,11 @@ export interface EffectiveScheduleFiringEnabled {
 }
 
 /** Resolve the effective kill-switch: managed > env carrier > default ON. */
-export function resolveEffectiveScheduleFiringEnabled(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveScheduleFiringEnabled(
   env: unknown,
-): EffectiveScheduleFiringEnabled {
-  const managedRaw = readScheduleManagedSetting(sql, SCHEDULE_FIRING_ENABLED_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveScheduleFiringEnabled> {
+  const managedRaw = await readScheduleManagedSetting(env, SCHEDULE_FIRING_ENABLED_SETTING_KEY, read);
   const managed = parseScheduleFiringEnabled(managedRaw ?? undefined);
   const envValue = parseScheduleFiringEnabled(
     (env as Record<string, unknown> | undefined)?.[SCHEDULE_FIRING_ENABLED_ENV_VAR],
@@ -274,11 +279,11 @@ export interface EffectiveScheduleAllowPausedTrigger {
  * managed > env carrier > default OFF (today's 409 stands when the
  * switch is off). Mirrors the firing kill-switch resolver above.
  */
-export function resolveEffectiveSchedulePausedTriggerEnabled(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveSchedulePausedTriggerEnabled(
   env: unknown,
-): EffectiveScheduleAllowPausedTrigger {
-  const managedRaw = readScheduleManagedSetting(sql, SCHEDULE_ALLOW_PAUSED_TRIGGER_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveScheduleAllowPausedTrigger> {
+  const managedRaw = await readScheduleManagedSetting(env, SCHEDULE_ALLOW_PAUSED_TRIGGER_SETTING_KEY, read);
   const managed = parseScheduleAllowPausedTrigger(managedRaw ?? undefined);
   const envValue = parseScheduleAllowPausedTrigger(
     (env as Record<string, unknown> | undefined)?.[SCHEDULE_ALLOW_PAUSED_TRIGGER_ENV_VAR],
@@ -306,11 +311,11 @@ export interface EffectiveScheduleStartPaused {
  * > default (paused). The creation paths read this, never a
  * hardcoded starting state.
  */
-export function resolveEffectiveScheduleStartPaused(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveScheduleStartPaused(
   env: unknown,
-): EffectiveScheduleStartPaused {
-  const managedRaw = readScheduleManagedSetting(sql, SCHEDULE_START_PAUSED_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveScheduleStartPaused> {
+  const managedRaw = await readScheduleManagedSetting(env, SCHEDULE_START_PAUSED_SETTING_KEY, read);
   const managed = parseScheduleStartPaused(managedRaw ?? undefined);
   const envValue = parseScheduleStartPaused(
     (env as Record<string, unknown> | undefined)?.[SCHEDULE_START_PAUSED_ENV_VAR],
@@ -339,18 +344,18 @@ export interface EffectiveScheduleFiringRateAlert {
 }
 
 /** Resolve the effective firing-rate thresholds: managed > env carrier > default (120 / 60). */
-export function resolveEffectiveScheduleFiringRateAlert(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveScheduleFiringRateAlert(
   env: unknown,
-): EffectiveScheduleFiringRateAlert {
-  const managedThresholdRaw = readScheduleManagedSetting(
-    sql,
+  read?: ScheduleSettingRead,
+): Promise<EffectiveScheduleFiringRateAlert> {
+  const managedThresholdRaw = await readScheduleManagedSetting(
+    env,
     SCHEDULE_FIRING_RATE_ALERT_THRESHOLD_SETTING_KEY,
-  );
-  const managedWindowRaw = readScheduleManagedSetting(
-    sql,
+    read);
+  const managedWindowRaw = await readScheduleManagedSetting(
+    env,
     SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES_SETTING_KEY,
-  );
+    read);
   const managedThreshold = parseScheduleFiringRateAlertThreshold(managedThresholdRaw ?? undefined);
   const managedWindow = parseScheduleFiringRateAlertWindowMinutes(managedWindowRaw ?? undefined);
   const envRecord = env as Record<string, unknown> | undefined;
@@ -400,11 +405,11 @@ export interface EffectiveHeartbeatInterval {
 }
 
 /** Resolve the effective heartbeat interval: managed > env carrier > default (1800s). */
-export function resolveEffectiveHeartbeatInterval(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveHeartbeatInterval(
   env: unknown,
-): EffectiveHeartbeatInterval {
-  const managedRaw = readScheduleManagedSetting(sql, HEARTBEAT_INTERVAL_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveHeartbeatInterval> {
+  const managedRaw = await readScheduleManagedSetting(env, HEARTBEAT_INTERVAL_SETTING_KEY, read);
   const managed = parseHeartbeatIntervalSeconds(managedRaw ?? undefined);
   const envValue = parseHeartbeatIntervalSeconds(
     (env as Record<string, unknown> | undefined)?.[HEARTBEAT_INTERVAL_ENV_VAR],
@@ -430,11 +435,11 @@ export interface EffectiveHeartbeatWatchdogStaleAfter {
 }
 
 /** Resolve the effective staleness threshold: managed > env carrier > default (120 minutes). */
-export function resolveEffectiveHeartbeatWatchdogStaleAfter(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveHeartbeatWatchdogStaleAfter(
   env: unknown,
-): EffectiveHeartbeatWatchdogStaleAfter {
-  const managedRaw = readScheduleManagedSetting(sql, HEARTBEAT_WATCHDOG_STALE_AFTER_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveHeartbeatWatchdogStaleAfter> {
+  const managedRaw = await readScheduleManagedSetting(env, HEARTBEAT_WATCHDOG_STALE_AFTER_SETTING_KEY, read);
   const managed = parseHeartbeatWatchdogStaleAfterMinutes(managedRaw ?? undefined);
   const envValue = parseHeartbeatWatchdogStaleAfterMinutes(
     (env as Record<string, unknown> | undefined)?.[HEARTBEAT_WATCHDOG_STALE_AFTER_ENV_VAR],
@@ -464,11 +469,11 @@ export interface EffectiveMissedScheduleGrace {
 }
 
 /** Resolve the effective watchdog grace: managed > env carrier > default (60 minutes, 0 disables). */
-export function resolveEffectiveMissedScheduleGrace(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveMissedScheduleGrace(
   env: unknown,
-): EffectiveMissedScheduleGrace {
-  const managedRaw = readScheduleManagedSetting(sql, MISSED_SCHEDULE_GRACE_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveMissedScheduleGrace> {
+  const managedRaw = await readScheduleManagedSetting(env, MISSED_SCHEDULE_GRACE_SETTING_KEY, read);
   const managed = parseMissedScheduleGraceMinutes(managedRaw ?? undefined);
   const envValue = parseMissedScheduleGraceMinutes(
     (env as Record<string, unknown> | undefined)?.[MISSED_SCHEDULE_GRACE_ENV_VAR],
@@ -494,11 +499,11 @@ export interface EffectiveScheduleDueGuard {
 }
 
 /** Resolve the effective due guard: managed > env carrier > default (23h). */
-export function resolveEffectiveScheduleDueGuard(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveScheduleDueGuard(
   env: unknown,
-): EffectiveScheduleDueGuard {
-  const managedRaw = readScheduleManagedSetting(sql, SCHEDULE_DUE_GUARD_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveScheduleDueGuard> {
+  const managedRaw = await readScheduleManagedSetting(env, SCHEDULE_DUE_GUARD_SETTING_KEY, read);
   const managed = parseScheduleDueGuardMs(managedRaw ?? undefined);
   const envValue = parseScheduleDueGuardMs(
     (env as Record<string, unknown> | undefined)?.[SCHEDULE_DUE_GUARD_ENV_VAR],
@@ -527,12 +532,12 @@ export interface EffectiveStaleAsyncJobReap {
 }
 
 /** Resolve the effective reap policy: managed > env carrier > default (2h / 100 rows). */
-export function resolveEffectiveStaleAsyncJobReap(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveStaleAsyncJobReap(
   env: unknown,
-): EffectiveStaleAsyncJobReap {
-  const managedReapRaw = readScheduleManagedSetting(sql, STALE_RUNNING_REAP_SETTING_KEY);
-  const managedBatchRaw = readScheduleManagedSetting(sql, STALE_SWEEP_BATCH_LIMIT_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveStaleAsyncJobReap> {
+  const managedReapRaw = await readScheduleManagedSetting(env, STALE_RUNNING_REAP_SETTING_KEY, read);
+  const managedBatchRaw = await readScheduleManagedSetting(env, STALE_SWEEP_BATCH_LIMIT_SETTING_KEY, read);
   const managedReap = parseStaleRunningReapMs(managedReapRaw ?? undefined);
   const managedBatch = parseStaleSweepBatchLimit(managedBatchRaw ?? undefined);
   const envRecord = env as Record<string, unknown> | undefined;
@@ -562,11 +567,11 @@ export interface EffectiveResearchScheduleUtcHour {
 }
 
 /** Resolve the effective research fire hour: managed > env carrier > default (21 UTC). */
-export function resolveEffectiveResearchScheduleUtcHour(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveResearchScheduleUtcHour(
   env: unknown,
-): EffectiveResearchScheduleUtcHour {
-  const managedRaw = readScheduleManagedSetting(sql, RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveResearchScheduleUtcHour> {
+  const managedRaw = await readScheduleManagedSetting(env, RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY, read);
   const managed = parseResearchScheduleUtcHour(managedRaw ?? undefined);
   const envRecord = env as Record<string, unknown> | undefined;
   const envRaw = envRecord?.[RESEARCH_SCHEDULE_UTC_HOUR_ENV_VAR];
@@ -603,12 +608,12 @@ export interface EffectiveGoalRunRetention {
 }
 
 /** Resolve the effective retention caps: managed > env carrier > default (500 / 50). */
-export function resolveEffectiveGoalRunRetention(
-  sql: ScheduleControlsSql,
+export async function resolveEffectiveGoalRunRetention(
   env: unknown,
-): EffectiveGoalRunRetention {
-  const managedJobRaw = readScheduleManagedSetting(sql, GOAL_RUN_JOB_RUN_RECORD_CAP_SETTING_KEY);
-  const managedTickRaw = readScheduleManagedSetting(sql, GOAL_RUN_TICK_HISTORY_CAP_SETTING_KEY);
+  read?: ScheduleSettingRead,
+): Promise<EffectiveGoalRunRetention> {
+  const managedJobRaw = await readScheduleManagedSetting(env, GOAL_RUN_JOB_RUN_RECORD_CAP_SETTING_KEY, read);
+  const managedTickRaw = await readScheduleManagedSetting(env, GOAL_RUN_TICK_HISTORY_CAP_SETTING_KEY, read);
   const managedJob = parseGoalRunRetentionCap(managedJobRaw ?? undefined);
   const managedTick = parseGoalRunRetentionCap(managedTickRaw ?? undefined);
   const envRecord = env as Record<string, unknown> | undefined;
@@ -676,11 +681,12 @@ export type ScheduleControlsPatchResult =
  * invalid rate threshold/window refuses the WHOLE patch and writes
  * nothing.
  */
-export function applyScheduleControlsPatch(
-  sql: ScheduleControlsSql,
+export async function applyScheduleControlsPatch(
+  env: unknown,
   patch: ScheduleControlsPatch,
   nowIso: string,
-): ScheduleControlsPatchResult {
+  write?: ScheduleSettingWrite,
+): Promise<ScheduleControlsPatchResult> {
   let floor: number | null | undefined;
   if (patch.minIntervalSeconds !== undefined) {
     if (patch.minIntervalSeconds === null) {
@@ -928,8 +934,16 @@ export function applyScheduleControlsPatch(
   ) {
     return { ok: true, changed: {} };
   }
-  const port = createSettingsPort(sql as never);
-  port.ensureSchema();
+  const port = write ? null : createSettingsPort(dbOf(env));
+  if (port) await port.ensureSchema();
+  const setKey = async (key: string, value: string) => {
+    if (write) await write(key, value);
+    else await port!.set(key, value, nowIso);
+  };
+  const deleteKey = async (key: string) => {
+    if (write) await write(key, "");
+    else await port!.delete(key);
+  };
   const changed: {
     minIntervalSeconds?: number | null;
     firingEnabled?: boolean | null;
@@ -947,73 +961,73 @@ export function applyScheduleControlsPatch(
     tickHistoryCap?: number | null;
   } = {};
   if (floor !== undefined) {
-    if (floor === null) port.delete(SCHEDULE_MIN_INTERVAL_SETTING_KEY);
-    else port.set(SCHEDULE_MIN_INTERVAL_SETTING_KEY, String(floor), nowIso);
+    if (floor === null) await deleteKey(SCHEDULE_MIN_INTERVAL_SETTING_KEY);
+    else await setKey(SCHEDULE_MIN_INTERVAL_SETTING_KEY, String(floor));
     changed.minIntervalSeconds = floor;
   }
   if (firing !== undefined) {
-    if (firing === null) port.delete(SCHEDULE_FIRING_ENABLED_SETTING_KEY);
-    else port.set(SCHEDULE_FIRING_ENABLED_SETTING_KEY, firing ? "on" : "off", nowIso);
+    if (firing === null) await deleteKey(SCHEDULE_FIRING_ENABLED_SETTING_KEY);
+    else await setKey(SCHEDULE_FIRING_ENABLED_SETTING_KEY, firing ? "on" : "off");
     changed.firingEnabled = firing;
   }
   if (startPaused !== undefined) {
-    if (startPaused === null) port.delete(SCHEDULE_START_PAUSED_SETTING_KEY);
-    else port.set(SCHEDULE_START_PAUSED_SETTING_KEY, startPaused ? "on" : "off", nowIso);
+    if (startPaused === null) await deleteKey(SCHEDULE_START_PAUSED_SETTING_KEY);
+    else await setKey(SCHEDULE_START_PAUSED_SETTING_KEY, startPaused ? "on" : "off");
     changed.startPaused = startPaused;
   }
   if (rateThreshold !== undefined) {
-    if (rateThreshold === null) port.delete(SCHEDULE_FIRING_RATE_ALERT_THRESHOLD_SETTING_KEY);
-    else port.set(SCHEDULE_FIRING_RATE_ALERT_THRESHOLD_SETTING_KEY, String(rateThreshold), nowIso);
+    if (rateThreshold === null) await deleteKey(SCHEDULE_FIRING_RATE_ALERT_THRESHOLD_SETTING_KEY);
+    else await setKey(SCHEDULE_FIRING_RATE_ALERT_THRESHOLD_SETTING_KEY, String(rateThreshold));
     changed.firingRateAlertThreshold = rateThreshold;
   }
   if (rateWindow !== undefined) {
-    if (rateWindow === null) port.delete(SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES_SETTING_KEY);
-    else port.set(SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES_SETTING_KEY, String(rateWindow), nowIso);
+    if (rateWindow === null) await deleteKey(SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES_SETTING_KEY);
+    else await setKey(SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES_SETTING_KEY, String(rateWindow));
     changed.firingRateAlertWindowMinutes = rateWindow;
   }
   if (heartbeatInterval !== undefined) {
-    if (heartbeatInterval === null) port.delete(HEARTBEAT_INTERVAL_SETTING_KEY);
-    else port.set(HEARTBEAT_INTERVAL_SETTING_KEY, String(heartbeatInterval), nowIso);
+    if (heartbeatInterval === null) await deleteKey(HEARTBEAT_INTERVAL_SETTING_KEY);
+    else await setKey(HEARTBEAT_INTERVAL_SETTING_KEY, String(heartbeatInterval));
     changed.heartbeatIntervalSeconds = heartbeatInterval;
   }
   if (heartbeatStaleAfter !== undefined) {
-    if (heartbeatStaleAfter === null) port.delete(HEARTBEAT_WATCHDOG_STALE_AFTER_SETTING_KEY);
-    else port.set(HEARTBEAT_WATCHDOG_STALE_AFTER_SETTING_KEY, String(heartbeatStaleAfter), nowIso);
+    if (heartbeatStaleAfter === null) await deleteKey(HEARTBEAT_WATCHDOG_STALE_AFTER_SETTING_KEY);
+    else await setKey(HEARTBEAT_WATCHDOG_STALE_AFTER_SETTING_KEY, String(heartbeatStaleAfter));
     changed.heartbeatWatchdogStaleAfterMinutes = heartbeatStaleAfter;
   }
   if (grace !== undefined) {
-    if (grace === null) port.delete(MISSED_SCHEDULE_GRACE_SETTING_KEY);
-    else port.set(MISSED_SCHEDULE_GRACE_SETTING_KEY, String(grace), nowIso);
+    if (grace === null) await deleteKey(MISSED_SCHEDULE_GRACE_SETTING_KEY);
+    else await setKey(MISSED_SCHEDULE_GRACE_SETTING_KEY, String(grace));
     changed.missedScheduleGraceMinutes = grace;
   }
   if (dueGuard !== undefined) {
-    if (dueGuard === null) port.delete(SCHEDULE_DUE_GUARD_SETTING_KEY);
-    else port.set(SCHEDULE_DUE_GUARD_SETTING_KEY, String(dueGuard), nowIso);
+    if (dueGuard === null) await deleteKey(SCHEDULE_DUE_GUARD_SETTING_KEY);
+    else await setKey(SCHEDULE_DUE_GUARD_SETTING_KEY, String(dueGuard));
     changed.dueGuardMs = dueGuard;
   }
   if (reapMs !== undefined) {
-    if (reapMs === null) port.delete(STALE_RUNNING_REAP_SETTING_KEY);
-    else port.set(STALE_RUNNING_REAP_SETTING_KEY, String(reapMs), nowIso);
+    if (reapMs === null) await deleteKey(STALE_RUNNING_REAP_SETTING_KEY);
+    else await setKey(STALE_RUNNING_REAP_SETTING_KEY, String(reapMs));
     changed.staleRunningReapMs = reapMs;
   }
   if (reapBatch !== undefined) {
-    if (reapBatch === null) port.delete(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY);
-    else port.set(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY, String(reapBatch), nowIso);
+    if (reapBatch === null) await deleteKey(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY);
+    else await setKey(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY, String(reapBatch));
     changed.staleSweepBatchLimit = reapBatch;
   }
   if (researchHour !== undefined) {
-    if (researchHour === null) port.delete(RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY);
-    else port.set(RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY, String(researchHour), nowIso);
+    if (researchHour === null) await deleteKey(RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY);
+    else await setKey(RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY, String(researchHour));
     changed.researchScheduleUtcHour = researchHour;
   }
   if (jobRunCap !== undefined) {
-    if (jobRunCap === null) port.delete(GOAL_RUN_JOB_RUN_RECORD_CAP_SETTING_KEY);
-    else port.set(GOAL_RUN_JOB_RUN_RECORD_CAP_SETTING_KEY, String(jobRunCap), nowIso);
+    if (jobRunCap === null) await deleteKey(GOAL_RUN_JOB_RUN_RECORD_CAP_SETTING_KEY);
+    else await setKey(GOAL_RUN_JOB_RUN_RECORD_CAP_SETTING_KEY, String(jobRunCap));
     changed.jobRunRecordCap = jobRunCap;
   }
   if (tickCap !== undefined) {
-    if (tickCap === null) port.delete(GOAL_RUN_TICK_HISTORY_CAP_SETTING_KEY);
-    else port.set(GOAL_RUN_TICK_HISTORY_CAP_SETTING_KEY, String(tickCap), nowIso);
+    if (tickCap === null) await deleteKey(GOAL_RUN_TICK_HISTORY_CAP_SETTING_KEY);
+    else await setKey(GOAL_RUN_TICK_HISTORY_CAP_SETTING_KEY, String(tickCap));
     changed.tickHistoryCap = tickCap;
   }
   return { ok: true, changed };
@@ -1133,14 +1147,13 @@ export interface ScheduleFiringRateCheck {
  * firing being recorded.
  */
 export async function checkScheduleFiringRate(
-  sql: ScheduleControlsSql,
   env: unknown,
   nowMs: number,
   emit?: (type: string, payload: Record<string, unknown>) => void,
 ): Promise<ScheduleFiringRateCheck> {
   // Issue #6503 — the thresholds are managed settings: a managed
   // value wins over the env carrier, which wins over the default.
-  const rate = resolveEffectiveScheduleFiringRateAlert(sql, env);
+  const rate = await resolveEffectiveScheduleFiringRateAlert(env);
   const threshold = rate.threshold;
   const windowMinutes = rate.windowMinutes;
   const base = { threshold, windowMinutes, alerted: false };
@@ -1157,7 +1170,7 @@ export async function checkScheduleFiringRate(
     );
     const { exceeded } = evaluateScheduleFiringRate({ firingsInWindow: count, threshold });
     if (!exceeded) return { ...base, exceeded: false, count };
-    const lastAtRaw = readScheduleManagedSetting(sql, SCHEDULE_FIRING_RATE_ALERT_LAST_AT_KEY);
+    const lastAtRaw = await readScheduleManagedSetting(env, SCHEDULE_FIRING_RATE_ALERT_LAST_AT_KEY);
     const lastAtMs = lastAtRaw ? Date.parse(lastAtRaw) : NaN;
     if (Number.isFinite(lastAtMs) && lastAtMs >= windowStartMs) {
       return { ...base, exceeded: true, count };
@@ -1174,7 +1187,7 @@ export async function checkScheduleFiringRate(
       // A failing sink must not break the firing either.
     }
     try {
-      writeScheduleManagedSetting(sql, SCHEDULE_FIRING_RATE_ALERT_LAST_AT_KEY, new Date(nowMs).toISOString());
+      await writeScheduleManagedSetting(env, SCHEDULE_FIRING_RATE_ALERT_LAST_AT_KEY, new Date(nowMs).toISOString());
     } catch {
       // The throttle marker is best-effort; the alert already went out.
     }
@@ -1271,24 +1284,24 @@ export interface ScheduleControlsView {
 
 /** Resolve the controls view from the store, the env, and the unified list items. */
 export async function resolveScheduleControlsView(
-  sql: ScheduleControlsSql,
   env: unknown,
   listItems: readonly ArmedScheduleInventoryInput[],
   nowMs: number = Date.now(),
+  read?: ScheduleSettingRead,
 ): Promise<ScheduleControlsView> {
-  const floor = resolveEffectiveScheduleFloor(sql, env);
-  const firing = resolveEffectiveScheduleFiringEnabled(sql, env);
-  const startPaused = resolveEffectiveScheduleStartPaused(sql, env);
-  const rate = resolveEffectiveScheduleFiringRateAlert(sql, env);
+  const floor = await resolveEffectiveScheduleFloor(env, read);
+  const firing = await resolveEffectiveScheduleFiringEnabled(env, read);
+  const startPaused = await resolveEffectiveScheduleStartPaused(env, read);
+  const rate = await resolveEffectiveScheduleFiringRateAlert(env);
   // Issue #6503 step 13 — the externalized remainder, resolved from
   // the same store + env as the step-2 controls.
-  const heartbeatInterval = resolveEffectiveHeartbeatInterval(sql, env);
-  const heartbeatStaleAfter = resolveEffectiveHeartbeatWatchdogStaleAfter(sql, env);
-  const grace = resolveEffectiveMissedScheduleGrace(sql, env);
-  const dueGuard = resolveEffectiveScheduleDueGuard(sql, env);
-  const reap = resolveEffectiveStaleAsyncJobReap(sql, env);
-  const researchHour = resolveEffectiveResearchScheduleUtcHour(sql, env);
-  const retention = resolveEffectiveGoalRunRetention(sql, env);
+  const heartbeatInterval = await resolveEffectiveHeartbeatInterval(env, read);
+  const heartbeatStaleAfter = await resolveEffectiveHeartbeatWatchdogStaleAfter(env, read);
+  const grace = await resolveEffectiveMissedScheduleGrace(env, read);
+  const dueGuard = await resolveEffectiveScheduleDueGuard(env, read);
+  const reap = await resolveEffectiveStaleAsyncJobReap(env, read);
+  const researchHour = await resolveEffectiveResearchScheduleUtcHour(env, read);
+  const retention = await resolveEffectiveGoalRunRetention(env, read);
   const count =
     rate.threshold > 0
       ? await countScheduleFiringsInWindow(
@@ -1380,41 +1393,10 @@ export async function resolveScheduleControlsView(
   };
 }
 
-/** Async D1-settings variants (#7865): controls storage moves off DO sql to unified_schedule_settings via read/write callbacks. A recording cache sql adapter pre-reads requested keys iteratively, then flushes captured writes. */
-export type ScheduleSettingRead = (key: string) => Promise<string | null>;
-export type ScheduleSettingWrite = (key: string, value: string) => Promise<void>;
-function scheduleControlsCacheSql(cache: Map<string, string | null>, writes: Map<string, string | null>, requested: Set<string>): ScheduleControlsSql {
-  return {
-    exec(query: string, ...args: unknown[]) {
-      const q = query.toLowerCase();
-      const key = typeof args[0] === "string" ? args[0] : "";
-      if (q.includes("select") && q.includes("mas_settings")) { requested.add(key); const value = cache.get(key); return value == null ? [] : [{ key, value }]; }
-      if (q.includes("delete") && q.includes("mas_settings")) { writes.set(key, null); cache.set(key, null); return []; }
-      if ((q.includes("insert") || q.includes("update")) && q.includes("mas_settings")) { const value = typeof args[1] === "string" ? args[1] : String(args[1] ?? ""); writes.set(key, value); cache.set(key, value); return []; }
-      return [];
-    },
-  } as ScheduleControlsSql;
-}
-async function withScheduleControlsCache<T>(read: ScheduleSettingRead, run: (sql: ScheduleControlsSql, writes: Map<string, string | null>) => Promise<T> | T): Promise<{ result: T; writes: Map<string, string | null> }> {
-  const cache = new Map<string, string | null>();
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const writes = new Map<string, string | null>();
-    const requested = new Set<string>();
-    const result = await run(scheduleControlsCacheSql(cache, writes, requested), writes);
-    const missing = [...requested].filter((key) => !cache.has(key));
-    if (missing.length === 0) return { result, writes };
-    for (const key of missing) cache.set(key, await read(key));
-  }
-  const writes = new Map<string, string | null>();
-  const result = await run(scheduleControlsCacheSql(cache, writes, new Set()), writes);
-  return { result, writes };
-}
 export async function scheduleControlsViewFromSettings(read: ScheduleSettingRead, env: unknown, listItems: readonly ArmedScheduleInventoryInput[], nowMs: number = Date.now()): Promise<ScheduleControlsView> {
-  const { result } = await withScheduleControlsCache(read, (sql) => resolveScheduleControlsView(sql, env, listItems, nowMs));
-  return result;
+  return resolveScheduleControlsView(env, listItems, nowMs, read);
 }
-export async function applyScheduleControlsPatchAsync(read: ScheduleSettingRead, write: ScheduleSettingWrite, patch: ScheduleControlsPatch, nowIso: string): Promise<ReturnType<typeof applyScheduleControlsPatch>> {
-  const { result, writes } = await withScheduleControlsCache(read, (sql) => applyScheduleControlsPatch(sql, patch, nowIso));
-  for (const [key, value] of writes) await write(key, value ?? "");
-  return result;
+export async function applyScheduleControlsPatchAsync(read: ScheduleSettingRead, write: ScheduleSettingWrite, patch: ScheduleControlsPatch, nowIso: string): Promise<ScheduleControlsPatchResult> {
+  void read;
+  return applyScheduleControlsPatch(undefined, patch, nowIso, write);
 }

@@ -10,7 +10,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { planDeliveryFollowups, plannedDeliveryChannels, resolveScreenerFollowupConfig, screenerOutcomeFromHttpJob, registerHttpOutcomeAdapter, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const executeGoalScreenRun = vi.hoisted(() => vi.fn());
@@ -194,9 +194,8 @@ describe("goal bridge deliver suppression (#1236)", () => {
       },
       canonicalReportId: "rep-1",
     });
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("goal_test_trader");
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     env = {
       APP_ENV: "TEST",
       SCREENER_AGENT: { idFromName: (n: string) => n, get: () => ({}) },

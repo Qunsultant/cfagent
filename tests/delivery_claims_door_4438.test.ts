@@ -45,7 +45,7 @@ import {
   JobStepRegistry,
   type JobStepContext,
 } from "../src/services/jobPipelineSteps";
-import { createWorkflowDeliveryClaimsSuppressor } from "../src/workflows/jobPipelineWorkflow";
+import { createWorkflowDeliveryClaimsSuppressor } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
