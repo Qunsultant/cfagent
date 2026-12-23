@@ -167,3 +167,11 @@ They currently sit under `adapters/providers/alpaca/` from #8196, which
 predates this correction; moving them is code work outside the document
 change that recorded the decision. Orders, lifecycle, and fills are
 SupraExe; credentials stay SupraSec references.
+
+## #8128 6c-1 identity gate home (2026-12-23)
+
+Feed job commands import the mesh door identity gate
+(`requireActingLogin`/`MeshDoorError`) from its SupraVia core home
+(`@supra/via/door-identity`) instead of the Orchestrator folder.
+Import repoint only: no provider, tool, schema, auth, or behaviour
+change; SupraTap remains the one data door.

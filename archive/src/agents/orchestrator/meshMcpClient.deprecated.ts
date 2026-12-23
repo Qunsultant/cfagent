@@ -1,4 +1,11 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * src/services/platformTurnTools.ts (#6771) (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * The hosted broker MCP registration leg is flagged for 6d Stock (#7466); it has no production consumer.
+ * Do not import.
+ */
+/**
  * @deprecated Superseded by `src/services/platformTurnTools.ts` (#6771, Epic #6765).
  * OrchestratorAgent no longer maintains `this.mcp` (`cf_agents_mcp_servers`)
  * or an in-instance `/mcp` loopback; chat-turn catalog tools execute directly

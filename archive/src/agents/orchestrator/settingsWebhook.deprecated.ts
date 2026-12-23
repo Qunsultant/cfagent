@@ -1,3 +1,9 @@
+/**
+ * @deprecated (gitops section 22) — superseded by
+ * src/supra/supraset/core/webhook/settingsWebhook.ts (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Do not import.
+ */
 /** @deprecated #7577 §22 rename. Superseded by `src/supra/supraset/core/webhook/settingsWebhook.ts`. Frozen, zero consumers. */
 /**
  * Issue #3471 — the Stock Copilot push leg, receiving half: the

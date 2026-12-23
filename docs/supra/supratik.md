@@ -173,3 +173,12 @@ orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
 
+
+## #8128 6c-0 legacy archive (2026-12-23)
+
+The SupraTik MCP door (`src/supra/supratik/doors/mcp.ts`) no longer
+re-exports the archived Orchestrator mesh client
+(`archive/src/agents/orchestrator/meshMcpClient.deprecated.ts`,
+superseded by `src/services/platformTurnTools.ts`, #6771). The
+re-export had zero consumers; no schedule behaviour, tool name, schema,
+or auth change. Scheduling ownership and doors are unchanged.

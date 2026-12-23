@@ -1,3 +1,10 @@
+/**
+ * @deprecated (gitops section 22) — superseded by
+ * the run_research_job MCP command / dispatchResearchEngineRun (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Archived with its surface; not run.
+ * Do not import.
+ */
 import { describe, expect, it } from "vitest";
 import {
   evaluateResearchDeliverHitlGate,

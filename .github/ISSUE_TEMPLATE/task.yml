@@ -342,6 +342,26 @@ body:
   - type: markdown
     attributes:
       value: |
+        ## SupraOne identification (required — every issue, from 2026-12-23)
+        Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
+
+  - type: textarea
+    id: supraone_identification
+    attributes:
+      label: SupraOne identification
+      description: "Required on every issue. State none with a reason rather than omitting."
+      placeholder: |
+        SupraOne: <create | consolidate | deprecate | archive | none — reason>
+        Existing implementation searched: <what was searched, where, result>
+        Survivor: <the one implementation that survives, or n/a with reason>
+        Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+        Evidence record: <deprecation-process section 10 record, required for deprecate/archive; otherwise n/a>
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
         ## Related issues
 
   - type: input

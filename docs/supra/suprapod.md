@@ -6,7 +6,9 @@ definition: not a new hub, and not a capability. Naming: capabilities
 start with Supra, platforms end with Hub; SupraPod is the named base
 platform product, ruled as the exception that names the base itself.
 Catalogue: [`suprahub.md`](suprahub.md). Ways:
-[`supraway.md`](supraway.md).
+[`supraway.md`](supraway.md). Operating model: [`supraone.md`](supraone.md)
+— one implementation; tracked under the SupraPod programme #7697 as
+programme #8287, effective 2026-12-23.
 
 ## 1. What SupraPod is — base membership
 

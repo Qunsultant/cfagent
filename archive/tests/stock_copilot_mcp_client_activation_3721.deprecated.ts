@@ -1,4 +1,13 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * src/services/platformTurnTools.ts (#6771; computeStockCopilotMcpActivation
+ * is the live activation twin) (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Archived with its surface; not run. Declaration/steering legs flagged
+ * for 6d Stock revival against the platformTurnTools composition.
+ * Do not import.
+ */
+/**
  * Issue #3721 (Capability S4, epic #3488) — activate the EXISTING
  * mesh MCP client (#2496) for the Stock Copilot.
  *

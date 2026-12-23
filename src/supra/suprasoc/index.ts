@@ -17,3 +17,5 @@ export {
   isSupraSocBizCopilotTool,
   registerSupraSocMcpTools,
 } from "./doors/bizCopilotMcpTools";
+
+export { registerSupraSocCommercialRoutes, SUPRASOC_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes"; // #7388 Phase B batch 1

@@ -1,4 +1,10 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * dispatchResearchEngineRun (src/workflows/researchScreenEngine.ts) and the run_research_job MCP command (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Do not import.
+ */
+/**
  * DEPRECATED (issue #6040, 2026-11-25) — retired in place; do not add
  * consumers. Superseded by `dispatchResearchEngineRun`
  * (`src/workflows/researchScreenEngine.ts`) for a whole run and by the

@@ -1,3 +1,10 @@
+/**
+ * @deprecated (gitops section 22) — superseded by
+ * src/services/platformTurnTools.ts (#6771); hosted broker MCP leg flagged for 6d Stock (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Archived with its surface; not run.
+ * Do not import.
+ */
 import { describe, it, expect, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";

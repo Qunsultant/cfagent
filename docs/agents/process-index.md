@@ -2,6 +2,7 @@
 
 > Owner: SupraPod (base platform), #7724. This index points to `gitops.md` and every process document in `docs/agents/`.
 > `gitops.md` is scoped to GitHub activity only and wins GitHub-delivery conflicts; each process document wins its own domain.
+> SupraOne — one implementation, the operating model every process below implements — is defined in [`../supra/supraone.md`](../supra/supraone.md) (programme #8287 under SupraPod #7697); SupraOne identification is required on every issue and PR from 2026-12-23, and proving SupraOne today is the sole agentic duty (operating plan).
 > No document stays in `docs/agents/` unless it is a process definition. A process defined inline in gitops, an unindexed process document, or a non-process document in `docs/agents/` is a daily-governance failure class (see `governance-checklist.md`).
 - [`fleet-memory-consolidation.md`](fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
 - [`fleet-memory/clo-arsi.md`](fleet-memory/clo-arsi.md) — temporary per-lane input to the fleet memory consolidation: CLO-arsi lane role, daily process, platform rulings and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
@@ -16,7 +17,7 @@
 - [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
 - [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
-- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../collaboration/index.md), communication cadence in [`../communication/`](../communication/index.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
+- [`docs/operations/operating-model.md`](../operations/operating-model.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../operations/operating-model.md), communication cadence in [`../communication/`](../operations/operating-model.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, derived invariants and generated census over hand-maintained lists (legacy pins being retired, issue 8168), framework vs product vs capability.
@@ -39,7 +40,8 @@
 | copilot-broker-capability.md | docs/architecture/product/ | Stock Copilot product document |
 | tech-standards.md | docs/technology/ | technology standards |
 | workflow-runs.md | docs/architecture/product/ | product workflow record |
-| operating-plan.md | docs/agentic-org/ | organization operating plan |
+| agentic-fleet-operating-plan.md | docs/plans/ | fleet operating plan (priorities/sequence) |
+| operating-model.md | docs/operations/ | communication, collaboration, coordination |
 | governance-v2.md | merged into governance-checklist.md, original archived | consolidation |
 | gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
 | rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |

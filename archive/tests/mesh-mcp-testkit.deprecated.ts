@@ -1,4 +1,11 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * src/services/platformTurnTools.ts (#6771) (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Archived with its surface; not run.
+ * Do not import.
+ */
+/**
  * Issue #2496 — shared test harness for suites that need the
  * turn's DISCOVERED catalog tool set: a real SDK MCPClientManager
  * (agents 0.32.0) wired through the production loopback identity

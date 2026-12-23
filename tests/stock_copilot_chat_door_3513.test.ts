@@ -29,7 +29,7 @@ import {
   findCopilot,
   registerCopilot,
 } from "../src/client/chat/copilotRegistry";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import { STOCK_COPILOT_TASK_ID } from "../src/agents/orchestrator/scheduledTasksCopilot";
 
 class MockSqlExecutor {

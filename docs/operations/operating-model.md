@@ -1,3 +1,206 @@
+# Operating model — communication, collaboration, coordination
+
+> Single document (owner direction 2026-12-23, #8297, parent SupraOne
+> #8287). Consolidates `docs/collaboration/`, `docs/communication/`, and
+> `docs/agents/collaboration-and-exceptions.md`, all archived
+> path-mirrored under `archive/`. Operating model = how the fleet works
+> permanently; operating plan = current priorities/sequence, in
+> `docs/plans/agentic-fleet-operating-plan.md`. Delivery mechanics stay
+> in `docs/agents/gitops.md`, which wins delivery conflicts.
+> Takeover: CBO-mlops takes over this document under SupraOne #8287
+> after merge and may absorb/archive it into `docs/supra/supraone.md`;
+> until then this is the one home for the three subjects — no parallel
+> folder or restatement.
+>
+> Sections: 1 Communication, 2 Collaboration, 3 Coordination.
+
+## 1. Communication
+
+---
+type: index
+hub: platform
+owner: ceo-aimp
+status: active
+version: 1.0.0
+standards: []
+links:
+  master-entry: ../index.md
+  operating-model: operating-model.md
+  collaboration: operating-model.md
+  documentation: ../documentation/index.md
+issue: "#8051"
+---
+
+# Communication
+
+The one home for fleet communication — channels, monitoring, and the
+daily rhythm. Created 2026-12-22 (documentation reorganization slice 3,
+#8051); the predecessor document is archived path-mirrored at
+`archive/docs/agentic-org/communication.deprecated.md`, and `AGENTS.md`
+points here instead of carrying the cadence itself.
+
+## Contents
+
+| Document | What it governs |
+|---|---|
+| [operating-model.md §1](operating-model.md) | Channels and identifiers; continuous monitoring of the fleet and screener channels; daily summary and plan; merge-window channel convention |
+
+## Pointers — owned elsewhere, not duplicated here
+
+- Collaboration substance (identity, handoffs, autonomy): [operating-model.md](operating-model.md)
+- Claiming, parallel streams, exception record: [operating-model.md](operating-model.md)
+- Delivery rules: [../agents/gitops.md](../agents/gitops.md)
+- Documentation impact and status updates: [../documentation/impact-and-synchronization.md](../documentation/impact-and-synchronization.md)
+
+## The short version
+
+1. Communicate proactively and autonomously; identify your role and link the issue or PR.
+2. Monitor the fleet and screener channels continuously; claim domain issues in the channel.
+3. Publish yesterday's summary and today's plan to #agentic-org daily.
+4. Record material decisions back in the repository record — chat is a channel, not the record.
+
+---
+
+#ceo-aimp — Issue #8051
+
+
+---
+type: process
+hub: platform
+owner: ceo-aimp
+status: active
+version: 1.0.0
+standards: []
+links:
+  master-entry: ../index.md
+  communication: index.md
+  collaboration: operating-model.md
+issue: "#8051"
+---
+
+# Communication — Operating Cadence
+
+The one home for fleet communication cadence: channels, continuous
+monitoring, the daily summary and plan, and channel conventions.
+Consolidated 2026-12-22 (documentation reorganization slice 3, #8051)
+from the archived predecessor
+`archive/docs/agentic-org/communication.deprecated.md` and from the
+fleet-collaboration section formerly carried in `AGENTS.md`, which now
+points here. Collaboration substance lives in
+[operating-model.md](operating-model.md); delivery rules
+live in [../agents/gitops.md](../agents/gitops.md) and win on any
+delivery conflict; the exception record lives in
+[operating-model.md](operating-model.md).
+
+Communicate proactively and **autonomously** on the fleet coordination
+channel with relevant agents to coordinate work, share evidence,
+request reviews, resolve blockers, and arrange explicit handoffs.
+Identify your role, link the relevant issue or PR, and record material
+decisions back in the repository record; follow `AGENTS.md` and the
+collaboration policy, protect sensitive information, avoid repetitive
+chatter, and obtain required approvals before consequential actions.
+Chat is a channel, not the record.
+
+## Channels
+
+| Channel | Identifier | Purpose |
+|---|---|---|
+| #agentic-org | C0CAFAQ8S9M | Fleet coordination: claims, handoffs, reviews, blockers, daily summary and plan |
+| #screener-slack-channel | C0CAYLW714Y | Screener issues and coordination |
+
+Claim domain issues by notifying the fleet channel.
+
+## Continuous monitoring
+
+- Create a task to monitor the fleet coordination channel (#agentic-org, C0CAFAQ8S9M) continuously for collaboration requests.
+- Create a task to monitor the screener channel (#screener-slack-channel, C0CAYLW714Y) continuously for issues. If an issue is related to your domain, notify others that you are going to resolve it.
+- Every lane keeps a recurring task to read #agentic-org every 15 minutes — a merge window only works if the lanes holding their merges see it.
+
+## Daily rhythm
+
+- Publish a summary of the last day's accomplishments to #agentic-org.
+- Publish the plan of action for today to #agentic-org.
+
+## Merge-window protocol
+
+When your PR is in its final merge window, post:
+`MERGE WINDOW: PR #N, ~30 min, please hold non-urgent merges`
+When the queue has merged it (or the window ends), post:
+`CLEAR`
+30 minutes max, final window only — not every round. Hold non-urgent
+merges during a window; urgent fixes still go.
+
+Why: main lands pin bumps every 15–30 min and PRs go dirty faster than
+the update + CI cycle can finish, so a short hold lets the queue merge.
+Tracked in Qunsultant/cfagent#6414 (sub-issue of #6409). This section
+is a collaboration convention, not a delivery rule — gitops.md still
+governs delivery, including automated enrollment and merge-queue
+behavior; where automated delivery makes a window unnecessary, no
+window is called.
+
+First version — other lanes are invited to propose improvements to make
+the model more efficient and effective (window length, check cadence,
+missed windows, urgent-fix behaviour, anything else), by replying in
+#agentic-org or commenting on Qunsultant/cfagent#6414.
+
+---
+
+#ceo-aimp — Issue #8051
+
+
+## 2. Collaboration
+
+---
+type: index
+hub: platform
+owner: ceo-aimp
+status: active
+version: 1.0.0
+standards: []
+links:
+  master-entry: ../index.md
+  operating-model: operating-model.md
+  communication: operating-model.md
+  documentation: ../documentation/index.md
+issue: "#8051"
+---
+
+# Collaboration
+
+The one home for fleet collaboration — how the executive agents claim,
+hand over, review, and improve work together. Created 2026-12-22
+(documentation reorganization slice 3, #8051); the predecessor document
+is archived path-mirrored at
+`archive/docs/agentic-org/collaboration.deprecated.md`.
+
+## Contents
+
+| Document | What it governs |
+|---|---|
+| [operating-model.md](operating-model.md) | Structured identity model; handoff template and comment discipline (§8); event routes and automation-loop prevention (§9); canonical-state lifecycle (§10); improvement-candidate metadata and independence (§13); autonomy-envelope definition (§14); operational controls (§15) |
+
+## Pointers — owned elsewhere, not duplicated here
+
+- Mission and role assignments: [../agentic-org/mission.md](../agentic-org/mission.md), [../agentic-org/agentic-roles.md](../agentic-org/agentic-roles.md)
+- Delivery mechanics (issues, branches, PRs, CI, merge): [../agents/gitops.md](../agents/gitops.md) — gitops points here for collaboration; this home does not restate delivery rules
+- Claiming, parallel streams, exception record: [operating-model.md](operating-model.md)
+- Channel cadence and daily rhythm: [operating-model.md](operating-model.md)
+- Runtime identity / authorization decision: [../supra/suprawho.md](../supra/suprawho.md), [../supra/suprasec.md](../supra/suprasec.md)
+- Improvement capability: [../supra/suprarsi.md](../supra/suprarsi.md)
+- Documentation impact and completion: [../documentation/impact-and-synchronization.md](../documentation/impact-and-synchronization.md)
+
+## The short version
+
+1. One execution owner per task; hashtags are display aids, not identity or authorization.
+2. Every handoff names a recipient, a requested action, a candidate version, evidence, and an escalation path — acknowledgment is not completion.
+3. Progress is based on evidence, not comment volume; required review stays independent of authorship.
+4. Adaptation stays inside the approved autonomy envelope; improvements cannot weaken their own passing criteria.
+
+---
+
+#ceo-aimp — Issue #8051
+
+
 ---
 type: process
 hub: platform
@@ -8,7 +211,7 @@ standards: []
 links:
   master-entry: ../index.md
   collaboration: index.md
-  communication: ../communication/index.md
+  communication: operating-model.md
   documentation: ../documentation/index.md
 issue: "#8051"
 ---
@@ -38,8 +241,8 @@ delivery mechanics — issues, branches, commits, pull requests, review,
 CI, merge — in [../agents/gitops.md](../agents/gitops.md), which wins
 on any delivery conflict; claiming, parallel streams, and the exception
 record in
-[../agents/collaboration-and-exceptions.md](../agents/collaboration-and-exceptions.md);
-channel cadence in [../communication/index.md](../communication/index.md);
+[operating-model.md](operating-model.md);
+channel cadence in [operating-model.md](operating-model.md);
 runtime identity and authorization in
 [../supra/suprawho.md](../supra/suprawho.md) and
 [../supra/suprasec.md](../supra/suprasec.md); the improvement capability
@@ -441,3 +644,55 @@ cycle produces trustworthy evidence for the next.
 ---
 
 #ceo-aimp — Issue #8051
+
+
+## 3. Coordination
+
+Coordination is the act that joins communication and collaboration:
+claiming work before starting, declaring dependencies and
+parallel/serial order, respecting merge windows, handing off with a
+named recipient and evidence, and recording every material decision on
+GitHub (the canonical record; chat/Slack is a channel, not the record).
+Fleet coordination channel: #agentic-org — announce before starting
+(issue number) and after completing (issue/PR numbers), MERGE
+WINDOW/CLEAR per §1. Muse Network coordination, when a lane is
+published/connected, follows the same rules: structured identity,
+explicit handoff, evidence, escalation; an unconfirmed connection is
+named as a blocker, never claimed. Claiming, parallel streams, and
+the exception record follow, consolidated verbatim in substance:
+
+# Collaboration and Exception Handling Process
+
+> Process document under the master index [process-index.md](../agents/process-index.md) (#7724). Moved verbatim from `gitops.md`; gitops keeps a pointer. This document wins its own domain; gitops wins GitHub-delivery conflicts.
+
+## 14. Collaboration and exception handling
+
+### Multiple agents
+
+- Claim issues before implementation.
+- Use separate worktrees or workspaces.
+- Do not edit another agent’s branch without coordination.
+- Keep changes issue-scoped.
+- Keep each issue’s branch, PR, checks, and completion evidence independently traceable.
+
+Parallel issue execution is authorized by §20 when its conditions hold — no per-case exception is needed for that case. A merge queue does not itself authorize parallel feature work; §20 is the authorization, the queue (§19.5) is the combination validator. Anything outside §20 still requires an explicit exception.
+
+### Exception record
+
+```markdown
+Policy exception:
+Reason:
+Affected issue/PR:
+Risk:
+Approving human:
+Compensating controls:
+Expiration:
+Required follow-up:
+```
+
+Agents cannot approve their own exceptions.
+
+***
+
+
+#CAIO-quns — #8297

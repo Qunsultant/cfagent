@@ -8,8 +8,8 @@ standards: [TOGAF-10, C4, ArchiMate-3.2, ISO-27001]
 links:
   document-index: agents/document-index.md
   documentation: documentation/index.md
-  collaboration: collaboration/index.md
-  communication: communication/index.md
+  operating-model: operations/operating-model.md
+  operating-model-communication: operations/operating-model.md
   adr: architecture/adr/index.md
 issue: "#8187"
 ---
@@ -31,8 +31,8 @@ sets are added here, in the same PR that creates them.
 |---|---|---|
 | Document index (rules) | Hierarchy, naming, homes, PR update matrix, consolidation mandate, metadata | [agents/document-index.md](agents/document-index.md) |
 | Documentation | Process, standards, templates, and impact/synchronization/completion for writing documentation | [documentation/index.md](documentation/index.md) |
-| Collaboration | Structured identity, handoffs, event routes, canonical state, autonomy envelopes | [collaboration/index.md](collaboration/index.md) |
-| Communication | Channels, continuous monitoring, daily summary and plan, merge-window convention | [communication/index.md](communication/index.md) |
+| Collaboration | Structured identity, handoffs, event routes, canonical state, autonomy envelopes | [operations/operating-model.md](operations/operating-model.md) |
+| Communication | Channels, continuous monitoring, daily summary and plan, merge-window convention | [operations/operating-model.md](operations/operating-model.md) |
 | Architecture Decision Records | Per-domain ADR index — never flat | [architecture/adr/index.md](architecture/adr/index.md) |
 | Architecture standards | Platform architecture standards (extended by documentation standards) | [architecture/standards/standards.md](architecture/standards/standards.md) |
 | Supra model | `docs/supra/` — platform model, SupraWays, capability catalogue | [supra/](supra/) |

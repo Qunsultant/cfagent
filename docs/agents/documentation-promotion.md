@@ -81,7 +81,7 @@ is zero; counting exists only to detect. No monthly rollup.
 
 ## 5. Enforcement
 
-- **Daily governance:** the day's lead/co-lead chain under #7665 names
+- **Daily governance (sole duty: prove SupraOne today, `docs/supra/supraone.md` §5):** the day's lead/co-lead chain under #7665 names
   unpromoted documents as a failure class alongside capability, collision,
   and merge failures; each lane's daily products include promoting what it
   created that day.

@@ -1,3 +1,9 @@
+/**
+ * @deprecated (gitops section 22) — superseded by
+ * src/supra/suprasec/core/governance/governedHalt.ts (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Do not import.
+ */
 /** @deprecated #7577 §22 rename. Superseded by `src/supra/suprasec/core/governance/governedHalt.ts`. Frozen, zero consumers. */
 /**
  * Issue #1559 ([AGENTIC] slice-0 cutover) — the governance halt

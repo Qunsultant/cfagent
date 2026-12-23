@@ -1,4 +1,11 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * src/services/platformTurnTools.ts (#6771) (Qunsultant/cfagent#8128, 6c-0 of #7466).
+ * Zero production consumers; retained path-mirrored for audit only.
+ * Archived with its surface; not run.
+ * Do not import.
+ */
+/**
  * Issue #2496 — Mesh improvement S1 REWORKED to the SDK-provided
  * MCP client path (programme OpenAIMP/cfagent#2494): the chat turn
  * consumes the platform's own openaimp MCP server the way Think /

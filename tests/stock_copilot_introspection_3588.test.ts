@@ -13,7 +13,7 @@ import {
   handleStockCopilotRoutes,
   type StockCopilotRouteDeps,
 } from "../src/server/routes/handlers/stockCopilot";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import type { StockCopilotStoreSqlExecutor } from "../src/data/stockCopilotStorePorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import {
