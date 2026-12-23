@@ -278,3 +278,5 @@ Standard structure complete for SupraRes/SupraSet/SupraReg
 `tests/suprares_structure_7743.test.ts`); non-standard folders
 dispositioned there, remainder move-in filed under #7743.
 Census: context types 96 → 95 (`HuntAppContext` retired).
+
+SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraRes semantics unchanged.

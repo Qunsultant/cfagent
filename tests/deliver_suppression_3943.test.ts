@@ -43,7 +43,7 @@ import {
 import {
   deliverStepDepsForScheduledAgent,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import type { SqlStorage } from "../src/orm";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";

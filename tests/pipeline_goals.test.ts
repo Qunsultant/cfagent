@@ -14,7 +14,7 @@ import {
   MemoryPipelineLedger,
   type PipelineStageContext,
   type PipelineStageOutcome,
-} from "../src/agents/pipeline";
+} from "../src/supra/supraflo/core/pipeline";
 import { runSocialDailyPipeline, SOCIAL_DAILY_PIPELINE_ID, SOCIAL_DAILY_PIPELINE_STAGES, MemorySocialLedger, MemoryPendingApprovalStore, approveDraft, type SocialBriefStore } from "@supra/pub/delivery";
 import { createMemoryDryRunSink } from "@supra/pub";
 import { OPERATION_CATALOG } from "../src/orchestrate";

@@ -50,7 +50,7 @@ import type {
   SagaLegPort,
 } from "../src/workflows/sagaLegPort";
 import type { NativeCommercialAccount } from "../src/services/nativeMonetization";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   handleSagaStatusRoutes,
   mapSagaAuditToJobs,
