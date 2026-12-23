@@ -7,8 +7,8 @@ import {
 } from "../src/server/routes/handlers/maintenance";
 import type { SqlStorage } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 const PATH = "/api/maintenance/clear-table";

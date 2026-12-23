@@ -30,10 +30,10 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPoisonLanding,
-} from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { poisonLandingToDeadLetter } from "../src/services/jobPipelineDeadLetter";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { poisonLandingToDeadLetter } from "../src/supra/supraflo/core/jobPipelineDeadLetter";
 
 const JOB_ID = "poison-job";
 

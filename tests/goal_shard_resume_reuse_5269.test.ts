@@ -52,13 +52,13 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   runGoalDrivenScreenWithLedger,
   type GoalDrivenScreenResult,
@@ -94,8 +94,8 @@ import type {
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 
 const USER = "owner@example.com";

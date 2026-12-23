@@ -37,8 +37,8 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { runGoalLegViaHost } from "../src/services/goalLegHostDispatch";
 import {
   comparisonJobDefinition,
@@ -62,7 +62,7 @@ import {
   startOptionsScreenWorkflow,
   startStrategyScreenWorkflow,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { workflowIdForJob } from "../src/supra/supraflo/ports/workflowPorts";
 import type { BrokerStageInput, Env } from "../src/types";
 

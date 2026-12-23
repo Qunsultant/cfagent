@@ -72,7 +72,7 @@ import {
   iaaaPermissionDenials,
   iaaaPolicyProposals,
 } from "../src/data/drizzleSchema";
-import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 import { createGrantProposalStore, resolveAdminGrantProposal } from "@supra/sec/membership/grantProposals";

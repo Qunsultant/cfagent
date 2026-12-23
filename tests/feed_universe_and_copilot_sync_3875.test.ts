@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
-import { resolvePipelineChain } from "../src/services/chainPipelineJobs";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
+import { resolvePipelineChain } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import {
   buildFeedJobRegistry,
   type FeedJobDefinition,
@@ -14,7 +14,7 @@ import {
   fetchWikipediaIndexHtml,
   WIKIPEDIA_INDEX_USER_AGENT,
 } from "../src/services/indexListJob";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";

@@ -15,15 +15,15 @@
  *    migration its own store applies.
  */
 import { describe, it, expect } from "vitest";
-import { buildJobRunRecord, normalizeJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord, normalizeJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { externalTableSql } from "../src/data/externalDdl";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 

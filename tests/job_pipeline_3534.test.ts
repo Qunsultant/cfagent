@@ -29,22 +29,22 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JOB_PIPELINE_QUEUE_NOT_CONFIGURED,
   createJobPipelineMessaging,
 } from "../src/messaging/createJobPipelineMessaging";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2964's). */
 /** Minimal D1Database stand-in over node:sqlite (the #6101 suite's double). */

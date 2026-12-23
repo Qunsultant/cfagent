@@ -30,10 +30,11 @@ import {
   type JobEventSendRequest,
   type JobEventWaitOutcome,
   type JobEventWaitRequest,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { waitChannelFromStep } from "../src/supra/supraflo/ports/workflowEventWait";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 interface Harness {
   control: ReturnType<typeof createJobPipelineControl>;
@@ -285,7 +286,6 @@ describe("durable event-wait stage (#3955)", () => {
     });
   });
 });
-
 
 describe("workflow host wiring (#3955)", () => {
   const T0 = () => new Date("2026-11-25T12:00:00.000Z");
