@@ -6,7 +6,7 @@ import path from "node:path";
 
 // Behaviour tests for successor-proof mode (#8112): a merged successor that
 // declares `Supersedes #<old>` closes the old PR automatically iff same issue
-// + every old functional file carries named main-absorption evidence
+// + every old functional file carries named successor merge-tree absorption evidence
 // (identical/moved/deleted/obsolete). Successor file-subset alone, a
 // `superseded` label, or an unmerged successor never passes.
 const scriptPath = path.resolve(__dirname, "../scripts/ci/verify_pr_closure.py");
@@ -29,16 +29,62 @@ function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   }
 }
 
+
+const bundleScriptPath = path.resolve(
+  __dirname,
+  "../scripts/ci/superseded_proof_bundle.sh",
+);
+
+// Run superseded_proof_bundle.sh against a stubbed `gh` CLI.
+function runBundle(opts: { merged: boolean; mergeBlob: string; mainBlob: string }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "superseded-bundle-"));
+  const stub = `#!/usr/bin/env bash
+# args: api [--paginate] <endpoint> [--jq <expr>]
+endpoint=""
+for a in "$@"; do case "$a" in repos/*) endpoint="$a" ;; esac; done
+case "$endpoint" in
+  *"/pulls/1/files"*) echo 'src/a.ts' ;;
+  *"/pulls/2/files"*) echo 'src/a.ts' ;;
+  *"/issues/1/comments"*) : ;;
+  *"/pulls/1") echo '{"head":{"sha":"oldhead"},"base":{"sha":"oldbase"},"title":"Old (#8112)","body":"Refs #8112","labels":[]}' ;;
+  *"/pulls/2") echo '{"merged":${opts.merged},"merge_commit_sha":${opts.merged ? '"mergesha"' : "null"},"base":{"ref":"main"},"title":"New (#8112)","body":"Fixes #8112\\nSupersedes #1"}' ;;
+  *"/contents/src/a.ts?ref=oldhead") echo "blobA" ;;
+  *"/contents/src/a.ts?ref=mergesha") echo "${opts.mergeBlob}" ;;
+  *"/contents/src/a.ts?ref=main") echo "${opts.mainBlob}" ;;
+  *"/contents/src/a.ts?ref=oldbase") echo "blobBase" ;;
+  *"/git/trees/mergesha"*) printf '${opts.mergeBlob}\tsrc/a.ts\n' ;;
+  *"/git/trees/main"*) printf '${opts.mainBlob}\tsrc/a.ts\n' ;;
+  *) echo "stub gh: unhandled $endpoint" >&2; exit 1 ;;
+esac
+`;
+  fs.writeFileSync(path.join(dir, "gh"), stub, { mode: 0o755 });
+  const out = path.join(dir, "bundle.json");
+  try {
+    execFileSync("bash", [bundleScriptPath, "1", "2", out], {
+      encoding: "utf-8",
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH}`,
+        GITHUB_REPOSITORY: "Qunsultant/cfagent",
+      },
+    });
+    return JSON.parse(fs.readFileSync(out, "utf-8"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 const identical = (path: string) => ({
   path,
   kind: "identical",
-  evidence: `old-head blob of ${path} identical to main`,
+  evidence: `old-head blob of ${path} identical in successor merge tree mergesha`,
 });
 
 const base = {
   old_pr: 8210,
   successor_pr: 8248,
   successor_merged: true,
+  successor_merge_commit: "mergesha",
   old_files: ["src/a.ts", "tests/a.test.ts"],
   successor_files: ["src/a.ts", "tests/a.test.ts", "src/b.ts"],
   absorption: [identical("src/a.ts"), identical("tests/a.test.ts")],
@@ -47,7 +93,7 @@ const base = {
 };
 
 describe("successor-proof verifier (#8112)", () => {
-  it("passes when every old functional file is absorbed on main, same issue", () => {
+  it("passes when every old functional file is absorbed in the successor merge tree, same issue", () => {
     const { status, stdout } = runProof(base);
     expect(status).toBe(0);
     const result = JSON.parse(stdout);
@@ -149,16 +195,16 @@ describe("successor-proof verifier (#8112)", () => {
     expect(JSON.parse(stdout).message).toContain("no successor declaration");
   });
 
-  it("allows old-only files proven absorbed on main, naming them", () => {
+  it("allows old-only files proven absorbed in the successor merge tree, naming them", () => {
     const { status, stdout } = runProof({
       ...base,
       old_files: [...base.old_files, "src/moved-away.ts", "src/identical.ts"],
       old_only_absorbed: [
         {
           path: "src/moved-away.ts",
-          reason: "present at old base, absent on main (moved/deleted by merged work)",
+          reason: "present at old base, absent in successor merge tree mergesha (moved/deleted by successor merge)",
         },
-        { path: "src/identical.ts", reason: "identical to main" },
+        { path: "src/identical.ts", reason: "identical in successor merge tree mergesha" },
       ],
     });
     expect(status).toBe(0);
@@ -180,7 +226,7 @@ describe("successor-proof verifier (#8112)", () => {
     const { status, stdout } = runProof({
       ...base,
       old_files: [...base.old_files, "src/unique.ts"],
-      old_only_absorbed: [{ path: "src/other.ts", reason: "identical to main" }],
+      old_only_absorbed: [{ path: "src/other.ts", reason: "identical in successor merge tree mergesha" }],
     });
     expect(status).toBe(1);
     expect(JSON.parse(stdout).old_only_functional).toEqual(["src/unique.ts"]);
@@ -208,9 +254,9 @@ describe("successor-proof verifier (#8112)", () => {
   });
 
 
-  it("fails on successor subset alone: touched file not absorbed on main", () => {
+  it("fails on successor subset alone: touched file not absorbed at successor merge", () => {
     // The #8256/#8282 flaw: successor changed the same files, so subset
-    // passed even though the old delta never landed on main.
+    // passed even though the old delta never landed in the merge tree.
     const { status, stdout } = runProof({ ...base, absorption: [] });
     expect(status).toBe(1);
     const result = JSON.parse(stdout);
@@ -226,6 +272,7 @@ describe("successor-proof verifier (#8112)", () => {
     const { status, stdout } = runProof({
       ...base,
       successor_merged: false,
+      successor_merge_commit: "",
     });
     expect(status).toBe(1);
     expect(JSON.parse(stdout).message).toContain("is not merged");
@@ -241,7 +288,7 @@ describe("successor-proof verifier (#8112)", () => {
     expect(JSON.parse(stdout).safe_to_close).toBe(false);
   });
 
-  it("passes moved absorption naming the main path, fails unnamed", () => {
+  it("passes moved absorption naming the merge-tree path, fails unnamed", () => {
     const moved = {
       ...base,
       absorption: [
@@ -250,7 +297,7 @@ describe("successor-proof verifier (#8112)", () => {
           path: "src/a.ts",
           kind: "moved",
           moved_to: "src/supra/tik/a.ts",
-          evidence: "old-head blob present on main at src/supra/tik/a.ts",
+          evidence: "old-head blob present in successor merge tree mergesha at src/supra/tik/a.ts",
         },
       ],
     };
@@ -306,7 +353,7 @@ describe("successor-proof verifier (#8112)", () => {
         {
           path: "src/auth/session.ts",
           kind: "deleted",
-          evidence: "present at old base, absent on main",
+          evidence: "present at old base, absent in successor merge tree mergesha",
         },
       ],
     };
@@ -339,6 +386,60 @@ describe("successor-proof verifier (#8112)", () => {
       ],
     });
     expect(status).toBe(0);
+  });
+
+
+  it("passes absorbed-at-merge even though current main later diverged", () => {
+    // CAIO simulation RCA: #8067/#8235, #8073/#8268, #8069/#8269 failed
+    // because the bundle compared old-head blobs to current main, where
+    // post-merge edits/import rewires had changed carried files. Proof
+    // is judged at the successor merge tree, so that divergence is
+    // irrelevant and the carried files PASS.
+    const { status, stdout } = runProof(base);
+    expect(status).toBe(0);
+    const result = JSON.parse(stdout);
+    expect(result.successor_merge_commit).toBe("mergesha");
+    expect(result.message).toContain("successor merge tree mergesha");
+    const md = runProof(base, ["--proof-markdown"]);
+    expect(md.stdout).toContain("Successor merge-tree absorption evidence");
+    expect(md.stdout).toContain("not current main");
+  });
+
+  it("fails closed when merged but no successor_merge_commit is named", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      successor_merge_commit: "",
+    });
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).message).toContain(
+      "no successor_merge_commit",
+    );
+  });
+
+  it("bundle builder compares against the successor merge tree, not current main", () => {
+    // Stub `gh`: old-head blobA; merge tree blobA (absorbed at merge);
+    // current main blobB (diverged after merge). Old code compared to
+    // main and produced no evidence; merge-tree compare must produce
+    // identical evidence naming the merge commit.
+    const bundle = runBundle({ merged: true, mergeBlob: "blobA", mainBlob: "blobB" });
+    expect(bundle.successor_merge_commit).toBe("mergesha");
+    expect(bundle.absorption).toEqual([
+      {
+        path: "src/a.ts",
+        kind: "identical",
+        evidence:
+          "old-head blob blobA identical in successor merge tree mergesha",
+      },
+    ]);
+    // Inverse: identical on current main but NOT absorbed at merge
+    // (reached main later) must yield no evidence -> verifier FAIL.
+    const late = runBundle({ merged: true, mergeBlob: "blobC", mainBlob: "blobA" });
+    expect(late.absorption).toEqual([]);
+    // Unmerged successor fails closed: no merge commit, no evidence.
+    const unmerged = runBundle({ merged: false, mergeBlob: "blobA", mainBlob: "blobA" });
+    expect(unmerged.successor_merged).toBe(false);
+    expect(unmerged.successor_merge_commit).toBe("");
+    expect(unmerged.absorption).toEqual([]);
   });
 
   it("parses successor references from old PR text, ignoring unpublished successors", () => {

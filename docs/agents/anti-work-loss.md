@@ -78,15 +78,22 @@ A successor PR declares `Supersedes #<old>` in its body. On successor merge,
 `close-superseded` at merge) verifies with
 `python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json>`
 (bundle built by `scripts/ci/superseded_proof_bundle.sh`): same referenced
-issue on both PRs, successor merged, and **named main-absorption evidence
-for every functional file the old PR changed** — `identical` (old-head blob
-equals main), `moved` (blob present at a named different main path),
-`deleted` (present at old base, absent on main), or `obsolete` (structured
+issue on both PRs, successor merged with a named `successor_merge_commit`
+(merged without one fails closed), and **named successor merge-tree
+absorption evidence for every functional file the old PR changed** —
+`identical` (old-head blob equals the blob in the successor's
+merge-commit tree), `moved` (blob present at a named different merge-tree
+path), `deleted` (present at old base, absent in the merge tree), or
+`obsolete` (structured
 `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim in an old-PR
 comment); old-only docs/changelog files are a named allowance. A successor
 changed-file subset is **not** proof: the successor may have touched the
 same file while dropping the old delta, so any functional file without
-absorption evidence FAILS as unabsorbed delta. For security/money paths,
+absorption evidence FAILS as unabsorbed delta. Absorption is judged at
+the successor merge, never against current main: post-merge main
+edits/import rewires do not un-absorb a carried file (the
+#8067/#8073/#8069 simulation failure), and a file that only reached main
+later was not absorbed by this successor. For security/money paths,
 `deleted`/`obsolete` additionally require the equivalence claim to be
 approved by someone other than the proposer (the claim comment's author is
 the approver; approver ≠ proposer). PASS posts the proof bundle,
