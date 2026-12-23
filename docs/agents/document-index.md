@@ -42,7 +42,7 @@ docs/
     impact-and-synchronization.md   Documentation impact, synchronization, completion
     templates/                      architecture / design / capability / hub / supraway / plans
   operations/
-    operating-model.md              Communication, collaboration, coordination (single document)
+    supraone.md (docs/supra/)       SupraOne — the operating model (single document)
   plans/
     <hub>-plans.md                  One per hub — created first
   architecture/

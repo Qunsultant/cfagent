@@ -56,7 +56,7 @@ guide.
 
 ## Non-deterministic — agentic
 
-| Fleet communication, collaboration, coordination | Agentic | CAIO-quns, then CBO-mlops (SupraOne #8287) | [operating-model.md](operating-model.md) | Current | 2026-12-23 |
+| Fleet communication, collaboration, coordination | Agentic | CBO-mlops (SupraOne #8287) | [supraone.md](../supra/supraone.md) | Current | 2026-12-23 |
 
 | Process | Category | Owner | Guide | Status | Last verified |
 | --- | --- | --- | --- | --- | --- |
