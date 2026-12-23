@@ -1,7 +1,7 @@
 import type { StrategyProfile } from "../../trading/client";
 import type { ScheduledTaskItem } from "./types";
 import type { ScheduleProvenance } from "../../schedule";
-import { scheduleSourceDisplay } from "../../config/scheduleSourceModes";
+import { scheduleSourceDisplay } from "@supra/tik/config";
 import { systemJobFor } from "./systemJobs";
 import { cadenceText, formatNextRun, payloadOf } from "./format";
 import { formatNoViewConstraints } from "./noView";

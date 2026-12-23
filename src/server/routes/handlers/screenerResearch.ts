@@ -58,7 +58,7 @@ import {
   type D1JobRunRecordStore,
   type LedgerAttribution,
 } from "../../../data/createJobRunRecordPorts";
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import {
   recordScheduledJobOutcome,
   scheduledJobOutcomeStoreFromAuditEvents,

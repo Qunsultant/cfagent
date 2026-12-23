@@ -46,7 +46,7 @@ import {
   runSocialDailyPipeline,
   SOCIAL_DAILY_PIPELINE_ID,
 } from "@supra/pub/delivery";
-import { HEARTBEAT_ALARM_CALLBACK } from "../../../config/heartbeatWatchdog";
+import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import { readAgentDbHalt } from "../../../data/createGovernancePorts";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

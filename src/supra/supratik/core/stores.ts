@@ -13,7 +13,7 @@ import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator
 import {
   GOAL_RUN_JOB_RUN_RECORD_CAP_ENV_VAR,
   resolveGoalRunJobRunRecordCap,
-} from "../../../config/goalRunRetention";
+} from "../config/goalRunRetention";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
