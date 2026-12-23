@@ -620,7 +620,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_strategy_reviews: { layer: ["src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
   mas_outcome_tracking: { layer: ["src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
   mas_comparison_arm_outcomes: { layer: ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
-  mas_screening_activity: { layer: ["src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
+  mas_screening_activity: { layer: ["src/data/d1ScreeningActivity.ts", "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
   mas_challengers: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
   mas_challenger_approvals: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
   mas_challenger_promotions: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
@@ -676,6 +676,18 @@ function fileWritesTable(file: string, table: string): boolean {
     if (t === table) names.push(`\\$\\{${name}\\}`);
   }
   if (new RegExp(`${WRITE_VERB}\\s+(?:${names.join("|")})`, "gi").test(text)) return true;
+  // #7884: Drizzle builder writes name the schema export, not the
+  // table text — `.insert(masScreeningActivity)` writes
+  // mas_screening_activity. Detect builder insert/update/delete of
+  // the camelCase export so the writer pin keeps its strength when
+  // a writer moves from raw DML to the builder (pin #4384).
+  // Scoped to the table this slice moved: a platform-wide builder
+  // detector reveals 17 pre-existing builder writers whose pins
+  // were blind — that census widening is its own slice, not #7884.
+  if (table === "mas_screening_activity") {
+    const camel = table.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+    if (new RegExp(`\\.(?:insert|update|delete)\\(\\s*${camel}(?![\\w])`).test(text)) return true;
+  }
   // #4282 P6a (#4384): the DML catalogue's entries are builder
   // calls, not write-verb + table-name text — the catalogue
   // declares each table it writes with a `table: "<name>"`

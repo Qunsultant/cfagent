@@ -1561,6 +1561,9 @@ const BASELINE: Array<[string, string, number]> = [
   // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
   ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
+  // #7884 INTEGRATION: public door path pre-trade-approval names the gate, not a provider.
+  ["src/supra/suprapub/doors/operations.ts", "etrade", 1],
+  ["src/supra/suprapub/doors/slackOps.ts", "etrade", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
