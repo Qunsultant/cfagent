@@ -93,7 +93,80 @@ describe("successor-proof verifier (#8112)", () => {
       successor_text: "Wire riders (#7734)\nFixes #7734",
     });
     expect(status).toBe(1);
-    expect(JSON.parse(stdout).message).toContain("does not declare");
+    expect(JSON.parse(stdout).message).toContain("no successor declaration");
+  });
+
+  it("passes on a plain successor comment with no proof marker (manual closure)", () => {
+    // Root cause of the 2026-12-23 reopenings: CAIO closed superseded PRs
+    // with a plain successor comment and no proof marker, and the watchdog
+    // only accepted a pre-recorded marker. The old PR naming its successor
+    // is a declaration; the watchdog builds and verifies the proof itself.
+    const { status, stdout } = runProof({
+      ...base,
+      successor_text: "Wire riders (#7734)\nFixes #7734",
+      old_comments:
+        "Superseded — closing per owner direction. Content successor: #8248 merged. Must not merge this PR.",
+    });
+    expect(status).toBe(0);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(true);
+    expect(result.declaration_source).toBe("old-pr-successor-reference");
+  });
+
+  it("passes for a duplicate old PR the successor declaration does not name", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      old_pr: 8232,
+      successor_pr: 8235,
+      old_text: "Stage contract (#7948)\nFixes #7948",
+      successor_text: "Stage contract (#7948)\nFixes #7948\nSupersedes #8067",
+      old_comments: "Superseded by #8235, merged. Closing.",
+    });
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout).declaration_source).toBe(
+      "old-pr-successor-reference",
+    );
+  });
+
+  it("fails when the old PR names a different successor than the bundle's", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      successor_text: "Wire riders (#7734)\nFixes #7734",
+      old_comments: "Content successor: #9999 merged.",
+    });
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).message).toContain("no successor declaration");
+  });
+
+  it("allows old-only files proven absorbed on main, naming them", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      old_files: [...base.old_files, "src/moved-away.ts", "src/identical.ts"],
+      old_only_absorbed: [
+        {
+          path: "src/moved-away.ts",
+          reason: "present at old base, absent on main (moved/deleted by merged work)",
+        },
+        { path: "src/identical.ts", reason: "identical to main" },
+      ],
+    });
+    expect(status).toBe(0);
+    const result = JSON.parse(stdout);
+    expect(result.old_only_functional).toEqual([]);
+    expect(result.old_only_absorbed.map((e: any) => e.path)).toEqual([
+      "src/moved-away.ts",
+      "src/identical.ts",
+    ]);
+  });
+
+  it("absorbed list cannot excuse a file outside the old-only set mismatch", () => {
+    const { status, stdout } = runProof({
+      ...base,
+      old_files: [...base.old_files, "src/unique.ts"],
+      old_only_absorbed: [{ path: "src/other.ts", reason: "identical to main" }],
+    });
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).old_only_functional).toEqual(["src/unique.ts"]);
   });
 
   it("bare shared #N mentions do not prove the same issue", () => {
@@ -114,6 +187,30 @@ describe("successor-proof verifier (#8112)", () => {
     );
     expect(stdout).toContain("src/a.ts");
     expect(stdout).toContain("src/b.ts");
+    expect(stdout).toContain("declaration: successor-declaration");
+  });
+
+  it("parses successor references from old PR text, ignoring unpublished successors", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "successor-refs-"));
+    const file = path.join(dir, "comments.md");
+    fs.writeFileSync(
+      file,
+      "Superseded by #8235, merged. Closing.\n" +
+        "Content successor: #8267 merged. Must not merge.\n" +
+        "Content successor: successor prepared unpublished behind #8271; branch preserved.\n" +
+        "Budget #7231 and bare mention of #9999 do not count.\n" +
+        "## Anti-Work-Loss Guardrail Alert: closed as superseded without proof.\n",
+    );
+    try {
+      const stdout = execFileSync(
+        "python3",
+        [scriptPath, "--parse-successor-refs", file],
+        { encoding: "utf-8" },
+      );
+      expect(stdout.trim().split("\n")).toEqual(["8235", "8267"]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("parses structured Supersedes declarations, ignoring prose mentions", () => {

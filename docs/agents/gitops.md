@@ -1091,20 +1091,30 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      both PRs must reference the same issue (closing/refs keyword or title
      `(#N)`; bare `#N` mentions do not count) and the old PR's changed-file
      set must be a subset of the successor's, except old-only
-     docs/changelog files, which are allowed and named. Successor-improved
-     or condensed content therefore passes; patch-equivalence is not
-     required.
+     docs/changelog files and old-only files proven already absorbed on
+     main (identical to main/successor head, or present at the old base
+     but since moved/deleted on main), which are allowed and named.
+     Successor-improved or condensed content therefore passes;
+     patch-equivalence is not required.
    - On PASS it posts the proof bundle comment (successor PR, file-set
      comparison, verifier output, `superseded-proof` marker), labels,
      auto-closes the old PR, and deletes its branch.
    - On mismatch (old-only functional file, issue mismatch, missing
      declaration) it alerts on the old PR and does **not** close it â€”
      harvest the old-only delta or fix the declaration.
-   - The closure watchdog accepts a recorded proof only after
-     re-verifying it (label + marker + merged successor + verifier PASS);
-     a `superseded` label alone never skips reopen. (This corrects the
-     earlier wording here, which claimed a label-only bypass the code
-     never had.)
+   - Manual superseded closure also works: label the old PR `superseded`
+     and name the successor in a comment (`Superseded by #<new>` or
+     `Content successor: #<new>`), then close. The closure watchdog
+     parses that successor reference (or a recorded proof marker, or the
+     successor's `Supersedes` declaration), builds the proof bundle
+     itself, and verifies successor merged + same issue + file subset;
+     on PASS it posts the proof marker, deletes the branch, and the PR
+     stays closed. This covers duplicate old PRs a successor declaration
+     does not name. An unmerged successor or a proof mismatch reopens
+     and alerts â€” a `superseded` label alone never skips reopen, and no
+     pre-recorded proof marker is required. (Requiring the marker was
+     the root cause of the 2026-12-23 manual closures reopening within
+     a minute despite merged successors.)
    - Retroactive case (successor merged before this mechanism, or the
      declaration was added after merge): dispatch `pr-closed.yml` with the
      successor PR number; the replay runs the same verification and
@@ -1113,7 +1123,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
 6. **Branches take care of themselves.** `delete_branch_on_merge` is ON for this
    repository, so GitHub deletes a merged PR's head branch â€” never delete it by
    hand. A superseded PR's branch is deleted by the `close-superseded` job
-   after proof PASS (or by the watchdog after re-verified recorded proof).
+   after proof PASS (or by the watchdog after its own proof PASS).
    Fork PRs are the exception: the base repository cannot delete a fork's branch.
 7. **Run the guardrail against a freshly fetched base.** `verify_pr_closure.py`
    compares the branch against `origin/main`. A stale local `origin/main`
