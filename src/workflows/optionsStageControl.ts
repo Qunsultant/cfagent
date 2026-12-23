@@ -121,7 +121,7 @@ import {
   type OptionsDecodedRequestShape,
   type OptionsRequestShape,
 } from "./optionsStepPorts";
-import { envStrings } from "./envStrings";
+import { envStrings } from "../supra/supraflo/core/envStrings";
 
 export type OptionsStageControlOperation =
   | "run"

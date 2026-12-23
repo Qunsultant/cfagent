@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAYMENT_STEP_IDS, SAGA_STEP_IDS } from "../src/supra/supraflo/core/stageRuntimeIds";
-import { WORKFLOW_CATALOG, workflowById } from "../src/workflows/workflowCatalog";
+import { WORKFLOW_CATALOG, workflowById } from "../src/supra/supraflo/core/workflowCatalog";
 
 function stepIdsIn(sourcePath: string): string[] {
   const src = readFileSync(sourcePath, "utf8");

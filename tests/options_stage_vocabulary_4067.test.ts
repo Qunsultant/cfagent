@@ -15,7 +15,7 @@ import {
   OPTIONS_DISPLAY_STAGES,
   OPTIONS_PIPELINE_STAGES,
 } from "../src/supra/supraflo/core/stageRuntimeIds";
-import { WORKFLOW_CATALOG } from "../src/workflows/workflowCatalog";
+import { WORKFLOW_CATALOG } from "../src/supra/supraflo/core/workflowCatalog";
 import { stageMessage } from "../src/supra/supraflo/core/stageMessage";
 
 const EIGHT = [

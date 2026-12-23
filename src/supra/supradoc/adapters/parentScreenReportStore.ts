@@ -17,7 +17,7 @@
  * refusal (no owner → null, never a default tenant).
  */
 import type { Env } from "../../../types";
-import type { ParentScreenReportInput } from "../../../workflows/workflowPorts";
+import type { ParentScreenReportInput } from "../../supraflo/ports/workflowPorts";
 import { resolveStockReportFormatStatus } from "../core/stockReportFormatStatus";
 import { storeReportAtGeneration } from "../../../services/scheduledReports";
 import { createStructuredLogger } from "../../../observability/structuredLogger";

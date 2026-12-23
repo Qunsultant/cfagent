@@ -19,8 +19,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { CfWorkflowAdapter } from "../src/workflows/cfWorkflowAdapter";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { CfWorkflowAdapter } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -38,7 +38,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 const T0 = Date.parse("2026-11-29T00:00:00.000Z");
 

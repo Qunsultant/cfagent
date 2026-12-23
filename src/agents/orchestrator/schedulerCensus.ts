@@ -401,7 +401,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik's stage transport: the one publish path for analysis-done stage messages.",
   },
   {
-    file: "src/agents/scheduledTasksPipeline.ts",
+    file: "src/supra/supraflo/core/scheduledTasksPipeline.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -458,7 +458,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
   },
   // --- Workflow dispatch: SupraTik dispatches TO the workflow residency. ---
   {
-    file: "src/agents/scheduledTasksPipeline.ts",
+    file: "src/supra/supraflo/core/scheduledTasksPipeline.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -490,7 +490,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik dispatches the payment job to the workflow residency through the one start seam; the workflow executes.",
   },
   {
-    file: "src/workflows/cfWorkflowAdapter.ts",
+    file: "src/supra/supraflo/adapters/cfWorkflowAdapter.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -506,7 +506,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A restart through the one seam's restart operation: re-driving an existing instance, never a new schedule.",
   },
   {
-    file: "src/workflows/legRegistry.ts",
+    file: "src/supra/supraflo/ports/legRegistry.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -530,7 +530,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik dispatches the research run to the workflow residency through the one start seam; the workflow executes.",
   },
   {
-    file: "src/workflows/workflowInstanceSeam.ts",
+    file: "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
     kind: "workflow-dispatch",
     count: 2,
     disposition: "declared-consumer",
@@ -556,7 +556,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
   },
   
   {
-    file: "src/agents/scheduledTasksPipeline.ts",
+    file: "src/supra/supraflo/core/scheduledTasksPipeline.ts",
     kind: "timer",
     count: 2,
     disposition: "declared-consumer",
@@ -906,7 +906,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
   {
     id: "workflows",
     status: "declared-consumer",
-    evidence: ["src/workflows/workflowInstanceSeam.ts", "src/services/discreteJobDispatch.ts"],
+    evidence: ["src/supra/supraflo/adapters/workflowInstanceSeam.ts", "src/services/discreteJobDispatch.ts"],
     note: "SupraTik dispatches TO the workflow residency: the workflow executes the job SupraTik scheduled (including the 07:00 hunt dispatch); the workflow never schedules.",
   },
   {

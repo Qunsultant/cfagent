@@ -373,7 +373,7 @@ import {
  * path is frozen: no new importer uses it — import the leg from
  * ./canonicalReportLeg until the leg itself is retired, or the
  * writer seam directly. Live importers of this path at
- * deprecation: src/agents/scheduledTasksPipeline.ts and
+ * deprecation: src/supra/supraflo/core/scheduledTasksPipeline.ts and
  * src/supra/supraflo/adapters/jobPipelineWorkflow.ts (src/workflows/
  * optionsCanonicalLeg.ts imports the leg directly). The
  * @deprecated marker on the leg module itself belongs in

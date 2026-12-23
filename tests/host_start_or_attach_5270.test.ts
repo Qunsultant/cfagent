@@ -63,7 +63,7 @@ import {
   startStrategyScreenWorkflow,
   type OptionsWorkflowRunView,
 } from "../src/workflows/optionsWorkflowHost";
-import { workflowIdForJob } from "../src/workflows/workflowPorts";
+import { workflowIdForJob } from "../src/supra/supraflo/ports/workflowPorts";
 import type { BrokerStageInput, Env } from "../src/types";
 
 const USER = "owner@example.com";

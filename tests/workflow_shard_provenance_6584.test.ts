@@ -38,7 +38,7 @@ import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { chainRunProvenance } from "../src/services/optionsChainJobDefinition";
 import { startOptionsChainWorkflow } from "../src/workflows/optionsWorkflowHost";
-import { startPipelineJobWorkflow } from "../src/agents/scheduledTasksPipeline";
+import { startPipelineJobWorkflow } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import type { ShardChainContext } from "../src/types";
 import type { Env } from "../src/types";
 

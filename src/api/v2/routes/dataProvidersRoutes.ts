@@ -39,7 +39,7 @@ import {
   type DomainHonoEnv,
 } from "./domainBridge";
 import { SEEDING_JOB_ID } from "@supra/flo";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { canTriggerReseed, seedingAccessRefusal } from "@supra/who";
 import { requireSeedingDispatchIdentity } from "@supra/sec";
 
