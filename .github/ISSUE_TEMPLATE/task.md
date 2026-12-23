@@ -144,14 +144,14 @@ Mark every surface Touched with evidence or Not-applicable with a reason. An una
 
 ## Systemic check (REQUIRED)
 Existing machinery reused/enhanced:
-Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
+Derived invariant / generated census (the invariant or generated census that keeps this change converged; no new pin/census tests — legacy pins touched are deleted/derived, retiring under issue 8168):
 
 ## Loose-ends register (REQUIRED)
 List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
 
 ## Full-stack coverage (architecture-first — REQUIRED)
 
-Architecture first: one row per architecture layer, then the 15-factors mapped to that layer, then the full-stack areas mapped to that layer, then the platforms that layer enables. Layer rows, factor mappings, and full-stack mappings are fixed — do not edit them. Fill the Platforms column from the Domain table below, starting from the owning platform shown, and fill Status per row. A trailing `+` means: add the domain platform(s) this change affects. An unanswered row makes the issue incomplete. Factor numbers follow `docs/agentic-org/architecture.md` §6 (IBM 15-factor formulation): 1 One codebase, 2 API first, 3 Dependency management, 4 Design/build/release/run, 5 Configuration/credentials/code, 6 Logs, 7 Disposability, 8 Backing services, 9 Environment parity, 10 Administrative processes, 11 Port binding, 12 Stateless processes, 13 Concurrency, 14 Telemetry, 15 Authentication/authorization.
+Architecture first: one row per architecture layer, then the 15-factors mapped to that layer, then the full-stack areas mapped to that layer, then the platforms that layer enables. Layer rows, factor mappings, and full-stack mappings are fixed — do not edit them. Fill the Platforms column from the Domain table below, starting from the owning platform shown, and fill Status per row. A trailing `+` means: add the domain platform(s) this change affects. An unanswered row makes the issue incomplete. Factor numbers follow `docs/architecture/enterprise/ADD.md` §10.1 (fifteen-factor formulation): 1 One codebase, 2 API first, 3 Dependency management, 4 Design/build/release/run, 5 Configuration/credentials/code, 6 Logs, 7 Disposability, 8 Backing services, 9 Environment parity, 10 Administrative processes, 11 Port binding, 12 Stateless processes, 13 Concurrency, 14 Telemetry, 15 Authentication/authorization.
 
 | Row | Architecture layer | 15-factor(s) | Full-stack area(s) | Platform(s) enabled (fill from the Domain table; owning platform shown) | Status / evidence (Done + evidence, or N/A + reason) |
 |---|---|---|---|---|---|
@@ -272,7 +272,7 @@ UX surfaces touched + primitives/tokens used (or none):
 Architecture surfaces touched + patterns/boundaries/ADRs followed (or none):
 Reused surfaces (existing implementations reused — must match the ## Reuse class above):
 Rework justification (if rebuilding an existing capability, why — otherwise none):
-Regression risk + pins preserving existing behavior:
+Regression risk + behavior tests / derived invariants preserving existing behavior (legacy pins being retired under issue 8168, never added to):
 
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
@@ -301,7 +301,7 @@ All development on this issue must follow:
 - Design thinking — start from the user journey and UX: name the journey this change serves and how its value surfaces in UX
 
 ## Standing guardrails
-- TDD (gitops §7): every behavior change updates its pin tests in the same PR
+- TDD (gitops §7): every behavior change updates its behavior tests / derived invariants in the same PR; no new pins, touched hand lists deleted/derived (legacy pins retiring, issue 8168)
 - No silent nulls, no lazy fallbacks — fix root causes
 - User-facing messages carry business errors, not technical errors; technical detail stays in logs
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
@@ -317,12 +317,12 @@ All development on this issue must follow:
 - Reuse class (as filed, or as changed with reason — reuse / enhancement / new + evidence):
 - Test evidence (red, green, regression, integration/evaluation; CI runs; post-merge checks):
 - Change management (actual: change type, impacted surfaces, migration and data impact, rollout plan, rollback plan, communication, changelog entry):
-- Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
+- Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression proof — behavior tests / derived invariants):
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
 - Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
-- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Systemic check actuals (existing machinery reused/enhanced and derived-invariant / generated-census evidence):
 - Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):

@@ -1,3 +1,15 @@
+# Deprecated: docs/agentic-org/architecture.md
+
+Superseded 2026-12-22 (documentation reorganization slice 4, #8051).
+Overall architecture, governance, views, planes, contracts, and
+verification: `docs/architecture/enterprise/ADD.md` §16 (fifteen-factor
+numbering authority: ADD §10.1). Agentic structure:
+`docs/architecture/agentic/agentic-architecture.md` §11. Enforceable
+aspect rules: `docs/architecture/standards/standards.md` catalogue.
+Original preserved verbatim below.
+
+---
+
 Below are two companion documents you can give your agents:
 
 - `design.md`: how to discover, specify, and validate product and system behavior.

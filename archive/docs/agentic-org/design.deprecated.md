@@ -1,3 +1,16 @@
+# Deprecated: docs/agentic-org/design.md
+
+Superseded 2026-12-22 (documentation reorganization slice 4, #8051).
+Agentic product design: `docs/architecture/design/agentic-product-design.md`.
+UX design: `docs/architecture/design/ux-design.md`. UX structure:
+`docs/architecture/UX/ux-architecture.md` §22. Identity/determinism
+structure: `docs/architecture/agentic/agentic-architecture.md` §11.4–§11.5.
+Enforceable rules: `docs/architecture/standards/standards.md` catalogue
+(including the UX and accessibility standard). Original preserved
+verbatim below.
+
+---
+
 Below are two companion documents you can give your agents:
 
 - `design.md`: how to discover, specify, and validate product and system behavior.

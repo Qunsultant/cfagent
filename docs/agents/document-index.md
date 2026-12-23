@@ -76,7 +76,15 @@ archive/                            Repo root, path-mirrored consolidated source
 Architecture and design are **separate documents**. Architecture states what
 exists, its boundaries, ownership, and principles; design states how it is
 realized — components, interfaces, data, flows, and decisions in detail.
-Neither is a section of the other.
+Neither is a section of the other. By type: architecture is structure
+(components, planes, relationships, flow — overall
+`docs/architecture/enterprise/ADD.md` §16, agentic
+`docs/architecture/agentic/agentic-architecture.md` §11); a standard is
+enforceable rules (one per aspect,
+`docs/architecture/standards/standards.md`); design documents live in
+`docs/architecture/design/` (agentic product design, UX design), never
+inside an architecture document; agentic sections belong in the agentic
+architecture, not the agentic standard.
 
 ## Hub document naming and homes
 
