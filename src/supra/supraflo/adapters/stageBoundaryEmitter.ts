@@ -20,12 +20,12 @@
  * "published" from "skipped", and nothing is ever silent.
  */
 import { buildStageBoundaryMessage, publishStageBoundaryMessage, type StageQueueSend } from "./stageQueueTransport";
-import type { StageFamily } from "../supra/supraflo/core/stageMessage";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { StageFamily } from "../core/stageMessage";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "workflows/stageBoundaryEmitter",
+  component: "supra/supraflo/adapters/stageBoundaryEmitter",
 });
 
 

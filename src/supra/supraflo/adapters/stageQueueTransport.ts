@@ -78,15 +78,15 @@ import {
   stageMessage,
   type StageMessage,
   type StockStageId,
-} from "../supra/supraflo/core/stageMessage";
-import { stageAnalysisKey } from "../supra/supraflo/core/stageRuntimeIds";
-import { STAGE_IDS_BY_FAMILY, type StageFamily } from "../supra/supraflo/core/stageMessage";
-import { maxAttemptsForStage, resolveStageConfig } from "../supra/supraflo/core/stageConfig";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+} from "../core/stageMessage";
+import { stageAnalysisKey } from "../core/stageRuntimeIds";
+import { STAGE_IDS_BY_FAMILY, type StageFamily } from "../core/stageMessage";
+import { maxAttemptsForStage, resolveStageConfig } from "../core/stageConfig";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "workflows/stageQueueTransport",
+  component: "supra/supraflo/adapters/stageQueueTransport",
 });
 
 

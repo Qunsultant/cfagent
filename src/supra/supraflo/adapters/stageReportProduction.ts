@@ -52,24 +52,24 @@
  * returned — persistRun must never fail the run on an
  * artifact failure.
  */
-import { codedMessage } from "../outcomes/outcomeAspects";
-import { createD1StageClaimStore } from "../data/stageClaimsStore";
+import { codedMessage } from "../../../outcomes/outcomeAspects";
+import { createD1StageClaimStore } from "../../../data/stageClaimsStore";
 import {
   consumeAnalysisDone,
   type PersistedAnalysis,
   type StageClaimStore,
 } from "./stageReportConsumer";
-import { stageIdempotencyKey, stageMessage } from "../supra/supraflo/core/stageMessage";
+import { stageIdempotencyKey, stageMessage } from "../core/stageMessage";
 // Re-exported from the pure-data runtime ids (see the note there):
 // stageQueueTransport needs only the key, not this module. The
 // local import serves this file's own internal use.
-import { stageAnalysisKey } from "../supra/supraflo/core/stageRuntimeIds";
-export { STAGE_ANALYSIS_KEY_PREFIX, stageAnalysisKey } from "../supra/supraflo/core/stageRuntimeIds";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { stageAnalysisKey } from "../core/stageRuntimeIds";
+export { STAGE_ANALYSIS_KEY_PREFIX, stageAnalysisKey } from "../core/stageRuntimeIds";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "workflows/stageReportProduction",
+  component: "supra/supraflo/adapters/stageReportProduction",
 });
 
 
@@ -153,7 +153,7 @@ export async function consumeAnalysisDoneMessage(args: {
   env: unknown;
   storage: StagePdfBlobStore;
   claims?: StageClaimStore;
-  message: import("../supra/supraflo/core/stageMessage").StageMessage;
+  message: import("../core/stageMessage").StageMessage;
   userLogin: string;
   attempt?: number;
   generate?: StagePdfGenerate;

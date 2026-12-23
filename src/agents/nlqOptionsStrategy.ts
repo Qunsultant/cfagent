@@ -63,7 +63,7 @@ import {
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
 } from "../workflows/optionsWorkflowHost";
-import type { StageQueueSend } from "../workflows/stageQueueTransport";
+import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import type { PanelDiscoveryResult } from "../services/recommendationKernel";
 
 export { buildTypeRollup } from "../trading";

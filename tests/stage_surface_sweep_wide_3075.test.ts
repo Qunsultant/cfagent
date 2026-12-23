@@ -2,7 +2,7 @@
  * Issue #3075 - the WIDE sweep.
  *
  * The earlier #3075 PR swept one surface (`stageReportConsumer`) and said so.
- * This one sweeps every module in `src/workflows/` that speaks the stage
+ * This one sweeps every stage module (SupraFlo home core/adapters/ports + any left in `src/workflows/`, #7948) that speaks the stage
  * vocabulary, and it fails closed: a raw dead-letter literal, an uncatalogued
  * code, or a magic retry budget anywhere in those files breaks the build until
  * someone either codes it or lists it here with a reason.
@@ -14,15 +14,22 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAGE_MESSAGE_CATALOG, STAGE_MESSAGE_CODES } from "../src/supra/supraflo/core/stageConfig";
 
-const WORKFLOW_DIR = "src/workflows";
+/** Stage modules live in the SupraFlo home since #7948 slices 1-3. */
+const STAGE_DIRS = [
+  "src/workflows",
+  "src/supra/supraflo/core",
+  "src/supra/supraflo/adapters",
+  "src/supra/supraflo/ports",
+] as const;
 
 /** Every file that speaks the stage contract, discovered rather than listed. */
 function sweptSurfaces(): string[] {
-  return readdirSync(WORKFLOW_DIR)
-    .filter((name) => /^stage.*\.ts$/.test(name))
-    .filter((name) => !name.endsWith(".test.ts"))
-    .map((name) => `${WORKFLOW_DIR}/${name}`)
-    .sort();
+  return STAGE_DIRS.flatMap((dir) =>
+    readdirSync(dir)
+      .filter((name) => /^stage.*\.ts$/.test(name))
+      .filter((name) => !name.endsWith(".test.ts"))
+      .map((name) => `${dir}/${name}`),
+  ).sort();
 }
 
 /**
@@ -47,8 +54,8 @@ describe("wide surface sweep (#3075)", () => {
   it("discovers the stage surfaces (a new stage module is swept automatically)", () => {
     const surfaces = sweptSurfaces();
     expect(surfaces.length).toBeGreaterThanOrEqual(4);
-    expect(surfaces).toContain("src/workflows/stageReportConsumer.ts");
-    expect(surfaces).toContain("src/workflows/stageTabularConsumer.ts");
+    expect(surfaces).toContain("src/supra/supraflo/adapters/stageReportConsumer.ts");
+    expect(surfaces).toContain("src/supra/supraflo/adapters/stageTabularConsumer.ts");
   });
 
   it("no raw dead-letter literal survives on any swept surface", () => {

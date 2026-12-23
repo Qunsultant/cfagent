@@ -30,7 +30,7 @@ import {
   createStrategyScreenPorts,
   panelResultToPipelineResult,
 } from "./strategyScreenPorts";
-import type { StageQueueSend } from "./stageQueueTransport";
+import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import type {
   PanelDiscoveryInput,
   PanelDiscoveryResult,

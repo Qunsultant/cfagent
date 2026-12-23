@@ -36,10 +36,10 @@ import {
   executeAnalysisDoneQueueMessage,
   isAnalysisDoneStageMessage,
   publishAnalysisDone,
-} from "../src/workflows/stageQueueTransport";
+} from "../src/supra/supraflo/adapters/stageQueueTransport";
 import { stageMessage } from "../src/supra/supraflo/core/stageMessage";
-import { consumeAnalysisDoneMessage } from "../src/workflows/stageReportProduction";
-import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
+import { consumeAnalysisDoneMessage } from "../src/supra/supraflo/adapters/stageReportProduction";
+import { consumeAnalysisDone } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import worker from "../src/server";
 
 function claimsStore() {

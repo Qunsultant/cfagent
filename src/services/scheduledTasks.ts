@@ -776,7 +776,7 @@ export class ScheduledTasksService {
      *  null when unbound) â€” the service itself must never name the
      *  binding (messaging_ports pin). Absent, the pipeline runs
      *  unpublished, exactly as before. */
-    private stageQueue?: import("../workflows/stageQueueTransport").StageQueueSend | null,
+    private stageQueue?: import("../supra/supraflo/adapters/stageQueueTransport").StageQueueSend | null,
     /**
      * Issue #4278: the one engine seam (runStockScreenViaEngine)
      * the monolithic scheduled screen runs through. Optional:
