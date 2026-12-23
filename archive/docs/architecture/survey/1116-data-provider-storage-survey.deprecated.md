@@ -1,3 +1,13 @@
+# Deprecated — Data provider / storage survey (survey copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051).**
+> Byte-identical duplicate of the single-source owning document
+> `docs/architecture/data/data-provider-platform-survey.md` (verified identical content hash on current main).
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/data/data-provider-platform-survey.md
+
+---
+
 # Data provider / storage survey — 2026-10-23 (main @ a199f62d)
 
 Read-only survey for the provider-plugin-platform epic. Full detail in the survey report (chat, 2026-10-23).
