@@ -56,7 +56,7 @@ import {
   auditScheduleControlBeforeWrite,
   auditScheduleControlRefusal,
   resolveScheduleControlCaller,
-} from "./schedules";
+} from "@supra/tik";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../../../types";
 import {

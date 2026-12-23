@@ -174,11 +174,6 @@ import {
   BrowserScrapeTablesCommand,
   SlackSendPreTradeApprovalCommand,
   SlackDispatchTransactionSnapCommand,
-  StockCopilotStatusCommand,
-  StockCopilotControlCommand,
-  StockCopilotIntrospectCommand,
-  StockCopilotLearningsCommand,
-  StockCopilotEvaluateCommand,
   StockCopilotRemediateGapsCommand,
 } from "./meshDoorCommands";
 import {
@@ -1599,11 +1594,9 @@ export const McpToolFactory = PlatformCommandRegistry;
 
     // Issue #3513: Stock Copilot chat doors — inspect loop status,
     // open positions with exit plans, cycle activity, and execution controls.
-    self.registerTool(new StockCopilotStatusCommand());
-    self.registerTool(new StockCopilotControlCommand());
-    self.registerTool(new StockCopilotIntrospectCommand());
-    self.registerTool(new StockCopilotLearningsCommand());
-    self.registerTool(new StockCopilotEvaluateCommand());
+    // #8129 (6d-1): stock_copilot_status/control/learnings/evaluate/
+    // introspect are direct SupraRes doors (stockCopilotMcpTools.ts),
+    // never platform commands. remediate_gaps stays until #8300.
     self.registerTool(new StockCopilotRemediateGapsCommand());
 
     // Tracker #2708 A3 (#2760): the standalone web fetch — the

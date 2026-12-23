@@ -72,7 +72,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/server/routes/handlers/schedules.ts",
+    file: "src/supra/supratik/doors/schedulesHandler.ts",
     kind: "agent-schedule",
     what: "The schedules surface: creates/updates the Agents SDK schedule rows that fire one run each.",
     documentedGap:

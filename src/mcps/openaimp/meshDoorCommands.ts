@@ -105,7 +105,6 @@
  *     NLQ.
  */
 
-import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import type {
@@ -113,8 +112,6 @@ import type {
   BrowserInspectResult,
 } from "../../types";
 import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
   proposeStockTradeViaDoor,
@@ -132,8 +129,6 @@ import {
   scrapePageTablesViaDoor,
   sendPreTradeApprovalTicketViaDoor,
   dispatchTransactionSnapViaDoor,
-  type ScheduledGoalsDoorResult,
-  type ScheduledGoalTriggerDoorResult,
   type PaymentBudgetDoorResult,
   type PaymentsOverviewDoorResult,
   type TradeProposalDoorResult,
@@ -148,39 +143,27 @@ import {
   type PreTradeApprovalDraftDoorInput,
   type PreTradeApprovalTicketDoorResult,
 } from "../../agents/orchestrator/meshDoors";
-import { MeshDoorError } from "@supra/via/door-identity";
+// #8306 slice D: scheduled-goal doors live in SupraTik (direct door
+// consumption; no new command registration, CPO #7793 — this
+// existing command file only repoints its import). Direct door
+// file, not the @supra/tik barrel: the barrel chain reaches
+// commands.ts, which registers these command classes at module
+// evaluation — a barrel import here is a cycle that leaves the
+// classes undefined (options-doors direct-import precedent).
+import {
+  listScheduledGoalsViaDoor,
+  triggerScheduledGoalViaDoor,
+  type ScheduledGoalsDoorResult,
+  type ScheduledGoalTriggerDoorResult,
+} from "../../supra/supratik/doors/scheduledGoalsDoor";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
-import { readActingLoginSetting, writeActingLoginSetting } from "@supra/set"; // #7893 D1 settings
+import { readActingLoginSetting } from "@supra/set"; // #7893 D1 settings
 import { resolveTenantBrokerSelection } from "../../services/tenantProviders";
 import {
-  getStockCopilotStatusViaDoor,
-  controlStockCopilotViaDoor,
-  introspectStockCopilotViaDoor,
-  fileStockCopilotProposalViaDoor,
-  getLearningsViaDoor,
-  evaluateStockCopilotViaDoor,
-  type StockCopilotDoorDeps,
-  type StockCopilotStatusResult,
-  type StockCopilotControlInput,
-  type StockCopilotControlResult,
-  type StockCopilotLearningsResult,
-} from "../../agents/orchestrator/meshStockCopilotDoor";
-import {
-  type StockCopilotIntrospectionResult,
   remediatePlatformGaps,
   type PlatformRemediationResult,
 } from "../../services/stockCopilotIntrospection";
-import type { StockCopilotEvaluationResult } from "../../services/stockCopilotEvaluation";
-import { COPILOT_SESSIONS } from "../../services/stockCopilotSessions";
-import { RunStockScreenInputSchema } from "../../supra/suprares/doors/screenerSchemas";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-
-/** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
-const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "mcps/openaimp/meshDoorCommands",
-});
 
 /**
  * Issue #2428 (Agent Mesh S17): record this door call's hop on
@@ -941,225 +924,11 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
    command, no registry besides SupraReg. */
 
 /* ------------------------------------------------------------------ */
-/* stock_copilot_status & stock_copilot_control (#3513)               */
+/* stock_copilot_status/control/learnings/evaluate/introspect are     */
+/* RETIRED as commands (#8129 slice 6d-1): direct SupraRes doors      */
+/* (src/supra/suprares/doors/stockCopilotMcpTools.ts), no platform    */
+/* command, no registry besides SupraReg.                             */
 /* ------------------------------------------------------------------ */
-
-export function meshStockCopilotDoorContextFromMcp(context: McpToolContext): StockCopilotDoorDeps {
-  if (!resolveAgentDbBinding(context.env)) {
-    throw new MeshDoorError(
-      "door_unavailable",
-      "Stock Copilot door requires the D1 AGENT_DB binding (#7530).",
-    );
-  }
-  return {
-    env: context.env,
-    // #7893: SupraSet D1 settings only — no DO mas_settings port.
-    readSettingRaw: (key: string) =>
-      readActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key),
-    writeSetting: async (key: string, value: string) => {
-      try {
-        await writeActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key, value);
-      } catch (e) {
-        structuredLog.error("stock_copilot.setting_write_failed", {
-          message: "Failed to write setting via MCP door",
-          key,
-          error: e instanceof Error ? e.message : String(e),
-        });
-        throw e;
-      }
-    },
-    audit: (type, agent, payload) => {
-      try {
-        context.audit(type, agent, payload);
-      } catch {}
-    },
-  };
-}
-
-export class StockCopilotStatusCommand implements IMcpToolCommand<Record<string, never>> {
-  readonly name = "stock_copilot_status";
-  // Issue #4164: this payload also answers "how many strategies do you
-  // know" (`strategies`) and "which broker in which mode" (`activeBroker`,
-  // `activeMode`) - the two questions the copilot used to answer from
-  // synthesized knowledge after a failed document search.
-  readonly description =
-    "Inspect the real-time status of the autonomous Stock Copilot trading loop. This is the authoritative source for: the strategies the loop runs (`strategies` — the answer to \"how many / which strategies do you know\"), the active broker and mode (`activeBroker`, `activeMode` — the answer to \"which broker in which mode\"), the current and enabled sessions, open positions with bracket exit targets (take-profit, stop-loss), recently closed trades, and recent cycle activity/refusal telemetry.";
-  readonly zodSchema = z.object({});
-
-  async execute(
-    _input: Record<string, never>,
-    context: McpToolContext,
-  ): Promise<StockCopilotStatusResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await getStockCopilotStatusViaDoor(undefined, undefined, 
-      meshStockCopilotDoorContextFromMcp(context),
-      actingLogin,
-    );
-    context.audit("stock_copilot_status", "mcp", {
-      actingLogin: actingLogin ?? null,
-      status: result.status,
-      activeBroker: result.activeBroker,
-      activeMode: result.activeMode,
-      openCount: result.openPositions.length,
-    });
-    return result;
-  }
-}
-
-export class StockCopilotControlCommand implements IMcpToolCommand<StockCopilotControlInput> {
-  readonly name = "stock_copilot_control";
-  readonly description =
-    "Pause or resume the autonomous Stock Copilot trading loop, enable/disable 24/7 Autopilot and emergency kill-switch, configure Autopilot risk limits, switch interactive Chat Copilot execution mode ('hitl' vs 'autonomous'), set cycle cadence/interval, update enabled trading sessions, configure watch universe, switch loop execution mode (deterministic vs agentic), or toggle RSI mode (governed vs self).";
-  readonly zodSchema = z.object({
-    paused: z.boolean().optional().describe("Pause or resume the loop"),
-    pauseUntil: z.string().optional().describe("Pause trading until specific time (e.g. '9:30 AM')"),
-    autopilotRunning: z.boolean().optional().describe("Enable or disable the autonomous Autopilot envelope"),
-    copilotExecutionMode: z.enum(["hitl", "autonomous"]).optional().describe("Interactive chat execution mode ('hitl' or 'autonomous')"),
-    killSwitch: z.boolean().optional().describe("Engage or clear the emergency Autopilot kill-switch"),
-    killSwitchReason: z.string().optional().describe("Reason for engaging the emergency kill-switch"),
-    autopilotLimits: z
-      .object({
-        maxPositionPct: z.number().positive().max(100).optional(),
-        minCashReservePct: z.number().min(0).max(100).optional(),
-        maxOrdersPerDay: z.number().int().positive().optional(),
-        drawdownAlertPct: z.number().positive().max(100).optional(),
-        universeAllowlist: z.array(z.string()).optional(),
-      })
-      .optional()
-      .describe("Optional Autopilot risk policy limit overrides"),
-    cadence: z.string().optional().describe("Cycle interval cadence (e.g. 'every 1 hour', 'every 30 minutes')"),
-    sessions: z.array(z.enum(COPILOT_SESSIONS as unknown as [string, ...string[]])).optional().describe("Enabled session IDs"),
-    universe: z.union([z.string(), z.array(z.string())]).optional().describe("Universe preset or ticker array"),
-    strategies: z.union([z.string(), z.array(z.string())]).optional().describe("Strategy array or 'all'"),
-    executionMode: z.enum(["deterministic", "agentic"]).optional().describe("Execution mode"),
-    rsiMode: z.enum(["governed", "self"]).optional().describe("RSI mode ('governed' or 'self')"),
-  });
-
-  async execute(
-    input: StockCopilotControlInput,
-    context: McpToolContext,
-  ): Promise<StockCopilotControlResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await controlStockCopilotViaDoor(undefined, undefined, 
-      meshStockCopilotDoorContextFromMcp(context),
-      actingLogin,
-      input,
-    );
-    context.audit("stock_copilot_control", "mcp", {
-      actingLogin: actingLogin ?? null,
-      paused: result.paused,
-      enabledSessions: result.enabledSessions,
-      executionMode: result.executionMode,
-    });
-    return result;
-  }
-}
-
-export class StockCopilotLearningsCommand implements IMcpToolCommand<{ limit?: number }> {
-  readonly name = "stock_copilot_learnings";
-  readonly description =
-    "Retrieve distilled learnings, critic verdicts, and self-corrections from recent autonomous Stock Copilot cycles. Explains past adaptation recommendations and trade rejections.";
-  readonly zodSchema = z.object({
-    limit: z.number().int().positive().max(100).optional().describe("Maximum learning records to return"),
-  });
-
-  async execute(
-    input: { limit?: number },
-    context: McpToolContext,
-  ): Promise<StockCopilotLearningsResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await getLearningsViaDoor(undefined, undefined, 
-      meshStockCopilotDoorContextFromMcp(context),
-      actingLogin,
-      input.limit,
-    );
-    context.audit("stock_copilot_learnings", "mcp", {
-      actingLogin: actingLogin ?? null,
-      count: result.learnings.length,
-    });
-    return result;
-  }
-}
-
-export class StockCopilotEvaluateCommand implements IMcpToolCommand<{ symbol: string; strategies?: string[] }> {
-  readonly name = "stock_copilot_evaluate";
-  readonly description =
-    "Evaluate a single stock symbol against the Copilot's active pattern and quantitative strategies on demand without placing orders or modifying portfolio positions.";
-  readonly zodSchema = z.object({
-    symbol: z.string().min(1).describe("Stock ticker symbol"),
-    strategies: z.array(z.string()).optional().describe("Optional strategy IDs"),
-  });
-
-  async execute(
-    input: { symbol: string; strategies?: string[] },
-    context: McpToolContext,
-  ): Promise<StockCopilotEvaluationResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await evaluateStockCopilotViaDoor(undefined, undefined, 
-      meshStockCopilotDoorContextFromMcp(context),
-      actingLogin,
-      input.symbol,
-      input.strategies,
-    );
-    context.audit("stock_copilot_evaluate", "mcp", {
-      actingLogin: actingLogin ?? null,
-      symbol: result.symbol,
-      barsCount: result.barsCount,
-    });
-    return result;
-  }
-}
-
-export class StockCopilotIntrospectCommand implements IMcpToolCommand<{
-  fileProposalGapId?: string;
-  approveProposalFiling?: boolean;
-}> {
-  readonly name = "stock_copilot_introspect";
-  readonly description =
-    "Perform runtime tool-driven reflection and self-explanation of the Stock Copilot: inspects active tools mapped across the 5-stage execution pipeline (Feed, Enrich, Analyze, Generate, Deliver), live configuration state from DO SQLite (cadence, sessions, broker/mode, universe, pause), and distilled learnings from recent cycle executions.";
-  readonly zodSchema = z.object({
-    fileProposalGapId: z.string().optional().describe("Optional: the gapId of a governed proposal to FILE as a GitHub issue after the introspection. Requires approveProposalFiling=true (#5057)."),
-    approveProposalFiling: z.boolean().optional().describe("Optional: explicit human approval for filing fileProposalGapId. Filing refuses without it \u2014 the agent proposes, the human disposes."),
-  });
-
-  async execute(
-    input: { fileProposalGapId?: string; approveProposalFiling?: boolean },
-    context: McpToolContext,
-  ): Promise<
-    StockCopilotIntrospectionResult & {
-      filedProposal?: { gapId: string; number: number; url: string };
-    }
-  > {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const doorContext = meshStockCopilotDoorContextFromMcp(context);
-    const result = await introspectStockCopilotViaDoor(undefined, undefined, 
-      doorContext,
-      actingLogin,
-    );
-    context.audit("stock_copilot_introspect", "mcp", {
-      actingLogin: actingLogin ?? null,
-      broker: result.configuration.broker,
-      mode: result.configuration.mode,
-      stagesCount: result.pipeline.length,
-    });
-    if (!input.fileProposalGapId) return result;
-    const filed = await fileStockCopilotProposalViaDoor(undefined, undefined, 
-      doorContext,
-      actingLogin,
-      {
-        gapId: input.fileProposalGapId,
-        approve: input.approveProposalFiling === true,
-      },
-      result.reflection.capabilityProposals,
-    );
-    return { ...result, filedProposal: filed };
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* stock_copilot_remediate_gaps                                       */

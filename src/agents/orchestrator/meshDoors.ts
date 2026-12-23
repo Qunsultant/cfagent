@@ -105,7 +105,6 @@ import type {
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { createGoalScheduleService } from "../../services/goalScheduleService";
 import {
   AGENTIC_SPEND_AGENT_ID,
   type PaymentRecord,
@@ -398,76 +397,9 @@ export function getPaymentsAgentDoor(env: Env): PaymentsAgentDoorStub {
   );
 }
 
-// ---------------------------------------------------------------------------
-// ScheduledAgent door — list/inspect the goal catalogue, trigger one
-// ---------------------------------------------------------------------------
-
-export interface ScheduledGoalsDoorResult {
-  goals: ScheduledGoal[];
-}
-
-/**
- * List the scheduled-goal catalogue, or inspect one goal when
- * goalId is given. The catalogue is the shared operator catalogue
- * the session-gated /api/schedule/* routes already expose to any
- * signed-in user (ScheduledGoal carries no owner field); the door
- * mirrors that authority for an identified chat user. An unknown
- * goalId is an honest goal_not_found error, never an empty success.
- */
-export async function listScheduledGoalsViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  goalId?: string,
-): Promise<ScheduledGoalsDoorResult> {
-  requireActingLogin(actingLogin);
-  // Issue #6935 slice 5 — the catalogue is read from D1 through the
-  // Worker-side goal service, not the ScheduledAgent door: the
-  // catalogue already lives in `unified_schedules` (`kind='goal'`
-  // rows). A missing AGENT_DB binding fails honestly
-  // (door_unavailable), never a fabricated result.
-  if (!env.AGENT_DB) {
-    throw new MeshDoorError(
-      "door_unavailable",
-      "Scheduled-goal list is unavailable: AGENT_DB is not bound on this deployment.",
-    );
-  }
-  const goals = await createGoalScheduleService({ env }).listGoals();
-  if (goalId === undefined) return { goals };
-  const goal = goals.find((g) => g.id === goalId);
-  if (!goal) {
-    throw new MeshDoorError(
-      "goal_not_found",
-      `No scheduled goal with id "${goalId}" exists in the catalogue.`,
-    );
-  }
-  return { goals: [goal] };
-}
-
-export interface ScheduledGoalTriggerDoorResult {
-  goalId: string;
-  tick: ScheduleTick;
-}
-
-/**
- * Trigger one goal now. The returned tick is ScheduledAgent's own
- * outcome, verbatim: a budget-denied or skipped firing surfaces in
- * tick.errors / jobsSkipped — the door never converts it into a
- * success shape.
- */
-export async function triggerScheduledGoalViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  goalId: string,
-): Promise<ScheduledGoalTriggerDoorResult> {
-  requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  // Issue #3121 S3 (#3312) — the mesh door is a third entry path
-  // into the DO mutation methods, so it threads the identified chat
-  // user as the lifecycle-audit actor (the DO funnel emits
-  // `schedule.goal.triggered` with it when the goal fires).
-  const tick = await door.triggerGoal(goalId, undefined, actingLogin);
-  return { goalId, tick };
-}
+// Scheduled-goal door section moved to SupraTik (#8306 slice D):
+// src/supra/supratik/doors/scheduledGoalsDoor.ts behind @supra/tik.
+// Non-SupraTik meshDoors families stay here for CBO #8193 6c-1+.
 
 // ---------------------------------------------------------------------------
 // Worker-side pipeline dispatcher — the job pipeline's feed jobs (#3535)

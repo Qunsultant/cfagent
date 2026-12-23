@@ -27,6 +27,16 @@ import {
   executePlatformCommand,
 } from "./platformCommandRegistry";
 import type { McpToolContext } from "../patterns/interfaces";
+import {
+  STOCK_COPILOT_OPERATIONS,
+  executeStockCopilotTool,
+} from "../supra/suprares/doors/stockCopilotMcpTools";
+import {
+  authorizeMcpToolCall,
+  createProductionMcpPermissionPort,
+} from "@supra/sec/authz/mcpPermissionPorts";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
 export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
@@ -86,9 +96,14 @@ export function computeStockCopilotMcpActivation(deps: {
 }
 
 /**
- * Builds the `tool_openaimp_<name>` ToolSet directly from
- * `PlatformCommandRegistry` for in-process chat-turn execution, without
- * `this.mcp` (`cf_agents_mcp_servers` SQLite table) or `/mcp` HTTP loopback.
+ * Builds the `tool_openaimp_<name>` ToolSet for in-process chat-turn
+ * execution, without `this.mcp` (`cf_agents_mcp_servers` SQLite
+ * table) or `/mcp` HTTP loopback: platform commands from
+ * `PlatformCommandRegistry`, plus the direct SupraRes Stock Copilot
+ * doors (#8129 6d-1) declared from their operations registry — the
+ * Stock turn keeps tool_openaimp_stock_copilot_* (#3721) with the
+ * same identity guard, SupraSec scope gate and synchronous
+ * execution the retired command classes had.
  */
 export function createPlatformCatalogTurnTools(
   baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
@@ -102,9 +117,10 @@ export function createPlatformCatalogTurnTools(
       execute: async (input: Record<string, unknown>) => {
         const login = baseContext.actingLogin?.()?.trim() || undefined;
         if (!login) {
-          throw new Error(
-            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
-          );
+          throw new BusinessError("FAILURE_MCP_PERMISSION_DENIED", {
+            detail: `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
+            toolName: command.name,
+          });
         }
         return executePlatformCommand(command.name, input, {
           env: baseContext.env,
@@ -120,6 +136,39 @@ export function createPlatformCatalogTurnTools(
           listJobs: baseContext.listJobs,
           audit: baseContext.audit,
         });
+      },
+    });
+  }
+  for (const op of STOCK_COPILOT_OPERATIONS) {
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${op.name}`;
+    tools[key] = tool({
+      description: op.description,
+      inputSchema: op.inputSchema,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new BusinessError("FAILURE_MCP_PERMISSION_DENIED", {
+            detail: `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.name}' requires an active turn identity.`,
+            toolName: op.name,
+          });
+        }
+        await authorizeMcpToolCall(
+          baseContext.permissionPort ?? createProductionMcpPermissionPort(),
+          { kind: "session", login },
+          op.name,
+          {
+            sessionId: baseContext.sessionId,
+            audit: baseContext.audit,
+            decisionSink:
+              baseContext.permissionDecisionSink ??
+              createObservabilitySink(baseContext.env),
+          },
+        );
+        return executeStockCopilotTool(op.name, input, {
+          ...baseContext,
+          principal: { kind: "session", login },
+          actingLogin: () => login,
+        } as unknown as McpToolContext);
       },
     });
   }

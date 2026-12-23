@@ -649,7 +649,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Follow-up minting only — the webhook mints T4 follow-ups onto the async-job chain; it does not arm schedules, run tools, or change T4 chain semantics (retry, recovery, stuck detection).",
     adapter:
-      "src/supra/suprapub/doors/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/server/routes/handlers/schedules.ts webhook branch (DO mint).",
+      "src/supra/suprapub/doors/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/supra/supratik/doors/schedulesHandler.ts webhook branch (DO mint).",
   },
 ];
 
@@ -897,11 +897,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "start_trade_approval",
       "decide_trade_approval",
       "get_trade_approval_status",
-      "stock_copilot_status",
-      "stock_copilot_control",
-      "stock_copilot_introspect",
-      "stock_copilot_learnings",
-      "stock_copilot_evaluate",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -992,6 +987,22 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["run_options_strategy_screen", "options_copilot_stage_control"],
     notes:
       "Direct SupraRes capability doors (#8127, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; the SupraRes operations registry generates the catalog, /mcp/v2 registration, and dispatch over the options strategy/stage-control doors, preserving mcp:write scope, acting-identity gate, queued execution and audit.",
+  },
+  {
+    id: "suprares-stock-copilot-doors",
+    name: "SupraRes Stock Copilot doors",
+    source: "src/supra/suprares/doors/stockCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "stock_copilot_status",
+      "stock_copilot_control",
+      "stock_copilot_learnings",
+      "stock_copilot_evaluate",
+      "stock_copilot_introspect",
+    ],
+    notes:
+      "Direct SupraRes capability doors (#8129 slice 6d-1, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; the SupraRes operations registry generates the catalog, /mcp/v2 registration, chat turn tools and dispatch over the Stock Copilot door, preserving mcp:read/mcp:write scopes, acting-identity gate, HITL proposal filing, synchronous execution and audit. stock_copilot_remediate_gaps is not Stock — it stays a legacy command until Qunsultant/cfagent#8300 (SupraVia).",
   },
   {
     id: "mas-tools",
