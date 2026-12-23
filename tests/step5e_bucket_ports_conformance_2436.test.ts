@@ -46,7 +46,7 @@ import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
 import { renewETradeAccessToken, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 // On-chain verification is covered in x402_verifier.test.ts;
@@ -476,8 +476,7 @@ function paymentsEnv(sharedD1?: MockD1Database): Env {
 }
 
 function goodOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("sess-5e");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 

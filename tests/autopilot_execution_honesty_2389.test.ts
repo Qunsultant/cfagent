@@ -24,7 +24,7 @@ import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -56,14 +56,13 @@ function settle<T>(fn: () => T): Promise<T> {
 }
 
 function makeOrm(sessionId: string): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(sessionId);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
-function seedPreviewedTrade(orm: DatabaseORM, overrides: Record<string, unknown> = {}): string {
+async function seedPreviewedTrade(orm: DatabaseORM, overrides: Record<string, unknown> = {}): string {
   const id = (overrides.id as string) || "ord_2389_seed";
-  orm.trades.create({
+  await orm.trades.create({
     id,
     sessionId: "sess_2389",
     symbol: "NVDA",
@@ -127,28 +126,28 @@ describe("#2389 characterization — behaviour that must not change", () => {
 
   it("platform: a rejected decision still rejects the draft and moves no funds", async () => {
     const orm = makeOrm("sess_2389");
-    const id = seedPreviewedTrade(orm);
+    const id = await seedPreviewedTrade(orm);
     const platform = new ETradeTradingPlatform(SANDBOX_NO_KEYS_ENV, orm, "boss");
     const result = await settle(() => platform.executeOrder(id, HUMAN_DID, "rejected"));
     expect(result.success).toBe(false);
     expect(result.status).toBe("rejected");
     expect(result.executionId).toBe("");
-    expect(orm.trades.findById(id)?.status).toBe("rejected");
+    expect((await orm.trades.findById(id))?.status).toBe("rejected");
   });
 
   it("platform: an agent DID authorizer is still refused (HITL gate)", async () => {
     const orm = makeOrm("sess_2389");
-    const id = seedPreviewedTrade(orm);
+    const id = await seedPreviewedTrade(orm);
     const platform = new ETradeTradingPlatform(SANDBOX_NO_KEYS_ENV, orm, "boss");
     await expect(settle(() => platform.executeOrder(id, "did:agent:openaimp:trading", "approved"))).rejects.toThrow(
       /HITL Enforcement/
     );
-    expect(orm.trades.findById(id)?.status).toBe("previewed");
+    expect((await orm.trades.findById(id))?.status).toBe("previewed");
   });
 
   it("platform: the #1393 frozen-terms invariant still refuses an edited draft before any execution", async () => {
     const orm = makeOrm("sess_2389");
-    const id = seedPreviewedTrade(orm);
+    const id = await seedPreviewedTrade(orm);
     const platform = new ETradeTradingPlatform(SANDBOX_NO_KEYS_ENV, orm, "boss");
     await expect(
       settle(() =>
@@ -161,7 +160,7 @@ describe("#2389 characterization — behaviour that must not change", () => {
         } as any)
       )
     ).rejects.toThrow(/terms changed/i);
-    expect(orm.trades.findById(id)?.status).toBe("previewed");
+    expect((await orm.trades.findById(id))?.status).toBe("previewed");
   });
 
   it("client: a native PlaceOrderResponse order id still yields a broker-confirmed execution", async () => {
@@ -338,7 +337,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     // The draft carries the failed preview's own words — the reported
     // row's exact starting state.
     expect(draft.status).toBe("previewed");
-    expect(orm.trades.findById(draft.orderId)?.previewNotes).toContain("No active E*TRADE account key found");
+    expect((await orm.trades.findById(draft.orderId))?.previewNotes).toContain("No active E*TRADE account key found");
 
     const result = await settle(() => platform.executeOrder(draft.orderId, HUMAN_DID, "approved"));
 
@@ -349,7 +348,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     expect(result.success).toBe(false);
     expect(result.status).toBe("failed");
     expect(result.brokerOrderRef).toBe("");
-    const record = orm.trades.findById(draft.orderId);
+    const record = await orm.trades.findById(draft.orderId);
     expect(record?.status).toBe("previewed");
     expect(record?.orderRef ?? "").not.toMatch(/^et_ref_/);
     const row = mapTradeRecordToAutonomousAction(record as any);
@@ -358,7 +357,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
 
   it("platform: approval executes ONLY on a broker-confirmed client result, persisting the broker's reference", async () => {
     const orm = makeOrm("sess_2389");
-    const id = seedPreviewedTrade(orm);
+    const id = await seedPreviewedTrade(orm);
     const placeOrder = vi.fn(async (params: any) => ({
       success: true,
       orderId: params.orderId,
@@ -383,7 +382,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     expect(result.success).toBe(true);
     expect(result.status).toBe("executed");
     expect(result.brokerOrderRef).toBe("et_order_987");
-    const record = orm.trades.findById(id);
+    const record = await orm.trades.findById(id);
     expect(record?.status).toBe("executed");
     expect(record?.orderRef).toBe("et_order_987");
   });
@@ -402,7 +401,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     expect(result.success).toBe(false);
     expect(result.status).toBe("failed");
     expect(result.executionId).toBe("");
-    expect(orm.trades.findById(draft.orderId)?.status).toBe("previewed");
+    expect((await orm.trades.findById(draft.orderId))?.status).toBe("previewed");
   });
 
   it("client: the non-live fall-through no longer fabricates a simulated execution", async () => {
@@ -424,7 +423,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
 
   it("alpaca: approval returns an honest not-executed failure with no invented terms or references", async () => {
     const orm = makeOrm("sess_2389");
-    const id = seedPreviewedTrade(orm, { id: "alp_ord_2389" });
+    const id = await seedPreviewedTrade(orm, { id: "alp_ord_2389" });
     const alpaca = new AlpacaTradingPlatform(SANDBOX_NO_KEYS_ENV, orm, "boss");
     const res = await alpaca.executeOrder(id, HUMAN_DID, "approved");
     expect(res.success).toBe(false);
@@ -435,19 +434,19 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     expect(res.totalSettled).toBe(0);
     expect(res.message).toMatch(/not (been )?executed|not wired|no .*placement|credentials are not configured|not been placed/i);
     // The stored draft was not stamped executed either.
-    expect(orm.trades.findById(id)?.status).toBe("previewed");
+    expect((await orm.trades.findById(id))?.status).toBe("previewed");
   });
 
   it("alpaca: rejection still rejects, with no fabricated references", async () => {
     const orm = makeOrm("sess_2389");
-    const id = seedPreviewedTrade(orm, { id: "alp_ord_2389_r" });
+    const id = await seedPreviewedTrade(orm, { id: "alp_ord_2389_r" });
     const alpaca = new AlpacaTradingPlatform(SANDBOX_NO_KEYS_ENV, orm, "boss");
     const res = await alpaca.executeOrder(id, HUMAN_DID, "rejected");
     expect(res.success).toBe(false);
     expect(res.status).toBe("rejected");
     expect(res.executionId).toBe("");
     expect(res.brokerOrderRef).toBe("");
-    expect(orm.trades.findById(id)?.status).toBe("rejected");
+    expect((await orm.trades.findById(id))?.status).toBe("rejected");
   });
 
   it("approval engine: an async (Promise-returning) executor result is honoured, not misread as failure", async () => {
@@ -530,7 +529,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     const result = await executeNLQQueryAsync(orm, "sess_2389", plan, SANDBOX_NO_KEYS_ENV, "boss", HUMAN_DID);
     expect(result.summary).not.toMatch(/APPROVED & EXECUTED/);
     expect((result.rows[0] as any)?.status).not.toBe("EXECUTED");
-    expect(orm.trades.findById(draft.orderId)?.status).toBe("previewed");
+    expect((await orm.trades.findById(draft.orderId))?.status).toBe("previewed");
   });
 
   it("NLQ (legacy sync path): an approval is never reported as executed by a path that cannot place orders", async () => {
@@ -551,7 +550,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     const result = await executeNLQQuery(orm, "sess_2389", plan, SANDBOX_NO_KEYS_ENV, HUMAN_DID);
     expect(result.summary).not.toMatch(/APPROVED & EXECUTED/);
     expect((result.rows[0] as any)?.status).not.toBe("EXECUTED");
-    expect(orm.trades.findById(draft.orderId)?.status).toBe("previewed");
+    expect((await orm.trades.findById(draft.orderId))?.status).toBe("previewed");
   });
 
   it("feed mapper: fabricated references render as simulated, unreferenced rows render no provenance badge", () => {

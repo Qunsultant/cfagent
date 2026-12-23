@@ -31,6 +31,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { runReflection } from "../src/services/reflection";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 // A Sunday (the weekly guard only fires on Sundays).
 const SUNDAY = new Date("2026-10-18T12:00:00.000Z");
@@ -39,38 +40,69 @@ const MONDAY = new Date("2026-10-19T12:00:00.000Z");
 type FailPredicate = (text: string, params: any[]) => boolean;
 
 /**
- * In-memory fake for the SqlStorage seam the learnings/reviews services
- * use. `fail` injects a store failure for matching statements.
+ * D1 fake (FakeD1Database as AGENT_DB) for the learnings/reviews
+ * services. `fail` injects a store failure for matching statements.
  */
 function makeFakeSql(fail?: FailPredicate) {
-  const learnings: any[] = [];
-  const reviews: any[] = [];
-  const sql = {
-    exec(text: string, ...params: any[]) {
-      if (fail && fail(text, params)) throw new Error("injected store failure");
-      if (/^\s*CREATE/i.test(text)) return [];
-      if (/INSERT INTO mas_learnings/i.test(text)) {
-        const [id, domain, observation, evidence_refs, confidence, source] = params;
-        learnings.push({
-          id, domain, observation, evidence_refs, confidence, source,
-          created_at: new Date().toISOString(), superseded_by: null,
-        });
-        return [];
-      }
-      if (/FROM mas_learnings/i.test(text)) {
-        let rows = learnings.filter((r) => r.superseded_by === null);
-        const m = text.match(/domain = '([^']*)'/);
-        if (m) rows = rows.filter((r) => r.domain === m[1]);
-        rows = [...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-        return rows.map((r) => ({ ...r }));
-      }
-      if (/FROM mas_strategy_reviews/i.test(text)) {
-        return reviews.map((r) => ({ ...r }));
-      }
-      return [];
-    },
+  const db = new FakeD1Database();
+  const insertRow = (table: string, row: Record<string, any>) => {
+    const cols = Object.keys(row);
+    db.sqlite
+      .prepare(
+        `INSERT OR REPLACE INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
+      )
+      .run(...(cols.map((c) => row[c]) as never[]));
   };
-  return { sql, learnings, reviews };
+  // Live array view over a D1 table: length/find/filter/index read
+  // current rows; push inserts (seed seam).
+  const liveRows = (table: string): any[] =>
+    new Proxy([] as any[], {
+      get(_target, prop) {
+        const rows = db.sqlite
+          .prepare(`SELECT * FROM ${table} ORDER BY rowid ASC`)
+          .all() as any[];
+        if (prop === "length") return rows.length;
+        if (prop === "push")
+          return (...items: any[]) => {
+            for (const item of items) insertRow(table, item);
+            return rows.length + items.length;
+          };
+        const value = (rows as any)[prop];
+        return typeof value === "function" ? value.bind(rows) : value;
+      },
+    });
+  const learnings = liveRows("mas_learnings");
+  const reviews = liveRows("mas_strategy_reviews");
+  // Fail-injecting AGENT_DB wrapper: matching statements throw.
+  const wrapped = {
+    prepare(text: string) {
+      const stmt: any = db.prepare(text);
+      const wrap = (s: any, params: any[]): any => ({
+        bind: (...p: any[]) => wrap(s.bind(...p), p),
+        all: async () => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.all();
+        },
+        run: async () => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.run();
+        },
+        first: async (...a: any[]) => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.first(...a);
+        },
+        raw: async () => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.raw();
+        },
+      });
+      return wrap(stmt, []);
+    },
+    batch: (stmts: any[]) => (db as any).batch(stmts),
+    exec: (q: string) => db.exec(q),
+  };
+  const env = { AGENT_DB: wrapped } as any;
+  return { sql: wrapped, learnings, reviews, env, db };
 }
 
 function seedApprovedReviews(reviews: any[], n: number, label = "Momentum breakout") {
@@ -131,10 +163,10 @@ const loggedText = () =>
     .join("\n");
 
 describe("runReflection — persistence honesty (#784)", () => {
-  it("happy path: findings persist, result shape and run-meta text unchanged, nothing logged", () => {
-    const { sql, learnings, reviews } = makeFakeSql();
+  it("happy path: findings persist, result shape and run-meta text unchanged, nothing logged", async () => {
+    const { sql, learnings, reviews, env } = makeFakeSql();
     seedApprovedReviews(reviews, 5);
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.findings).toHaveLength(1);
     expect(result.findings[0].domain).toBe("strategy_ranking");
     expect(result.learningsRecorded).toBe(1);
@@ -146,10 +178,10 @@ describe("runReflection — persistence honesty (#784)", () => {
     expect(errSpy).not.toHaveBeenCalled();
   });
 
-  it("all learning writes fail: counted in learningsFailed, logged, findings still computed", () => {
-    const { sql, learnings, reviews } = makeFakeSql((text) => /INSERT INTO mas_learnings/i.test(text));
+  it("all learning writes fail: counted in learningsFailed, logged, findings still computed", async () => {
+    const { sql, learnings, reviews, env } = makeFakeSql((text) => /INSERT INTO mas_learnings/i.test(text));
     seedApprovedReviews(reviews, 5);
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.findings).toHaveLength(1);
     expect(result.learningsRecorded).toBe(0);
     expect(result.learningsFailed).toBe(2); // the finding write + the run-meta write
@@ -166,12 +198,12 @@ describe("runReflection — persistence honesty (#784)", () => {
     expect(loggedText()).toContain("[Reflection]");
   });
 
-  it("only the run-meta write fails: finding lands, failure counted and logged", () => {
-    const { sql, learnings, reviews } = makeFakeSql(
+  it("only the run-meta write fails: finding lands, failure counted and logged", async () => {
+    const { sql, learnings, reviews, env } = makeFakeSql(
       (text, params) => /INSERT INTO mas_learnings/i.test(text) && params[1] === "reflection_meta"
     );
     seedApprovedReviews(reviews, 5);
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.learningsRecorded).toBe(1);
     expect(result.learningsFailed).toBe(1);
     expect(learnings).toHaveLength(1);
@@ -184,12 +216,12 @@ describe("runReflection — persistence honesty (#784)", () => {
     expect(loggedText()).toMatch(/run-meta|already-ran guard/);
   });
 
-  it("already-ran guard read fails: run proceeds (deliberate fail-open) and the failure is logged", () => {
-    const { sql, reviews } = makeFakeSql(
-      (text) => /FROM mas_learnings/i.test(text) && text.includes("domain = 'reflection_meta'")
+  it("already-ran guard read fails: run proceeds (deliberate fail-open) and the failure is logged", async () => {
+    const { sql, reviews, env } = makeFakeSql(
+      (text, params) => /FROM mas_learnings/i.test(text) && params[0] === "reflection_meta"
     );
     seedApprovedReviews(reviews, 5);
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.skipped).toBeUndefined();
     expect(result.findings).toHaveLength(1);
     expect(result.learningsRecorded).toBe(1);
@@ -200,30 +232,30 @@ describe("runReflection — persistence honesty (#784)", () => {
     expect(loggedText()).toMatch(/guard/i);
   });
 
-  it("already-ran guard still skips when a reflection_meta learning exists this week", () => {
-    const { sql, learnings } = makeFakeSql();
+  it("already-ran guard still skips when a reflection_meta learning exists this week", async () => {
+    const { sql, learnings, env } = makeFakeSql();
     learnings.push({
       id: "learn_meta_prev", domain: "reflection_meta",
       observation: "Weekly reflection completed: 0 findings, 0 learnings recorded.",
       evidence_refs: "[]", confidence: 1.0, source: "reflection",
       created_at: "2026-10-18T06:00:00.000Z", superseded_by: null,
     });
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.skipped).toBe("already ran this week");
     expect(result.learningsRecorded).toBe(0);
     expect(learnings).toHaveLength(1); // no new writes
     expect(errSpy).not.toHaveBeenCalled();
   });
 
-  it("strategy-review section fails: counted in analysisFailures, other sections still run", () => {
-    const { sql, learnings } = makeFakeSql((text) => /FROM mas_strategy_reviews/i.test(text));
+  it("strategy-review section fails: counted in analysisFailures, other sections still run", async () => {
+    const { sql, learnings, env } = makeFakeSql((text) => /FROM mas_strategy_reviews/i.test(text));
     learnings.push({
       id: "learn_stale_1", domain: "screener_thresholds",
       observation: "Threshold tuned long ago and never re-checked.",
       evidence_refs: "[]", confidence: 0.5, source: "human",
       created_at: new Date(Date.now() - 100 * 86_400_000).toISOString(), superseded_by: null,
     });
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.analysisFailures).toBe(1);
     expect("learningsFailed" in result).toBe(false);
     expect(result.findings).toHaveLength(1);
@@ -239,12 +271,12 @@ describe("runReflection — persistence honesty (#784)", () => {
     expect(meta?.observation).toContain("analysis section");
   });
 
-  it("stale-learning section fails: counted in analysisFailures, review findings still recorded", () => {
-    const { sql, reviews, learnings } = makeFakeSql(
+  it("stale-learning section fails: counted in analysisFailures, review findings still recorded", async () => {
+    const { sql, reviews, learnings, env } = makeFakeSql(
       (text) => /FROM mas_learnings/i.test(text) && !text.includes("domain =")
     );
     seedApprovedReviews(reviews, 5);
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.analysisFailures).toBe(1);
     expect(result.findings).toHaveLength(1);
     expect(result.findings[0].domain).toBe("strategy_ranking");
@@ -258,9 +290,9 @@ describe("runReflection — persistence honesty (#784)", () => {
     expect(loggedText()).toMatch(/Stale-learning/);
   });
 
-  it("not Sunday: skips without touching the store", () => {
+  it("not Sunday: skips without touching the store", async () => {
     const { sql } = makeFakeSql(() => true); // any store call would throw
-    const result = runReflection(sql, MONDAY);
+    const result = await runReflection(sql, MONDAY);
     expect(result).toEqual({ findings: [], learningsRecorded: 0, skipped: "not Sunday" });
     expect(errSpy).not.toHaveBeenCalled();
   });

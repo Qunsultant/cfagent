@@ -23,28 +23,28 @@
  *    (unrecorded run, unknown legacy id, canonical id of another
  *    kind) are honestly not found.
  *  - 5175-S2-P06 the catalogue seam: both tables live in the D1
- *    catalogue, and the DO adapter's ensure resolves and executes
- *    exactly those statements.
+ *    catalogue, and the D1 adapter's ensure is a pre-deploy no-op
+ *    (#7530).
  *  - 5175-S2-P07 the registry never mints: no minter call and no
  *    entropy source in any registry file; resolution reuses the
  *    leaf module's parser.
- *  - 5175-S2-P08 the in-memory twin agrees with the DO adapter on
+ *  - 5175-S2-P08 the in-memory twin agrees with the D1 adapter on
  *    the same scenario, outcome for outcome.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   doIndexSql,
   doTableSql,
 } from "../src/data/schemaComponent/doCatalogue.deprecated";
 import { D1_CATALOGUE } from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import { DoSqliteRunRegistryStore } from "../src/data/doSqliteRunRegistryAdapter";
 import {
+  createD1RunRegistryPorts,
   createInMemoryRunRegistryPorts,
-  createRunRegistryPorts,
+  type D1RunRegistryPorts,
   type RunRegistryPorts,
 } from "../src/data/createRunRegistryPorts";
 import type { RecordRunResult } from "../src/data/runRegistryPorts";
@@ -57,29 +57,18 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (rel: string) => readFileSync(join(here, "..", "src", rel), "utf8");
 
-/** MockSqlStorage that records every statement it executes. */
-class RecordingSqlStorage extends MockSqlStorage {
-  readonly queries: string[] = [];
-  override exec(query: string, ...args: unknown[]): Iterable<unknown> {
-    this.queries.push(query);
-    return super.exec(query, ...args);
-  }
-}
-
 const NOW = "2026-11-18T14:00:00.000Z";
 
-function freshPorts(): { ports: RunRegistryPorts; queries: string[] } {
-  const storage = new RecordingSqlStorage();
-  const ports = createRunRegistryPorts(storage as never);
-  ports.record.ensureSchema();
-  return { ports, queries: storage.queries };
+function freshPorts(): { ports: D1RunRegistryPorts } {
+  // #7530: D1 residency; schema is pre-deploy, ensure is a no-op.
+  return { ports: createD1RunRegistryPorts(new FakeD1Database() as never) };
 }
 
 /** The shared scenario, run against both implementations for P08. */
-function runScenario(ports: RunRegistryPorts): Record<string, unknown> {
+async function runScenario(ports: RunRegistryPorts | D1RunRegistryPorts): Promise<Record<string, unknown>> {
   const runA = newRunId();
   const runB = newRunId();
-  const first = ports.record.recordRun({
+  const first = await ports.record.recordRun({
     runId: runA,
     family: "stockscr",
     jobKind: "screener",
@@ -87,7 +76,7 @@ function runScenario(ports: RunRegistryPorts): Record<string, unknown> {
     aliases: ["run-m9x2k-1", "rsr_abc123"],
     nowIso: NOW,
   });
-  const rerecord = ports.record.recordRun({
+  const rerecord = await ports.record.recordRun({
     runId: runA,
     family: "optionsscr",
     jobKind: "strategy-discovery",
@@ -95,7 +84,7 @@ function runScenario(ports: RunRegistryPorts): Record<string, unknown> {
     aliases: ["screener:chat:nasdaq100:2026-11-18:abcd1234"],
     nowIso: "2026-11-18T15:00:00.000Z",
   });
-  const conflict = ports.record.recordRun({
+  const conflict = await ports.record.recordRun({
     runId: runB,
     aliases: ["run-m9x2k-1", runA],
     nowIso: NOW,
@@ -104,23 +93,23 @@ function runScenario(ports: RunRegistryPorts): Record<string, unknown> {
     first,
     rerecord,
     conflict,
-    runRow: ports.record.getRun(runA),
-    resolveRun: ports.resolve.resolveId(runA),
-    resolveLegacy: ports.resolve.resolveId("rsr_abc123"),
-    resolveScreener: ports.resolve.resolveId(
+    runRow: await ports.record.getRun(runA),
+    resolveRun: await ports.resolve.resolveId(runA),
+    resolveLegacy: await ports.resolve.resolveId("rsr_abc123"),
+    resolveScreener: await ports.resolve.resolveId(
       "screener:chat:nasdaq100:2026-11-18:abcd1234",
     ),
-    resolveStage: ports.resolve.resolveId(stageExecutionId(runA, "feed")),
-    resolveUnknown: ports.resolve.resolveId("run-missing-1"),
-    resolvePay: ports.resolve.resolveId(newPaymentDraftId()),
+    resolveStage: await ports.resolve.resolveId(stageExecutionId(runA, "feed")),
+    resolveUnknown: await ports.resolve.resolveId("run-missing-1"),
+    resolvePay: await ports.resolve.resolveId(newPaymentDraftId()),
   };
 }
 
 describe("run registry (#5175 slice 2)", () => {
-  it("P01: record once — first write wins, non-run ids rejected", () => {
+  it("P01: record once — first write wins, non-run ids rejected", async () => {
     const { ports } = freshPorts();
     const runId = newRunId();
-    const first = ports.record.recordRun({
+    const first = await ports.record.recordRun({
       runId,
       family: "stockscr",
       jobKind: "screener",
@@ -133,7 +122,7 @@ describe("run registry (#5175 slice 2)", () => {
       aliasesRecorded: [],
       aliasConflicts: [],
     });
-    const row = ports.record.getRun(runId);
+    const row = await ports.record.getRun(runId);
     expect(row).toEqual({
       run_id: runId,
       family: "stockscr",
@@ -142,7 +131,7 @@ describe("run registry (#5175 slice 2)", () => {
       created_at: NOW,
     });
     // Re-record with different provenance: no-op, first write wins.
-    const second = ports.record.recordRun({
+    const second = await ports.record.recordRun({
       runId,
       family: "optionsscr",
       jobKind: "strategy-discovery",
@@ -150,29 +139,32 @@ describe("run registry (#5175 slice 2)", () => {
       nowIso: "2026-11-18T15:00:00.000Z",
     });
     expect(second.recorded).toBe(false);
-    expect(ports.record.getRun(runId)).toEqual(row);
+    expect(await ports.record.getRun(runId)).toEqual(row);
     // A non-run canonical id is rejected, never recorded.
-    expect(() =>
+    await expect(
       ports.record.recordRun({
         runId: newPaymentDraftId() as never,
         nowIso: NOW,
       }),
-    ).toThrow(/must be a canonical run id/);
-    expect(ports.record.getRun(newPaymentDraftId())).toBeUndefined();
+    ).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      context: { reason: expect.stringMatching(/must be a canonical run id/) },
+    });
+    expect(await ports.record.getRun(newPaymentDraftId())).toBeUndefined();
     // A legacy id as the run id is rejected too.
-    expect(() =>
+    await expect(
       ports.record.recordRun({ runId: "run-m9x2k-1" as never, nowIso: NOW }),
-    ).toThrow();
-    expect(ports.resolve.resolveId("run-m9x2k-1")).toEqual({
+    ).rejects.toThrow();
+    expect(await ports.resolve.resolveId("run-m9x2k-1")).toEqual({
       found: false,
       id: "run-m9x2k-1",
     });
   });
 
-  it("P02: every legacy alias form resolves to its canonical run", () => {
+  it("P02: every legacy alias form resolves to its canonical run", async () => {
     const { ports } = freshPorts();
     const runId = newRunId();
-    const result = ports.record.recordRun({
+    const result = await ports.record.recordRun({
       runId,
       family: "stockscr",
       jobKind: "screener",
@@ -190,7 +182,7 @@ describe("run registry (#5175 slice 2)", () => {
       "screener:chat:nasdaq100:2026-11-18:abcd1234",
     ]);
     expect(result.aliasConflicts).toEqual([]);
-    expect(ports.resolve.resolveId(runId)).toEqual({
+    expect(await ports.resolve.resolveId(runId)).toEqual({
       found: true,
       kind: "run",
       runId,
@@ -201,7 +193,7 @@ describe("run registry (#5175 slice 2)", () => {
       "rsr_abc123",
       "screener:chat:nasdaq100:2026-11-18:abcd1234",
     ]) {
-      expect(ports.resolve.resolveId(alias)).toEqual({
+      expect(await ports.resolve.resolveId(alias)).toEqual({
         found: true,
         kind: "alias",
         runId,
@@ -211,12 +203,12 @@ describe("run registry (#5175 slice 2)", () => {
     }
   });
 
-  it("P03: a canonical id is never an alias row", () => {
+  it("P03: a canonical id is never an alias row", async () => {
     const { ports } = freshPorts();
     const runA = newRunId();
     const runB = newRunId();
     const stageId = stageExecutionId(runA, "feed");
-    const result = ports.record.recordRun({
+    const result = await ports.record.recordRun({
       runId: runB,
       aliases: [runA, stageId],
       nowIso: NOW,
@@ -229,12 +221,12 @@ describe("run registry (#5175 slice 2)", () => {
     // Neither canonical id is shadowed: runA still resolves to
     // itself (unrecorded, so honestly not found — never to runB),
     // and the stage id still resolves to its own run.
-    expect(ports.resolve.resolveId(runA)).toEqual({
+    expect(await ports.resolve.resolveId(runA)).toEqual({
       found: false,
       id: runA,
     });
-    ports.record.recordRun({ runId: runA, nowIso: NOW });
-    expect(ports.resolve.resolveId(stageId)).toEqual({
+    await ports.record.recordRun({ runId: runA, nowIso: NOW });
+    expect(await ports.resolve.resolveId(stageId)).toEqual({
       found: true,
       kind: "derived",
       runId: runA,
@@ -242,16 +234,16 @@ describe("run registry (#5175 slice 2)", () => {
     });
   });
 
-  it("P04: alias conflicts — the first mapping wins", () => {
+  it("P04: alias conflicts — the first mapping wins", async () => {
     const { ports } = freshPorts();
     const runA = newRunId();
     const runB = newRunId();
-    ports.record.recordRun({
+    await ports.record.recordRun({
       runId: runA,
       aliases: ["run-m9x2k-1"],
       nowIso: NOW,
     });
-    const result = ports.record.recordRun({
+    const result = await ports.record.recordRun({
       runId: runB,
       aliases: ["run-m9x2k-1"],
       nowIso: NOW,
@@ -264,7 +256,7 @@ describe("run registry (#5175 slice 2)", () => {
         reason: "mapped-elsewhere",
       },
     ]);
-    expect(ports.resolve.resolveId("run-m9x2k-1")).toEqual({
+    expect(await ports.resolve.resolveId("run-m9x2k-1")).toEqual({
       found: true,
       kind: "alias",
       runId: runA,
@@ -273,7 +265,7 @@ describe("run registry (#5175 slice 2)", () => {
     });
     // Re-recording the same alias for the same run is idempotent,
     // not a conflict.
-    const again = ports.record.recordRun({
+    const again = await ports.record.recordRun({
       runId: runA,
       aliases: ["run-m9x2k-1"],
       nowIso: NOW,
@@ -282,11 +274,11 @@ describe("run registry (#5175 slice 2)", () => {
     expect(again.aliasConflicts).toEqual([]);
   });
 
-  it("P05: derived ids resolve to their run; unknown ids are not found", () => {
+  it("P05: derived ids resolve to their run; unknown ids are not found", async () => {
     const { ports } = freshPorts();
     const runId = newRunId();
-    ports.record.recordRun({ runId, nowIso: NOW });
-    expect(ports.resolve.resolveId(stageExecutionId(runId, "feed"))).toEqual({
+    await ports.record.recordRun({ runId, nowIso: NOW });
+    expect(await ports.resolve.resolveId(stageExecutionId(runId, "feed"))).toEqual({
       found: true,
       kind: "derived",
       runId,
@@ -294,20 +286,20 @@ describe("run registry (#5175 slice 2)", () => {
     });
     // Unrecorded run, unknown legacy id, canonical id of another
     // kind, and the empty id: all honestly not found.
-    expect(ports.resolve.resolveId(newRunId())).toEqual(
+    expect(await ports.resolve.resolveId(newRunId())).toEqual(
       expect.objectContaining({ found: false }),
     );
-    expect(ports.resolve.resolveId("run-never-seen")).toEqual({
+    expect(await ports.resolve.resolveId("run-never-seen")).toEqual({
       found: false,
       id: "run-never-seen",
     });
-    expect(ports.resolve.resolveId(newPaymentDraftId())).toEqual(
+    expect(await ports.resolve.resolveId(newPaymentDraftId())).toEqual(
       expect.objectContaining({ found: false }),
     );
-    expect(ports.resolve.resolveId("")).toEqual({ found: false, id: "" });
+    expect(await ports.resolve.resolveId("")).toEqual({ found: false, id: "" });
   });
 
-  it("P06: the catalogue seam — tables + index, ensure executes exactly them", () => {
+  it("P06: the catalogue seam — tables + index; D1 ensure is pre-deploy no-op", async () => {
     const normalizeSql = (sql: string) => sql.replace(/\s+/g, " ").trim();
     expect(
       normalizeSql(D1_CATALOGUE.get("schema.d1.mas_runs.create_table").statement),
@@ -322,19 +314,25 @@ describe("run registry (#5175 slice 2)", () => {
         "schema.d1.mas_run_aliases.create_index_idx_mas_run_aliases_run_id",
       ).statement,
     ).toBe(doIndexSql("idx_mas_run_aliases_run_id"));
-    const storage = new RecordingSqlStorage();
-    new DoSqliteRunRegistryStore(storage as never).ensureSchema();
-    expect(storage.queries).toEqual([
-      doTableSql("mas_runs"),
-      doTableSql("mas_run_aliases"),
-      doIndexSql("idx_mas_run_aliases_run_id"),
-    ]);
+    // #7530: schema creation is pre-deploy only; the D1 store's
+    // ensureSchema executes no DDL at runtime.
+    const db = new FakeD1Database();
+    const seen: string[] = [];
+    const wrapped = {
+      prepare(sql: string) {
+        seen.push(sql);
+        return db.prepare(sql);
+      },
+      batch: db.batch.bind(db),
+    };
+    await createD1RunRegistryPorts(wrapped as never).record.ensureSchema();
+    expect(seen).toEqual([]);
   });
 
   it("P07: the registry never mints", () => {
     for (const rel of [
       "data/runRegistryPorts.ts",
-      "data/doSqliteRunRegistryAdapter.ts",
+      "supra/suprarec/adapters/d1RunRegistryAdapter.ts",
       "data/inMemoryRunRegistryAdapter.ts",
       "data/createRunRegistryPorts.ts",
     ]) {
@@ -346,13 +344,13 @@ describe("run registry (#5175 slice 2)", () => {
     }
     // Resolution reuses the leaf module's parser — the registry
     // tells canonical from legacy by parsing, never by minting.
-    expect(src("data/doSqliteRunRegistryAdapter.ts")).toContain("parseId(");
+    expect(src("supra/suprarec/adapters/d1RunRegistryAdapter.ts")).toContain("parseId(");
     expect(src("data/inMemoryRunRegistryAdapter.ts")).toContain("parseId(");
   });
 
-  it("P08: the in-memory twin agrees with the DO adapter", () => {
-    const recorded = runScenario(createInMemoryRunRegistryPorts());
-    const stored = runScenario(freshPorts().ports);
+  it("P08: the in-memory twin agrees with the D1 adapter", async () => {
+    const recorded = await runScenario(createInMemoryRunRegistryPorts());
+    const stored = await runScenario(freshPorts().ports);
     // The scenario mints fresh run ids per run, so compare shapes
     // with the ids normalized out.
     const normalize = (value: unknown): unknown => {

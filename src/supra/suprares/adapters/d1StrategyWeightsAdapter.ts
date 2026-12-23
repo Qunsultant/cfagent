@@ -9,7 +9,7 @@
  * The mas_settings CREATE this adapter used to carry was one
  * of the three measured DDL ensurers for that table (G-7
  * remainder). Step 4g (#2390) retired it: the dedicated
- * settings port's adapter (doSqliteOrmAdapters.ts) is the
+ * settings port's D1 adapter (createSettingsD1, d1RetentionAdapters.ts) is the
  * table's single ensurer now, composed alongside this store
  * in createStrategyClusterPorts. No settings VALUE is read or
  * written by this adapter.
@@ -117,22 +117,25 @@ export class D1StrategyWeightsStore {
     version: number,
     now: Date
   ): Promise<void> {
-    // DELETE+INSERT idiom (MockSqlStorage parity, as in the legacy module).
-    await this.exec(
-      `DELETE FROM mas_strategy_weights_v2 WHERE strategy = ? AND regime = ?`,
-      strategy,
-      regime
-    );
-    if (weight !== null) {
+    // One statement: null deletes the row (#760 exact restore),
+    // otherwise upsert — no DELETE+INSERT window on D1.
+    if (weight === null) {
       await this.exec(
-        `INSERT INTO mas_strategy_weights_v2 (strategy, regime, weight, version, updated_at) VALUES (?, ?, ?, ?, ?)`,
+        `DELETE FROM mas_strategy_weights_v2 WHERE strategy = ? AND regime = ?`,
         strategy,
-        regime,
-        weight,
-        version,
-        now.toISOString()
+        regime
       );
+      return;
     }
+    await this.exec(
+      `INSERT INTO mas_strategy_weights_v2 (strategy, regime, weight, version, updated_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(strategy, regime) DO UPDATE SET weight = excluded.weight, version = excluded.version, updated_at = excluded.updated_at`,
+      strategy,
+      regime,
+      weight,
+      version,
+      now.toISOString()
+    );
   }
 
   async writeVersionRecord(rec: WeightVersionWrite, now: Date): Promise<void> {

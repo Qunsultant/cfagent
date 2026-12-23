@@ -92,7 +92,7 @@ import {
   type ChannelPrincipal,
 } from "../src/trading/channels/intake";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const SECRET = "test-consolidation-signing-secret";
@@ -122,13 +122,12 @@ const tradePrincipal: ChannelPrincipal = {
 };
 
 describe("Phase 2 — Slack dedup: one handler path", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(`slack_${TEAM}`);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -213,7 +212,7 @@ describe("Phase 2 — Slack dedup: one handler path", () => {
 });
 
 describe("Phase 4 — NLQ parity + untrustedContent (#880)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
 
   beforeEach(() => {
@@ -228,9 +227,8 @@ describe("Phase 4 — NLQ parity + untrustedContent (#880)", () => {
       since: null,
       limit: 25,
     } as any;
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(SESSION);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
   });
 
   const deps = () => ({

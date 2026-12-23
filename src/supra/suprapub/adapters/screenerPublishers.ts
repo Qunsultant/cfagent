@@ -20,6 +20,7 @@
  * Issue #215: cfpay via A2A is tried first; local services are the fallback.
  */
 
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { ETradeWebhookService } from "./tradingWebhooks";
 import { configuredAppBaseUrl } from "../../../config/envBindings";
 import { deliverScreenerToSlack } from "./screenerSlackDelivery";
@@ -33,7 +34,7 @@ import {
 } from "../../../events/screenerEvents";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { getReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
+import { getReportPdf } from "@supra/doc/storage";
 import { ETradeSlackTradingService } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../../../trading";
@@ -45,6 +46,7 @@ import { requireGatewayPorts } from "../../../gateway/createGatewayPorts";
 import { chainModels } from "../../../models/router";
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
 import {
   getCfpayConfig,
   cfpayPostToSlack,
@@ -73,13 +75,14 @@ export interface ScreenerPublisherDeps {
   getRecipientBinding?: (run: ChannelRecipientRunScope) => ChannelRecipientBinding | null | undefined;
 }
 
-function recordPublisherRecipientRefusal(
+async function recordPublisherRecipientRefusal(
   deps: ScreenerPublisherDeps,
   type: "delivery.recipient_refused",
   payload: Record<string, unknown>,
-): void {
+): Promise<void> {
   try {
-    deps.orm?.events?.create({
+    const port = await auditEventPort(deps.env as { AGENT_DB?: unknown });
+    await port?.create({
       id: crypto.randomUUID(),
       sessionId: deps.userLogin,
       type,
@@ -119,7 +122,7 @@ function checkPublisherChannelRecipient(
     run: runScope,
     binding,
     layer: "publisher",
-    audit: (type, payload) => recordPublisherRecipientRefusal(deps, type, payload),
+    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
   });
   return check.allowed;
 }
@@ -151,7 +154,7 @@ async function resolveAndVerifyPublisherSlackChannel(
     run: runScope,
     binding: explicitBinding,
     layer: "publisher",
-    audit: (type, payload) => recordPublisherRecipientRefusal(deps, type, payload),
+    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
   });
   return {
     slackChannel: check.allowed ? check.channel : undefined,
@@ -191,7 +194,7 @@ async function resolveAndVerifyPublisherWebhookUrl(
     run: runScope,
     binding: explicitBinding,
     layer: "publisher",
-    audit: (type, payload) => recordPublisherRecipientRefusal(deps, type, payload),
+    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
   });
   return {
     webhookUrl: check.allowed ? check.url : undefined,
@@ -246,7 +249,7 @@ async function resolveAndVerifyPublisherEmailTo(
     storedEmailTo: stored,
     binding: explicitBinding,
     layer: "publisher",
-    audit: (type, payload) => recordPublisherRecipientRefusal(deps, type, payload),
+    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
   });
   return { emailTo, allowed: check.allowed };
 }
@@ -293,7 +296,7 @@ export async function fetchScreenerPdf(
       });
       return null;
     }
-    return await getReportPdf(deps.env, r2OnlyBlobMetaStorage as never, pdfKey);
+    return await getReportPdf(deps.env, pdfKey);
   } catch (err) {
     log.warn("screenerPublishers.fetch_screener_pdf_failed", {
       message: "[ScreenerPublishers] fetchScreenerPdf failed:",
@@ -1003,7 +1006,9 @@ async function publishFailed(
   // the silence is on the record and diagnosable.
   if (!attempted) {
     try {
-      deps.orm?.events?.create({
+      const auditPort = await auditEventPort(deps.env as { AGENT_DB?: unknown });
+      if (!auditPort) throw new BusinessError("AGENT_DB unbound: failure-notify skip audit cannot be recorded");
+      await auditPort.create({
         id: crypto.randomUUID(),
         sessionId: deps.userLogin,
         type: "screener.failure_notify_skipped",

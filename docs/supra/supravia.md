@@ -249,7 +249,7 @@ that reader's validation, not copied into this document as a second list.
 | Broker order routes | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident | #6920 |
 | Enrichment routes | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration` | `ENRICHMENT_ROUTES`, #6921 |
 | Chat route | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all | `src/server/routes/core.ts` |
-| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts` |
+| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts`; door identity + coded refusals in `src/supra/supravia/core/doorIdentity.ts` (@supra/via/door-identity, #8128 6c-1) |
 | MCP/API doors | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts` |
 | Schedule/event doors | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required | `supratik.md`, `JOB_RUN_TRIGGERS` |
 | Managed webhook ingress | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156 |
@@ -260,3 +260,10 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+
+Door identity convergence (#8128 slice 6c-1): `requireActingLogin` and the
+`MeshDoorError` coded-refusal type moved verbatim from the Orchestrator folder
+into SupraVia core (`src/supra/supravia/core/doorIdentity.ts`), consumed via
+the `@supra/via/door-identity` subpath by every mesh/capability door; identity
+resolves first, refusals stay coded and fail-closed, no behaviour change.

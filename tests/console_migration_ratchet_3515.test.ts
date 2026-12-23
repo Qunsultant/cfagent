@@ -396,6 +396,8 @@ function countConsoleUses(src: string): number {
 }
 
 /** Batch-1 migrated files: zero unstructured `console.*` allowed. */
+// #7530: deleted DO adapters (canonical report, enrichment, job
+// outcome, screening activity) removed from MIGRATED_ZERO.
 const MIGRATED_ZERO: readonly string[] = [
   "src/actors/thinkAdapter.ts",
   "src/agents/chatErrorFallback.ts",
@@ -405,7 +407,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraflo/core/asyncJobs.ts",
   "src/services/autopilotPolicy.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
-  "src/agents/orchestrator/meshMcpClient.ts",
   "src/agents/orchestrator/nlqPorts.ts",
   "src/supra/suprapub/adapters/reportDispatch.ts",
   "src/supra/suprapub/adapters/researchPublish.ts",
@@ -466,10 +467,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/data/createScreenRunLockPorts.ts",
   "src/data/d1GovernanceAdapter.ts",
   "src/data/d1ResourceUsageAdapter.ts",
-  "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
-  "src/data/doSqliteEnrichmentAdapter.ts",
-  "src/data/doSqliteJobOutcomeAdapter.ts",
-  "src/data/doSqliteScreeningActivityAdapter.ts",
   "src/data/inMemoryGovernanceAdapter.ts",
   "src/data/inMemoryJobOutcomeAdapter.ts",
   "src/data/inMemoryScreeningActivityAdapter.ts",
@@ -595,18 +592,16 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/workflows/manualOptionsScreen.ts",
   "src/workflows/optionsScreenWorkflow.ts",
   "src/workflows/optionsStageSeam.ts",
-  "src/workflows/paymentWorkflow.ts",
+  "src/supra/supraflo/adapters/paymentWorkflow.ts",
   "src/workflows/paymentWorkflowFlow.ts",
-  "src/workflows/sagaWorkflow.ts",
+  "src/supra/supraflo/adapters/sagaWorkflow.ts",
   "src/workflows/screenRunAspects.ts",
-  "src/workflows/screenerWorkflow.deprecated.ts",
-  "src/workflows/screenerWorkflowFlow.deprecated.ts",
   "src/workflows/screenerWorkflowRoutes.ts",
-  "src/workflows/stageBoundaryEmitter.ts",
-  "src/workflows/stageQueueTransport.ts",
-  "src/workflows/stageReportConsumer.ts",
-  "src/workflows/stageReportProduction.ts",
-  "src/workflows/stageRunnerCheckpointAdapter.ts",
+  "src/supra/supraflo/adapters/stageBoundaryEmitter.ts",
+  "src/supra/supraflo/adapters/stageQueueTransport.ts",
+  "src/supra/supraflo/adapters/stageReportConsumer.ts",
+  "src/supra/supraflo/adapters/stageReportProduction.ts",
+  "src/supra/supraflo/adapters/stageRunnerCheckpointAdapter.ts",
   "src/workflows/strategyScreenPorts.ts",
   "src/workflows/workflowInstanceSeam.ts",
 ]

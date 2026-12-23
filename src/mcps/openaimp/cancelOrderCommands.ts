@@ -12,6 +12,8 @@
  * no-op.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
@@ -25,8 +27,7 @@ import {
   recordScopedCancelOutcome,
 } from "../../services/orderCancellation";
 import {
-  createInMemoryCancelPreviewStore,
-  createSqlCancelPreviewStore,
+  createD1CancelPreviewStore,
   type CancelPreviewStore,
 } from "../../services/cancelPreviewStore";
 import {
@@ -34,47 +35,41 @@ import {
   TIME_IN_FORCE_VALUES,
   TradingPlatformRegistry,
   normalizeTimeInForce,
-  resolveTradingLimits,
+  resolveTradingLimitsAsync,
   type TradingLimitsSnapshot,
 } from "../../trading";
 import { createSettingsPort } from "../../data/createSettingsPorts";
 import { createTradePorts } from "../../data/createTradePorts";
 
-/**
- * A host without Durable Object storage still gets a working two-step flow
- * inside one process; the TTL bounds how long a token can live either way.
- */
-const fallbackPreviewStore = createInMemoryCancelPreviewStore();
-
 function previewStoreFor(context: McpToolContext): CancelPreviewStore {
-  const sql = context.orm?.getSql?.();
-  if (!sql) return fallbackPreviewStore;
-  try {
-    return createSqlCancelPreviewStore(sql);
-  } catch {
-    return fallbackPreviewStore;
+  // #7530 DO-exit: D1 (AGENT_DB) only, fail-closed. The D1 store is
+  // async; cancelAllOrders (outside this set) still types a sync
+  // store — async adaptation owed there.
+  const db = resolveAgentDbBinding(context.env);
+  if (!db) {
+    throw new BusinessError("Cancel preview storage requires the D1 AGENT_DB binding (#7530)");
   }
+  return createD1CancelPreviewStore(db) as never;
 }
 
 /** The limits snapshot the cancel caps read (#3888), over the caller's own settings. */
-export function readLimitsFor(context: McpToolContext, symbol?: string): TradingLimitsSnapshot {
-  const sql = context.orm?.getSql?.();
-  let get: ((key: string) => string | null) | undefined;
-  if (sql) {
-    try {
-      const settings = createSettingsPort(sql);
-      get = (key) => {
-        try {
-          return settings.get(key);
-        } catch {
-          return null;
-        }
-      };
-    } catch {
-      get = undefined;
-    }
+export async function readLimitsFor(context: McpToolContext, symbol?: string): Promise<TradingLimitsSnapshot> {
+  // #7530 DO-exit: settings over D1 (AGENT_DB), async; unbound
+  // reads env-only, exactly as the no-sql host did before.
+  let get: ((key: string) => Promise<string | null>) | undefined;
+  try {
+    const settings = createSettingsPort(resolveAgentDbBinding(context.env));
+    get = async (key) => {
+      try {
+        return await settings.get(key);
+      } catch {
+        return null;
+      }
+    };
+  } catch {
+    get = undefined;
   }
-  return resolveTradingLimits({ symbol: symbol ?? null, env: context.env, readSetting: get });
+  return resolveTradingLimitsAsync({ symbol: symbol ?? null, env: context.env, readSetting: get });
 }
 
 export class AlpacaCancelOrderCommand implements IMcpToolCommand {
@@ -105,7 +100,7 @@ export class AlpacaCancelOrderCommand implements IMcpToolCommand {
       reason: receipt.reason,
       message: receipt.message,
     });
-    await recordCancelOutcome(context.orm?.getSql?.(), receipt, "alpaca_cancel_order", context.env);
+    await recordCancelOutcome(receipt, "alpaca_cancel_order", context.env);
     if (receipt.success) {
       await markDraftRowCancelledIfPresent(await createTradePorts(context.env, context.orm), receipt.target?.orderId ?? input.orderId);
     }
@@ -278,7 +273,7 @@ export class AlpacaCancelTickerCommand implements IMcpToolCommand {
       placedAfter: input.placedAfter,
       dryRun: input.dryRun,
       reason: input.reason,
-      limits: readLimitsFor(context, symbol),
+      limits: await readLimitsFor(context, symbol),
     });
 
     context.audit?.(receipt.success ? "alpaca.ticker_cancelled" : "alpaca.ticker_cancel_failed", "trading", {
@@ -293,7 +288,7 @@ export class AlpacaCancelTickerCommand implements IMcpToolCommand {
       reason: receipt.reason,
     });
     if (!receipt.dryRun) {
-      await recordScopedCancelOutcome(context.orm?.getSql?.(), receipt, "alpaca_cancel_ticker", context.env);
+      await recordScopedCancelOutcome(receipt, "alpaca_cancel_ticker", context.env);
       await markScopedDraftsCancelledIfPresent(await createTradePorts(context.env, context.orm), receipt);
     }
     return receipt;
@@ -330,7 +325,7 @@ export class AlpacaCancelAllCommand implements IMcpToolCommand {
         token: input.confirm,
         dryRun: input.dryRun,
         reason: input.reason,
-        limits: readLimitsFor(context),
+        limits: await readLimitsFor(context),
       },
       previewStoreFor(context),
     );
@@ -349,9 +344,7 @@ export class AlpacaCancelAllCommand implements IMcpToolCommand {
       },
     );
     if (receipt.success || receipt.cancelled.length > 0 || receipt.refused.length > 0) {
-      await recordScopedCancelOutcome(
-        context.orm?.getSql?.(),
-        receipt,
+      await recordScopedCancelOutcome(receipt,
         "alpaca_cancel_all",
         context.env,
         `cancel_all:${receipt.preview?.expiresAt ?? new Date().toISOString()}`,

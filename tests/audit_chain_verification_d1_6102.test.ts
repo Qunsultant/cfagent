@@ -18,7 +18,7 @@ import {
 } from "../src/data/d1AuditEventAdapter";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
-  verifyStoredAuditChainAndAlertCheckpointedD1,
+  verifyStoredAuditChainAndAlertCheckpointedD1Async,
 } from "../src/services/auditChainVerification";
 import { verifyStoredAuditChainAndAlertD1 } from "../src/services/auditTamperAlert";
 import type { AuditEvent } from "../src/types";
@@ -54,12 +54,12 @@ describe("D1 checkpointed chain verification (#6102)", () => {
     settings = new Map();
   });
 
-  const readSetting = (key: string): string | null => settings.get(key) ?? null;
-  const writeSetting = (key: string, value: string): void => {
+  const readSetting = async (key: string): Promise<string | null> => settings.get(key) ?? null;
+  const writeSetting = async (key: string, value: string): Promise<void> => {
     settings.set(key, value);
   };
   const run = () =>
-    verifyStoredAuditChainAndAlertCheckpointedD1(store, readSetting, writeSetting);
+    verifyStoredAuditChainAndAlertCheckpointedD1Async(store, readSetting, writeSetting);
 
   it("verifies the D1 chain from genesis on the first run and persists a d1 checkpoint", async () => {
     await seedEvent(store, "e1");

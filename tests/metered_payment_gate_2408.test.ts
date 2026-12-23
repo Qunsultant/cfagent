@@ -51,7 +51,7 @@ import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
 import type { StoreTier } from "../src/data/commercialPorts";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1UsageEventMirrorDb,
   D1UsageEventMirrorAdapter,
@@ -167,9 +167,8 @@ async function makeService(
   extraEnv: Record<string, unknown> = {},
   opts: { unboundD1?: boolean } = {},
 ) {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("trader_session_1");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const mockD1 = opts.unboundD1 ? undefined : new MockD1Database();
   const adapter = mockD1
     ? new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mockD1 as never))
@@ -499,9 +498,8 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
   const def = { ...TRADING_PAID_SERVICES.OPTIONS_SCREENER, priceUSD: OPTIONS_SCAN_PRICE };
 
   async function mppService() {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("mpp_payer_test");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     // Issue #6935 (slice 6, D9) — the MPP gate is D1-primary too.
     const mockD1 = new MockD1Database();
     const adapter = new D1UsageEventMirrorAdapter(
@@ -561,9 +559,9 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
 });
 
 describe("premium-route wiring (#2408)", () => {
-  it("wires a meter from ctx.sql and no tier resolver for anonymous traffic", () => {
-    const sql = new MockSqlStorage();
-    const ctx = { env: {}, sql, getOrm: () => ({}) } as any;
+  it("wires a meter from env.AGENT_DB and no tier resolver for anonymous traffic", () => {
+    const sql = new FakeD1Database();
+    const ctx = { env: { AGENT_DB: sql }, sql, getOrm: () => ({}) } as any;
     const req = new Request("https://agent.internal/api/premium/options-scan", { method: "GET" });
     const opts = premiumMeteredGateOptions(ctx, req, "options_screener");
     expect(opts.category).toBe("options_screener");
@@ -571,7 +569,7 @@ describe("premium-route wiring (#2408)", () => {
     expect(opts.resolveTier).toBeUndefined();
   });
 
-  it("wires no meter without ctx.sql (fail-closed at the gate) and a tier resolver for session traffic", () => {
+  it("wires no meter without AGENT_DB (fail-closed at the gate) and a tier resolver for session traffic", () => {
     const ctx = { env: {}, getOrm: () => ({}) } as any;
     const req = new Request("https://agent.internal/api/premium/options-scan", {
       method: "GET",
@@ -592,14 +590,14 @@ describe("premium-route wiring (#2408)", () => {
     await expect(opts.resolveTier!("owner-login")).resolves.toBeNull();
   });
 
-  it("the route-wired DO usage port round-trips a row (write path + read path agree)", () => {
-    const sql = new MockSqlStorage();
-    const ctx = { env: {}, sql, getOrm: () => ({}) } as any;
+  it("the route-wired D1 usage port round-trips a row (write path + read path agree)", async () => {
+    const sql = new FakeD1Database();
+    const ctx = { env: { AGENT_DB: sql }, sql, getOrm: () => ({}) } as any;
     const req = new Request("https://agent.internal/api/premium/options-scan", { method: "GET" });
     const opts = premiumMeteredGateOptions(ctx, req, "options_screener");
     expect(opts.meter).toBeDefined();
-    opts.meter!.ensureSchema();
-    opts.meter!.insertEvent({
+    await opts.meter!.ensureSchema();
+    await opts.meter!.insertEvent({
       id: "use_roundtrip_1",
       userLogin: "owner-login",
       runId: "rcpt_x402_roundtrip",
@@ -608,14 +606,14 @@ describe("premium-route wiring (#2408)", () => {
       detailJson: JSON.stringify({ receiptId: "rcpt_x402_roundtrip", priceUSD: OPTIONS_SCAN_PRICE, tier: "Free", protocol: "x402" }),
       tenantId: "tenant-roundtrip",
     });
-    const rows = opts.meter!.listByUser("owner-login", 10);
+    const rows = await opts.meter!.listByUser("owner-login", 10);
     expect(rows).toHaveLength(1);
     expect(rows[0].runId).toBe("rcpt_x402_roundtrip");
     expect(rows[0].category).toBe("options_screener");
     // Issue #3185: the stamp round-trips on the login read…
     expect(rows[0].tenantId).toBe("tenant-roundtrip");
     // …and the tenant read finds the same row.
-    expect(opts.meter!.listByTenant("tenant-roundtrip", 10).map((r) => r.id)).toEqual(["use_roundtrip_1"]);
-    expect(opts.meter!.listByTenant("other-tenant", 10)).toEqual([]);
+    expect((await opts.meter!.listByTenant("tenant-roundtrip", 10)).map((r) => r.id)).toEqual(["use_roundtrip_1"]);
+    expect(await opts.meter!.listByTenant("other-tenant", 10)).toEqual([]);
   });
 });

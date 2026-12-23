@@ -59,9 +59,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export interface ResearchPublishDeps {
   env: Env;
   readSettingRaw?: SettingsReader;
-  /** Usage-metering SQL handle (port; host owns storage). */
-  usageSql: SqlStorage;
-  ensureTables: () => SqlStorage;
   getOrm: () => DatabaseORM;
   getResearchAgent: (userLogin?: string) => ResearchAgent | null;
   runAgentTool: (
@@ -551,7 +548,7 @@ export async function runResearchAndPublish(
       // without env the row would reach D1 only via the sweep.
       // Metering is advisory, so the call is awaited but the row
       // is written regardless of whether the D1 post succeeds.
-      await recordUsageEvent(deps.usageSql, {
+      await recordUsageEvent({
         userLogin: login,
         runId: report.runId,
         category: "research_run",

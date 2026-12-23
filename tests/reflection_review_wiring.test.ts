@@ -27,51 +27,72 @@ import {
   createReflectionReviewCandidates,
   type ReflectionFinding,
 } from "../src/services/reflection";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 const SUNDAY = new Date("2026-10-18T12:00:00.000Z");
 
-function makeFakeSql(fail?: (text: string) => boolean) {
-  const learnings: any[] = [];
-  const reviews: any[] = [];
-  const sql = {
-    exec(text: string, ...params: any[]) {
-      if (fail && fail(text)) throw new Error("injected store failure");
-      if (/^\s*CREATE/i.test(text)) return [];
-      if (/INSERT INTO mas_learnings/i.test(text)) {
-        const [id, domain, observation, evidence_refs, confidence, source] = params;
-        learnings.push({
-          id, domain, observation, evidence_refs, confidence, source,
-          created_at: new Date().toISOString(), superseded_by: null,
-        });
-        return [];
-      }
-      if (/FROM mas_learnings/i.test(text)) {
-        let rows = learnings.filter((r) => r.superseded_by === null);
-        const m = text.match(/domain = '([^']*)'/);
-        if (m) rows = rows.filter((r) => r.domain === m[1]);
-        rows = [...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-        return rows.map((r) => ({ ...r }));
-      }
-      if (/INSERT OR REPLACE INTO mas_strategy_reviews/i.test(text)) {
-        const [id, symbol, candidate_id, label, rank, rationale, quant_status, created_at] = params;
-        const row = {
-          id, symbol, candidate_id, label, rank, rationale, quant_status,
-          decision: "pending", decided_at: null, created_at,
-        };
-        const idx = reviews.findIndex((r) => r.id === id);
-        if (idx >= 0) reviews[idx] = row;
-        else reviews.push(row);
-        return [];
-      }
-      if (/FROM mas_strategy_reviews/i.test(text)) {
-        let rows = [...reviews];
-        if (/decision = 'pending'/.test(text)) rows = rows.filter((r) => r.decision === "pending");
-        return rows.map((r) => ({ ...r }));
-      }
-      return [];
-    },
+type FailPredicate = (text: string, params: any[]) => boolean;
+
+function makeFakeSql(fail?: FailPredicate) {
+  const db = new FakeD1Database();
+  const insertRow = (table: string, row: Record<string, any>) => {
+    const cols = Object.keys(row);
+    db.sqlite
+      .prepare(
+        `INSERT OR REPLACE INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
+      )
+      .run(...(cols.map((c) => row[c]) as never[]));
   };
-  return { sql, learnings, reviews };
+  // Live array view over a D1 table: length/find/filter/index read
+  // current rows; push inserts (seed seam).
+  const liveRows = (table: string): any[] =>
+    new Proxy([] as any[], {
+      get(_target, prop) {
+        const rows = db.sqlite
+          .prepare(`SELECT * FROM ${table} ORDER BY rowid ASC`)
+          .all() as any[];
+        if (prop === "length") return rows.length;
+        if (prop === "push")
+          return (...items: any[]) => {
+            for (const item of items) insertRow(table, item);
+            return rows.length + items.length;
+          };
+        const value = (rows as any)[prop];
+        return typeof value === "function" ? value.bind(rows) : value;
+      },
+    });
+  const learnings = liveRows("mas_learnings");
+  const reviews = liveRows("mas_strategy_reviews");
+  // Fail-injecting AGENT_DB wrapper: matching statements throw.
+  const wrapped = {
+    prepare(text: string) {
+      const stmt: any = db.prepare(text);
+      const wrap = (s: any, params: any[]): any => ({
+        bind: (...p: any[]) => wrap(s.bind(...p), p),
+        all: async () => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.all();
+        },
+        run: async () => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.run();
+        },
+        first: async (...a: any[]) => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.first(...a);
+        },
+        raw: async () => {
+          if (fail && fail(text, params)) throw new Error("injected store failure");
+          return s.raw();
+        },
+      });
+      return wrap(stmt, []);
+    },
+    batch: (stmts: any[]) => (db as any).batch(stmts),
+    exec: (q: string) => db.exec(q),
+  };
+  const env = { AGENT_DB: wrapped } as any;
+  return { sql: wrapped, learnings, reviews, env, db };
 }
 
 function seedApprovedReviews(reviews: any[], n: number, label = "Momentum breakout") {
@@ -102,9 +123,9 @@ afterEach(() => {
 });
 
 describe("createReflectionReviewCandidates (#753)", () => {
-  it("creates exactly one pending REFLECTION candidate for an actionable finding, evidence attached", () => {
-    const { sql, reviews } = makeFakeSql();
-    const created = createReflectionReviewCandidates(sql, [boostFinding]);
+  it("creates exactly one pending REFLECTION candidate for an actionable finding, evidence attached", async () => {
+    const { sql, reviews, env } = makeFakeSql();
+    const created = await createReflectionReviewCandidates(sql, [boostFinding], env);
     expect(created).toBe(1);
     const pending = reviews.filter((r) => r.decision === "pending");
     expect(pending).toHaveLength(1);
@@ -119,15 +140,15 @@ describe("createReflectionReviewCandidates (#753)", () => {
     expect(row.rationale).toContain("0.90");
   });
 
-  it("dedups against a still-pending candidate for the same family", () => {
-    const { sql, reviews } = makeFakeSql();
-    expect(createReflectionReviewCandidates(sql, [boostFinding])).toBe(1);
-    expect(createReflectionReviewCandidates(sql, [boostFinding])).toBe(0);
+  it("dedups against a still-pending candidate for the same family", async () => {
+    const { sql, reviews, env } = makeFakeSql();
+    expect(await createReflectionReviewCandidates(sql, [boostFinding], env)).toBe(1);
+    expect(await createReflectionReviewCandidates(sql, [boostFinding], env)).toBe(0);
     expect(reviews.filter((r) => r.symbol === "REFLECTION")).toHaveLength(1);
   });
 
-  it("ignores non-actionable findings (overall-rate diagnostic, stale learnings)", () => {
-    const { sql, reviews } = makeFakeSql();
+  it("ignores non-actionable findings (overall-rate diagnostic, stale learnings)", async () => {
+    const { sql, reviews, env } = makeFakeSql();
     const diagnostic: ReflectionFinding = {
       domain: "strategy_ranking",
       observation: "Overall approval rate 20% across 12 reviewed candidates.",
@@ -142,16 +163,16 @@ describe("createReflectionReviewCandidates (#753)", () => {
       confidence: 0.6,
       proposedAdjustment: "Re-validate against recent outcomes or supersede.",
     };
-    expect(createReflectionReviewCandidates(sql, [diagnostic, stale])).toBe(0);
+    expect(await createReflectionReviewCandidates(sql, [diagnostic, stale], env)).toBe(0);
     expect(reviews).toHaveLength(0);
   });
 });
 
 describe("runReflection wiring (#753)", () => {
-  it("a Sunday run with an approved family creates the candidate and reports the count", () => {
-    const { sql, learnings, reviews } = makeFakeSql();
+  it("a Sunday run with an approved family creates the candidate and reports the count", async () => {
+    const { sql, learnings, reviews, env } = makeFakeSql();
     seedApprovedReviews(reviews, 5);
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.findings).toHaveLength(1);
     expect(result.reviewCandidatesCreated).toBe(1);
     const wired = reviews.filter((r) => r.symbol === "REFLECTION" && r.decision === "pending");
@@ -162,9 +183,9 @@ describe("runReflection wiring (#753)", () => {
     expect(result.learningsRecorded).toBe(1);
   });
 
-  it("wiring failure is logged and never breaks the run", () => {
-    const { sql, reviews } = makeFakeSql(
-      (text) => /INSERT OR REPLACE INTO mas_strategy_reviews/i.test(text)
+  it("wiring failure is logged and never breaks the run", async () => {
+    const { sql, reviews, env } = makeFakeSql(
+      (text) => /INSERT INTO mas_strategy_reviews/i.test(text)
     );
     seedApprovedReviews(reviews, 5);
     // #3515 S3: the wiring failure now travels as a structured
@@ -175,7 +196,7 @@ describe("runReflection wiring (#753)", () => {
     // wiring-level event never fires on this path — the per-finding
     // event is the log the run produces.
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const result = runReflection(sql, SUNDAY);
+    const result = await runReflection(sql, SUNDAY, env);
     expect(result.findings).toHaveLength(1);
     expect(result.learningsRecorded).toBe(1);
     expect("reviewCandidatesCreated" in result).toBe(false);

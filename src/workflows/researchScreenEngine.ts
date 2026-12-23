@@ -7,13 +7,9 @@
  * on `JobPipelineControl`, carries the explicit `userLogin` as stage input,
  * and exposes `(runId, stageId)` stage addressing via `controlResearchStage`.
  */
-import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import {
-  createJobPipelineStoresFromD1,
-  createJobPipelineStoresFromSql,
-} from "../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
@@ -127,7 +123,6 @@ export interface DispatchResearchEngineInput {
    * engine run record carries the full mode.
    */
   trigger: JobRunTrigger;
-  sql?: SqlStorage;
   d1?: D1Database;
   env?: Record<string, string | undefined>;
   storageMode?: ResearchStorageMode;
@@ -206,7 +201,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 export function resolveResearchEngineAdapters(input: {
-  sql?: SqlStorage;
   d1?: D1Database;
   env?: Record<string, string | undefined>;
   storageMode?: ResearchStorageMode;
@@ -221,7 +215,7 @@ export function resolveResearchEngineAdapters(input: {
 } {
   const configuredMode =
     input.storageMode ?? resolveResearchJobConfig(input.env).storageMode;
-  const hasDurableBacking = Boolean(input.stores || input.sql || input.d1);
+  const hasDurableBacking = Boolean(input.stores || input.d1);
   if (configuredMode === "in-memory") {
     return {
       storageMode: "in-memory",
@@ -245,11 +239,7 @@ export function resolveResearchEngineAdapters(input: {
         input.runRecorder ?? jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
     };
   }
-  const stores =
-    input.stores ??
-    (input.d1
-      ? createJobPipelineStoresFromD1(input.d1)
-      : createJobPipelineStoresFromSql(input.sql!));
+  const stores = input.stores ?? createJobPipelineStoresFromD1(input.d1);
   // Issue #6101 / #7298 — both job-pipeline stores and run records
   // prefer D1 whenever AGENT_DB (input.d1) is bound. The SQL handle
   // remains only as fallback for sql-only sync test harnesses.
@@ -590,7 +580,6 @@ export function controlResearchStage(input: ControlResearchStageInput): {
 export interface ReadResearchStagesInput {
   runId: string;
   userLogin: string;
-  sql?: import("../orm").SqlStorage;
   d1?: D1Database;
   env?: Record<string, string | undefined>;
   /** Injected residency (tests reuse one store); production resolves from sql/d1. */
@@ -831,7 +820,6 @@ export async function readResearchStages(
 }
 
 export interface ExecuteResearchStageControlInput extends ControlResearchStageInput {
-  sql?: SqlStorage;
   d1?: D1Database;
   env?: Record<string, string | undefined>;
   storageMode?: ResearchStorageMode;

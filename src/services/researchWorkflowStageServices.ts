@@ -59,8 +59,7 @@ import {
   nasdaqUniverseRouteBundle,
   type NasdaqUniverseDeps,
 } from "../trading";
-import { createProviderConfigAdapter } from "../data/createProviderConfigPorts";
-import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
+import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { buildTrackRecord } from "./researchTrackRecord";
 import { loadResearchConfig } from "./researchConfig";
 import { type ResearchDeliverDeps } from "@supra/pub/delivery";
@@ -69,7 +68,7 @@ import { failedPublication, publicationFromGenerateStageOutput } from "@supra/pu
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
-import { getReportPdf, type BlobStorage } from "@supra/doc/storage";
+import { getReportPdf } from "@supra/doc/storage";
 import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
 import { GenerateJobRegistry } from "@supra/doc";
 import {
@@ -83,6 +82,7 @@ import {
   type ResearchTask,
 } from "./researchTaskLedger";
 import type { ResearchStorePortsAsync } from "../data/researchStoreD1Ports";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/researchWorkflowStageServices",
@@ -133,17 +133,15 @@ async function buildD1ResearchProvider(
   userLogin: string,
   runId: string,
 ): Promise<ResearchDataProvider> {
-  const configPort = createProviderConfigAdapter(env);
-  const capturePort = createProviderCaptureAdapter(env);
+  const providerPorts = await buildDataProviderPorts(env).catch(() => null);
+  const configPort = providerPorts?.config;
+  const capturePort = providerPorts?.captures;
   // Issue #1331: history resolution degrades to undefined deps
   // (honestly-null technicals) instead of failing the run.
-  const historyDeps: YahooHistoryDeps | undefined = await resolveYahooHistoryDeps({
-    env,
-    userLogin,
-    runId,
-    ...(configPort ? { configPort } : {}),
-    ...(capturePort ? { capturePort } : {}),
-  });
+  const historyDeps: YahooHistoryDeps | undefined =
+    configPort && capturePort
+      ? await resolveYahooHistoryDeps({ env, userLogin, runId, configPort, capturePort })
+      : undefined;
   // Issue #1378: universe deps, bound the same way as historyDeps
   // above (route-resolved + capture; a bundle failure degrades to
   // undefined, and listings() then degrades to empty — never a
@@ -152,12 +150,13 @@ async function buildD1ResearchProvider(
   // id, so captures are attributed to it, not to a fresh uuid.
   let universeDeps: NasdaqUniverseDeps | undefined;
   try {
+    if (!configPort || !capturePort) throw new BusinessError("PROVIDER_PORTS_D1_UNBOUND: AGENT_DB unbound");
     const bundle = await nasdaqUniverseRouteBundle({
       env,
       userLogin,
       runId,
-      ...(configPort ? { configPort } : {}),
-      ...(capturePort ? { capturePort } : {}),
+      configPort,
+      capturePort,
     });
     const universeProvider = nasdaqUniverseProviderFromRoute(
       bundle.registry,
@@ -639,16 +638,11 @@ export function createWorkflowResearchStageServices(
       },
     };
     // The deliver leg's agent surface, over D1 ports: config from
-    // D1 settings, quotes from the D1 provider, the PDF back from
-    // R2 (the DO storage read is skipped — the stub returns
-    // undefined, so the leg takes its direct-R2 fallback).
-    const noDoStorage = {
-      get: async () => undefined,
-    } as unknown as BlobStorage;
+    // D1 settings, quotes from the D1 provider, the PDF back from R2.
     const agentSurface = {
       getResearchPdfByKey: async (key: string) => {
         try {
-          return await getReportPdf(env, noDoStorage, key);
+          return await getReportPdf(env, key);
         } catch {
           return null;
         }

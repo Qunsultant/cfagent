@@ -448,14 +448,14 @@ export async function introspectStockCopilot(
   const rsiModeState = await resolveStockCopilotRsiModeState({ readSettingRaw, env });
   const rsiMode = rsiModeState.effective;
 
-  const control = controlPort.getControl(userLogin);
+  const control = await controlPort.getControl(userLogin);
   const paused = control?.paused === true;
   const pauseUntil = await readSettingRaw("stock_copilot:pause_until");
 
   // 2. Resolve live telemetry & positions
-  const openPositions = positionPort.listOpenPositions(userLogin);
-  const closedPositions = positionPort.listClosedPositions(userLogin, 10);
-  const recentActivity = activityPort.listActivity(userLogin, 20);
+  const openPositions = await positionPort.listOpenPositions(userLogin);
+  const closedPositions = await positionPort.listClosedPositions(userLogin, 10);
+  const recentActivity = await activityPort.listActivity(userLogin, 20);
 
   const refusals = recentActivity.filter((a) => a.outcome === "refused");
   // Issue #5085 (S6): the runs ledger is the source of truth for

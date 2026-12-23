@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -182,9 +182,8 @@ describe("NLQ scheduling executes against the real scheduling port (issue #109)"
 
   beforeEach(async () => {
     vi.restoreAllMocks();
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const d1Mock = new MockD1Database();
     d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
     env = {
@@ -489,9 +488,8 @@ describe("NLQ scheduling F1 allow-list (issue #3122)", () => {
 
   beforeEach(async () => {
     vi.restoreAllMocks();
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const d1Mock = new MockD1Database();
     d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
     env = {
@@ -610,9 +608,8 @@ describe("NLQ scheduling enforces the bound account (#5100)", () => {
 
   beforeEach(async () => {
     vi.restoreAllMocks();
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     // #6102: the scheduling audit rows land in D1 now — a fresh
     // mock per test (a shared env would share the memoized port).
     // No audit assertions live in this block, so no store is kept.

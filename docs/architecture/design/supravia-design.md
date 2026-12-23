@@ -352,3 +352,9 @@ under one remainder, both doors carrying it identically;
 home; every door, document, catalogue, and client generated from it;
 rename is a one-line change that breaks missed consumers at build time;
 nothing between caller and handler but the door.
+
+
+Door identity design note (#8128 slice 6c-1): the one acting-identity gate
+and coded door-refusal type are SupraVia core (`core/doorIdentity.ts`), not
+agent-folder code; capability doors import the gate, never reimplement it, so
+API and MCP doors generated from one operation definition refuse identically.

@@ -495,12 +495,8 @@ export async function executeReportsIndexBackfillJob(
     };
   }
   try {
-    // A bound AGENT_DB reads D1 (the #6103 D1-only read); the sql param
-    // is the legacy DO-port fallback and is never touched on this path.
-    const outcome = await runCanonicalIndexBackfillAll(
-      env,
-      null as unknown as Parameters<typeof runCanonicalIndexBackfillAll>[1],
-    );
+    // A bound AGENT_DB reads D1 (the #6103 D1-only read).
+    const outcome = await runCanonicalIndexBackfillAll(env);
     await foldReportsBackfillRunOutcome(env, {
       ranAt,
       status: "completed",

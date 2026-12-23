@@ -41,7 +41,7 @@ import {
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
 import { resetRateLimits } from "@supra/sec/throttle/rateLimiter";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { AGENT_DIDS } from "../src/agents/did";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { MESH_CHANNELS, getChannel } from "../src/agents/registry";
@@ -171,7 +171,7 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
 });
 
 describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const teamId = "T0123456789";
 
@@ -195,7 +195,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
   });
 
   const linkedEnvFor = async (userId: string, team = teamId): Promise<Env> => {
-    const env = { ...baseEnv, AGENT_DB: new MockD1Database() as unknown as D1Database } as unknown as Env;
+    const env = { ...baseEnv, AGENT_DB: sql as unknown as D1Database } as unknown as Env;
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(team, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);
@@ -217,8 +217,8 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
     });
   };
 
-  const seedPreviewedDraft = (id: string) => {
-    orm.trades.create({
+  const seedPreviewedDraft = async (id: string) => {
+    await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       id,
       sessionId: `slack_${teamId}`,
       symbol: "MSFT",
@@ -249,9 +249,8 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
 
   beforeEach(() => {
     resetRateLimits();
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(`slack_${teamId}`);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -266,7 +265,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
 
   it("a signed production-shaped event reaches the shared handler and executes the approval", async () => {
     stubBrokerPlacement();
-    seedPreviewedDraft("ord_s13_approve_1");
+    await seedPreviewedDraft("ord_s13_approve_1");
     const agent = new SlackAgent(createMockCtx() as any, await linkedEnvFor("U_HUMAN_APPROVER"));
 
     const res = await agent.onRequest(
@@ -276,7 +275,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
     const json = (await res.json()) as any;
     expect(json.handled).toBe(true);
     expect(json.actionType).toBe("approval");
-    expect(orm.trades.findById("ord_s13_approve_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_s13_approve_1"))?.status).toBe("executed");
   });
 
   it("a forged signature is refused at the gate before any service work", async () => {
@@ -297,14 +296,14 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
   it("a duplicate event delivery (same event_id) is acked without reprocessing", async () => {
     const placement = stubBrokerPlacement();
     const processEvent = vi.spyOn(ETradeSlackTradingService.prototype, "processSlackEvent");
-    seedPreviewedDraft("ord_s13_dup_1");
+    await seedPreviewedDraft("ord_s13_dup_1");
     const agent = new SlackAgent(createMockCtx() as any, await linkedEnvFor("U_HUMAN_APPROVER"));
     const body = approveEventBody("ord_s13_dup_1", "EvS13DUP0001");
 
     const first = await agent.onRequest(await slackSignedPost("https://agent.internal/slack/events", body));
     expect(first.status).toBe(200);
     expect(((await first.json()) as any).actionType).toBe("approval");
-    expect(orm.trades.findById("ord_s13_dup_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_s13_dup_1"))?.status).toBe("executed");
 
     const second = await agent.onRequest(await slackSignedPost("https://agent.internal/slack/events", body));
     expect(second.status).toBe(200);
@@ -323,7 +322,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
 
   it("recovery: a fresh incarnation over the same store honors the executed draft — a second approval cannot re-execute", async () => {
     const placement = stubBrokerPlacement();
-    seedPreviewedDraft("ord_s13_recovery_1");
+    await seedPreviewedDraft("ord_s13_recovery_1");
     const env = await linkedEnvFor("U_HUMAN_APPROVER");
 
     // Incarnation A executes the approval.
@@ -335,7 +334,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
       ),
     );
     expect(resA.status).toBe(200);
-    expect(orm.trades.findById("ord_s13_recovery_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_s13_recovery_1"))?.status).toBe("executed");
     expect(placement).toHaveBeenCalledTimes(1);
 
     // Incarnation B is a NEW agent object over the SAME durable store
@@ -355,7 +354,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
     // with the already-executed refusal (actionType "rejection",
     // "Execution skipped") — B honored A's recorded outcome.
     expect(jsonB.actionType).toBe("rejection");
-    expect(orm.trades.findById("ord_s13_recovery_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_s13_recovery_1"))?.status).toBe("executed");
     expect(placement).toHaveBeenCalledTimes(1);
   });
 });

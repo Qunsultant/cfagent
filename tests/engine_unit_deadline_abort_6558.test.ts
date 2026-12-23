@@ -83,7 +83,7 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
@@ -355,8 +355,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
   function makeHarness() {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql, "owner-login-1");
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("test_session_user");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const engine = createAsyncCapabilityEngine();
     const harnessCtx = ctx as unknown as AsyncJobsDeps & Record<string, unknown>;
     harnessCtx.env = {

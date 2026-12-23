@@ -22,7 +22,7 @@ import {
   ListGenerateJobsCommand,
   ManageGenerateJobCommand,
 } from "../src/mcps/openaimp/generateJobCommands";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";

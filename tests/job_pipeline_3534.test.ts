@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { DoSqliteJobPipelineStores } from "../src/data/doSqliteJobPipelineAdapter";
+import { createD1JobPipelineDb, D1JobPipelineStores } from "../src/data/d1JobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   createD1JobRunRecordDb,
@@ -47,19 +47,6 @@ import {
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2964's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
-
-
 /** Minimal D1Database stand-in over node:sqlite (the #6101 suite's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
@@ -621,16 +608,14 @@ describe("J1 scheduling, configuration, and processing options", () => {
   });
 });
 
-describe("J1 substrates — DO adapters, queue composition root, workflow flow", () => {
-  it("runs the dummy job end-to-end over the DO-SQLite adapters and the D1 run-record store", async () => {
-    // Issue #6101 — the pipeline stores stay DO-SQLite; the run
-    // record lands in D1 (the DO run-record adapter is deleted),
-    // through the jobRunRecorderFromD1 engine seam.
-    const storage = new SqliteTestStorage();
-    const stores = new DoSqliteJobPipelineStores(
-      storage as unknown as ConstructorParameters<typeof DoSqliteJobPipelineStores>[0],
-    );
+describe("J1 substrates — D1 adapters, queue composition root, workflow flow", () => {
+  it("runs the dummy job end-to-end over the D1 pipeline adapters and the D1 run-record store", async () => {
+    // #7530 DO-exit — pipeline stores and run record both land
+    // in D1, through the jobRunRecorderFromD1 engine seam.
     const d1 = new MockD1Database();
+    const stores = new D1JobPipelineStores(
+      createD1JobPipelineDb(d1 as unknown as D1Database),
+    );
     const runStore = new D1JobRunRecordStore(
       createD1JobRunRecordDb(d1 as unknown as D1Database),
     );
@@ -645,7 +630,7 @@ describe("J1 substrates — DO adapters, queue composition root, workflow flow",
       publisher: null,
       steps: createBuiltinStepRegistry(),
       now: () => new Date(base + tick++ * 1000),
-      newRunId: () => "run-do-1",
+      newRunId: () => "run-d1-1",
     });
     await control.defineJob(DUMMY);
     const dispatch = await control.runJob("dummy");

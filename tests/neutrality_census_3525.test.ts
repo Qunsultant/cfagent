@@ -1611,7 +1611,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/brokerConnect.ts", "etrade", 4],
   ["src/server/routes/handlers/brokerEnvironment.ts", "etrade", 9],
   ["src/supra/supraset/config/stockCopilotSchemas.ts", "etrade", 1],
-  ["src/agents/orchestrator/settingsWebhook.deprecated.ts", "alpaca", 1],
   ["src/server/routes/handlers/brokerGate.ts", "etrade", 11],
   ["src/server/routes/handlers/brokerOptions.ts", "etrade", 2],
   // #3883 INTEGRATION: the cancel route selects the engine by broker id, so
@@ -2207,8 +2206,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/screeningRuntime.ts", "yahoo", 13],
   ["src/services/shardExecutors.ts", "etrade", 39],
   ["src/services/shardExecutors.ts", "yahoo", 9],
-  ["src/services/shardJobs.ts", "etrade", 9],
-  ["src/services/shardJobs.ts", "yahoo", 7],
+  ["src/supra/supraflo/core/shardJobs.ts", "etrade", 9],
+  ["src/supra/supraflo/core/shardJobs.ts", "yahoo", 7],
   ["src/services/stockCopilot.ts", "alpaca", 8],
   ["src/services/stockCopilot.ts", "etrade", 1],
   ["src/services/stockCopilotIntrospection.ts", "alpaca", 1],
@@ -2396,7 +2395,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/types.ts", "etrade", 82],
   ["src/types.ts", "yahoo", 3],
   // Issue #4676 / #3410 INTEGRATION: IBKR Hosted MCP v1 config, OAuth 2.1 + PKCE + DCR seam, and mesh registration.
-  ["src/agents/orchestrator/meshMcpClient.ts", "interactive brokers / ibkr", 36],
   ["src/config/ibkr.ts", "interactive brokers / ibkr", 10],
   ["src/supra/suprasec/core/identity/ibkrOAuth.ts", "interactive brokers / ibkr", 79],
   ["src/trading/accountBindings.ts", "interactive brokers / ibkr", 4],
@@ -2411,7 +2409,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #5823 INTEGRATION: the workflow residency's feed-deps closure
   // forwards the Yahoo breaker override into the #3941 factory —
   // the doc line naming it is the wiring's job.
-  ["src/workflows/jobPipelineWorkflow.ts", "yahoo", 1],
+  ["src/supra/supraflo/adapters/jobPipelineWorkflow.ts", "yahoo", 1],
   ["src/workflows/legalApplicability.ts", "alpaca", 1],
   ["src/workflows/legalApplicability.ts", "etrade", 1],
   ["src/workflows/manualOptionsRecordBuilder.ts", "etrade", 1],
@@ -2431,7 +2429,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/workflows/researchSubtabDisposition.ts", "alpaca", 1],
   ["src/workflows/researchSubtabDisposition.ts", "yahoo", 1],
   ["src/workflows/sagaTradeLeg.ts", "etrade", 7],
-  ["src/workflows/sagaWorkflow.ts", "etrade", 3],
+  ["src/supra/supraflo/adapters/sagaWorkflow.ts", "etrade", 3],
   ["src/workflows/sagaWorkflowFlow.ts", "etrade", 4],
   ["src/workflows/screenExecutionBroker.ts", "etrade", 5],
   ["src/workflows/screenRunFinalize.ts", "etrade", 3],
@@ -2817,7 +2815,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/researchProviders.ts", "nasdaq", 1],
   ["src/services/scheduledTasks.ts", "nasdaq", 5],
   ["src/services/shardExecutors.ts", "nasdaq", 15],
-  ["src/services/shardJobs.ts", "nasdaq", 10],
+  ["src/supra/supraflo/core/shardJobs.ts", "nasdaq", 10],
   ["src/trading/etrade/platform.ts", "nasdaq", 1],
   ["src/trading/etrade/quoteTrace.ts", "nasdaq", 2],
   // #7358: the INDEX_MIN_MEMBERS floor table adds one

@@ -82,7 +82,6 @@
  * public function fails closed to null/[] on bad input or SQL errors.
  */
 
-import type { SqlStorage } from "../orm";
 import { appBaseUrl } from "../config/envBindings";
 import type { Env, ScheduledReportRecord } from "../types";
 import { DataFoundationCode } from "../aspects/errorCodes";
@@ -434,8 +433,8 @@ export async function stampCanonicalRunRecord(
 }
 
 /** The store ports over a caller's sql handle (#2359). */
-function storePorts(sql: SqlStorage): CanonicalReportStorePorts {
-  return createCanonicalReportStorePorts(sql as never);
+function storePorts(db: D1Database | undefined): CanonicalReportStorePorts {
+  return createCanonicalReportStorePorts(db);
 }
 
 /**
@@ -457,8 +456,8 @@ function storePorts(sql: SqlStorage): CanonicalReportStorePorts {
  * and the idempotency backstop is restored instead of
  * degrading to the SELECT-then-INSERT check.
  */
-export function ensureScheduledReportsTable(sql: SqlStorage): void {
-  storePorts(sql).write.ensureSchema();
+export async function ensureScheduledReportsTable(db: D1Database | undefined): Promise<void> {
+  await storePorts(db).write.ensureSchema();
 }
 
 function servingProviderFromBody(body: unknown): string | undefined {
@@ -1938,9 +1937,9 @@ export interface UsageEvent {
 
 /** Idempotent DDL for usage_events. Never throws. The DDL's
  *  ONE home is the usage port's ensureSchema (#2359). */
-export function ensureUsageEventsTable(sql: SqlStorage): void {
+export async function ensureUsageEventsTable(db: D1Database | undefined): Promise<void> {
   try {
-    storePorts(sql).usage.ensureSchema();
+    await storePorts(db).usage.ensureSchema();
   } catch (err) {
     // Fails closed; callers treat a missing table as no events. Issue
     // #876: logged, not silent (same persistence-seam rule as mas_reports).
@@ -1971,7 +1970,6 @@ export function ensureUsageEventsTable(sql: SqlStorage): void {
  * behavior for env-less callers (tests).
  */
 export async function recordUsageEvent(
-  sql: SqlStorage,
   input: UsageEventInput,
   env?: Partial<Env> | null,
   sourceInstance?: string | null,
@@ -1994,7 +1992,6 @@ export async function recordUsageEvent(
     // #7893 dual-write elimination: D1 is the ONLY home. No DO
     // insert leg, no DO cache. Without env/AGENT_DB the write
     // fails closed (named log, null) — never a DO fallback.
-    void sql;
     if (!env) {
       structuredLog.error("recordUsageEvent.d1_unbound", {
         message: `[scheduledReports] usage event for run ${input.runId} refused: no env supplied, D1 is the only home and there is no DO fallback (#7893).`,
@@ -2028,16 +2025,16 @@ export async function recordUsageEvent(
 }
 
 /** List usage events for one tenant, newest first. Never throws. */
-export function listUsageEvents(
-  sql: SqlStorage,
+export async function listUsageEvents(
+  db: D1Database | undefined,
   userLogin: string,
   limit = 100
-): UsageEvent[] {
+): Promise<UsageEvent[]> {
   try {
     if (!userLogin) return [];
-    ensureUsageEventsTable(sql);
+    await ensureUsageEventsTable(db);
     const capped = Math.max(1, Math.min(Math.floor(limit) || 100, 500));
-    return storePorts(sql).usage.listByUser(userLogin, capped);
+    return await storePorts(db).usage.listByUser(userLogin, capped);
   } catch {
     return [];
   }
@@ -2049,16 +2046,16 @@ export function listUsageEvents(
  * stamped NULL never match a tenant; an empty tenantId reads
  * empty, never as "all tenants".
  */
-export function listUsageEventsByTenant(
-  sql: SqlStorage,
+export async function listUsageEventsByTenant(
+  db: D1Database | undefined,
   tenantId: string,
   limit = 100
-): UsageEvent[] {
+): Promise<UsageEvent[]> {
   try {
     if (!tenantId) return [];
-    ensureUsageEventsTable(sql);
+    await ensureUsageEventsTable(db);
     const capped = Math.max(1, Math.min(Math.floor(limit) || 100, 500));
-    return storePorts(sql).usage.listByTenant(tenantId, capped);
+    return await storePorts(db).usage.listByTenant(tenantId, capped);
   } catch {
     return [];
   }

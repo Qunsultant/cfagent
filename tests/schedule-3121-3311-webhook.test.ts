@@ -86,7 +86,7 @@ import {
 } from "../src/data/d1JobRunRecordAdapter";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
   deriveScheduleWebhookIdempotencyKey,
@@ -494,8 +494,7 @@ class SqliteTestStorage {
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("sess_3311_webhook");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -513,7 +512,7 @@ function doCtx(overrides: Partial<SchedulesRouteDeps> = {}): {
   const d1 = new MockD1Database();
   // Issue #4223: the DO route claims the durable idempotency key
   // through ctx.getOrm(), so the harness provides a real ORM (not the
-  // bare {} stub) — the same MockSqlStorage-backed ORM the replay
+  // bare {} stub) — the same FakeD1Database-backed ORM the replay
   // tests use.
   const orm = makeOrm();
   const audits: Array<{ type: string; agent: string; payload: Record<string, unknown> }> = [];
@@ -670,7 +669,7 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
     expect(audits.map((a) => a.type)).toContain("schedule.webhook.duplicate");
     // The key is a durable row in the ORM table with the 30-day retention.
     const key = await deriveScheduleWebhookIdempotencyKey(scheduleWebhookFollowupBodySchema.parse(body));
-    const row = orm.webhookReplay.findOne({ nonce: key });
+    const row = await orm.webhookReplay.findOne({ nonce: key });
     expect(row).toBeTruthy();
     expect(row!.source).toBe("schedule-webhook");
     expect(Date.parse(row!.expiresAt) - Date.parse(row!.createdAt)).toBe(SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS);
@@ -718,6 +717,6 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
     await new OrmReplayStore(orm).claim("stale-schedule-key", "schedule-webhook", 0);
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-4223-prune" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(200);
-    expect(orm.webhookReplay.findOne({ nonce: "stale-schedule-key" })).toBeFalsy();
+    expect(await orm.webhookReplay.findOne({ nonce: "stale-schedule-key" })).toBeFalsy();
   });
 });

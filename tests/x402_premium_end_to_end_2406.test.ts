@@ -30,7 +30,7 @@ import {
   type PremiumRouteDeps,
 } from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import type { Env, X402PaymentProof } from "../src/types";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
@@ -72,9 +72,8 @@ const failingClaim: X402ClaimVerifier = async () => ({
 });
 
 function makeService(claimVerifier: X402ClaimVerifier) {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("trader_session_1");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   // Issue #6935 (slice 6, D9): the gates are D1-primary — a served
   // call posts its usage event to the D1 mirror, so the harness
   // binds a mock AGENT_DB (the mirror adapter auto-ensures its
@@ -157,7 +156,7 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         expect(body.paymentPath.kind).toBe("onchain");
         expect(body.paymentPath.label).toMatch(/testnet/i);
         expect(body.paymentPath.label).toMatch(/no real money/i);
-        const rows = orm.transactions.findMany().filter((r: any) => r.checkoutUrl === def.resource);
+        const rows = (await orm.transactions.findMany()).filter((r: any) => r.checkoutUrl === def.resource);
         expect(rows).toHaveLength(0);
       });
 
@@ -191,7 +190,7 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         expect(receipt.txHash).toBe(txHash);
         expect(receipt.payer).toBe(PAYER);
         expect(res.headers.get("Payment-Receipt")).toContain(`tx=${txHash}`);
-        const rows = orm.transactions.findMany().filter((r: any) => r.gatewayRef === txHash);
+        const rows = (await orm.transactions.findMany()).filter((r: any) => r.gatewayRef === txHash);
         expect(rows).toHaveLength(1);
         expect(rows[0].action).toBe("agentic_payment");
         expect(rows[0].gateway).toBe("x402");
@@ -200,7 +199,7 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         expect(rows[0].status).toBe("completed");
         expect(rows[0].checkoutUrl).toBe(def.resource);
         // Issue #2408: the same served call meters exactly one usage_event.
-        const metered = meter.listByUser(payerScopeId(PAYER), 10);
+        const metered = await meter.listByUser(payerScopeId(PAYER), 10);
         expect(metered).toHaveLength(1);
         expect(metered[0].category).toBe(def.id);
       });
@@ -230,7 +229,7 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       expect(fulfill).not.toHaveBeenCalled();
       const body = (await res.json()) as any;
       expect(body.reason).toMatch(/simulated/i);
-      expect(orm.transactions.findMany()).toHaveLength(0);
+      expect(await orm.transactions.findMany()).toHaveLength(0);
     });
 
     it("a replayed transaction hash is refused and fulfills only once", async () => {
@@ -248,7 +247,7 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       expect(fulfill).toHaveBeenCalledTimes(1);
       const body = (await second.json()) as any;
       expect(body.reason).toMatch(/already been used/i);
-      expect(meter.listByUser(payerScopeId(PAYER), 10)).toHaveLength(1);
+      expect(await meter.listByUser(payerScopeId(PAYER), 10)).toHaveLength(1);
     });
 
     it("failed claim verification is refused with a typed error and serves nothing", async () => {
@@ -260,7 +259,7 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       expect(fulfill).not.toHaveBeenCalled();
       const body = (await res.json()) as any;
       expect(body.reason).toMatch(/No matching USDC transfer/);
-      expect(orm.transactions.findMany()).toHaveLength(0);
+      expect(await orm.transactions.findMany()).toHaveLength(0);
     });
   });
 

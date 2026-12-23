@@ -47,7 +47,7 @@ export * from "./ports";
  * would collide on `createD1UnifiedSchedulePorts` and silently
  * drop it from the barrel. The barrel therefore names the
  * adapter exports that live ONLY in the adapters: the D1
- * discovery-family factories, the deprecated DO adapters, the
+ * discovery-family factories, the D1 budget/tick adapters, the
  * DO host adapter, and the deprecated delegations.
  */
 export {
@@ -57,9 +57,8 @@ export {
   createD1ScanRunDb,
 } from "./adapters/d1";
 export {
-  createDeprecatedDoBudgetCheckPort,
-  createDeprecatedDoTickDispatchPort,
-  DoSqliteUnifiedScheduleStore,
+  createD1BudgetCheckPort,
+  createFailClosedTickDispatchPort,
 } from "./adapters/do";
 export {
   installScheduledAgentDelegates,

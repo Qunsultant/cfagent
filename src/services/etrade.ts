@@ -49,7 +49,7 @@ import {
   isLiveQuoteStatus,
   encodeOrderPriceSource,
   nonLivePricingNotice,
-  nasdaqUniverseSeamFromSql,
+  nasdaqUniverseSeamFromPorts,
   nasdaqUniverseProviderFromRoute,
   bindNasdaqUniverseDeps,
   type NasdaqUniverseDeps,
@@ -58,7 +58,7 @@ import {
 import type { DataProviderPorts } from "../data/buildDataProviderPorts";
 import { buildRegisteredDataProviderPorts } from "../data/dataProviderPortsProvider";
 import { buildRegisteredTradePorts } from "../data/tradePortsProvider";
-import { sessionScopeWhere, SyncTradePortAdapter, type TradePort } from "../data/tradePorts";
+import { sessionScopeWhere, type TradePort } from "../data/tradePorts";
 import { getCuratedStockBySymbol } from "../config/curatedStockUniverse";
 import { resolveEnvironmentConfig } from "../config/environment";
 import {
@@ -84,7 +84,7 @@ export class ETradeService {
   private userLogin: string;
   private overrideEnv?: string;
   private breakerRegistry: BreakerRegistry;
-  private storage?: Parameters<typeof nasdaqUniverseSeamFromSql>[3];
+  private storage?: Parameters<typeof nasdaqUniverseSeamFromPorts>[2];
 
   /**
    * #2303 (#1976 step 1): the data-provider platform ports for
@@ -117,8 +117,8 @@ export class ETradeService {
    * (resolved through the registered provider, exactly like
    * dataProviderPorts above: this module is client-bundle
    * reachable, so the D1 graph is never imported here), else
-   * the DO adapter over this instance's sync trades
-   * repository, else undefined (no persist — today's absence
+   * this instance's own async trades port (`orm.trades`),
+   * else undefined (no persist — today's absence
    * behaviour). Memoized per service instance. The fallback
    * matters where no builder is registered: tests (which
    * never load the worker entry) and any direct import — the
@@ -139,11 +139,7 @@ export class ETradeService {
         this.env,
         this.orm,
       ).then(
-        (ports) =>
-          ports ??
-          (this.orm?.trades
-            ? new SyncTradePortAdapter(this.orm.trades)
-            : undefined),
+        (ports) => ports ?? this.orm?.trades,
       );
     }
     return this.tradePortsPromise;
@@ -158,7 +154,7 @@ export class ETradeService {
     env?: Env,
     userLogin?: string,
     overrideEnv?: string,
-    storage?: Parameters<typeof nasdaqUniverseSeamFromSql>[3],
+    storage?: Parameters<typeof nasdaqUniverseSeamFromPorts>[2],
     // Issue #1745: breaker registry (tests inject an isolated one;
     // production shares the per-isolate default so the etrade
     // breaker has memory across requests).
@@ -263,7 +259,7 @@ export class ETradeService {
   ): Promise<StockScreenResult> {
     const resolved =
       seam ??
-      (await nasdaqUniverseSeamFromSql(this.orm?.getSql?.(), this.env, this.userLogin, this.storage, await this.dataProviderPorts()));
+      (await nasdaqUniverseSeamFromPorts(this.env, this.userLogin, this.storage, await this.dataProviderPorts()));
     return this.screener.screenLive(filter, resolved);
   }
 
@@ -278,15 +274,14 @@ export class ETradeService {
    * throws naming the seam).
    */
   async getUniverseDeps(
-    storage?: Parameters<typeof nasdaqUniverseSeamFromSql>[3]
+    storage?: Parameters<typeof nasdaqUniverseSeamFromPorts>[2]
   ): Promise<NasdaqUniverseDeps | undefined> {
     // Degrade-to-undefined is this method's contract (route
     // handlers run with mock orms in tests and real orms in
     // production; either way a bundle failure must surface as the
     // missing-seam throw at discovery time, never as a 500 here).
     try {
-      const seam = await nasdaqUniverseSeamFromSql(
-        this.orm?.getSql?.(),
+      const seam = await nasdaqUniverseSeamFromPorts(
         this.env,
         this.userLogin,
         storage,
@@ -967,7 +962,7 @@ export class ETradeService {
    */
   async getWatchlists(): Promise<ETradeWatchlist[]> {
     const remoteList = await this.client.getWatchlists().catch(() => []);
-    const localList = this.orm ? this.orm.getWatchlists(this.userLogin) : [];
+    const localList = this.orm ? await this.orm.getWatchlists(this.userLogin) : [];
 
     const mergedMap = new Map<string, ETradeWatchlist>();
 
@@ -1011,7 +1006,7 @@ export class ETradeService {
 
     // Check local store
     const local = this.orm
-      ? (this.orm.getWatchlistById(String(idOrName)) || this.orm.getWatchlistByName(String(idOrName), this.userLogin))
+      ? ((await this.orm.getWatchlistById(String(idOrName))) || (await this.orm.getWatchlistByName(String(idOrName), this.userLogin)))
       : null;
 
     if (local) {

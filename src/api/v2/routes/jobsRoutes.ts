@@ -1,6 +1,6 @@
 /**
  * Unified SupraFlo async-job and ID-resolution REST routes (#7349).
- * Calls `src/services/supraFloJobs.ts` directly in-process (shared with `/mcp/v2`).
+ * Calls `src/supra/supraflo/doors/supraFloJobs.ts` directly in-process (shared with `/mcp/v2`).
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
@@ -8,7 +8,7 @@ import {
   listSupraFloJobs,
   lookupSupraFloId,
   submitSupraFloJob,
-} from "../../../services/supraFloJobs";
+} from "../../../supra/supraflo/doors/supraFloJobs";
 import { UNAUTHENTICATED_V2_BODY, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import {
   V2ErrorSchema,

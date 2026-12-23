@@ -37,7 +37,7 @@ import { runIdBody } from "../src/services/executionTreeIds";
 import {
   optionsStepDepsForWorkflow,
   createJobPipelineWorkflowDeps,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
   optionsScreenJobDefinition,

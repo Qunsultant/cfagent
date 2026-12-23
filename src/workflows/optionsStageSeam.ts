@@ -22,7 +22,7 @@
  * before its artifacts land publishes nothing, which is the honest outcome:
  * a boundary is evidence, not a progress bar.
  */
-import { buildStageBoundaryMessage, publishStageBoundaryMessage, type StageQueueSend } from "./stageQueueTransport";
+import { buildStageBoundaryMessage, publishStageBoundaryMessage, type StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import type { StageFamily } from "../supra/supraflo/core/stageMessage";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

@@ -48,7 +48,9 @@
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { AgentContext } from "agents";
 import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
-import { createEvidenceSatellitePorts } from "../../../data/createEvidenceSatellitePorts";
+import { D1JobOutcomeStore } from "@supra/rec";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import {
   auditScheduleControlBeforeWrite,
@@ -57,9 +59,6 @@ import {
 } from "./schedules";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../../../types";
-import type { SqlStorage } from "../../../data/repositoryPorts";
-import { DO_DML_CATALOGUE } from "../../../data/schemaComponent/doDmlCatalogue";
-import { executeDoDml } from "../../../data/schemaComponent/doDmlExecutor";
 import {
   buildCombinedCatalogue,
   executeDoLeg,
@@ -136,10 +135,25 @@ function isMissingTable(err: unknown): boolean {
   return false;
 }
 
-function countRows(sql: unknown, query: string): number {
-  const exec = (sql as { exec: (q: string) => Iterable<unknown> }).exec;
-  const rows = Array.from(exec(query)) as Array<{ n: number }>;
-  return rows[0]?.n ?? 0;
+/**
+ * #7530 DO-exit: mas_job_outcomes_meta / mas_events clears run
+ * D1-direct (both tables are pre-deployed in AGENT_DB); the DO
+ * DML catalogue executor leg is retired. Table names come only
+ * from the CLEARABLE_TABLES allowlist union, never request text.
+ */
+async function countD1Rows(db: D1Database, table: "mas_job_outcomes_meta" | "mas_events"): Promise<number> {
+  const row = await db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>();
+  return Number(row?.n ?? 0);
+}
+
+async function clearD1Table(db: D1Database, table: "mas_job_outcomes_meta" | "mas_events"): Promise<void> {
+  await db.prepare(`DELETE FROM ${table}`).run();
+}
+
+function requireMaintenanceDb(deps: MaintenanceRouteDeps, table: string): D1Database {
+  const db = resolveAgentDbBinding(deps.env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: `${table} clear requires the D1 AGENT_DB binding (#7530)` });
+  return db;
 }
 
 /**
@@ -364,7 +378,6 @@ export async function handleMaintenanceRoutes(
       );
     }
 
-    const sql = deps.agentCtx.storage.sql;
     const confirm = body.confirm === true;
     const clearable = table as ClearableTable;
 
@@ -496,15 +509,17 @@ export async function handleMaintenanceRoutes(
       // deletes only mas_job_outcomes rows — the meta prune
       // watermark is preserved, as documented in the header; the
       // watermark is its own clearable row below (#2489).
-      const outcomes = createEvidenceSatellitePorts(sql as never).jobOutcomes;
+      const db = resolveAgentDbBinding(deps.env);
+      if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "job outcomes require the D1 AGENT_DB binding (#7530)" });
+      const outcomes = new D1JobOutcomeStore(db);
       try {
-        wouldDelete = outcomes.countRows();
+        wouldDelete = await outcomes.countRows();
       } catch (err) {
         if (!isMissingTable(err)) throw err;
       }
-      runDelete = () => {
+      runDelete = async () => {
         try {
-          outcomes.clearRows();
+          await outcomes.clearRows();
         } catch (err) {
           if (!isMissingTable(err)) throw err;
         }
@@ -514,25 +529,16 @@ export async function handleMaintenanceRoutes(
       // Issue #2489: the prune watermark as its own row. Clearing it
       // resets the pruning cursor; the next prune recomputes it.
       // (Clearing outcomes alone still preserves it — see above.)
+      // #7530: count + clear are D1-direct (AGENT_DB), no DO sql.
+      const db = requireMaintenanceDb(deps, clearable);
       try {
-        wouldDelete = countRows(sql, "SELECT COUNT(*) AS n FROM mas_job_outcomes_meta");
+        wouldDelete = await countD1Rows(db, "mas_job_outcomes_meta");
       } catch (err) {
         if (!isMissingTable(err)) throw err;
       }
-      runDelete = () => {
+      runDelete = async () => {
         try {
-          // #4387 (P6d): the watermark clear executes through the
-          // DO DML catalogue (dml.do.mas_job_outcomes_meta.clear),
-          // AOP-logged with the code — the inline DELETE is gone.
-          // The missing-table tolerance below is unchanged: the
-          // executor wraps failures as EXECUTION_FAILED with the
-          // raw message embedded, so "no such table" still matches.
-          executeDoDml(
-            DO_DML_CATALOGUE,
-            sql as SqlStorage,
-            "dml.do.mas_job_outcomes_meta.clear",
-            {},
-          );
+          await clearD1Table(db, "mas_job_outcomes_meta");
         } catch (err) {
           if (!isMissingTable(err)) throw err;
         }
@@ -543,22 +549,16 @@ export async function handleMaintenanceRoutes(
       // time (above). The audit below is written AFTER the delete,
       // so the maintenance.table.cleared row for mas_events survives
       // the clear as the post-wipe record, by construction.
+      // #7530: count + clear are D1-direct (AGENT_DB), no DO sql.
+      const db = requireMaintenanceDb(deps, clearable);
       try {
-        wouldDelete = countRows(sql, "SELECT COUNT(*) AS n FROM mas_events");
+        wouldDelete = await countD1Rows(db, "mas_events");
       } catch (err) {
         if (!isMissingTable(err)) throw err;
       }
-      runDelete = () => {
+      runDelete = async () => {
         try {
-          // #4387 (P6d): the audit-history clear executes through
-          // the DO DML catalogue (dml.do.mas_events.clear),
-          // AOP-logged with the code — the inline DELETE is gone.
-          executeDoDml(
-            DO_DML_CATALOGUE,
-            sql as SqlStorage,
-            "dml.do.mas_events.clear",
-            {},
-          );
+          await clearD1Table(db, "mas_events");
         } catch (err) {
           if (!isMissingTable(err)) throw err;
         }

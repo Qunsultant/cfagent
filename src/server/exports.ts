@@ -67,12 +67,12 @@ export { TradingAgent } from "../agents/trading-agent";
 export { TradingTradeWorkflow } from "../agents/trading-trade-workflow";
 
 
-export { PaymentWorkflow } from "../workflows/paymentWorkflow";
+export { PaymentWorkflow } from "../supra/supraflo/adapters/paymentWorkflow";
 
-export { CrossDomainSagaWorkflow } from "../workflows/sagaWorkflow";
+export { CrossDomainSagaWorkflow } from "../supra/supraflo/adapters/sagaWorkflow";
 
-export { JobPipelineWorkflow } from "../workflows/jobPipelineWorkflow";
-export { DiscreteJobWorkflow } from "../workflows/discreteJobWorkflow";
+export { JobPipelineWorkflow } from "../supra/supraflo/adapters/jobPipelineWorkflow";
+export { DiscreteJobWorkflow } from "../supra/supraflo/adapters/discreteJobWorkflow";
 
 // Issue #7153 — ReportAssetAgent retired; SupraDoc doors serve report assets.
 

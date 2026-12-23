@@ -42,19 +42,14 @@ export const scheduledAgentResearchService = {
 
   /**
    * Issue #7215 — the report-dispatch context for this host,
-   * mirroring the orchestrator's: env, table ensure, ORM,
-   * storage, the D1 report-confirmation store, and the two
-   * delivery legs bound to this host's methods.
+   * mirroring the orchestrator's: env, ORM, the D1
+   * report-confirmation store, and the two delivery legs bound
+   * to this host's methods.
    */
   reportDispatchContext(this: ScheduledAgentRuntime): ReportDispatchDeps {
     return {
       env: this.host.workerEnv(),
-      ensureTables: () => {
-        this.getOrm();
-        return this.host.sql;
-      },
       getOrm: () => this.getOrm(),
-      storage: this.host.storage,
       reportConfirmationStore: createReportConfirmationAdapter(this.host.workerEnv()),
       sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
@@ -115,11 +110,6 @@ export const scheduledAgentResearchService = {
     return {
       env: this.host.workerEnv(),
       readSettingRaw: (key) => this.readSettingRaw(key),
-      usageSql: this.host.sql,
-      ensureTables: () => {
-        this.getOrm();
-        return this.host.sql;
-      },
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
       runAgentTool: (cls, options) => this.host.runAgentTool(cls as any, options),

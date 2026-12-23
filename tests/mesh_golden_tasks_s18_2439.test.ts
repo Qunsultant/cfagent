@@ -541,7 +541,7 @@ import { TradingAgent } from "../src/agents/trading-agent";
 import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { getUserDid } from "../src/agents/did";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   ProposeStockTradeCommand,
   StartTradeApprovalCommand,
@@ -708,7 +708,7 @@ import {
   type PaymentWorkflowOutcome,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { NativeMonetizationGate } from "../src/services/nativeMonetization";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 import type { CommercialStore } from "../src/data/commercialPorts";

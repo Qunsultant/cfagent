@@ -71,6 +71,20 @@ scripts/verify-superseded.sh <branch_or_commit>
 3. **Changelog Exclusion**: When `--ignore-changelog` is specified, discarded changelog fragments from superseded branches are ignored if the underlying functional changes are already merged.
 4. **Emergency Override**: The `--allow-override` flag logs an explicit warning instead of exiting non-zero (reserved for owner-authorized exceptions).
 
+### 3.1a Successor-proof mode (#8112)
+
+A successor PR declares `Supersedes #<old>` in its body. On successor merge,
+`.github/workflows/pr-closed.yml` (`label-superseded` at open,
+`close-superseded` at merge) verifies with
+`python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json>`
+(bundle built by `scripts/ci/superseded_proof_bundle.sh`): same referenced
+issue on both PRs and the old changed-file set a subset of the successor's,
+except named old-only docs/changelog files. PASS posts the proof bundle,
+auto-closes the old PR, and deletes its branch; mismatch alerts and does
+not close. The watchdog accepts recorded proof only after re-verifying it —
+a `superseded` label alone is never proof. A `workflow_dispatch` replay
+naming an already-merged successor runs the same closure retroactively.
+
 ### 3.2 Regression Suite (`tests/safe_pr_closure_workflow.test.ts`)
 The tool is covered by 5/5 automated Vitest tests executing in an isolated temporary Git repository:
 - Verifies clean pass when comparing `main` against `main`.

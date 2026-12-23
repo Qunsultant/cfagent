@@ -17,21 +17,21 @@
  * throws when AGENT_DB is unbound; this adapter never reads a DO
  * table. Deploy must bind AGENT_DB on both DO hosts.
  *
- * The D1 table mirrors the DO `unified_schedules` table
- * column-for-column (migration 0092), so the row mapping is shared
- * with the DO adapter (`unifiedScheduleRowToRecord`). No rows are
- * copied — D1 starts empty (NO-COPY, owner direction 2026-11-25).
+ * No rows are copied — D1 starts empty (NO-COPY, owner
+ * direction 2026-11-25). #7530: the row mapping lives here;
+ * the DO adapter is gone.
  *
  * Transactions: every operation is a single statement (one upsert,
  * one SELECT, one DELETE), which is atomic on any store — the same
  * reasoning as the slice-1 chain adapter. `clearPaused` is a
- * list-then-delete pair, like the DO adapter's count-then-delete.
+ * list-then-delete pair.
+ *
+ * #CDO-mha7
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, eq } from "drizzle-orm";
 import { unifiedSchedules } from "./drizzleSchema";
-import { unifiedScheduleRowToRecord } from "./doSqliteUnifiedScheduleAdapter";
 import {
   type ScheduleStore,
   type UnifiedScheduleKind,
@@ -80,32 +80,44 @@ function toValues(record: UnifiedScheduleRecord) {
 }
 
 /**
- * Drizzle returns rows keyed by the mapping's camelCase property
- * names; the shared row mapper reads the DO table's snake_case
- * column names. Translate once, here — the D1 adapter owns its
- * Drizzle-shape knowledge, the mapper stays the one table reader.
+ * Row → record, semantics identical to the former shared
+ * mapper: malformed definition JSON reads as {}, malformed
+ * provenance JSON reads as absent, null optionals are omitted.
  */
-function drizzleRowToRaw(
+function toRecord(
   row: typeof unifiedSchedules.$inferSelect,
-): Record<string, unknown> {
+): UnifiedScheduleRecord {
+  let definition: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(String(row.definitionJson ?? "{}"));
+    definition =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+  } catch {
+    definition = {};
+  }
+  let provenance: unknown;
+  try {
+    provenance =
+      row.provenanceJson != null ? JSON.parse(String(row.provenanceJson)) : undefined;
+  } catch {
+    provenance = undefined;
+  }
   return {
-    id: row.id,
-    kind: row.kind,
-    state: row.state,
-    callback: row.callback,
-    operation: row.operation,
-    definition_json: row.definitionJson,
-    owner_login: row.ownerLogin,
-    provenance_json: row.provenanceJson,
-    alarm_id: row.alarmId,
-    paused_at: row.pausedAt,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
+    id: String(row.id),
+    kind: String(row.kind) as UnifiedScheduleRecord["kind"],
+    state: String(row.state) as UnifiedScheduleRecord["state"],
+    ...(row.callback != null ? { callback: String(row.callback) } : {}),
+    ...(row.operation != null ? { operation: String(row.operation) } : {}),
+    definition,
+    ...(row.ownerLogin != null ? { ownerLogin: String(row.ownerLogin) } : {}),
+    ...(provenance !== undefined ? { provenance } : {}),
+    ...(row.alarmId != null ? { alarmId: String(row.alarmId) } : {}),
+    ...(row.pausedAt != null ? { pausedAt: String(row.pausedAt) } : {}),
+    createdAt: String(row.createdAt),
+    updatedAt: String(row.updatedAt),
   };
-}
-
-function toRecord(row: typeof unifiedSchedules.$inferSelect): UnifiedScheduleRecord {
-  return unifiedScheduleRowToRecord(drizzleRowToRaw(row));
 }
 
 /** The unified schedule store over D1 via Drizzle. */

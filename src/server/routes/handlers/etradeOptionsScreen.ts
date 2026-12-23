@@ -56,11 +56,12 @@ import {
   createManualOptionsRecordBuilder,
   createManualOptionsScreenDelivery,
 } from "../../../workflows/manualOptionsScreen";
-import { createSqlStageClaimStore } from "../../../data/stageClaimsStore";
+import { createD1StageClaimStore } from "../../../data/stageClaimsStore";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -193,7 +194,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
   // / deliver stages; the #3072 end-of-run emitter retires for this
   // entry (the pipeline publishes per-stage messages instead - and
   // this was its only caller, so the legacy phases retire with it).
-  const claims = createSqlStageClaimStore(() => (ctx.agentCtx?.storage as any).sql);
+  const claims = createD1StageClaimStore(resolveAgentDbBinding(ctx.env));
   // Issue #4060: the manual entry's canonical write rides the
   // engine's tenant-aware leg (the orchestrator door) — the route no
   // longer writes mas_reports directly. One seam instance serves
@@ -497,7 +498,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
         storage: (ctx.agentCtx?.storage as any),
         scanRunStore: discoveryPorts.scanRuns,
       }),
-      claims: createSqlStageClaimStore(() => (ctx.agentCtx?.storage as any).sql),
+      claims: createD1StageClaimStore(resolveAgentDbBinding(ctx.env)),
       queue: (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
       // Issue #4068 (fix): the engine's SQL stores run DDL (sql.exec) at
       // defineJob time, and SqlStorage declares exec — a handle without it
@@ -550,11 +551,11 @@ export async function executeUnifiedOptions(args: {
   // #2303: the platform ports for the service's platform block
   // (built from env; nulls when AGENT_DB is unbound).
   const dpPorts = await buildDataProviderPorts(ctx.env);
-  const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }); // #7893 D1
+  const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env); // #7893 D1
   // Issue #7402 (S3) + #7893: profile store and scanRuns both come
   // from the env-aware D1 build; the sync DO root is retired.
-  const profileStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).strategyProfiles;
-  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
+  const profileStore = (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles;
+  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, { blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env, capturePort: dpPorts.captures }, undefined, dpPorts);
   // Issue #16: event calendars are server-side facts — strip any
   // client-supplied calendar, then fetch coverage for the
   // actions that run the strategy engine. The calendar service
@@ -614,7 +615,6 @@ export async function executeUnifiedOptions(args: {
       const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as any,
-        null as any, // Storage handled by ReportAssetAgent internally
         {
           type: "options",
           trigger: "manual",
@@ -657,7 +657,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
           await scanStore.updatePdfKey(scanRunId, pdfKey, { userLogin });
         }
       } catch (stampErr) {
@@ -717,7 +717,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
           if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }
@@ -795,9 +795,6 @@ export async function executeUnifiedOptions(args: {
     // record. Without it the run never appears in Workflow Runs and its
     // artifacts (PDF/XLSX/CSV) have nothing to attach to.
     await recordOptionsRunOutcome(
-      typeof (orm as { getSql?: () => unknown }).getSql === "function"
-        ? ((orm as { getSql: () => unknown }).getSql() as any)
-        : undefined,
       {
         id: `options-unified:${rowGenerationId}`,
         trigger: "manual",
@@ -886,9 +883,6 @@ export async function executeUnifiedOptions(args: {
       userLogin,
     });
     await recordOptionsRunOutcome(
-      typeof (orm as { getSql?: () => unknown }).getSql === "function"
-        ? ((orm as { getSql: () => unknown }).getSql() as any)
-        : undefined,
       {
         id: ctx.asyncJobId ?? strategyGenerationId,
         trigger: "manual",

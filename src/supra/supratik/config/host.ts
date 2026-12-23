@@ -139,7 +139,6 @@ export interface ScheduledAgentCronOpts {
    */
   halted?: boolean;
   /** Sql for the global-halt read + blocked-firing audit (callers with D1 access only). */
-  sql?: any;
   /**
    * #1548 (slice 0): injected halt reader (tests, or a caller
    * that already owns a governance adapter). An explicit halted

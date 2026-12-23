@@ -3,7 +3,7 @@
  * Issue #3536 (Pipeline J3) — the enriched-dataset store: the
  * enrich stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle)
  *    adapters share one semantics: newest-first per enrich job,
  *    keep-per-job prune, latestUsable skipping failed/empty
  *    runs so a failed run never poisons reads;

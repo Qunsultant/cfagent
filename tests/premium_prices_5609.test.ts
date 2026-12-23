@@ -45,7 +45,7 @@ import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentC
 import { executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
 
@@ -179,11 +179,10 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
   });
 
   it("the premium route refuses 503 PriceUnavailable on a null price — before any challenge is minted", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("premium-5609");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const ctx = {
       env: baseEnv(),
-      sql: new MockSqlStorage(),
+      sql: new FakeD1Database(),
       getOrm: () => orm,
       getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
@@ -198,11 +197,10 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
   });
 
   it("the premium route challenges 402 at the approved price once the price is approved", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("premium-5609");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const ctx = {
       env: baseEnv({ AGENT_DB: await approvedD1() }),
-      sql: new MockSqlStorage(),
+      sql: new FakeD1Database(),
       getOrm: () => orm,
       getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
@@ -214,8 +212,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
   });
 
   it("the MCP paid tool refuses 503 PriceUnavailable on a null price", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("premium-5609");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const res = await new PaidOptionsScreenerCommand().execute(
       { underlying: "NVDA" },
       { env: baseEnv(), orm, sessionId: "mcp-5609", audit: vi.fn() },
@@ -226,8 +223,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
   });
 
   it("the MCP paid tool challenges 402 at the approved price once the price is approved", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("premium-5609");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const res = await new PaidOptionsScreenerCommand().execute(
       { underlying: "NVDA" },
       { env: baseEnv({ AGENT_DB: await approvedD1() }), orm, sessionId: "mcp-5609", audit: vi.fn() },
@@ -280,8 +276,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       limit: 10,
     };
 
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("trader_session_1");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const approved = await executeNLQQueryAsync(
       orm,
       "session_trader",

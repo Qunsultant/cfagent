@@ -906,7 +906,6 @@ describe("allow list: no direct runScreen/runShardedRetired5828 remains in route
   it("the documented seams keep the call, each with its role named", () => {
     const seams: Array<[string, string]> = [
       ["workflows/inMemoryWorkflowAdapter.ts", "in-memory/test seam"],
-      ["workflows/screenerWorkflowFlow.deprecated.ts", "retired flow internals"],
     ];
     for (const [file] of seams) {
       const text = readFileSync(join("src", file), "utf8");

@@ -33,13 +33,13 @@ import {
   classifyChainFreshness,
   type ChainFreshness,
 } from "./optionsAuthFreshness";
-import type { SqlStorage } from "../orm";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { ResolvedRunContext, ScheduledReportInput } from "./scheduledReports";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
+import type { IndexEnv } from "@supra/doc/storage";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -54,8 +54,6 @@ export interface OptionsServeRecordDeps {
       input: Record<string, unknown>,
       env?: Partial<Env>
     ) => Promise<{ reportId: string; created: boolean } | null>;
-    /** The DO SQLite behind the ORM (kept for call compatibility; the job-outcome sink is gone, #6101). */
-    getSql?: () => unknown;
   };
   storage: unknown;
   /** Issue #6101 — the D1 door the options outcome folds through. */
@@ -70,7 +68,7 @@ export interface OptionsCanonicalStore {
   // bindings to the index hook.
   storeCanonicalReport: (
     input: any,
-    env?: { AI?: any; VECTOR_MEMORY?: any }
+    env?: IndexEnv
   ) => Promise<{ reportId: string; created: boolean } | null>;
 }
 
@@ -90,7 +88,7 @@ export interface OptionsCanonicalStore {
 export async function storeOptionsCanonicalReport(
   orm: OptionsCanonicalStore | null | undefined,
   input: Record<string, unknown>,
-  env?: { AI?: any; VECTOR_MEMORY?: any },
+  env?: IndexEnv,
 ): Promise<{ reportId: string; created: boolean } | null> {
   if (!orm || typeof orm.storeCanonicalReport !== "function") return null;
   const { userLogin, ...rest } = input as Record<string, unknown> & { userLogin?: unknown };
@@ -263,7 +261,7 @@ export function unifiedOptionsRunRecordToStoreInput(
 export async function recordUnifiedOptionsRun(
   orm: OptionsCanonicalStore | null | undefined,
   input: UnifiedOptionsRunRecord,
-  env?: { AI?: any; VECTOR_MEMORY?: any },
+  env?: IndexEnv,
 ): Promise<{ reportId: string; created: boolean } | null> {
   return storeOptionsCanonicalReport(
     orm,
@@ -301,14 +299,9 @@ export interface OptionsRunOutcomeRecord {
  * through the shared projector; best-effort, never fails the run.
  */
 export async function recordOptionsRunOutcome(
-  sql: SqlStorage | null | undefined,
   run: OptionsRunOutcomeRecord,
   project?: { env: Partial<Env>; userLogin?: string | null },
 ): Promise<void> {
-  // Issue #6101 — `sql` is kept for call compatibility only; the
-  // outcome no longer touches the DO. The fold runs when the
-  // caller passes `project` (its env).
-  void sql;
   try {
     // Issue #6101 — the outcome folds directly onto D1 (no DO row,
     // no projection); best-effort, never fails the run. Without a
@@ -602,7 +595,7 @@ export function buildUnifiedStrategyStages(
 }
 
 export async function recordStrategyScreenRun(
-  orm: (OptionsCanonicalStore & { getSql?: () => unknown }) | null | undefined,
+  orm: OptionsCanonicalStore | null | undefined,
   input: StrategyScreenRecordInput,
   // Issue #6101 — the options outcome folds onto D1; without the
   // caller's env there is no D1 door and the outcome is not recorded.
@@ -758,7 +751,7 @@ export async function recordStrategyScreenRun(
   // #6101 step 8: awaited — the fold must land before the caller
   // returns, or Workflow Runs has nothing to attach the run's
   // artifacts to (the fold never throws; it logs and continues).
-  await recordOptionsRunOutcome(undefined, {
+  await recordOptionsRunOutcome({
     // When the route runs as an async job, the outcome twins that job
     // so the ledger attaches it instead of inventing a second run.
     id: input.asyncJobId ?? generationId,
@@ -866,7 +859,7 @@ export async function recordOptionsServeReport(
   // nothing to attach them to. Keyed by the run's delivery id when one
   // exists, so a replayed serve converges on the same row.
   // #6101 step 8: awaited — same reason as the strategy site above.
-  await recordOptionsRunOutcome(undefined, {
+  await recordOptionsRunOutcome({
     id: outcome.deliveryId ?? `options:${timestamp}`,
     trigger: outcome.trigger,
     status: outcome.success ? "completed" : "failed",

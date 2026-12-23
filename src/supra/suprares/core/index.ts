@@ -11,6 +11,7 @@
  */
 export * from "./screenerService";
 export * from "./screenerCollation";
+export * from "./challengerPromotionD1";
 export * from "./strategyVocabulary";
 export * from "./screenerRunSelection";
 export * from "./screenerArtifactPlan";

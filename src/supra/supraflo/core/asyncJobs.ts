@@ -2789,7 +2789,7 @@ async function executeShardExecuteCapability(
   // completing a scan the new path never sees. Stock rows execute
   // below, unchanged. The refusal runs before any import or
   // executor touch, so it needs nothing but the payload.
-  const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
+  const shardPayload = payload as unknown as import("./shardJobs").ShardPayload;
   if (shardPayload?.chain?.screenType === "options") {
     throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
       `options_shard_retired: shard.execute for options chains is retired (#7012) — the options chain runs as engine units on the options-chain:${shardPayload.chain.chainId} job; re-dispatch through startOptionsChainWorkflow, do not retry this row.`,
@@ -2948,21 +2948,21 @@ async function executeNlqExecuteCapability(
         ctx.env,
         jobUserLoginForNlq,
         getUserDid(ctx.sessionKey()),
-        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
+        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(ctx.env, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
             // Issue #6503 — the start-paused control, resolved here so
             // a schedule created through chat/NLQ starts active when
             // the control is off (resume arms it through the NLQ
             // port's alarms).
-            startPaused: resolveEffectiveScheduleStartPaused(ctx.agentCtx.storage.sql, ctx.env).paused,
+            startPaused: (await resolveEffectiveScheduleStartPaused(ctx.env)).paused,
             // Issue #6722 — the paused-trigger switch, resolved here
             // so a paused record can be triggered through chat/NLQ
             // when the switch is on (default OFF keeps the 409).
             allowPausedTrigger:
-              resolveEffectiveSchedulePausedTriggerEnabled(ctx.agentCtx.storage.sql, ctx.env).enabled,
-            alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), () =>
-              resolveEffectiveScheduleFloor(ctx.agentCtx.storage.sql, ctx.env).seconds,
+              (await resolveEffectiveSchedulePausedTriggerEnabled(ctx.env)).enabled,
+            alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), async () =>
+              (await resolveEffectiveScheduleFloor(ctx.env)).seconds,
             ),
-          }) }), stockScreenPort: ctx.nlqStockScreenPort(), discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin: jobUserLoginForNlq, orm: ctx.getOrm(), sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, ctx.getOrm(), jobUserLoginForNlq), ...(nlqDpPorts?.config ? { configPort: nlqDpPorts.config } : {}), ...(nlqDpPorts?.captures ? { capturePort: nlqDpPorts.captures } : {}) }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin: jobUserLoginForNlq, sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }),
+          }) }), stockScreenPort: ctx.nlqStockScreenPort(), discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin: jobUserLoginForNlq, orm: ctx.getOrm(), blobStorage: ctx.agentCtx.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, ctx.getOrm(), jobUserLoginForNlq), configPort: nlqDpPorts!.config, capturePort: nlqDpPorts!.captures }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin: jobUserLoginForNlq, storage: ctx.agentCtx.storage }),
             // Issue #6558: the deadline signal rides the NLQ
             // options; the runners do not consume it yet —
             // follow-up work, not this slice.
@@ -3302,8 +3302,8 @@ export async function executeAsyncJob(
     // never fail the completed shard.
     if (job.capability === "shard.execute" && jobStage && jobChainId) {
       try {
-        const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
-        const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
+        const { planShardAdvance, chainRowsFromSql } = await import("./shardJobs");
+        const shardPayload = payload as unknown as import("./shardJobs").ShardPayload;
         if (shardPayload?.chain) {
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           const completed = rows.find((r) => r.jobId === jobId);
@@ -3605,9 +3605,9 @@ export async function executeAsyncJob(
     // partial report is never silently produced downstream.
     if (job.capability === "shard.execute" && jobStage === "feed" && jobChainId) {
       let shardKey = "unknown";
-      let failedPayload: import("../../../services/shardJobs").ShardPayload | undefined;
+      let failedPayload: import("./shardJobs").ShardPayload | undefined;
       try {
-        const parsed = JSON.parse(job.payload_json) as import("../../../services/shardJobs").ShardPayload;
+        const parsed = JSON.parse(job.payload_json) as import("./shardJobs").ShardPayload;
         failedPayload = parsed;
         if (typeof parsed?.shard?.key === "string") shardKey = parsed.shard.key;
       } catch {
@@ -3624,7 +3624,7 @@ export async function executeAsyncJob(
         // reached a terminal state, assemble the qualified results even
         // when one or more symbols exhausted their retries.
         try {
-          const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
+          const { planShardAdvance, chainRowsFromSql } = await import("./shardJobs");
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           for (const spec of planShardAdvance({
             chain: failedPayload.chain,

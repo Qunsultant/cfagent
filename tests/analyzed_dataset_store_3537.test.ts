@@ -3,7 +3,7 @@
  * Issue #3537 (Pipeline J4) — the analyzed-dataset store: the
  * analyze stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle)
  *    adapters share one semantics: newest-first per analyze
  *    job, keep-per-job prune, latestUsable skipping
  *    failed/empty runs so a failed run never poisons reads;
@@ -88,7 +88,6 @@ class MockD1Database {
     return results;
   }
 }
-
 
 const JOB = "yahoo-quotes-enrich-analyze";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
@@ -228,7 +227,6 @@ describe("analyzed-dataset store conformance (#3537)", () => {
     await conformance(() => new InMemoryAnalyzedDatasetStore());
   });
 
-
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
@@ -249,7 +247,6 @@ describe("analyzed-dataset store conformance (#3537)", () => {
       "run-2",
     ]);
   });
-
 
   it("job_analyzed_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);

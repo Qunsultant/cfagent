@@ -4,7 +4,7 @@
  * pre-port ORM constructor.
  *
  * Moved here from doSqliteOrmAdapters.ts so the DO DML catalogue
- * entries (src/data/schemaComponent/doDmlEntries.ts) can import
+ * entries (archived: archive/src/data/schemaComponent/doDmlEntries.deprecated.ts) could import
  * them without a load-order cycle: the entries module is loaded
  * by the catalogue, which the adapters module imports — had the
  * maps stayed in the adapters module, the entries' top-level

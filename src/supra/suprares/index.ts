@@ -55,3 +55,5 @@ export * from "./doors/strategyProfileDoors";
 // (delegates to the legacy options engine handler); server
 // consumers import src/supra/suprares/doors/optionsRoutes
 // directly, same boundary as screenerDoors above.
+export { D1StrategyReviewStore } from "./adapters/d1StrategyReviewAdapter";
+export { D1GoalScenarioStore } from "./adapters/d1GoalScenarioAdapter";

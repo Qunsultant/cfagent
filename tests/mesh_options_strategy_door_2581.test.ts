@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 import { executeMCPTool, isOptionsCopilotTool } from "../src/mcps/openaimp";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   runOptionsStrategyScreenViaDoor,
   type MeshOptionsStrategyDoorSeams,

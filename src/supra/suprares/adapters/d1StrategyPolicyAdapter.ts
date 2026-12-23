@@ -37,7 +37,7 @@ export class D1StrategyPolicyStore {
       return;
     }
     await this.exec(
-      `INSERT INTO mas_strategy_weight_caps (strategy, cap, updated_at) VALUES (?, ?, ?)`,
+      `INSERT INTO mas_strategy_weight_caps (strategy, cap, updated_at) VALUES (?, ?, ?) ON CONFLICT(strategy) DO UPDATE SET cap = excluded.cap, updated_at = excluded.updated_at`,
       strategy,
       cap,
       now.toISOString()
@@ -71,7 +71,7 @@ export class D1StrategyPolicyStore {
       return;
     }
     await this.exec(
-      `INSERT INTO mas_strategy_gates (strategy, gated_off, updated_at) VALUES (?, ?, ?)`,
+      `INSERT INTO mas_strategy_gates (strategy, gated_off, updated_at) VALUES (?, ?, ?) ON CONFLICT(strategy) DO UPDATE SET gated_off = excluded.gated_off, updated_at = excluded.updated_at`,
       strategy,
       gatedOff ? 1 : 0,
       now.toISOString()

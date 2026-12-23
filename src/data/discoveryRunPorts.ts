@@ -9,7 +9,7 @@
  * (b)). This module carries the record types, the retention
  * constants, the #103 visibility rule, and the port interface
  * ONLY (ADR 0002 R1/R2): no store client, no env binding, no
- * SQL. Adapters: doSqliteDiscoveryRunAdapter.ts (production,
+ * SQL. Adapters: d1DiscoveryRunAdapter.ts (production,
  * the legacy SqlDiscoveryRunStore moved into the layer),
  * inMemoryDiscoveryRunAdapter.ts (test double). The types moved
  * here from src/trading/options/discoveryRunStore.ts, which is

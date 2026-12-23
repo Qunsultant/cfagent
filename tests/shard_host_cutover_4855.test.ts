@@ -93,7 +93,7 @@ import {
   type ShardExecutorDeps,
   type ShardHostSeams,
 } from "../src/services/shardExecutors";
-import type { ShardPayload } from "../src/services/shardJobs";
+import type { ShardPayload } from "../src/supra/supraflo/core/shardJobs";
 import {
   collateScanResult,
   enrichScanSnapshots,

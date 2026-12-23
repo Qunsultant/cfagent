@@ -35,7 +35,7 @@ import {
 } from "../src/services/asyncCapabilitySteps";
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
@@ -55,8 +55,7 @@ const STOCK_OUTCOME = {
 function makeHarness() {
   const sql = new FakeAsyncSql();
   const { ctx } = makeAsyncCtx(sql, "owner-login-1");
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_user");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   const delivered: Array<{ channel: string; artifacts: unknown }> = [];
   const notified: Array<{ channel: string; text: string }> = [];
   const engine = createAsyncCapabilityEngine();

@@ -15,7 +15,7 @@
  * (f) tenancy isolation by construction (one instance per
  * research tenant). This module carries the record types and
  * the port interfaces ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteResearchStoreAdapter.ts (production),
+ * d1ResearchStoreAdapter.ts (production),
  * inMemoryResearchStoreAdapters.ts (test doubles). Composition:
  * createResearchStorePorts.ts — the per-agent composition root
  * ResearchAgent now consumes INSTEAD of its hand-rolled facade

@@ -44,26 +44,26 @@
  * a v2 change into live state is the champion/challenger gate's job
  * (championChallenger.ts), not this module's.
  *
- * Issue #2357 (#1976 step 4b, ADR 0022 D-I step 4): the versioned
- * store sits behind the strategy weights port (src/data/
- * strategyWeightsPorts.ts; DO adapter in
- * doSqliteStrategyWeightsAdapter.ts, composed by
- * createStrategyClusterPorts.ts). The pure policy (bounds,
- * proposals, decay, after-cost scoring) and the application
- * paths stay here, unchanged; their row operations run through
- * the port.
+ * #7530 DO-exit: the versioned store is the D1 strategy-weights
+ * store (SupraRes adapters barrel) over AGENT_DB, composed by
+ * createStrategyClusterPorts.ts; unbound AGENT_DB fails closed.
+ * The pure policy (bounds, proposals, decay, after-cost scoring)
+ * and the application paths stay here, unchanged.
  */
 
 import { applyAdaptation, isAdaptationHalted } from "./adaptationAudit";
-import { DoSqliteStrategyWeightsStore } from "../data/doSqliteStrategyWeightsAdapter";
-import { createSettingsPort } from "../data/createSettingsPorts";
+import { D1StrategyWeightsStore } from "../supra/suprares/adapters";
+import {
+  requireAgentDb,
+  type StrategyClusterEnv,
+} from "../data/createStrategyClusterPorts";
 import { weightsV2Key } from "../data/strategyWeightsPorts";
 import type {
-  StrategyWeightsSqlExecutor,
-  StrategyWeightsStore,
   WeightVersionRecord,
   WeightsV2Regime,
 } from "../data/strategyWeightsPorts";
+
+export type { StrategyClusterEnv };
 import type { CostAssumptions } from "./researchEconomics";
 import type { TrackRecord } from "./researchTrackRecord";
 
@@ -100,8 +100,8 @@ export const STRATEGY_WEIGHTS_V2_NEVER_READERS = [
 export { weightsV2Key };
 export type { WeightVersionRecord, WeightsV2Regime };
 
-function weightsStore(sql: StrategyWeightsSqlExecutor): StrategyWeightsStore {
-  return new DoSqliteStrategyWeightsStore(sql);
+function weightsStore(env: StrategyClusterEnv): D1StrategyWeightsStore {
+  return new D1StrategyWeightsStore(requireAgentDb(env, "strategy-weights"));
 }
 
 /* ------------------------------------------------------------------ */
@@ -509,32 +509,29 @@ export function proposeWeightAdjustmentsV2(
 /* Versioned store                                                     */
 /* ------------------------------------------------------------------ */
 
-export function ensureWeightsV2Tables(sql: any): void {
-  weightsStore(sql).ensureTables();
-  // The apply paths below read the adaptation kill switch from
-  // mas_settings immediately after ensuring. That table's DDL
-  // used to ride along inside the weights store's ensure; since
-  // step 4g (#2390, G-7 ruling) its single owner is the
-  // dedicated settings port's adapter, so this family's ensure
-  // invokes the port's ensureSchema() — the ensure contract
-  // ("every table this family's operations touch exists") is
-  // unchanged, only the DDL's owner moved.
-  createSettingsPort(sql).ensureSchema();
+export async function ensureWeightsV2Tables(
+  env: StrategyClusterEnv,
+): Promise<void> {
+  await weightsStore(env).ensureSchema(); // D1 schema pre-deploy (#7530)
 }
 
-export function currentWeightsVersion(sql: any): number {
-  return weightsStore(sql).currentVersion();
+export async function currentWeightsVersion(
+  env: StrategyClusterEnv,
+): Promise<number> {
+  return weightsStore(env).currentVersion();
 }
 
-export function listWeightVersionRecords(
-  sql: any,
-  limit = 200
-): WeightVersionRecord[] {
-  return weightsStore(sql).listVersionRecords(limit);
+export async function listWeightVersionRecords(
+  env: StrategyClusterEnv,
+  limit = 200,
+): Promise<WeightVersionRecord[]> {
+  return weightsStore(env).listVersionRecords(limit);
 }
 
-export function getStrategyWeightsV2(sql: any): Record<string, number> {
-  return weightsStore(sql).getWeights();
+export async function getStrategyWeightsV2(
+  env: StrategyClusterEnv,
+): Promise<Record<string, number>> {
+  return weightsStore(env).getWeights();
 }
 
 /**
@@ -543,8 +540,11 @@ export function getStrategyWeightsV2(sql: any): Record<string, number> {
  * reselection tick loops regimes) need plain strategy keys for that
  * regime alone — no other regime's value may leak into the read.
  */
-export function getStrategyWeightsV2ForRegime(sql: any, regime: string): Record<string, number> {
-  return weightsStore(sql).getWeightsForRegime(regime);
+export async function getStrategyWeightsV2ForRegime(
+  env: StrategyClusterEnv,
+  regime: string,
+): Promise<Record<string, number>> {
+  return weightsStore(env).getWeightsForRegime(regime);
 }
 
 /**
@@ -556,8 +556,10 @@ export function getStrategyWeightsV2ForRegime(sql: any, regime: string): Record<
  * strategy to one regime, so it reads the average, never a silently
  * picked regime's value.
  */
-export function getStrategyWeightsV2Collapsed(sql: any): Record<string, number> {
-  return weightsStore(sql).getWeightsCollapsed();
+export async function getStrategyWeightsV2Collapsed(
+  env: StrategyClusterEnv,
+): Promise<Record<string, number>> {
+  return weightsStore(env).getWeightsCollapsed();
 }
 
 /* ------------------------------------------------------------------ */
@@ -585,8 +587,8 @@ export interface WeightsV2AdjustmentResult {
  * the caller before the seam and again here. `weight: null` deletes
  * the row — restoring "no row existed" exactly.
  */
-export function applyWeightsV2Targets(
-  sql: any,
+export async function applyWeightsV2Targets(
+  env: StrategyClusterEnv,
   targets: Array<{
     strategy: string;
     regime: string;
@@ -597,19 +599,19 @@ export function applyWeightsV2Targets(
     avgRAfterCost?: number | null;
   }>,
   opts: { actor: string; rationale: string; now: Date }
-): { halted?: boolean; applied: WeightsV2AdjustmentResult["adjusted"] } {
-  ensureWeightsV2Tables(sql);
-  if (isAdaptationHalted(sql)) return { halted: true, applied: [] };
-  const store = weightsStore(sql);
+): Promise<{ halted?: boolean; applied: WeightsV2AdjustmentResult["adjusted"] }> {
+  await ensureWeightsV2Tables(env);
+  if (await isAdaptationHalted(env)) return { halted: true, applied: [] };
+  const store = weightsStore(env);
   const applied: WeightsV2AdjustmentResult["adjusted"] = [];
   for (const t of targets) {
-    const existed = store.weightRowExists(t.strategy, t.regime);
+    const existed = await store.weightRowExists(t.strategy, t.regime);
     const before = existed
-      ? (store.getWeights()[weightsV2Key(t.strategy, t.regime)] ?? null)
+      ? ((await store.getWeights())[weightsV2Key(t.strategy, t.regime)] ?? null)
       : null;
     const effectiveAfter = t.weight ?? WEIGHTS_V2_DEFAULTS.defaultWeight;
-    const out = applyAdaptation(
-      sql,
+    const out = await applyAdaptation(
+      env,
       {
         actor: opts.actor,
         subject: `strategy-weight-v2:${t.strategy}:${t.regime}`,
@@ -620,10 +622,10 @@ export function applyWeightsV2Targets(
         rationale: opts.rationale,
         dataWindow: `weights v2 as of ${opts.now.toISOString().slice(0, 10)}`,
       },
-      () => {
-        const version = store.currentVersion() + 1;
-        store.writeWeightRow(t.strategy, t.regime, t.weight, version, opts.now);
-        store.writeVersionRecord(
+      async () => {
+        const version = (await store.currentVersion()) + 1;
+        await store.writeWeightRow(t.strategy, t.regime, t.weight, version, opts.now);
+        await store.writeVersionRecord(
           {
             version,
             strategy: t.strategy,
@@ -664,8 +666,8 @@ export function applyWeightsV2Targets(
  * seam WITH budget enforcement (it is an autonomous loop, like the
  * #754 job). Halted outright by the adaptation kill switch.
  */
-export function runWeightsV2Adjustment(
-  sql: any,
+export async function runWeightsV2Adjustment(
+  env: StrategyClusterEnv,
   slices: WeightsV2Slice[],
   opts: {
     now: Date;
@@ -673,28 +675,28 @@ export function runWeightsV2Adjustment(
     caps?: Record<string, number>;
     halfLifeDays?: number;
   }
-): WeightsV2AdjustmentResult {
-  ensureWeightsV2Tables(sql);
+): Promise<WeightsV2AdjustmentResult> {
+  await ensureWeightsV2Tables(env);
   const base: WeightsV2AdjustmentResult = {
     considered: slices.length,
     adjusted: [],
     blocked: [],
   };
-  if (isAdaptationHalted(sql)) return { ...base, halted: true };
+  if (await isAdaptationHalted(env)) return { ...base, halted: true };
 
   const actor = opts.actor ?? WEIGHTS_V2_ACTOR;
-  const store = weightsStore(sql);
-  const weights = store.getWeights();
+  const store = weightsStore(env);
+  const weights = await store.getWeights();
   const proposals = proposeWeightAdjustmentsV2(slices, weights, {
     now: opts.now,
     caps: opts.caps,
     halfLifeDays: opts.halfLifeDays,
   });
   for (const p of proposals) {
-    const existed = store.weightRowExists(p.strategy, p.regime);
+    const existed = await store.weightRowExists(p.strategy, p.regime);
     const before = existed ? p.current : null;
-    const out = applyAdaptation(
-      sql,
+    const out = await applyAdaptation(
+      env,
       {
         actor,
         subject: `strategy-weight-v2:${p.strategy}:${p.regime}`,
@@ -710,10 +712,10 @@ export function runWeightsV2Adjustment(
           `within [${WEIGHTS_V2_DEFAULTS.min}, ${WEIGHTS_V2_DEFAULTS.max}]`,
         dataWindow: `evidence through ${p.latestEvaluatedAt ?? "unknown"}`,
       },
-      () => {
-        const version = store.currentVersion() + 1;
-        store.writeWeightRow(p.strategy, p.regime, p.proposed, version, opts.now);
-        store.writeVersionRecord(
+      async () => {
+        const version = (await store.currentVersion()) + 1;
+        await store.writeWeightRow(p.strategy, p.regime, p.proposed, version, opts.now);
+        await store.writeVersionRecord(
           {
             version,
             strategy: p.strategy,

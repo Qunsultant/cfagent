@@ -28,7 +28,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MockSqlStorage } from "./mock-sql";
@@ -65,34 +65,11 @@ import {
   diffSchema,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
-import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
-import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
-import {
-  DoSqliteJobPipelineStores,
-  JOB_PIPELINE_ARTIFACTS_DDL,
-  JOB_PIPELINE_INSTANCES_DDL,
-  JOB_PIPELINE_SCHEMA_MIGRATION,
-} from "../src/data/doSqliteJobPipelineAdapter";
-import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
-import {
-  ensureProviderConfigTable,
-  ensureProviderRoutingTable,
-} from "../src/data/doSqliteProviderConfigAdapter.deprecated";
-import { DoSqliteReportConfirmationStore } from "../src/data/doSqliteReportConfirmationAdapter";
-import { SqlScanRunStore } from "../src/data/doSqliteScanRunAdapter";
-import { DoSqliteStockCopilotPositionStore } from "../src/data/doSqliteStockCopilotStoreAdapter";
-import { DoSqliteStockCopilotActivityStore } from "../src/data/doSqliteStockCopilotSurfaceAdapter";
-import { ensureLearningsTable } from "../src/services/learnings";
-import { createSqlCancelPreviewStore } from "../src/services/cancelPreviewStore";
-import { createSqlLadderStateStore } from "../src/services/ladderStateStore";
-import { ensureDeliveryClaimsTable } from "../src/data/deliveryClaimsStore";
-import { ensureStageClaimsTable } from "../src/data/stageClaimsStore";
 import { createD1FeedDatasetDb, D1FeedDatasetStore } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { createD1QuoteSourceDb, D1QuoteSourceAdapter } from "../src/data/d1QuoteSourceAdapter";
 import { D1ResourceRollupStore } from "../src/data/d1ResourceRollupAdapter";
 import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/data/d1ResourceUsageAdapter";
-import { DatabaseORM } from "../src/orm";
 
 /** sha256 of every remainder entry's statement, byte-for-byte. */
 const REMAINDER_STATEMENT_SHA256 = {
@@ -219,33 +196,6 @@ class RecordingSqlStorage extends MockSqlStorage {
   }
 }
 
-/**
- * The base CanonicalReport capture never executes the DROP: the mock
- * answers PRAGMA index_info with no rows. This recorder answers the
- * probe with a wrong-shaped index (one column instead of
- * (user_login, generation_id)), the only path that executes the DROP.
- */
-class WrongIndexShapeSqlStorage extends MockSqlStorage {
-  readonly queries: string[] = [];
-  override exec(query: string, ...args: unknown[]): Iterable<unknown> {
-    this.queries.push(query);
-    if (/PRAGMA\s+index_info/i.test(query)) {
-      return [{ seqno: 0, name: "generation_id" }];
-    }
-    return super.exec(query, ...args);
-  }
-}
-
-type AnyStore = Record<string, unknown>;
-
-function callEnsure(store: AnyStore, method: string): void {
-  const fn = store[method];
-  if (typeof fn !== "function") {
-    throw new Error(`no method ${method} on store`);
-  }
-  (fn as () => void).call(store);
-}
-
 /** Minimal D1 binding: records prepare() SQL, answers run/bind/first/all.
  *
  * #4282 P6a (#4384): the D1 adapters now run through the Drizzle
@@ -311,11 +261,14 @@ function replayJobRunRecordList(rec: RecordingSqlStorage): void {
 }
 
 /**
- * Drive every P3 trigger on a fresh recorder, SEQUENTIALLY so the
- * capture order matches the fixture. This is the same driver the
- * generator used on the base tree — the executed-list pin below
- * asserts the delegated adapters reproduce those lists exactly,
- * except the disclosed D1ResourceRollupEnsure normalization.
+ * Drive every surviving P3 trigger on a fresh recorder. #7530
+ * (DO-exit): the DO/service ensure triggers (learnings, cancel
+ * preview, ladder state, delivery/stage claims, ORM initialize,
+ * canonical report, job pipeline, provider capture/config, report
+ * confirmation, scan run, stock copilot) are deleted with their
+ * adapters and have no D1 executed-list equivalent (D1 schema is
+ * pre-deploy); what remains is the five D1 delegations and the
+ * three frozen catalogue replays.
  */
 async function driveAll(): Promise<BaseCapture[]> {
   const captures: BaseCapture[] = [];
@@ -334,37 +287,6 @@ async function driveAll(): Promise<BaseCapture[]> {
     return Promise.resolve();
   };
 
-  await cap("LearningsEnsure", "services/learnings.ts", "ensureLearningsTable(sql)", (rec) =>
-    ensureLearningsTable(rec as never),
-  );
-  await cap("CancelPreviewSave", "services/cancelPreviewStore.ts", "createSqlCancelPreviewStore(sql).save(...)", (rec) =>
-    createSqlCancelPreviewStore(rec as never).save({
-      token: "p3-generator-token",
-      ids: ["order-1"],
-      createdAt: "2026-11-14T00:00:00Z",
-      expiresAt: "2026-11-14T01:00:00Z",
-    }),
-  );
-  await cap("LadderStateSave", "services/ladderStateStore.ts", "createSqlLadderStateStore(sql).save(...)", (rec) =>
-    createSqlLadderStateStore(rec as never).save({
-      ladderId: "p3-generator-ladder",
-      symbol: "AAPL",
-      entryMode: "base-breakout",
-      specJson: "{}",
-      planJson: "{}",
-      placed: [],
-      committedNotional: 0,
-      stoppedBy: null,
-      createdAt: "2026-11-14T00:00:00Z",
-      updatedAt: "2026-11-14T00:00:00Z",
-    } as never),
-  );
-  await cap("DeliveryClaimsEnsure", "data/deliveryClaimsStore.ts", "ensureDeliveryClaimsTable(sql)", (rec) =>
-    ensureDeliveryClaimsTable(rec as never),
-  );
-  await cap("StageClaimsEnsure", "data/stageClaimsStore.ts", "ensureStageClaimsTable(sql)", (rec) =>
-    ensureStageClaimsTable(rec as never),
-  );
   {
     const fake = new FakeD1();
     // #7331 removed runtime ensureTable() from D1FeedDatasetStore; pre-deploy migrations own D1 DDL.
@@ -428,23 +350,6 @@ async function driveAll(): Promise<BaseCapture[]> {
       queries: fake.prepared,
     });
   }
-  await cap("OrmInitializeSchema", "src/orm.ts", 'initializeSchema("p3-generator")', (rec) => {
-    const orm = new DatabaseORM(rec as never);
-    orm.initializeSchema("p3-generator");
-  });
-  await cap("CanonicalReportEnsure", "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteCanonicalReportStore(rec as never).ensureSchema(),
-  );
-  {
-    const rec = new WrongIndexShapeSqlStorage();
-    await new DoSqliteCanonicalReportStore(rec as never).ensureSchema();
-    captures.push({
-      adapter: "CanonicalReportEnsureDrop",
-      file: "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
-      trigger: "ensureSchema() [wrong-shape index_info]",
-      queries: rec.queries,
-    });
-  }
   await cap("AsyncJobEnsure", "data/doSqliteAsyncJobAdapter.deprecated.ts", "ensureSchema()", (rec) => {
     rec.exec(doTableSql("mas_async_jobs"));
     rec.exec(doIndexSql("idx_mas_async_jobs_session_created"));
@@ -461,15 +366,6 @@ async function driveAll(): Promise<BaseCapture[]> {
     rec.exec(remainderAlterSql("mas_iv_history", "broker"));
     rec.exec(doIndexSql("idx_mas_iv_history_symbol_date"));
   });
-  await cap("JobPipelineEnsure", "data/doSqliteJobPipelineAdapter.ts", "ensureSchema() [private, legacy]", (rec) =>
-    callEnsure(new DoSqliteJobPipelineStores(rec as never) as unknown as AnyStore, "ensureSchema"),
-  );
-  captures.push({
-    adapter: "JobPipelineMigrationV1",
-    file: "data/doSqliteJobPipelineAdapter.ts",
-    trigger: "JOB_PIPELINE_SCHEMA_MIGRATION.up (declaration)",
-    queries: [...JOB_PIPELINE_SCHEMA_MIGRATION.up],
-  });
   // Issue #6101 — the DO adapter is deleted; the frozen DO
   // statements its listRecent(10) executed are replayed from the
   // catalogues that own them, so the executed-list pin still
@@ -477,27 +373,6 @@ async function driveAll(): Promise<BaseCapture[]> {
   // base pin's.
   await cap("JobRunRecordList", "data/doSqliteJobRunRecordAdapter.ts", "listRecent(10)", (rec) =>
     replayJobRunRecordList(rec),
-  );
-  await cap("ProviderCaptureEnsure", "data/doSqliteProviderCaptureAdapter.deprecated.ts", "ensureCaptureTable(sql)", (rec) =>
-    ensureCaptureTable(rec as never),
-  );
-  await cap("ProviderConfigEnsure", "data/doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderConfigTable(sql)", (rec) =>
-    ensureProviderConfigTable(rec as never),
-  );
-  await cap("ProviderRoutingEnsure", "data/doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderRoutingTable(sql)", (rec) =>
-    ensureProviderRoutingTable(rec as never),
-  );
-  await cap("ReportConfirmationEnsure", "data/doSqliteReportConfirmationAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteReportConfirmationStore(rec as never).ensureSchema(),
-  );
-  await cap("ScanRunEnsure", "data/doSqliteScanRunAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlScanRunStore(rec as never) as unknown as AnyStore, "ensure"),
-  );
-  await cap("StockCopilotPositionEnsure", "data/doSqliteStockCopilotStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteStockCopilotPositionStore(rec as never).ensureSchema(),
-  );
-  await cap("StockCopilotActivityEnsure", "data/doSqliteStockCopilotSurfaceAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteStockCopilotActivityStore(rec as never).ensureSchema(),
   );
   return captures;
 }
@@ -694,52 +569,44 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
     expect(diff.missingConstraints).toEqual([]);
   });
 
-  it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
+  it("the surviving delegations execute the expected statement counts and externalized SQL (#7530)", async () => {
     const base = baseCaptures();
     expect(base.length).toBe(25);
     const actual = await driveAll();
-    expect(actual.length).toBe(25);
-    for (let i = 0; i < base.length; i++) {
-      expect(actual[i].adapter, `capture ${i} adapter`).toBe(base[i].adapter);
-      expect(actual[i].file, `capture ${i} file`).toBe(base[i].file);
-      expect(actual[i].trigger, `capture ${i} trigger`).toBe(base[i].trigger);
+    // #7530: 5 D1 delegations + 3 frozen catalogue replays survive;
+    // the other 17 base captures were deleted DO/service ensure paths.
+    expect(actual.length).toBe(8);
+    const baseByAdapter = new Map(base.map((c) => [c.adapter, c]));
+    for (let i = 0; i < actual.length; i++) {
+      const baseCapture = baseByAdapter.get(actual[i].adapter);
+      expect(baseCapture, `capture ${i} adapter`).toBeDefined();
+      expect(actual[i].file, `capture ${i} file`).toBe(baseCapture!.file);
+      expect(actual[i].trigger, `capture ${i} trigger`).toBe(baseCapture!.trigger);
       if (
-        base[i].adapter === "D1FeedDatasetEnsure" ||
-        base[i].adapter === "D1QuoteSourceEnsure" ||
-        base[i].adapter === "D1ResourceRollupEnsure"
+        baseCapture!.adapter === "D1FeedDatasetEnsure" ||
+        baseCapture!.adapter === "D1QuoteSourceEnsure" ||
+        baseCapture!.adapter === "D1ResourceRollupEnsure"
       ) {
         // #7331: runtime D1 schema-ensure methods emit zero runtime DDL (pre-deploy migrations own D1 DDL).
-        expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual([]);
+        expect(actual[i].queries, `capture ${i} (${baseCapture!.adapter})`).toEqual([]);
         continue;
       }
-      if (base[i].adapter === "D1IndexListStore") {
+      if (baseCapture!.adapter === "D1IndexListStore") {
         // #7331: runtime D1 store emits zero CREATE TABLE/INDEX DDL; DML only.
         expect(actual[i].queries.filter((q) => /^\s*CREATE\b/i.test(q))).toEqual([]);
         expect(actual[i].queries.length).toBeGreaterThanOrEqual(1);
         continue;
       }
-      if (base[i].adapter === "D1ResourceUsageRecord") {
+      if (baseCapture!.adapter === "D1ResourceUsageRecord") {
         // #7331: runtime D1 resource usage emits zero CREATE TABLE DDL; insert DML only.
-        expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual([
+        expect(actual[i].queries, `capture ${i} (${baseCapture!.adapter})`).toEqual([
           'insert into "resource_sql_ops" ("ts_ms", "ns", "op", "rows_read", "rows_written", "caller", "trigger", "statement", "tenant_id", "run_id", "session_ref") values (null, null, null, null, null, ?, ?, ?, ?, ?, ?)',
         ]);
         continue;
       }
-      // #7893: OrmInitializeSchema no longer ensures DO mas_reports
-      // (reports are D1 agent_reports only) and no longer seeds
-      // marketplace rows into DO (D1 ensureD1Marketplace seeds).
-      // The frozen base capture stays as before-evidence; the
-      // expected list drops exactly those two blocks.
-      const expQueries =
-        base[i].adapter === "OrmInitializeSchema"
-          ? base[i].queries.filter(
-              (q) =>
-                !/mas_reports/.test(q) &&
-                !/^\s*(SELECT COUNT\(\*\) AS count FROM|INSERT INTO) mas_(categories|external_ads|ads)\b/.test(q),
-            )
-          : base[i].queries;
+      const expQueries = baseCapture!.queries;
       const actQueries = actual[i].queries;
-      expect(actQueries, `capture ${i} (${base[i].adapter}) length`).toHaveLength(
+      expect(actQueries, `capture ${i} (${baseCapture!.adapter}) length`).toHaveLength(
         expQueries.length,
       );
       for (let j = 0; j < expQueries.length; j++) {
@@ -750,14 +617,14 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
         if (createMatch && actQ !== expQ) {
           expect(
             actQ,
-            `capture ${i} (${base[i].adapter}) [${j}]`,
+            `capture ${i} (${baseCapture!.adapter}) [${j}]`,
           ).toBe(doTableSql(createMatch[1]));
         } else if (indexMatch && actQ !== expQ) {
           expect(actQ).toContain(indexMatch[1]);
         } else {
           expect(
             actQ,
-            `capture ${i} (${base[i].adapter}) [${j}]`,
+            `capture ${i} (${baseCapture!.adapter}) [${j}]`,
           ).toBe(expQ);
         }
       }
@@ -840,24 +707,15 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
         .update(remainderFrozenTableSql("job_pipeline_instances"), "utf8")
         .digest("hex"),
     ).toBe("0fa9e16462343d5cd5be880d0767fdfa1ef4175bdde89dfcceb9d9ce8983cf19");
-    // #7279: frozen v1 CREATE TABLE lives in externalized do_legacy_compat.sql, while JOB_PIPELINE_INSTANCES_DDL rides Drizzle D1 SQL.
-    expect(remainderFrozenTableSql("job_pipeline_instances")).toContain(
+    // #7530: the JOB_PIPELINE_* DDL consts and managed migration
+    // lived in the deleted DO adapter; the catalogue statements are
+    // pinned directly (frozen v1 copies above, live artifacts here).
+    expect(doTableSql("job_pipeline_artifacts")).toContain(
+      "job_pipeline_artifacts",
+    );
+    expect(doTableSql("job_pipeline_instances")).toContain(
       "job_pipeline_instances",
     );
-    expect(JOB_PIPELINE_INSTANCES_DDL).toContain("job_pipeline_instances");
-    // The managed migration rides the catalogue: its `up` is the two
-    // frozen entries plus the live artifacts const. Issue #6117
-    // (S3 key atomization) drops the artifacts run index the old
-    // fourth entry carried — the composite PK serves that lookup —
-    // so `up` is 3 statements, not 4.
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(3);
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[0]).toBe(
-      remainderFrozenTableSql("job_pipeline_definitions"),
-    );
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[1]).toBe(
-      remainderFrozenTableSql("job_pipeline_instances"),
-    );
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[2]).toBe(JOB_PIPELINE_ARTIFACTS_DDL);
     // The seed form resolves exactly as the call site assembles it.
     expect(
       remainderStatementSql("seed.route.orchestrator_migration.insert_or_replace", {
@@ -885,7 +743,26 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
     // template-assembled statement cannot hide behind ${TABLE}.
     const ddlPattern =
       /\bCREATE TABLE\b|\bCREATE (?:UNIQUE )?INDEX\b|\bALTER TABLE\b/;
-    for (const file of P3_DELEGATED_FILES) {
+    // #7530: deleted delegated files stay deleted; scan survivors.
+    const deleted = [
+      "data/deliveryClaimsStore.ts",
+      "data/doSqliteAsyncJobAdapter.deprecated.ts",
+      "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
+      "data/doSqliteIvHistoryAdapter.ts",
+      "data/doSqliteJobPipelineAdapter.ts",
+      "data/doSqliteProviderCaptureAdapter.deprecated.ts",
+      "data/doSqliteProviderConfigAdapter.deprecated.ts",
+      "data/doSqliteReportConfirmationAdapter.ts",
+      "data/doSqliteScanRunAdapter.ts",
+      "data/doSqliteStockCopilotStoreAdapter.ts",
+      "data/doSqliteStockCopilotSurfaceAdapter.ts",
+    ];
+    for (const file of deleted) {
+      expect(existsSync(path.join(srcRoot, file)), file).toBe(false);
+    }
+    for (const file of P3_DELEGATED_FILES.filter((f) =>
+      existsSync(path.join(srcRoot, f)),
+    )) {
       const lines = readFileSync(path.join(srcRoot, file), "utf8").split("\n");
       for (const line of lines) {
         const trimmed = line.trim();

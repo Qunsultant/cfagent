@@ -41,7 +41,7 @@ import {
 
 export interface D1ScheduleAlarmsOptions {
   /** Effective floor resolver (managed setting > env > default). */
-  resolveFloor?: () => number;
+  resolveFloor?: () => Promise<number>;
   now?: () => Date;
   /** Alarm id factory (tests); default crypto.randomUUID. */
   newId?: () => string;
@@ -113,8 +113,8 @@ export function createD1ScheduleAlarms(
   opts?: D1ScheduleAlarmsOptions,
 ): ScheduleAlarms {
   const now = opts?.now ?? (() => new Date());
-  const floorSeconds = () =>
-    opts?.resolveFloor?.() ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
+  const floorSeconds = async () =>
+    (await opts?.resolveFloor?.()) ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
 
   const activeAlarms = async (): Promise<ScheduleAlarmLike[]> => {
     const records = await store.list();
@@ -168,12 +168,12 @@ export function createD1ScheduleAlarms(
       }
       return cancelled;
     },
-    checkFloor: (timing) => {
-      const refusal = refuseBelowFloorTiming(floorTiming(timing), floorSeconds());
+    checkFloor: async (timing) => {
+      const refusal = refuseBelowFloorTiming(floorTiming(timing), await floorSeconds());
       return refusal.ok ? { ok: true } : { ok: false, message: refusal.message };
     },
     arm: async (timing, callback, payload, options) => {
-      const refusal = refuseBelowFloorTiming(floorTiming(timing), floorSeconds());
+      const refusal = refuseBelowFloorTiming(floorTiming(timing), await floorSeconds());
       if (!refusal.ok) throw refusal.error;
       const idempotent = options?.idempotent ?? true;
       if (idempotent) {

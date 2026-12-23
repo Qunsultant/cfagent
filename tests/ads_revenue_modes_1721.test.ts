@@ -24,7 +24,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   handleAdsRevenueReferralsRoutes,
@@ -45,13 +44,15 @@ const req = (method: string, path: string, body?: unknown) =>
 const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 const toolCtx = (overrides: Record<string, any> = {}) => {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
+  // #7530 DO-exit: DatabaseORM composes over the D1 AGENT_DB
+  // binding (production: new DatabaseORM(env.AGENT_DB)); the
+  // marketplace ports resolve through that same handle, so the
+  // orm and env must share one MockD1Database.
   const d1 = new MockD1Database();
+  const orm = new DatabaseORM(d1 as never);
   const audit = vi.fn();
   const { env: envOverrides, ...restOverrides } = overrides;
   return {
-    sql,
     orm,
     d1,
     audit,

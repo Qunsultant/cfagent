@@ -23,9 +23,8 @@
  *    through an explicit settings write (the /screening/controls
  *    route), which the activity log records with its actor.
  *
- * Readers take a `ScreeningSettingRead` function so both sql-backed
- * stores (DO SqlStorage / DatabaseORM exec) and route contexts
- * (OrchestratorAgent.readSettingRaw) drive the same code.
+ * Readers take a `ScreeningSettingRead` function so the D1
+ * settings port and route contexts drive the same code (#7530).
  *
  * Storage note (#2390, step 4g): the factories below delegate
  * to the dedicated settings port that owns mas_settings (gate
@@ -37,6 +36,7 @@
 import { createSettingsPort } from "../data/createSettingsPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -54,7 +54,7 @@ export const SCREENING_FLAG_KEYS = {
 } as const;
 
 export type ScreeningSettingRead = (key: string) => string | null | Promise<string | null>;
-export type ScreeningSettingWrite = (key: string, value: string) => void;
+export type ScreeningSettingWrite = (key: string, value: string) => Promise<void>;
 
 export type ScreeningRolloutStage = "internal" | "paper" | "broader";
 export const SCREENING_ROLLOUT_STAGES: ScreeningRolloutStage[] = [
@@ -67,60 +67,40 @@ const TRUTHY = new Set(["on", "1", "true", "yes"]);
 const FALSY = new Set(["off", "0", "false", "no"]);
 
 /**
- * The factories delegate to the dedicated settings port
- * (#2390, step 4g — the G-7 ruling): mas_settings is owned by
- * its adapter (src/data/doSqliteOrmAdapters.ts, composed via
- * createSettingsPorts). The incumbent ensure-on-every-call
- * shape is preserved through the port: each factory call runs
- * the port's ensureSchema() before the operation, exactly as
- * the retired local ensureSettingsTable did, so a read on a
- * fresh instance (no table anywhere) still returns null
- * rather than throwing. One behavioural sharpening, inherited
- * from the port: the legacy reader returned "" for a stored
- * NULL-ish value where the port returns the value or null —
- * the table's value column is NOT NULL, so no stored row can
- * distinguish the two.
+ * The factories delegate to the D1 settings port
+ * (createSettingsPorts, AGENT_DB, fail-closed without the
+ * binding, #7530). Schema is pre-deploy in D1; no ensure call.
  */
-function settingsPortFor(sql: {
-  exec: (q: string, ...a: unknown[]) => Iterable<unknown>;
-}) {
-  return createSettingsPort(sql);
+function settingsPortFor(env: { AGENT_DB?: D1Database } | undefined) {
+  return createSettingsPort(resolveAgentDbBinding(env));
 }
 
-/** Build a settings reader over any exec-shaped sql store (DO SqlStorage or DatabaseORM). */
-export function settingReadFromSql(sql: {
-  exec: (q: string, ...a: unknown[]) => Iterable<unknown>;
-}): (key: string) => string | null {
-  return (key: string) => {
-    const port = settingsPortFor(sql);
-    port.ensureSchema();
-    return port.get(key);
-  };
+/** Build a settings reader over the D1 mas_settings port. */
+export function settingReadFromEnv(
+  env: { AGENT_DB?: D1Database } | undefined,
+): (key: string) => Promise<string | null> {
+  return (key: string) => settingsPortFor(env).get(key);
 }
 
-/** Build a settings writer over any exec-shaped sql store (delete+insert idiom, via the port). */
-export function settingWriteFromSql(sql: {
-  exec: (q: string, ...a: unknown[]) => Iterable<unknown>;
-}): ScreeningSettingWrite {
-  return (key: string, value: string) => {
-    const port = settingsPortFor(sql);
-    port.ensureSchema();
-    port.set(key, value);
-  };
+/** Build a settings writer over the D1 mas_settings port. */
+export function settingWriteFromEnv(
+  env: { AGENT_DB?: D1Database } | undefined,
+): ScreeningSettingWrite {
+  return (key: string, value: string) => settingsPortFor(env).set(key, value);
 }
 
 /** Validated settings write: the rollout stage only accepts known stages. */
-export function setScreeningSetting(
+export async function setScreeningSetting(
   write: ScreeningSettingWrite,
   key: string,
   value: string
-): void {
+): Promise<void> {
   if (key === SCREENING_FLAG_KEYS.rolloutStage && !isScreeningRolloutStage(value)) {
     throw new Error(
       `Invalid rollout stage "${value}" (expected one of ${SCREENING_ROLLOUT_STAGES.join(", ")}).`
     );
   }
-  write(key, value);
+  await write(key, value);
 }
 
 export function isScreeningRolloutStage(v: unknown): v is ScreeningRolloutStage {

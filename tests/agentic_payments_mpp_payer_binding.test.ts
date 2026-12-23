@@ -182,7 +182,7 @@ import {
 } from "../src/services/agenticPayments";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -219,9 +219,8 @@ const mockEnv = {
 } as unknown as Env;
 
 function makeOrm() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("mpp_payer_test");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   return orm;
 }
 
@@ -297,7 +296,7 @@ describe("MPP receipts bind to the verified payer (#700 point 3)", () => {
     expect(seen.receipt.status).toBe("verified");
 
     // Ledger row: payer-scoped, never pooled.
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs).toHaveLength(1);
     expect(txs[0].sessionId).toBe(payerScopeId(MPP_PAYER));
     expect(txs[0].sessionId).toBe(`x402:${MPP_PAYER}`);
@@ -327,7 +326,7 @@ describe("MPP receipts bind to the verified payer (#700 point 3)", () => {
     const second = await payWithMpp(orm);
     expect(second.res.status).toBe(200);
 
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs).toHaveLength(2);
     const scopes = txs.map((tx) => tx.sessionId).sort();
     expect(scopes).toEqual([`x402:${MPP_PAYER}`, `x402:${MPP_PAYER_2}`].sort());
@@ -349,7 +348,7 @@ describe("premium fulfillment for MPP-paid requests (#700 point 3)", () => {
     // #7173: the premium quota gate fails closed without a bound
     // AGENT_DB — the production host always supplies it, so this
     // route-level served expectation supplies it too.
-    const ctx = { env: { ...mockEnv, AGENT_DB: new MockD1Database() }, sql: new MockSqlStorage(), getOrm: () => orm } as unknown as PremiumRouteDeps;
+    const ctx = { env: { ...mockEnv, AGENT_DB: new MockD1Database() }, sql: new FakeD1Database(), getOrm: () => orm } as unknown as PremiumRouteDeps;
     const url = new URL("https://agent.internal/premium/options-scan");
 
     const res = await handlePremiumRoutes(undefined, undefined, ctx, mppRequest(), url, "/premium/options-scan", "gateway-instance-id");
@@ -359,7 +358,7 @@ describe("premium fulfillment for MPP-paid requests (#700 point 3)", () => {
     expect(etradeCapture.logins[0].userLogin).toBe(`x402:${MPP_PAYER}`);
     expect(etradeCapture.logins[0].userLogin).not.toBe(`x402:${POOLED_PAYER}`);
 
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs).toHaveLength(1);
     expect(txs[0].sessionId).toBe(`x402:${MPP_PAYER}`);
     expect(txs[0].gateway).toBe("mpp");
@@ -380,7 +379,7 @@ describe("MPP pooled fallback is confined to payer-less credentials (#700 point 
     expect(seen.receipt.payer).toBe(POOLED_PAYER);
     expect(seen.receipt.authorizerDid).toBe(POOLED_DID);
 
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs).toHaveLength(1);
     expect(txs[0].sessionId).toBe(`x402:${POOLED_PAYER}`);
     expect(txs[0].customer).toBe(POOLED_PAYER);
@@ -436,7 +435,7 @@ describe("MPP fail-closed paths unchanged (#700 point 3)", () => {
 
     expect(verification.valid).toBe(false);
     expect(verification.reason).toContain("must be verified through the mppx gateway");
-    expect(orm.transactions.findMany()).toHaveLength(0);
+    expect(await orm.transactions.findMany()).toHaveLength(0);
   });
 
   it("an unverified credential (charge still 402) fulfills nothing and records nothing", async () => {
@@ -448,7 +447,7 @@ describe("MPP fail-closed paths unchanged (#700 point 3)", () => {
 
     expect(res.status).toBe(402);
     expect(fulfill).not.toHaveBeenCalled();
-    expect(orm.transactions.findMany()).toHaveLength(0);
+    expect(await orm.transactions.findMany()).toHaveLength(0);
     // #6102: the (absent) audit row is asserted in D1 now.
     expect(
       await d1.store.findMany({ where: { type: "AGENTIC_PAYMENT_COLLECTED" } }),
@@ -466,6 +465,6 @@ describe("MPP fail-closed paths unchanged (#700 point 3)", () => {
     expect(body.error).toContain("MPP payments are not configured");
     expect(fulfill).not.toHaveBeenCalled();
     expect(mppFake.chargeCalls).toBe(0);
-    expect(orm.transactions.findMany()).toHaveLength(0);
+    expect(await orm.transactions.findMany()).toHaveLength(0);
   });
 });

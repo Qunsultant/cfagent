@@ -145,12 +145,12 @@ export class OrmReplayStore implements ReplayStore {
 
   async claim(nonce: string, source: string, ttlMs: number = WEBHOOK_REPLAY_TTL_MS): Promise<boolean> {
     const now = Date.now();
-    const row = this.orm.webhookReplay.findOne({ nonce });
+    const row = await this.orm.webhookReplay.findOne({ nonce });
     if (row && Date.parse(row.expiresAt) > now) {
       return true; // already processed and still within TTL: replay
     }
     const createdAt = new Date(now).toISOString();
-    this.orm.webhookReplay.upsert({
+    await this.orm.webhookReplay.upsert({
       nonce,
       source,
       createdAt,
@@ -158,10 +158,10 @@ export class OrmReplayStore implements ReplayStore {
     });
     // Opportunistic hygiene: only when the table grows large (tests and
     // low-traffic deployments never hit this).
-    const recent = this.orm.webhookReplay.findMany({ limit: 5000 });
+    const recent = await this.orm.webhookReplay.findMany({ limit: 5000 });
     if (recent.length >= 5000) {
       for (const r of recent) {
-        if (Date.parse(r.expiresAt) <= now) this.orm.webhookReplay.delete(r.nonce);
+        if (Date.parse(r.expiresAt) <= now) await this.orm.webhookReplay.delete(r.nonce);
       }
     }
     return false;
@@ -171,7 +171,7 @@ export class OrmReplayStore implements ReplayStore {
     // One Repository call, not a template: the port's where language
     // (expiresAt <= now, ISO strings order chronologically) deletes
     // every spent row in one pass, whatever source claimed it.
-    return this.orm.webhookReplay.deleteWhere({ expiresAt: { $lte: new Date().toISOString() } });
+    return await this.orm.webhookReplay.deleteWhere({ expiresAt: { $lte: new Date().toISOString() } });
   }
 }
 

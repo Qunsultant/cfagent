@@ -505,10 +505,10 @@ export async function readMCPResource(
   switch (dispatchUri) {
     case "sqlite://schema/tables": {
       const tables = orm
-        ? orm.listTables()
+        ? await orm.listTables()
         : context.env?.AGENT_DB
           ? listD1CatalogueTableMetadata()
-          : requireOrm(orm, uri).listTables();
+          : await requireOrm(orm, uri).listTables();
       return {
         uri,
         mimeType: "application/json",
@@ -521,7 +521,7 @@ export async function readMCPResource(
       // #6769: Worker-hosted MCP runs over D1 (`AGENT_DB`) when `orm`
       // is omitted, using the D1 usage-event mirror and marketplace ports.
       const mp = await getMarketplacePortsForMcp(context.env, orm);
-      let meterRows = orm ? [...orm.usageEvents.listAllWithDetail()] : [];
+      let meterRows = orm ? [...(await orm.usageEvents.listAllWithDetail())] : [];
       const mirror = createUsageEventMirrorAdapter(context.env ?? {});
       if (mirror) {
         try {
@@ -585,7 +585,7 @@ export async function readMCPResource(
         });
       }
       const memories = applyMemoryReadCap(
-        resolvedOrm.memory.findMany({ orderBy: "updated_at DESC" }),
+        await resolvedOrm.memory.findMany({ orderBy: "updated_at DESC" }),
         resolved.mode
       );
       return {
@@ -611,7 +611,7 @@ export async function readMCPResource(
     }
     case "sqlite://trading/orders": {
       const resolvedOrm = requireOrm(orm, uri);
-      const orders = resolvedOrm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
+      const orders = await resolvedOrm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
       return {
         uri,
         mimeType: "application/json",

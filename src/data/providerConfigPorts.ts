@@ -12,9 +12,7 @@
  * and the port interface ONLY (ADR 0002 R1/R2): no store
  * client, no env binding, no SQL. Adapters:
  * d1ProviderConfigAdapter.ts (production), 
- * inMemoryProviderConfigAdapter.ts (test double),
- * doSqliteProviderConfigAdapter.deprecated.ts (the legacy DO store,
- * sync-shaped, behind the same port).
+ * inMemoryProviderConfigAdapter.ts (test double).
  *
  * The types and seeds moved here from
  * src/trading/dataProviders/providerConfigStore.ts, which is

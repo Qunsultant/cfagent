@@ -90,8 +90,8 @@ import {
   type RunStockScreenViaEngineInput,
 } from "../workflows/runStockScreenViaEngine";
 import type { ScannedStock } from "../trading";
-import type { StageClaimStore } from "../workflows/stageReportConsumer";
-import type { StageQueueSend } from "../workflows/stageQueueTransport";
+import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
+import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 
 /**
  * Issue #3186 (step 3c) - the options pipeline's deps for a goal leg.
@@ -119,11 +119,11 @@ export interface OptionsWorkflowDeps {
 function memoryStageClaimStore(): StageClaimStore {
   const claimed = new Set<string>();
   return {
-    has: (key) => claimed.has(key),
-    add: (key) => {
+    has: async (key) => claimed.has(key),
+    add: async (key) => {
       claimed.add(key);
     },
-    delete: (key) => {
+    delete: async (key) => {
       claimed.delete(key);
     },
   };

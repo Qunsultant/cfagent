@@ -28,7 +28,7 @@ import {
 } from "../src/services/agenticPayments";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env, X402PaymentProof } from "../src/types";
 import { AgenticWalletStatusCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
@@ -45,15 +45,14 @@ vi.mock("../src/services/x402Verifier", () => ({
 }));
 
 describe("Issue #122: agentic payments balance / proof / receipt honesty", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let mockEnv: Env;
   let paymentService: ETradeAgenticPaymentService;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("trader_session_1");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
 
     mockEnv = {
       AI: {} as any,
@@ -191,7 +190,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
       expect(res.receipt!.note).toContain("no on-chain settlement was made or verified");
 
       // The ledger entry inherits the honesty: simulated status, no sig_ fabrication.
-      const txs = orm.transactions.findMany();
+      const txs = await orm.transactions.findMany();
       const recorded = txs.find((t) => t.id === `tx_${res.receipt!.receiptId}`);
       expect(recorded).toBeDefined();
       expect(recorded!.status).toBe("simulated");
@@ -317,7 +316,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
       // simulated rows from before this change stay in the ledger,
       // labelled simulated; see the wallet-aggregation pin in
       // tests/mesh_g3_paid_nlq_2396.test.ts).
-      const txs = orm.transactions.findMany();
+      const txs = await orm.transactions.findMany();
       const recorded = txs.find((t) => t.gateway === "x402" && t.action === "agentic_payment");
       expect(recorded).toBeUndefined();
     });

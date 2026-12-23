@@ -18,7 +18,7 @@ import {
   isStageMessage,
   publishStageBoundaryMessage,
   stageBoundaryKey,
-} from "../src/workflows/stageQueueTransport";
+} from "../src/supra/supraflo/adapters/stageQueueTransport";
 import { STOCK_STAGE_IDS, stageMessage } from "../src/supra/supraflo/core/stageMessage";
 
 const SLICE_2_STAGES = STOCK_STAGE_IDS.filter((s) => s !== "analysis-done");

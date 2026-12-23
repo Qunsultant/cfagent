@@ -20,13 +20,11 @@
  * #CDO-mha7
  */
 
-import type { RepositoryPort } from "./repositoryPorts";
-import type { TradeRecord } from "../types";
 import type { TradePort } from "./tradePorts";
 
-/** The DO trades handle a builder caller passes in (the sync `orm.trades`). */
+/** The trades handle a builder caller passes in (`orm.trades`, the async TradePort). */
 export type TradePortsOrmInput = {
-  trades?: RepositoryPort<TradeRecord> | null;
+  trades?: TradePort | null;
 } | null | undefined;
 
 export type TradePortsBuilder = (

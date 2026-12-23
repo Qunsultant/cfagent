@@ -125,37 +125,17 @@ const unavailableIvHistoryStore: IvHistoryStore = {
   },
 };
 
-export interface OptionsDiscoveryPortInputs {
-  /** The DO sql executor (ctx.storage.sql-shaped). Every
-   *  family adapter executes through this handle; the family's
-   *  executor interfaces are all the same structural shape.
-   *  Optional: Worker-side callers have no DO handle (the Worker
-   *  router holds none) — the D1 stores need none, and the DO
-   *  fallback keeps the legacy behaviour (a method call on an
-   *  absent handle throws, as before). */
-  sql?: ScanSqlExecutor;
-  /** The transaction-capable storage object (ctx.storage) and the process registered the transaction runner (src/server.ts; see transactionRunnerProvider.ts).
-   *  When present, the adapters' multi-statement units run
-   *  through withTransaction; when absent they apply
-   *  sequentially (legacy behaviour). Typed as the workers
-   *  DurableObjectStorage (what hosts actually hold) or the
-   *  aspect's structural shape; the root coerces at the seam. */
-  storage?: DoTransactionStorage | DurableObjectStorage;
-}
 
 /**
  * #7893: the sync root is retired — it composes fail-closed
  * stores only. Production composition is the env-aware
  * buildOptionsDiscoveryPorts below (D1-only).
  */
-export function createOptionsDiscoveryPorts(
-  inputs: OptionsDiscoveryPortInputs,
-): OptionsDiscoveryPorts {
+export function createOptionsDiscoveryPorts(): OptionsDiscoveryPorts {
   // #7893: the sync DO composition root is retired. Every family
   // is D1-only via buildOptionsDiscoveryPorts; composing here
   // yields fail-closed stores so no caller can write DO by
   // reaching for the old root.
-  void inputs;
   return {
     scanRuns: unavailableStore("scanRuns"),
     discoveryRuns: unavailableStore("discoveryRuns"),
@@ -179,14 +159,12 @@ export function createOptionsDiscoveryPorts(
  */
 export function buildStrategyProfileStore(
   env: { AGENT_DB?: unknown },
-  inputs: { sql?: ScanSqlExecutor; storage?: DoTransactionStorage | DurableObjectStorage },
 ): StrategyProfileStore {
   if (env.AGENT_DB) {
     const db = createD1StrategyProfileDb(env.AGENT_DB as D1Database);
     return new D1StrategyProfileStore(db);
   }
   // #7893: no DO fallback — fail closed at use.
-  void inputs;
   return unavailableStore<StrategyProfileStore>("strategyProfiles");
 }
 
@@ -221,7 +199,6 @@ function unavailableStore<T>(name: string): T {
 
 export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown },
-  inputs: OptionsDiscoveryPortInputs,
 ): Promise<OptionsDiscoveryPorts> {
   if (!env.AGENT_DB) {
     return {
@@ -232,11 +209,11 @@ export async function buildOptionsDiscoveryPorts(
       ivHistory: unavailableIvHistoryStore,
       // Profiles compose through CLO's suprares home (#7496 S3):
       // buildStrategyProfileStore owns the unbound behaviour there.
-      strategyProfiles: buildStrategyProfileStore(env, inputs),
+      strategyProfiles: buildStrategyProfileStore(env),
       feedSnapshots: unavailableStore("feedSnapshots"),
     };
   }
-  const ports = createOptionsDiscoveryPorts(inputs);
+  const ports = createOptionsDiscoveryPorts();
   if (env.AGENT_DB) {
     const db = createD1IvHistoryDb(env.AGENT_DB as D1Database);
     ports.ivHistory = new D1IvHistoryStore(db);
@@ -246,7 +223,7 @@ export async function buildOptionsDiscoveryPorts(
     ports.scanRuns = new D1ScanRunStore(db);
     const discoveryDb = createD1DiscoveryRunDb(env.AGENT_DB as D1Database);
     ports.discoveryRuns = new D1DiscoveryRunStore(discoveryDb);
-    ports.strategyProfiles = buildStrategyProfileStore(env, inputs);
+    ports.strategyProfiles = buildStrategyProfileStore(env);
     const feedDb = createD1FeedSnapshotDb(env.AGENT_DB as D1Database);
     ports.feedSnapshots = new D1FeedSnapshotStore(feedDb) as unknown as FeedSnapshotStore;
     ports.discoverySetupRuns = new D1DiscoverySetupStore(createD1DiscoverySetupDb(env.AGENT_DB as D1Database));

@@ -27,7 +27,7 @@ import type { TrackRecord } from "../../../services/researchTrackRecord";
 export class D1OutcomeTrackingStore {
   private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   constructor(private readonly db: D1Database,
-    private readonly goals: GoalScenarioStore,
+    private readonly goals: Pick<GoalScenarioStore, "listOutcomes"> | { listOutcomes(userLogin: string): Promise<ReturnType<GoalScenarioStore["listOutcomes"]>> },
   ) {}
 
   async ensureSchema(): Promise<void> { /* schema pre-deploy in D1 (#7530) */ }
@@ -72,7 +72,7 @@ export class D1OutcomeTrackingStore {
     const existing = await this.summaryFor(userLogin, input.recommendationRef);
     if (existing) return existing;
 
-    const outcome = this.goals.listOutcomes(userLogin).find(
+    const outcome = (await this.goals.listOutcomes(userLogin)).find(
       (o) => o.recommendationRef === input.recommendationRef
     );
     if (!outcome) return null;
@@ -169,7 +169,7 @@ export class D1OutcomeTrackingStore {
     const tracking = new Map(
       (await this.list(userLogin)).map((s) => [s.recommendationRef, s])
     );
-    return this.goals.listOutcomes(userLogin).map((outcome) => ({
+    return (await this.goals.listOutcomes(userLogin)).map((outcome) => ({
       outcome,
       tracking: outcome.recommendationRef
         ? (tracking.get(outcome.recommendationRef) ?? null)

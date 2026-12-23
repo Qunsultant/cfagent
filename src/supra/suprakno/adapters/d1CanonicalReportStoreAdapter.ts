@@ -20,7 +20,6 @@ import type {
   CanonicalReportReadPort,
   CanonicalReportStoredContent,
   CanonicalReportStoredRow,
-  CanonicalReportStoreSqlExecutor,
   CanonicalReportWritePort,
   InsertCanonicalReportRow,
 } from "@supra/doc/storage";

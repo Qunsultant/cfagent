@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { DynamicMarketScreener } from "../src/trading/screener";
@@ -59,8 +59,7 @@ describe("#920 NLQ relative pricing provenance", () => {
 
   beforeEach(() => {
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
-    orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema(sessionId);
+    orm = new DatabaseORM(new FakeD1Database() as never);
   });
 
   afterEach(() => {

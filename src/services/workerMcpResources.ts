@@ -20,7 +20,7 @@ export async function getMarketplacePortsForMcp(
   orm?: DatabaseORM,
 ): Promise<MarketplacePorts> {
   if (orm) {
-    return orm.marketplacePorts(env ?? {});
+    return orm.marketplacePorts();
   }
   const d1 = env?.AGENT_DB as D1Database | undefined;
   if (!d1) {

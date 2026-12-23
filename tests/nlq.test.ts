@@ -3,7 +3,7 @@ import { generateObject, generateText } from "ai";
 import { planNLQ, executeNLQQuery, executeNaturalLanguageQuery, formatMarketCap, extractOrderParameters } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
 import { marketplaceSeedData } from "../src/data/marketplacePorts";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import type { Env } from "../src/types";
@@ -18,7 +18,7 @@ vi.mock("ai", async (importOriginal) => {
 });
 
 describe("Natural Language Query (NLQ) Engine", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const mockEnv: Env = {
     AI: {} as any,
@@ -27,16 +27,17 @@ describe("Natural Language Query (NLQ) Engine", () => {
     AGENT_SESSIONS: {} as any,
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     // #7893: DO marketplace seeding deleted (D1 seeds); seed explicitly.
     const seed = marketplaceSeedData(new Date().toISOString());
-    for (const row of seed.categories) orm.categories.create(row as never);
-    for (const row of seed.externalAds) orm.externalAds.create(row as never);
-    for (const row of seed.ads) orm.ads.create(row as never);
+    for (const row of seed.categories) await orm.categories.create(row as never);
+    for (const row of seed.externalAds) await orm.externalAds.create(row as never);
+    for (const row of seed.ads) await orm.ads.create(row as never);
+    sql.sqlite.prepare("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)")
+      .run("nlq-seed", "seeded", new Date().toISOString());
   });
 
   describe("NLQ Planner Fast-paths", () => {
@@ -142,13 +143,13 @@ describe("Natural Language Query (NLQ) Engine", () => {
       const result = await executeNLQQuery(orm, "test_session", plan);
       expect(result.domain).toBe("tables");
       expect(result.count).toBe(11); // 11 after mas_reports (#278)
-      expect(result.rows.some((r) => r.tableName === "mas_categories")).toBe(true);
+      expect(result.rows.some((r) => r.tableName === "agent_categories")).toBe(true);
       expect(result.rows.some((r) => r.tableName === "mas_trades")).toBe(true);
-      expect(result.rows.some((r) => r.tableName === "mas_external_ads")).toBe(true);
+      expect(result.rows.some((r) => r.tableName === "agent_external_ads")).toBe(true);
     });
 
     it("executes domain 'category_mutation' and adds new category to mas_categories", async () => {
-      const initialCount = orm.categories.count();
+      const initialCount = await orm.categories.count();
       const plan = {
         domain: "category_mutation" as const,
         operation: "create" as const,
@@ -167,7 +168,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
       expect(result.domain).toBe("category_mutation");
       expect(result.count).toBe(initialCount + 1);
 
-      const added = orm.categories.findMany().find((c) => c.name === "Edge Compute & Serverless");
+      const added = (await orm.categories.findMany()).find((c) => c.name === "Edge Compute & Serverless");
       expect(added).toBeDefined();
       expect(added?.icon).toBe("⚡");
     });
@@ -176,7 +177,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
       const plan = {
         domain: "table_data" as const,
         operation: "list" as const,
-        targetTable: "mas_external_ads",
+        targetTable: "mas_memory",
         terms: "",
         role: "any" as const,
         since: null,
@@ -186,7 +187,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
       const result = await executeNLQQuery(orm, "test_session", plan);
       expect(result.domain).toBe("table_data");
       expect(result.rows.length).toBeGreaterThan(0);
-      expect(result.rows[0].cpm_rate ?? result.rows[0].cpmRate).toBeDefined();
+      expect(result.rows[0].value).toBe("seeded");
     });
   });
 

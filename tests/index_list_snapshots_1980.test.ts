@@ -4,8 +4,7 @@
  *
  * Pins (no network, no hardcoded lists — every list comes from an
  * injected #1852 adapter over local fixtures):
- * - Port conformance: in-memory, DO-SQLite (node:sqlite executor),
- *   and D1 (fake D1Database) adapters share one semantics — one
+ * - Port conformance: in-memory and D1 (fake D1Database) adapters share one semantics — one
  *   artifact per (index, snapshotDate) via latest(), keep-per-index
  *   prune, source + sourceLabel on every artifact.
  * - Producer honesty: a failed fetch is never stored; a zero-member
@@ -32,7 +31,7 @@ import type {
   IndexListStore,
 } from "../src/data/indexListPorts";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
+import { createD1IndexListDb, createD1IndexListStore, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { MockD1Database } from "./mock-d1";
 import { produceIndexListSnapshot } from "../src/services/indexListProducer";
 import {
@@ -155,6 +154,11 @@ describe("index-list store conformance (#1980)", () => {
     });
   }
 
+  it("the D1 root fails closed without AGENT_DB (DO adapter deleted, #7530)", () => {
+    expect(() => createD1IndexListStore(undefined)).toThrow(
+      /AGENT_DB is required for index-list storage/,
+    );
+  });
 });
 
 describe("index-list producer honesty (#1980)", () => {

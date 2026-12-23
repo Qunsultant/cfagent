@@ -61,7 +61,6 @@
  * verified/enabled into servability.
  */
 
-import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
@@ -77,19 +76,13 @@ import {
   verifyYahooDataProvider,
   verifyNasdaqDataProvider,
   verifyAlpacaDataProvider,
-  createCaptureFetchOutcomeRecorder,
   createNasdaqDataProvider,
   createYahooDataProvider,
   createAlpacaDataProvider,
   DataProviderRegistry,
   DataProviderNotFoundError,
-  aggregateProviderHealth,
   aggregateProviderHealthViaPort,
-  listProviderConfigs,
-  listCapabilityRoutes,
-  getProviderConfig,
   getVerificationEvidence,
-  transitionProvider,
   transitionProviderViaPort,
   ProviderLifecycleError,
   type DataProviderId,
@@ -102,6 +95,7 @@ import {
 } from "../../../trading";
 import type { ProviderConfigStore } from "../../../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
+import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
@@ -178,6 +172,7 @@ import {
 } from "../../../agents/orchestrator/meshDoors";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -192,8 +187,8 @@ export interface DataProviderRoutesDeps {
    * Absent until first read; the route helpers load it lazily.
    */
   feedJobConfig?: ResolvedFeedJobConfig;
-  /** The host Durable Object's storage SQL (the platform stores live there). */
-  sql?: SqlStorage;
+  /** Legacy DO handle, retained for caller compatibility; unused (#7530: D1 ports only). */
+  sql?: unknown;
   /**
    * Issue #6722 — the mas_async_jobs session (the orchestrator
    * instance id, passed by the route dispatcher alongside the
@@ -355,8 +350,8 @@ function buildPlatformRegistry(deps: DataProviderRoutesDeps): DataProviderRegist
  * verification), and the route substitutes the honest no-adapter
  * failure.
  *
- * E7 (issue #1248): when the caller passes the platform sql, the
- * probes run through a capture-store fetch-outcome recorder — a
+ * E7 (issue #1248): when the caller passes a capture-store
+ * fetch-outcome recorder, the probes run through it — a
  * failed verify leaves a fetch_failed row under the provider
  * (visible in its health block) instead of vanishing.
  */
@@ -365,12 +360,9 @@ export function buildDataProviderVerifier(
   userLogin: string,
   providerId: string,
   credentialRef?: string | null,
-  sql?: SqlStorage,
   outcomeRecorderOverride?: FetchOutcomeRecorder
 ): ProviderVerifier | undefined {
-  const outcomeRecorder =
-    outcomeRecorderOverride ??
-    (sql ? createCaptureFetchOutcomeRecorder(sql) : undefined);
+  const outcomeRecorder = outcomeRecorderOverride;
   if (providerId === "etrade") {
     return async () => verifyETradeDataProvider(env, userLogin, { outcomeRecorder });
   }
@@ -403,7 +395,7 @@ function noAdapterVerifier(providerId: string): ProviderVerifier {
 function routeServability(
   registry: DataProviderRegistry,
   configs: ProviderConfigRecord[],
-  routes: ReturnType<typeof listCapabilityRoutes>
+  routes: Awaited<ReturnType<ProviderConfigStore["listCapabilityRoutes"]>>
 ) {
   return routes.map((route) => {
     try {
@@ -436,7 +428,6 @@ async function providerView(
   registry: DataProviderRegistry,
   record: ProviderConfigRecord,
   routeViews: ReturnType<typeof routeServability>,
-  sql?: SqlStorage,
   capturePort?: ProviderCaptureStore | null,
   feed?: unknown,
   feedJobs?: unknown,
@@ -481,9 +472,7 @@ async function providerView(
     // derivation runs over the D1 capture log through the port.
     health: capturePort
       ? await aggregateProviderHealthViaPort(capturePort, CAPTURE_TENANT_ID, record.id)
-      : sql
-        ? aggregateProviderHealth(sql, CAPTURE_TENANT_ID, record.id)
-        : { status: "no-data" as const, totalCaptures: 0, recentSuccesses: 0, recentFailures: 0, lastCaptureAt: null },
+      : { status: "no-data" as const, totalCaptures: 0, recentSuccesses: 0, recentFailures: 0, lastCaptureAt: null },
     // #3530 (S1): feed-job status for this provider's dataset —
     // the job's last run outcome, rows persisted, snapshot age,
     // and the never-run state before the first run. Null when no
@@ -1209,6 +1198,23 @@ export async function handleDataProviderRoutes(
   void execution;
   void universal;
   void sessionId;
+  // #7530: provider config/capture compose over D1 (AGENT_DB)
+  // when the host did not supply ports; unbound fails closed.
+  let providerPortsPromise: Promise<{ config: ProviderConfigStore; captures: ProviderCaptureStore | null }> | undefined;
+  const providerPorts = () => {
+    providerPortsPromise ??= (async () => {
+      if (deps.configPort && deps.capturePort) {
+        return { config: deps.configPort, captures: deps.capturePort };
+      }
+      const built = await buildDataProviderPorts(deps.env);
+      const config = deps.configPort ?? built.config;
+      if (!config) {
+        throw new BusinessError("Data provider config requires the D1 AGENT_DB binding (#7530)");
+      }
+      return { config, captures: deps.capturePort ?? built.captures };
+    })();
+    return providerPortsPromise;
+  };
   const isList = path === "/data-providers" || path === "/data-providers/";
   const oneMatch = path.match(/^\/data-providers\/([^/]+)$/);
   const actionMatch = path.match(/^\/data-providers\/([^/]+)\/([a-z]+)$/);
@@ -1409,20 +1415,13 @@ export async function handleDataProviderRoutes(
       });
     }
     // ---- reads ----
-    // #2303: when the host wires the config port, reads run on
-    // D1 through it; otherwise the legacy DO-store reads run.
+    // #7530: reads run on D1 through the config port only.
     const readConfigs = async (): Promise<ProviderConfigRecord[]> =>
-      deps.configPort
-        ? deps.configPort.listProviderConfigs()
-        : listProviderConfigs(deps.sql!);
+      (await providerPorts()).config.listProviderConfigs();
     const readRoutes = async () =>
-      deps.configPort
-        ? deps.configPort.listCapabilityRoutes()
-        : listCapabilityRoutes(deps.sql!);
+      (await providerPorts()).config.listCapabilityRoutes();
     const readConfig = async (id: DataProviderId) =>
-      deps.configPort
-        ? deps.configPort.getProviderConfig(id)
-        : getProviderConfig(deps.sql!, id);
+      (await providerPorts()).config.getProviderConfig(id);
     if (request.method === "GET" && isList) {
       const configs = await readConfigs();
       const routes = await readRoutes();
@@ -1451,8 +1450,7 @@ export async function handleDataProviderRoutes(
               registry,
               c,
               routeViews,
-              deps.sql,
-              deps.capturePort,
+              (await providerPorts()).captures,
               await feedViewFor(deps, c.id),
               await feedJobsFromList(deps, c.id, feedAll),
               (enrichAll ?? []).filter((v) => v.sourceId === c.id),
@@ -1481,8 +1479,7 @@ export async function handleDataProviderRoutes(
           registry,
           record,
           routeViews,
-          deps.sql,
-          deps.capturePort,
+          (await providerPorts()).captures,
           await feedViewFor(deps, record.id),
           await feedJobsViewFor(deps, record.id),
           await enrichJobsViewFor(deps, record.id),
@@ -2495,18 +2492,11 @@ export async function handleDataProviderRoutes(
                     // #1247: verifiers that resolve a configured
                     // credential reference (public) get the record's
                     // own reference; etrade's ignores it.
-                    (deps.configPort
-                      ? await deps.configPort.getProviderConfig(id as DataProviderId)
-                      : getProviderConfig(deps.sql!, id as DataProviderId)
-                    )?.credentialRef ?? null,
-                    // E7 (#1248): probe outcomes are recorded
-                    // against the provider's capture log.
-                    deps.sql,
-                    // #2303: with the capture port wired, probe
-                    // outcomes land in the D1 capture log.
-                    deps.capturePort
-                      ? deps.capturePort.createFetchOutcomeRecorder()
-                      : undefined
+                    (await (await providerPorts()).config.getProviderConfig(id as DataProviderId))
+                      ?.credentialRef ?? null,
+                    // E7 (#1248): probe outcomes land in the D1
+                    // capture log through the capture port.
+                    (await providerPorts()).captures?.createFetchOutcomeRecorder()
                   )) ??
               noAdapterVerifier(id)
             : undefined,
@@ -2546,9 +2536,7 @@ export async function handleDataProviderRoutes(
               }
             : undefined,
       };
-      const record = deps.configPort
-        ? await transitionProviderViaPort(deps.configPort, id, action, deps.userLogin, transitionDeps)
-        : await transitionProvider(deps.sql!, id, action, deps.userLogin, transitionDeps);
+      const record = await transitionProviderViaPort((await providerPorts()).config, id, action, deps.userLogin, transitionDeps);
       return Response.json(
         { provider: record },
         { status: action === "register" ? 201 : 200 }

@@ -38,7 +38,7 @@
  *    SDK scheduler.
  * 2. Job model — ONE model, already reconciled on main: mas_async_jobs
  *    rows with `chain_id`/`stage` carrying the #1355 sharded chain
- *    shape. #1355 itself (landed: src/services/shardJobs.ts,
+ *    shape. #1355 itself (landed: src/supra/supraflo/core/shardJobs.ts,
  *    src/services/shardExecutors.ts, asyncJobs.ts chain handling)
  *    states "NO parallel job model lives here: a shard IS a
  *    mas_async_jobs row". Phase 3 re-specifies nothing and invents

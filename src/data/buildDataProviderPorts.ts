@@ -4,14 +4,15 @@
  * ports. Every host (orchestrator routes, screener agent,
  * options service, shard hosts) builds its ports through here
  * so the wiring cannot drift: adapters come from the
- * composition roots (AGENT_DB → D1 adapters; unbound → nulls
- * and the caller keeps its legacy DO-store path), and the
+ * composition roots (AGENT_DB → D1 adapters; unbound →
+ * fail closed, no legacy DO-store path), and the
  * platform tables are schema-ensured exactly once per build —
  * hosts memoize the returned promise per instance.
  *
  * #CDO-mha7
  */
 
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   createProviderCaptureAdapter,
   ensureProviderCaptureTables,
@@ -24,8 +25,8 @@ import type { D1ProviderCaptureAdapter } from "./d1ProviderCaptureAdapter";
 import type { D1ProviderConfigAdapter } from "./d1ProviderConfigAdapter";
 
 export interface DataProviderPorts {
-  config: D1ProviderConfigAdapter | null;
-  captures: D1ProviderCaptureAdapter | null;
+  config: D1ProviderConfigAdapter;
+  captures: D1ProviderCaptureAdapter;
 }
 
 export async function buildDataProviderPorts(env: {
@@ -33,7 +34,12 @@ export async function buildDataProviderPorts(env: {
 }): Promise<DataProviderPorts> {
   const config = createProviderConfigAdapter(env);
   const captures = createProviderCaptureAdapter(env);
-  if (config) await ensureProviderConfigTables(config);
-  if (captures) await ensureProviderCaptureTables(captures);
+  if (!config || !captures) {
+    throw new BusinessError(
+      "PROVIDER_PORTS_D1_UNBOUND: AGENT_DB is not bound, so provider config/capture cannot run (fail closed, #7530)",
+    );
+  }
+  await ensureProviderConfigTables(config);
+  await ensureProviderCaptureTables(captures);
   return { config, captures };
 }

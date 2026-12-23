@@ -44,7 +44,7 @@ import {
   staggerRunAt,
   type ShardChainContext,
   type ShardRow,
-} from "../src/services/shardJobs";
+} from "../src/supra/supraflo/core/shardJobs";
 import { buildOptionsChainJobDefinition } from "../src/services/optionsChainJobDefinition";
 import { executeShardJob } from "../src/services/shardExecutors";
 import { MockD1Database } from "./mock-sql";

@@ -21,7 +21,6 @@ import {
 } from "../../../data/createCommercialPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { SqlStorage } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { RunSummary } from "../../../services/runSummaries";
@@ -74,10 +73,10 @@ import {
 } from "../../../pollingConfig";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** The subset of OrchestratorAgent surface the reports/HITL handlers need. */
 export interface ReportsRouteDeps {
-  ensureTables?: () => SqlStorage;
   /** Worker bindings for the semantic-search handler (#2120 slice 0):
    *  AI + Vectorize arrive via the orchestrator mount deps. Optional so
    *  older callers without bindings keep working; the handler falls
@@ -1052,9 +1051,9 @@ function runConfirmationToItem(row: {
       // runCanonicalIndexBackfillPage (reportSemanticIndex.ts),
       // shared with the sweep below — this handler only parses
       // limit/offset and returns the page result as-is.
-      // Issue #7131 — the backfill reads the DO report store; without
-      // ensureTables it answers 503 instead of a TypeError.
-      if (!deps.ensureTables) {
+      // #7530: the backfill reads the D1 report store; without
+      // AGENT_DB it answers 503 instead of a TypeError.
+      if (!resolveAgentDbBinding(deps.env)) {
         return Response.json(
           { error: "Index backfill unavailable: the report store is not reachable from this path." },
           { status: 503 },
@@ -1062,7 +1061,6 @@ function runConfirmationToItem(row: {
       }
       const page = await runCanonicalIndexBackfillPage(
         deps.env,
-        (deps.ensureTables?.() as any),
         { limit, offset }
       );
       return Response.json(page);
@@ -1325,9 +1323,9 @@ function runConfirmationToItem(row: {
       if (!sourceRunId) {
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
       }
-      // Issue #7131 — the replay reads the DO report store; without
-      // ensureTables it answers 503 instead of a TypeError.
-      if (!deps.ensureTables) {
+      // #7530: the replay reads the D1 report store; without
+      // AGENT_DB it answers 503 instead of a TypeError.
+      if (!resolveAgentDbBinding(deps.env)) {
         return Response.json(
           { error: "Report replay unavailable: the report store is not reachable from this path." },
           { status: 503 },
@@ -1338,7 +1336,6 @@ function runConfirmationToItem(row: {
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await replayOptionsReport(
         {
-          sql: deps.ensureTables(),
           orm: (deps.getOrm?.() ?? null) as any,
           env: ((deps as any).env ?? {}) as Record<string, unknown>,
           findSourceReport: async (wanted, owner) => {

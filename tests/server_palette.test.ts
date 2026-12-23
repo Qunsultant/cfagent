@@ -41,7 +41,7 @@ import { renderLoginPage } from "@supra/sec/identity/githubOAuth";
 import { BrowserService } from "../src/services/browserAgent";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 const ROOT = join(__dirname, "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -85,7 +85,7 @@ function styleSpans(src: string): string[] {
 
 describe("server palette — zero literals in the five migrated files (#678)", () => {
   for (const rel of FIVE_FILES) {
-    it(`${rel} contains no hard-coded colour literals and consumes the palette`, () => {
+    it(`${rel} contains no hard-coded colour literals and consumes the palette`, async () => {
       const src = read(rel);
       expect(src.match(HEX_LONG_RE) || [], "hex literals").toEqual([]);
       expect(src.match(FN_RE) || [], "rgb()/hsl() literals").toEqual([]);
@@ -534,8 +534,7 @@ describe("server palette — golden renders are unchanged (#678)", () => {
     // by the signed-link gate — so the golden below is the refusal
     // render (container title "Order Approval Refused"), regenerated
     // from the service's actual output.
-    const goldenOrm = new DatabaseORM(new MockSqlStorage());
-    goldenOrm.initializeSchema("palette_golden");
+    const goldenOrm = new DatabaseORM(new FakeD1Database() as never);
     const svc = new ETradeEmailTradingService({} as any, goldenOrm);
     const res = await svc.processInboundEmail({ from: "user@example.com", to: "trade@agent.openaimp.com", subject: "APPROVE", text: "" } as any);
     expect(whiteKeyword(res.responseHtml)).toBe(whiteKeyword(EMAIL_GOLDEN));

@@ -49,26 +49,26 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
   InMemoryScanRunStore,
-  SqlScanRunStore,
+  D1ScanRunStore,
+  createD1ScanRunDb,
   type ScanRunStore,
 } from "../src/trading/options/scanRunStore";
 import type { OpportunityScanResult } from "../src/trading/options/opportunityScanner";
 import {
   InMemoryDiscoveryRunStore,
-  SqlDiscoveryRunStore,
+  D1DiscoveryRunStore,
+  createD1DiscoveryRunDb,
   type DiscoveryRunInput,
   type DiscoveryRunStore,
 } from "../src/trading/options/discoveryRunStore";
 import {
   InMemoryDiscoverySetupStore,
-  SqlDiscoverySetupStore,
   type DiscoverySetupItem,
   type DiscoverySetupRunInput,
   type DiscoverySetupStore,
 } from "../src/trading/options/discoverySetupStore";
 import {
   InMemoryDiscoveryAlertStore,
-  SqlDiscoveryAlertStore,
   type DiscoveryAlertStore,
 } from "../src/trading/options/discoveryAlertStore";
 import {
@@ -84,19 +84,22 @@ import {
 import { MockD1Database } from "./mock-d1";
 import {
   InMemoryStrategyProfileStore,
-  SqlStrategyProfileStore,
   type StrategyProfileStore,
 } from "../src/trading/options/strategyProfileStore";
 import type { StrategyProfileSpec } from "../src/trading/options/strategyProfile";
 import {
-  SqlFeedSnapshotStore,
+  D1FeedSnapshotStore,
+  createD1FeedSnapshotDb,
+  InMemoryFeedSnapshotStore,
   resolveFeedSnapshotForSymbol,
   type FeedSnapshotStoreOptions,
 } from "../src/services/feedSnapshotStore";
 import type { OptionsDataSnapshot } from "../src/trading";
-import {
-  SqlUnifiedScheduleStore,
-} from "../src/data/doSqliteUnifiedScheduleAdapter";
+import { createD1DiscoverySetupDb, D1DiscoverySetupStore } from "../src/data/d1DiscoverySetupAdapter";
+import { createD1DiscoveryAlertDb, D1DiscoveryAlertStore } from "../src/data/d1DiscoveryAlertAdapter";
+import { createD1StrategyProfileDb, D1StrategyProfileStore } from "../src/supra/suprares/adapters/d1StrategyProfileAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 
 /* ------------------------------------------------------------------ */
@@ -314,7 +317,7 @@ function scanRunSuite(label: string, makeStore: (opts?: object) => ScanRunStore)
   });
 }
 
-scanRunSuite("Sql store", (opts) => new SqlScanRunStore(new SqliteTestStorage() as never, opts));
+scanRunSuite("D1 store", (opts) => new D1ScanRunStore(createD1ScanRunDb(new MockD1Database() as never), opts));
 scanRunSuite("in-memory store", (opts) => new InMemoryScanRunStore(opts));
 
 /* ------------------------------------------------------------------ */
@@ -383,7 +386,7 @@ function discoveryRunSuite(label: string, makeStore: (opts?: object) => Discover
   });
 }
 
-discoveryRunSuite("Sql store", (opts) => new SqlDiscoveryRunStore(new SqliteTestStorage() as never, opts));
+discoveryRunSuite("D1 store", (opts) => new D1DiscoveryRunStore(createD1DiscoveryRunDb(new MockD1Database() as never), opts));
 discoveryRunSuite("in-memory store", (opts) => new InMemoryDiscoveryRunStore(opts));
 
 /* ------------------------------------------------------------------ */
@@ -437,7 +440,7 @@ function discoverySetupSuite(label: string, makeStore: (opts?: object) => Discov
   });
 }
 
-discoverySetupSuite("Sql store", (opts) => new SqlDiscoverySetupStore(new SqliteTestStorage() as never, opts));
+discoverySetupSuite("D1 store", (opts) => new D1DiscoverySetupStore(createD1DiscoverySetupDb(new MockD1Database() as never), opts));
 discoverySetupSuite("in-memory store", (opts) => new InMemoryDiscoverySetupStore(opts));
 
 /* ------------------------------------------------------------------ */
@@ -487,12 +490,12 @@ function discoveryAlertSuite(label: string, makeStore: () => DiscoveryAlertStore
   });
 }
 
-discoveryAlertSuite("Sql store", () => new SqlDiscoveryAlertStore(new SqliteTestStorage() as never));
+discoveryAlertSuite("D1 store", () => new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(new MockD1Database() as never)));
 discoveryAlertSuite("in-memory store", () => new InMemoryDiscoveryAlertStore());
 
 describe("#2337 characterization — discovery alerts dedupe backstop (port contract)", () => {
-  it("the SQL store's UNIQUE constraint rejects a duplicate (scope, symbol, thesis, day) record", async () => {
-    const store = new SqlDiscoveryAlertStore(new SqliteTestStorage() as never);
+  it("the D1 store's UNIQUE constraint rejects a duplicate (scope, symbol, thesis, day) record", async () => {
+    const store = new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(new MockD1Database() as never));
     await store.record(alertInput("AAA"));
     await expect(store.record(alertInput("AAA"))).rejects.toThrow();
     expect(await store.countForDay("sched:morning", "2026-10-22")).toBe(1);
@@ -666,7 +669,7 @@ function profileSuite(label: string, makeStore: (opts?: object) => StrategyProfi
   });
 }
 
-profileSuite("Sql store", (opts) => new SqlStrategyProfileStore(new SqliteTestStorage() as never, opts));
+profileSuite("D1 store", (opts) => new D1StrategyProfileStore(createD1StrategyProfileDb(new MockD1Database() as never), opts));
 profileSuite("in-memory store", (opts) => new InMemoryStrategyProfileStore(opts));
 
 /* ------------------------------------------------------------------ */
@@ -676,15 +679,15 @@ profileSuite("in-memory store", (opts) => new InMemoryStrategyProfileStore(opts)
 describe("#2337 characterization — feed snapshots", () => {
   function makeFeedStore(options?: FeedSnapshotStoreOptions) {
     let n = 0;
-    return new SqlFeedSnapshotStore(new SqliteTestStorage() as never, {
+    return new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never), {
       idFactory: () => `snap-${++n}`,
       ...options,
     });
   }
 
-  it("store → latest returns the newest artifact; byId returns the artifact with its snapshot's symbol", () => {
+  it("store → latest returns the newest artifact; byId returns the artifact with its snapshot's symbol", async () => {
     const store = makeFeedStore();
-    const first = store.store({
+    const first = await store.store({
       userLogin: "op",
       symbol: "aapl",
       snapshot: snapshot("AAPL"),
@@ -694,19 +697,19 @@ describe("#2337 characterization — feed snapshots", () => {
       nowIso: "2026-10-22T12:00:00.000Z",
     });
     expect(first.symbol).toBe("AAPL");
-    expect(store.latest("op", "AAPL")?.id).toBe(first.id);
-    expect(store.byId("op", first.id)?.snapshot.symbol).toBe("AAPL");
-    expect(store.latest("op", "MSFT")).toBeUndefined();
-    expect(store.latest("other", "AAPL")).toBeUndefined();
-    expect(store.byId("op", "missing")).toBeUndefined();
+    expect((await store.latest("op", "AAPL"))?.id).toBe(first.id);
+    expect((await store.byId("op", first.id))?.snapshot.symbol).toBe("AAPL");
+    expect(await store.latest("op", "MSFT")).toBeUndefined();
+    expect(await store.latest("other", "AAPL")).toBeUndefined();
+    expect(await store.byId("op", "missing")).toBeUndefined();
   });
 
-  it("keep-per-symbol prunes older artifacts of the same (user, symbol) only", () => {
+  it("keep-per-symbol prunes older artifacts of the same (user, symbol) only", async () => {
     const store = makeFeedStore({ keepPerSymbol: 2 });
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) {
       ids.push(
-        store.store({
+        (await store.store({
           userLogin: "op",
           symbol: "AAPL",
           snapshot: snapshot("AAPL"),
@@ -714,17 +717,17 @@ describe("#2337 characterization — feed snapshots", () => {
           dataSource: "live",
           loadParams: {},
           nowIso: `2026-10-22T1${i}:00:00.000Z`,
-        }).id
+        })).id
       );
     }
-    expect(store.byId("op", ids[0])).toBeUndefined();
-    expect(store.byId("op", ids[2])?.id).toBe(ids[2]);
-    expect(store.latest("op", "AAPL")?.id).toBe(ids[2]);
+    expect(await store.byId("op", ids[0])).toBeUndefined();
+    expect((await store.byId("op", ids[2]))?.id).toBe(ids[2]);
+    expect((await store.latest("op", "AAPL"))?.id).toBe(ids[2]);
   });
 
-  it("the resolver: a hit with staleness judged only when maxAgeSeconds is given", () => {
-    const store = makeFeedStore();
-    const art = store.store({
+  it("the resolver: a hit with staleness judged only when maxAgeSeconds is given", async () => {
+    const store = new InMemoryFeedSnapshotStore();
+    const art = await store.store({
       userLogin: "op",
       symbol: "AAPL",
       snapshot: snapshot("AAPL"),
@@ -753,9 +756,9 @@ describe("#2337 characterization — feed snapshots", () => {
     expect(bounded).toMatchObject({ status: "hit", stale: true });
   });
 
-  it("the resolver: missing and filter-mismatched artifacts are explicit MISSING outcomes — never a silent live fallback", () => {
-    const store = makeFeedStore();
-    const art = store.store({
+  it("the resolver: missing and filter-mismatched artifacts are explicit MISSING outcomes — never a silent live fallback", async () => {
+    const store = new InMemoryFeedSnapshotStore();
+    const art = await store.store({
       userLogin: "op",
       symbol: "AAPL",
       snapshot: snapshot("AAPL"),
@@ -810,10 +813,12 @@ describe("#2337 characterization — feed snapshots", () => {
 /* ------------------------------------------------------------------ */
 
 describe("#2337 characterization — unified schedules (paused records)", () => {
-  it("save → get round-trips the full definition (payload JSON, optional fields only when present)", () => {
-    const store = new SqlUnifiedScheduleStore(new SqliteTestStorage() as never);
-    store.save(pausedRecord());
-    const got = store.get("job-1");
+  it("save → get round-trips the full definition (payload JSON, optional fields only when present)", async () => {
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await store.save(pausedRecord());
+    const got = await store.get("job-1");
     expect(got).toEqual(pausedRecord());
     const bare = pausedRecord({
       id: "job-2",
@@ -824,16 +829,18 @@ describe("#2337 characterization — unified schedules (paused records)", () => 
         intervalSeconds: 3600,
       },
     });
-    store.save(bare);
-    const gotBare = store.get("job-2");
+    await store.save(bare);
+    const gotBare = await store.get("job-2");
     expect((gotBare?.definition as any).intervalSeconds).toBe(3600);
     expect(gotBare && "cron" in gotBare.definition).toBe(false);
   });
 
-  it("save is an upsert: re-saving an id replaces the record (pause → update → resume reads the new definition)", () => {
-    const store = new SqlUnifiedScheduleStore(new SqliteTestStorage() as never);
-    store.save(pausedRecord());
-    store.save(pausedRecord({
+  it("save is an upsert: re-saving an id replaces the record (pause → update → resume reads the new definition)", async () => {
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await store.save(pausedRecord());
+    await store.save(pausedRecord({
       definition: {
         type: "cron",
         callback: "scheduledOptionsScan",
@@ -842,18 +849,20 @@ describe("#2337 characterization — unified schedules (paused records)", () => 
       },
       pausedAt: "2026-10-23T12:00:00.000Z",
     }));
-    expect(store.list()).toHaveLength(1);
-    expect((store.get("job-1")?.definition as any).cron).toBe("0 10 * * 1-5");
+    expect(await store.list()).toHaveLength(1);
+    expect(((await store.get("job-1"))?.definition as any).cron).toBe("0 10 * * 1-5");
   });
 
-  it("list is created_at ascending; remove returns true once", () => {
-    const store = new SqlUnifiedScheduleStore(new SqliteTestStorage() as never);
-    store.save(pausedRecord({ id: "job-b", createdAt: "2026-10-23T12:00:00.000Z", pausedAt: "2026-10-23T12:00:00.000Z" }));
-    store.save(pausedRecord({ id: "job-a", createdAt: "2026-10-22T12:00:00.000Z", pausedAt: "2026-10-22T12:00:00.000Z" }));
-    expect(store.list().map((r) => r.id)).toEqual(["job-a", "job-b"]);
-    expect(store.remove("job-a")).toBe(true);
-    expect(store.remove("job-a")).toBe(false);
-    expect(store.get("job-a")).toBeUndefined();
+  it("list is created_at ascending; remove returns true once", async () => {
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await store.save(pausedRecord({ id: "job-b", createdAt: "2026-10-23T12:00:00.000Z", pausedAt: "2026-10-23T12:00:00.000Z" }));
+    await store.save(pausedRecord({ id: "job-a", createdAt: "2026-10-22T12:00:00.000Z", pausedAt: "2026-10-22T12:00:00.000Z" }));
+    expect((await store.list()).map((r) => r.id)).toEqual(["job-a", "job-b"]);
+    expect(await store.remove("job-a")).toBe(true);
+    expect(await store.remove("job-a")).toBe(false);
+    expect(await store.get("job-a")).toBeUndefined();
   });
 });
 

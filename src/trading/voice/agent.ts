@@ -343,7 +343,7 @@ export class ETradeVoiceTradingService {
     // Issue #1262 Phase 3: cancellation runs through the shared
     // engine (preview-tier gate + previewed-only update). The spoken
     // rendering below is unchanged.
-    const outcome = cancelPreviewedOrder({
+    const outcome = await cancelPreviewedOrder({
       trades: this.orm?.trades ?? null,
       principal: this.principal,
       orderId: specifiedOrderId,

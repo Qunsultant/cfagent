@@ -36,8 +36,9 @@
  *    orders, and no surface here returns an execution artifact.
  */
 
-import { DoSqliteComparisonLedgerStore } from "../data/doSqliteComparisonLedgerAdapter";
-import type { ComparisonLedgerSqlExecutor } from "../data/comparisonLedgerPorts";
+import { D1ComparisonLedgerStore } from "@supra/lin";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import { runStageGates, type ChainProvenance, type IdeaStatus, type Outlook } from "./researchGates";
 import { RESEARCH_CONFIG_DEFAULTS, type ResearchConfig } from "./researchConfig";
 import {
@@ -1636,6 +1637,11 @@ export interface ComparisonInput {
   rankingContext?: RankingContext;
   weightsDecorator?: WeightsRankDecorator;
   ledgerSql?: ComparisonLedgerSink;
+  /** DO-exit (#7530): D1 binding carrier for the comparison ledger.
+   *  Ledger writes still trigger only when ledgerSql is supplied
+   *  (caller intent), but they execute on D1 and fail closed
+   *  without the AGENT_DB binding. */
+  env?: { AGENT_DB?: unknown } | null;
   runId?: string;
 }
 
@@ -1658,25 +1664,37 @@ export interface ComparisonLedgerSink {
 }
 
 /**
- * The ledger statements live in the data layer since #1976
- * step 4c (#2356): src/data/comparisonLedgerPorts.ts +
- * doSqliteComparisonLedgerAdapter.ts. These two functions are
- * the kernel's seam onto that port, kept so runComparison and
- * existing callers are unchanged.
+ * DO-exit (#7530): the ledger lives on D1 (@supra/lin
+ * D1ComparisonLedgerStore) resolved from the AGENT_DB binding via
+ * resolveAgentDbBinding; without the binding these fail closed
+ * with the catalogued BusinessError — no DO fallback. The
+ * leading sql parameter is retained positionally for callers
+ * not yet migrated and is ignored.
  */
-export function ensureComparisonLedgerTable(sql: ComparisonLedgerSink): void {
-  new DoSqliteComparisonLedgerStore(sql as ComparisonLedgerSqlExecutor).ensureTable();
+export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
+
+function comparisonLedgerStore(env?: AgentDbEnv): D1ComparisonLedgerStore {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "comparison ledger requires the D1 AGENT_DB binding (#7530)" });
+  return new D1ComparisonLedgerStore(db);
 }
 
-export function recordComparisonArmOutcome(
-  sql: ComparisonLedgerSink,
+export async function ensureComparisonLedgerTable(_sql: ComparisonLedgerSink, env?: AgentDbEnv): Promise<void> {
+  // Schema is pre-deploy in D1 (#7530); resolving the store is the
+  // fail-closed check.
+  comparisonLedgerStore(env);
+}
+
+export async function recordComparisonArmOutcome(
+  _sql: ComparisonLedgerSink,
   input: { runId: string; arm: ComparisonArm; candidate: KernelCandidate },
-): void {
+  env?: AgentDbEnv,
+): Promise<void> {
   const id =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `${input.runId}:${input.arm}:${input.candidate.id}:${Date.now()}`;
-  new DoSqliteComparisonLedgerStore(sql as ComparisonLedgerSqlExecutor).recordOutcome({
+  await comparisonLedgerStore(env).recordOutcome({
     id,
     runId: input.runId,
     arm: input.arm,
@@ -1756,10 +1774,10 @@ export async function runComparison(input: ComparisonInput): Promise<ComparisonA
   sharedStructures.sort();
   for (const arm of armNames) armUnique[arm].sort();
   if (input.ledgerSql) {
-    ensureComparisonLedgerTable(input.ledgerSql);
+    await ensureComparisonLedgerTable(input.ledgerSql, input.env);
     for (const arm of armNames) {
       for (const candidate of arms[arm].ranked) {
-        recordComparisonArmOutcome(input.ledgerSql, { runId, arm, candidate });
+        await recordComparisonArmOutcome(input.ledgerSql, { runId, arm, candidate }, input.env);
       }
     }
   }

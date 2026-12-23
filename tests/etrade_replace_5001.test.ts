@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const SANDBOX_ENV = {
@@ -108,8 +108,7 @@ function installFetch(order: Record<string, unknown> = ORDER, options: { preview
 }
 
 function platform(): ETradeTradingPlatform {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("sess_5001");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return new ETradeTradingPlatform(SANDBOX_ENV, orm, "boss");
 }
 

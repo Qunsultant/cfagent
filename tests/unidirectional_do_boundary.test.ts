@@ -45,7 +45,7 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
  */
 
 const ROOT = process.cwd();
-const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes", "src/supra/suprapub/doors", "src/supra/suprasec/doors"];
+const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes", "src/supra/suprapub/doors", "src/supra/suprasec/doors", "src/supra/supraflo/adapters"];
 const GATEWAY_MODULE = "src/services/cloudflareActorGateway.ts";
 
 const BANNED_CALL_NAMES = new Set(["actorGateway", "idFromName", "idFromString", "getAgentByName"]);
@@ -123,7 +123,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "mas_transactions ledger owner is the OrchestratorAgent DO; the D1 journal is a projection, DO authoritative.",
     owner: "#6928 follow-up (ledger)",
   },
-  "src/workflows/sagaWorkflow.ts:idFromName": {
+  "src/supra/supraflo/adapters/sagaWorkflow.ts:idFromName": {
     reason: "Saga audit forward (hash-chained mas_events needs serialized appends, #5868) + TradingAgent trade proposals (agent capability).",
     owner: "#5868 / trading",
   },

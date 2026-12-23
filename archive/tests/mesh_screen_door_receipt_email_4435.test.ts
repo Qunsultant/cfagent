@@ -46,7 +46,7 @@ import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { PaidScreenStorePorts } from "../src/services/paidScreenSubmission";

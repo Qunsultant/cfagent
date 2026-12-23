@@ -18,10 +18,10 @@
  *
  * Route harness mirrors tests/payment_description_honesty.test.ts
  * (#514) / tests/payment_create_gateway_validation.test.ts (#156):
- * agent-SDK module mocks, MockSqlStorage, and fetch stubbed at the
+ * agent-SDK module mocks, FakeD1Database, and fetch stubbed at the
  * real gateway endpoints. MCP cases invoke DraftPaymentCommand
  * directly with the context shape of tests/mcp.test.ts /
- * tests/patterns_solid.test.ts (DatabaseORM over MockSqlStorage).
+ * tests/patterns_solid.test.ts (DatabaseORM over FakeD1Database).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
@@ -72,7 +72,7 @@ vi.mock("agents/x402", () => {
 });
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -147,7 +147,9 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
   afterEach(() => vi.unstubAllGlobals());
 
   const makeAgent = (env: Env) => {
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
+    // #7530: one D1 store — the agent ledger and AGENT_DB are the same fake.
+    (env as any).AGENT_DB = sql;
     const ctx = {
       id: { toString: () => "payments-creator-524" },
       storage: { sql },
@@ -170,8 +172,8 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
       })
     );
 
-  const allTx = (sql: MockSqlStorage) =>
-    Array.from(sql.exec("SELECT * FROM mas_transactions")) as any[];
+  const allTx = (sql: FakeD1Database) =>
+    sql.sqlite.prepare("SELECT * FROM mas_transactions").all() as any[];
   // #1690: the create audit is now the draft command's
   // payment.awaiting_confirmation (payment.created no longer exists).
   // #6102: audit rows land in D1 now (the DO mas_events table is
@@ -193,11 +195,11 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
   // diff against the baseline captured after construction and exclude the
   // seed ids: "no row written" means no NEW row (pattern from #156).
   const SEED_IDS = new Set(["pay_init_stripe", "pay_init_paypal"]);
-  const baseline = async (d1Store: D1AuditEventStore, sql: MockSqlStorage) => ({
+  const baseline = async (d1Store: D1AuditEventStore, sql: FakeD1Database) => ({
     txIds: new Set(allTx(sql).map((r) => r.id as string)),
     audits: (await createdAudits(d1Store)).length,
   });
-  const newTx = (sql: MockSqlStorage, base: { txIds: Set<string> }) =>
+  const newTx = (sql: FakeD1Database, base: { txIds: Set<string> }) =>
     allTx(sql).filter((r) => !base.txIds.has(r.id) && !SEED_IDS.has(r.id));
 
   const expectRejected = async (body: Record<string, unknown>) => {
@@ -245,17 +247,16 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
 });
 
 describe("MCP draft_payment — amount is required, never defaulted (#524)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let auditMock: ReturnType<typeof vi.fn>;
   let context: McpToolContext;
 
-  const allTx = () => Array.from(sql.exec("SELECT * FROM mas_transactions")) as any[];
+  const allTx = () => sql.sqlite.prepare("SELECT * FROM mas_transactions").all() as any[];
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("amount-pin-user");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     auditMock = vi.fn();
     context = { env: makeEnv(), orm, sessionId: "session_amount_pin", audit: auditMock as any };
   });

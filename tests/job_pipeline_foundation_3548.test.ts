@@ -6,9 +6,8 @@
  *  - the D1 adapters are the foundation's drizzle pattern over
  *    the foundation's schema (migration-applied), round-tripping
  *    the full record shapes;
- *  - the DO adapter's managed mode applies its declared
- *    versioned migration through the foundation's DO migration
- *    runner (ledger row recorded);
+ *  - the DO residency + managed-migration ledger test retired
+ *    with the DO adapter (#7530 DO-exit);
  *  - a drift pin: the Drizzle schema mapping and the migration
  *    DDL agree on columns for every pipeline table (the
  *    foundation's rule — if they drift, the migration wins and
@@ -28,11 +27,6 @@ import {
   D1JobRunRecordStore,
   ensureJobRunRecordsSchema,
 } from "../src/data/d1JobRunRecordAdapter";
-import {
-  DoSqliteJobPipelineStores,
-  JOB_PIPELINE_DEFINITION_VERSIONS_MIGRATION,
-  JOB_PIPELINE_SCHEMA_MIGRATION,
-} from "../src/data/doSqliteJobPipelineAdapter";
 import {
   applyMigrations,
   type MigrationDb,
@@ -99,18 +93,6 @@ class MockD1Database {
 }
 
 /** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
-
 const DEFINITION: JobDefinition = {
   jobId: "feed-nasdaq",
   name: "NASDAQ feed",
@@ -246,33 +228,6 @@ describe("D1 residency on the foundation (drizzle + migration runner)", () => {
     expect((await store.latestByJob("feed-nasdaq"))?.jobId).toBe("feed-nasdaq");
     expect(await store.latestByJob("other-job")).toBeUndefined();
     expect((await store.listRecent(2)).length).toBe(2);
-  });
-});
-
-describe("DO residency migration discipline", () => {
-  it("applies the declared v1 migration in managed mode and records the ledger row", async () => {
-    const storage = new SqliteTestStorage();
-    const stores = new DoSqliteJobPipelineStores(storage as any, {
-      schemaMigrationMode: "managed",
-    });
-    await stores.definitions.saveDefinition(DEFINITION);
-    expect(await stores.definitions.getDefinition("feed-nasdaq")).toEqual(DEFINITION);
-    await stores.instances.saveInstance(INSTANCE);
-    expect(await stores.instances.getInstance("feed-nasdaq")).toEqual(INSTANCE);
-    const ledger = storage.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = 'job_pipeline'",
-      )
-      .all() as Array<{ version: number; name: string }>;
-    // Issue #5865 adds the definition-version history as v2: the ledger
-    // records every applied migration, in order.
-    expect(ledger).toEqual([
-      { version: JOB_PIPELINE_SCHEMA_MIGRATION.version, name: JOB_PIPELINE_SCHEMA_MIGRATION.name },
-      {
-        version: JOB_PIPELINE_DEFINITION_VERSIONS_MIGRATION.version,
-        name: JOB_PIPELINE_DEFINITION_VERSIONS_MIGRATION.name,
-      },
-    ]);
   });
 });
 

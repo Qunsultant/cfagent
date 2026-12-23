@@ -11,7 +11,7 @@ import {
   stageIdempotencyKey,
   stageMessage,
 } from "../src/supra/supraflo/core/stageMessage";
-import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
+import { consumeAnalysisDone } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import {
   createBatchCheckpoint,
   missingBatchManifest,

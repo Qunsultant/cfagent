@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -24,6 +26,7 @@ import {
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { NasdaqStockListing } from "../src/services/nasdaqListings";
 import { ETradeService } from "../src/services/etrade";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -136,8 +139,8 @@ describe("Options Scanner & Watchlist Capability Suite", () => {
       }),
     };
 
-    orm = new DatabaseORM(mockSql);
-    orm.initializeSchema("test_session_user");
+    const fakeD1 = new FakeD1Database();
+    orm = new DatabaseORM(fakeD1 as never);
 
     mockEnv = {
       ETRADE_API_KEY: "sandbox_consumer_key",
@@ -147,7 +150,7 @@ describe("Options Scanner & Watchlist Capability Suite", () => {
       // Issue #5147: this suite pins the E*TRADE desk, so the selection is
       // explicit — the no-selection default is the platform default (Alpaca).
       TENANT_BROKER_ID: "etrade",
-      AGENT_DB: new MockD1Database(),
+      AGENT_DB: fakeD1,
     } as any;
 
     const expiryDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -901,7 +904,7 @@ describe("Options Scanner & Watchlist Capability Suite", () => {
       expect(res.source).toBe("etrade_api");
 
       // Verify stored in local SQLite ORM
-      const savedInDb = orm.getWatchlistByName("Tech Momentum", "trader_alice");
+      const savedInDb = await orm.getWatchlistByName("Tech Momentum", "trader_alice");
       expect(savedInDb).not.toBeNull();
       expect(JSON.parse(savedInDb!.symbolsJson)).toEqual(["NVDA", "PLTR", "AVGO"]);
 
@@ -917,7 +920,7 @@ describe("Options Scanner & Watchlist Capability Suite", () => {
       const etrade = new ETradeService(orm, mockEnv, "trader_bob");
 
       // Add a local watchlist
-      orm.saveWatchlist({
+      await orm.saveWatchlist({
         name: "Local Pullbacks",
         userLogin: "trader_bob",
         symbols: ["AAPL", "MSFT"],
@@ -1024,7 +1027,7 @@ describe("Options Scanner & Watchlist Capability Suite", () => {
 
     it("plans and executes listing saved watchlists via NLQ", async () => {
       // Seed a watchlist
-      orm.saveWatchlist({
+      await orm.saveWatchlist({
         name: "AI Portfolio",
         userLogin: "trader_user",
         symbols: ["NVDA", "MSFT", "AMD"],

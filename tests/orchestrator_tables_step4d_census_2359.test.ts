@@ -209,26 +209,15 @@ describe("4d family census: surface-1 execution sites", () => {
   });
 
   it("the data layer carries exactly the moved statements; ports and in-memory adapters carry none", () => {
+    // #7530: DO adapters deleted; D1 successors carry zero
+    // storage-exec sites (prepare()-based).
     const layer = new Map<string, number>([
-      ["src/data/doSqliteAutopilotStateAdapter.ts", 1],
-      // 6 since #5100 (F3 of #5094): the ensureColumn helper's PRAGMA
-      // probe + conditional ALTER for the five binding columns (the
-      // confirmations adapter at 9 already carries its helper this way).
-      ["src/data/doSqlitePolicyVerdictAdapter.ts", 6],
-      ["src/data/doSqliteReportConfirmationAdapter.ts", 9],
-      ["src/data/doSqliteScreenerPresetAdapter.ts", 6],
-      // 21 at step 4d; 22 since #2528 slice 1: updateBody (see
-      // global_dd_census_2356 pin note); 23 since #2863:
-      // getRowByRunIdForOwner; 25 since #4507: the two dedupe
-      // SELECTs (pair scan + per-pair row list).
-      ["src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts", 25],
-      // 5 since #5235: listAllWithDetail SELECT (revenue-summary
-      // coverage cut). 9 since #3185: the ensure probe (PRAGMA) +
-      // conditional tenant_id ALTER + tenant index exec + the
-      // listByTenant SELECT. 13 since #3185 bridge: pruneBefore's
-      // COUNT + DELETE, the deleteByUser DELETE, and the
-      // countByUser COUNT (retention/DSAR legs).
-      ["src/data/doSqliteUsageEventAdapter.ts", 13],
+      ["src/data/d1AutopilotStateAdapter.ts", 0],
+      ["src/data/d1PolicyVerdictAdapter.ts", 0],
+      ["src/data/d1ReportConfirmationAdapter.ts", 0],
+      ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts", 0],
+      ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts", 0],
+      ["src/supra/supralin/adapters/d1UsageEventAdapter.ts", 0],
     ]);
     for (const [f, n] of layer) {
       expect(count(read(f), STORAGE_EXEC_PATTERN), f).toBe(n);
@@ -248,7 +237,7 @@ describe("4d family census: surface-1 execution sites", () => {
 });
 
 describe("4d family census: writer sets", () => {
-  it("the four orchestrator tables are written only by their new DO adapters", () => {
+  it("the four orchestrator tables are written only by their D1 successors/catalogue (#7530)", () => {
     // #4282 P2b: each adapter's CREATE TABLE / CREATE INDEX
     // statements moved into the DO catalogue
     // (src/data/schemaComponent/doCatalogue.ts) — the catalogue
@@ -262,17 +251,14 @@ describe("4d family census: writer sets", () => {
     ]);
     expect(writerSet("mas_policy_verdicts")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/doSqlitePolicyVerdictAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
     ]);
     // #7146 (Gap 4b) & #7298 & #7279: consolidated Drizzle DDL lives in 0000_initial_schema.sql.
     expect(writerSet("mas_report_confirmations")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/doSqliteReportConfirmationAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
     ]);
     expect(writerSet("mas_screener_presets")).toEqual([
-      "src/data/doSqliteScreenerPresetAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
@@ -284,14 +270,12 @@ describe("4d family census: writer sets", () => {
     // #7298 migrated mas_reports into D1; #7279 externalized DDL into 0000_initial_schema.sql.
     expect(writerSet("mas_reports")).toEqual([
       "src/data/migrations/0000_initial_schema.sql",
-      "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
       "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts",
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/doSqliteUsageEventAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
       // #7530 DO-exit successor writer (see mas_reports above).
       "src/supra/supralin/adapters/d1UsageEventAdapter.ts",
@@ -313,7 +297,6 @@ describe("4d family census: writer sets", () => {
       "src/data/schemaComponent/doDmlEntries.ts",
     ]);
     expect(writerSet("mas_ads")).toEqual([
-      "src/data/doSqliteMarketplaceAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
     ]);
   });

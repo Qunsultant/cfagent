@@ -11,3 +11,4 @@ export {
   SUPRAVIA_REGISTRY_ENTRY,
   type SupraViaDoorCatalogue,
 } from "./doorCatalogue";
+export { MeshDoorError, requireActingLogin, type MeshDoorErrorCode } from "./core/doorIdentity";

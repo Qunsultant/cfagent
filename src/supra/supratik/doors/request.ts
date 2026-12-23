@@ -100,8 +100,8 @@ export const scheduledAgentRequestService = {
       createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
         .unifiedSchedules,
       {
-        resolveFloor: () =>
-          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+        resolveFloor: async () =>
+          (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
       },
     );
     return {
@@ -145,7 +145,7 @@ export const scheduledAgentRequestService = {
         // (hourly strategy-scan baseline, config/system-schedules.json);
         // the frequency floor guards user-created schedules, and the
         // schedules route context above enforces the effective floor.
-        resolveFloor: () => 0,
+        resolveFloor: async () => 0,
       },
     );
     return {

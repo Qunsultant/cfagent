@@ -4,7 +4,7 @@
  * champion/challenger governance (#1140), with the hub panel reworked
  * to the challenger model in the same PR.
  *
- * Route-level pins via handleScreenerResearchRoutes + MockSqlStorage.
+ * Route-level pins via handleScreenerResearchRoutes + FakeD1Database (AGENT_DB).
  * Frozen-set expectations reuse the phase5 precedents: the
  * long_strangle-only active-set challenger FAILS on the v2 set, and
  * the iron_condor/bull_put_spread challenger PASSES it.
@@ -22,13 +22,13 @@ import {
   type ScreenerResearchRouteDeps,
 } from "../src/server/routes/handlers/screenerResearch";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 const NOW = new Date("2026-10-24T12:00:00.000Z");
 
 function routeCtx() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql as any);
+  const db = new FakeD1Database();
+  const orm = new DatabaseORM(db as never);
   const settings = new Map<string, string>();
   const agent = {
     getTrackRecord: vi.fn(async () => ({ ideas: [], byStrategy: [] })),
@@ -42,9 +42,9 @@ function routeCtx() {
     getOrm: vi.fn(() => orm),
     readSettingRaw: vi.fn((key: string) => settings.get(key) ?? null),
     writeSetting: vi.fn((key: string, value: string) => void settings.set(key, value)),
-    env: {},
+    env: { AGENT_DB: db },
   } as unknown as ScreenerResearchRouteDeps;
-  return { ctx, orm, sql, settings, agent };
+  return { ctx, orm, db, settings, agent };
 }
 
 function req(method: string, path: string, body?: unknown, headers?: Record<string, string>) {
@@ -64,11 +64,18 @@ async function call(ctx: ScreenerResearchRouteDeps, method: string, path: string
   return { res, data: (await res.json()) as any };
 }
 
-function tables(sql: MockSqlStorage) {
-  return (sql as any).tables as Map<string, Array<Record<string, any>>>;
+function seedRows(db: FakeD1Database, table: string, rows: Array<Record<string, any>>) {
+  for (const row of rows) {
+    const cols = Object.keys(row);
+    db.sqlite
+      .prepare(
+        `INSERT OR REPLACE INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
+      )
+      .run(...(cols.map((c) => row[c]) as never[]));
+  }
 }
 
-function seedChallenger(sql: MockSqlStorage, overrides: Record<string, any> = {}) {
+function seedChallenger(db: FakeD1Database, overrides: Record<string, any> = {}) {
   const row = {
     id: "chl-1",
     user_login: "alice",
@@ -86,11 +93,11 @@ function seedChallenger(sql: MockSqlStorage, overrides: Record<string, any> = {}
     updated_at: NOW.toISOString(),
     ...overrides,
   };
-  tables(sql).set("mas_challengers", [row]);
+  seedRows(db, "mas_challengers", [row]);
   return row;
 }
 
-function seedProposal(sql: MockSqlStorage, overrides: Record<string, any> = {}) {
+function seedProposal(db: FakeD1Database, overrides: Record<string, any> = {}) {
   const row = {
     id: "prop-1",
     user_login: "alice",
@@ -112,14 +119,14 @@ function seedProposal(sql: MockSqlStorage, overrides: Record<string, any> = {}) 
     created_at: NOW.toISOString(),
     ...overrides,
   };
-  tables(sql).set("mas_strategy_bank_proposals", [row]);
+  seedRows(db, "mas_strategy_bank_proposals", [row]);
   return row;
 }
 
 describe("challenger-backed /adaptation/* routes", () => {
   it("GET /adaptation/candidates lists challengers (not #757 candidates)", async () => {
-    const { ctx, sql } = routeCtx();
-    seedChallenger(sql);
+    const { ctx, db } = routeCtx();
+    seedChallenger(db);
     const { data } = await call(ctx, "GET", "/api/adaptation/candidates");
     expect(data.candidates).toHaveLength(1);
     expect(data.candidates[0].id).toBe("chl-1");
@@ -129,8 +136,8 @@ describe("challenger-backed /adaptation/* routes", () => {
   });
 
   it("POST /adaptation/candidates/generate creates challengers from proposals, deduped on re-run", async () => {
-    const { ctx, sql } = routeCtx();
-    seedProposal(sql);
+    const { ctx, db } = routeCtx();
+    seedProposal(db);
     const first = await call(ctx, "POST", "/api/adaptation/candidates/generate", {});
     expect(first.data.success).toBe(true);
     expect(first.data.created).toHaveLength(1);
@@ -146,8 +153,8 @@ describe("challenger-backed /adaptation/* routes", () => {
   });
 
   it("POST /adaptation/candidates/evaluate runs the frozen-set evaluation and stores it", async () => {
-    const { ctx, sql } = routeCtx();
-    seedChallenger(sql);
+    const { ctx, db } = routeCtx();
+    seedChallenger(db);
     const { data } = await call(ctx, "POST", "/api/adaptation/candidates/evaluate", { candidateId: "chl-1" });
     expect(data.success).toBe(true);
     // Phase5 precedent: long_strangle-only FAILS on the v2 frozen set.
@@ -159,8 +166,8 @@ describe("challenger-backed /adaptation/* routes", () => {
   });
 
   it("GET evaluations/approvals/verdicts/promotions read challenger records", async () => {
-    const { ctx, sql } = routeCtx();
-    seedChallenger(sql, {
+    const { ctx, db } = routeCtx();
+    seedChallenger(db, {
       status: "evaluated",
       evaluation_json: JSON.stringify({
         datasetVersion: "v2",
@@ -171,10 +178,10 @@ describe("challenger-backed /adaptation/* routes", () => {
         criteria: { minHoldoutEdge: 0.0005, minEvaluated: 1 },
       }),
     });
-    tables(sql).set("mas_challenger_approvals", [
+    seedRows(db, "mas_challenger_approvals", [
       { id: "apr-1", challenger_id: "chl-1", user_login: "alice", approver: "owner-mubasher", decision: "approved", created_at: NOW.toISOString() },
     ]);
-    tables(sql).set("mas_challenger_promotions", [
+    seedRows(db, "mas_challenger_promotions", [
       { id: "prm-1", challenger_id: "chl-1", user_login: "alice", action: "promoted", prior_json: "{}", applied_json: "{}", weights_version: 1, actor: "owner-mubasher", reason: null, created_at: NOW.toISOString() },
     ]);
     const ev = await call(ctx, "GET", "/api/adaptation/candidates/evaluations?candidateId=chl-1");
@@ -192,8 +199,8 @@ describe("challenger-backed /adaptation/* routes", () => {
   });
 
   it("POST approve records a direct decision; self-approval is refused", async () => {
-    const { ctx, sql } = routeCtx();
-    seedChallenger(sql);
+    const { ctx, db } = routeCtx();
+    seedChallenger(db);
     const ok = await call(ctx, "POST", "/api/adaptation/candidates/approve", { candidateId: "chl-1", decision: "approved" });
     expect(ok.data.success).toBe(true);
     const ap = await call(ctx, "GET", "/api/adaptation/candidates/approvals?candidateId=chl-1");
@@ -202,25 +209,25 @@ describe("challenger-backed /adaptation/* routes", () => {
     // The creator (research-agent) cannot approve its own challenger —
     // but the route actor here is alice via x-user-login; self-approval
     // is exercised by seeding a challenger created by alice.
-    seedChallenger(sql, { id: "chl-2", created_by: "alice" });
+    seedChallenger(db, { id: "chl-2", created_by: "alice" });
     const self = await call(ctx, "POST", "/api/adaptation/candidates/approve", { candidateId: "chl-2", decision: "approved" });
     expect(self.data.success).toBe(false);
     expect(self.data.reason).toMatch(/self-approval/i);
   });
 
   it("POST gate returns the frozen-set verdict", async () => {
-    const { ctx, sql } = routeCtx();
-    seedChallenger(sql);
+    const { ctx, db } = routeCtx();
+    seedChallenger(db);
     const { data } = await call(ctx, "POST", "/api/adaptation/candidates/gate", { candidateId: "chl-1" });
     expect(data.success).toBe(true);
     expect(data.verdict.passed).toBe(false);
   });
 
   it("POST promotions/promote requires evaluation + pass + approval by the promoter", async () => {
-    const { ctx, sql } = routeCtx();
+    const { ctx, db } = routeCtx();
     // Evaluated + passed + approved by owner-mubasher, but the route
     // actor is alice (x-user-login) → promoter != approver → refused.
-    seedChallenger(sql, {
+    seedChallenger(db, {
       id: "chl-pass",
       kind: "active_set",
       title: "Passing set",
@@ -236,14 +243,15 @@ describe("challenger-backed /adaptation/* routes", () => {
         criteria: { minHoldoutEdge: 0.0005, minEvaluated: 1 },
       }),
     });
-    tables(sql).set("mas_challenger_approvals", [
+    seedRows(db, "mas_challenger_approvals", [
       { id: "apr-1", challenger_id: "chl-pass", user_login: "alice", approver: "owner-mubasher", decision: "approved", created_at: NOW.toISOString() },
     ]);
     const refused = await call(ctx, "POST", "/api/adaptation/promotions/promote", { candidateId: "chl-pass" });
     expect(refused.data.success).toBe(false);
     expect(refused.data.reason).toMatch(/promoter must be/i);
     // Approved by alice herself → promoter == approver → promoted.
-    tables(sql).set("mas_challenger_approvals", [
+    db.sqlite.prepare("DELETE FROM mas_challenger_approvals WHERE challenger_id = ?").run("chl-pass");
+    seedRows(db, "mas_challenger_approvals", [
       { id: "apr-2", challenger_id: "chl-pass", user_login: "alice", approver: "alice", decision: "approved", created_at: NOW.toISOString() },
     ]);
     const ok = await call(ctx, "POST", "/api/adaptation/promotions/promote", { candidateId: "chl-pass" });
@@ -253,8 +261,8 @@ describe("challenger-backed /adaptation/* routes", () => {
   });
 
   it("POST promotions/rollback restores the prior state", async () => {
-    const { ctx, sql } = routeCtx();
-    seedChallenger(sql, {
+    const { ctx, db } = routeCtx();
+    seedChallenger(db, {
       id: "chl-pass",
       kind: "active_set",
       title: "Passing set",
@@ -270,7 +278,7 @@ describe("challenger-backed /adaptation/* routes", () => {
         criteria: { minHoldoutEdge: 0.0005, minEvaluated: 1 },
       }),
     });
-    tables(sql).set("mas_challenger_promotions", [
+    seedRows(db, "mas_challenger_promotions", [
       { id: "prm-1", challenger_id: "chl-pass", user_login: "alice", action: "promoted", prior_json: JSON.stringify({ activeSet: null }), applied_json: JSON.stringify({ activeSet: { strategies: ["iron_condor"], version: 1 } }), weights_version: null, actor: "alice", reason: null, created_at: NOW.toISOString() },
     ]);
     const { data } = await call(ctx, "POST", "/api/adaptation/promotions/rollback", { candidateId: "chl-pass" });

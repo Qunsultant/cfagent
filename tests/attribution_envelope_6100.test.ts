@@ -25,9 +25,11 @@ import { auditEventToEnvelope, resolveAttributionEnvelope, resolvePlatformId, us
 import type { AuditEvent } from "../src/types";
 
 function makeOrm() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  return { sql, orm };
+  // #7530: chained writes via D1 audit adapter; orm.events read-only.
+  const db = new MockD1Database();
+  const orm = new DatabaseORM(db as never);
+  const events = new D1AuditEventStore(createD1AuditEventDb(db as never));
+  return { db, orm, events };
 }
 
 function event(
@@ -112,7 +114,7 @@ describe("resolveAttributionEnvelope (#6100)", () => {
 
 describe("mas_events carries the envelope as first-class columns (#6100)", () => {
   it("migration adds the envelope columns to a pre-envelope table, idempotently", () => {
-    const { sql } = makeOrm();
+    const sql = new MockSqlStorage();
     const before = Array.from(sql.exec(`PRAGMA table_info(mas_events)`)) as Array<{
       name: string;
     }>;
@@ -133,9 +135,9 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
     expect(again.filter((c) => c.name === "tenant_id")).toHaveLength(1);
   });
 
-  it("round-trips the envelope fields through the chained adapter", () => {
-    const { orm } = makeOrm();
-    orm.events.create(
+  it("round-trips the envelope fields through the chained adapter", async () => {
+    const { orm, events } = makeOrm();
+    await events.create(
       event("e1", "async_job.queued", {
         platformId: "cfagent",
         tenantId: "tenant-acme",
@@ -144,7 +146,7 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
         traceId: "aabbccddeeff00112233445566778899",
       }),
     );
-    const stored = orm.events.findById("e1")!;
+    const stored = (await orm.events.findById("e1"))!;
     expect(stored.platformId).toBe("cfagent");
     expect(stored.tenantId).toBe("tenant-acme");
     expect(stored.principalId).toBe("user-alice");
@@ -154,9 +156,9 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
     expect(stored.type).toBe("async_job.queued");
   });
 
-  it("the envelope fields do not enter the hash chain (G-5)", () => {
-    const { orm } = makeOrm();
-    orm.events.create(
+  it("the envelope fields do not enter the hash chain (G-5)", async () => {
+    const { orm, events } = makeOrm();
+    await events.create(
       event("e1", "async_job.queued", {
         platformId: "cfagent",
         tenantId: "tenant-acme",
@@ -165,7 +167,7 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
         traceId: "aabbccddeeff00112233445566778899",
       }),
     );
-    const stored = orm.events.findById("e1")!;
+    const stored = (await orm.events.findById("e1"))!;
     const expected = linkAuditRow(
       {
         id: stored.id,
@@ -181,12 +183,12 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
       null,
     );
     expect(stored.eventHash).toBe(expected.eventHash);
-    expect(verifyStoredAuditChain(orm)).toBe(true);
+    expect(await verifyStoredAuditChain(orm)).toBe(true);
   });
 
-  it("the four read questions are queries, not scans — named examples", () => {
-    const { orm } = makeOrm();
-    orm.events.create(
+  it("the four read questions are queries, not scans — named examples", async () => {
+    const { orm, events } = makeOrm();
+    await events.create(
       event("e1", "async_job.queued", {
         tenantId: "tenant-acme",
         principalId: "user-alice",
@@ -194,7 +196,7 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
         correlationId: "corr-1",
       }),
     );
-    orm.events.create(
+    await events.create(
       event("e2", "async_job.failed", {
         tenantId: "tenant-acme",
         principalId: "user-bob",
@@ -202,7 +204,7 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
         correlationId: "corr-2",
       }),
     );
-    orm.events.create(
+    await events.create(
       event("e3", "async_job.queued", {
         tenantId: "tenant-globex",
         principalId: "user-alice",
@@ -210,7 +212,7 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
         correlationId: "corr-3",
       }),
     );
-    orm.events.create(
+    await events.create(
       event("e4", "screener.run_bridged", {
         tenantId: "tenant-globex",
         principalId: "user-carol",
@@ -218,27 +220,27 @@ describe("mas_events carries the envelope as first-class columns (#6100)", () =>
         correlationId: "corr-1",
       }),
     );
-    expect(verifyStoredAuditChain(orm)).toBe(true);
+    expect(await verifyStoredAuditChain(orm)).toBe(true);
 
     // Per-tenant: tenant-acme sees e1 + e2 only.
     expect(
-      orm.events.findMany({ where: { tenantId: "tenant-acme" } }).map((r) => r.id).sort(),
+      (await orm.events.findMany({ where: { tenantId: "tenant-acme" } })).map((r) => r.id).sort(),
     ).toEqual(["e1", "e2"]);
     // Per-user: user-alice sees e1 + e3 only.
     expect(
-      orm.events.findMany({ where: { principalId: "user-alice" } }).map((r) => r.id).sort(),
+      (await orm.events.findMany({ where: { principalId: "user-alice" } })).map((r) => r.id).sort(),
     ).toEqual(["e1", "e3"]);
     // Per-session: sess-1 sees e1 + e3 only.
     expect(
-      orm.events.findMany({ where: { sessionId: "sess-1" } }).map((r) => r.id).sort(),
+      (await orm.events.findMany({ where: { sessionId: "sess-1" } })).map((r) => r.id).sort(),
     ).toEqual(["e1", "e3"]);
     // Per-action: async_job.queued sees e1 + e3 only (type IS the action).
     expect(
-      orm.events.findMany({ where: { type: "async_job.queued" } }).map((r) => r.id).sort(),
+      (await orm.events.findMany({ where: { type: "async_job.queued" } })).map((r) => r.id).sort(),
     ).toEqual(["e1", "e3"]);
     // Correlation links across tenants and users: corr-1 sees e1 + e4.
     expect(
-      orm.events.findMany({ where: { correlationId: "corr-1" } }).map((r) => r.id).sort(),
+      (await orm.events.findMany({ where: { correlationId: "corr-1" } })).map((r) => r.id).sort(),
     ).toEqual(["e1", "e4"]);
   });
 });
@@ -359,9 +361,9 @@ describe("usage_events maps to the same envelope (#6100)", () => {
 });
 
 describe("auditEventToEnvelope (#6100)", () => {
-  it("maps a stored mas_events row onto the envelope, action = type", () => {
-    const { orm } = makeOrm();
-    orm.events.create(
+  it("maps a stored mas_events row onto the envelope, action = type", async () => {
+    const { orm, events } = makeOrm();
+    await events.create(
       event("e1", "async_job.queued", {
         platformId: "cfagent",
         tenantId: "tenant-acme",
@@ -370,7 +372,7 @@ describe("auditEventToEnvelope (#6100)", () => {
         traceId: "aabbccddeeff00112233445566778899",
       }),
     );
-    const stored = orm.events.findById("e1")!;
+    const stored = (await orm.events.findById("e1"))!;
     expect(auditEventToEnvelope(stored)).toEqual({
       platformId: "cfagent",
       tenantId: "tenant-acme",

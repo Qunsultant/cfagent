@@ -10,6 +10,7 @@
  * closed without it.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import {
   resolveCopilotTradingSelection,
   type CopilotSelectionResolution,
@@ -36,7 +37,6 @@ import type {
   CopilotExecutionMode,
   CopilotLearningRecord,
   CopilotPositionRecord,
-  StockCopilotStoreSqlExecutor,
 } from "../../data/stockCopilotStorePorts";
 import {
   normalizeAutopilotLimits,
@@ -100,13 +100,12 @@ import {
   introspectStockCopilot,
   type StockCopilotIntrospectionResult,
 } from "../../services/stockCopilotIntrospection";
-import { MeshDoorError, requireActingLogin } from "./meshDoors";
+import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface StockCopilotDoorDeps {
   env: Env;
-  sql: StockCopilotStoreSqlExecutor;
   readSettingRaw: SettingsReader;
   writeSetting?: (key: string, value: string) => Promise<void>; // #7893 D1 async
   commercial?: CommercialStore | null;
@@ -284,7 +283,6 @@ function normalizeDoorAutopilotLimits(
 
 async function readDoorAutopilotRaw(
   env: Env,
-  sql: StockCopilotStoreSqlExecutor,
 ): Promise<Record<string, unknown>> {
   try {
     // Issue #7223: the door reads the SAME envelope row as the
@@ -302,9 +300,8 @@ async function readDoorAutopilotRaw(
 
 export async function readDoorAutopilotSnapshot(
   env: Env,
-  sql: StockCopilotStoreSqlExecutor,
 ): Promise<StockCopilotAutopilotSnapshot> {
-  const raw = await readDoorAutopilotRaw(env, sql);
+  const raw = await readDoorAutopilotRaw(env);
   const today = new Date().toISOString().slice(0, 10);
   const storedDate = typeof raw.ordersDate === "string" ? raw.ordersDate : today;
   const running = Boolean(raw.running);
@@ -322,11 +319,10 @@ export async function readDoorAutopilotSnapshot(
 
 async function writeDoorAutopilotState(
   env: Env,
-  sql: StockCopilotStoreSqlExecutor,
   patch: Record<string, unknown>,
 ): Promise<StockCopilotAutopilotSnapshot> {
-  const raw = await readDoorAutopilotRaw(env, sql);
-  const current = await readDoorAutopilotSnapshot(env, sql);
+  const raw = await readDoorAutopilotRaw(env);
+  const current = await readDoorAutopilotSnapshot(env);
   const updatedAt = new Date().toISOString();
   const next = {
     ...raw,
@@ -362,16 +358,15 @@ async function writeDoorAutopilotState(
 export async function resolveCopilotChatExecutionMode(opts: {
   readSettingRaw?: SettingsReader;
   env?: Partial<Env>;
-  sql?: StockCopilotStoreSqlExecutor;
   autopilotRunning?: boolean;
 }): Promise<CopilotChatExecutionMode> {
   const settingVal = (await opts.readSettingRaw?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY))?.trim().toLowerCase();
   if (settingVal === "autonomous" || settingVal === "hitl") {
     return settingVal;
   }
-  if (opts.sql) {
+  if (opts.env) {
     // Issue #7223: the door envelope read is async now (D1-first ports).
-    const raw = await readDoorAutopilotRaw((opts.env ?? {}) as Env, opts.sql);
+    const raw = await readDoorAutopilotRaw(opts.env as Env);
     if (raw.chatExecutionMode === "autonomous" || raw.chatExecutionMode === "hitl") {
       return raw.chatExecutionMode;
     }
@@ -484,16 +479,16 @@ export async function getStockCopilotStatusViaDoor(
   void universal;
   const login = requireActingLogin(actingLogin);
 
-  const positions = createStockCopilotPositionPort(deps.sql);
-  const activity = createStockCopilotActivityPort(deps.sql);
-  const control = createStockCopilotControlPort(deps.sql);
+  const positions = createStockCopilotPositionPort(resolveAgentDbBinding(deps.env));
+  const activity = createStockCopilotActivityPort(resolveAgentDbBinding(deps.env));
+  const control = createStockCopilotControlPort(resolveAgentDbBinding(deps.env));
 
-  positions.ensureSchema();
-  activity.ensureSchema();
-  control.ensureSchema();
+  await positions.ensureSchema();
+  await activity.ensureSchema();
+  await control.ensureSchema();
 
   const flagEnabled = isStockCopilotPaperEnabled(deps.env);
-  const controlRecord = control.getControl(login);
+  const controlRecord = await control.getControl(login);
   const paused = controlRecord?.paused === true;
   const now = new Date();
   const marketOpen = isUsMarketOpen(now);
@@ -521,7 +516,7 @@ export async function getStockCopilotStatusViaDoor(
   // Issue #5100 (F3 of #5094): the bound account for the resolved selection.
   const activeBinding = await resolveStockCopilotActiveBinding(deps.env, login, selection);
 
-  const rawActivity = activity.listActivity(login, 20);
+  const rawActivity = await activity.listActivity(login, 20);
   // Issue #5085 (S6): the runs ledger is the source of truth for
   // "did the run happen" — lastCycle is a projection of the newest
   // copilot cycle ledger row, never the activity table. The activity
@@ -579,11 +574,10 @@ export async function getStockCopilotStatusViaDoor(
     env: deps.env,
   });
   const rsiMode = rsiModeState.effective;
-  const autopilot = await readDoorAutopilotSnapshot(deps.env, deps.sql);
+  const autopilot = await readDoorAutopilotSnapshot(deps.env);
   const copilotExecutionMode = await resolveCopilotChatExecutionMode({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    sql: deps.sql,
     autopilotRunning: autopilot.running && !autopilot.killSwitch,
   });
 
@@ -619,8 +613,8 @@ export async function getStockCopilotStatusViaDoor(
     activeBinding,
     userLogin: login,
     controlUpdatedAt: controlRecord?.updatedAt ?? null,
-    openPositions: positions.listOpenPositions(login).map(projectOpenPosition),
-    closedPositions: positions.listClosedPositions(login, 10).map(projectClosedPosition),
+    openPositions: (await positions.listOpenPositions(login)).map(projectOpenPosition),
+    closedPositions: (await positions.listClosedPositions(login, 10)).map(projectClosedPosition),
     activity: rawActivity as unknown as Array<Record<string, unknown>>,
     lastCycle,
     neverExecuted,
@@ -642,15 +636,15 @@ export async function controlStockCopilotViaDoor(
   void universal;
   const login = requireActingLogin(actingLogin);
 
-  const control = createStockCopilotControlPort(deps.sql);
-  control.ensureSchema();
+  const control = createStockCopilotControlPort(resolveAgentDbBinding(deps.env));
+  await control.ensureSchema();
 
   let nowIso = new Date().toISOString();
   /** #5056: set when a control write is refused by the capability gate. */
   let rsiModeNotice: string | undefined;
 
   if (typeof input.paused === "boolean") {
-    control.setControl({
+    await control.setControl({
       userLogin: login,
       paused: input.paused,
       updatedAt: nowIso,
@@ -663,7 +657,7 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (typeof input.pauseUntil === "string") {
-    control.setControl({
+    await control.setControl({
       userLogin: login,
       paused: true,
       updatedAt: nowIso,
@@ -794,9 +788,9 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (typeof input.autopilotRunning === "boolean") {
-    await writeDoorAutopilotState(deps.env, deps.sql, { running: input.autopilotRunning });
+    await writeDoorAutopilotState(deps.env, { running: input.autopilotRunning });
     if (typeof input.paused !== "boolean") {
-      control.setControl({
+      await control.setControl({
         userLogin: login,
         paused: !input.autopilotRunning,
         updatedAt: nowIso,
@@ -813,12 +807,12 @@ export async function controlStockCopilotViaDoor(
     const reason = input.killSwitch
       ? String(input.killSwitchReason || "Emergency stop triggered via Stock Copilot chat").slice(0, 200)
       : null;
-    await writeDoorAutopilotState(deps.env, deps.sql, {
+    await writeDoorAutopilotState(deps.env, {
       killSwitch: input.killSwitch,
       killSwitchReason: reason,
     });
     if (input.killSwitch) {
-      control.setControl({
+      await control.setControl({
         userLogin: login,
         paused: true,
         updatedAt: nowIso,
@@ -833,12 +827,12 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (input.autopilotLimits !== undefined && typeof input.autopilotLimits === "object" && input.autopilotLimits !== null) {
-    const currentSnap = await readDoorAutopilotSnapshot(deps.env, deps.sql);
+    const currentSnap = await readDoorAutopilotSnapshot(deps.env);
     const mergedLimits = normalizeDoorAutopilotLimits({
       ...currentSnap.limits,
       ...input.autopilotLimits,
     });
-    await writeDoorAutopilotState(deps.env, deps.sql, { limits: mergedLimits });
+    await writeDoorAutopilotState(deps.env, { limits: mergedLimits });
     deps.audit?.("stock_copilot.control_autopilot_limits_via_door", "orchestrator", {
       userLogin: login,
       limits: mergedLimits,
@@ -847,14 +841,14 @@ export async function controlStockCopilotViaDoor(
 
   if (input.copilotExecutionMode === "hitl" || input.copilotExecutionMode === "autonomous") {
     await deps.writeSetting?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, input.copilotExecutionMode);
-    await writeDoorAutopilotState(deps.env, deps.sql, { chatExecutionMode: input.copilotExecutionMode });
+    await writeDoorAutopilotState(deps.env, { chatExecutionMode: input.copilotExecutionMode });
     deps.audit?.("stock_copilot.control_chat_execution_mode_via_door", "orchestrator", {
       userLogin: login,
       copilotExecutionMode: input.copilotExecutionMode,
     });
   }
 
-  const updatedControl = control.getControl(login);
+  const updatedControl = await control.getControl(login);
   const enabledSessions = await resolveCopilotSessions({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
@@ -884,11 +878,10 @@ export async function controlStockCopilotViaDoor(
     env: deps.env,
   });
   const pauseUntil = (await deps.readSettingRaw?.("stock_copilot:pause_until")) ?? null;
-  const autopilot = await readDoorAutopilotSnapshot(deps.env, deps.sql);
+  const autopilot = await readDoorAutopilotSnapshot(deps.env);
   const copilotExecutionMode = await resolveCopilotChatExecutionMode({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    sql: deps.sql,
     autopilotRunning: autopilot.running && !autopilot.killSwitch,
   });
 
@@ -930,10 +923,10 @@ export async function getLearningsViaDoor(
   void execution;
   void universal;
   const login = requireActingLogin(actingLogin);
-  const memory = createStockCopilotMemoryPort(deps.sql);
-  memory.ensureSchema();
+  const memory = createStockCopilotMemoryPort(resolveAgentDbBinding(deps.env));
+  await memory.ensureSchema();
 
-  const learnings = memory.listLearnings(login, limit ?? 20);
+  const learnings = await memory.listLearnings(login, limit ?? 20);
   const summary = summarizeLearnings(learnings);
 
   deps.audit?.("stock_copilot.learnings_via_door", "orchestrator", {
@@ -957,19 +950,20 @@ export async function introspectStockCopilotViaDoor(
   void execution;
   void universal;
   const login = requireActingLogin(actingLogin);
-  const positions = createStockCopilotPositionPort(deps.sql);
-  const activity = createStockCopilotActivityPort(deps.sql);
-  const control = createStockCopilotControlPort(deps.sql);
+  const positions = createStockCopilotPositionPort(resolveAgentDbBinding(deps.env));
+  const activity = createStockCopilotActivityPort(resolveAgentDbBinding(deps.env));
+  const control = createStockCopilotControlPort(resolveAgentDbBinding(deps.env));
 
   const result = await introspectStockCopilot({
     env: deps.env,
     userLogin: login,
     readSettingRaw: deps.readSettingRaw,
-    positionPort: positions,
-    activityPort: activity,
-    controlPort: control,
+    // #7530: D1 async stores; introspectStockCopilot (outside
+    // this set) still types sync ports — async adaptation owed there.
+    positionPort: positions as never,
+    activityPort: activity as never,
+    controlPort: control as never,
     commercial: deps.commercial,
-    sql: deps.sql,
   });
 
   deps.audit?.("stock_copilot.introspect_via_door", "orchestrator", {

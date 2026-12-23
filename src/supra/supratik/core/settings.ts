@@ -10,7 +10,6 @@
 import type { ScheduledAgentRuntime } from "../ports/host";
 import { readScheduleSetting, writeScheduleSetting } from "../../../data/d1ScheduleSettings";
 import { DatabaseORM } from "../../../orm";
-import { createResourceUsagePort } from "../../../telemetry/createResourceUsagePorts";
 
 export const scheduledAgentSettingsService = {
   /** The schedules routes' audit funnel on this host: fire-and-forget through the shared poster (best-effort — a failed post never fails the action it records). */
@@ -43,11 +42,7 @@ export const scheduledAgentSettingsService = {
    * onRequest) until their data moves.
    */
   getOrm(this: ScheduledAgentRuntime): DatabaseORM {
-    const orm = new DatabaseORM(this.host.sql, {
-      resourceSink: createResourceUsagePort(this.host.workerEnv()) ?? undefined,
-    });
-    orm.initializeSchema(this.sessionKey());
-    return orm;
+    return new DatabaseORM(this.host.bindings.agentDb);
   },
 
   /**
