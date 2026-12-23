@@ -289,3 +289,18 @@ home (`@supra/via/door-identity`) instead of the Orchestrator folder.
 Import repoint only: no tool, schema, auth, or behaviour change.
 
 SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraRes semantics unchanged.
+
+## Options Copilot doors on the framework wrapper (#8167, 2026-12-23)
+
+`run_options_strategy_screen` and `options_copilot_stage_control`
+are declared once with `defineDoor` in
+`src/supra/suprares/doors/optionsCopilotMcpTools.ts` and register
+through the SupraVia framework wrapper (`registerDoors`): same
+tool names, mcp:write gate, HITL none, queued SupraFlo execution,
+identity, mesh trace hop, and audit payloads as before — only the
+hand-rolled registration wrapper is deleted. Metadata and the
+catalogue/chat compatibility view derive from the declarations.
+No HTTP route is mounted by this slice; the recorded catalogue
+path is grandfathered as-is.
+
+SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.

@@ -62,14 +62,19 @@ import {
   shouldQueueApiRequest,
   type HttpDeliveryScopedModes,
   type JobListScopedModes,
-} from "../config/asyncJobModes";
+} from "../supra/supraflo/core/asyncJobModes";
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
 import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../services/accountBindings";
 import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
-import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
+import {
+  createD1UnifiedSchedulePorts,
+  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+  type AgentScheduleLoopSettingsResolution,
+  createD1AgentScheduleLoopSettingsAdapter,
+} from "@supra/tik";
 
 import { createOrmPorts } from "../data/createOrmPorts";
 import { createDidAttestation, resolveAgentDidDocument } from "./did";
@@ -83,12 +88,7 @@ import {
   type AgentScheduleActionRequest,
   type AgentScheduleExecutorDeps,
 } from "../services/agentScheduleCapability";
-import {
-  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
-  type AgentScheduleLoopSettingsResolution,
-} from "../services/agentScheduleLoopSettings";
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
-import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
 import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
@@ -158,7 +158,7 @@ import {
   storedStageModesFor,
   triggerScheduledResearch,
 } from "../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../services/researchPipelineJobs";
+import { createAgentResearchStepDeps } from "../supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
@@ -176,10 +176,10 @@ import {
   type ScheduledReportInput,
 } from "../services/scheduledReports";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import {
   type JobPipelineControl,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySteps";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
@@ -196,8 +196,8 @@ import { handleReportsRoutes } from "../server/routes/handlers/reports";
 
 
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import { createEnsuredAuditPolicyAdapter } from "../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../data/auditPolicyPorts";
+import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
+import type { AuditPolicyPort } from "@supra/aud";
 import type { D1ProviderConfigAdapter } from "../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter";
 
@@ -330,7 +330,7 @@ export class OrchestratorAgent extends PortThink {
    * `?envelope=` query param, global env = this.env). Populated by
    * the execution-context owner; unset carriers fall through to env.
    * In production today only run + env are settable — the same
-   * boundary as #1721/#1722/#1723. See src/config/asyncJobModes.ts.
+   * boundary as #1721/#1722/#1723. See src/supra/supraflo/core/asyncJobModes.ts.
    */
   scopedHttpDeliveryModes?: HttpDeliveryScopedModes;
   scopedJobListModes?: JobListScopedModes;

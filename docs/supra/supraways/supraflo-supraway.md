@@ -179,3 +179,10 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 SupraFlo persistence adapters live in `src/supra/supraflo/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts`.
 
 **Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+### Remaining MOVE + seeds/config shape (#7948/#8208)
+
+SupraFlo mechanism lives only under {core,ports,adapters,doors,seeds};
+seed definitions live in `seeds/` with a registered `SEED_SET` consumed by
+the generated SupraReg index; no `config/` parallel home. Enforcement:
+`tests/supraflo_home_rest_7948.test.ts` + seed-index pin.

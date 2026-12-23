@@ -6,7 +6,11 @@
 // shallow checkout, unclassified paths) — never run all tests.
 // Pin/census tests COMMENTED OUT of selection (not archived): excluded
 // via config/pin-registry.json + package.json test:pins list + pin-name
-// pattern. Behavior tests only.
+// pattern. Behavior tests only — with one named exception: the document
+// index pin (#8051 slice 6) is selected for any docs/ change, because a
+// document added without regenerating the generated index is otherwise
+// invisible to affected selection (docs/ paths are not in the import
+// graph). It is a fast filesystem walk, not a census.
 //
 // Affected set = union of:
 //   1. changed behavior test files themselves
@@ -85,6 +89,19 @@ export function pinTestSet(root) {
 }
 export const isPinTest = (p, pins) => pins.has(p) || PIN_NAME.test(p);
 
+// Document reachability pin (#8051 slice 6): selected on any docs/
+// change (or a change to its generator or itself), bypassing the
+// pin exclusion above. Registered in config/pin-registry.json.
+export const DOCUMENT_INDEX_PIN = "tests/document_index_pin_8051.test.ts";
+export const selectsDocumentIndexPin = (changed) =>
+  changed.some(
+    (p) =>
+      p.startsWith("docs/") ||
+      p === "scripts/generate-document-index.mjs" ||
+      p === "config/document-index.json" ||
+      p === DOCUMENT_INDEX_PIN,
+  );
+
 function walk(dir, root, out = []) {
   for (const name of readdirSync(join(root, dir))) {
     const rel = `${dir}/${name}`;
@@ -147,6 +164,9 @@ export function selectAffected(changed, root, depthOverride) {
 
   const pins = pinTestSet(root);
   const selected = new Set();
+  if (fileSet.has(DOCUMENT_INDEX_PIN) && selectsDocumentIndexPin(changed)) {
+    selected.add(DOCUMENT_INDEX_PIN);
+  }
   let frontier = [];
   for (const p of changed) {
     if (isTest(p) && fileSet.has(p) && !isPinTest(p, pins)) selected.add(p);

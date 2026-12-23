@@ -63,7 +63,7 @@ consumer exists.
 | Preflight | Stale-base, pin-impact, local CI replication | #7761 on main |
 | Capability suites | Mirrored tests per capability, routing proof | Design; #7772 |
 | IVV verdicts | Nightly/first-attempt metrics in daily duty | Design; #7773/#7774 |
-| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory | #8168; cicd.md |
+| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory — including at enrollment: verdict is required-checks-by-name, advisory shards excluded, missing required fails closed | #8168; cicd.md |
 
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm

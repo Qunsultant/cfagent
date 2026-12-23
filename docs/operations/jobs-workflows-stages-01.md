@@ -92,7 +92,7 @@ unsupported mode refuses by name.
 
 ## Definitions are externalized (#4365)
 
-A job is a spec, not code. `src/config/jobDefinitionCatalog.ts` holds the
+A job is a spec, not code. `src/supra/supraflo/core/jobDefinitionCatalog.ts` holds the
 definition record — id, version, stages (kind + step + per-stage params, with
 optional sub-stages), execution mode, schedule defaults — and validates it on
 load. The screener's six nodes and its mode load from that spec; the typed
@@ -196,7 +196,7 @@ jobs: they carry no `stage` and no `chainId`
 | **Id** | `job_id`, a UUID minted by `submitAsyncJob` (`crypto.randomUUID()`, `src/agents/orchestrator/asyncJobs.ts:295`). Uniqueness scope: the per-login Orchestrator DO instance (schedules and jobs live inside per-login instances; the same id never recurs). S4 restamps `asyncJobId` in a payload's `ledgerLinkage` to the minted row's own id (`src/services/consolidatedScheduling.ts:196-215`). |
 | **Status** | `AsyncJobStatus = "queued" \| "running" \| "completed" \| "failed"` (`src/types.ts:2591`). That is the whole set — no `partial`, `skipped`, `held`, `awaiting`, `cancelled`, or `unknown` at this layer. |
 | **Rollup** | **None.** No code derives a parent job's status from its children, or writes any aggregate back (see [Status rollup: there is none](#status-rollup-there-is-none)). A parent whose child fails stays `completed` in this table. |
-| **Tracking** | Queue panel tree (`src/client/AsyncJobsPanel.tsx` — roots newest first, children nested under parents, each with View result / Retry); `GET /api/jobs?limit=30` (list, result-stripped); `GET /api/jobs/<id>` (single row, full record incl. `result`); `GET /api/jobs/history?chainId=` (D1 shard projection, not this table); Workflow Runs (groups rows by `chain_id ?? parent_job_id ?? job_id`, `src/services/workflowRuns.ts:743`). |
+| **Tracking** | Queue panel tree (`src/client/AsyncJobsPanel.tsx` — roots newest first, children nested under parents, each with View result / Retry); `GET /api/jobs?limit=30` (list, result-stripped); `GET /api/jobs/<id>` (single row, full record incl. `result`); `GET /api/jobs/history?chainId=` (D1 shard projection, not this table); Workflow Runs (groups rows by `chain_id ?? parent_job_id ?? job_id`, `src/supra/supraflo/core/workflowRuns.ts:743`). |
 | **Auditing** | `async_job.queued` (`{ jobId, capability }` — two fields only, `src/agents/orchestrator/asyncJobs.ts:368`), `async_job.started`, `async_job.completed`, `async_job.failed` (`{ jobId, capability, error }`), `async_job.retried` (`{ jobId, retryJobId, capability }`), `async_job.stuck_detected`, `async_job.dispatch_denied` — all to `mas_events` via `OrchestratorAgent.audit` (`src/agents/orchestrator.ts:1512-1519`, swallow-on-failure, never fails the operation). See [Auditing](#auditing). |
 
 ### Ledger run — `job_run_records` (DO SQLite)
@@ -281,7 +281,7 @@ to another — in particular, `partial`, `awaiting`, `skipped`, and
 | Vocabulary | Values | Where | Source |
 | --- | --- | --- | --- |
 | `AsyncJobStatus` | `queued`, `running`, `completed`, `failed` | one async job | `src/types.ts:2591` |
-| `WorkflowRunStatus` | `queued`, `running`, `completed`, `partial`, `failed`, `skipped`, `awaiting`, `unknown` | one run, as displayed in Workflow Runs | `src/services/workflowRuns.ts:53-61` |
+| `WorkflowRunStatus` | `queued`, `running`, `completed`, `partial`, `failed`, `skipped`, `awaiting`, `unknown` | one run, as displayed in Workflow Runs | `src/supra/supraflo/core/workflowRuns.ts:53-61` |
 | `JobOutcomeStatus` | `completed`, `failed`, `partial` | one job outcome | `src/data/jobOutcomePorts.ts` |
 | `JobRunOutcome` | `success`, `failure`, `skipped` | one ledger run | `src/data/jobRunRecordPorts.ts` |
 | Stage-transition status | `completed`, `failed`, `skipped`, `held` | one stage transition | `src/agents/orchestrator/asyncJobs.ts:263` |
@@ -366,7 +366,7 @@ Evidence (all searched on main `92a15c08`):
   status written onto any job, chain, ledger row, or instance.
 
 What exists instead is **read-model-only derivation** in the Workflow
-Runs builder (`src/services/workflowRuns.ts`), computed fresh per
+Runs builder (`src/supra/supraflo/core/workflowRuns.ts`), computed fresh per
 request and persisted nowhere:
 
 - `runStatusFromStages` (`:724-737`): `failed` > `running` > `queued` >

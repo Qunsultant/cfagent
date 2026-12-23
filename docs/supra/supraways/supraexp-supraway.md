@@ -6,7 +6,7 @@ only — pattern + enforcement, one paragraph each. All design
 substance lives in the design doc; nothing is duplicated here.
 
 Capability: [`../supraexp.md`](../supraexp.md). Plan:
-[`../../plans/supraexp-platform-plan.md`](../../plans/supraexp-platform-plan.md).
+[`../../plans/supraexp-plan.md`](../../plans/supraexp-plan.md).
 Design: [`../../architecture/design/supraexp-design.md`](../../architecture/design/supraexp-design.md).
 Catalogue: [`../supraway.md`](../supraway.md). Numbering is
 capability-scoped (`supraexp-SW-<n>`); every way is approved, every

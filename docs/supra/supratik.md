@@ -191,4 +191,26 @@ or auth change. Scheduling ownership and doors are unchanged.
 
 SupraFlo slice 5 (#7948): schedule callback/trigger imports of scheduledTasksPipeline and its doors now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraTik semantics unchanged.
 
-Folder-move slice A (config/catalogue): the owned job catalogue, built-in scheduled goals, and system schedules (JSON + readers), schedule modes/vocabularies (list/row/source/sections, run-ledger), and firing guards/gates (due guard, kill-switch, firing-rate alert, frequency floor, paused trigger, start-paused, heartbeat watchdog, missed-schedule grace, goal-run retention, scheduled-job alert, stale async-job reap) now live physically in `src/supra/supratik/config/` behind the client-safe `@supra/tik/config` entry plus `@supra/tik/config/catalogue` for the trading-importing catalogue reader (tsconfig + vite aliases, before `@supra/tik`, split to avoid module cycles into low-level schedule services); external consumers repoint to those barrels, values and behaviour unchanged, proof derived from the catalogue data in `tests/supratik_config_folder_move.test.ts` (no hand pin). Host config/types stay named exports of the capability barrel, not the client-safe config entry. Residue: `src/services/scheduleControls.ts` (managed-settings service), job-definition catalogue (SupraFlo substrate), orchestrator schedule files and data ports remain outside for their own slices.
+## Data-ports home move (2026-12-23, programme #7675)
+
+The unified schedule store/ports/adapters, schedule settings
+(unified_schedule_settings + agent loop settings), tick history,
+pending schedule approvals, the tikGoal store, and the chain
+schedule ports/projection/authority/status door moved from
+`src/data/` (loop-settings definition from `src/services/`) into
+`src/supra/supratik/{ports,adapters,config,core,doors}/`.
+Production consumers outside the capability consume them only
+through the `@supra/tik` barrel; capability-internal consumers use
+relative imports. Old paths are archived path-mirrored as
+`.deprecated.ts` with superseded-by headers, zero callers both
+ways, never deleted. No behaviour, schema, table, door name or
+scope change; D1 tables and the drizzle schema home are unchanged.
+Proof: `tests/supratik_data_ports_home.test.ts`.
+
+Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
+
+SupraFlo slice 8 (#7948): schedule/goal execution imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTik semantics unchanged.
+
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+
+Folder-move slice A (config/catalogue): the owned job catalogue, built-in scheduled goals, and system schedules (JSON + readers), schedule modes/vocabularies (list/row/source/sections, run-ledger), and firing guards/gates (due guard, kill-switch, firing-rate alert, frequency floor, paused trigger, start-paused, heartbeat watchdog, missed-schedule grace, goal-run retention, scheduled-job alert, stale async-job reap) now live physically in `src/supra/supratik/config/` behind the client-safe `@supra/tik/config` entry plus `@supra/tik/config/catalogue` for the trading-importing catalogue reader (tsconfig + vite aliases, before `@supra/tik`, split to avoid module cycles into low-level schedule services); external consumers repoint to those barrels, values and behaviour unchanged, proof derived from the catalogue data in `tests/supratik_config_folder_move.test.ts` (no hand pin). Host config/types stay named exports of the capability barrel, not the client-safe config entry. Residue: `src/services/scheduleControls.ts` (managed-settings service), job-definition catalogue (SupraFlo substrate), orchestrator schedule files remain outside for their own slices.

@@ -444,3 +444,19 @@ migrated family. **Enforcement:** Policy Gate + generated census
 as above; mechanism build tracked in Qunsultant/cfagent#8167
 under SupraVia Qunsultant/cfagent#7677. Added 2026-12-23 by
 owner direction, proposed for fleet ratification.
+
+### The framework door way (supravia-SW-11, #8167)
+
+Declare once with `defineDoor`, register through `registerDoors`:
+no door hand-rolls its register/parse/gate/audit/trace wrapper.
+Auth declared fail-closed (no default; public needs a reason),
+HITL and execution mode copied verbatim, credentials stay
+SupraSec, audit forwarded exactly once, one OTEL span per call.
+The same declaration feeds the SupraReg generated catalogue.
+Enforcement: `tests/framework_door_middleware_8167.test.ts`
+(derived invariant — `registerTool` outside the wrapper only
+shrinks; end state zero).
+
+Implements: #8167 under SupraVia #7677.
+Combines: SupraVia, SupraSec, SupraReg, each owning capability.
+Owned by: TekHub (SupraVia); CBO builds the wrapper slice.

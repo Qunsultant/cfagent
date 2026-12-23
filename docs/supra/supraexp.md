@@ -6,7 +6,7 @@ agentic, independently deployable, highly cohesive, loosely coupled, composable.
 **Programme:** UX as a platform/product (#3695); standalone deployability (#6946);
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
 as the fifteenth-named SupraHub capability (Experience layer).
-**Plan:** [`../plans/supraexp-platform-plan.md`](../plans/supraexp-platform-plan.md) — living plan, status table updated every slice PR.
+**Plan:** [`../plans/supraexp-plan.md`](../plans/supraexp-plan.md) — living plan, status table updated every slice PR.
 **Design:** [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md) — living design record, updated in the same PR as code.
 
 ## 1. What SupraExp is
@@ -546,7 +546,7 @@ navigation renders from the signed-in persona's composition; server-side
 door enforcement of the same classification is Slice 3 of 3 (#7838).
 Canonical option lists (universes, indexes, brokers, defaults) come from
 the SupraReg catalogue pickers everywhere; no hardcoded option lists in
-experience code. Plan: `docs/plans/exphub-composed-experience-7838.md`
+experience code. Plan: `docs/plans/supraexp-plan.md`
 (3 coarse slices: foundation, Stock Screener first consumer page,
 enforcement + conversion).
 

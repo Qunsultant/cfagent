@@ -37,7 +37,7 @@ This PR fixes both issues:
 
 ## 3. Changes Implemented
 
-1. **`src/config/asyncJobModes.ts`**:
+1. **`src/supra/supraflo/core/asyncJobModes.ts`**:
    - Defined `SYNCHRONOUS_MCP_TOOLS` and exported `isSynchronousMcpTool(name: string): boolean`.
    - Tools included: `get_async_job`, `list_async_jobs`, `stock_copilot_status`, `stock_copilot_control`, `stock_copilot_introspect`, `stock_copilot_learnings`, `stock_copilot_evaluate`.
 2. **`src/mcps/openaimp/handler.ts` & `src/agents/mcpAdapter.ts`**:

@@ -12,8 +12,10 @@ import type { AgentContext, Schedule, ScheduleOptions } from "agents";
 import type { AgentName, Env } from "../../types";
 import { defaultAccountTypeForCallback } from "../../config/accountBindings";
 import { resolveValidatedExecutionAccountContext } from "../../services/accountBindings";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
-import type { ScheduleStore } from "../../data/unifiedSchedulePorts";
+import {
+  createD1UnifiedSchedulePorts,
+  type ScheduleStore,
+} from "@supra/tik";
 import { stampScheduleProvenance, systemProvenance } from "../../services/consolidatedScheduling";
 import { getStrategyScanBaseline } from "@supra/tik/config";
 import {

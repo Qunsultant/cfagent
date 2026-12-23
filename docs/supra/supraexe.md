@@ -105,3 +105,16 @@ SupraExe holds no broker or provider adapters. Brokers live only in
 `supratap/adapters/providers/`. SupraExe consumes SupraTap real-time data
 and places orders only after SupraCap sizing, SupraPre risk clearance, and
 human approval.
+
+## Trading doors (Orchestrator extraction)
+
+The eight trading tools (`propose_stock_trade`,
+`propose_options_trade`, `get_trading_accounts`,
+`get_trading_positions`, `get_trading_quote`,
+`start_trade_approval`, `decide_trade_approval`,
+`get_trade_approval_status`) are Declared Doors in
+`src/supra/supraexe/doors/tradingMcpTools.ts` over
+`tradingDoor.ts`, schemas in `core/tradingDoorSchemas.ts`.
+Scopes mcp:trade / mcp:read and approval HITL on
+start/decide are preserved; proposals remain preview-only and
+settlement stays behind the approval workflow.

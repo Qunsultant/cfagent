@@ -17,6 +17,7 @@ Usage:
     python3 scripts/ci/verify_pr_closure.py <branch_or_commit> [--base <base_ref>] [--ignore-changelog] [--head-ref <branch>]
     python3 scripts/ci/verify_pr_closure.py --parse-supersedes <body_file>
     python3 scripts/ci/verify_pr_closure.py --parse-successor-refs <text_file>
+    python3 scripts/ci/verify_pr_closure.py --parse-joint-successors <text_file>
     python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json> [--proof-markdown]
 
 Successor-proof mode (#8112): the successor relationship is declared either
@@ -40,12 +41,35 @@ successor's merge-commit tree in the bundle, one of:
   deleted   — present at the old base, absent in the successor merge
               tree (surface removed by the successor merge), evidence
               named;
+  successor-evolved — shared file (a successor changed it too) whose
+              merge-tree content is not the old-head blob because the
+              successor evolved it further, but EVERY substantive
+              old-delta hunk (old head vs old base: added lines present,
+              removed lines absent, trimmed exact match) is covered in
+              the union of the successors' merge trees. The entry names
+              the contributing successor PR(s) and carries
+              hunks_covered == hunks_total > 0 and
+              delta_lines_covered == delta_lines_total > 0; a single
+              uncovered hunk is unabsorbed and FAILS closed. Shared-file
+              touch alone is never this evidence.
+  obsolete  — a structured `Obsolete-Evidence:` claim naming the path and
+              the equivalence that makes the old delta unnecessary.
 Evidence is judged at the successor merge, never against current main:
 post-merge main edits/import rewires do not un-absorb a carried file,
 and a file that only reached main later was not absorbed by this
 successor.
-  obsolete  — a structured `Obsolete-Evidence:` claim naming the path and
-              the equivalence that makes the old delta unnecessary.
+
+Joint successors: content may land jointly through several successor
+PRs (e.g. #7813 via #8242 + #8296). The bundle then carries a
+`successors` set and absorption is the UNION over their merge trees
+(per file, and per old-delta hunk for successor-evolved). The joint
+set is declared by a structured `Joint-Successors: #<a>, #<b>` line
+(or `Supersedes #<old> jointly with #<other>`) in the old PR or a
+successor, or by the old PR naming each successor / each successor
+declaring `Supersedes #<old>`. Fail closed: ANY joint successor
+unmerged or without a merge commit, any declared joint successor
+missing from the bundle, or any successor without a declaration
+fails the whole proof — a partial union never closes the old PR.
 Any functional file without such evidence is an unabsorbed delta and FAILS
 closed (alert, no close), even when the successor touched the same file —
 the successor may have dropped the old change. Docs/changelog files are a
@@ -58,12 +82,18 @@ label is a claim, never proof, and never bypasses absorption.
 
 The bundle is JSON: {old_pr, successor_pr, successor_merged,
 successor_merge_commit, old_files, successor_files, old_text,
-successor_text, old_comments, absorption}
-where *_text is title + body, old_comments is [{author, body}] (a plain
+successor_text, old_comments, absorption} for a single successor, or
+{old_pr, successors: [{pr, merged, merge_commit, files, text}],
+old_files, old_text, old_comments, absorption, old_base_sha,
+old_head_sha, old_delta} for a joint set (the legacy single-successor
+fields are still emitted alongside, naming the first successor).
+*_text is title + body, old_comments is [{author, body}] (a plain
 string is still accepted, but then no obsolete approval can be proven),
-and absorption is [{path, kind, evidence, moved_to?}]. The legacy
-old_only_absorbed list is honoured only as absorption evidence for the
-files it names; it cannot excuse a file the successor touched.
+and absorption is [{path, kind, evidence, moved_to?, successor_pr?,
+successor_prs?, hunks_total?, hunks_covered?, delta_lines_total?,
+delta_lines_covered?}]. The legacy old_only_absorbed list is honoured
+only as absorption evidence for the files it names; it cannot excuse
+a file the successor touched.
 """
 
 import argparse
@@ -226,6 +256,33 @@ def parse_successor_refs(text: str) -> List[int]:
     return refs
 
 
+JOINT_SUCCESSORS_RE = re.compile(
+    r"(?im)^\s*joint[-\s]successors?\s*:\s*(.+?)\s*$"
+)
+JOINTLY_WITH_RE = re.compile(
+    r"(?im)^\s*supersedes\s+#\d+\b[^\n]*\bjointly\s+with\s+"
+    r"((?:(?:pr\s+)?#\d+[\s,]*)+)"
+)
+
+
+def parse_joint_successors(text: str) -> List[int]:
+    """Joint successor PR numbers from structured declarations.
+
+    `Joint-Successors: #8242, #8296` (old PR or a successor) or
+    `Supersedes #7813 jointly with #8242` (a successor naming the other
+    joint member; the declaring PR itself is added by the caller when
+    it builds the set). Prose mentions do not count.
+    """
+    refs: List[int] = []
+    for pattern in (JOINT_SUCCESSORS_RE, JOINTLY_WITH_RE):
+        for match in pattern.finditer(text or ""):
+            for number in re.findall(r"#(\d+)\b", match.group(1)):
+                value = int(number)
+                if value not in refs:
+                    refs.append(value)
+    return refs
+
+
 def extract_issue_refs(text: str, exclude: Optional[List[int]] = None) -> List[int]:
     """Issue numbers a PR references: closing/refs keywords + title `(#N)`.
 
@@ -259,7 +316,7 @@ SENSITIVE_PATH_RE = re.compile(
     r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub)"
 )
 
-ABSORPTION_KINDS = ("identical", "moved", "deleted", "obsolete")
+ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete")
 
 # Structured obsolete claim, one per line in an old-PR comment:
 #   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
@@ -314,35 +371,109 @@ def comments_text(comments: object) -> str:
     return ""
 
 
+def _successor_set(bundle: Dict[str, object]) -> List[Dict[str, object]]:
+    """Normalize the bundle's successor set (joint or legacy single)."""
+    successors: List[Dict[str, object]] = []
+    raw = bundle.get("successors")
+    if isinstance(raw, list) and raw:
+        for entry in raw:
+            if not isinstance(entry, dict):
+                continue
+            successors.append(
+                {
+                    "pr": int(entry.get("pr") or entry.get("successor_pr") or 0),
+                    "merged": entry.get("merged") is True,
+                    "merge_commit": str(
+                        entry.get("merge_commit")
+                        or entry.get("successor_merge_commit")
+                        or ""
+                    ).strip(),
+                    "files": [str(f) for f in entry.get("files") or []],
+                    "text": str(entry.get("text") or ""),
+                }
+            )
+    if not successors:
+        successors.append(
+            {
+                "pr": int(bundle.get("successor_pr") or 0),
+                "merged": bundle.get("successor_merged") is True,
+                "merge_commit": str(
+                    bundle.get("successor_merge_commit") or ""
+                ).strip(),
+                "files": [str(f) for f in bundle.get("successor_files") or []],
+                "text": str(bundle.get("successor_text") or ""),
+            }
+        )
+    # De-duplicate by PR number, first entry wins; a duplicate with a
+    # different merged state is ambiguity the proof must not paper over.
+    seen: Dict[int, Dict[str, object]] = {}
+    for entry in successors:
+        pr = int(entry["pr"])  # type: ignore[arg-type]
+        if pr in seen and seen[pr] != entry:
+            entry = dict(entry)
+            entry["merged"] = False
+            entry["merge_commit"] = ""
+            seen[pr] = entry
+        else:
+            seen.setdefault(pr, entry)
+    return list(seen.values())
+
+
 def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     """Decide automatic superseded closure from a successor-proof bundle.
 
-    PASS requires successor merged (with successor_merge_commit naming
-    the merge tree the evidence was proven against) + declaration +
-    shared issue + named successor merge-tree absorption evidence for
-    every old functional file. Successor file-subset alone never
-    passes; labels are ignored; unmerged/no-merge-commit fails closed.
+    PASS requires every successor in the (possibly joint) set merged
+    with a named merge commit + declaration for every successor +
+    shared issue + named merge-tree absorption evidence (union over
+    the set) for every old functional file. Successor file-subset
+    alone never passes; labels are ignored; any unmerged joint
+    successor, missing declared joint member, or unabsorbed file
+    fails closed.
     """
     old_pr = int(bundle.get("old_pr") or 0)
-    successor_pr = int(bundle.get("successor_pr") or 0)
-    successor_merged = bundle.get("successor_merged") is True
-    successor_merge_commit = str(bundle.get("successor_merge_commit") or "").strip()
+    successors = _successor_set(bundle)
+    successor_prs = [int(s["pr"]) for s in successors]  # type: ignore[arg-type]
+    successor_pr = successor_prs[0] if successor_prs else 0
+    joint = len(successors) > 1
+    successor_merged = bool(successors) and all(
+        s["merged"] is True for s in successors
+    )
+    successor_merge_commit = (
+        str(successors[0]["merge_commit"]) if successors else ""
+    )
     old_files = [str(f) for f in bundle.get("old_files") or []]
-    successor_files = [str(f) for f in bundle.get("successor_files") or []]
-    old_issues = extract_issue_refs(
-        str(bundle.get("old_text") or ""), exclude=[old_pr, successor_pr]
-    )
-    successor_issues = extract_issue_refs(
-        str(bundle.get("successor_text") or ""), exclude=[old_pr, successor_pr]
-    )
+    successor_files: List[str] = []
+    for entry in successors:
+        for path in entry["files"]:  # type: ignore[union-attr]
+            if path not in successor_files:
+                successor_files.append(path)
+    if not successor_files:
+        successor_files = [str(f) for f in bundle.get("successor_files") or []]
+    exclude = [old_pr] + successor_prs
+    old_issues = extract_issue_refs(str(bundle.get("old_text") or ""), exclude=exclude)
+    successor_issues: List[int] = []
+    per_successor_issues: Dict[str, List[int]] = {}
+    for entry in successors:
+        issues = extract_issue_refs(str(entry["text"]), exclude=exclude)
+        per_successor_issues[str(entry["pr"])] = issues
+        for number in issues:
+            if number not in successor_issues:
+                successor_issues.append(number)
     shared_issues = [n for n in old_issues if n in successor_issues]
     successor_set = set(successor_files)
     old_only = [f for f in old_files if f not in successor_set]
     old_only_allowance = [f for f in old_only if is_allowance_file(f)]
 
+    # Old-delta summary (hunks vs old base) the bundle builder computed;
+    # successor-evolved entries must agree with it when present.
+    old_delta: Dict[str, Dict[str, object]] = {}
+    for entry in bundle.get("old_delta") or []:
+        if isinstance(entry, dict) and entry.get("path"):
+            old_delta[str(entry["path"])] = entry
+
     # Absorption evidence by path. Legacy old_only_absorbed counts only
     # for the files it names, with its reason as the named evidence.
-    absorption: Dict[str, Dict[str, str]] = {}
+    absorption: Dict[str, Dict[str, object]] = {}
     for entry in bundle.get("old_only_absorbed") or []:
         if isinstance(entry, dict) and entry.get("path"):
             reason = str(entry.get("reason") or "")
@@ -354,15 +485,31 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             }
     for entry in bundle.get("absorption") or []:
         if isinstance(entry, dict) and entry.get("path"):
-            absorption[str(entry["path"])] = {
+            record: Dict[str, object] = {
                 "path": str(entry["path"]),
                 "kind": str(entry.get("kind") or ""),
                 "evidence": str(entry.get("evidence") or ""),
                 "moved_to": str(entry.get("moved_to") or ""),
             }
+            named: List[int] = []
+            if entry.get("successor_pr"):
+                named.append(int(entry["successor_pr"]))  # type: ignore[arg-type]
+            for value in entry.get("successor_prs") or []:
+                if int(value) not in named:  # type: ignore[arg-type]
+                    named.append(int(value))  # type: ignore[arg-type]
+            record["successor_prs"] = named
+            for field in (
+                "hunks_total",
+                "hunks_covered",
+                "delta_lines_total",
+                "delta_lines_covered",
+            ):
+                if entry.get(field) is not None:
+                    record[field] = int(entry[field])  # type: ignore[arg-type]
+            absorption[str(entry["path"])] = record
     claims = parse_obsolete_claims(bundle.get("old_comments"))
 
-    absorbed: List[Dict[str, str]] = []
+    absorbed: List[Dict[str, object]] = []
     unabsorbed: List[str] = []
     absorption_reasons: List[str] = []
     for path in old_files:
@@ -377,17 +524,65 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         if entry is None:
             unabsorbed.append(path)
             continue
-        kind = entry["kind"]
-        evidence = entry.get("evidence", "").strip()
+        kind = str(entry["kind"])
+        evidence = str(entry.get("evidence") or "").strip()
+        named = [int(n) for n in entry.get("successor_prs") or []]  # type: ignore[union-attr]
         problem = ""
         if kind not in ABSORPTION_KINDS:
             problem = f"unknown absorption kind '{kind}'"
+        elif named and any(n not in successor_prs for n in named):
+            problem = (
+                "absorption names successor(s) "
+                f"{[n for n in named if n not in successor_prs]} outside "
+                f"the bundle successor set {successor_prs}"
+            )
         elif kind == "moved" and (
             not entry.get("moved_to") or entry["moved_to"] == path
         ):
             problem = "moved absorption must name a different successor merge-tree path (moved_to)"
         elif kind in ("identical", "moved", "deleted") and not evidence:
             problem = f"{kind} absorption must name its evidence"
+        elif kind == "successor-evolved":
+            hunks_total = int(entry.get("hunks_total") or 0)  # type: ignore[arg-type]
+            hunks_covered = int(entry.get("hunks_covered") or 0)  # type: ignore[arg-type]
+            lines_total = int(entry.get("delta_lines_total") or 0)  # type: ignore[arg-type]
+            lines_covered = int(entry.get("delta_lines_covered") or 0)  # type: ignore[arg-type]
+            delta = old_delta.get(path)
+            if path not in successor_set:
+                problem = (
+                    "successor-evolved absorption is shared-file evidence: "
+                    "no successor in the set changed this file"
+                )
+            elif not named:
+                problem = (
+                    "successor-evolved absorption must name the "
+                    "contributing successor PR(s)"
+                )
+            elif not evidence or "hunk" not in evidence.lower():
+                problem = (
+                    "successor-evolved absorption must name its "
+                    "old-delta hunk evidence"
+                )
+            elif hunks_total <= 0 or hunks_covered != hunks_total:
+                problem = (
+                    f"successor-evolved old-delta hunks uncovered: "
+                    f"{hunks_covered}/{hunks_total} hunks covered in the "
+                    "successor merge-tree union; unabsorbed delta fails closed"
+                )
+            elif lines_total <= 0 or lines_covered != lines_total:
+                problem = (
+                    f"successor-evolved old-delta lines uncovered: "
+                    f"{lines_covered}/{lines_total} substantive delta "
+                    "lines covered; unabsorbed delta fails closed"
+                )
+            elif delta is not None and (
+                int(delta.get("hunks_total") or 0) != hunks_total  # type: ignore[arg-type]
+                or int(delta.get("delta_lines_total") or 0) != lines_total  # type: ignore[arg-type]
+            ):
+                problem = (
+                    "successor-evolved counts disagree with the bundle "
+                    f"old-delta for this path ({delta})"
+                )
         elif kind == "obsolete" and not (claim and claim["equivalence"]):
             problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
         if (
@@ -413,6 +608,16 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             record = {"path": path, "kind": kind, "evidence": evidence}
             if entry.get("moved_to"):
                 record["moved_to"] = entry["moved_to"]
+            if named:
+                record["successor_prs"] = named
+            for field in (
+                "hunks_total",
+                "hunks_covered",
+                "delta_lines_total",
+                "delta_lines_covered",
+            ):
+                if entry.get(field) is not None:
+                    record[field] = entry[field]
             if claim and kind in ("deleted", "obsolete"):
                 record["equivalence"] = claim["equivalence"]
                 record["proposer"] = claim["proposer"]
@@ -421,59 +626,121 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
 
     old_only_functional = [f for f in unabsorbed if f in old_only]
 
-    declared_by_successor = old_pr in parse_supersedes(
-        str(bundle.get("successor_text") or "")
-    )
+    # Declaration: every successor must be declared — by its own
+    # `Supersedes #<old>`, by the old PR naming it, or by a structured
+    # joint-successors declaration naming it. A declared joint member
+    # missing from the bundle fails closed (partial union).
     old_ref_text = (
         str(bundle.get("old_text") or "")
         + "\n"
         + comments_text(bundle.get("old_comments"))
     )
-    declared_by_old = successor_pr in parse_successor_refs(old_ref_text)
-    declared = declared_by_successor or declared_by_old
+    old_named = parse_successor_refs(old_ref_text)
+    declared_joint: List[int] = []
+    for text in [old_ref_text] + [str(s["text"]) for s in successors]:
+        for number in parse_joint_successors(text):
+            if number != old_pr and number not in declared_joint:
+                declared_joint.append(number)
+    # `Supersedes #<old> jointly with #<other>` in a successor's text
+    # declares that successor itself as a joint member too.
+    for entry in successors:
+        if parse_joint_successors(str(entry["text"])) and old_pr in parse_supersedes(
+            str(entry["text"])
+        ):
+            if int(entry["pr"]) not in declared_joint:  # type: ignore[arg-type]
+                declared_joint.append(int(entry["pr"]))  # type: ignore[arg-type]
+    undeclared: List[int] = []
+    declaration_sources: Dict[str, str] = {}
+    for entry in successors:
+        pr = int(entry["pr"])  # type: ignore[arg-type]
+        if old_pr in parse_supersedes(str(entry["text"])):
+            declaration_sources[str(pr)] = "successor-declaration"
+        elif pr in old_named:
+            declaration_sources[str(pr)] = "old-pr-successor-reference"
+        elif pr in declared_joint:
+            declaration_sources[str(pr)] = "joint-successors-declaration"
+        else:
+            undeclared.append(pr)
+    missing_joint = [n for n in declared_joint if n not in successor_prs]
+    declared = not undeclared and bool(successors)
     declaration_source = (
-        "successor-declaration"
-        if declared_by_successor
-        else "old-pr-successor-reference"
-        if declared_by_old
+        declaration_sources.get(str(successor_pr), "none")
+        if declared
         else "none"
     )
 
     reasons: List[str] = []
-    if successor_merged and not successor_merge_commit:
+    for entry in successors:
+        pr = int(entry["pr"])  # type: ignore[arg-type]
+        if entry["merged"] is True and not entry["merge_commit"]:
+            reasons.append(
+                f"successor PR #{pr} is merged but the bundle names "
+                "no successor_merge_commit for it; absorption cannot be proven "
+                "against its merge tree, failing closed"
+            )
+        if entry["merged"] is not True:
+            reasons.append(
+                f"successor PR #{pr} is not merged; old PR #{old_pr} "
+                "stays open until every joint successor lands on main"
+                if joint
+                else f"successor PR #{pr} is not merged; old PR #{old_pr} "
+                "stays open until the successor lands on main"
+            )
+    if missing_joint:
         reasons.append(
-            f"successor PR #{successor_pr} is merged but the bundle names "
-            "no successor_merge_commit; absorption cannot be proven "
-            "against the successor merge tree, failing closed"
+            f"declared joint successor(s) {missing_joint} missing from "
+            "the proof bundle; a partial joint union fails closed"
         )
-    if not successor_merged:
+    if undeclared:
         reasons.append(
-            f"successor PR #{successor_pr} is not merged; old PR #{old_pr} "
-            "stays open until the successor lands on main"
-        )
-    if not declared:
-        reasons.append(
-            f"no successor declaration: successor PR #{successor_pr} does not "
-            f"declare `Supersedes #{old_pr}` and old PR #{old_pr} does not "
-            f"name #{successor_pr} as its successor"
+            f"no successor declaration for {undeclared}: neither "
+            f"`Supersedes #{old_pr}`, an old-PR successor reference, "
+            "nor a Joint-Successors declaration names them"
         )
     if not shared_issues:
         reasons.append(
             f"issue mismatch: old PR references {old_issues or 'no issue'}, "
-            f"successor references {successor_issues or 'no issue'}"
+            f"successor set references {successor_issues or 'no issue'}"
         )
     if unabsorbed:
         reasons.append(
             "unabsorbed functional delta at successor merge (no identical/moved/"
-            "deleted/obsolete evidence): " + ", ".join(unabsorbed)
+            "deleted/successor-evolved/obsolete evidence): "
+            + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
 
     safe = not reasons
+    successor_label = (
+        "joint successor PRs " + ", ".join(f"#{n}" for n in successor_prs)
+        if joint
+        else f"merged PR #{successor_pr}"
+    )
+    merge_label = (
+        ", ".join(f"#{s['pr']}@{s['merge_commit']}" for s in successors)
+        if joint
+        else successor_merge_commit
+    )
     return {
         "mode": "successor-proof",
         "old_pr": old_pr,
         "successor_pr": successor_pr,
+        "successor_prs": successor_prs,
+        "joint_successors": joint,
+        "successors": [
+            {
+                "pr": int(s["pr"]),  # type: ignore[arg-type]
+                "merged": s["merged"] is True,
+                "merge_commit": str(s["merge_commit"]),
+                "files": list(s["files"]),  # type: ignore[arg-type]
+                "issues": per_successor_issues.get(str(s["pr"]), []),
+                "declaration_source": declaration_sources.get(
+                    str(s["pr"]), "none"
+                ),
+            }
+            for s in successors
+        ],
+        "declared_joint_successors": declared_joint,
         "successor_merged": successor_merged,
         "successor_merge_commit": successor_merge_commit,
         "declared": declared,
@@ -491,10 +758,10 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "unabsorbed_functional": unabsorbed,
         "reasons": reasons,
         "message": (
-            f"Safe to close: PR #{old_pr} is superseded by merged PR "
-            f"#{successor_pr}; same issue(s) {shared_issues}; every old "
-            "functional file is absorbed in the successor merge tree "
-            f"{successor_merge_commit} with named evidence "
+            f"Safe to close: PR #{old_pr} is superseded by {successor_label}; "
+            f"same issue(s) {shared_issues}; every old functional file is "
+            f"absorbed in the successor merge tree {merge_label} "
+            "with named evidence "
             f"{[(a['path'], a['kind']) for a in absorbed]}"
             + (
                 f"; docs/changelog allowance {old_only_allowance}."
@@ -507,6 +774,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     }
 
 
+
 def proof_markdown(result: Dict[str, object]) -> str:
     """Proof bundle comment recorded on the old PR before it auto-closes."""
     def bullets(files: object) -> str:
@@ -514,13 +782,24 @@ def proof_markdown(result: Dict[str, object]) -> str:
         return "\n".join(f"- `{f}`" for f in items) or "- (none)"
 
     verdict = "PASS" if result["safe_to_close"] else "FAIL"
+    successor_prs = result.get("successor_prs") or [result["successor_pr"]]
+    joint_suffix = (
+        " joint=" + ",".join(str(n) for n in successor_prs)  # type: ignore[union-attr]
+        if result.get("joint_successors")
+        else ""
+    )
+    successor_lines = "\n".join(
+        f"- Successor PR: #{s['pr']} (merged: {s['merged']}, "
+        f"declaration: {s.get('declaration_source', 'none')}, "
+        f"merge commit: {s.get('merge_commit') or 'none'})"
+        for s in result.get("successors") or []
+    ) or f"- Successor PR: #{result['successor_pr']}"
     return (
         f"<!-- superseded-proof: old={result['old_pr']} "
-        f"successor={result['successor_pr']} verdict={verdict} -->\n"
+        f"successor={result['successor_pr']} verdict={verdict}{joint_suffix} -->\n"
         f"## Superseded proof bundle (#8112)\n\n"
         f"- Old PR: #{result['old_pr']}\n"
-        f"- Successor PR: #{result['successor_pr']} "
-        f"(declaration: {result.get('declaration_source', 'none')})\n"
+        f"{successor_lines}\n"
         f"- Successor merge commit (absorption judged against its tree, "
         f"not current main): {result.get('successor_merge_commit') or 'none'}\n"
         f"- Shared issue(s): {result['shared_issues'] or 'none'} "
@@ -535,6 +814,18 @@ def proof_markdown(result: Dict[str, object]) -> str:
             "\n".join(
                 f"- `{e['path']}` — {e['kind']}"
                 + (f" → `{e['moved_to']}`" if e.get("moved_to") else "")
+                + (
+                    " via successor(s) "
+                    + ", ".join(f"#{n}" for n in e["successor_prs"])
+                    if e.get("successor_prs")
+                    else ""
+                )
+                + (
+                    f" (old-delta hunks {e['hunks_covered']}/{e['hunks_total']}, "
+                    f"delta lines {e['delta_lines_covered']}/{e['delta_lines_total']})"
+                    if e.get("hunks_total") is not None
+                    else ""
+                )
                 + f": {e['evidence']}"
                 + (
                     f" (equivalence approved by @{e['approver']}, "
@@ -578,6 +869,11 @@ def main() -> int:
         help="Print successor PR numbers named by an old PR body/comments file, one per line",
     )
     parser.add_argument(
+        "--parse-joint-successors",
+        metavar="TEXT_FILE",
+        help="Print joint successor PR numbers from Joint-Successors declarations, one per line",
+    )
+    parser.add_argument(
         "--successor-proof",
         metavar="BUNDLE_JSON",
         help="Verify a successor-proof bundle JSON file (see module docstring)",
@@ -618,6 +914,12 @@ def main() -> int:
     if args.parse_successor_refs:
         with open(args.parse_successor_refs, encoding="utf-8") as handle:
             for number in parse_successor_refs(handle.read()):
+                print(number)
+        return 0
+
+    if args.parse_joint_successors:
+        with open(args.parse_joint_successors, encoding="utf-8") as handle:
+            for number in parse_joint_successors(handle.read()):
                 print(number)
         return 0
 

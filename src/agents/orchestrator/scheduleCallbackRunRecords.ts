@@ -37,7 +37,7 @@ import {
   resolveScheduleRunJobId,
   resolveScheduleRunTrigger,
   type JobRunRecord,
-} from "../../services/jobRunRecords";
+} from "../../supra/supraflo/core/jobRunRecords";
 import { buildLedgerLinkage } from "../../services/consolidatedScheduling";
 import type { ScheduledCallbackOutcome } from "./scheduledCallbacks";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -47,7 +47,7 @@ import {
   checkScheduleFiringRate,
   resolveEffectiveScheduleFiringEnabled,
 } from "../../services/scheduleControls";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import { findStoredRecordForFiring } from "../../services/unifiedScheduleManagement";
 
 type OutcomeInput = ScheduledCallbackOutcome | void;

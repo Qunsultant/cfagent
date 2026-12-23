@@ -493,10 +493,10 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 ## 2026-12-01 — #5828 retires runSharded + createScreenerStepRegistry by rename
 
 - Name: `runSharded` → `runShardedRetired5828` (`ScreenerAgent`, `src/agents/screener-agent.ts`)
-- Name: `createScreenerStepRegistry` → `createScreenerStepRegistryRetired5828` (`src/services/screenerPipelineJobs.ts`)
+- Name: `createScreenerStepRegistry` → `createScreenerStepRegistryRetired5828` (`src/supra/supraflo/adapters/screenerPipelineJobs.ts`)
 - Date: 2026-12-01
 - Reason: Issue #5828 ([One engine] #4437 slice 7, sub-issue of #4437). Both names are dead code with zero live callers (verified from code on main `17758adcb`): `runSharded` (issue #270) fanned "ALL" out into per-universe `runScreen` calls on the agent; `createScreenerStepRegistry` was a 3-line wrapper over the generic registry. Per owner direction (2026-12-01) they are retired by rename, not deleted (gitops §22); the code stays in place and working. PARTIAL #5828: the screener.* steps, `buildScreenerJobDefinition`, `ensureScreenerJob`, and `screenLive` stay live — their deletion is blocked on #4437's generic redefinition, which has not happened.
-- Replacement: `runSharded` — sharding is a run property, not a method: the engine branches on `mode.shape === "sharded"` (`src/services/jobPipelineEngine.ts:2283`, refusing with no shard keys at `:2286`); the screener seam assigns the shape from the shard count (`src/services/screenerPipelineJobs.ts:2043`); "ALL" fans out via `shardsForUniverse` (`src/workflows/screenExecutionBroker.ts:75`); screens dispatch through `ensureScreenerJob` (`src/workflows/screenDispatch.ts:320`) onto `JobPipelineWorkflow`. Known behavior difference: quota is charged once per shard now, where the old method charged once per universe (configurable granularity is #5747). `createScreenerStepRegistry` — `registerScreenerSteps(createBuiltinStepRegistry(), deps)`, the generic builtin step registry (`createBuiltinStepRegistry`, `src/services/jobPipelineSteps.ts:146`); production hosts already call `registerScreenerSteps` on their own registry (`src/services/enrichPipelineJobs.ts:617`).
+- Replacement: `runSharded` — sharding is a run property, not a method: the engine branches on `mode.shape === "sharded"` (`src/services/jobPipelineEngine.ts:2283`, refusing with no shard keys at `:2286`); the screener seam assigns the shape from the shard count (`src/supra/supraflo/adapters/screenerPipelineJobs.ts:2043`); "ALL" fans out via `shardsForUniverse` (`src/workflows/screenExecutionBroker.ts:75`); screens dispatch through `ensureScreenerJob` (`src/workflows/screenDispatch.ts:320`) onto `JobPipelineWorkflow`. Known behavior difference: quota is charged once per shard now, where the old method charged once per universe (configurable granularity is #5747). `createScreenerStepRegistry` — `registerScreenerSteps(createBuiltinStepRegistry(), deps)`, the generic builtin step registry (`createBuiltinStepRegistry`, `src/services/jobPipelineSteps.ts:146`); production hosts already call `registerScreenerSteps` on their own registry (`src/supra/supraflo/adapters/enrichPipelineJobs.ts:617`).
 - Consumers at deprecation: `runShardedRetired5828` — none in live code; five route test files keep a throwing fake under the retired name as a tripwire (`tests/market_data_research_routes_extraction.test.ts`, `tests/paid_screen_stock_routes_2373.test.ts`, `tests/screener_workflow_routes.test.ts`, `tests/screening_schema_parity.test.ts`, `tests/stock_entry_routing_4278.test.ts`). `createScreenerStepRegistryRetired5828` — no production callers; five test files keep calling the retired name (`tests/goal_composition_nodes_6072.test.ts`, `tests/screener_cutover_4192.test.ts`, `tests/screener_deliver_generic_5826.test.ts`, `tests/screener_goal_definition_5873.test.ts`, `tests/screener_substrate_4190.test.ts`).
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
@@ -541,7 +541,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - File: `src/agents/routes/opportunityHunt.ts` — the route dispatch (`handleOpportunityHuntRoutes`, marked `@deprecated` in place) and its DO canonical write (the `storeReportStage` call in the report branch, writing the DO mas_reports row).
 - Date: 2026-11-29
 - Reason: Issue #6731 (sub-issue of #6273). The hunt's API moves out of the OrchestratorAgent DO into the Worker Hono app (`src/api/huntHonoApp.ts`): DO is agent-only, every API endpoint lives outside it. The Worker claims the hunt paths before the /api/* fallthrough, so the DO handler no longer receives Worker traffic; the report canonical row moves to D1 (agent_reports) via the shared D1 writer (`storeReportAtGenerationWithR2`).
-- Replacement: `src/api/huntHonoApp.ts` (POST /api/opportunity-hunt/run, POST /api/opportunity-hunt/report, GET /api/opportunity-hunt/report.pdf) + the `opportunity-hunt` job definition (`src/config/jobDefinitionCatalog.ts`).
+- Replacement: `src/api/huntHonoApp.ts` (POST /api/opportunity-hunt/run, POST /api/opportunity-hunt/report, GET /api/opportunity-hunt/report.pdf) + the `opportunity-hunt` job definition (`src/supra/supraflo/core/jobDefinitionCatalog.ts`).
 - Consumers at deprecation: the Worker no longer forwards hunt paths here. The file's loader helpers (`loadHuntHoldings`, `loadHuntCloses`) are NOT retired — they stay the interim shared loader home for the Worker route until slice 3 (#6733) consolidates them with the scheduled handler. The DO handler stays as the frozen fallback for direct DO calls; the thin-router inventory still pins its delegation in `routeRequest.ts`.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
@@ -586,8 +586,8 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 - Name: `runGoalScreenOnEngine` (`ScreenerAgent`, `src/agents/screener-agent.ts`)
 - Date: 2026-11-22
-- Reason: Issue #6074 ([One engine] #4437 slice 6d-c, sub-issue of #5886) re-points the goal step's default runner off the legacy dispatch: the `screener.goal` step now runs the 6d-a goal composition itself (`runGoalScreenComposition` in `src/services/screenerPipelineJobs.ts`), and the goal options leg runs the options-pipeline nodes in-process (`runGoalOptionsLegOnEngineNodes`) instead of the `optionsWorkflow` dep call. The method is retired, not deleted, per gitops §22 — like `runGoalScreen`, which stays as the registry-leg implementation.
-- Replacement: `runGoalScreenComposition` (`src/services/screenerPipelineJobs.ts`) — the eight `goal.*` steps threaded in-process on the captured registry; old stored definitions (single `screener.goal` step) run the composition through it.
+- Reason: Issue #6074 ([One engine] #4437 slice 6d-c, sub-issue of #5886) re-points the goal step's default runner off the legacy dispatch: the `screener.goal` step now runs the 6d-a goal composition itself (`runGoalScreenComposition` in `src/supra/supraflo/adapters/screenerPipelineJobs.ts`), and the goal options leg runs the options-pipeline nodes in-process (`runGoalOptionsLegOnEngineNodes`) instead of the `optionsWorkflow` dep call. The method is retired, not deleted, per gitops §22 — like `runGoalScreen`, which stays as the registry-leg implementation.
+- Replacement: `runGoalScreenComposition` (`src/supra/supraflo/adapters/screenerPipelineJobs.ts`) — the eight `goal.*` steps threaded in-process on the captured registry; old stored definitions (single `screener.goal` step) run the composition through it.
 - Consumers at deprecation: none in live code — `screenGoalStage`'s default branch was the only caller and now defaults to the composition; the method stays public and pinned by the 6072/4192/6074 suites.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
@@ -811,8 +811,8 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   the `shardSubmit` async-job port + `applyShardPacing`) → retired;
   the chain now dispatches as one engine job `options-chain:<chainId>`
   through `startOptionsChainWorkflow`
-  (`src/workflows/optionsWorkflowHost.ts`), defined by
-  `buildOptionsChainJobDefinition` (`src/services/optionsChainPipelineJobs.ts`)
+  (`src/supra/supraflo/adapters/optionsWorkflowHost.ts`), defined by
+  `buildOptionsChainJobDefinition` (`src/supra/supraflo/adapters/optionsChainPipelineJobs.ts`)
 - Date: 2026-11-17
 - Reason: Issue #4780 (sub-issue of #3550, [One engine]) removes the
   last bespoke chain-start path. The chain is built exactly as before
@@ -829,7 +829,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   (`runStrategyScreenViaEngine`); the chain advance still rides the
   mas_async_jobs completion hook for in-flight chains.
 - Replacement: `startOptionsChainWorkflow` +
-  `buildOptionsChainJobDefinition` (`src/services/optionsChainPipelineJobs.ts`),
+  `buildOptionsChainJobDefinition` (`src/supra/supraflo/adapters/optionsChainPipelineJobs.ts`),
   called by `ScheduledTasksService.autonomousOptionsAnalysis` with
   `jobId = options-chain:<chainId>`. The chain job's six stages are
   feed → assemble → generate → store → serve → deliver; the root
@@ -954,7 +954,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   `src/workflows/screenerCollation.ts` (one home, no copy).
 - Replacement: `src/workflows/screenerWorkflow.ts` (engine dispatch)
   + `src/workflows/screenerCollation.ts` (collation) +
-  `src/services/screenerPipelineJobs.ts` (definition, six nodes).
+  `src/supra/supraflo/adapters/screenerPipelineJobs.ts` (definition, six nodes).
 - Consumers at deprecation: none — every importer was migrated to the
   engine path or to `screenerCollation.ts` in the same slice
   (`screenerWorkflow.ts`, `inMemoryWorkflowAdapter.ts`, and the
@@ -1395,7 +1395,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Date: 2026-12-12
 - Reason: seeding job inserts catalogue definitions empty->insert
   with verified counts; no generated migration inserts.
-- Replacement: `src/supra/supraflo/core/catalogueDefinitions.ts` +
+- Replacement: `src/supra/supraflo/seeds/catalogueDefinitions.ts` +
   SupraReg seed mechanism.
 - Consumers at deprecation: none.
 - Deletion condition: owner deletion decision + Policy Gate (i) amendment.
@@ -1492,3 +1492,18 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/suprares/doors/stockCopilotDoor.ts` + `src/supra/suprares/doors/stockCopilotMcpTools.ts` (direct MCP doors) + `src/supra/suprares/core/stockCopilotSchemas.ts`, consumed in the same PR by the openaimp catalogue, /mcp/v2, chat turn tools and the REST handler.
 - Consumers at deprecation: none on the old path — production consumers (meshDoorCommands command classes, REST handler) and all test consumers repointed/deleted in the same PR; zero old-path imports pinned by `tests/stock_copilot_doors_home_8129.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-23 — SupraTik data-ports home move (programme #7675)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/{unifiedSchedulePorts,chainSchedulePorts,createUnifiedSchedulePorts,d1UnifiedScheduleAdapter,inMemoryUnifiedScheduleAdapter,unifiedScheduleIndexSchema,d1ScheduleSettings,d1AgentScheduleLoopSettingsAdapter,d1ScheduleTickHistoryAdapter,d1PendingScheduleApprovalsAdapter,tikGoalStore,createChainSchedulePorts,d1ChainScheduleAdapter,inMemoryChainScheduleAdapter,chainScheduleProjection,chainAuthority,chainStatusRoute}.ts`, `src/services/agentScheduleLoopSettings.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-23
+- Reason: SupraTik-owned data ports/adapters/settings/tick/pending/tikGoal/chain code lives in the SupraTik capability folder; `src/data/` and `src/services/` held it as parallel residency.
+- Replacement: `src/supra/supratik/{ports,adapters,config,core,doors}/` behind the `@supra/tik` barrel.
+- Consumers at deprecation: none on old paths — production consumers repointed to the barrel and tests to the new home in the same PR; zero old-path imports proven by `tests/supratik_data_ports_home.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+## 2026-12-22 — SecHub residency slice 2: SupraAud home (#8125)
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/auditLogPorts.ts`, `src/data/auditPolicyPorts.ts`, `src/data/d1AuditAdapter.ts`, `src/data/d1AuditEventAdapter.ts`, `src/data/d1AuditPolicyAdapter.ts`, `src/data/inMemoryAuditPolicyAdapter.ts`, `src/data/createAuditEventPorts.ts`, `src/data/createAuditPolicyPorts.ts`, `src/services/auditGate.ts`, `src/services/auditChainVerification.ts`, `src/services/auditTamperAlert.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-22
+- Reason: security-audit code lives in the SupraAud capability home inside SupraHub; the data/services folders held it as parallel residency.
+- Replacement: `src/supra/supraaud/{ports,adapters,core}/` behind the `@supra/aud` barrel.
+- Consumers at deprecation: none on old paths — all consumers rerouted to `@supra/aud` in the same PR; zero old-path imports pinned by `tests/supra/supraaud/static/supraaud-residency.static-pin.small.i3.test.ts`.
