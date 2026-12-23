@@ -781,7 +781,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/observability/tenantObservabilityView.ts", "resolveRecordKind", "standalone", 1, "CANONICAL"],
   ["src/orchestrations/socialDigestFeed.ts", "resolveSocialFeedSource", "standalone", 1, "CANONICAL"],
   ["src/outcomes/outcomeAspects.ts", "resolveOutcome", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprares/core/challengerPromotionD1.ts", "resolveOutcome", "class-method", 1, "DUPLICATE-NAME"], // #7530 challenger promotion outcome resolution, distinct question from outcomeAspects code resolution
+  ["src/supra/suprares/core/challengerPromotionD1.ts", "resolveOutcome", "class-method", 1, "DUPLICATE-NAME"], // challenger promotion outcome, distinct question
   ["src/outcomes/outcomeAspects.ts", "resolveRunDetailMessage", "standalone", 1, "DUPLICATE-NAME"],
   ["src/platforms/suprahub/contractClient.ts", "resolvePlatformWorker", "standalone", 1, "CANONICAL"], // #7631 platform-worker contract resolution
   ["src/patterns/paymentStrategies.ts", "resolveApiKey", "class-method", 1, "CANONICAL"],
@@ -1643,8 +1643,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       (baselineTotal - QUESTION_RANGE_LOW) -
         (baselineTotal - QUESTION_RANGE_HIGH),
     ).toBe(QUESTION_RANGE_HIGH - QUESTION_RANGE_LOW);
-    // Derived (#8168): implied copies positive, no hand-flipped totals.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBeGreaterThan(0);
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBeGreaterThan(0); // derived, #8168
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
