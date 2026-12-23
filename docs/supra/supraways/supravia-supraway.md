@@ -210,7 +210,7 @@ Implements: REQ-5, REQ-4.
 
 Combines: SupraReg, SupraVia, SupraExp, SupraWho.
 
-Owned by: TekHub (SupraReg, SupraVia, SupraWho), ExpHub (SupraExp).
+Allocation: [`../suprahub.md`](../suprahub.md) §1.
 
 ### The one spec surface way (supravia-SW-8)
 
@@ -272,7 +272,7 @@ Implements: REQ-5, REQ-4.
 
 Combines: SupraVia, SupraReg, SupraExp.
 
-Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
+Allocation: [`../suprahub.md`](../suprahub.md) §1.
 
 ## Door naming convention (#7843, owner approved 2026-12-16)
 

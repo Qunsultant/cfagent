@@ -83,8 +83,9 @@ import {
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,
-  type ResearchTaskStore,
+  type ResearchTaskLedgerStore,
 } from "../src/services/researchTaskLedger";
+import { InMemoryResearchTaskLedgerStore } from "../src/data/inMemoryResearchTaskLedgerAdapter";
 
 const NOW = new Date("2026-10-23T12:00:00.000Z");
 const COSTS = { feePerContract: 0.65, slippagePerContract: 0.02 };
@@ -860,17 +861,8 @@ describe("champion/challenger promotion gate", () => {
 /* Recovery drills (researchTaskLedger idiom)                          */
 /* ------------------------------------------------------------------ */
 
-function memStore(): ResearchTaskStore {
-  const raw = new Map<string, string>();
-  return {
-    get: (k) => (raw.has(k) ? raw.get(k)! : null),
-    set: (k, v) => void raw.set(k, v),
-    delete: (k) => void raw.delete(k),
-    list: (prefix) =>
-      [...raw.entries()]
-        .filter(([k]) => k.startsWith(prefix))
-        .map(([key, value]) => ({ key, value })),
-  };
+function memStore(): ResearchTaskLedgerStore {
+  return new InMemoryResearchTaskLedgerStore();
 }
 
 function drillLedger(startIso: string) {
@@ -905,35 +897,35 @@ const GOOD_EVAL = evaluateResearchOutcome(
 );
 
 describe("recovery drills for autonomous runs", () => {
-  it("interruption: a stale-heartbeat run is swept to escalated, visible to a human", () => {
+  it("interruption: a stale-heartbeat run is swept to escalated, visible to a human", async () => {
     const { ledger, advanceMs } = drillLedger("2026-10-23T02:00:00.000Z");
-    const { task } = ledger.create({
+    const { task } = await ledger.create({
       trigger: "scheduled",
       userLogin: "alice",
       idempotencyKey: "rsi:nightly:2026-10-23",
     });
-    ledger.claim(task.id);
-    ledger.start(task.id);
+    await ledger.claim(task.id);
+    await ledger.start(task.id);
     advanceMs(31 * 60_000); // worker dies mid-run; heartbeat stops
-    const swept = ledger.sweepStale(30 * 60_000);
+    const { recovered: swept } = await ledger.sweepStale(30 * 60_000);
     expect(swept.map((t) => t.id)).toContain(task.id);
-    const after = ledger.get(task.id)!;
+    const after = (await ledger.get(task.id))!;
     expect(after.status).toBe("escalated");
-    expect(ledger.list().some((t) => t.status === "escalated")).toBe(true);
+    expect((await ledger.list()).some((t) => t.status === "escalated")).toBe(true);
   });
 
-  it("duplicate delivery: one record, one execution — consequential steps run exactly once", () => {
+  it("duplicate delivery: one record, one execution — consequential steps run exactly once", async () => {
     const { ledger } = drillLedger("2026-10-23T02:00:00.000Z");
     const executed: string[] = [];
     // Two deliveries of the same scheduled run arrive before the
     // first completes (the #577 dedup contract: an ACTIVE task for
     // the idempotency key is shared, never duplicated).
-    const first = ledger.create({
+    const first = await ledger.create({
       trigger: "scheduled",
       userLogin: "alice",
       idempotencyKey: "rsi:nightly:2026-10-23",
     });
-    const second = ledger.create({
+    const second = await ledger.create({
       trigger: "scheduled",
       userLogin: "alice",
       idempotencyKey: "rsi:nightly:2026-10-23",
@@ -941,84 +933,84 @@ describe("recovery drills for autonomous runs", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(second.task.id).toBe(first.task.id);
-    expect(ledger.list()).toHaveLength(1);
+    expect(await ledger.list()).toHaveLength(1);
 
     // Only the creating delivery executes; the duplicate is a no-op.
-    ledger.claim(first.task.id);
-    ledger.start(first.task.id);
+    await ledger.claim(first.task.id);
+    await ledger.start(first.task.id);
     executed.push("reselect", "evaluate", "record-proposal");
-    ledger.complete(first.task.id, {
-      path: "fallback",
+    await ledger.complete(first.task.id, {
+      path: "agent",
       reportRunId: "run-drill",
       evaluation: GOOD_EVAL,
     });
     expect(executed).toEqual(["reselect", "evaluate", "record-proposal"]);
-    expect(ledger.get(first.task.id)!.status).toBe("completed");
+    expect((await ledger.get(first.task.id))!.status).toBe("completed");
   });
 
-  it("provider timeout: failure escalates visibly with the error retained", () => {
+  it("provider timeout: failure escalates visibly with the error retained", async () => {
     const { ledger } = drillLedger("2026-10-23T02:00:00.000Z");
-    const { task } = ledger.create({
+    const { task } = await ledger.create({
       trigger: "scheduled",
       userLogin: "alice",
       idempotencyKey: "rsi:timeout",
     });
-    ledger.claim(task.id);
-    ledger.start(task.id);
-    ledger.fail(task.id, "provider timeout after 30000ms (E*TRADE quotes)");
-    const escalated = ledger.escalate(task.id, "nightly run failed; human review");
+    await ledger.claim(task.id);
+    await ledger.start(task.id);
+    await ledger.fail(task.id, "provider timeout after 30000ms (E*TRADE quotes)");
+    const escalated = await ledger.escalate(task.id, "nightly run failed; human review");
     expect(escalated.status).toBe("escalated");
     expect(escalated.error).toMatch(/provider timeout/);
   });
 
-  it("expired credentials: failure escalates visibly — never a silent retry loop", () => {
+  it("expired credentials: failure escalates visibly — never a silent retry loop", async () => {
     const { ledger } = drillLedger("2026-10-23T02:00:00.000Z");
-    const { task } = ledger.create({
+    const { task } = await ledger.create({
       trigger: "scheduled",
       userLogin: "alice",
       idempotencyKey: "rsi:creds",
     });
-    ledger.claim(task.id);
-    ledger.start(task.id);
-    ledger.fail(task.id, "broker credentials expired (401) — re-auth required");
-    ledger.escalate(task.id, "credentials expired; owner must re-authenticate");
-    const after = ledger.get(task.id)!;
+    await ledger.claim(task.id);
+    await ledger.start(task.id);
+    await ledger.fail(task.id, "broker credentials expired (401) — re-auth required");
+    await ledger.escalate(task.id, "credentials expired; owner must re-authenticate");
+    const after = (await ledger.get(task.id))!;
     expect(after.status).toBe("escalated");
     expect(after.error).toMatch(/credentials expired/);
     // A stale sweep must not resurrect or retry a terminal task.
-    expect(ledger.sweepStale(0)).toEqual([]);
-    expect(ledger.get(task.id)!.status).toBe("escalated");
+    expect((await ledger.sweepStale(0)).recovered).toEqual([]);
+    expect((await ledger.get(task.id))!.status).toBe("escalated");
   });
 
-  it("cancellation: a cancelled run is terminal — it cannot start, heartbeat, or be swept back", () => {
+  it("cancellation: a cancelled run is terminal — it cannot start, heartbeat, or be swept back", async () => {
     const { ledger, advanceMs } = drillLedger("2026-10-23T02:00:00.000Z");
-    const { task } = ledger.create({
+    const { task } = await ledger.create({
       trigger: "manual",
       userLogin: "alice",
       idempotencyKey: "rsi:cancel",
     });
-    ledger.claim(task.id);
-    ledger.cancel(task.id);
-    expect(ledger.get(task.id)!.status).toBe("cancelled");
-    expect(() => ledger.start(task.id)).toThrow(/cannot move/);
-    expect(() => ledger.heartbeat(task.id)).toThrow(/cannot heartbeat/);
+    await ledger.claim(task.id);
+    await ledger.cancel(task.id);
+    expect((await ledger.get(task.id))!.status).toBe("cancelled");
+    await expect(ledger.start(task.id)).rejects.toThrow(/cannot move/);
+    await expect(ledger.heartbeat(task.id)).rejects.toThrow(/cannot heartbeat/);
     advanceMs(60 * 60_000);
-    expect(ledger.sweepStale(30 * 60_000)).toEqual([]);
-    expect(ledger.get(task.id)!.status).toBe("cancelled");
+    expect((await ledger.sweepStale(30 * 60_000)).recovered).toEqual([]);
+    expect((await ledger.get(task.id))!.status).toBe("cancelled");
   });
 
-  it("budget exhaustion: partial work is recorded, the run escalates, and reconciliation repeats no completed step", () => {
+  it("budget exhaustion: partial work is recorded, the run escalates, and reconciliation repeats no completed step", async () => {
     const { ledger } = drillLedger("2026-10-23T02:00:00.000Z");
     const COST_CAP = 100;
     const STEP_COST = 40;
     const journal: Array<{ step: string; cost: number }> = [];
-    const { task } = ledger.create({
+    const { task } = await ledger.create({
       trigger: "scheduled",
       userLogin: "alice",
       idempotencyKey: "rsi:budget",
     });
-    ledger.claim(task.id);
-    ledger.start(task.id);
+    await ledger.claim(task.id);
+    await ledger.start(task.id);
     let spent = 0;
     let exhausted = false;
     for (const step of ["screen", "discover", "optimize", "report"]) {
@@ -1028,12 +1020,12 @@ describe("recovery drills for autonomous runs", () => {
       }
       journal.push({ step, cost: STEP_COST });
       spent += STEP_COST;
-      ledger.heartbeat(task.id);
+      await ledger.heartbeat(task.id);
     }
     expect(exhausted).toBe(true);
-    ledger.fail(task.id, `budget exhausted: cost cap ${COST_CAP} units at ${spent}`);
-    ledger.escalate(task.id, "budget exhaustion; reconcile before any re-run");
-    expect(ledger.get(task.id)!.status).toBe("escalated");
+    await ledger.fail(task.id, `budget exhausted: cost cap ${COST_CAP} units at ${spent}`);
+    await ledger.escalate(task.id, "budget exhaustion; reconcile before any re-run");
+    expect((await ledger.get(task.id))!.status).toBe("escalated");
 
     // Reconciliation: completed steps come from the journal; a re-plan
     // contains only the steps that never ran — nothing is repeated.

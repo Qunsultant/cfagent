@@ -295,7 +295,7 @@ const STEP4E_SERVICE_FILES = [
 
 /** The step-4e statements live in the data layer, exactly. */
 const STEP4E_DATA_LAYER_FILES: Array<[string, number]> = [
-  ["src/data/doSqliteResearchStoreAdapter.ts", 20],
+  ["src/data/doSqliteResearchStoreAdapter.ts", 14], // #7895: task-store sites moved to doSqliteResearchTaskStore.deprecated.ts
   ["src/data/doSqliteScreenRunLockAdapter.ts", 7],
   ["src/data/researchStorePorts.ts", 0],
   ["src/data/inMemoryResearchStoreAdapters.ts", 0],
@@ -652,7 +652,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
   usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/supra/supralin/adapters/d1UsageEventAdapter.ts"] },
   research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
-  research_task_store: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
+  research_task_store: { layer: ["src/data/doSqliteResearchTaskStore.deprecated.ts"] }, // #7895: frozen history; live ledger is D1 research_tasks
   research_runs: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
   research_evaluations: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
   screen_run_locks: { layer: ["src/data/doSqliteScreenRunLockAdapter.ts", "src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts"] },

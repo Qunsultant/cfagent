@@ -35,15 +35,28 @@ overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
 
-**The Operations platform.** The owned SupraHub capability is **SupraTik**
-(scheduling — timed and recurring triggers for workflows): `config/brand.json`
-names the owner **COO** and the platform **"Operations platform"**. SupraFlo
-(workflow execution) is CTO-owned ("Technology platform"); this lane consumes it
-and does not own it. No other SupraHub platform is owned by this lane.
+**The Operations platform.** The owned SupraHub capabilities are **SupraTik**
+(scheduling — timed and recurring triggers for workflows), **SupraExe**
+(broker order execution), **SupraSrv** (the one serve/pull path), **SupraDoc**
+(report generation), and **SupraPub** (delivery and publishing)
+(`docs/supra/suprahub.md` §1 names OpsHub/COO as their owner; SupraDoc/SupraPub
+owner ruling 2026-12-17). TekHub stewards the SupraTik/SupraDoc/SupraPub
+runtimes. SupraFlo (workflow execution) is CTO-owned ("Technology platform");
+this lane consumes it and does not own it. No other SupraHub platform is owned
+by this lane.
+
+| Capability | Doc | Role in this hub |
+|---|---|---|
+| SupraExe | [`../supraexe.md`](../supraexe.md) | Broker order execution through the approvals door, inside SupraPre's limits. The execution half of run-and-deliver. |
+| SupraTik | [`../supratik.md`](../supratik.md) | Scheduling only — a dispatcher/door for timed and recurring triggers; executes nothing. TekHub stewards its runtime. |
+| SupraSrv | [`../suprasrv.md`](../suprasrv.md) | The one serve (pull) path for stored artifacts — signed-URL serving of generated content. |
+| SupraDoc | [`../supradoc.md`](../supradoc.md) | Report generation: the one generate path for documents and artifacts. TekHub stewards its runtime. |
+| SupraPub | [`../suprapub.md`](../suprapub.md) | Delivery and publishing: the one delivery seam for generated content. TekHub stewards its runtime. |
 
 ## 2. Capabilities, runtime, dependencies
 
-**Capabilities:** SupraTik (owned), SupraFlo (consumed — the only executor),
+**Capabilities:** SupraTik, SupraExe, SupraSrv, SupraDoc, SupraPub (owned),
+SupraFlo (consumed — the only executor),
 SupraRec (one ledger), SupraReg (one registry), SupraSet (one configuration),
 SupraPub (delivery), SupraWho (identity), SupraSec (security).
 **Runtime:** SupraFlo R2 (workflow residency) + SupraTik. No DOs for deterministic work.

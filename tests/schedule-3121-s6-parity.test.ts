@@ -355,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames plus the eight #8135 zero-consumer DO-adapter renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames plus the #7895 research task store rename plus the eight #8135 zero-consumer DO adapter renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -402,11 +402,21 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/styles.deprecated.css",
       "src/client/workflowRuns.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
-      // #8135: eight zero-consumer DO adapters retired in place.
+      "src/data/doSqliteAnalyzedDatasetAdapter.deprecated.ts",
       "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
+      "src/data/doSqliteDeliveryDatasetAdapter.deprecated.ts",
+      "src/data/doSqliteEnrichedDatasetAdapter.deprecated.ts",
       "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
+      "src/data/doSqliteGeneratedDatasetAdapter.deprecated.ts",
+      "src/data/doSqliteIndexListAdapter.deprecated.ts",
+      "src/data/doSqliteJobRunRecordAdapter.deprecated.ts",
+      "src/data/doSqliteJobStageEventAdapter.deprecated.ts",
+      "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
+      "src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
       "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
       "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
+      "src/data/doSqliteResearchTaskStore.deprecated.ts",
+      "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
       "src/data/migrationRunner.deprecated.ts",
       "src/data/migrations/index.deprecated.ts",
       "src/data/schemaComponent/d1Catalogue.deprecated.ts",

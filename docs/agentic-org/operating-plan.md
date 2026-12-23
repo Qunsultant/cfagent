@@ -52,12 +52,13 @@ Regression analysis before any task. No DOs for deterministic work. Always name 
 The overall plan states the shape. Each lane's substance — its hub, capabilities, runtime, products, areas, gaps, prioritized plan, One-Way sub-issues — lives in its own hub document in `docs/supra/hubs/` (overview: `docs/supra/hubs/README.md`).
 
 - CEO lane: [`docs/supra/hubs/orghub.md`](docs/supra/hubs/orghub.md) — OrgHub, organization and strategy (see that doc).
-- COO lane: [`docs/supra/hubs/opshub.md`](docs/supra/hubs/opshub.md) — OpsHub, operations and service-delivery (owns SupraTik; see that doc).
-- CTO lane: [`docs/supra/hubs/tekhub.md`](docs/supra/hubs/tekhub.md) — TekHub, technology and engineering (owns SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc; see that doc).
+- COO lane: [`docs/supra/hubs/opshub.md`](docs/supra/hubs/opshub.md) — OpsHub, operations and service-delivery (owns SupraTik, SupraExe, SupraSrv, SupraDoc, SupraPub; see that doc).
+- CTO lane: [`docs/supra/hubs/tekhub.md`](docs/supra/hubs/tekhub.md) — TekHub, technology and engineering (owns SupraFlo, SupraQue, SupraVia; stewards SupraSet/SupraReg substrate and SupraTik/SupraDoc/SupraPub runtimes; see that doc).
 - CBO lane: [`docs/supra/hubs/bizhub.md`](docs/supra/hubs/bizhub.md) — BizHub, business architecture and commercial (owns SupraSoc, SupraMkt; see that doc).
 - CPO lane: [`docs/supra/hubs/exphub.md`](docs/supra/hubs/exphub.md) — ExpHub, product and experience (see that doc).
 - CIO lane: [`docs/supra/hubs/invhub.md`](docs/supra/hubs/invhub.md) — InvHub, investment and portfolio (see that doc).
-- CISO lane: [`docs/supra/hubs/sechub.md`](docs/supra/hubs/sechub.md) — SecHub, security and trust (owns SupraSec; see that doc).
+- CISO lane: [`docs/supra/hubs/sechub.md`](docs/supra/hubs/sechub.md) — SecHub, security and trust (owns SupraSec, SupraWho; see that doc).
+- CLO lane: [`docs/supra/hubs/grchub.md`](../supra/hubs/grchub.md) — GRCHub, governance, risk & compliance (owns SupraPre, SupraAud, SupraIVV; see that doc).
 - Every other lane is asked to create its own hub document in `docs/supra/hubs/` following `docs/documentation/templates/hub.md`, and to reference it from this plan.
 
 No lane's work is included in this overall plan.

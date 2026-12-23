@@ -136,11 +136,6 @@
       5
     ],
     [
-      "docs/agentic-org/platforms.md",
-      "etrade",
-      2
-    ],
-    [
       "docs/architecture/agentic/think-conformance.md",
       "etrade",
       1
@@ -1024,16 +1019,6 @@
       "docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md",
       "yahoo",
       5
-    ],
-    [
-      "docs/architecture/adr/0019-enrichment-yahoo-alpaca.md",
-      "alpaca",
-      17
-    ],
-    [
-      "docs/architecture/adr/0019-enrichment-yahoo-alpaca.md",
-      "yahoo",
-      18
     ],
     [
       "docs/architecture/adr/data/0033-cross-store-consistency-contract.md",
@@ -3756,26 +3741,6 @@
       4
     ],
     [
-      "src/trading/alpaca/occSymbol.ts",
-      "alpaca",
-      8
-    ],
-    [
-      "src/trading/alpaca/optionsData.ts",
-      "alpaca",
-      27
-    ],
-    [
-      "src/trading/alpaca/optionsData.ts",
-      "etrade",
-      5
-    ],
-    [
-      "src/trading/alpaca/platform.ts",
-      "alpaca",
-      114
-    ],
-    [
       "src/trading/alpaca/platform.ts",
       "etrade",
       8
@@ -4694,41 +4659,6 @@
       "docs/archive/assessment-01.md",
       "etrade",
       3
-    ],
-    [
-      "docs/architecture/adr/0001-derived-stable-identity.md",
-      "etrade",
-      2
-    ],
-    [
-      "docs/architecture/adr/0004-screener-workflows.md",
-      "etrade",
-      2
-    ],
-    [
-      "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-      "alpaca",
-      4
-    ],
-    [
-      "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-      "etrade",
-      5
-    ],
-    [
-      "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-      "yahoo",
-      7
-    ],
-    [
-      "docs/architecture/adr/README.md",
-      "alpaca",
-      2
-    ],
-    [
-      "docs/architecture/adr/README.md",
-      "yahoo",
-      1
     ],
     [
       "docs/architecture/agentic/stockcopilot-evoluation.md",
@@ -5846,11 +5776,6 @@
       1
     ],
     [
-      "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-      "nasdaq",
-      2
-    ],
-    [
       "docs/architecture/application/screener.md",
       "nasdaq",
       6
@@ -6182,11 +6107,6 @@
     ],
     [
       "docs/architecture/adr/data/0002-data-foundation-layer.md",
-      "fidelity",
-      1
-    ],
-    [
-      "docs/architecture/adr/0005-actor-port.md",
       "fidelity",
       1
     ],
@@ -7491,11 +7411,6 @@
       15
     ],
     [
-      "docs/architecture/adr/0042-supratik-one-scheduler.md",
-      "etrade",
-      1
-    ],
-    [
       "docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
       "etrade",
       12
@@ -7918,16 +7833,6 @@
     [
       "docs/architecture/application/api-domains.md",
       "etrade",
-      1
-    ],
-    [
-      "docs/agentic-org/platforms-cto.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/agentic-org/platforms-cto.md",
-      "yahoo",
       1
     ],
     [
@@ -8701,11 +8606,6 @@
       2
     ],
     [
-      "docs/architecture/adr/0047-one-seeding-place.md",
-      "yahoo",
-      1
-    ],
-    [
       "docs/architecture/data/seeding-inventory.md",
       "etrade",
       1
@@ -8991,11 +8891,6 @@
       69
     ],
     [
-      "docs/architecture/design/supratap-design.md",
-      "nasdaq",
-      2
-    ],
-    [
       "docs/architecture/security/sechub-architecture.md",
       "alpaca",
       7
@@ -9104,11 +8999,6 @@
       "docs/plans/sechub-plans.md",
       "etrade",
       3
-    ],
-    [
-      "docs/supra/supratap.md",
-      "nasdaq",
-      1
     ],
     [
       "src/services/autopilotPolicy.ts",
@@ -9342,11 +9232,6 @@
     ],
     [
       "docs/architecture/design/supratap-design.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/design/supratap-design.md",
       "yahoo",
       1
     ],
@@ -9449,6 +9334,256 @@
       "src/supra/supratap/adapters/providers/public/README.md",
       "yahoo",
       1
+    ],
+    [
+      "docs/supra/hubs/README.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
+      "alpaca",
+      17
+    ],
+    [
+      "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
+      "yahoo",
+      18
+    ],
+    [
+      "docs/architecture/design/supratap-design.md",
+      "alpaca",
+      4
+    ],
+    [
+      "docs/supra/supratap.md",
+      "alpaca",
+      7
+    ],
+    [
+      "src/supra/supratap/adapters/providers/alpaca/index.ts",
+      "alpaca",
+      3
+    ],
+    [
+      "src/supra/supratap/adapters/providers/alpaca/occSymbol.ts",
+      "alpaca",
+      8
+    ],
+    [
+      "src/supra/supratap/adapters/providers/alpaca/optionsData.ts",
+      "alpaca",
+      28
+    ],
+    [
+      "src/supra/supratap/adapters/providers/alpaca/optionsData.ts",
+      "etrade",
+      5
+    ],
+    [
+      "src/trading/alpaca/platform.ts",
+      "alpaca",
+      116
+    ],
+    [
+      "docs/architecture/adr/security/0001-derived-stable-identity.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/adr/application/0004-screener-workflows.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "alpaca",
+      4
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "etrade",
+      5
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "yahoo",
+      7
+    ],
+    [
+      "docs/architecture/adr/README.md",
+      "alpaca",
+      3
+    ],
+    [
+      "docs/architecture/adr/README.md",
+      "yahoo",
+      2
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "nasdaq",
+      2
+    ],
+    [
+      "docs/architecture/adr/agentic/0005-actor-port.md",
+      "fidelity",
+      1
+    ],
+    [
+      "docs/architecture/adr/scheduling/0042-supratik-one-scheduler.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/supra/hubs/tekhub.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/supra/hubs/tekhub.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/adr/data/0047-one-seeding-place.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/design/supratap-design.md",
+      "nasdaq",
+      3
+    ],
+    [
+      "docs/supra/supratap.md",
+      "nasdaq",
+      2
+    ],
+    [
+      "src/supra/suprares/components/screenerFilterFields.ts",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "interactive brokers / ibkr",
+      1
+    ],
+    [
+      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "tastytrade",
+      1
+    ],
+    [
+      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/architecture/design/supratap-design.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/design/supratap-design.md",
+      "interactive brokers / ibkr",
+      1
+    ],
+    [
+      "docs/architecture/design/supratap-design.md",
+      "tastytrade",
+      1
+    ],
+    [
+      "docs/architecture/enterprise/capability-flow.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/enterprise/capability-flow.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/enterprise/capability-flow.md",
+      "interactive brokers / ibkr",
+      1
+    ],
+    [
+      "docs/architecture/enterprise/capability-flow.md",
+      "tastytrade",
+      1
+    ],
+    [
+      "docs/architecture/enterprise/capability-flow.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/enterprise/capability-flow.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/plans/cio/discussions-and-decisions.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/plans/cio/discussions-and-decisions.md",
+      "alpaca",
+      2
+    ],
+    [
+      "docs/plans/cio/discussions-and-decisions.md",
+      "interactive brokers / ibkr",
+      1
+    ],
+    [
+      "docs/plans/cio/discussions-and-decisions.md",
+      "tastytrade",
+      1
+    ],
+    [
+      "docs/plans/cio/discussions-and-decisions.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/plans/cio/discussions-and-decisions.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/supra/supratap.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/supra/supratap.md",
+      "yahoo",
+      1
+    ],
+    [
+      "src/supra/suprares/doors/optionsRoutes.ts",
+      "etrade",
+      2
     ]
   ]
 }
