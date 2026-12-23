@@ -153,6 +153,8 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 
 Autopilot policy envelope moved from the Orchestrator agent folder to the service layer (`src/services/autopilotPolicy.ts`, env+audit deps only, D1 ports env-only fail-closed, no DO fallback); SupraTik monthly evaluation and Worker route dispatch consume the service directly. Deprecated alarm forwarding shims remain: deletion still requires the post-deploy alarm inventory proof (#7506/#7897), named in the close-out ratchet pin with exact remaining DO counts. Orchestrator is not yet deletable.
 
+
+Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
 ## DO-exit programme 2026-12-21 (#7585 slice)
 
 One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
