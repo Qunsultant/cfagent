@@ -1,99 +1,123 @@
-# OpsHub — Operations Platform
+---
+type: hub
+hub: opshub
+owner: COO-spr9
+status: active
+version: 1.0.0
+standards: [TOGAF-10, C4, ArchiMate-3.2]
+links:
+  master-entry: ../../index.md
+  hubs-overview: README.md
+issue: "#8051"
+---
 
-**Status:** Hub document, 2026-12-17 (hub reallocation, owner ruling
-2026-12-17). Program: Composable Platform Program #7665; SupraExe
-#7673, SupraTik #7675, SupraPub #7678, SupraDoc #7679, SupraSrv #7779
-(SupraDoc and SupraPub transferred from TekHub 2026-12-17; TekHub
-keeps runtime stewardship, the SupraTik pattern). Platform
-definition: [`suprahub.md`](../suprahub.md) §1/§3.
+# OpsHub — Operations and service-delivery hub (COO-spr9 lane)
 
-OpsHub is the operations platform of SupraHub: run and deliver. It
-schedules (SupraTik), executes orders (SupraExe), generates reports
-(SupraDoc), delivers them (SupraPub), and serves stored artifacts
-(SupraSrv). OpsHub owns the operational outcomes; TekHub stewards
-the runtimes those outcomes run on. Every other hub consumes OpsHub
-through doors.
+Owner lane: COO-spr9 (`lane:coo-spr9`). Hub document, consolidated
+2026-12-22 from `docs/agentic-org/platforms-coo.md` (documentation reorganization slice 2,
+Qunsultant/cfagent#8051); the original is archived path-mirrored at
+`archive/docs/agentic-org/platforms-coo.deprecated.md`. Companion to the fleet
+operating plan (`docs/agentic-org/operating-plan.md`); this document
+holds the COO-spr9 lane's hub substance so the overall plan holds no
+lane's work. Capability detail stays in the capability documents;
+this document defines the hub and links them. Hubs overview:
+[README.md](README.md). Ownership table: [`../suprahub.md`](../suprahub.md) §1.
 
-## 1. Capabilities owned
+## Purpose
 
-| Capability | Doc | Role in this hub |
-|---|---|---|
-| SupraExe | [`../supraexe.md`](../supraexe.md) | Broker order execution through the approvals door, inside SupraPre's limits. The execution half of run-and-deliver. |
-| SupraTik | [`../supratik.md`](../supratik.md) | Scheduling only — a dispatcher/door for timed and recurring triggers; executes nothing. TekHub stewards its runtime. |
-| SupraSrv | [`../suprasrv.md`](../suprasrv.md) | The one serve (pull) path for stored artifacts — signed-URL serving of generated content. |
-| SupraDoc | [`../supradoc.md`](../supradoc.md) | Report generation: the one generate path for documents and artifacts. TekHub stewards its runtime. |
-| SupraPub | [`../suprapub.md`](../suprapub.md) | Delivery and publishing: the one delivery seam for generated content. TekHub stewards its runtime. |
+OpsHub is the operations and service-delivery hub of SupraHub: scheduling today, with execution and serving of stored artifacts as its named capabilities in the hub ownership table. It consumes the shared runtime through doors and owns no second executor or scheduler.
 
-## 2. Doors (public API / MCP surface)
+## Hub substance (consolidated from the lane platform document)
 
-- **Schedule doors** — `/api/v2/tik/*`: schedule register, trigger,
-  pause/resume, and schedule reads (SupraTik). Scheduling dispatches;
-  SupraFlo executes.
-- **Delivery doors** — `/api/v2/pub/*`: publish, deliver, and
-  delivery-status reads (SupraPub), including the internal
-  `/api/v2/pub/door` seam.
-- **Generate doors** — report generation requests and artifact reads
-  (SupraDoc); generated artifacts are delivered by SupraPub and
-  served by SupraSrv, never by a second path.
-- **Execution doors** — order placement through the approvals door
-  (SupraExe), gated by SupraPre risk-guard refusals and SupraSec
-  authorization.
-- **Serve doors** — signed-URL pull serving of stored artifacts
-  (SupraSrv), authorized through SupraSec/SupraWho context.
-- **MCP tools** — the same doors exposed as MCP tools with the same
-  schemas; no second surface.
+Owner lane: COO-spr9 (`lane:coo-spr9`). Companion to the fleet operating plan
+(`docs/agentic-org/operating-plan.md`); this doc holds the COO lane's substance so the
+overall plan holds no lane's work.
 
-## 3. Deployment
+## 1. What SupraHub platform this lane owns
 
-In-process in the SupraHub composition today (Docker
-Compose/Miniflare), with TekHub runtime stewardship of the
-SupraTik/SupraDoc/SupraPub runtimes. Target: OpsHub as its own hub
-worker in the hub-composition model (`docs/supra/suprapod.md` §7),
-running on the TekHub-stewarded shared runtime.
+**The Operations platform.** The owned SupraHub capability is **SupraTik**
+(scheduling — timed and recurring triggers for workflows): `config/brand.json`
+names the owner **COO** and the platform **"Operations platform"**. SupraFlo
+(workflow execution) is CTO-owned ("Technology platform"); this lane consumes it
+and does not own it. No other SupraHub platform is owned by this lane.
 
-## 4. Ownership
+## 2. Capabilities, runtime, dependencies
 
-Owner: COO-spr9 (operations). Daily governance: OpsHub capability
-programs (#7673, #7675, #7678, #7679, #7779) report through the fleet
-daily-products mechanism. Allocation is stated in
-[`suprahub.md`](../suprahub.md) §1 and here; capability documents do
-not restate it.
+**Capabilities:** SupraTik (owned), SupraFlo (consumed — the only executor),
+SupraRec (one ledger), SupraReg (one registry), SupraSet (one configuration),
+SupraPub (delivery), SupraWho (identity), SupraSec (security).
+**Runtime:** SupraFlo R2 (workflow residency) + SupraTik. No DOs for deterministic work.
+**Non-SupraHub products:** screener / index-refresh (SupraRes), billing servicing
+(SupraSub), payments (SupraPay). All ride SupraFlo/SupraTik and read
+SupraRec/SupraReg/SupraSet.
+**Common capabilities used:** SupraRec, SupraReg, SupraSet, SupraWho, SupraSec,
+SupraPub — the single substrate for runs, bindings, config, identity, security,
+delivery.
+**Not used, with why:** SupraBox (sandboxing — deterministic delivery needs no
+sandbox), SupraSim (simulation — not in delivery scope), SupraKno/SupraAud/SupraSyn
+(RSI — separate scope), SupraCap/SupraExe (live capital/execution — not in delivery
+scope).
 
-## 5. Boundaries
+## 3. Areas building / optimizing / retiring
 
-- Within OpsHub: SupraTik schedules, SupraFlo executes (TekHub),
-  SupraDoc generates, SupraPub delivers, SupraSrv serves, SupraExe
-  places orders — one operational boundary, no duplicate paths.
-- GRCHub gates (SupraPre limits, SupraAud verdicts, SupraIVV proof);
-  OpsHub executes only inside those limits — the separation of
-  duties: GRC gates, Ops executes.
-- InvHub mandates investment policy (SupraCap); SupraExe executes
-  its decisions, never sets them.
-- TekHub owns the shared runtime core (SupraFlo, SupraQue, SupraVia)
-  and stewards the OpsHub runtimes; OpsHub owns the operational
-  outcomes those runtimes produce.
+- **Building:** SupraFlo R2 parity (#6783) — A1 + A3 live; B (#6799) and C (#6800)
+  not started. Enables: every scheduled job on one engine, one scheduler, one
+  ledger, with live per-job proof.
+- **Optimizing:** index-list refresh as parameterized feed jobs (PR #7042 merged
+  2026-12-02 as `ee5421c31`) — one feed-job implementation pulling different
+  datasets. Enables: one implementation for Wikipedia + holdings, externalized
+  config, one UX surface.
+- **Optimizing:** no-fixed-dates (#7050) — dynamic fixtures in tests, externalized
+  dates in code. Enables: tests that never time-bomb again.
+- **Retiring:** #5828 partial (PR #7014 merged) — deprecate `runSharded` +
+  `createScreenerStepRegistry` in place, because a better capability exists in
+  SupraFlo. Enables: one sharding path, one step registry.
+- **Retiring:** R1/DO scheduled paths as R2 parity lands — deprecate in place,
+  never delete without a successor.
 
-## 6. Status
-
-- **Building:** SupraSrv serve doors (first implementation slice
-  under #7779); SupraPub delivery consolidation behind the one seam;
-  SupraExe approvals-door hardening inside SupraPre limits.
-- **Retiring:** second serve/delivery paths fold into SupraSrv/
-  SupraPub doors; scheduling logic outside SupraTik folds into its
-  dispatcher.
-
-## 7. Gaps and prioritized plan
+## 4. Gaps and prioritized plan
 
 | # | Gap | Close it | Enables |
 |---|-----|----------|---------|
-| 1 | SupraSrv has no implementation home yet | Land the first serve slice (#7779) | One serve path, no second pull implementation |
-| 2 | SupraExe approvals door not yet uniformly gated by SupraPre refusals | Wire risk-guard doors into the execution path | No order outside limits |
-| 3 | Delivery status reads split across callers | Consolidate behind SupraPub doors | One delivery record |
+| 1 | #7050 not built — fixed dates still in `screener_cutover_4192` (clock-freeze stopgap on main) | Build the dynamic-fixture fix + repo-wide sweep + guard | Tests that never expire; one date rule, enforced |
+| 2 | A2 9 verification pins unlanded (`fix/6797-a2-pipeline-steps`, local-only) | File (strip 12 obsolete gap pins) or abandon — discussion decision 1 | Live proof the screener steps ride R2 |
+| 3 | #7042 live iShares fetch proof owed (direct fetch 403 in-seat) | Prove Worker egress with browser-like UA | The holdings path proven live, not just in tests |
+| 4 | B (#6799) + C (#6800) not started | Build per discussion decision 4; C inside #3121's consolidation | All scheduled work on R2; goals fire from the consolidated store/tick |
+| 5 | A1 residency setting env-only, no management UX | Managed `pipeline.jobResidency` setting in Platform Admin | Operators control residency without code |
+| 6 | §15 owed on #6983, #5827, #7143; close-outs owed on #5160, #6258, #6160, #6165, #6180 | Post §15 / close per the brief's decisions 9–10 | No open issue without its completion record |
 
-## 8. References
+## 5. Proposed sub-issues under #7048 One-Way (to file, not filed)
 
-- Platform definition: [`suprahub.md`](../suprahub.md) §1/§3/§6
-- Base/extension partition: [`suprapod.md`](../suprapod.md) §3/§5/§7
+#7048 (CPO, "One-Way process: one register, one workflow, one way to build") is
+the machine check for "defined once and only once": one register
+(`tests/one_way_register.json` + `docs/architecture/one-way-register.md`), a census
+test that fails the build on a duplicate, workflow wiring, recipes, workerd tests,
+drift inventory. Each sub-issue registers one of this platform's canonical
+one-ways (canonical location, forbidden alternatives, owning lane, enforcing test):
+
+1. **One-Way: one pipeline dispatch** — `dispatchScheduledPipelineJob` is the only
+   dispatch. Value: no second dispatch path can be built; all scheduled work has
+   exactly one entry to R2.
+2. **One-Way: one feed-job config** — `feedJobConfig` (env > D1 row > file default)
+   is the only feed-job configuration. Value: one config source; no second config
+   surface to drift.
+3. **One-Way: one run ledger** — SupraRec/D1 run ledger is the only run record.
+   Value: one run record; no second ledger to reconcile.
+4. **One-Way: one outcome catalog** — `src/outcomes/outcomeCatalog.json` is the only
+   coded-message source. Value: every user-facing message is catalogued; no
+   literal strings.
+5. **One-Way: one schedule tick** — SupraTik is the only schedule evaluation.
+   Value: one schedule evaluation; no second scheduler.
+6. **One-Way: one brand port** — BrandPort is the only brand read path. Value: one
+   brand read path; no hardcoded brand strings.
+
+Overall value: without register entries for this platform's one-ways, the census
+test cannot catch duplicates in this lane's area. Each entry turns "defined once"
+from a convention into a failing build.
+
+## 6. References
+
 - Fleet operating plan: `docs/agentic-org/operating-plan.md`
-- Programs: SupraExe #7673, SupraTik #7675, SupraPub #7678,
-  SupraDoc #7679, SupraSrv #7779 (parent #7665)
+- SupraFlo R2 parity program: #6783 (slices #6796–#6800)
+- One-Way process: #7048 (CPO)
+- Platform definition: `docs/supra/suprahub.md`; capability owners: `config/brand.json`
