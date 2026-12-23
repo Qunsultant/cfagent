@@ -97,8 +97,8 @@ describe("4341-P02 an exhausted deliver budget is a visible failed stage", () =>
 });
 
 describe("4341-P03 the deliver door carries the retry as the stage's, not its own", () => {
-  const pipelineSource = readFileSync("src/agents/scheduledTasksPipeline.ts", "utf8");
-  const doorsSource = readFileSync("src/agents/scheduledTasksPipelineDoors.ts", "utf8");
+  const pipelineSource = readFileSync("src/supra/supraflo/core/scheduledTasksPipeline.ts", "utf8");
+  const doorsSource = readFileSync("src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts", "utf8");
 
   it("does not hand-roll a withRetry around the goal bridge", () => {
     expect(pipelineSource).not.toContain("withRetry");

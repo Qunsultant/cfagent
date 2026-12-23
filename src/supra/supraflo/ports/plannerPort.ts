@@ -19,12 +19,12 @@
  * the engines.
  */
 
-import { parseOptionScreenerFilter } from "../../trading";
-import type { StockScreenProvider } from "../../trading";
-import { planGoalStockLeg } from "../goalStockScreenSpec";
-import { planFromSpec } from "../stockScreenPlanner";
-import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
-import type { StockScreenRunSpec } from "../stockScreenRunSpec";
+import { parseOptionScreenerFilter } from "../../../trading";
+import type { StockScreenProvider } from "../../../trading";
+import { planGoalStockLeg } from "../../../workflows/goalStockScreenSpec";
+import { planFromSpec } from "../../../workflows/stockScreenPlanner";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 
 export interface PlanDelivery {
   deliver?: boolean;

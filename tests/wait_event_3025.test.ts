@@ -17,7 +17,7 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import type { ShardJobStore } from "../src/data/shardJobPorts";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   finalizeScreenerCollation,
   type ScreenerWorkflowDeps,
@@ -28,7 +28,7 @@ import {
   workflowIdForJob,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 function command(shardCount: number, extra: Partial<WorkflowJobCommand> = {}): WorkflowJobCommand {
   return {

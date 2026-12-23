@@ -81,7 +81,7 @@ import {
 } from "./scheduleWatchdog";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { dispatchTickRiders } from "./tickRiders";
-import type { PipelineTickResult } from "./pipelineTick";
+import type { PipelineTickResult } from "../supra/supraflo/doors/pipelineTick";
 import type { UnifiedFirerResult } from "../supra/supratik/core/fireDueUnifiedSchedules";
 
 /** Re-exported so the router's watchdog cron is one named value (#4234). */

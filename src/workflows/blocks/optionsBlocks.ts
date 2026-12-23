@@ -24,7 +24,7 @@ import {
   defineBlock,
   type BlockComposition,
   type BlockDefinition,
-} from "./blockContract";
+} from "../../supra/supraflo/core/blocks/blockContract";
 import { OPTIONS_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
 
 const PROMOTION = {

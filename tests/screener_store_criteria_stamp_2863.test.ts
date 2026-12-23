@@ -57,7 +57,7 @@ import {
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type {
   DataProvider,
   DataResult,

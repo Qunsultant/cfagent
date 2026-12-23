@@ -37,40 +37,40 @@
  * login the same way. No identity is ever fabricated.
  */
 import type { AgentContext } from "agents";
-import type { SqlStorage } from "../orm";
+import type { SqlStorage } from "../../../orm";
 import { createFormatAssetStore } from "@supra/doc/storage";
-import type { Env } from "../types";
+import type { Env } from "../../../types";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
-import type { JobStageEventStore } from "../data/jobStageEventPorts";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
-import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import { createD1JobStageEventStore } from "../../../data/d1JobStageEventAdapter";
+import type { JobStageEventStore } from "../../../data/jobStageEventPorts";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import {
   readManagedWorkflowStatus,
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
   type ManagedWorkflowStatus,
-} from "../workflows/workflowInstanceSeam";
+} from "../adapters/workflowInstanceSeam";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
-} from "../data/d1JobRunRecordAdapter";
-import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
-import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
-import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
+} from "../../../data/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
+import { createProviderCaptureAdapter } from "../../../data/createProviderCapturePorts";
+import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 import { createFeedDatasetAdapter } from "@supra/tap";
-import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
-import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
-import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
-import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
-import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
-import { envStrings } from "../workflows/envStrings";
-import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
-import { createJobPipelineMessaging } from "../messaging/createJobPipelineMessaging";
-import { createDeadLetterStoreAdapter } from "../data/createDeadLetterStorePorts";
-import { deadLetterRunSink } from "../services/jobPipelineDeadLetter";
+import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
+import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
+import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
+import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
+import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
+import { envStrings } from "./envStrings";
+import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
+import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
+import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
+import { deadLetterRunSink } from "../../../services/jobPipelineDeadLetter";
 import {
   JobPipelineControl,
   resolveRunNowTrigger,
@@ -79,29 +79,29 @@ import {
   type JobScheduleHost,
   type JobStagesRead,
   type JobStatusView,
-} from "../services/jobPipelineEngine";
-import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
+} from "../../../services/jobPipelineEngine";
+import { JobPipelineError } from "../config/jobPipelineConfig";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
-} from "../supra/supraflo/config/jobPipelineConfig";
-import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
-import { isJobStageId, jobStageNodePath } from "../supra/supraflo/ports/stageRunnerPorts";
-import { resolveWorkflowRunsStageReadLimit } from "../config/workflowRunsStageRead";
-import { addressableStages, jobDefinitionSpec } from "../config/jobDefinitionCatalog";
-import { buildJobConfigFromSpec } from "../services/jobDefinitionSpecBuilder";
-import { buildFeedRunInputDefinition } from "../services/runInputCarrier";
+} from "../config/jobPipelineConfig";
+import { buildJobStatusReport, resolveSubJob } from "../../../services/jobStageStatus";
+import { isJobStageId, jobStageNodePath } from "../ports/stageRunnerPorts";
+import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
+import { addressableStages, jobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
+import { buildJobConfigFromSpec } from "../../../services/jobDefinitionSpecBuilder";
+import { buildFeedRunInputDefinition } from "../../../services/runInputCarrier";
 import {
   bindJobDefinitionParams,
   bindStageOverrides,
-} from "../services/jobDefinitionParamBinders";
+} from "../../../services/jobDefinitionParamBinders";
 import {
   dispatchCompletionSchedules,
   type CompletionFiringResult,
-} from "./scheduledTasksCompletion";
-import type { CompletionEvent } from "../services/completionTrigger";
-import type { JobStageEventRecord } from "../data/jobStageEventPorts";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+} from "../../../agents/scheduledTasksCompletion";
+import type { CompletionEvent } from "../../../services/completionTrigger";
+import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
+import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
 import {
   buildFeedJobRegistry,
   FEED_JOB_DEFAULTS,
@@ -115,13 +115,13 @@ import {
 import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
-} from "../services/pipelineJobResidency";
+} from "../../../services/pipelineJobResidency";
 import { type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
-import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
+import type { JobPipelineWorkflowOperation } from "../../../workflows/jobPipelineWorkflowFlow";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
@@ -145,7 +145,7 @@ import {
   type FeedJobSurfaceView,
   type FeedStepDeps,
 } from "@supra/tap";
-import { buildEnrichJobRegistry } from "../services/enrichJobs";
+import { buildEnrichJobRegistry } from "../../../services/enrichJobs";
 import {
   buildEnrichJobSurfaceView,
   createPipelineStepRegistry,
@@ -153,27 +153,27 @@ import {
   ENRICH_PIPELINE_CATALOG,
   type EnrichJobSurfaceView,
   type EnrichStepDeps,
-} from "../services/enrichPipelineJobs";
+} from "../../../services/enrichPipelineJobs";
 import {
   buildWorkflowDeliverService,
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
-} from "../services/screenerPipelineJobs";
-import type { OptionsWorkflowStepDeps } from "../services/optionsPipelineJobs";
+} from "../../../services/screenerPipelineJobs";
+import type { OptionsWorkflowStepDeps } from "../../../services/optionsPipelineJobs";
 import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
-} from "../services/optionsChainPipelineJobs";
+} from "../../../services/optionsChainPipelineJobs";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
-import { createDefaultResearchStepDeps } from "../services/researchPipelineJobs";
-import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
+import { createDefaultResearchStepDeps } from "../../../services/researchPipelineJobs";
+import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import {
   buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
   type AnalyzeStepDeps,
-} from "../services/analyzePipelineJobs";
+} from "../../../services/analyzePipelineJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
@@ -184,25 +184,25 @@ import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
   type GenerateStepDeps,
-} from "../services/generatePipelineJobs";
-import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
+} from "../../../services/generatePipelineJobs";
+import { createDeliveryDatasetPorts } from "../../../data/createDeliveryDatasetPorts";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
   PIPELINE_CHAIN_CODES,
   PIPELINE_CHAIN_STAGE_ORDER,
   type PipelineChainStageKind,
-} from "../services/pipelineChains";
+} from "../../../services/pipelineChains";
 import {
   buildChainSurfaceView,
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
   CHAIN_PIPELINE_CATALOG,
   type PipelineChainSurfaceView,
-} from "../services/chainPipelineJobs";
+} from "../../../services/chainPipelineJobs";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createHoldingsCsvFetcher } from "@supra/tap";
-import { fetchWikipediaIndexHtml } from "../services/indexListJob";
+import { fetchWikipediaIndexHtml } from "../../../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import {
   createEtfHoldingsIndexMembershipAdapter,
@@ -210,21 +210,21 @@ import {
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
   INDEX_MIN_MEMBERS,
-} from "../trading";
+} from "../../../trading";
 import { fetchAllUsStockListings } from "@supra/tap";
 import type {
   JobDefinition,
   JobInstanceRecord,
   JobRunProvenance,
-} from "../data/jobPipelinePorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../config/environment";
+} from "../../../data/jobPipelinePorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/scheduledTasksPipeline",
+  component: "supra/supraflo/core/scheduledTasksPipeline",
 });
 
 /** The Think task-id prefix for pipeline schedule declarations. */
@@ -2171,7 +2171,7 @@ export async function collectPipelineScheduleSpecs(
 /*                                                                     */
 /* The pipeline's control-plane verbs as ctx-taking module             */
 /* functions — moved out of the ScheduledAgent DO methods so the       */
-/* Worker-side dispatcher (src/agents/pipelineDispatcher.ts) runs     */
+/* Worker-side dispatcher (src/supra/supraflo/doors/pipelineDispatcher.ts) runs     */
 /* the same verbs over the same D1 stores without a DO stub. The       */
 /* DO methods delegate to these (1-line calls); the verbs            */
 /* themselves never touch agentCtx. Non-feed execution goes            */
@@ -2866,7 +2866,7 @@ export async function definePipelineJobFromSpec(
     params?: Record<string, unknown>;
     /** Issue #4466 — per-stage values the flow collected, keyed by stage kind. */
     stageParams?: Record<string, Record<string, unknown>>;
-    stageModes?: Record<string, Partial<import("../data/jobPipelinePorts").JobExecutionMode>>;
+    stageModes?: Record<string, Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>>;
     /** Issue #4479 — per-stage cadence: minutes or a cron expression. */
     stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
     /** Issue #4775 S1 — per-stage per-unit deadline, in milliseconds. */
@@ -2876,7 +2876,7 @@ export async function definePipelineJobFromSpec(
     /** Issue #4781 S2 — per-stage retry bucket. */
     stageRetryBuckets?: Record<
       string,
-      import("../supra/supraflo/ports/stageRunnerPorts").StageRetryBucket
+      import("../ports/stageRunnerPorts").StageRetryBucket
     >;
     /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
     stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;

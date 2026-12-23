@@ -23,7 +23,7 @@ import {
   optionsArtifactKey,
   type OptionsStageStorage,
 } from "../src/workflows/optionsScreenPorts";
-import type { PlannerInput } from "../src/workflows/blocks/plannerPort";
+import type { PlannerInput } from "../src/supra/supraflo/ports/plannerPort";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {
   const now = new Date();

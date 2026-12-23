@@ -45,7 +45,7 @@ async function handleMarketDataCompareScreenRoutes(
   return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
 }
 
-import type { WorkflowInstanceStatus } from "../src/workflows/workflowPorts";
+import type { WorkflowInstanceStatus } from "../src/supra/supraflo/ports/workflowPorts";
 
 function fakeBinding() {
   const instances = new Map<string, { status: WorkflowInstanceStatus }>();

@@ -53,7 +53,7 @@ import {
   dispatchFeedJob,
   dispatchFeedJobWorkflow,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import type { Env } from "../src/types";
 import type {
   DataProvider,

@@ -357,3 +357,4 @@ The `generateJobs`/`canonicalReportLeg` live-consumer notes name
 `src/supra/supraflo/adapters/jobPipelineWorkflow.ts` (SupraFlo
 capability home; formerly `src/workflows/`). Comment path only —
 SupraDoc semantics unchanged.
+SupraFlo slice 5 (#7948): report-leg/generate imports of the pipeline executor now resolve to `src/supra/supraflo/core/pipeline.ts` (capability home; formerly `src/agents/pipeline.ts`). Import path only — SupraDoc semantics unchanged.

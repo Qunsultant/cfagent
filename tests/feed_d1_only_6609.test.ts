@@ -20,7 +20,7 @@ import {
   ensureScheduledAgentPipelineJobs,
   feedStepDepsForScheduledAgent,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
 import { resolveFeedJobConfig } from "@supra/tap";

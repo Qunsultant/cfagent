@@ -321,3 +321,4 @@ Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLaz
 imported from `src/supra/supraflo/adapters/stageQueueTransport`
 (SupraFlo capability home; formerly `src/workflows/`). Import path
 only — SupraPub semantics unchanged.
+SupraFlo slice 5 (#7948): deliver pipeline imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraPub semantics unchanged.

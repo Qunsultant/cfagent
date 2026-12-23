@@ -247,7 +247,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "ScreenerExecutionContext", "execution-identity", "CANONICAL"],
-  ["src/agents/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
+  ["src/supra/supraflo/core/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
   ["src/supra/suprareg/api/catalogRoutes.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],

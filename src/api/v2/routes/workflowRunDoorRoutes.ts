@@ -18,7 +18,7 @@
  *   inputs carries none — inputs are never invented.
  * - `POST /api/workflow-runs/run` — run one catalogue definition
  *   through THE dispatch door, `runPipelineJob`
- *   (src/agents/scheduledTasksPipeline.ts, reached through the
+ *   (src/supra/supraflo/core/scheduledTasksPipeline.ts, reached through the
  *   Worker-side pipeline dispatcher): the same door the MCP/chat
  *   `run_feed_job` command, the per-family API action routes, and
  *   the SupraTik tick dispatch through, with run inputs bound by
@@ -28,7 +28,7 @@
  *   only, SupraWho) — a policy on the job, not a second button.
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { universeValues } from "../../../config/vocabulary";
 import { sortByLogicalSequence } from "../../../supra/supraflo/core/jobSequence";
 import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
