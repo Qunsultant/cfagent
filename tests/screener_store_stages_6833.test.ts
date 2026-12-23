@@ -37,7 +37,7 @@ import {
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
 import { stagesFromEngineViews } from "../src/services/workflowRuns";
 import type { JobStageView } from "../src/services/jobPipelineEngine";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 function listing(symbol: string) {
   return {

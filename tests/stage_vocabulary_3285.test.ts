@@ -25,7 +25,7 @@ import {
   STAGE_LABELS,
   WORKFLOW_CATALOG,
   type WorkflowDeclaration,
-} from "../src/workflows/workflowCatalog";
+} from "../src/supra/supraflo/core/workflowCatalog";
 import { STAGE_NAMES } from "../src/messaging/messagingPorts";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
@@ -86,7 +86,7 @@ describe("3285-P01 one vocabulary, not three", () => {
 describe("3285-P02 the status disagreement cannot recur", () => {
   const stageSurfaces = [
     "src/supra/supraflo/ports/stageRunnerPorts.ts",
-    "src/workflows/workflowCatalog.ts",
+    "src/supra/supraflo/core/workflowCatalog.ts",
     "src/services/jobPipelineEngine.ts",
     "src/services/workflowRuns.ts",
   ].map((path) => readFileSync(path, "utf8"));

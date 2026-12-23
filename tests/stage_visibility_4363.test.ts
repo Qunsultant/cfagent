@@ -199,7 +199,7 @@ describe("4363-P04 a mid-run change refuses by name", () => {
     // Issue #6796 — the DO method is a 1-line delegation; the refusal
     // and the mode write live in the one module function, which the
     // dispatcher calls (and the DO delegates to).
-    const controlPlane = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
+    const controlPlane = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
     expect(controlPlane).toContain("the execution mode is fixed at start and cannot change mid-run");
     expect(controlPlane).toContain("Next-run-only: stop or cancel this run, set the mode, then start a new run.");
     expect(controlPlane).toContain('state === "running" || state === "queued" || state === "paused"');

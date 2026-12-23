@@ -19,7 +19,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
@@ -28,7 +28,7 @@ import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 /**
  * The five engine nodes, in the order they run per unit.
