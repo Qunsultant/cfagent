@@ -1042,7 +1042,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/trading/accountBindings.ts", "resolveAccountByLabel", "standalone", 1, "CANONICAL"],
   ["src/trading/accountBindings.ts", "resolveEffectiveAccountBinding", "standalone", 1, "CANONICAL"],
   ["src/trading/alpaca/credentialResolution.ts", "resolveAlpacaPair", "standalone", 1, "CANONICAL"],
-  ["src/trading/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "CANONICAL"],
   ["src/trading/baseBreakout.ts", "resolveBaseBreakoutCaps", "standalone", 1, "CANONICAL"],
   ["src/trading/brokerCatalog.ts", "resolveBrokerSelection", "standalone", 1, "CANONICAL"],
   ["src/trading/cancelFilters.ts", "resolveCancelTargets", "standalone", 1, "CANONICAL"],
