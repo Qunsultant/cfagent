@@ -34,6 +34,9 @@
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
       ],
+      "@supra/tap/providers/alpaca": [
+        "./src/supra/supratap/adapters/providers/alpaca/index.ts"
+      ],
       "@supra/tap/seeds": [
         "./src/supra/supratap/seeds/index.ts"
       ],
@@ -50,6 +53,7 @@
         "./src/supra/supraexp/index.ts"
       ],
       "@supra/res/taxonomy": ["./src/supra/suprares/taxonomy/index.ts"],
+      "@supra/res/doors": ["./src/supra/suprares/doors/index.ts"],
       "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
       "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],
@@ -130,6 +134,7 @@
       "@supra/sec/doors/authPublicRoutes": ["./src/supra/suprasec/doors/authPublicRoutes.ts"],
       "@supra/sec/doors/callerMiddleware": ["./src/supra/suprasec/doors/callerMiddleware.ts"],
       "@supra/sec/doors/commercialExecutionContext": ["./src/supra/suprasec/doors/commercialExecutionContext.ts"],
+      "@supra/sec/doors/commercialRoutes": ["./src/supra/suprasec/doors/commercialRoutes.ts"],
       "@supra/sec/doors/delegations": ["./src/supra/suprasec/doors/delegations.ts"],
       "@supra/sec/doors/doRoutePlatformContext": ["./src/supra/suprasec/doors/doRoutePlatformContext.ts"],
       "@supra/sec/doors/executionContext": ["./src/supra/suprasec/doors/executionContext.ts"],

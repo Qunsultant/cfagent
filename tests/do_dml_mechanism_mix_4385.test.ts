@@ -196,7 +196,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800)", () => {
+  it("the remaining inline count derives from the 235 baseline less the SupraDoc-home move (#7800) plus the #8135 deprecated copy", () => {
     // pin-source: fixed historical baseline 115 write / 120 read = 235
     // (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store
     // funnel). #7800 moved doSqliteCanonicalReportStoreAdapter out of
@@ -207,6 +207,15 @@ describe("DO mechanism mix (#4385)", () => {
     const moved = scanFile(
       "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
     );
+    // #8135 added .deprecated copies of eight zero-consumer DO
+    // adapters beside the originals (snapshot publish cannot
+    // rename; #7531 archives the originals). Only the pending-
+    // schedule-approvals copy carries inline statements, and it
+    // duplicates the original's — derive its counts by scanning
+    // the copy, never a hand-updated literal.
+    const deprecatedCopy = scanFile(
+      "src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
+    );
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {
@@ -214,9 +223,9 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(115 - moved.write);
-    expect(read).toBe(120 - moved.read);
-    expect(write + read).toBe(235 - moved.write - moved.read);
+    expect(write).toBe(115 - moved.write + deprecatedCopy.write);
+    expect(read).toBe(120 - moved.read + deprecatedCopy.read);
+    expect(write + read).toBe(235 - moved.write - moved.read + deprecatedCopy.write + deprecatedCopy.read);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {

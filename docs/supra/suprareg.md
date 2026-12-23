@@ -17,6 +17,14 @@ SupraReg does not execute registered work. It proves what exists, what it is
 called, which version/identity a surface may select, and which unknown names
 refuse by name.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Catalogue definitions and provider/broker selection metadata | Adapters, data, execution of registered work |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Registry contract
 
 1. **One identity per selectable thing.** Ids are stable and unique inside

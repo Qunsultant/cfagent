@@ -27,7 +27,7 @@
  */
 
 import type { Env } from "../../types";
-import { agentDbBinding } from "../../config/envBindings";
+import { agentDbBinding, discreteJobWorkflowBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
@@ -51,7 +51,8 @@ import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
-import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
+import { canDispatchScheduleCallbackFromWorker, dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
+import { createWorkerTickFetch } from "../../supra/supratik/core/workerTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../../data/createDeadLetterStorePorts";
@@ -64,6 +65,7 @@ import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
 import {
   resolveCronEntryPoint,
@@ -74,6 +76,7 @@ import {
 import { createScreenerQueueHandler } from "../../messaging/screenerQueueConsumer";
 import { renewAllStoredETradeTokens } from "../../services/etradeOAuth";
 import { ensureBreakerDurability } from "./core";
+import { ensureStartupGate } from "../../supra/supraflo/core/startupGate";
 
 // Issue #1739 — per-subscriber dedup for screener-event delivery
 // batches. Module-level so it survives across batches in one
@@ -351,6 +354,15 @@ function formatCronLogArgs(args: readonly unknown[]): Record<string, unknown> {
 export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Promise<void> {
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
+    // #7146 — startup gate at the scheduled entry: migration ->
+    // seeding before any scheduled screen dispatch, once per
+    // isolate (the shared WeakMap gate). A gate failure throws
+    // named; the tick never dispatches against an unseeded DB.
+    try {
+      await ensureStartupGate(env as unknown as Record<string, unknown>);
+    } catch (err) {
+      throw new BusinessError("FAILURE_STARTUP_GATE_FAILED", { entry: "scheduled" }, err);
+    }
     // #1185 / #1066 — unattended work runs under the explicit service
     // identity (SERVICE_USER_LOGIN), never a hardcoded synthetic login.
     // The shared Orchestrator instance is addressed by its established
@@ -452,6 +464,20 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
         env as unknown as Record<string, unknown>,
       ),
       orchestrator: agent,
+      // Issue #7734 — Worker-cron tick riders direct: reflection,
+      // reports-index-backfill, digest, and the outcome recorder
+      // run in process; adaptation and corpus-sync alone fall
+      // through to the Orchestrator stub (named residue in
+      // core/workerTick.ts). No service identity or no discrete-job
+      // workflow binding → no direct door (the backfill/digest legs
+      // dispatch discrete jobs; without the binding they cannot run
+      // in process and the stub path remains); the tick gate skips
+      // before any rider dispatch anyway.
+      tickRiderFetch: userLogin && discreteJobWorkflowBinding(env)
+        ? createWorkerTickFetch(env, userLogin, (request) =>
+            agent.fetch(request),
+          )
+        : undefined,
       // Issue #7838 — no ScheduledAgent RPC legs: the watchdog
       // observation reads the D1 run ledger directly, and due
       // schedules fire through unifiedTick below.
@@ -476,6 +502,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
               .unifiedSchedules,
             dispatch: (callback, payload) =>
               dispatchScheduleCallbackFromWorker(env, callback, payload),
+            canDispatch: canDispatchScheduleCallbackFromWorker,
           },
           now,
         ),
@@ -536,6 +563,15 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
     });
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
+    // #7146 — startup gate at the queue entry, once per isolate:
+    // a gate failure throws before any message is acked, so the
+    // batch retries against a migrated/seeded database instead
+    // of consuming work into an unseeded one.
+    try {
+      await ensureStartupGate(env as unknown as Record<string, unknown>);
+    } catch (err) {
+      throw new BusinessError("FAILURE_STARTUP_GATE_FAILED", { entry: "queue" }, err);
+    }
     // Issue #1739 — durable screener-event delivery. The delivery
     // subscriber queue is dispatched through the broadcast core with
     // per-subscriber dedup; screener-events batches take the step-1

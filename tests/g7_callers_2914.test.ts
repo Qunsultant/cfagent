@@ -287,7 +287,8 @@ describe("caller pins (#2914)", () => {
     // writing no canonical row on the read path.
     const text = read("supra/suprares/doors/screenerDoors.ts");
     expect(text).toContain("LATEST_KEYS");
-    expect(text).toContain("screener:latest.pdf");
+    // #8007: key families live in core (screenerArtifactPlan).
+    expect(read("supra/suprares/core/screenerArtifactPlan.ts")).toContain("screener:latest.pdf");
     expect(text).not.toContain("mas_reports");
     expect(text).not.toContain("storeReportAtGeneration");
     expect(text).not.toContain("persistRun");

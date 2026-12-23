@@ -17,7 +17,14 @@ import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
 import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/doors/iaaaRoutes";
 import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/doors/authPublicRoutes";
-import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
+import { registerSupraSkuCommercialRoutes } from "@supra/sku";
+import { registerSupraSubCommercialRoutes } from "@supra/sub";
+import { registerSupraPayCommercialRoutes } from "@supra/pay";
+import { registerCommercialRoutes } from "./routes/commercialRoutes"; // SupraSoc remainder only, pending CLO #8008
+import { registerSupraMktCommercialRoutes } from "@supra/mkt";
+import { registerSupraRevCommercialRoutes } from "@supra/rev";
+import { registerSupraSecCommercialRoutes } from "@supra/sec/doors/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
+import { dispatchOpenApiDomainApp } from "./routes/domainBridge";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
 import { registerAgentsChatRoutes, handleUnifiedAgentsChatRoutes } from "./routes/agentsChatRoutes";
@@ -26,6 +33,33 @@ import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } fro
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
+
+/** Phase B batch 1 (#7388): commercial family doors in their capability homes. */
+function registerCommercialDoorRoutes(app: ReturnType<typeof createDomainOpenApiApp>) {
+  registerSupraSkuCommercialRoutes(app);
+  registerSupraSubCommercialRoutes(app);
+  registerSupraPayCommercialRoutes(app);
+  // SupraSoc slice (24 ops) stays in the remainder module until CLO
+  // #8008 direct soc doors land — registering a second soc door
+  // definition here would duplicate that lane's work.
+  registerCommercialRoutes(app);
+  registerSupraMktCommercialRoutes(app);
+  registerSupraRevCommercialRoutes(app);
+  registerSupraSecCommercialRoutes(app);
+}
+
+const commercialDoorApp = createDomainOpenApiApp();
+registerCommercialDoorRoutes(commercialDoorApp);
+
+async function handleUnifiedCommercialRoutes(
+  request: Request,
+  env: Env,
+  _url: URL,
+  _path: string,
+  ctx?: ExecutionContext,
+): Promise<Response | null> {
+  return dispatchOpenApiDomainApp(commercialDoorApp, request, env, ctx);
+}
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
 function getUnifiedDomainSpecApp() {
@@ -37,7 +71,7 @@ function getUnifiedDomainSpecApp() {
     registerMarketDataRoutes(app);
     registerIaaaRoutes(app);
     registerAuthPublicRoutes(app);
-    registerCommercialRoutes(app);
+    registerCommercialDoorRoutes(app);
     registerDataProvidersRoutes(app);
     registerTradingRoutes(app);
     registerAgentsChatRoutes(app);

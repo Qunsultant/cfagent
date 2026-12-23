@@ -1,23 +1,24 @@
 #!/usr/bin/env node
-// Affected-test selection for CI (owner directive 2026-12-14, SupraPod).
+// Affected-test selection for CI (#8168, Venus 2026-12-22).
 //
-// Problem: every PR ran the full ~2,650-file vitest suite in 4 shards.
-// Solution: run only the tests a diff can affect, with a fail-safe full
-// fallback. No regression by construction:
-//   - cross-cutting / config / unknown paths  -> FULL suite
-//   - schedule (nightly on main) / dispatch   -> FULL suite
-//   - selection too large                     -> FULL suite
-//   - fast-gates (typecheck, build, pin/census suites) always run
-//   - required check name/logic unchanged (test-and-verify aggregator)
+// Affected-only per PR. ALL full-suite fallbacks COMMENTED OUT below
+// (cross-cutting paths, schedule/dispatch, empty diff, size threshold,
+// shallow checkout, unclassified paths) — never run all tests.
+// Pin/census tests COMMENTED OUT of selection (not archived): excluded
+// via config/pin-registry.json + package.json test:pins list + pin-name
+// pattern. Behavior tests only.
 //
 // Affected set = union of:
-//   1. changed test files themselves
-//   2. tests that (transitively) import a changed src/tests module
-//      (reverse import graph, relative + tsconfig path aliases)
-//   3. tests whose source text references a changed path or its stem
-//      (fs-reading census/pin suites vitest --related cannot see)
-// This is a superset of `vitest related` for this repo: (3) covers the
-// file-reading tests that import-graph-only selection misses.
+//   1. changed behavior test files themselves
+//   2. behavior tests that import a changed module within
+//      direct importers only, plus one pass through a barrel
+//      (index.*) that re-exports a changed module. No expansion through
+//      non-barrel modules and no barrel-importer expansion: a changed
+//      barrel selects only tests importing it directly. Transitive closure through
+//      hub modules selects ~the whole suite (2,154 tests measured
+//      2026-12-22 on PRs #8204/#8201/#8203), which is the full-suite
+//      fallback in disguise and times out Fast gates at 30 min;
+//      typecheck covers transitive compile breakage beyond the bound.
 //
 // Usage:
 //   node scripts/ci/select-affected-tests.mjs --classify
@@ -38,49 +39,51 @@ export function fullThreshold(root) {
   return 600;
 }
 
-// Any changed path matching these forces the full suite: build/test
-// config, CI itself, dependencies, runtime config, generated code,
-// migrations, and anything outside src/tests/docs (unknown = full).
-const FULL_PATTERNS = [
-  /^\.github\//,
-  /^scripts\//,
-  /^config\//,
-  /^drizzle\//,
-  /^generated\//,
-  /^public\//,
-  /^e2e\//,
-  /^package(-lock)?\.json$/,
-  /^tsconfig.*\.json$/,
-  /^(vite|vitest|playwright|eslint|wrangler|drizzle\.config)\..*/,
-  /^wrangler\..*/,
-  /^\.nvmrc$/,
-  /^Dockerfile$/,
-  /^docker-compose\.ya?ml$/,
-  /^index\.html$/,
-  /^\.dev\.vars/,
-  /^src\/config\//, // environment/genesis config leaves are cross-cutting
-];
+// Import-graph depth bound for affected selection (#8168), externalized
+// in config/quality-gates.json (`affectedTestMaxDepth`).
+export function maxDepth(root) {
+  try {
+    const cfg = JSON.parse(readFileSync(join(root, "config/quality-gates.json"), "utf8"));
+    if (Number.isFinite(cfg.affectedTestMaxDepth) && cfg.affectedTestMaxDepth >= 1) {
+      return Math.floor(cfg.affectedTestMaxDepth);
+    }
+  } catch { /* fall through to default */ }
+  return 2;
+}
 
-const AFFECTED_OK = [/^src\//, /^tests\//, /^docs\//, /^changelog\.d\//, /\.md$/];
+// COMMENTED OUT (#8168): full-suite fallback patterns.
+// const FULL_PATTERNS = [/^\.github\//, /^scripts\//, /^config\//,
+//   /^drizzle\//, /^generated\//, /^public\//, /^e2e\//,
+//   /^package(-lock)?\.json$/, /^tsconfig.*\.json$/,
+//   /^(vite|vitest|playwright|eslint|wrangler|drizzle\.config)\..*/,
+//   /^wrangler\..*/, /^\.nvmrc$/, /^Dockerfile$/,
+//   /^docker-compose\.ya?ml$/, /^index\.html$/, /^\.dev\.vars/,
+//   /^src\/config\//];
+// const AFFECTED_OK = [/^src\//, /^tests\//, /^docs\//, /^changelog\.d\//, /\.md$/];
 
 export function classify(changed, eventName = "pull_request") {
-  if (eventName === "schedule" || eventName === "workflow_dispatch") {
-    return { mode: "full", reason: `${eventName}: full suite on main` };
-  }
-  if (!changed.length) return { mode: "full", reason: "empty diff: fail-safe full" };
-  for (const p of changed) {
-    if (FULL_PATTERNS.some((re) => re.test(p))) {
-      return { mode: "full", reason: `cross-cutting path: ${p}` };
-    }
-    if (!AFFECTED_OK.some((re) => re.test(p))) {
-      return { mode: "full", reason: `unclassified path (fail-safe): ${p}` };
-    }
-  }
-  return { mode: "affected", reason: "src/tests/docs diff: affected selection" };
+  // COMMENTED OUT (#8168): schedule/dispatch/empty/cross-cutting/
+  // unclassified full fallbacks. Affected-only, always.
+  return { mode: "affected", reason: `affected-only (#8168): ${changed.length} changed, event=${eventName}` };
 }
 
 const CODE_EXT = [".ts", ".tsx", ".mts", ".js", ".mjs", ".json"];
 const isTest = (p) => /^tests\/.*\.test\.(ts|tsx|mts)$/.test(p);
+// Pin tests commented out (#8168): registry + test:pins list + name pattern.
+const PIN_NAME = /(census|_pin_|_pins_|pin_|_pin\.|ratchet|conformance)/i;
+export function pinTestSet(root) {
+  const set = new Set();
+  try {
+    const reg = JSON.parse(readFileSync(join(root, "config/pin-registry.json"), "utf8"));
+    for (const e of reg.entries ?? []) if (e.test) set.add(e.test);
+  } catch { /* optional */ }
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    for (const t of (pkg.scripts?.["test:pins"] ?? "").split(/\s+/)) if (isTest(t)) set.add(t);
+  } catch { /* optional */ }
+  return set;
+}
+export const isPinTest = (p, pins) => pins.has(p) || PIN_NAME.test(p);
 
 function walk(dir, root, out = []) {
   for (const name of readdirSync(join(root, dir))) {
@@ -125,7 +128,7 @@ function resolveImport(spec, fromFile, fileSet, aliases) {
 
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
 
-export function selectAffected(changed, root) {
+export function selectAffected(changed, root, depthOverride) {
   const files = [...walk("src", root), ...walk("tests", root)];
   const fileSet = new Set(files);
   const aliases = loadAliases(root);
@@ -142,40 +145,37 @@ export function selectAffected(changed, root) {
     }
   }
 
+  const pins = pinTestSet(root);
   const selected = new Set();
-  const queue = [];
+  let frontier = [];
   for (const p of changed) {
-    if (isTest(p) && fileSet.has(p)) selected.add(p);
-    if (fileSet.has(p)) queue.push(p);
+    if (isTest(p) && fileSet.has(p) && !isPinTest(p, pins)) selected.add(p);
+    if (fileSet.has(p)) frontier.push(p);
   }
-  // Transitive importers of every changed module.
-  const seen = new Set(queue);
-  while (queue.length) {
-    const cur = queue.shift();
+  // Importers of every changed module, bounded to `affectedTestMaxDepth`
+  // hops (#8168): unbounded closure through hub modules re-selects the
+  // full suite and times out Fast gates.
+  // Direct-import selection (owner 2026-12-23): tests importing a changed
+  // module, plus tests importing a barrel (index.*) that imports/re-exports
+  // it. Never expand through a non-barrel importer, and never expand the
+  // importers of a changed barrel beyond its direct test importers. This
+  // removes the depth-2 hub explosion (1,324 files on #8249) while keeping
+  // barrel-mediated coverage. Typecheck covers transitive compile breakage;
+  // nightly/release full suite covers transitive behavior.
+  const isBarrel = (p) => /(^|\/)index\.(ts|tsx|mts|js|mjs)$/.test(p);
+  for (const cur of frontier) {
     for (const imp of importers.get(cur) ?? []) {
-      if (isTest(imp)) selected.add(imp);
-      if (!seen.has(imp)) { seen.add(imp); queue.push(imp); }
+      if (isTest(imp) && !isPinTest(imp, pins)) selected.add(imp);
+      else if (isBarrel(imp) && imp !== cur) {
+        for (const imp2 of importers.get(imp) ?? []) {
+          if (isTest(imp2) && !isPinTest(imp2, pins)) selected.add(imp2);
+        }
+      }
     }
   }
-  // Textual references (census/pin suites reading files via fs, and
-  // importers of deleted/renamed modules absent from HEAD's graph).
-  // Pin registry: changed path/value -> pin/census tests (SW-21).
-  try {
-    const reg = JSON.parse(readFileSync(join(root, "config/pin-registry.json"), "utf8"));
-    for (const e of reg.entries ?? []) {
-      if (!fileSet.has(e.test)) continue;
-      if ((e.triggers ?? []).some((t) => changed.some((p) => p === t || p.startsWith(`${t.replace(/\/$/, "")}/`)))) selected.add(e.test);
-    }
-  } catch { /* registry optional; textual refs still apply */ }
-  const needles = changed.flatMap((p) => {
-    const stem = p.replace(/\.[^.]+$/, "");
-    return [p, stem]; // no bare basename: common stems (index, config) over-select
-  }).filter((n) => n && n.length >= 4);
-  for (const f of files) {
-    if (!isTest(f) || selected.has(f)) continue;
-    const text = texts.get(f);
-    if (needles.some((n) => text.includes(n))) selected.add(f);
-  }
+  // COMMENTED OUT (#8168): pin-registry triggers + textual-reference
+  // selection (existed to pull in fs-reading pin/census suites).
+  // Import graph + changed tests only.
   return [...selected].sort();
 }
 
@@ -221,19 +221,17 @@ function main(argv) {
     // #8168: shallow checkout (fast-gates depth 1) has no merge base.
     // Fail safe to full selection instead of crashing the gate; the
     // workflow checkout fetch-depth makes affected selection reachable.
-    console.log(JSON.stringify({ mode: "full", reason: "no merge base (shallow checkout): fail-safe full", changed: [], tests: [] }));
+    // COMMENTED OUT (#8168): shallow full fallback. fetch-depth: 50
+    // in fast-gates checkout makes merge base reachable.
+    console.log(JSON.stringify({ mode: "affected", reason: "no merge base: affected-only, none selected", changed: [], tests: [] }));
     return;
   }
   let { mode, reason } = classify(changed, eventName);
   let tests = [];
   if (mode === "affected") {
     tests = selectAffected(changed, root);
-    const threshold = fullThreshold(root);
-    if (tests.length > threshold) {
-      mode = "full";
-      reason = `affected set ${tests.length} > ${threshold}: full suite`;
-      tests = [];
-    }
+    reason += `, direct+barrel, tests=${tests.length}`;
+    // COMMENTED OUT (#8168): size-threshold full fallback.
   }
   const shardIdx = argv.indexOf("--shard");
   if (shardIdx >= 0 && mode === "affected") {

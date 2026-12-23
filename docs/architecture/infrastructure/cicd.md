@@ -31,7 +31,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 
 | File | Workflow name | Purpose | Triggers | Required check | Owning lane | Status |
 |---|---|---|---|---|---|---|
-| `.github/workflows/ci.yml` | Continuous Integration & Test Verification | Quality way suprahub-SW-21 / affected-test CI (#7748): capability test suites mirror source homes (`tests/supra/<capability>/` ↔ `src/supra/<capability>/`, migrating on touch); dependency review, env load + tree-dedup + diff classification, fast gates always, 4-shard tests (affected selection via scripts/ci/select-affected-tests.mjs, fail-safe full fallback for cross-cutting/unknown/large diffs), Playwright + coverage in full mode only, aggregator; nightly schedule + dispatch always full suite | pull_request, merge_group, workflow_dispatch, schedule (nightly full) | Load Active Environment; Test & Build (Node 22) [PROD] | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/ci.yml` | Continuous Integration & Test Verification | Quality way suprahub-SW-21 / affected-test CI (#7748): capability test suites mirror source homes (`tests/supra/<capability>/` ↔ `src/supra/<capability>/`, migrating on touch); dependency review, env load + tree-dedup + diff classification, fast gates always, affected behavior tests in Fast gates (selection via scripts/ci/select-affected-tests.mjs, depth-bounded by `affectedTestMaxDepth` in config/quality-gates.json, no full-suite fallback, pin tests excluded — #8168), Playwright + coverage in full mode only, aggregator; nightly schedule + dispatch always full suite | pull_request, merge_group, workflow_dispatch, schedule (nightly full) | Load Active Environment; Test & Build (Node 22) [PROD] | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/policy-gate.yml` | Policy Gate | gitops policy as code: linked issue, lane label, hashtag, changelog, §9 lines; evaluator runs from trusted main (#2556) | pull_request, merge_group | Policy Gate | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/codeql.yml` | CodeQL | SAST gate (javascript-typescript), docs-only fast path, weekly full scan | pull_request, merge_group, workflow_dispatch, schedule (Mon 06:17 UTC) | Analyze (javascript-typescript) | CISO (SecHub) interest; fleet-shared gate | active |
 | `.github/workflows/gitleaks.yml` | Secret Scanning | Secret-scan gate (diff scan) + nightly full-history backstop | pull_request, merge_group, schedule (daily 04:23 UTC), workflow_dispatch | Gitleaks secret scan | CISO (SecHub) interest; fleet-shared gate | active |
@@ -105,7 +105,7 @@ Each target object carries:
 | Field | Meaning |
 |---|---|
 | `id` | Stable target identifier; also the per-target concurrency group suffix (`watchdog-<id>`) |
-| `kind` | Target kind, selecting the job that evaluates it: `run-failures`, `stale-check`, `security-alerts`, `command` |
+| `kind` | Target kind, selecting the job that evaluates it: `run-failures`, `stale-check`, `security-alerts`, `command`, `closed-pr-sweep` |
 | `cadenceMinutes` | Minimum minutes between evaluations of this target; the workflow ticks every 15 minutes and evaluates targets whose cadence has elapsed (conditions are timestamp-based, so GitHub schedule throttling is harmless) |
 | `labels` | Issue labels applied to issues this target files |
 | kind-specific fields | Flat per-target fields (vocabulary below); the dedupe contract (marker/key that makes re-filing the same finding impossible) is stated per target in the Watchdog contracts section |
@@ -118,6 +118,7 @@ Current targets:
 | `codeql-stale` | `stale-check` | 15 min | Open PRs' check runs: the backend `CodeQL` check stuck QUEUED >900s while `Analyze (javascript-typescript)` succeeded | Re-triggers `codeql.yml` once + PR comment; still stuck → escalation issue; dedupe = marker comment naming the head SHA |
 | `security-alerts` | `security-alerts` | 360 min | Open security alerts (code-scanning primary; secret-scanning + Dependabot attempted, token-limited) | Files one `[SecOps self-heal]` issue per alert (labels `self-heal`, `security`), cap 25 per run; closes the issue when the alert is fixed/dismissed; dedupe marker `<!-- secops-alert:<source>:<n> -->` |
 | `dependency-audit` | `command` | 10080 min (weekly) | npm advisories via `npm audit --audit-level=high` | On failure files an issue (labels `self-heal`, `dependency`) instead of a bare red run |
+| `closed-pr-sweep` | `closed-pr-sweep` | 360 min | PRs closed unmerged within `windowDays` | Re-verifies vs main (`scripts/ci/closed_pr_sweep.py`); reopens + labels `unmerged-work-detected` any unabsorbed PR (#3437 anti-work-loss backstop) |
 
 Kind-specific field vocabulary (flat on each target): `windowMinutes`
 (lookback window), `excludeSelf` (skip the watchdog's own runs),
@@ -127,7 +128,7 @@ watched), `prerequisiteCheck` (check that must have succeeded),
 re-run once), `maxRetriggers` (retrigger cap before escalation), `sources`
 (alert sources), `cap` (max issues per run), `closeOnResolve` (close the
 filed issue when the condition clears), `runOnWorkflowRun` (also evaluate
-on CodeQL completion), `command` (shell command for `command` targets;
+on CodeQL completion), `windowDays` (closed-unmerged lookback window in days for `closed-pr-sweep`), `command` (shell command for `command` targets;
 failure files the deduped issue and fails the job).
 
 ## Merge method + queue behavior
@@ -238,6 +239,36 @@ rule depended on it. If per-lane GitHub identities ever exist,
 CODEOWNERS returns as a real gate under #4078 (gitops defers
 lane-mapped CODEOWNERS there).
 
+## CI and release operating model (owner ruling 2026-12-23)
+
+This section records the ruled model; the CI optimization slice lands the
+machinery in the existing workflows (no new workflow), sequenced before
+the pending SupraTap and documentation slices merge.
+
+- **Pull requests and merge queue:** related tests only. The selector
+  takes tests directly importing a changed file, with one barrel
+  pass-through; it does not expand through hub-barrel importers. One
+  cached job runs typecheck, lint, build, and those related tests, so
+  dependencies and build output are installed and built once. No
+  parallel test shards on pull requests: a small related set does not
+  justify repeated checkout and install overhead.
+- **Nightly:** the full test suite runs on schedule, partitioned
+  disjointly across parallel shards (each test exactly once), with the
+  browser journey. Only a green nightly full suite produces the nightly
+  release tag and notes for the exact tested commit. A manual hotfix
+  release exception still requires green checks for the exact commit;
+  it skips waiting for nightly, never tests.
+- **Parameters:** timeouts, shard counts, fetch depths, retention, and
+  release settings live in `config/quality-gates.json` under `ci.*`.
+  No repository variables mirror them. Bootstrap fields the platform
+  evaluates before checkout are the only literals.
+- **Deployment:** not enabled anywhere. Runtime is Docker only; the
+  release step tags and publishes notes, it does not deploy.
+- **Documentation:** every code change updates its owning documentation
+  in the same pull request, enforced by Policy Gate check (o) against
+  `config/doc-sync-map.json`, or declares
+  `Process documentation impact: none — <reason>`.
+
 ## Rollback procedures
 
 - **Merge method:** flip settings + config values back (see Merge method +
@@ -280,3 +311,12 @@ Evidence (verified 2026-12-13):
   `!scripts/**`, so `config/watchdogs.json` and the parameterized scripts
   enter the build context with no ignore-file change. Layer caching keys
   on `package-lock.json`, method-independent.
+
+## CI optimization implementation (#8168)
+
+Pull requests run related tests only in one cached job using the direct
+selector in `scripts/ci/select-affected-tests.mjs` (direct importers plus one
+barrel pass-through). The full suite runs sharded on the nightly schedule;
+the nightly release follows only a green scheduled run. Parameters and
+defaults live in `config/quality-gates.json` under `ci.*`; repository
+variables are not used. Deployment remains disabled and Docker only.

@@ -167,6 +167,16 @@
    ]
   },
   {
+   "test": "tests/docsync_pin.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "config/doc-sync-map.json",
+    "scripts/ci/policy_gate.py",
+    "src/supra/",
+    ".github/workflows/"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
@@ -241,8 +251,8 @@
     "docs/OBSERVABILITY.md",
     "docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md",
     "docs/THREAT_MODEL.md",
-    "docs/agentic-org/platforms-cto.md",
-    "docs/agentic-org/platforms.md",
+    "docs/supra/hubs/tekhub.md",
+    "docs/supra/hubs/README.md",
     "docs/agents/copilot-broker-capability.md",
     "docs/agents/options-report-inventory.md",
     "docs/agents/rca-aapl-bracket-order-3812.md",
@@ -253,13 +263,13 @@
     "docs/architecture/UX/token-mapping-order-options-autopilot.md",
     "docs/architecture/UX/ux-actions.md",
     "docs/architecture/UX/ux-token-architecture-plan.md",
-    "docs/architecture/adr/0001-derived-stable-identity.md",
-    "docs/architecture/adr/0004-screener-workflows.md",
-    "docs/architecture/adr/0005-actor-port.md",
-    "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-    "docs/architecture/adr/0019-enrichment-yahoo-alpaca.md",
-    "docs/architecture/adr/0042-supratik-one-scheduler.md",
-    "docs/architecture/adr/0047-one-seeding-place.md",
+    "docs/architecture/adr/security/0001-derived-stable-identity.md",
+    "docs/architecture/adr/application/0004-screener-workflows.md",
+    "docs/architecture/adr/agentic/0005-actor-port.md",
+    "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+    "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
+    "docs/architecture/adr/scheduling/0042-supratik-one-scheduler.md",
+    "docs/architecture/adr/data/0047-one-seeding-place.md",
     "docs/architecture/adr/README.md",
     "docs/architecture/adr/data/0002-data-foundation-layer.md",
     "docs/architecture/adr/data/0022-data-foundation.md",

@@ -66,7 +66,6 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
   // #7505: DO adapter deprecated by rename (gitops §22), frozen at 48.
   ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
   ["src/data/doSqliteJobOutcomeAdapter.ts", 13],
-  ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
   ["src/data/asyncJobPorts.ts", 0],
   ["src/data/createAsyncJobPorts.ts", 0],

@@ -377,6 +377,21 @@
  * route names another provider primary; `resolveRoute` answers the
  * routed-assignment question and cannot serve a named gap-fill
  * provider). Disposition: CANONICAL — one question, one home.
+ * Issue #8007 (2026-12-20; re-conformed 2026-12-21 onto the
+ * #7893 derived-total census) adds ONE net row to the derived
+ * baseline: `resolveLogin` moves verbatim from
+ * `src/supra/suprares/doors/screenerDoors.ts` to
+ * `src/supra/suprares/core/screenerRunSelection.ts` (net zero — the
+ * bound-login question keeps its single home, now in the capability
+ * core), and `resolveQuotaTenantId` (same core file, standalone,
+ * CANONICAL) becomes the named single home for the screener quota
+ * billing-tenant question (explicit tenant > platform-context tenant
+ * > login), previously an uncounted inline ternary inside
+ * `chargeScreenQuota`. The #7893 `resolveLegacyOnStartLegsEnabled`
+ * row and the #7530 D1 run-registry twin row are already on main;
+ * totals are derived from the rows below,
+ * never hand-maintained counts. Disposition: CANONICAL — one
+ * question, one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -524,7 +539,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratik/config/host.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
+  ["src/supra/suprares/core/screenerRunSelection.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors; #8007 moved doors -> core (net zero)
+  ["src/supra/suprares/core/screenerRunSelection.ts", "resolveQuotaTenantId", "standalone", 1, "CANONICAL"], // #8007 screener quota billing-tenant resolution
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/socialConfig.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
@@ -705,6 +721,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
   // #7530: D1 twin implements the same runRegistryPorts.resolveId port method as the DO/in-memory adapters; duplicate retires with the DO adapter in #7531.
   ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
+  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
   ["src/data/feedSnapshotPorts.ts", "resolveFeedSnapshotForSymbol", "standalone", 1, "CANONICAL"],
   ["src/data/inMemoryJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
@@ -976,7 +993,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/scheduleControls.ts", "resolveEffectiveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveEffectiveStaleAsyncJobReap", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveScheduleControlsView", "standalone", 1, "CANONICAL"],
-  ["src/services/scheduleManagement.deprecated.ts", "resolveScheduleUpdate", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/scheduledEffectiveMode.ts", "resolveScheduledEffectiveMode", "standalone", 1, "CANONICAL"],
   ["src/services/scheduledReports.ts", "resolveCanonicalReportBody", "standalone", 1, "CANONICAL"],
   ["src/services/scheduledReports.ts", "resolveCanonicalReportBodyWithBackfill", "standalone", 1, "CANONICAL"],
@@ -1090,7 +1106,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/workflows/optionsStageControl.ts", "resolveScreenJobId", "standalone", 1, "CANONICAL"],
   ["src/workflows/researchDataPorts.ts", "resolveResearchDatasets", "standalone", 1, "CANONICAL"],
   ["src/workflows/researchScreenEngine.ts", "resolveResearchEngineAdapters", "standalone", 1, "CANONICAL"],
-  ["src/workflows/stageConfig.ts", "resolveStageConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/stageConfig.ts", "resolveStageConfig", "standalone", 1, "CANONICAL"],
   ["src/workflows/stageRunnerPorts.ts", "resolveStageRetryBudget", "standalone", 1, "CANONICAL"],
   ["src/workflows/universeDepsResidency.ts", "resolveUniverseDepsFromStageInput", "standalone", 1, "CANONICAL"],
   ["src/workflows/workflowInstanceSeam.ts", "resolveWorkflowRunId", "standalone", 1, "CANONICAL"],
@@ -1629,8 +1645,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       (baselineTotal - QUESTION_RANGE_LOW) -
         (baselineTotal - QUESTION_RANGE_HIGH),
     ).toBe(QUESTION_RANGE_HIGH - QUESTION_RANGE_LOW);
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(357); // #7857 +1, #7890 +3, #7894 +1, #7530 +1 D1 run-registry twin (retires with DO adapter #7531)
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(392); // #7857 +1, #7890 +3, #7894 +1, #7530 +1
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(358); // #8191 supratap duplicate +1, #7865 -1 archived scheduleManagement row, #8007 +1 resolveQuotaTenantId // #7857 +1, #7890 +3, #7894 +1, #7530 +1 D1 run-registry twin (retires with DO adapter #7531)
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(393); // #8191 +1, #7865 -1, #8007 +1 // #7857 +1, #7890 +3, #7894 +1, #7530 +1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1692,7 +1708,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
     // Derived total: sum of rows (baselineTotal), no hand count.
-    expect(baselineTotal).toBe(675); // main +1 resolver since #8066 base, #7530 +1 twin // #7530 +1 d1RunRegistryAdapter.resolveId DUPLICATE-NAME twin // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    expect(baselineTotal).toBe(676); // #7865 -1 archived row, #8007 +1 resolveQuotaTenantId (resolveLogin move net zero); // #7865 -1 archived row // main +1 resolver since #8066 base, #7530 +1 twin // #7530 +1 d1RunRegistryAdapter.resolveId DUPLICATE-NAME twin // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
@@ -1700,7 +1716,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     // Invariant: kind subtotals partition the derived total.
     expect([...byKind.values()].reduce((a, b) => a + b, 0)).toBe(baselineTotal);
     for (const kind of KINDS) expect(byKind.get(kind) ?? 0).toBeGreaterThan(0);
-    expect(byKind.get("standalone")).toBe(639); // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(640); // #8191 +1, #7865 -1 archived, #8007 +1 standalone; // #7865 -1 archived // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(22); // #7743 +1, #7530 +1 D1 twin class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

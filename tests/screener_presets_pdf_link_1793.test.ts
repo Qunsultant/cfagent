@@ -35,7 +35,14 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
       path.join(repoRoot, "src/supra/suprares/doors/screenerDoors.ts"),
       "utf-8",
     );
-    expect(doors).toContain('screenerPdf: "screener:latest.pdf"');
+    // #8007: the latest-key literals live in the core artifact plan;
+    // the doors consume them by name.
+    expect(doors).toContain("SCREENER_LATEST_KEYS.screenerPdf");
+    const artifactPlan = readFileSync(
+      path.join(repoRoot, "src/supra/suprares/core/screenerArtifactPlan.ts"),
+      "utf-8",
+    );
+    expect(artifactPlan).toContain('screenerPdf: "screener:latest.pdf"');
   });
 
   it("EquityHub wraps preset manager and criteria panel in full-width responsive deck (#2896)", () => {
@@ -97,14 +104,15 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
   });
 
   it("StockCriteriaPanel applies active styling and primary variant to enabled criteria", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/StockCriteriaPanel.tsx"), "utf-8");
+    // #8015: rows generate in the one ScreenerCriteriaPanel (SupraRes home).
+    const src = readFileSync(path.join(repoRoot, "src/supra/suprares/components/ScreenerCriteriaPanel.tsx"), "utf-8");
     // The bespoke `stock-criteria-row … is-enabled` class is gone after
     // the #3051 primitives migration; rows are Flex rows whose toggle
     // Button carries the enabled treatment — primary variant and
     // aria-pressed — so enabled criteria still read as active.
-    expect(src).toContain('<Flex gap="2" align="center" key={key}>');
-    expect(src).toContain('variant={field.enabled ? "primary" : "secondary"}');
-    expect(src).toContain("aria-pressed={field.enabled}");
+    expect(src).toContain('<Flex gap="2" align="center" key={field.key}>');
+    expect(src).toContain('variant={state.enabled ? "primary" : "secondary"}');
+    expect(src).toContain("aria-pressed={state.enabled}");
   });
 
   it("ScreenerResultsView surfaces RegeneratePdfButton and off-market hours notice", () => {

@@ -55,6 +55,11 @@ messages are not fallback context.
     enhancement / new, and the §9 "Dependencies:" line — presence only,
     never a judgment of whether the class is right or the dependencies
     are complete. "None" is a valid Dependencies value.
+(o) Doc-sync (owner direction 2026-12-20): a PR touching code mapped in
+    config/doc-sync-map.json must touch a mapped owning doc in the same
+    diff, unless the body declares "Process documentation impact:
+    none — <reason>". The map is read from the base tree so a PR cannot
+    weaken its own gate; head is the bootstrap fallback.
 """
 
 import argparse
@@ -142,6 +147,51 @@ def resolve_effective_head(head: str, base: str = "origin/main") -> str:
             pass
         return parents[1]
     return head
+
+
+def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> List[str]:
+    """Check (m): mapped code requires a mapped owning doc in the diff."""
+    raw = None
+    for ref in (base, head):
+        proc = subprocess.run(
+            ["git", "show", f"{ref}:config/doc-sync-map.json"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        if proc.returncode == 0:
+            raw = proc.stdout
+            break
+    if raw is None:
+        return []
+    try:
+        registry = json.loads(raw)
+    except Exception:
+        return ["(o) doc-sync: config/doc-sync-map.json is not valid JSON"]
+    exemption = (registry.get("exemption") or {}).get("bodyPattern", "")
+    if exemption and re.search(exemption, body, re.IGNORECASE):
+        return []
+    touched_set = set(touched)
+    failures: List[str] = []
+    for rule in registry.get("rules", []):
+        # Group code hits by template capture (e.g. capability name).
+        groups: Dict[str, List[str]] = {}
+        for pattern in rule.get("code", []):
+            regex = "^" + re.escape(pattern).replace(r"\{cap\}", r"(?P<cap>[^/]+)").replace(r"\*\*", r".*").replace(r"\*", r"[^/]*") + "$"
+            for path in touched:
+                match = re.match(regex, path)
+                if match:
+                    key = match.groupdict().get("cap") or ""
+                    groups.setdefault(key, []).append(path)
+        for cap, hits in sorted(groups.items()):
+            docs = [d.replace("{cap}", cap) for d in rule.get("docsAny", [])]
+            if not any(d in touched_set for d in docs):
+                failures.append(
+                    f"(o) doc-sync [{rule.get('id')}]: code {hits[0]}"
+                    + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
+                    + f" touches mapped code without its owning doc in the diff; "
+                    f"update one of {', '.join(docs)} ({rule.get('owner')}) in this PR, "
+                    f"or declare 'Process documentation impact: none — <reason>'"
+                )
+    return failures
 
 
 def evaluate_policy(
@@ -273,6 +323,9 @@ def evaluate_policy(
                 "'Dependencies:' line "
                 "(see gitops §5/§9, issue #5124)"
             )
+
+        # (o) Doc-sync (owner direction 2026-12-20).
+        failures.extend(_doc_sync_failures(base, head, body, touched_files))
 
     # (d) CHANGELOG entry under ## [Unreleased], or a changelog.d fragment.
     # Fragments (issue #1801) end the prepend race: a PR adds one file
@@ -671,6 +724,38 @@ def evaluate_policy(
                         if old_path == deleted and new_path in added_all:
                             excused_with = new_path
                             break
+                if excused_with is None:
+                    # Identical-duplicate allowance (2026-12-22, #8051
+                    # slice 5): deleting a file whose identical blob
+                    # already lives at another path on head removes a
+                    # duplicate, not content — e.g. a loose root copy
+                    # byte-identical to the copy in its home folder.
+                    _blob = subprocess.run(
+                        ["git", "rev-parse", f"{merge_base}:{deleted}"],
+                        capture_output=True, text=True,
+                    )
+                    if _blob.returncode == 0:
+                        _sha = _blob.stdout.strip()
+                        _tree = subprocess.run(
+                            ["git", "ls-tree", "-r", head],
+                            capture_output=True, text=True, check=True,
+                        ).stdout.splitlines()
+                        for _entry in _tree:
+                            _meta, _, _path = _entry.partition("\t")
+                            _parts = _meta.split()
+                            if len(_parts) == 3 and _parts[2] == _sha and _path != deleted:
+                                excused_with = _path
+                                break
+                if excused_with is None:
+                    # Already-archived allowance (2026-12-22, #8051
+                    # slice 5): the path-mirrored archive copy already
+                    # exists on head (archived in an earlier PR), so
+                    # deleting the remaining live stub completes the
+                    # archive move; content lives in archive/.
+                    for _candidate in _archive_candidates:
+                        if _show(head, _candidate) is not None:
+                            excused_with = _candidate
+                            break
                 if _is_test_file(deleted):
                     old_content = _show(merge_base, deleted)
                     old_names = _test_names(old_content) if old_content is not None else []
@@ -738,6 +823,22 @@ def evaluate_policy(
             ["git", "rev-list", "--no-merges", f"{merge_base}..{head}"],
             capture_output=True, text=True, check=True,
         ).stdout.split()
+        # Paired live-successor moves (2026-12-22, #8051): snapshot
+        # publishing cannot batch a rename, so a move lands as one
+        # snapshot commit adding the successor plus one delete-only
+        # commit per old path. When git pairs old and new paths as a
+        # rename in the overall diff (20% threshold, same pairing the
+        # live-successor allowance above uses), the delete-only commit
+        # is part of that rename, not a per-file deletion. Unpaired
+        # deletions still count toward the guard.
+        _rename_paired_old = set()
+        for _line in subprocess.run(
+            ["git", "diff", "--name-status", "--find-renames=20%", f"{merge_base}...{head}"],
+            capture_output=True, text=True, check=True,
+        ).stdout.splitlines():
+            _parts = _line.split("\t")
+            if len(_parts) == 3 and _parts[0].startswith("R"):
+                _rename_paired_old.add(_parts[1])
         _delete_only = 0
         for _c in _commits:
             _st = subprocess.run(
@@ -745,13 +846,14 @@ def evaluate_policy(
                 capture_output=True, text=True, check=True,
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
-                if not _paired_archive_move(_st[0].split("\t", 1)[1]):
+                _deleted_path = _st[0].split("\t", 1)[1]
+                if _deleted_path not in _rename_paired_old and not _paired_archive_move(_deleted_path):
                     _delete_only += 1
         if _delete_only > 5:
             failures.append(
                 f"(i) batched-rename guard: PR contains {_delete_only} single-file "
-                "delete-only commits not paired with an identical mirrored "
-                "archive/ copy. Moves land as one batched rename commit "
+                "delete-only commits not paired with a rename successor or an "
+                "identical mirrored archive/ copy. Moves land as one batched rename commit "
                 "(deprecate in place, archive path-mirrored with identical "
                 "content, or rename to the live successor) — never per-file "
                 "deletions."
