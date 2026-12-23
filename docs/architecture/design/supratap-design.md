@@ -132,3 +132,18 @@ SupraTap owns the source shape and the data. Research output never places
 an order: SupraExe places orders for every asset type only after SupraCap
 sizing, SupraPre clearance, and human approval, consuming SupraTap
 real-time data for pricing and validation.
+Strategy behind the SupraTap port: `optionsData.ts` + `occSymbol.ts`
+moved whole/as-is into `adapters/providers/alpaca/`; only import paths
+changed. Server-only alias `@supra/tap/providers/alpaca` (root barrel is
+client-safe and optionsData imports feed knobs from it — root re-export
+would cycle). Boundary: data reads only; execution and credentials are
+not SupraTap.
+## Adapter strategy registry (#8046)
+
+Seed row is the parameter: `adapterKind` + precedence from
+`seeds/providers.ts` resolve through
+`adapters/providers/providerStrategies.ts` to one strategy home per
+source (Template Method job + Strategy fetch/parse + Adapter wire
+shape + Factory from seed). Nasdaq/Yahoo provider modules and the Public
+broker module (`adapters/brokers/public/`, never providers/) moved whole,
+behavior unchanged; old locations archived mirrored with ledger.

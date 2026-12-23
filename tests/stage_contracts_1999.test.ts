@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { DynamicMarketScreener } from "../src/trading/screener";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { MockD1Database } from "./mock-d1";
 import {

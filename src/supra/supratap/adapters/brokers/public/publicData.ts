@@ -1,3 +1,4 @@
+/** Moved as-is (#8046, #7553) from src/services/publicData.ts into its SupraTap provider home; behavior unchanged, imports repointed only. */
 /**
  * Issue #1247 (add-provider slice of epic #1116): Public.com market
  * data reads over the hosted MCP server (publicMcp.ts), plus the
@@ -36,11 +37,11 @@ import type {
   ETradeOptionChainContract,
   ETradeQuote,
   MarketDataResearchHistoricalBar,
-} from "../types";
-import type { PublicMcpClient, PublicMcpTool } from "../mcps/public/publicMcp";
-import { withBreaker } from "../breakers/breakerDecorator";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
-import type { CircuitBreaker } from "../breakers/breakerPorts";
+} from "../../../../../types";
+import type { PublicMcpClient, PublicMcpTool } from "../../../../../mcps/public/publicMcp";
+import { withBreaker } from "../../../../../breakers/breakerDecorator";
+import { defaultBreakerRegistry } from "../../../../../breakers/createBreakerPorts";
+import type { CircuitBreaker } from "../../../../../breakers/breakerPorts";
 
 export class PublicDataError extends Error {
   constructor(message: string) {

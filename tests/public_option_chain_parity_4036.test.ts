@@ -14,7 +14,7 @@
  * never zero.
  */
 import { describe, it, expect } from "vitest";
-import { mapPublicChainPayload } from "../src/services/publicData";
+import { mapPublicChainPayload } from "@supra/tap";
 
 function row(overrides: Record<string, unknown>) {
   return {
