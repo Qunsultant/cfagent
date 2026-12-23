@@ -644,7 +644,7 @@
    "triggers": [
     "config/auto-merge.json",
     "config/brand.json",
-    "config/builtin-scheduled-goals.json",
+    "src/supra/supratik/config/builtin-scheduled-goals.json",
     "config/channel-brokers.json",
     "config/commercial-defaults.json",
     "config/deployment-rollout.json",
@@ -662,7 +662,7 @@
     "config/session-limits.json",
     "config/shard-pacing.json",
     "config/social-rewards.json",
-    "config/system-schedules.json",
+    "src/supra/supratik/config/system-schedules.json",
     "config/vocabulary.json",
     "config/watchdogs.json",
     "config/webhook-endpoints.json",

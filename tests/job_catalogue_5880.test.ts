@@ -77,7 +77,7 @@ import { OPERATION_CATALOG, plannerPrompt, validateSteps } from "../src/orchestr
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { jobCatalogueIdOf } from "../src/supra/supraflo/core/jobCatalogueResolution";
 import { findDuplicateSchedule } from "../src/services/scheduleDedupe";
-import { getBuiltinScheduledGoals } from "../src/config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import {
   JOB_CALLBACKS,
   SYSTEM_JOBS,

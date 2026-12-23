@@ -43,7 +43,7 @@ import {
   SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
   SCHEDULE_WATCHDOG_SWEEP_OPERATION,
 } from "../src/services/scheduleWatchdog";
-import { HEARTBEAT_WATCHDOG_CRON } from "../src/config/heartbeatWatchdog";
+import { HEARTBEAT_WATCHDOG_CRON } from "@supra/tik/config";
 import {
   runWatchdogEntryPoint,
   type CronDispatchRecordInput,

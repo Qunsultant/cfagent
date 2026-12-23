@@ -5,8 +5,8 @@
  * create form's 3 hardcoded jobs (`CreatableJob` in
  * `src/client/scheduledOptionsManager/types.ts`), OPERATION_CATALOG's
  * 21 operations (`src/orchestrate.ts`), the 9 seeded goals
- * (`config/builtin-scheduled-goals.json`), the 9 schedule kinds
- * (`src/config/scheduleListModes.ts` + `src/services/scheduleKinds.ts`),
+ * (`src/supra/supratik/config/builtin-scheduled-goals.json`), the 9 schedule kinds
+ * (`src/supra/supratik/config/scheduleListModes.ts` + `src/services/scheduleKinds.ts`),
  * and the worker-duty registry (`src/services/scheduleSystems.ts`,
  * the #4237 ticker-push feed and the #4238–#4242 stored system
  * records). This module is the one reader for the one list:
@@ -52,7 +52,7 @@
  * the Worker, the DOM, or node APIs.
  */
 import raw from "../../../../config/job-catalogue.json";
-import type { ScheduleListKind } from "../../../config/scheduleListModes";
+import type { ScheduleListKind } from "@supra/tik/config";
 // Trading boundary (#290/#8328): two public surfaces — index.ts
 // (server) and client.ts (browser). This module is client-reachable,
 // so it imports the broker registry through client.ts; the server

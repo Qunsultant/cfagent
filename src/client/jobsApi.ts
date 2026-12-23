@@ -11,9 +11,9 @@ import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import type { OpportunityHuntResult } from "../services/opportunityHunt";
 import type { UnifiedScheduleRecord } from "@supra/tik";
 import type { ScheduleProvenance } from "../schedule";
-import type { ScheduleSource } from "../config/scheduleSourceModes";
+import type { ScheduleSource } from "@supra/tik/config";
 import type { PendingScheduleApproval } from "../services/agentScheduleCapability";
-import type { ScheduleListFilter } from "../config/scheduleListModes";
+import type { ScheduleListFilter } from "@supra/tik/config";
 // The one transport for the calls that still use `api()` below:
 // apiFetch polls the 202 async-job contract (#3309) — a queued
 // list/create/detail call answers 202 with a statusUrl and the
@@ -310,7 +310,7 @@ export function listOperations() {
  * Issue #3996 — built-in scheduled goals, the single source of
  * truth for the goals UI dropdown and the seed-all button. The
  * canonical definitions live in the built-in goals config
- * (`config/builtin-scheduled-goals.json`) and are read from this
+ * (`src/supra/supratik/config/builtin-scheduled-goals.json`) and are read from this
  * server endpoint at load time — the client carries no second copy
  * of the values. Issue #4253 — the endpoint subtracts goals the
  * owner removed, and reports their ids so the UI can say what was
@@ -760,7 +760,7 @@ export async function bulkScheduleAction(
   // The verb selects the literal route — the typed client cannot
   // express a dynamic `/${verb}` path, and the three operations are
   // distinct in the spec. `scope` is the shared list-filter
-  // vocabulary (src/config/scheduleListModes.ts), which is exactly
+  // vocabulary (src/supra/supratik/config/scheduleListModes.ts), which is exactly
   // the spec's bulk-scope enum.
   const body = { verb, scope: scope as unknown as Record<string, unknown> };
   if (verb === "pause") {

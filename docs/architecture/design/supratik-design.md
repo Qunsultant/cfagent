@@ -96,7 +96,7 @@ The filed final state remains #7406: `config/` split by concern and
 ahead. Wiring
 outside the tree: the `@supra/tik` alias (tsconfig + vite), the SupraReg
 module-binding entry, D1 tables in `src/data/drizzleSchema.ts`, externalized
-config (`config/system-schedules.json`), and the Schedules panels.
+config (`src/supra/supratik/src/supra/supratik/config/system-schedules.json`), and the Schedules panels.
 
 ## SupraWays (consumption contract)
 
@@ -341,3 +341,4 @@ scope change; D1 tables and the drizzle schema home are unchanged.
 Proof: `tests/supratik_data_ports_home.test.ts`.
 
 Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
+Folder-move slice A (config/catalogue): the built-in scheduled goals and system schedules (JSON + readers), schedule modes/vocabularies (list/row/source/sections, run-ledger), and firing guards/gates (due guard, kill-switch, firing-rate alert, frequency floor, paused trigger, start-paused, heartbeat watchdog, missed-schedule grace, goal-run retention, scheduled-job alert, stale async-job reap) now live physically in `src/supra/supratik/config/` behind the client-safe `@supra/tik/config` entry (tsconfig + vite aliases, before `@supra/tik`); the job catalogue reader was already homed in SupraFlo (`src/supra/supraflo/core/jobCatalogue.ts`, merged slice) and is consumed there — no duplicate catalogue home is created here; external consumers repoint to those barrels, values and behaviour unchanged, proof derived from the catalogue data in `tests/supratik_config_folder_move.test.ts` (no hand pin). Host config/types stay named exports of the capability barrel, not the client-safe config entry. Residue: `src/services/scheduleControls.ts` (managed-settings service), job-definition catalogue (SupraFlo substrate), orchestrator schedule files and data ports remain outside for their own slices.

@@ -26,7 +26,7 @@ import type {
   ScheduleStore,
   UnifiedScheduleRecord,
 } from "../ports/unifiedSchedulePorts";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../../config/scheduleFrequencyFloor";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import {
   refuseBelowFloorTiming,
   type ScheduleFloorTiming,

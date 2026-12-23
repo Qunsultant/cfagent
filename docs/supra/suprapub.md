@@ -322,3 +322,5 @@ SupraFlo slice 5 (#7948): deliver pipeline imports of the pipeline/dispatch modu
 SupraFlo slice 8 (#7948): deliver pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/{core,adapters}/` (capability home; formerly `src/services/`). Import path only — SupraPub semantics unchanged.
 
 Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+
+Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supraflo/core/jobCatalogue.ts`; SupraPub semantics unchanged.

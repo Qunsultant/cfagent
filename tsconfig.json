@@ -49,6 +49,9 @@
       "@supra/tik/data-ports": [
         "src/supra/supratik/dataPorts.ts"
       ],
+      "@supra/tik/config": [
+        "src/supra/supratik/config/index.ts"
+      ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
       ],

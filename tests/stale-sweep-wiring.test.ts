@@ -116,13 +116,13 @@ describe("stale sweep wiring (#618)", () => {
     expect(start).toContain("reconcileSystemScheduleRecords");
     // Issue #7420 — the sweep definitions live in config now, not
     // in the seed function's literals: the seed derives from
-    // config/system-schedules.json, and the ledger sweep keeps its
+    // src/supra/supratik/config/system-schedules.json, and the ledger sweep keeps its
     // per-user payload.
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
     expect(specs).toContain("getSystemSchedules()");
     expect(specs).toContain("STALE_LEDGER_SWEEP_RECORD_ID");
     const config = JSON.parse(
-      fs.readFileSync(path.join(process.cwd(), "config/system-schedules.json"), "utf8"),
+      fs.readFileSync(path.join(process.cwd(), "src/supra/supratik/config/system-schedules.json"), "utf8"),
     ) as Array<Record<string, unknown>>;
     const ledger = config.find((entry) => entry.id === "sweep-stale-ledger-tasks");
     expect(ledger?.callback).toBe("sweepStaleLedgerTasks");
@@ -187,11 +187,11 @@ describe("stale async-job sweep wiring (#3784)", () => {
     expect(start).toContain("reconcileSystemScheduleRecords");
     // Issue #7420 — the sweep definitions live in config now, not
     // in the seed function's literals: the seed derives from
-    // config/system-schedules.json.
+    // src/supra/supratik/config/system-schedules.json.
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
     expect(specs).toContain("getSystemSchedules()");
     const config = JSON.parse(
-      fs.readFileSync(path.join(process.cwd(), "config/system-schedules.json"), "utf8"),
+      fs.readFileSync(path.join(process.cwd(), "src/supra/supratik/config/system-schedules.json"), "utf8"),
     ) as Array<Record<string, unknown>>;
     const asyncSweep = config.find((entry) => entry.id === "sweep-stale-async-jobs");
     expect(asyncSweep?.callback).toBe("sweepStaleAsyncJobs");
