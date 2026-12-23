@@ -135,22 +135,22 @@ export interface TenantChannelStore {
    * Issue #4610 (G15): per-tenant Slack channel mapping.
    * Returns the mapped Slack channel id for the tenant, or null when unmapped.
    */
-  getTenantSlackChannel?(tenantId: string): Promise<string | null>;
+  getTenantSlackChannel(tenantId: string): Promise<string | null>;
   /**
    * Issue #4610 (G15): set or clear (null) the per-tenant Slack channel mapping.
    */
-  setTenantSlackChannel?(tenantId: string, slackChannel: string | null): Promise<string | null>;
+  setTenantSlackChannel(tenantId: string, slackChannel: string | null): Promise<string | null>;
   /**
    * Issue #4611 (G21): per-tenant / per-schedule outbound webhook URL binding.
    * When `scheduleId` is provided and a per-schedule URL is bound for `(tenantId, scheduleId)`,
    * returns that URL; otherwise returns the tenant's bound default webhook URL, or null when unbound.
    */
-  getTenantWebhookUrl?(tenantId: string, scheduleId?: string | null): Promise<string | null>;
+  getTenantWebhookUrl(tenantId: string, scheduleId?: string | null): Promise<string | null>;
   /**
    * Issue #4611 (G21): set or clear (null) the bound outbound webhook URL for a tenant
    * (or for a specific `scheduleId` within the tenant when `scheduleId` is provided).
    */
-  setTenantWebhookUrl?(
+  setTenantWebhookUrl(
     tenantId: string,
     webhookUrl: string | null,
     scheduleId?: string | null,
@@ -158,5 +158,5 @@ export interface TenantChannelStore {
   /**
    * Issue #4611 (G21): return all schedule-specific webhook URL bindings for `tenantId`.
    */
-  getTenantScheduleWebhookUrls?(tenantId: string): Promise<Readonly<Record<string, string>>>;
+  getTenantScheduleWebhookUrls(tenantId: string): Promise<Readonly<Record<string, string>>>;
 }
