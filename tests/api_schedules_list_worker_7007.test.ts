@@ -26,8 +26,8 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 const SESSION_ID = "0d9a7007-1c2b-4e3f-8a5b-000000000001";
 const NOW = "2026-12-01T10:00:00.000Z";

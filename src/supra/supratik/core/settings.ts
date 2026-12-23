@@ -8,7 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { readScheduleSetting, writeScheduleSetting } from "../../../data/d1ScheduleSettings";
+import { readScheduleSetting, writeScheduleSetting } from "../adapters/d1ScheduleSettings";
 import { DatabaseORM } from "../../../orm";
 
 export const scheduledAgentSettingsService = {

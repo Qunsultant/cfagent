@@ -55,7 +55,7 @@ import {
   createD1ChainScheduleDb,
   D1ChainScheduleAdapter,
   ensureChainScheduleSchema,
-} from "../src/data/d1ChainScheduleAdapter";
+} from "../src/supra/supratik/adapters/d1ChainScheduleAdapter";
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
@@ -66,7 +66,7 @@ import {
   D1AuditReportAdapter,
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
-import type { ChainRow, ScheduleRow } from "../src/data/chainSchedulePorts";
+import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
 import type {
   AuditEventRow,

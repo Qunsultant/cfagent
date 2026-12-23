@@ -32,7 +32,7 @@
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import { agentDbBinding } from "../../../config/envBindings";
-import { readScheduleSetting } from "../../../data/d1ScheduleSettings";
+import { readScheduleSetting } from "../adapters/d1ScheduleSettings";
 import { createScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { persistScreenerReportCanonicalFromEnv } from "@supra/pub/research";
 import {

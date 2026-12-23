@@ -28,7 +28,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { compileGoal } from "../src/orchestrate";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { makeLedgerStub } from "./ledger-stub";
 
 function makeCtx() {

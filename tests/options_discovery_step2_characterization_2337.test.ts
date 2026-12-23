@@ -98,9 +98,9 @@ import type { OptionsDataSnapshot } from "../src/trading";
 import { createD1DiscoverySetupDb, D1DiscoverySetupStore } from "../src/data/d1DiscoverySetupAdapter";
 import { createD1DiscoveryAlertDb, D1DiscoveryAlertStore } from "../src/data/d1DiscoveryAlertAdapter";
 import { createD1StrategyProfileDb, D1StrategyProfileStore } from "../src/supra/suprares/adapters/d1StrategyProfileAdapter";
-import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 /* ------------------------------------------------------------------ */
 /* Doubles + fixtures                                                  */

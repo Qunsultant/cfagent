@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   AGENT_SCHEDULE_LOOP_SETTINGS_KEY,
-} from "../src/services/agentScheduleLoopSettings";
+} from "../src/supra/supratik/config/agentScheduleLoopSettings";
 import {
   resolveAgentConfig,
   resolveAgentConfigAsync,
