@@ -46,7 +46,7 @@ import { memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
 import { createComparisonRunner } from "../src/services/comparisonNlqRunner";
 import type { ProductionComparisonResult } from "../src/services/comparisonRunner";

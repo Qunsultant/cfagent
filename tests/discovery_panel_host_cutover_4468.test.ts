@@ -68,7 +68,7 @@ import { runOptionsPanelViaEngine } from "../src/workflows/optionsScreenEngine";
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 const USER = "panel_cutover_tester";

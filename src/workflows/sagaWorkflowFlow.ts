@@ -121,7 +121,7 @@ import type {
   JourneyWithdrawResult,
 } from "./sagaJourneyGate";
 import { runJourneyGateCapability } from "./journeyGateCapability";
-import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
+import type { PlatformStepContext } from "../supra/supraflo/core/stepExecutionPolicy";
 import { createSagaFinisher } from "./sagaTerminal";
 import type { SagaLeg, SagaLegInstanceStatus, SagaLegPort } from "./sagaLegPort";
 import type { SagaRiskAssessment } from "./sagaRiskStage";

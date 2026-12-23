@@ -33,7 +33,7 @@ import {
   asyncCapabilityJobId,
   createAsyncCapabilityStepRegistry,
 } from "../src/services/asyncCapabilitySteps";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { asyncJobTestDb } from "./async-job-test-db";

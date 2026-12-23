@@ -37,7 +37,7 @@ import { previewOrderViaSelectedBroker } from "../src/services/brokerOrderPrevie
 import { BrokerOrderPreviewCommand } from "../src/mcps/openaimp/brokerOrderCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
+import { SYNCHRONOUS_MCP_TOOLS } from "../src/supra/supraflo/core/asyncJobModes";
 
 const base = {
   env: {} as never,

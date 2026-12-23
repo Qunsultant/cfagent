@@ -30,7 +30,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {

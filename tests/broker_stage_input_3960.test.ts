@@ -84,7 +84,7 @@ import {
   startGoalOptionsLegWorkflow,
   startOptionsScreenWorkflow,
   startStrategyScreenWorkflow,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";

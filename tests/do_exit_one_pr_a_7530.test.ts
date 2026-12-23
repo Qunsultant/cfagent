@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { createGoal, createScenario, listGoals, listOutcomes, recordOutcome } from "../src/services/goalScenarioStore";
-import { listJobOutcomes, recordJobOutcome } from "../src/services/jobOutcomes";
+import { listJobOutcomes, recordJobOutcome } from "../src/supra/supraflo/core/jobOutcomes";
 import { listOutcomeTracking, startOutcomeTracking } from "../src/services/outcomeTracking";
 import { listScreeningActivity, recordScreeningActivity } from "../src/services/screeningActivity";
 import { decideStrategyReview, listStrategyReviews, recordStrategyCandidates } from "../src/services/strategyReviews";

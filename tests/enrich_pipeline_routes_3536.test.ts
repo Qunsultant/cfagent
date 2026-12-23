@@ -47,7 +47,7 @@ import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
   type EnrichJobSurfaceView,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";

@@ -15,7 +15,7 @@
  */
 import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
 import type { UnifiedScheduleRecord } from "./unifiedSchedulePorts";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import type { GoalFiringClaimResult } from "../../../services/goalFiringClaims";
 import type { BudgetCheckInput, BudgetCheckResult } from "./budget";
 export type TickDispatchPort = (

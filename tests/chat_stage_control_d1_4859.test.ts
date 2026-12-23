@@ -71,7 +71,7 @@ import {
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 import {
   controlOptionsStageViaDoor,
   meshOptionsStageControlDoorContextFromMcp,

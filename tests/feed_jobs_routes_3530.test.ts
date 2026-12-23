@@ -73,7 +73,7 @@ import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
   buildEnrichJobSurfaceView,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 import type {
   DataProvider,

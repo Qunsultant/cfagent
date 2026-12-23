@@ -61,7 +61,7 @@ import {
   maybePruneJobOutcomes,
   pruneJobOutcomes,
   recordJobOutcome,
-} from "../src/services/jobOutcomes";
+} from "../src/supra/supraflo/core/jobOutcomes";
 import {
   decideStrategyReview,
   listStrategyReviews,

@@ -12,7 +12,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { RunDetail } from "../src/client/WorkflowRunsPanel";
 import type { JobStageView } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { stagesFromEngineViews, type WorkflowRun } from "../src/services/workflowRuns";
+import { stagesFromEngineViews, type WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

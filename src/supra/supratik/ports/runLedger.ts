@@ -16,7 +16,7 @@
 export {
   buildJobRunRecord,
   type JobRunRecord,
-} from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobRunRecords";
 export {
   createJobRunRecordAdapter,
   recordLedgerRunD1,

@@ -27,7 +27,7 @@ import {
   type JobInstanceRecord,
   type JobStageView,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { stagesFromEngineViews, type WorkflowRun, type WorkflowRunStage } from "../src/services/workflowRuns";
+import { stagesFromEngineViews, type WorkflowRun, type WorkflowRunStage } from "../src/supra/supraflo/core/workflowRuns";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
