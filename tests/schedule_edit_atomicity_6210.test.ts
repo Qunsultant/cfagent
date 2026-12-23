@@ -13,7 +13,7 @@ import {
   updateUnifiedSchedule,
   type ScheduleAlarmLike,
 } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 
 const NOW = Date.now();
 const NOW_ISO = "2026-11-23T08:00:00.000Z";

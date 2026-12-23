@@ -27,12 +27,12 @@ import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
   resolveJobDefinitionSpec,
-} from "../src/config/jobDefinitionCatalog";
+} from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   SCREENER_NODE_KINDS,
   SCREENER_NODE_STEPS,
   buildScreenerJobDefinition,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 
 function command(over: Record<string, unknown> = {}) {
   return {

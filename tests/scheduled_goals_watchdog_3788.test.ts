@@ -39,10 +39,10 @@ import {
   createWatchdogMarkerDb,
 } from "../src/supra/supratik/core/goals";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { makeLedgerStub } from "./ledger-stub";
 
 /**

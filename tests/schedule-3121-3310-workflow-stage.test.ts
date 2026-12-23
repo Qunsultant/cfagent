@@ -25,7 +25,7 @@ import {
   validateWorkflowStageScheduleInput,
   workflowStageId,
   type WorkflowStageScheduleInput,
-} from "../src/services/workflowStageSchedule";
+} from "../src/supra/supraflo/core/workflowStageSchedule";
 import {
   classifyAgentScheduleRequest,
   type AgentScheduleApprovalConfig,
@@ -191,8 +191,8 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 
@@ -420,11 +420,11 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
 
 // --- 3310-E/M: the capability executor + the one management service over the real store ---
 
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
-} from "../src/services/workflowStageSchedule";
+} from "../src/supra/supraflo/core/workflowStageSchedule";
 import {
   decidePendingScheduleApproval,
   executeAgentScheduleAction,

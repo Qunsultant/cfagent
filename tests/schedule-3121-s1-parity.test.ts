@@ -100,14 +100,14 @@ import { createJob } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,
   resolveScheduleRunJobId,
   type JobRunRecord,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

@@ -32,7 +32,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { UNIFIED_SCHEDULE_KINDS, type UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { UNIFIED_SCHEDULE_KINDS, type UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   STALE_LEDGER_SWEEP_RECORD_ID,
   STALE_LEDGER_SWEEP_DISPATCH_CRON,
@@ -58,14 +58,14 @@ import {
   updateUnifiedSchedule,
   reconcileSystemScheduleRecords,
 } from "../src/services/unifiedScheduleManagement";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
-import { scheduleIdToLedgerJobId } from "../src/services/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";
 import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";

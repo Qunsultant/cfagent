@@ -47,7 +47,7 @@ vi.mock("agents", () => {
 });
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { MockD1Database } from "./mock-d1";
 import {
   STRATEGY_SCAN_BASELINE_ORIGIN,

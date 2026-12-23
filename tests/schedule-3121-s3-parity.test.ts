@@ -72,8 +72,8 @@ vi.mock("../src/orchestrate", async (importOriginal) => {
 import { compileGoal } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
-import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { D1AuditEventStore, createD1AuditEventDb } from "@supra/aud";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import {
@@ -914,7 +914,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
   });
 
   it("the engine stamps the dispatching schedule id on the terminal record (joinable linkage)", () => {
-    const engine = source("src/services/jobPipelineEngine.ts");
+    const engine = source("src/supra/supraflo/core/jobPipelineEngine.ts");
     expect(engine).toContain("runScheduleId");
     expect(engine).toContain("scheduleId: instance.runScheduleId ?? null");
     expect(engine).toContain("workflowId: instance.currentRunId");

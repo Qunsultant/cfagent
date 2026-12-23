@@ -86,16 +86,16 @@ import {
   UNIFIED_SCHEDULE_STATES,
   type UnifiedScheduleKind,
   type UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
-import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   recordLedgerRun,
   mergeLedgerRuns,
 } from "../src/services/unifiedLedger";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   goalToRecord,
   recordToGoal,
@@ -251,7 +251,7 @@ describe("3123-P01 one ScheduleStore port (kinds/states census)", () => {
       "deleted",
     ]);
     expect(UNIFIED_SCHEDULES_TABLE).toBe("unified_schedules");
-    const port = source("src/data/unifiedSchedulePorts.ts");
+    const port = source("src/supra/supratik/ports/unifiedSchedulePorts.ts");
     for (const kind of UNIFIED_SCHEDULE_KINDS as readonly string[]) {
       expect(port.split(`"${kind}"`).length - 1).toBe(1);
     }
@@ -508,7 +508,7 @@ describe("3123-P05 one ledger write entry", () => {
     for (const file of [
       "src/agents/orchestrator/scheduleCallbackRunRecords.ts",
       "src/agents/orchestrator/scheduleWatchdog.ts",
-      "src/services/jobPipelineEngine.ts",
+      "src/supra/supraflo/core/jobPipelineEngine.ts",
     ]) {
       const body = source(file);
       expect(body).toContain("recordLedgerRun");
@@ -681,12 +681,12 @@ describe("3123-P10 before/after counts", () => {
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
       "src/data/drizzleSchema.ts",
-      "src/data/unifiedSchedulePorts.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
     ]);
-    expect(source("src/data/unifiedSchedulePorts.ts")).toContain(
+    expect(source("src/supra/supratik/ports/unifiedSchedulePorts.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",
     );
     // Zero live paused_schedules references outside the retention
@@ -742,8 +742,8 @@ describe("3123-P12 scoping preserved", () => {
     for (const file of [
       "src/services/unifiedLedger.ts",
       "src/services/unifiedScheduleManagement.ts",
-      "src/data/unifiedSchedulePorts.ts",
-      "src/data/d1UnifiedScheduleAdapter.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
+      "src/supra/supratik/adapters/d1UnifiedScheduleAdapter.ts",
     ]) {
       const body = source(file);
       for (const table of ["mas_async_jobs", "mas_job_outcomes"]) {
@@ -755,7 +755,7 @@ describe("3123-P12 scoping preserved", () => {
       // ledger service and the port), not silently dropped.
       if (
         file === "src/services/unifiedLedger.ts" ||
-        file === "src/data/unifiedSchedulePorts.ts"
+        file === "src/supra/supratik/ports/unifiedSchedulePorts.ts"
       ) {
         expect(body).toContain("mas_async_jobs");
         expect(body).toContain("mas_job_outcomes");
@@ -764,10 +764,10 @@ describe("3123-P12 scoping preserved", () => {
   });
 
   it("the D1 chain projection is untouched (still the projection, not the store)", () => {
-    const body = source("src/data/d1ChainScheduleAdapter.ts");
+    const body = source("src/supra/supratik/adapters/d1ChainScheduleAdapter.ts");
     expect(body).toContain("D1ChainScheduleAdapter");
     expect(liveSrcContaining("unified_schedules")).not.toContain(
-      "src/data/d1ChainScheduleAdapter.ts",
+      "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts",
     );
   });
 

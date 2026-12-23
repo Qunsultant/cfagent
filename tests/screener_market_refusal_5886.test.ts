@@ -22,13 +22,13 @@
  * drives the generic steps.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import {
   createBuiltinStepRegistry,
   GOAL_SCREEN_ON_MARKET_CHAIN,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   createFeedStepRegistry,
   FEED_PULL_STEP,
@@ -38,17 +38,17 @@ import {
   registerEnrichStep,
   ENRICH_APPLY_STEP,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   registerAnalyzeStep,
   ANALYZE_APPLY_STEP,
   type AnalyzeStepDeps,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   registerGenerateStep,
   GENERATE_APPLY_STEP,
   type GenerateStepDeps,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 
 const GOAL_SCREEN = {
   scenario: { goalKind: "growth", direction: "long" },

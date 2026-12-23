@@ -14,8 +14,8 @@
  * and the NaN cadence (#5896) are out of scope and unpinned here.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   DECLARED_TASK_CALLBACK,
   ivHistoryCollectionToRecord,

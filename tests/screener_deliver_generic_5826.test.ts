@@ -32,8 +32,8 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
@@ -54,12 +54,14 @@ import {
   SCREENER_STORE_STEP,
   screenerFamilyJobIds,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
-import type { DataProvider,
+import type {
+  DataProvider,
   DataResult,
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,

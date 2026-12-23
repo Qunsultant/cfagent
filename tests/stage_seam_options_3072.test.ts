@@ -7,7 +7,7 @@
  * the enforced rule rather than a comment.
  */
 import { describe, expect, it, vi } from "vitest";
-import { emitOptionsStageBoundaries } from "../src/workflows/optionsStageSeam";
+import { emitOptionsStageBoundaries } from "../src/supra/supraflo/adapters/optionsStageSeam";
 import { OPTIONS_SCREEN_PHASES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 describe("options stage boundaries (#3072, retired by #3186 step 3d)", () => {

@@ -335,7 +335,6 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSchemaMarker.ts",
   "data/doSchemaMigrations.ts",
   "data/doSqliteAdaptationAuditAdapter.ts",
-  "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteAutopilotStateAdapter.ts",
   "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteChallengerAdapter.ts",

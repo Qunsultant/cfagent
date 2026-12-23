@@ -23,8 +23,8 @@ import {
   resolveScheduleAllowPausedTrigger,
   SCHEDULE_ALLOW_PAUSED_TRIGGER_SETTING_KEY,
 } from "@supra/tik/config";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 
 const NOW = "2026-11-28T13:00:00.000Z";
 const MONTHLY_SECONDS = 2_592_000;

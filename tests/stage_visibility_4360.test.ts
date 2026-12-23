@@ -26,18 +26,18 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   jobStageActionEvent,
   type JobStageActionInput,
-} from "../src/services/jobPipelineEvents";
+} from "../src/supra/supraflo/core/jobPipelineEvents";
 import type { MessageEnvelope, MessagePublisher, PublishReport } from "../src/messaging/messagingPorts";
 import {
   createJobPipelineEventsHandler,
   type JobPipelineEventsHandlerDeps,
 } from "../src/messaging/jobPipelineEventsConsumer";
-import { stageEventFromEnvelope } from "../src/services/jobStageEvents";
+import { stageEventFromEnvelope } from "../src/supra/supraflo/core/jobStageEvents";
 import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEventAdapter";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
 import { MockD1Database } from "./mock-d1";
