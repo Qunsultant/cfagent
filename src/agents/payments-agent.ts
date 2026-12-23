@@ -30,7 +30,7 @@
 
 import { PortThink } from "../actors/thinkAdapter";
 import { resolveEnvironmentConfig } from "../config/environment";
-import type { A2AAttribution } from "../a2a/meshCredentials";
+import type { A2AAttribution } from "@supra/sec";
 import {
   dispatchPaymentsA2A,
   paymentsA2AOutcome,

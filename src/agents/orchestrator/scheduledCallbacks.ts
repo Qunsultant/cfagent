@@ -35,7 +35,7 @@ import { enforceBrokerDispatch, enforceServiceDispatch, resolveDispatchCandidate
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
-import { wiredAliasKv } from "@supra/sec/sessions/session";
+import { wiredAliasKv } from "@supra/sec";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import type { JobRunOutcome, JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../../data/jobRunRecordPorts";

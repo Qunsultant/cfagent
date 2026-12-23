@@ -6,7 +6,7 @@ export * from "./agent-cards";
 
 import { A2A_CARDS, A2A_CARD_PATHS, getAgentCard } from "./agent-cards";
 import { resolveA2AAgent, resolveA2AInstanceName } from "./resolution";
-import { authenticateA2A } from "./meshCredentials";
+import { authenticateA2A } from "@supra/sec";
 import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
