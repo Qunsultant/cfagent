@@ -8,13 +8,18 @@ name: PR Closed
 #
 #   close-merged     (merged == true)  replaces close-merged-issues.yml
 #   closure-watchdog (merged == false) replaces pr-closure-watchdog.yml
+#   label-superseded (opened/reopened/edited) labels `Supersedes #<old>`
+#                    targets `superseded` (#8112)
+#   close-superseded (merged) verifies successor proof and auto-closes the
+#                    declared old PRs, alerting only on mismatch (#8112)
 #
-# A manual dispatch is a close-merged replay for the named PR (the
-# closure-watchdog half needs a real closure event, as before).
+# A manual dispatch is a replay for the named PR: close-merged plus
+# close-superseded (retroactive superseded closure for an already-merged
+# successor); the closure-watchdog half needs a real closure event.
 
 on:
   pull_request_target:
-    types: [closed]
+    types: [opened, reopened, edited, closed]
   workflow_dispatch:
     inputs:
       pr:
@@ -71,7 +76,7 @@ jobs:
     # loss. If the head branch has already been deleted, it files an
     # incident issue with the commit SHA so the unmerged work can be
     # salvaged before GC.
-    if: github.event.pull_request.merged == false
+    if: github.event.action == 'closed' && github.event.pull_request.merged == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -119,8 +124,29 @@ jobs:
           }
 
           # No label bypass: a 'superseded' label is a claim, not proof.
-          # Verification below always runs; branch deletion happens only
-          # after zero unmerged functional diff vs main is proven.
+          # Recorded successor proof (#8112) is accepted only after
+          # re-verification here: superseded label + proof-bundle marker
+          # naming a merged successor + successor-proof verifier PASS
+          # (same issue, old file set subset of successor's). Anything
+          # else falls through to the classic zero-diff verification.
+          LABELS=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '[.labels[].name] | join(",")' || echo "")
+          case ",$LABELS," in
+            *,superseded,*)
+              MARKER=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -o "superseded-proof: old=$PR_NUMBER successor=[0-9]* verdict=PASS" | tail -1 || true)
+              SUCCESSOR=$(echo "$MARKER" | sed -n 's/.*successor=\([0-9]*\).*/\1/p')
+              if [ -n "$SUCCESSOR" ]; then
+                MERGED=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$SUCCESSOR" --jq '.merged' || echo "false")
+                if [ "$MERGED" = "true" ] && bash scripts/ci/superseded_proof_bundle.sh "$PR_NUMBER" "$SUCCESSOR" /tmp/superseded-bundle.json; then
+                  if python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json; then
+                    echo "Recorded successor proof re-verified: PR #$PR_NUMBER superseded by merged PR #$SUCCESSOR."
+                    delete_stale_branch
+                    exit 0
+                  fi
+                  echo "Recorded successor proof did NOT re-verify; falling through to classic verification."
+                fi
+              fi
+              ;;
+          esac
 
           echo "Evaluating closed PR #$PR_NUMBER ($HEAD_SHA)..."
           git fetch origin "$HEAD_SHA" || git fetch origin "+refs/pull/$PR_NUMBER/head:pr-$PR_NUMBER" || true
@@ -186,3 +212,126 @@ jobs:
               -f labels="anomaly,unmerged-work-detected" \
               --jq '.html_url'
           fi
+
+  label-superseded:
+    name: Label declared superseded PRs
+    # #8112: a successor PR declaring `Supersedes #<old>` labels the old PR
+    # `superseded` at open/reopen/edit. The label is a claim, not proof:
+    # closure still requires successor-proof verification on merge, and the
+    # watchdog re-verifies recorded proof before accepting any close.
+    if: github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'edited'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: label-superseded-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Mint App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+
+      - name: Label declared superseded PRs
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          SUCCESSOR_PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PR_BODY" > /tmp/successor-body.md
+          for OLD in $(python3 scripts/ci/verify_pr_closure.py --parse-supersedes /tmp/successor-body.md); do
+            STATE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$OLD" --jq '.state' || echo "missing")
+            if [ "$STATE" != "open" ]; then
+              echo "Superseded target #$OLD is $STATE; not labeling."
+              continue
+            fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name="superseded" -f color="ededed" -f description="Superseded by a successor PR; closes automatically on successor merge after proof verification (#8112)" >/dev/null 2>&1 || true
+            gh pr edit "$OLD" --add-label "superseded"
+            echo "Labeled PR #$OLD superseded (declared by successor #$SUCCESSOR_PR)."
+          done
+
+  close-superseded:
+    name: Auto-close superseded PRs on successor merge
+    # #8112: on successor merge (or workflow_dispatch replay naming the
+    # merged successor), verify same issue + old changed-file set subset of
+    # successor's (+docs/changelog allowance), post the proof bundle, then
+    # auto-close the old PR and delete its branch. Mismatch alerts on the
+    # old PR and does not close it. No manual per-PR decision in the
+    # normal path.
+    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'closed' && github.event.pull_request.merged == true)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: close-superseded-${{ github.event.pull_request.number || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Mint App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+
+      - name: Verify successor proof and auto-close superseded PRs
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          SUCCESSOR_PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          set -euo pipefail
+          SUCCESSOR_JSON=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$SUCCESSOR_PR")
+          if [ "$(echo "$SUCCESSOR_JSON" | jq -r '.merged')" != "true" ]; then
+            echo "Successor PR #$SUCCESSOR_PR is not merged; nothing to close."
+            exit 0
+          fi
+          echo "$SUCCESSOR_JSON" | jq -r '.body // ""' > /tmp/successor-body.md
+          for OLD in $(python3 scripts/ci/verify_pr_closure.py --parse-supersedes /tmp/successor-body.md); do
+            OLD_JSON=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$OLD" || echo '{}')
+            if [ "$(echo "$OLD_JSON" | jq -r '.state // "missing"')" != "open" ]; then
+              echo "Superseded target #$OLD is not open; skipping."
+              continue
+            fi
+            bash scripts/ci/superseded_proof_bundle.sh "$OLD" "$SUCCESSOR_PR" /tmp/superseded-bundle.json
+            set +e
+            python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json
+            STATUS=$?
+            set -e
+            python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md || true
+            if [ $STATUS -ne 0 ]; then
+              echo "::warning::Superseded proof mismatch for PR #$OLD (successor #$SUCCESSOR_PR); alerting, not closing."
+              { echo "## ⚠️ Superseded auto-close held (#8112)"; echo; echo "Successor PR #$SUCCESSOR_PR merged declaring \`Supersedes #$OLD\`, but successor-proof verification failed. This PR stays open; harvest the old-only delta or fix the declaration."; echo; cat /tmp/superseded-proof.md; } > /tmp/superseded-alert.md
+              gh pr comment "$OLD" --body-file /tmp/superseded-alert.md
+              continue
+            fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name="superseded" -f color="ededed" -f description="Superseded by a successor PR; closes automatically on successor merge after proof verification (#8112)" >/dev/null 2>&1 || true
+            gh pr edit "$OLD" --add-label "superseded" || true
+            gh pr comment "$OLD" --body-file /tmp/superseded-proof.md
+            gh pr close "$OLD" --comment "Closed automatically: superseded by merged PR #$SUCCESSOR_PR; successor proof verified above (#8112)."
+            HEAD_REF=$(echo "$OLD_JSON" | jq -r '.head.ref // ""')
+            IS_FORK=$(echo "$OLD_JSON" | jq -r '.head.repo.fork // false')
+            if [ "$IS_FORK" != "true" ] && [ -n "$HEAD_REF" ] && [ "$HEAD_REF" != "main" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$HEAD_REF" >/dev/null 2>&1 || true
+            fi
+            echo "Auto-closed PR #$OLD as superseded by merged PR #$SUCCESSOR_PR."
+          done
