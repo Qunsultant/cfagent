@@ -43,7 +43,6 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  MeshDoorError,
   proposeStockTradeViaDoor,
   proposeOptionsTradeViaDoor,
   getTradingAccountsViaDoor,
@@ -52,6 +51,7 @@ import {
   listReportAssetsViaDoor,
   getReportAssetViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   ProposeStockTradeCommand,
   ProposeOptionsTradeCommand,

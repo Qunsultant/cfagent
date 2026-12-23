@@ -381,3 +381,8 @@ Implements: REQ-5, REQ-4.
 Combines: SupraVia, SupraReg, and each owning capability.
 
 Owned by: TekHub (SupraVia, SupraReg).
+
+
+Door-identity way (#8128 slice 6c-1): resolve acting identity through the
+one SupraVia gate before any stub/dispatch; refuse missing, blank, or retired
+synthetic identities with the coded `MeshDoorError`; never default an identity.

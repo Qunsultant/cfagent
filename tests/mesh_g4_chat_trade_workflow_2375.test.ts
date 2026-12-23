@@ -82,11 +82,11 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { getUserDid } from "../src/agents/did";
 import {
-  MeshDoorError,
   startTradeApprovalViaDoor,
   decideTradeApprovalViaDoor,
   getTradeApprovalStatusViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   ProposeStockTradeCommand,
   StartTradeApprovalCommand,
