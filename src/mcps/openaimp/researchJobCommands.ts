@@ -19,7 +19,7 @@ import {
   type ResearchDispatchTarget,
   type ResearchStageOp,
 } from "../../workflows/researchScreenEngine";
-import { createWorkflowResearchDispatch } from "../../workflows/researchWorkflowStageDeps";
+import { createWorkflowResearchDispatch } from "../../supra/supraflo/adapters/researchWorkflowStageDeps";
 import { RESEARCH_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
 import { researchEngineJobId } from "../../workflows/researchDataPorts";
 import {
@@ -27,9 +27,9 @@ import {
   EVALUATE_APPLY_STEP,
   createDefaultResearchStepDeps,
   registerResearchSteps,
-} from "../../services/researchPipelineJobs";
-import { createJobPipelineControl } from "../../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../../services/jobPipelineSteps";
+} from "../../supra/supraflo/adapters/researchPipelineJobs";
+import { createJobPipelineControl } from "../../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../../supra/supraflo/core/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { ResearchConfigService, type ResearchConfig } from "../../services/researchConfig";

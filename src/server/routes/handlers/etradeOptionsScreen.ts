@@ -51,7 +51,7 @@ import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
   startOptionsScreenWorkflow,
-} from "../../../workflows/optionsWorkflowHost";
+} from "../../../supra/supraflo/adapters/optionsWorkflowHost";
 import {
   createManualOptionsRecordBuilder,
   createManualOptionsScreenDelivery,

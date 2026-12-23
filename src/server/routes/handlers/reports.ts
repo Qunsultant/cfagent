@@ -24,7 +24,7 @@ import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { RunSummary } from "../../../services/runSummaries";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../../supra/supraflo/core/jobRunRecords";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
@@ -51,7 +51,7 @@ import {
   type ScheduledJobOutcomeInput,
 } from "../../../observability/scheduledJobOutcomes";
 import { parseTraceparent } from "../../../observability/observabilityPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 
@@ -1098,7 +1098,7 @@ function runConfirmationToItem(row: {
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
     const { latestSuccessfulBackfillRunAt } = await import(
-      "../../../services/discreteJobExecutors"
+      "../../../supra/supraflo/core/discreteJobExecutors"
     );
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
@@ -1134,7 +1134,7 @@ function runConfirmationToItem(row: {
           ? "scheduled"
           : "manual";
       const { startDiscreteJob } = await import(
-        "../../../services/discreteJobDispatch"
+        "../../../supra/supraflo/core/discreteJobDispatch"
       );
       const { instanceId } = await startDiscreteJob(deps.env as Env, "reports-index-backfill", {
         trigger,
@@ -1238,7 +1238,7 @@ function runConfirmationToItem(row: {
       // detail lookup. Best-effort like scan/discovery above — the
       // list surface names an unreadable D1 ledger in storeErrors.
       try {
-        const { listD1JobRunRecords } = await import("../../../services/jobRunRecordReads");
+        const { listD1JobRunRecords } = await import("../../../supra/supraflo/core/jobRunRecordReads");
         const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
         const records = deps.jobRunRecordReader
           ? await deps.jobRunRecordReader(100)

@@ -46,7 +46,12 @@ import {
   AGENTIC_LOOP_UNAVAILABLE_REASON,
   type ScheduleProvenance,
 } from "../schedule";
-import type { AgentScheduleLoopSettings } from "./agentScheduleLoopSettings";
+import {
+  type AgentScheduleLoopSettings,
+  createD1PendingScheduleApprovalPort,
+  type PendingScheduleApprovalPort,
+  type UnifiedScheduleRecord,
+} from "@supra/tik/data-ports";
 import type { Permission } from "@supra/sec/authz/authorization";
 import { authorize, type AuthorizationDecision } from "@supra/sec/authz/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
@@ -54,7 +59,7 @@ import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
-import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
+import { buildJobRunRecord, type JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
@@ -62,10 +67,6 @@ import {
 } from "../data/createJobRunRecordPorts";
 import type { AgentScheduleItem } from "../types";
 import type { Env } from "../types";
-import {
-  createD1PendingScheduleApprovalPort,
-  type PendingScheduleApprovalPort,
-} from "../data/d1PendingScheduleApprovalsAdapter";
 import type {
   ResolvedScheduleTiming,
   ScheduleAlarmLike,
@@ -73,10 +74,9 @@ import type {
   UnifiedOpResult,
   UnifiedStoreLike,
 } from "./unifiedScheduleManagement";
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
-import { isExternalSendStage } from "./workflowStageSchedule";
-import type { ResolvedWorkflowStage } from "./workflowStageSchedule";
+import { isExternalSendStage } from "../supra/supraflo/core/workflowStageSchedule";
+import type { ResolvedWorkflowStage } from "../supra/supraflo/core/workflowStageSchedule";
 import {
   activateCreatedSchedule,
   pauseUnifiedSchedule,
@@ -628,7 +628,7 @@ export interface AgentGoalScheduleAdapter {
  * The stages adapter (#3310): the unified-store record for one
  * pipeline job stage, armed through the SDK alarm substrate with the
  * internal-only `runWorkflowStage` callback. Implemented by
- * `createWorkflowStageScheduleAdapter` (src/services/workflowStageSchedule.ts)
+ * `createWorkflowStageScheduleAdapter` (src/supra/supraflo/core/workflowStageSchedule.ts)
  * over the one management service — no second management path.
  */
 export interface AgentWorkflowStageScheduleAdapter {

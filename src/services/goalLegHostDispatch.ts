@@ -39,8 +39,8 @@ import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { Env } from "../types";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobRunRecorder } from "./jobPipelineEngine";
-import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../supra/supraflo/core/jobPipelineConfig";
 import {
   readTenantBrokerSelection,
   type TenantBrokerSelectionRead,
@@ -66,7 +66,7 @@ import {
   type AwaitOptionsWorkflowRunOpts,
   type OptionsWorkflowRunView,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 
 /** The goal leg's dispatch decision: the host, or the unchanged sync dispatch. */
 export interface GoalLegDispatchDecision {

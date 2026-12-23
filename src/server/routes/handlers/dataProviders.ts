@@ -145,23 +145,24 @@ import { ENRICH_JOB_CODES } from "../../../services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
   type EnrichJobSurfaceView,
-} from "../../../services/enrichPipelineJobs";
+} from "../../../supra/supraflo/adapters/enrichPipelineJobs";
 import { ANALYZE_JOB_CODES } from "../../../services/analyzeJobs";
 import {
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
-} from "../../../services/analyzePipelineJobs";
+} from "../../../supra/supraflo/adapters/analyzePipelineJobs";
 import { GENERATE_JOB_CODES } from "@supra/doc";
+
 import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
-} from "../../../services/generatePipelineJobs";
+} from "../../../supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_JOB_CODES, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView } from "@supra/pub/jobs";
-import { PIPELINE_CHAIN_CODES } from "../../../services/pipelineChains";
+import { PIPELINE_CHAIN_CODES } from "../../../supra/supraflo/core/pipelineChains";
 import {
   CHAIN_PIPELINE_CATALOG,
   type PipelineChainSurfaceView,
-} from "../../../services/chainPipelineJobs";
+} from "../../../supra/supraflo/adapters/chainPipelineJobs";
 import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

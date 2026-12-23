@@ -79,7 +79,7 @@ import {
   type ScheduledJobOutcomeInput,
 } from "../../../observability/scheduledJobOutcomes";
 import { parseTraceparent } from "../../../observability/observabilityPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 
@@ -91,7 +91,7 @@ import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
-import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
+import type { JobOutcomeTrigger } from "../../../supra/supraflo/core/jobOutcomes";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";

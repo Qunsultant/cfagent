@@ -110,7 +110,7 @@ import {
   type PaymentWorkflowHost,
 } from "../../../services/paymentWorkflowSubmission";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
 import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
 import {
@@ -9609,7 +9609,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // content provider, and marks the day itself. The route only
       // dispatches and returns a queued receipt; a dispatch failure
       // is a 500 with NO marker (retry next tick).
-      const { startDiscreteJob } = await import("../../../services/discreteJobDispatch");
+      const { startDiscreteJob } = await import("../../../supra/supraflo/core/discreteJobDispatch");
       const { instanceId } = await startDiscreteJob(deps.env, "lifecycle-digest", {
         itemsByUser,
         trigger: "scheduled",

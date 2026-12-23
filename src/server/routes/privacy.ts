@@ -26,8 +26,11 @@ import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentit
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
-import { handleChainStatusRoute, handleReconcileChainsRoute } from "../../data/chainStatusRoute";
-import { readChainStatus } from "../../data/createChainSchedulePorts";
+import {
+  handleChainStatusRoute,
+  handleReconcileChainsRoute,
+  readChainStatus,
+} from "@supra/tik";
 import {
   listD1SynthesizedSourceRecords,
   reconcileChainSchedulesFromSource,
@@ -516,7 +519,7 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
         // Fallback: a workflow job id — the D1 job run records,
         // matched on the async-job link first, then on the job id.
         const { listD1JobRunRecords } = await import(
-          "../../services/jobRunRecordReads"
+          "../../supra/supraflo/core/jobRunRecordReads"
         );
         const records = await listD1JobRunRecords(env, 100);
         const record =
