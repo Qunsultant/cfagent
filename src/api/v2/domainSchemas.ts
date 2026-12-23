@@ -2263,7 +2263,7 @@ export const MeshRegistryResponseSchema = z.object({
 // - /api/schedule/* — src/server/routes/trading.ts
 //   handleTradingScheduleRoutes (session-gated 401 before any body read;
 //   goal CRUD through the D1 goal service, ticks + runs through D1).
-// - /api/schedules* — src/server/routes/handlers/schedules.ts
+// - /api/schedules* — src/supra/supratik/doors/schedulesHandler.ts
 //   handleSchedulesRoutes via the Worker + D1 copilot router
 //   (src/server/routes/copilotSchedulesWorkerApi.ts, zero DO forwarding
 //   per its header; live-alarm arming fails closed from the factory).
@@ -2307,7 +2307,7 @@ export const ScheduleGoalsListResponseSchema = z.object({
 
 /**
  * POST /api/schedule/goals body (AddGoalInput,
- * src/services/goalScheduleService.ts). The handler 400s a missing body
+ * src/supra/supratik/core/goalScheduleService.ts). The handler 400s a missing body
  * and the service validates every field; provenance/actor are
  * server-stamped from the session, never caller-supplied.
  */

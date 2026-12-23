@@ -14,7 +14,7 @@
 import type { Schedule, ScheduleCriteria } from "agents";
 import { agentDbBinding } from "../../config/envBindings";
 import type { Env } from "../../types";
-import type { SchedulesRouteDeps } from "./handlers/schedules";
+import type { SchedulesRouteDeps } from "@supra/tik";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { resolveEffectiveScheduleFloor } from "../../services/scheduleControls";
 import {

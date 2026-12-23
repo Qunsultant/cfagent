@@ -33,7 +33,7 @@ import { universeValues } from "../../../config/vocabulary";
 import { sortByLogicalSequence } from "../../../supra/supraflo/core/jobSequence";
 import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
 import { authenticateWorkerApiRequest } from "../../../server/routes/workerApiDispatch";
-import { resolveScheduleControlCaller } from "../../../server/routes/handlers/schedules";
+import { resolveScheduleControlCaller } from "@supra/tik";
 import type { Env } from "../../../types";
 import type { PipelineChainSurfaceView } from "../../../services/chainPipelineJobs";
 import { FEED_JOB_SEEDS } from "@supra/tap/seeds";

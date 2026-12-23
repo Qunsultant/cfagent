@@ -89,7 +89,7 @@ describe("S1 scheduled discovery constructions", () => {
 
   it("trigger-discovery route construction passes platformDeps with blobStorage", () => {
     const block = constructionBefore(
-      src("server/routes/handlers/schedules.ts"),
+      src("supra/supratik/doors/schedulesHandler.ts"),
       "service.autonomousStrategyDiscovery(built.value"
     );
     expect(block).toContain("blobStorage");

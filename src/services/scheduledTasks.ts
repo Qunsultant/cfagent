@@ -1586,7 +1586,7 @@ export class ScheduledTasksService {
     /** Issue #2373 (slice C): schedule kind for paid routing â€”
      *  absent fails closed to recurring (coverage-only), exactly
      *  like the goal tick. Carried on the schedule payload by the
-     *  schedule-creation guard in src/server/routes/handlers/schedules.ts;
+     *  schedule-creation guard in src/supra/supratik/doors/schedulesHandler.ts;
      *  legacy payloads without it are treated as recurring. */
     scheduleKind?: "one_off" | "recurring";
     /** Issue #2373 (slice C): human authorization at submission

@@ -37,7 +37,7 @@ import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
-import { handleSchedulesRoutes } from "../../../server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "../doors/schedulesHandler";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,

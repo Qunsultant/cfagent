@@ -1,4 +1,10 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * src/supra/supratik/core/goalScheduleService.ts (#8306, SupraTik move slice D).
+ * Zero consumers; retained path-mirrored for audit only.
+ * Do not import.
+ */
+/**
  * Issue #6935 slice 5 — the Worker-side goal service (one implementation).
  *
  * The goal lifecycle (list / add / remove / enable + the builtin-goals

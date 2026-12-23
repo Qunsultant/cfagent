@@ -127,7 +127,7 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   ["src/actors/cfAgentsAdapter.ts", 1, "permanent — Agents-SDK shim (ADR-out)"],
   // #7530: receiptSurface moved to D1 prepare() (surface 3).
   ["src/server/routes/handlers/orchestratorMigration.ts", 3, "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy"],
-  ["src/server/routes/handlers/schedules.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
   // Issue #2437: checkpointed audit-chain verification — one read-only
   // rowid-window SELECT (WHERE rowid > ?) over the DO's own mas_events.
   // No repository port can express a rowid window (the where-language
@@ -1150,8 +1150,8 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/platformTenants.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/doors/platformUsers.ts", "wiredAliasKv", 2],
   ["src/supra/suprasec/doors/platformUsers.ts", "wiredMembershipStore", 2],
-  ["src/server/routes/handlers/schedules.ts", "wiredAliasKv", 2],
-  ["src/server/routes/handlers/schedules.ts", "wiredMembershipStore", 3],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "wiredAliasKv", 2],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "wiredMembershipStore", 3],
   ["src/supra/suprasec/doors/serviceUser.ts", "wiredMembershipStore", 1],
   ["src/server/routes/nav.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/nav.ts", "wiredMembershipStore", 1],

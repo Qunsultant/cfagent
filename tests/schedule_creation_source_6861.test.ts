@@ -18,7 +18,7 @@ import {
   systemProvenance,
 } from "../src/services/consolidatedScheduling";
 import { agentScheduleProvenance } from "../src/services/agentScheduleCapability";
-import { createGoalScheduleService } from "../src/services/goalScheduleService";
+import { createGoalScheduleService } from "../src/supra/supratik/core/goalScheduleService";
 import {
   createWorkflowStageSchedule,
   pausedScreenScheduleToRecord,
