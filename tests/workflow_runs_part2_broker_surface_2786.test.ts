@@ -29,7 +29,7 @@ import {
   type WorkflowRun,
   type WorkflowRunJobRow,
 } from "../src/services/workflowRuns";
-import { STOCK_STAGE_IDS } from "../src/workflows/stageMessage";
+import { STOCK_STAGE_IDS } from "../src/supra/supraflo/core/stageMessage";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { documentRunSource } from "../src/client/docsAndReports";
 import {

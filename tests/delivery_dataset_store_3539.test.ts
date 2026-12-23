@@ -34,11 +34,6 @@ import {
   D1DeliveryDatasetStore,
   ensureDeliveryDatasetSchema,
 } from "../src/data/d1DeliveryDatasetAdapter";
-import {
-  DoSqliteDeliveryDatasetStore,
-  DELIVERY_DATASET_SCHEMA_MIGRATION,
-  DELIVERY_DATASET_SCHEMA_STORE,
-} from "../src/data/doSqliteDeliveryDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { createDeliveryDatasetPorts } from "../src/data/createDeliveryDatasetPorts";
 import {
@@ -52,7 +47,6 @@ import type {
   DeliveryDatasetStore,
   DeliveryDatasetStoreInput,
 } from "../src/data/deliveryDatasetPorts";
-import type { SqlStorage } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
@@ -103,18 +97,6 @@ class MockD1Database {
   }
 }
 
-/** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
 
 const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;
@@ -322,13 +304,6 @@ describe("delivery-dataset store conformance (#3539)", () => {
     await conformance(() => new InMemoryDeliveryDatasetStore());
   });
 
-  it("DO-SQLite residency (legacy ensure)", async () => {
-    const sql = new SqliteTestStorage();
-    await conformance(
-      () => new DoSqliteDeliveryDatasetStore(sql as unknown as SqlStorage),
-    );
-  });
-
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
@@ -348,26 +323,6 @@ describe("delivery-dataset store conformance (#3539)", () => {
       "run-3",
       "run-2",
     ]);
-  });
-
-  it("the DO managed mode records its declared migration in the ledger", async () => {
-    const sql = new SqliteTestStorage();
-    const store = new DoSqliteDeliveryDatasetStore(sql as unknown as SqlStorage, {
-      schemaMigrationMode: "managed",
-    });
-    await store.store(input("run-1", T0));
-    const ledger = sql.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = ?",
-      )
-      .all(DELIVERY_DATASET_SCHEMA_STORE) as Array<{ version: number; name: string }>;
-    expect(ledger).toEqual([
-      {
-        version: DELIVERY_DATASET_SCHEMA_MIGRATION.version,
-        name: DELIVERY_DATASET_SCHEMA_MIGRATION.name,
-      },
-    ]);
-    expect((await store.latest(JOB))?.run.runId).toBe("run-1");
   });
 
   it("job_delivery_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {

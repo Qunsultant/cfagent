@@ -40,7 +40,7 @@ import {
   memoryStageClaims,
   type OptionsStagePort,
 } from "../src/workflows/optionsScreenWorkflow";
-import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageClaimStore } from "../src/workflows/stageReportConsumer";
 
 /** A sink that records every event it receives (tests/otel_job_pipeline_5081 idiom). */

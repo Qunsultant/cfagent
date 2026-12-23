@@ -89,8 +89,8 @@ import {
   panelResultToPipelineResult,
   type StrategyScreenAgents,
 } from "./strategyScreenPorts";
-import type { StageMessage } from "./stageMessage";
-import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "./stageRuntimeIds";
+import type { StageMessage } from "../supra/supraflo/core/stageMessage";
+import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 import type { PanelDiscoveryResult } from "../services/recommendationKernel";
 import type { ProductionComparisonResult } from "../services/comparisonRunner";
 import type { ScanRunStore } from "../data/scanRunPorts";

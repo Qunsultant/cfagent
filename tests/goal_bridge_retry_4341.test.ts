@@ -32,7 +32,7 @@ import {
   resolveStageRetryBudget,
   stageRetryBucket,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 const DELIVER_STAGE = {
   stage: "deliver",

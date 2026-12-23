@@ -27,7 +27,7 @@ import {
 import {
   RESEARCH_PIPELINE_STAGES,
   type ResearchPipelineStage,
-} from "../workflows/stageRuntimeIds";
+} from "../supra/supraflo/core/stageRuntimeIds";
 import {
   researchArtifactKey,
   researchEngineJobId,

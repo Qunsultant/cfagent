@@ -18,7 +18,6 @@
  *   (withStalenessFlag), never silently served; missing lists fail
  *   loudly.
  */
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
   createEtfHoldingsIndexMembershipAdapter,
@@ -33,7 +32,6 @@ import type {
   IndexListStore,
 } from "../src/data/indexListPorts";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { SqlIndexListStore } from "../src/data/doSqliteIndexListAdapter";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { MockD1Database } from "./mock-d1";
 import { produceIndexListSnapshot } from "../src/services/indexListProducer";
@@ -80,21 +78,6 @@ function makeService() {
     wikipedia: createWikipediaIndexMembershipAdapter(async () => DOW_HTML, "2026-11-02"),
     holdings: createEtfHoldingsIndexMembershipAdapter(async () => IWM_CSV, "2026-11-02"),
   });
-}
-
-/** node:sqlite executor with the FeedSqlExecutor shape. */
-function makeSqlExecutor() {
-  const sqlite = new DatabaseSync(":memory:");
-  return {
-    exec(query: string, ...params: unknown[]): Iterable<unknown> {
-      const stmt = sqlite.prepare(query);
-      if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-        return stmt.all(...(params as never[])) as unknown[];
-      }
-      stmt.run(...(params as never[]));
-      return [];
-    },
-  };
 }
 
 /** Minimal fake D1Database: supports exactly the statements the D1 adapter issues. */
@@ -172,19 +155,6 @@ describe("index-list store conformance (#1980)", () => {
     });
   }
 
-  it("the retired DO adapter fails explicitly instead of writing DO SQLite", async () => {
-    const store = new SqlIndexListStore(makeSqlExecutor());
-    await expect(
-      store.store({
-        index: "dow",
-        snapshotDate: "2026-11-02",
-        symbols: [{ symbol: "AAPL" }],
-        source: "wikipedia",
-        sourceLabel: "Wikipedia",
-        derivedFromHoldings: false,
-      }),
-    ).rejects.toThrow(/retired.*D1 IndexListStore/i);
-  });
 });
 
 describe("index-list producer honesty (#1980)", () => {

@@ -11,8 +11,8 @@ import {
   checkpointFromChainRows,
   createAsyncJobStageCheckpointStore,
 } from "../src/workflows/stageRunnerCheckpointAdapter";
-import { planRun } from "../src/workflows/stageRunnerPlan";
-import type { StageRunnerPlan } from "../src/workflows/stageRunnerPorts";
+import { planRun } from "../src/supra/supraflo/core/stageRunnerPlan";
+import type { StageRunnerPlan } from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 function plan(): StageRunnerPlan {
   return planRun({

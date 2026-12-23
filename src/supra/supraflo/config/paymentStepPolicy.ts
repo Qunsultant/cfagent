@@ -11,7 +11,7 @@
  */
 import { DEFAULT_PIPELINE_POLICY, type PipelinePolicy } from "@supra/set";
 import { resolveStepExecutionConfig, type StepExecutionConfig } from "./stepExecutionPolicy";
-import type { PaymentStepId } from "../../../workflows/stageRuntimeIds";
+import type { PaymentStepId } from "../core/stageRuntimeIds";
 
 export type PaymentStepDurability = StepExecutionConfig;
 

@@ -31,19 +31,19 @@
  * explicit act and is refused downstream while the gate is off.
  */
 
-import type { StageName } from "../messaging/messagingPorts";
+import type { StageName } from "../../../messaging/messagingPorts";
 import type { PipelinePolicy, RetryPolicy } from "@supra/set";
-import type { StageStatus } from "../services/stageChain";
-import type { PipelineStage } from "../types";
+import type { StageStatus } from "../../../services/stageChain";
+import type { PipelineStage } from "../../../types";
 import type {
   JobRunKind,
   JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+} from "../../../data/jobRunRecordPorts";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
   type ScreenMode,
-} from "./workflowPorts";
+} from "../../../workflows/workflowPorts";
 
 /** Canonical runner stage order (the StageName vocabulary, in pipeline order). */
 export const RUNNER_STAGE_ORDER: readonly StageName[] = [

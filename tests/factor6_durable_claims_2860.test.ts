@@ -76,7 +76,7 @@ describe("Factor 6 durable claims / checkpoints (#2860)", () => {
   });
 
   it("the stage-runner checkpoint projection reads durable job rows and never writes", () => {
-    const src = readFileSync("src/workflows/stageRunnerCheckpoint.ts", "utf8");
+    const src = readFileSync("src/supra/supraflo/core/stageRunnerCheckpoint.ts", "utf8");
     expect(src).toContain("mas_async_jobs");
     expect(src).not.toContain("INSERT INTO");
     expect(src).not.toContain("UPDATE ");

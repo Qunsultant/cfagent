@@ -48,8 +48,8 @@ export const TRADE_APPROVAL_TIMEOUT = "24 hours";
  * tests/options_trading_stage_ids_3191.test.ts scans this file and fails if
  * the two drift.
  */
-export { TRADE_APPROVAL_STEP_IDS } from "../workflows/stageRuntimeIds";
-export type { TradeApprovalStepId } from "../workflows/stageRuntimeIds";
+export { TRADE_APPROVAL_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
+export type { TradeApprovalStepId } from "../supra/supraflo/core/stageRuntimeIds";
 
 /** Minimal structural step surface the flow needs (fakeable in tests). */
 export interface TradeApprovalStep {

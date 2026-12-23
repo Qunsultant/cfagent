@@ -76,7 +76,7 @@ import {
   type OptionsWorkflowRunView,
 } from "../src/workflows/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageQueueSend } from "../src/workflows/stageQueueTransport";
 import {
   createScannerScreenPorts,

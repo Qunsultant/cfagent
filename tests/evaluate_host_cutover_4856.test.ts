@@ -75,7 +75,7 @@ import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
 } from "../src/workflows/optionsWorkflowHost";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { platformChainSource, type ITradingPlatform, type StrategyRequest } from "../src/trading";
 import { runOptionsPanelViaEngine } from "../src/workflows/optionsScreenEngine";

@@ -43,7 +43,7 @@ import type { EnrichedDatasetStore } from "../data/enrichedDatasetPorts";
 import type { AnalyzedDatasetStore } from "../data/analyzedDatasetPorts";
 import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
 import type { DeliveryDatasetStore } from "../data/deliveryDatasetPorts";
-import type { StageUnitRefs } from "../workflows/stageRunnerPorts";
+import type { StageUnitRefs } from "../supra/supraflo/ports/stageRunnerPorts";
 import {
   JobStepRegistry,
   refuseGoalScreenParam,

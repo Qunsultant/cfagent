@@ -40,7 +40,7 @@ import {
   OPTIONS_PIPELINE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
   STRATEGY_PIPELINE_STAGES,
-} from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/core/stageRuntimeIds";
 import {
   optionsEngineStoresFromD1,
   optionsStageStorageFromArtifactsDeferred,

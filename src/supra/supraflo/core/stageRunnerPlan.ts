@@ -34,7 +34,7 @@ import {
   type StageRunnerUnit,
   type StageUnitCheckpoint,
   type StageUnitStatus,
-} from "./stageRunnerPorts";
+} from "../ports/stageRunnerPorts";
 
 /** Outcome code for a fan-out whose tail did not start in this round. */
 export const FANOUT_CAP_EXCEEDED = "fanout_cap_exceeded";

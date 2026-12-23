@@ -31,7 +31,7 @@ import {
   type OptionsScreenWorkflowDeps,
   type OptionsStagePort,
 } from "../src/workflows/optionsScreenWorkflow";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageClaimStore } from "../src/workflows/stageReportConsumer";
 import { SAGA_BLOCKS } from "../src/workflows/blocks/sagaBlocks";
 

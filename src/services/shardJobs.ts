@@ -53,23 +53,23 @@ import { assembleOptionsResultForServe } from "@supra/doc";
 import {
   checkpointFromStageRows,
   type StageRowLike,
-} from "../workflows/stageRunnerCheckpoint";
+} from "../supra/supraflo/core/stageRunnerCheckpoint";
 import {
   planNext,
   planRun,
   resumeUnits,
   type StageRunnerNext,
-} from "../workflows/stageRunnerPlan";
+} from "../supra/supraflo/core/stageRunnerPlan";
 import {
   DEFAULT_STAGE_TIMEOUT_MS,
   RUNNER_STAGE_ORDER,
   STAGE_RETRY_BUCKET,
   runnerStageForPipelineStage,
-} from "../workflows/stageRunnerPorts";
+} from "../supra/supraflo/ports/stageRunnerPorts";
 import type {
   StageRunnerCheckpoint,
   StageRunnerPlan,
-} from "../workflows/stageRunnerPorts";
+} from "../supra/supraflo/ports/stageRunnerPorts";
 import type { StageName } from "../messaging/messagingPorts";
 import type {
   AsyncJobChannel,

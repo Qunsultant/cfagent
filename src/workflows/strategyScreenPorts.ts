@@ -48,7 +48,7 @@ import {
   type PipelineResult,
   type StrategyRequest,
 } from "../trading";
-import type { OptionsPipelineStage } from "./stageRuntimeIds";
+import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 import type { OptionsStagePort } from "./optionsScreenWorkflow";
 import { optionsArtifactKey, type OptionsStageStorage } from "./optionsScreenPorts";
 import type { PlannerInput } from "./blocks/plannerPort";

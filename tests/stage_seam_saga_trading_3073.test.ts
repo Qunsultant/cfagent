@@ -8,8 +8,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SAGA_STEP_IDS } from "../src/workflows/stageRuntimeIds";
-import { STAGE_IDS_BY_FAMILY, stageMessage } from "../src/workflows/stageMessage";
+import { SAGA_STEP_IDS } from "../src/supra/supraflo/core/stageRuntimeIds";
+import { STAGE_IDS_BY_FAMILY, stageMessage } from "../src/supra/supraflo/core/stageMessage";
 import { createStageBoundaryEmitter } from "../src/workflows/stageBoundaryEmitter";
 
 const read = (path: string) => readFileSync(path, "utf8");

@@ -22,8 +22,8 @@
 import type { StageClaimStore } from "./stageReportConsumer";
 import { assertBlockConforms, type BlockDefinition } from "./blocks/blockContract";
 import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
-import { stageIdempotencyKey, type StageMessage } from "./stageMessage";
-import { OPTIONS_PIPELINE_STAGES } from "./stageRuntimeIds";
+import { stageIdempotencyKey, type StageMessage } from "../supra/supraflo/core/stageMessage";
+import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
 import {
   buildStageBoundaryMessage,
   publishStageBoundaryMessage,

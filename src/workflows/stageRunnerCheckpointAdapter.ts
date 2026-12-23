@@ -14,12 +14,12 @@
  */
 
 import type { ShardRow } from "../services/shardJobs";
-import { checkpointFromStageRows, type StageRowLike } from "./stageRunnerCheckpoint";
+import { checkpointFromStageRows, type StageRowLike } from "../supra/supraflo/core/stageRunnerCheckpoint";
 import type {
   StageCheckpointStore,
   StageRunnerCheckpoint,
   StageRunnerPlan,
-} from "./stageRunnerPorts";
+} from "../supra/supraflo/ports/stageRunnerPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

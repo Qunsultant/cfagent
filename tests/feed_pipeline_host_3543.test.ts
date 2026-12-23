@@ -64,7 +64,7 @@ import {
   stageMessage,
   stageIdempotencyKey,
   STAGE_IDS_BY_FAMILY,
-} from "../src/workflows/stageMessage";
+} from "../src/supra/supraflo/core/stageMessage";
 import type { Env } from "../src/types";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";

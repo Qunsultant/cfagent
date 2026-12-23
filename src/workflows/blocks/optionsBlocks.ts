@@ -25,7 +25,7 @@ import {
   type BlockComposition,
   type BlockDefinition,
 } from "./blockContract";
-import { OPTIONS_PIPELINE_STAGES } from "../stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
 
 const PROMOTION = {
   candidate: "one options workflow (#3186)",
