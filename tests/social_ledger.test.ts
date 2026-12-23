@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger, getOrCreateDraft, createDoSocialLedger, type SocialDraft } from "@supra/pub/delivery";
+import { MemorySocialLedger, getOrCreateDraft, type SocialDraft } from "@supra/pub/delivery";
 
 function draft(date: string, channel: string, text = "hi"): SocialDraft {
   return {
@@ -61,48 +61,3 @@ describe("memory ledger", () => {
   });
 });
 
-describe("DO-shaped ledger adapter", () => {
-  function fakeStorage() {
-    const map = new Map<string, unknown>();
-    return {
-      map,
-      get: async (key: string) => map.get(key),
-      put: async (key: string, value: unknown) => {
-        map.set(key, value);
-      },
-      list: async (options: { prefix: string }) => {
-        const out = new Map<string, unknown>();
-        for (const [k, v] of map) {
-          if (k.startsWith(options.prefix)) out.set(k, v);
-        }
-        return out;
-      },
-    };
-  }
-
-  it("round-trips through the async adapter and filters non-draft values", async () => {
-    const storage = fakeStorage();
-    const ledger = createDoSocialLedger(storage);
-    const d = draft("2026-10-26", "x");
-    await ledger.putDraft(d);
-    expect(await ledger.getDraft("2026-10-26", "x")).toEqual(d);
-    // A junk value under the same prefix must not surface as a draft.
-    storage.map.set("social-draft:2026-10-26:junk", { not: "a draft" });
-    const listed = await ledger.listDrafts("2026-10-26");
-    expect(listed).toEqual([d]);
-  });
-
-  it("is idempotent through the async adapter", async () => {
-    const storage = fakeStorage();
-    const ledger = createDoSocialLedger(storage);
-    let calls = 0;
-    const mk = () => {
-      calls += 1;
-      return draft("2026-10-26", "x", "one");
-    };
-    await ledger.getOrCreateDraft("2026-10-26", "x", mk);
-    const again = await ledger.getOrCreateDraft("2026-10-26", "x", mk);
-    expect(calls).toBe(1);
-    expect(again.text).toBe("one");
-  });
-});

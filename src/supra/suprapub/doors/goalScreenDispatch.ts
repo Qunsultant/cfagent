@@ -22,7 +22,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
 import { recordGoalRunOutcome } from "@supra/doc";
 import type { Env } from "../../../types";
-import { recordScreeningActivity } from "../../../services/screeningActivity";
+import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
 import { yahooDataModeLabel } from "../../../workflows/stockScreenPlanner";
 import {
   createScreeningDeliverySenders,
@@ -39,6 +39,8 @@ import { resolveTenantChannelGate } from "../core/tenantChannelGate";
 export interface GoalScreenDispatchDeps {
   env: unknown;
   getOrm: () => DatabaseORM;
+  /** #7884: activity records to D1 mas_screening_activity only. */
+  recordActivity?: typeof recordScreeningActivityD1;
 }
 
 /**
@@ -177,7 +179,7 @@ export async function persistWorkflowGoalScreenReport(
     // (deps.env is unknown-typed here; the mount passes the full env).
     { env: deps.env as unknown as Partial<Env>, userLogin },
   );
-  await recordScreeningActivity(orm as any, {
+  await (deps.recordActivity ?? recordScreeningActivityD1)(deps.env, {
     userLogin,
     kind: "screen_run",
     summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
@@ -189,7 +191,7 @@ export async function persistWorkflowGoalScreenReport(
       scenarioSource: envelope.scenarioSource,
     },
     refId: envelope.taskId,
-  }, deps.env as { AGENT_DB?: unknown });
+  });
   return stored.reportId;
 }
 
