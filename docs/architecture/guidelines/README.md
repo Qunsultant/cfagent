@@ -69,3 +69,23 @@ listing.
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Purpose
+
+Guidelines: advice with rationale, not enforceable rules.
+
+## What belongs here
+
+Guidance documents, capability residency guideline.
+
+## What does not belong here
+
+Enforceable rules (standards/), decisions (adr/).
+
+## Contents summary
+
+1 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+standards/ for enforceable form. Overall structure: [architecture README](../README.md).

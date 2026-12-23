@@ -1,0 +1,2 @@
+### Documentation
+- Architecture README slice (#8051): README.md for docs/architecture/ and every architecture subfolder (62 folders) with purpose, what belongs, what does not belong, contents summary, and relations; reference/ decided as vocabulary/lookup (not reference architecture), technical/ as the one vendor/technology home with no architecture; retention target home data/, scheduling target home SupraTik design; indexes regenerated; loose-root allowance externalized in config/document-index.json.

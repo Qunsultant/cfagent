@@ -72,3 +72,23 @@ listing.
   `blueprint/` folder, #8051).
 - [Enterprise Architectural Blueprint — Blueprint-01](blueprint-01.md) —
   approved architectural specification (moved verbatim, #8051).
+
+## Purpose
+
+Complete reusable target shapes for a class of thing.
+
+## What belongs here
+
+Target shapes, instantiation checklists, variants.
+
+## What does not belong here
+
+Single recurring solutions (patterns/), rules (principles/), plans.
+
+## Contents summary
+
+2 document(s). Full listing: generated [index.md](index.md).
+
+## Relations
+
+patterns/, principles/, enterprise/. Overall structure: [architecture README](../README.md).
