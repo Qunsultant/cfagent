@@ -177,3 +177,43 @@ split by what the code computes, not its filename:
   create), failures by name STORE_ARTIFACT_UNREADABLE and
   supraflo_unknown_job. Owner-Docker/D1 persisted-count proof
   remains the live gate, not claimed here.
+## Slice 7 (DO deprecation census + legacy sweep, recomposed onto main ea2acf36c 2026-12-23, supersedes #8071)
+
+- DO census (wrangler.jsonc, re-censused on main ea2acf36c): 10 bound
+  classes, all live Think agents with production binding callers
+  (binding-name grep counts in src excl. types.ts):
+  ORCHESTRATOR_AGENT 111, TRADING_AGENT 31, SCHEDULED_AGENT 29,
+  PAYMENTS_AGENT 15, SANDBOX_AGENT 13, AI_SEARCH_AGENT 12,
+  RESEARCH_AGENT 11, SLACK_AGENT 7, BROWSER_AGENT 6, TICKER_AGENT 5. None is
+  zero-caller; no binding/migration removal this slice — removal per
+  class requires its deterministic extraction + caller cutover first
+  (CDO #7918 data, CBO #7848, CEO #5828 screener, COO #7904
+  orchestrator/SupraTik). Already deleted+unbound: OptionsScannerMCP
+  v16, SessionStore v17, ScreenerAgent v18, ReportAssetAgent v19
+  (pin: tests/supraflo_do_legacy_slice7_7948.test.ts).
+  ScreenerAgent file remains as static A2A shell (src/a2a/index.ts
+  caller), CEO #5828 — not crossed. ScheduledAgent is thin delegate
+  shell over @supra/tik; alarm/RPC still executes in DO until COO
+  firer/alarm/host cutover (#7604/#7605/#7607) — named blocker.
+- Legacy sweep: exact-import census of all 65 deprecated-named files
+  (prod/deprecated/test importers): 34 zero-import, 31 still imported
+  (incl. 10 CSS live-imported, data/schemaComponent catalogue family
+  41 prod importers for doCatalogue, migrationRunner, supratik
+  orchestratorDelegation 4 prod). Archived this slice (zero importers
+  both ways, SupraFlo-owned): screenerWorkflow.deprecated.ts,
+  screenerWorkflowFlow.deprecated.ts -> archive/src/workflows/
+  (pure git rename, pins updated to archive/absent, not weakened).
+- Census after slice 7 (composed tree on main ea2acf36c, slices 1-4
+  and 6 merged, #8250 DO-exit landed): home 42, workflows 73->71,
+  agents 86, services 318; legacy deprecated-named in src 56->54
+  (29 .ts + 2 .tsx + 20 .css + 3 .json); archive 314 files.
+- Remaining 54: still-imported need caller extraction first;
+  zero-import other-lane/pin-owned files archive only with owning
+  lane or as filed sub-issues under #7948, never parallel (slice 8
+  carries the next sweep).
+- Runtime proof (owner addendum): tests/supraflo_do_legacy_slice7_7948
+  executes feed->analysis->store x 4 units through home
+  planRun/planNext/resumeUnits/checkpointFromStageRows: expected
+  12 entries/13 attempts/12 completed rows/1 named failure
+  (slice7_injected_failure:u3, resumed exactly) — actual matches,
+  0 never-attempted.
