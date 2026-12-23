@@ -407,6 +407,7 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(queuedInBody).not.toBeNull();
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
+
     expect(Number(headings![1])).toBe(sync);
     expect(Number(headings![2])).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);

@@ -167,11 +167,11 @@ import {
 } from "../src/server/routes/handlers/marketDataResearch";
 import * as marketDataMod from "../src/services/marketDataResearch";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+import { doorScreen } from "./screenerDoorTestHelper";
 
-/** #7838: the screen serves through the SupraRes service. */
-const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, path: string) =>
-  handleLegacyScreenerServicePath(
+/** #7838/#7949: the screen serves through the generated SupraRes door. */
+const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, _path: string) =>
+  doorScreen(
     createScreenerService(ctx.env, {
       audit: ctx.audit,
       readSettingRaw: ctx.readSettingRaw,
@@ -179,9 +179,8 @@ const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, path: 
       persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
     }),
     request,
-    path,
     "alice",
-    20,
+    ctx.env,
   );
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as {
@@ -348,10 +347,10 @@ describe("market-data research handler behavior (extraction #377)", () => {
     expect(await res!.json()).toEqual({ providers: [{ provider: "yfinance", ok: true }] });
   });
 
-  it("POST /market-data/screen runs the screener and audits, returning stocks as results", async () => {
+  it("POST /api/v2/screener/screens runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await legacyScreen(ctx, req("POST", "/api/market-data/screen", filters), "/api/market-data/screen");
+    const res = await legacyScreen(ctx, req("POST", "/api/v2/screener/screens", filters), "/api/v2/screener/screens");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -373,8 +372,8 @@ describe("market-data research handler behavior (extraction #377)", () => {
     );
   });
 
-  it("GET /market-data/screen maps query params to filters", async () => {
-    const res = await legacyScreen(baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/market-data/screen");
+  it("GET /api/v2/screener/screens maps query params to filters", async () => {
+    const res = await legacyScreen(baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/v2/screener/screens");
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({

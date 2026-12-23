@@ -241,13 +241,13 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
 
   describe("Route Feature Matching", () => {
     it("maps screener routes to 'screener'", () => {
-      expect(matchFeatureForRoute("/api/screener/runs")).toBe("screener");
-      expect(matchFeatureForRoute("/api/screener/export/pdf")).toBe("screener");
+      expect(matchFeatureForRoute("/api/v2/screener/runs")).toBe("screener");
+      expect(matchFeatureForRoute("/api/v2/screener/export/pdf")).toBe("screener");
       expect(matchFeatureForRoute("/api/etrade/screen")).toBe("screener");
       // Issue #2596: the options contract screen is its own product flag now.
       expect(matchFeatureForRoute("/api/options/screen")).toBe("options_contract_screen");
-      expect(matchFeatureForRoute("/api/screener/screens")).toBe("screener");
-      expect(matchFeatureForRoute("/screener/presets")).toBe("screener");
+      expect(matchFeatureForRoute("/api/v2/screener/screens")).toBe("screener");
+      expect(matchFeatureForRoute("/v2/screener/presets")).toBe("screener");
     });
 
     it("maps other feature routes to their respective flags", () => {
@@ -273,7 +273,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
 
   describe("Server-Side Enforcement (HTTP 404 FEATURE_DISABLED)", () => {
     it("returns 404 FEATURE_DISABLED when a feature is disabled", async () => {
-      const request = new Request("https://agent.openaimp.com/api/screener/runs", {
+      const request = new Request("https://agent.openaimp.com/api/v2/screener/runs", {
         method: "GET",
       });
 

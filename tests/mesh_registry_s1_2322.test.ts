@@ -33,7 +33,11 @@ import {
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/doors/screenerNames";
+import {
+  SCREENER_OPERATION_NAMES,
+  SCREENER_SCREEN_RUN_MCP_TOOL,
+  screenerMcpToolName,
+} from "../src/supra/suprares/doors/screenerNames";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -310,6 +314,13 @@ describe("registry vs MCP catalog (#2322)", () => {
           // literal — resolve the imported constant instead.
           if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
             literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
+          }
+          // #7949: generated screener doors — names derive from
+          // the one registry definition, never hand literals.
+          if (src.includes("SCREENER_OPERATIONS")) {
+            for (const name of SCREENER_OPERATION_NAMES) {
+              literals.add(screenerMcpToolName(name));
+            }
           }
         } else if (source.kind === "direct-tool") {
           for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);

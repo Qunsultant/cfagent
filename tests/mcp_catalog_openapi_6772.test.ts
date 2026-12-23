@@ -18,7 +18,7 @@ describe("#6772 FS-4 API endpoints: Worker MCP catalog & endpoint metadata", () 
     expect(mcp?.authNote).not.toContain("DO");
 
     expect(mcpCatalog).toBeDefined();
-    expect(mcpCatalog?.path).toBe("/api/v2/mcp/catalog");
+    expect(mcpCatalog?.path).toBe("/api/v2/mcp/catalogs");
     expect(mcpCatalog?.method).toBe("GET");
 
     expect(scanner).toBeDefined();
