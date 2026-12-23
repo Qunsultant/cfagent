@@ -17,7 +17,10 @@ describe("#5044 migration mechanism consolidation", () => {
       .filter((f) =>
         readFileSync(resolve(dataDir, f), "utf8").includes("applyDoSchemaMigrations"),
       );
-    expect(optedIn.length).toBeGreaterThanOrEqual(5);
+    // #8170 archived the opted-in dataset/pending DO adapters; the
+    // remaining opted-in files are the schema-migrations ledger plus
+    // the job-pipeline and screen-run-lock adapters.
+    expect(optedIn.length).toBeGreaterThanOrEqual(3);
   });
 
   it("D-13: zero hardcoded MIGRATION_00* constants remain in migrationRunner", () => {

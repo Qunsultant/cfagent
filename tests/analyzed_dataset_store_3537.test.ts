@@ -3,7 +3,7 @@
  * Issue #3537 (Pipeline J4) — the analyzed-dataset store: the
  * analyze stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle) (#8170 archived the DO adapter)
  *    adapters share one semantics: newest-first per analyze
  *    job, keep-per-job prune, latestUsable skipping
  *    failed/empty runs so a failed run never poisons reads;
@@ -26,11 +26,7 @@ import {
   D1AnalyzedDatasetStore,
   ensureAnalyzedDatasetSchema,
 } from "../src/data/d1AnalyzedDatasetAdapter";
-import {
-  DoSqliteAnalyzedDatasetStore,
-  ANALYZED_DATASET_SCHEMA_MIGRATION,
-  ANALYZED_DATASET_SCHEMA_STORE,
-} from "../src/data/doSqliteAnalyzedDatasetAdapter";
+// #8170 archived the DO dataset adapter; in-memory + D1 residencies remain.
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { createAnalyzedDatasetPorts } from "../src/data/createAnalyzedDatasetPorts";
 import {
@@ -44,7 +40,6 @@ import type {
   AnalyzedDatasetStore,
   AnalyzedDatasetStoreInput,
 } from "../src/data/analyzedDatasetPorts";
-import type { SqlStorage } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
@@ -95,18 +90,6 @@ class MockD1Database {
   }
 }
 
-/** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
 
 const JOB = "yahoo-quotes-enrich-analyze";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
@@ -246,12 +229,6 @@ describe("analyzed-dataset store conformance (#3537)", () => {
     await conformance(() => new InMemoryAnalyzedDatasetStore());
   });
 
-  it("DO-SQLite residency (legacy ensure)", async () => {
-    const sql = new SqliteTestStorage();
-    await conformance(
-      () => new DoSqliteAnalyzedDatasetStore(sql as unknown as SqlStorage),
-    );
-  });
 
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
@@ -274,25 +251,6 @@ describe("analyzed-dataset store conformance (#3537)", () => {
     ]);
   });
 
-  it("the DO managed mode records its declared migration in the ledger", async () => {
-    const sql = new SqliteTestStorage();
-    const store = new DoSqliteAnalyzedDatasetStore(sql as unknown as SqlStorage, {
-      schemaMigrationMode: "managed",
-    });
-    await store.store(input("run-1", T0));
-    const ledger = sql.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = ?",
-      )
-      .all(ANALYZED_DATASET_SCHEMA_STORE) as Array<{ version: number; name: string }>;
-    expect(ledger).toEqual([
-      {
-        version: ANALYZED_DATASET_SCHEMA_MIGRATION.version,
-        name: ANALYZED_DATASET_SCHEMA_MIGRATION.name,
-      },
-    ]);
-    expect((await store.latest(JOB))?.run.runId).toBe("run-1");
-  });
 
   it("job_analyzed_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);

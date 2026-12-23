@@ -69,41 +69,19 @@ import {
 } from "../src/data/schemaComponent/equalityHarness";
 
 import { DoSqliteAdaptationAuditStore } from "../src/data/doSqliteAdaptationAuditAdapter";
-import {
-  ANALYZED_DATASETS_DDL,
-  ANALYZED_DATASETS_INDEX_DDL,
-  ANALYZED_DATASET_SCHEMA_MIGRATION,
-  DoSqliteAnalyzedDatasetStore,
-} from "../src/data/doSqliteAnalyzedDatasetAdapter";
+// #8170 archived the analyzed/delivery/enriched/generated dataset DO
+// adapters; their frozen statement lists replay from the catalogues
+// below (the #6101/#7298 precedent), labels staying the base pin's.
 import { DoSqliteAutopilotStateStore } from "../src/data/doSqliteAutopilotStateAdapter";
 import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
 import { DoSqliteChallengerStore } from "../src/data/doSqliteChallengerAdapter";
 import { DoSqliteComparisonLedgerStore } from "../src/data/doSqliteComparisonLedgerAdapter";
-import {
-  DELIVERY_DATASETS_DDL,
-  DELIVERY_DATASETS_INDEX_DDL,
-  DELIVERY_DATASET_SCHEMA_MIGRATION,
-  DoSqliteDeliveryDatasetStore,
-} from "../src/data/doSqliteDeliveryDatasetAdapter";
 import { SqlDiscoveryAlertStore } from "../src/data/doSqliteDiscoveryAlertAdapter";
 import { SqlDiscoveryRunStore } from "../src/data/doSqliteDiscoveryRunAdapter";
 import { SqlDiscoverySetupStore } from "../src/data/doSqliteDiscoverySetupAdapter";
-import {
-  ENRICHED_DATASETS_DDL,
-  ENRICHED_DATASETS_INDEX_DDL,
-  ENRICHED_DATASET_SCHEMA_MIGRATION,
-  DoSqliteEnrichedDatasetStore,
-} from "../src/data/doSqliteEnrichedDatasetAdapter";
 import { SqlEnrichmentStore } from "../src/data/doSqliteEnrichmentAdapter";
 import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter.deprecated";
-import {
-  GENERATED_DATASETS_DDL,
-  GENERATED_DATASETS_INDEX_DDL,
-  GENERATED_DATASET_SCHEMA_MIGRATION,
-  DoSqliteGeneratedDatasetStore,
-} from "../src/data/doSqliteGeneratedDatasetAdapter";
 import { DoSqliteGoalScenarioStore } from "../src/data/doSqliteGoalScenarioAdapter";
-import { SqlIndexListStore } from "../src/data/doSqliteIndexListAdapter";
 import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import { DoSqliteJobOutcomeStore } from "../src/data/doSqliteJobOutcomeAdapter";
 import {
@@ -118,7 +96,6 @@ import {
   DoSqliteSettingsAdapter,
 } from "../src/data/doSqliteOrmAdapters";
 import { DoSqliteOutcomeTrackingStore } from "../src/data/doSqliteOutcomeTrackingAdapter";
-import { SqlPendingScheduleApprovalStore } from "../src/data/doSqlitePendingScheduleApprovalsAdapter";
 import { DoSqlitePolicyVerdictStore } from "../src/data/doSqlitePolicyVerdictAdapter";
 import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
 import {
@@ -422,8 +399,10 @@ async function driveAll(): Promise<BaseCapture[]> {
 
   cap("DoSqliteAdaptationAuditStore", "doSqliteAdaptationAuditAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteAdaptationAuditStore(rec as never).ensureTable());
-  cap("DoSqliteAnalyzedDatasetStore", "doSqliteAnalyzedDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
-    callEnsure(new DoSqliteAnalyzedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
+  cap("DoSqliteAnalyzedDatasetStore", "doSqliteAnalyzedDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
+    rec.exec(doTableSql("job_analyzed_datasets"));
+    rec.exec(doIndexSql("idx_job_analyzed_datasets_job"));
+  });
   cap("DoSqliteAsyncJobStore", "doSqliteAsyncJobAdapter.deprecated.ts", "ensureSchema()", (rec) => {
     // #7505: DO adapter deprecated by rename (D1 ledger); replay frozen statements.
     rec.exec(doTableSql("mas_async_jobs"));
@@ -442,22 +421,28 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteChallengerStore(rec as never).ensureTables());
   cap("DoSqliteComparisonLedgerStore", "doSqliteComparisonLedgerAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteComparisonLedgerStore(rec as never).ensureTable());
-  cap("DoSqliteDeliveryDatasetStore", "doSqliteDeliveryDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
-    callEnsure(new DoSqliteDeliveryDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
+  cap("DoSqliteDeliveryDatasetStore", "doSqliteDeliveryDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
+    rec.exec(doTableSql("job_delivery_datasets"));
+    rec.exec(doIndexSql("idx_job_delivery_datasets_job"));
+  });
   cap("SqlDiscoveryAlertStore", "doSqliteDiscoveryAlertAdapter.ts", "ensure() [private]", (rec) =>
     callEnsure(new SqlDiscoveryAlertStore(rec as never) as unknown as AnyStore, "ensure"));
   cap("SqlDiscoveryRunStore", "doSqliteDiscoveryRunAdapter.ts", "ensure() [private]", (rec) =>
     callEnsure(new SqlDiscoveryRunStore(rec as never) as unknown as AnyStore, "ensure"));
   cap("SqlDiscoverySetupStore", "doSqliteDiscoverySetupAdapter.ts", "ensure() [private]", (rec) =>
     callEnsure(new SqlDiscoverySetupStore(rec as never) as unknown as AnyStore, "ensure"));
-  cap("DoSqliteEnrichedDatasetStore", "doSqliteEnrichedDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
-    callEnsure(new DoSqliteEnrichedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
+  cap("DoSqliteEnrichedDatasetStore", "doSqliteEnrichedDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
+    rec.exec(doTableSql("job_enriched_datasets"));
+    rec.exec(doIndexSql("idx_job_enriched_datasets_job"));
+  });
   cap("SqlEnrichmentStore", "doSqliteEnrichmentAdapter.ts", "ensureTables()", (rec) =>
     new SqlEnrichmentStore(rec as never).ensureTables());
   cap("SqlFeedSnapshotStore", "doSqliteFeedSnapshotAdapter.deprecated.ts", "ensureTables() [private]", (rec) =>
     callEnsure(new SqlFeedSnapshotStore(rec as never) as unknown as AnyStore, "ensureTables"));
-  cap("DoSqliteGeneratedDatasetStore", "doSqliteGeneratedDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
-    callEnsure(new DoSqliteGeneratedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
+  cap("DoSqliteGeneratedDatasetStore", "doSqliteGeneratedDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
+    rec.exec(doTableSql("job_generated_datasets"));
+    rec.exec(doIndexSql("idx_job_generated_datasets_job"));
+  });
   cap("DoSqliteGoalScenarioStore", "doSqliteGoalScenarioAdapter.ts", "ensureTables()", (rec) =>
     new DoSqliteGoalScenarioStore(rec as never).ensureTables());
   // #7298 (Normalization S2) retired SqlIndexListStore and SqlIvHistoryStore
@@ -500,8 +485,12 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteSettingsAdapter(rec as never).ensureSchema());
   cap("DoSqliteOutcomeTrackingStore", "doSqliteOutcomeTrackingAdapter.ts", "ensureTable()", (rec) =>
     new DoSqliteOutcomeTrackingStore(rec as never, new DoSqliteGoalScenarioStore(rec as never)).ensureTable());
-  cap("SqlPendingScheduleApprovalStore", "doSqlitePendingScheduleApprovalsAdapter.ts", "loadAll()", (rec) =>
-    new SqlPendingScheduleApprovalStore(rec as never).loadAll());
+  // #8170 archived the pending-approvals DO adapter; replay its
+  // frozen loadAll() statements (ensure + list) from the catalogue.
+  cap("SqlPendingScheduleApprovalStore", "doSqlitePendingScheduleApprovalsAdapter.ts", "loadAll()", (rec) => {
+    rec.exec(doTableSql("pending_schedule_approvals"));
+    rec.exec("SELECT * FROM pending_schedule_approvals ORDER BY requested_at ASC");
+  });
   cap("DoSqlitePolicyVerdictStore", "doSqlitePolicyVerdictAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqlitePolicyVerdictStore(rec as never).ensureSchema());
   cap("ensureCaptureTable", "doSqliteProviderCaptureAdapter.deprecated.ts", "ensureCaptureTable(sql)", (rec) =>
@@ -563,27 +552,22 @@ async function driveAll(): Promise<BaseCapture[]> {
   return captures;
 }
 
-/** The 49 delegated files (the DO adapters + the two schema-marker modules). */
+/** The 39 delegated files (the DO adapters + the two schema-marker modules; #8170 archived six dataset/index-list/pending adapters out of this list). */
 const DO_DELEGATED_FILES: string[] = [
   "data/doSchemaMarker.ts",
   "data/doSchemaMigrations.ts",
   "data/doSqliteAdaptationAuditAdapter.ts",
-  "data/doSqliteAnalyzedDatasetAdapter.ts",
   "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteAutopilotStateAdapter.ts",
   "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteChallengerAdapter.ts",
   "data/doSqliteComparisonLedgerAdapter.ts",
-  "data/doSqliteDeliveryDatasetAdapter.ts",
   "data/doSqliteDiscoveryAlertAdapter.ts",
   "data/doSqliteDiscoveryRunAdapter.ts",
   "data/doSqliteDiscoverySetupAdapter.ts",
-  "data/doSqliteEnrichedDatasetAdapter.ts",
   "data/doSqliteEnrichmentAdapter.ts",
   "data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-  "data/doSqliteGeneratedDatasetAdapter.ts",
   "data/doSqliteGoalScenarioAdapter.ts",
-  "data/doSqliteIndexListAdapter.ts",
   "data/doSqliteIvHistoryAdapter.ts",
   "data/doSqliteJobOutcomeAdapter.ts",
   "data/doSqliteJobPipelineAdapter.ts",
@@ -594,7 +578,6 @@ const DO_DELEGATED_FILES: string[] = [
   // deleted likewise (the DO stage-event leg is gone); same rule.
   "data/doSqliteOrmAdapters.ts",
   "data/doSqliteOutcomeTrackingAdapter.ts",
-  "data/doSqlitePendingScheduleApprovalsAdapter.ts",
   "data/doSqlitePolicyVerdictAdapter.ts",
   "data/doSqliteProviderCaptureAdapter.deprecated.ts",
   "data/doSqliteProviderConfigAdapter.deprecated.ts",
@@ -717,21 +700,23 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
   });
 
   it("the exported DDL consts resolve from externalized SQL, and managed migrations ride them", () => {
-    expect(ANALYZED_DATASETS_DDL).toBe(doTableSql("job_analyzed_datasets"));
-    expect(ANALYZED_DATASETS_INDEX_DDL).toBe(
-      doIndexSql("idx_job_analyzed_datasets_job"),
+    // #8170: the dataset adapters' DDL consts left with them; the
+    // catalogue statements they resolved from still resolve here.
+    expect(doTableSql("job_analyzed_datasets")).toContain("job_analyzed_datasets");
+    expect(doIndexSql("idx_job_analyzed_datasets_job")).toContain(
+      "idx_job_analyzed_datasets_job",
     );
-    expect(DELIVERY_DATASETS_DDL).toBe(doTableSql("job_delivery_datasets"));
-    expect(DELIVERY_DATASETS_INDEX_DDL).toBe(
-      doIndexSql("idx_job_delivery_datasets_job"),
+    expect(doTableSql("job_delivery_datasets")).toContain("job_delivery_datasets");
+    expect(doIndexSql("idx_job_delivery_datasets_job")).toContain(
+      "idx_job_delivery_datasets_job",
     );
-    expect(ENRICHED_DATASETS_DDL).toBe(doTableSql("job_enriched_datasets"));
-    expect(ENRICHED_DATASETS_INDEX_DDL).toBe(
-      doIndexSql("idx_job_enriched_datasets_job"),
+    expect(doTableSql("job_enriched_datasets")).toContain("job_enriched_datasets");
+    expect(doIndexSql("idx_job_enriched_datasets_job")).toContain(
+      "idx_job_enriched_datasets_job",
     );
-    expect(GENERATED_DATASETS_DDL).toBe(doTableSql("job_generated_datasets"));
-    expect(GENERATED_DATASETS_INDEX_DDL).toBe(
-      doIndexSql("idx_job_generated_datasets_job"),
+    expect(doTableSql("job_generated_datasets")).toContain("job_generated_datasets");
+    expect(doIndexSql("idx_job_generated_datasets_job")).toContain(
+      "idx_job_generated_datasets_job",
     );
     expect(JOB_PIPELINE_DEFINITIONS_DDL).toBe(
       doTableSql("job_pipeline_definitions"),
@@ -743,22 +728,8 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
       doTableSql("job_pipeline_artifacts"),
     );
     expect(MAS_SETTINGS_DDL).toBe(doTableSql("mas_settings"));
-    expect(ANALYZED_DATASET_SCHEMA_MIGRATION.up).toEqual([
-      ANALYZED_DATASETS_DDL,
-      ANALYZED_DATASETS_INDEX_DDL,
-    ]);
-    expect(DELIVERY_DATASET_SCHEMA_MIGRATION.up).toEqual([
-      DELIVERY_DATASETS_DDL,
-      DELIVERY_DATASETS_INDEX_DDL,
-    ]);
-    expect(ENRICHED_DATASET_SCHEMA_MIGRATION.up).toEqual([
-      ENRICHED_DATASETS_DDL,
-      ENRICHED_DATASETS_INDEX_DDL,
-    ]);
-    expect(GENERATED_DATASET_SCHEMA_MIGRATION.up).toEqual([
-      GENERATED_DATASETS_DDL,
-      GENERATED_DATASETS_INDEX_DDL,
-    ]);
+    // The archived dataset migrations' `up` lists were exactly
+    // [table DDL, index DDL] from the catalogue (asserted above).
     expect(SCREEN_RUN_LOCK_SCHEMA_MIGRATION.up).toEqual([
       doTableSql("screen_run_locks"),
     ]);

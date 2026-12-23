@@ -6,38 +6,32 @@ import { readdirSync } from "node:fs";
  * Baseline derived 2026-12-20 on the #8011 tree; the canonical-report
  * adapter retired on main (#8089 SupraDoc singularity) and its row is
  * deleted here per the shrink rule, leaving 45; the screener-preset
- * adapter retired in #8015 (D1-only ledger), leaving 44.
+ * adapter retired in #8015 (D1-only ledger), leaving 44; eight more
+ * adapters archived on main (#8170 DO-exit) and their rows deleted
+ * here per the same shrink rule, leaving 36.
  * A new doSqlite adapter fails; retiring one (deprecate-by-rename +
  * archive per gitops §22, after its consumers move) must delete its
  * baseline row in the same PR. Done when this list is empty.
  */
 const BASELINE = new Set([
   "src/data/doSqliteAdaptationAuditAdapter.ts",
-  "src/data/doSqliteAnalyzedDatasetAdapter.ts",
   "src/data/doSqliteAutopilotStateAdapter.ts",
   "src/data/doSqliteCancelPreviewAdapter.ts",
   "src/data/doSqliteChallengerAdapter.ts",
   "src/data/doSqliteComparisonLedgerAdapter.ts",
-  "src/data/doSqliteDeliveryDatasetAdapter.ts",
   "src/data/doSqliteDiscoveryAlertAdapter.ts",
   "src/data/doSqliteDiscoveryRunAdapter.ts",
   "src/data/doSqliteDiscoverySetupAdapter.ts",
-  "src/data/doSqliteEnrichedDatasetAdapter.ts",
   "src/data/doSqliteEnrichmentAdapter.ts",
-  "src/data/doSqliteGeneratedDatasetAdapter.ts",
   "src/data/doSqliteGoalScenarioAdapter.ts",
-  "src/data/doSqliteIndexListAdapter.ts",
   "src/data/doSqliteIvHistoryAdapter.ts",
   "src/data/doSqliteJobOutcomeAdapter.ts",
   "src/data/doSqliteJobPipelineAdapter.ts",
-  "src/data/doSqliteJobRunRecordAdapter.ts",
-  "src/data/doSqliteJobStageEventAdapter.ts",
   "src/data/doSqliteLadderStateAdapter.ts",
   "src/data/doSqliteLearningsAdapter.ts",
   "src/data/doSqliteLegacyChatAdapter.ts",
   "src/data/doSqliteMarketplaceAdapter.ts",
   "src/data/doSqliteOutcomeTrackingAdapter.ts",
-  "src/data/doSqlitePendingScheduleApprovalsAdapter.ts",
   "src/data/doSqlitePolicyVerdictAdapter.ts",
   "src/data/doSqliteReportConfirmationAdapter.ts",
   "src/data/doSqliteResearchStoreAdapter.ts",
