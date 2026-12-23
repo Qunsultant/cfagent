@@ -161,3 +161,9 @@ export {
   type SupraSecOperation,
 } from "./doorCatalogue";
 export * from "./core/seedingDispatch";
+// #7388 Phase B batch 1: registerSupraSecCommercialRoutes lives in
+// ./doors/commercialRoutes and is deliberately NOT re-exported here:
+// this barrel is client-reachable (session/broker-OAuth re-exports),
+// and the door pulls server handlers into the browser bundle
+// (vite build fails on cloudflare:workers). The composition root
+// imports the door directly, as supradocRoutes does for SupraDoc.

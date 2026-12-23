@@ -9,4 +9,6 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
+export { registerSupraPayCommercialRoutes } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
+export { SUPRAPAY_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes";
 export { SUPRAPAY_IDENTITY } from "./core/identity";
