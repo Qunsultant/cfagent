@@ -1,3 +1,22 @@
+# Deprecated — Full Design Analysis Report (assessment-02 copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051).**
+> Duplicate of the single-source owning document
+> `docs/architecture/design/design-analysis.md`, which is the corrected
+> superset: it carries the recovered-report header (written in PR #1828,
+> recovered in #3461), the Durable Object count corrected to the 18 classes
+> bound in `wrangler.jsonc`, the AiSearchAgent correction (no separate
+> SearchAgent class), and broker-neutral screener wording. This copy
+> predates those corrections and carries no unique content.
+> No live consumers: inbound references in ADD.md and ADD-guidelines.md
+> are repointed to the design-analysis single source in the same PR; only
+> the generated design index entry and neutrality-census rows pointed here,
+> both updated in this PR. Archived path-mirrored; original preserved
+> verbatim below.
+> superseded-by: docs/architecture/design/design-analysis.md
+
+---
+
 # Full Design Analysis Report
 
 ## Executive Summary
