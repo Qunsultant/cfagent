@@ -30,7 +30,9 @@ import {
   runStockScreenViaDoor,
   type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
-import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { screenerMcpDoors } from "../src/mcps/openaimp/screenerMcpDoors";
+const screenerScreenRunDoor = () =>
+  screenerMcpDoors().find((d) => d.name === "mcp_screener_screen_run")!;
 import { workflowRunUrl } from "../src/services/providerUxLinks";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
@@ -298,8 +300,8 @@ describe("issue #5921 — paid async: receipt after the payment submission, no a
 });
 
 describe("issue #5921 — tool description names the async dispatch receipt", () => {
-  it("ScreenerScreenRunCommand describes the async receipt on the command and the delivery field", () => {
-    const command = new ScreenerScreenRunCommand();
+  it("generated mcp_screener_screen_run door describes the async receipt on the command and the delivery field", () => {
+    const command = screenerScreenRunDoor();
     expect(command.description).toContain("dispatch receipt");
     expect(command.description).toContain('delivery:"async"');
     const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, { description?: string }> })
