@@ -53,6 +53,6 @@ describe("DO MCP removal (#6771)", () => {
         {} as never,
         { toolCallId: "c1", messages: [] } as never,
       ),
-    ).rejects.toThrow(/MESH_MCP_IDENTITY_REQUIRED/);
+    ).rejects.toMatchObject({ code: "FAILURE_MCP_PERMISSION_DENIED", context: { detail: expect.stringContaining("MESH_MCP_IDENTITY_REQUIRED") } });
   });
 });

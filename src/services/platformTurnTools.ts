@@ -36,6 +36,7 @@ import {
   createProductionMcpPermissionPort,
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
 export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
@@ -116,9 +117,10 @@ export function createPlatformCatalogTurnTools(
       execute: async (input: Record<string, unknown>) => {
         const login = baseContext.actingLogin?.()?.trim() || undefined;
         if (!login) {
-          throw new Error(
-            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
-          );
+          throw new BusinessError("FAILURE_MCP_PERMISSION_DENIED", {
+            detail: `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
+            toolName: command.name,
+          });
         }
         return executePlatformCommand(command.name, input, {
           env: baseContext.env,
@@ -145,9 +147,10 @@ export function createPlatformCatalogTurnTools(
       execute: async (input: Record<string, unknown>) => {
         const login = baseContext.actingLogin?.()?.trim() || undefined;
         if (!login) {
-          throw new Error(
-            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.name}' requires an active turn identity.`,
-          );
+          throw new BusinessError("FAILURE_MCP_PERMISSION_DENIED", {
+            detail: `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.name}' requires an active turn identity.`,
+            toolName: op.name,
+          });
         }
         await authorizeMcpToolCall(
           baseContext.permissionPort ?? createProductionMcpPermissionPort(),

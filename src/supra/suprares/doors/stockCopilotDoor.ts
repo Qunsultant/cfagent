@@ -371,12 +371,11 @@ export async function resolveCopilotChatExecutionMode(opts: {
       return raw.chatExecutionMode;
     }
   }
-  const envVal = String((opts.env as Record<string, unknown> | undefined)?.STOCK_COPILOT_CHAT_EXECUTION_MODE ?? "")
-    .trim()
-    .toLowerCase();
-  if (envVal === "autonomous" || envVal === "hitl") {
-    return envVal;
-  }
+  // #8129 (6d-1): no direct env config read in the capability door —
+  // chat execution mode resolves through the SupraSet settings reader
+  // above (per-login D1 setting) and the autopilot envelope; the
+  // legacy STOCK_COPILOT_CHAT_EXECUTION_MODE env fallback retired
+  // with the move out of the agent folder.
   if (opts.autopilotRunning === true) {
     return "autonomous";
   }
@@ -560,7 +559,7 @@ export async function getStockCopilotStatusViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
+    indexListStore: (() => { const db = resolveAgentDbBinding(deps.env); return db ? createD1IndexListStore(db) : null; })(),
   });
   const universe = universeResolution.symbols;
   const strategies = await resolveCopilotStrategies({
@@ -870,7 +869,7 @@ export async function controlStockCopilotViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
+    indexListStore: (() => { const db = resolveAgentDbBinding(deps.env); return db ? createD1IndexListStore(db) : null; })(),
   });
   const universe = universeResolution.symbols;
   const strategies = await resolveCopilotStrategies({

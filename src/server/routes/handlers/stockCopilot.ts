@@ -568,9 +568,9 @@ export async function handleStockCopilotRoutes(
         return [100, 102, 101, 103, 105, 104, 106];
       };
       const result = await evaluateStockCopilotStrategy(
-        body.symbol,
+        symbolCheck.data,
         { loadBars },
-        body.strategies ??
+        body?.strategies ??
           (await resolveCopilotStrategies({ readSettingRaw: deps.readSettingRaw, env: deps.env })),
       );
       return Response.json(result);

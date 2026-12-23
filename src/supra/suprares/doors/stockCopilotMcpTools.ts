@@ -141,7 +141,7 @@ export interface StockCopilotOperation {
   description: string;
   scope: "mcp:read" | "mcp:write";
   executionMode: "sync";
-  inputSchema: z.ZodType;
+  inputSchema: z.ZodType<Record<string, unknown>>;
   execute: (input: unknown, context: McpToolContext) => Promise<unknown>;
 }
 
@@ -155,7 +155,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       "Inspect the real-time status of the autonomous Stock Copilot trading loop. This is the authoritative source for: the strategies the loop runs (`strategies` — the answer to \"how many / which strategies do you know\"), the active broker and mode (`activeBroker`, `activeMode` — the answer to \"which broker in which mode\"), the current and enabled sessions, open positions with bracket exit targets (take-profit, stop-loss), recently closed trades, and recent cycle activity/refusal telemetry.",
     scope: "mcp:read",
     executionMode: "sync",
-    inputSchema: StockCopilotStatusInputSchema as unknown as z.ZodType,
+    inputSchema: StockCopilotStatusInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (_input, context) => {
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_status");
@@ -181,7 +181,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       "Pause or resume the autonomous Stock Copilot trading loop, enable/disable 24/7 Autopilot and emergency kill-switch, configure Autopilot risk limits, switch interactive Chat Copilot execution mode ('hitl' vs 'autonomous'), set cycle cadence/interval, update enabled trading sessions, configure watch universe, switch loop execution mode (deterministic vs agentic), or toggle RSI mode (governed vs self).",
     scope: "mcp:write",
     executionMode: "sync",
-    inputSchema: StockCopilotControlInputSchema as unknown as z.ZodType,
+    inputSchema: StockCopilotControlInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (input, context) => {
       const parsed = StockCopilotControlInputSchema.parse(
         input ?? {},
@@ -210,7 +210,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       "Retrieve distilled learnings, critic verdicts, and self-corrections from recent autonomous Stock Copilot cycles. Explains past adaptation recommendations and trade rejections.",
     scope: "mcp:read",
     executionMode: "sync",
-    inputSchema: StockCopilotLearningsInputSchema as unknown as z.ZodType,
+    inputSchema: StockCopilotLearningsInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (input, context) => {
       const parsed = StockCopilotLearningsInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();
@@ -235,7 +235,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       "Evaluate a single stock symbol against the Copilot's active pattern and quantitative strategies on demand without placing orders or modifying portfolio positions.",
     scope: "mcp:read",
     executionMode: "sync",
-    inputSchema: StockCopilotEvaluateInputSchema as unknown as z.ZodType,
+    inputSchema: StockCopilotEvaluateInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (input, context) => {
       const parsed = StockCopilotEvaluateInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();
@@ -262,7 +262,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       "Perform runtime tool-driven reflection and self-explanation of the Stock Copilot: inspects active tools mapped across the 5-stage execution pipeline (Feed, Enrich, Analyze, Generate, Deliver), live configuration state from DO SQLite (cadence, sessions, broker/mode, universe, pause), and distilled learnings from recent cycle executions.",
     scope: "mcp:read",
     executionMode: "sync",
-    inputSchema: StockCopilotIntrospectInputSchema as unknown as z.ZodType,
+    inputSchema: StockCopilotIntrospectInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (input, context) => {
       const parsed = StockCopilotIntrospectInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();

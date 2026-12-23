@@ -163,7 +163,7 @@ describe("issue #3721 — a stock turn discovers and invokes the copilot's tools
         {} as never,
         { toolCallId: "call-3721-2", messages: [] } as never,
       ),
-    ).rejects.toThrow(new RegExp(MESH_MCP_IDENTITY_REQUIRED));
+    ).rejects.toMatchObject({ code: "FAILURE_MCP_PERMISSION_DENIED", context: { detail: expect.stringContaining(MESH_MCP_IDENTITY_REQUIRED) } });
   });
 });
 

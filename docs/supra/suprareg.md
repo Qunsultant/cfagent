@@ -312,3 +312,15 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## #8129 6d-1 Stock Copilot family move (2026-12-23)
+
+`OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`)
+moves the five Stock Copilot operations (`stock_copilot_status`,
+`stock_copilot_control`, `stock_copilot_learnings`,
+`stock_copilot_evaluate`, `stock_copilot_introspect`) from the mesh-door
+family to the `suprares-stock-copilot-doors` family, derived from the
+SupraRes operations registry
+(`src/supra/suprares/doors/stockCopilotMcpTools.ts`). Catalogue
+discovery only: tool names, scopes and synchronous execution are
+unchanged; the generated-catalogue direction (#8168) is unaffected.
