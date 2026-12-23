@@ -17,7 +17,7 @@ import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2Config";
-import { COOKIE_NAME } from "@supra/sec/sessions/session";
+import { COOKIE_NAME } from "@supra/sec";
 import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
 import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";

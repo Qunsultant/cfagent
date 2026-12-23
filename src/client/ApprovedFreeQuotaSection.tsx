@@ -57,7 +57,7 @@ import {
   type ApprovedFreeQuotaWindowKind,
 } from "./approvedFreeQuotaApi";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { APPROVED_FREE_QUOTA_FAMILIES } from "../data/approvedFreeQuotaPorts";
+import { APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";
 
 /** Display labels, same words as the price catalogue's family list. */
 const FAMILY_LABELS: Record<ApprovedFreeQuotaFamily, string> = {
