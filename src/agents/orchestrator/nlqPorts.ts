@@ -16,7 +16,7 @@ import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStoc
 import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { SocialBriefStore } from "@supra/pub/delivery";
-import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "@supra/tik";
 import {
   buildParentScreenCommand,
   shardsForUniverse,

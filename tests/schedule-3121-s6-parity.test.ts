@@ -320,8 +320,8 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
    * other module below still has a live consumer.
    */
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
-    ["src/server/routes/handlers/schedules.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
-    ["src/services/unifiedScheduleManagement.ts", "src/server/routes/handlers/schedules.ts", "unifiedScheduleManagement"],
+    ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
+    ["src/services/unifiedScheduleManagement.ts", "src/supra/supratik/doors/schedulesHandler.ts", "unifiedScheduleManagement"],
     ["src/agents/orchestrator/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
     ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
@@ -330,7 +330,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     ["src/supra/supraflo/index.ts", "src/agents/orchestrator.ts", "index"],
     ["src/data/d1AsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "d1AsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
-    ["src/services/scheduleDedupe.ts", "src/server/routes/handlers/schedules.ts", "scheduleDedupe"],
+    ["src/services/scheduleDedupe.ts", "src/supra/supratik/doors/schedulesHandler.ts", "scheduleDedupe"],
     ["src/services/researchScheduleGuard.ts", "src/agents/research-agent.ts", "researchScheduleGuard"],
     ["src/services/scheduledTasks.ts", "src/agents/orchestrator.ts", "scheduledTasks"],
     ["src/services/scheduledReports.ts", "src/agents/mas.ts", "scheduledReports"],

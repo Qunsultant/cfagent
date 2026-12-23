@@ -1141,7 +1141,7 @@ describe("#959 single definition site", () => {
 
   it("every entry point module CALLS the shared schema module (call-level pins — comments do not satisfy them)", async () => {
     const entryPointCalls: Array<[string, RegExp]> = [
-      ["../src/server/routes/handlers/schedules.ts", /buildSchedulePayload\(/],
+      ["../src/supra/supratik/doors/schedulesHandler.ts", /buildSchedulePayload\(/],
       // Issue #2809: the stock-screen entry points call the single
       // spec builder, which itself calls the shared schema. #7838:
       // the market-data screen branch moved whole to the SupraRes

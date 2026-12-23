@@ -41,7 +41,7 @@ import {
   readBrokerEnvironmentForLogin,
   resolveBrokerEnvironmentFromSettings,
 } from "./handlers/brokerEnvironment";
-import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
+import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "@supra/tik";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";

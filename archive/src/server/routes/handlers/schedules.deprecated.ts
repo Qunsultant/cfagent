@@ -1,4 +1,17 @@
 /**
+ * @deprecated (gitops section 22) — superseded by
+ * src/supra/supratik/doors/schedulesHandler.ts (#8306, SupraTik
+ * move slice D: meshDoors and schedules handler home).
+ * Evidence record (deprecation-process section 10): successor
+ * proven equivalent (verbatim move, import paths rewritten only),
+ * consumed in the same PR by every production caller through the
+ * @supra/tik barrel / api_tik_* doors, zero consumers on this old
+ * path both ways (tests/supratik_meshdoors_handler_home_8306.test.ts),
+ * ledger entry docs/architecture/transition/deprecations.md
+ * 2026-12-23. Retained path-mirrored for audit only; archive/ is
+ * the end state. Do not import.
+ */
+/**
  * Issue #359-16: task schedule management routes extracted from
  * OrchestratorAgent.routeRequest (src/agents/orchestrator.ts). Pure move -
  * no behavior change.

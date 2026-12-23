@@ -31,7 +31,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 
 | File | Workflow name | Purpose | Triggers | Required check | Owning lane | Status |
 |---|---|---|---|---|---|---|
-| `.github/workflows/ci.yml` | Continuous Integration & Test Verification | Quality way suprahub-SW-21 / affected-test CI (#7748): capability test suites mirror source homes (`tests/supra/<capability>/` ↔ `src/supra/<capability>/`, migrating on touch); dependency review, env load + tree-dedup + diff classification, fast gates always, affected behavior tests in Fast gates (selection via scripts/ci/select-affected-tests.mjs, depth-bounded by `affectedTestMaxDepth` in config/quality-gates.json, no full-suite fallback, pin tests excluded — #8168), Playwright + coverage in full mode only, aggregator; nightly schedule + dispatch always full suite | pull_request, merge_group, workflow_dispatch, schedule (nightly full) | Load Active Environment; Test & Build (Node 22) [PROD] | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/ci.yml` | Continuous Integration & Test Verification | Quality way suprahub-SW-21 / affected-test CI (#7748): capability test suites mirror source homes (`tests/supra/<capability>/` ↔ `src/supra/<capability>/`, migrating on touch); dependency review, env load + tree-dedup + diff classification, fast gates always, affected behavior tests in Fast gates (selection via scripts/ci/select-affected-tests.mjs, depth-bounded by `affectedTestMaxDepth` in config/quality-gates.json, no full-suite fallback, pin tests excluded — #8168), Playwright + coverage advisory only (aggregator never blocks on playwright-gate failure/cancellation, #8168; Playwright route universe generated from the one nav catalogue, nightly all configured routes, PR related + critical smoke, params in config/quality-gates.json ci.playwright), aggregator; nightly schedule + dispatch always full suite | pull_request, merge_group, workflow_dispatch, schedule (nightly full) | Load Active Environment; Test & Build (Node 22) [PROD] | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/policy-gate.yml` | Policy Gate | gitops policy as code: linked issue, lane label, hashtag, changelog, §9 lines; evaluator runs from trusted main (#2556) | pull_request, merge_group | Policy Gate | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/codeql.yml` | CodeQL | SAST gate (javascript-typescript), docs-only fast path, weekly full scan | pull_request, merge_group, workflow_dispatch, schedule (Mon 06:17 UTC) | Analyze (javascript-typescript) | CISO (SecHub) interest; fleet-shared gate | active |
 | `.github/workflows/gitleaks.yml` | Secret Scanning | Secret-scan gate (diff scan) + nightly full-history backstop | pull_request, merge_group, schedule (daily 04:23 UTC), workflow_dispatch | Gitleaks secret scan | CISO (SecHub) interest; fleet-shared gate | active |
@@ -320,3 +320,54 @@ barrel pass-through). The full suite runs sharded on the nightly schedule;
 the nightly release follows only a green scheduled run. Parameters and
 defaults live in `config/quality-gates.json` under `ci.*`; repository
 variables are not used. Deployment remains disabled and Docker only.
+
+## Playwright rendered-page tracking (#8168, #3837)
+
+Advisory only, separate from the blocking screener tests in Fast gates:
+the `test-and-verify` aggregator never fails on the `playwright-gate`
+result (failure or job-timeout cancellation), same pattern as coverage.
+
+- **Route universe generated, not hand-listed.** `scripts/ci/playwright-route-universe.mjs`
+  generates every route from the one catalogue/register named in
+  `config/quality-gates.json` `ci.playwright.routeSource` (nav-config
+  routes). Every route is dispositioned by profile —
+  template (full geometry) / hub / shell (rendered + no-overflow) /
+  exception (recorded, not captured) — with named reason and owner.
+  A route without a disposition fails generation; explicit exclusions
+  only, each with reason+owner in config. No pinned route count. The
+  generator module must stay loadable through `require()` (no
+  `import.meta`): Playwright transpiles the spec to CommonJS, and an
+  `import.meta` there kills the shard at load with "No tests found"
+  before any route is captured — regression-tested in
+  `tests/playwright_route_universe_8168.test.ts`.
+- **Modes.** Nightly (`schedule`) and dispatch run all configured
+  routes. PR/merge-group run related routes only (changed surface
+  file/directory) plus the shared/global critical smoke set
+  (`ci.playwright.smokeRouteIds`); a shared/global change selects
+  smoke, never the whole universe. Selection is computed in
+  `load-environment` by `scripts/ci/select-playwright-routes.mjs`.
+- **One config home.** Route source/states/profiles/smoke/modes,
+  workers, shards, waits, timeouts, retries, fail-fast, screenshot
+  threshold, server mode/host/port/command, URL overrides, exceptions
+  and the duration budget all live in `config/quality-gates.json`
+  `ci.playwright`. No repository variables; no hardcoded
+  waits/workers/timeouts in `playwright.config.ts` or the spec.
+- **Duration budget / fail-fast.** Shards (`routesPerShard`/`maxShards`,
+  CI matrix) × workers parallelize capture; per-route measured
+  duration is recorded against `durationBudget.routeBudgetMs`, and
+  the worst-case shard duration (every route burning its full test
+  timeout) plus configured overhead must stay inside the shard budget
+  and the job timeout — that prevents the 30-minute job-timeout
+  cancellation. `durationBudget.maxFailures` fail-fast stops a broken
+  capture environment early. A route that cannot be captured
+  (navigation refused/timeout, evaluate failure) is recorded
+  `capture-failed` in the tracking summary, never a test failure;
+  the run fails only when the webServer never comes up. The config
+  test timeout must exceed the sum of the configured waits plus the
+  expect timeout, or a cold-compile route dies by test timeout
+  before it can be recorded. Behaviour proof:
+  `tests/playwright_route_universe_8168.test.ts` and
+  `tests/ci_playwright_aggregator_advisory_8168.test.ts`.
+- **Screenshots.** Diff vs a committed baseline is recorded where one
+  exists (threshold from config); other routes are captured to the
+  artifact. The spec creates no new baseline pins.

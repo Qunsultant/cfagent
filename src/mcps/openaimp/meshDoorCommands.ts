@@ -112,8 +112,6 @@ import type {
   BrowserInspectResult,
 } from "../../types";
 import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
   proposeStockTradeViaDoor,
@@ -131,8 +129,6 @@ import {
   scrapePageTablesViaDoor,
   sendPreTradeApprovalTicketViaDoor,
   dispatchTransactionSnapViaDoor,
-  type ScheduledGoalsDoorResult,
-  type ScheduledGoalTriggerDoorResult,
   type PaymentBudgetDoorResult,
   type PaymentsOverviewDoorResult,
   type TradeProposalDoorResult,
@@ -147,6 +143,19 @@ import {
   type PreTradeApprovalDraftDoorInput,
   type PreTradeApprovalTicketDoorResult,
 } from "../../agents/orchestrator/meshDoors";
+// #8306 slice D: scheduled-goal doors live in SupraTik (direct door
+// consumption; no new command registration, CPO #7793 — this
+// existing command file only repoints its import). Direct door
+// file, not the @supra/tik barrel: the barrel chain reaches
+// commands.ts, which registers these command classes at module
+// evaluation — a barrel import here is a cycle that leaves the
+// classes undefined (options-doors direct-import precedent).
+import {
+  listScheduledGoalsViaDoor,
+  triggerScheduledGoalViaDoor,
+  type ScheduledGoalsDoorResult,
+  type ScheduledGoalTriggerDoorResult,
+} from "../../supra/supratik/doors/scheduledGoalsDoor";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { readActingLoginSetting } from "@supra/set"; // #7893 D1 settings

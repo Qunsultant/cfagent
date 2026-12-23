@@ -1106,15 +1106,22 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      verification (`scripts/ci/verify_pr_closure.py --successor-proof`):
      both PRs must reference the same issue (closing/refs keyword or title
      `(#N)`; bare `#N` mentions do not count), the successor must be
-     merged, and **every functional file the old PR changed must carry
-     named main-absorption evidence** — `identical` (old-head blob equals
-     main), `moved` (blob at a named different main path), `deleted`
-     (present at old base, absent on main), or `obsolete` (structured
+     merged (with a named `successor_merge_commit`; merged without one
+     fails closed), and **every functional file the old PR changed must
+     carry named successor merge-tree absorption evidence** — `identical`
+     (old-head blob equals the blob in the successor's merge-commit
+     tree), `moved` (blob at a named different merge-tree path),
+     `deleted` (present at old base, absent in the merge tree), or
+     `obsolete` (structured
      `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim);
      old-only docs/changelog files are a named allowance. A successor
      changed-file subset alone is not proof — the successor may have
      touched the same file while dropping the old delta — so an
-     unabsorbed functional file fails closed. Security/money paths need
+     unabsorbed functional file fails closed. Absorption is judged at
+     the successor merge, never against current main: post-merge main
+     edits/import rewires do not un-absorb a carried file (the
+     #8067/#8073/#8069 simulation failure), and a file that only
+     reached main later was not absorbed by this successor. Security/money paths need
      equivalence approved by someone other than the proposer for
      `deleted`/`obsolete` (claim comment author = approver ≠ proposer).
    - On PASS it posts the proof bundle comment (successor PR, file-set
@@ -1129,8 +1136,8 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      `Content successor: #<new>`), then close. The closure watchdog
      parses that successor reference (or a recorded proof marker, or the
      successor's `Supersedes` declaration), builds the proof bundle
-     itself, and verifies successor merged + same issue + main
-     absorption of every old functional file;
+     itself, and verifies successor merged + same issue + successor
+     merge-tree absorption of every old functional file;
      on PASS it posts the proof marker, deletes the branch, and the PR
      stays closed. This covers duplicate old PRs a successor declaration
      does not name. An unmerged successor or a proof mismatch reopens
@@ -1321,10 +1328,10 @@ Workflow changes are security-sensitive and require appropriate review.
 
 Collaboration substance — structured identity, handoffs, event routes,
 canonical state, autonomy envelopes — lives in
-[`../collaboration/`](../operations/operating-model.md) (operating model);
-channel cadence in [`../communication/`](../operations/operating-model.md).
+[`../collaboration/`](../supra/supraone.md) (operating model);
+channel cadence in [`../communication/`](../supra/supraone.md).
 Claiming, parallel streams, and the exception record moved to
-[`docs/operations/operating-model.md`](../operations/operating-model.md)
+[`docs/supra/supraone.md`](../supra/supraone.md)
 under #7724 — process document indexed in
 [`process-index.md`](process-index.md). This section is a pointer only;
 those documents govern their domains, and this document keeps the

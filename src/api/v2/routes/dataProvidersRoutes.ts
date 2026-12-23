@@ -29,7 +29,7 @@ import {
 import { handleDataProviderRoutes } from "../../../server/routes/handlers/dataProviders";
 import {
   resolveScheduleControlCaller,
-} from "../../../server/routes/handlers/schedules";
+} from "@supra/tik";
 import type { Env } from "../../../types";
 import {
   createDomainOpenApiApp,

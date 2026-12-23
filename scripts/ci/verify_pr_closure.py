@@ -27,14 +27,23 @@ manual superseded closures and duplicate old PRs a successor declaration
 does not name — the closure watchdog builds the proof bundle itself from
 that reference instead of requiring a pre-recorded proof marker.
 
-Main-absorption rule: a successor file-subset is NOT proof. The old PR may
-close automatically iff the successor is merged, both PRs reference the
-same issue, and EVERY functional file the old PR changed carries named
-main-absorption evidence in the bundle, one of:
-  identical — old-head blob equals the blob on main (evidence names it);
-  moved     — old-head blob equals the blob at a named different main path;
-  deleted   — present at the old base, absent on main (surface removed by
-              merged work), evidence named;
+Successor merge-tree absorption rule: a successor file-subset is NOT
+proof. The old PR may close automatically iff the successor is merged
+(with a named successor_merge_commit — merged without one fails
+closed), both PRs reference the same issue, and EVERY functional file
+the old PR changed carries named absorption evidence against the
+successor's merge-commit tree in the bundle, one of:
+  identical — old-head blob equals the blob in the successor merge tree
+              (evidence names it);
+  moved     — old-head blob equals the blob at a named different path
+              in the successor merge tree;
+  deleted   — present at the old base, absent in the successor merge
+              tree (surface removed by the successor merge), evidence
+              named;
+Evidence is judged at the successor merge, never against current main:
+post-merge main edits/import rewires do not un-absorb a carried file,
+and a file that only reached main later was not absorbed by this
+successor.
   obsolete  — a structured `Obsolete-Evidence:` claim naming the path and
               the equivalence that makes the old delta unnecessary.
 Any functional file without such evidence is an unabsorbed delta and FAILS
@@ -47,8 +56,9 @@ comment authored by the approver (bundle old_comments carry authors), and
 approver != proposer. Labels in the bundle are ignored: a `superseded`
 label is a claim, never proof, and never bypasses absorption.
 
-The bundle is JSON: {old_pr, successor_pr, successor_merged, old_files,
-successor_files, old_text, successor_text, old_comments, absorption}
+The bundle is JSON: {old_pr, successor_pr, successor_merged,
+successor_merge_commit, old_files, successor_files, old_text,
+successor_text, old_comments, absorption}
 where *_text is title + body, old_comments is [{author, body}] (a plain
 string is still accepted, but then no obsolete approval can be proven),
 and absorption is [{path, kind, evidence, moved_to?}]. The legacy
@@ -307,13 +317,16 @@ def comments_text(comments: object) -> str:
 def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     """Decide automatic superseded closure from a successor-proof bundle.
 
-    PASS requires successor merged + declaration + shared issue + named
-    main-absorption evidence for every old functional file. Successor
-    file-subset alone never passes; labels are ignored.
+    PASS requires successor merged (with successor_merge_commit naming
+    the merge tree the evidence was proven against) + declaration +
+    shared issue + named successor merge-tree absorption evidence for
+    every old functional file. Successor file-subset alone never
+    passes; labels are ignored; unmerged/no-merge-commit fails closed.
     """
     old_pr = int(bundle.get("old_pr") or 0)
     successor_pr = int(bundle.get("successor_pr") or 0)
     successor_merged = bundle.get("successor_merged") is True
+    successor_merge_commit = str(bundle.get("successor_merge_commit") or "").strip()
     old_files = [str(f) for f in bundle.get("old_files") or []]
     successor_files = [str(f) for f in bundle.get("successor_files") or []]
     old_issues = extract_issue_refs(
@@ -333,7 +346,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     for entry in bundle.get("old_only_absorbed") or []:
         if isinstance(entry, dict) and entry.get("path"):
             reason = str(entry.get("reason") or "")
-            kind = "deleted" if "absent on" in reason else "identical"
+            kind = "deleted" if "absent" in reason else "identical"
             absorption[str(entry["path"])] = {
                 "path": str(entry["path"]),
                 "kind": kind,
@@ -372,7 +385,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         elif kind == "moved" and (
             not entry.get("moved_to") or entry["moved_to"] == path
         ):
-            problem = "moved absorption must name a different main path (moved_to)"
+            problem = "moved absorption must name a different successor merge-tree path (moved_to)"
         elif kind in ("identical", "moved", "deleted") and not evidence:
             problem = f"{kind} absorption must name its evidence"
         elif kind == "obsolete" and not (claim and claim["equivalence"]):
@@ -427,6 +440,12 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     )
 
     reasons: List[str] = []
+    if successor_merged and not successor_merge_commit:
+        reasons.append(
+            f"successor PR #{successor_pr} is merged but the bundle names "
+            "no successor_merge_commit; absorption cannot be proven "
+            "against the successor merge tree, failing closed"
+        )
     if not successor_merged:
         reasons.append(
             f"successor PR #{successor_pr} is not merged; old PR #{old_pr} "
@@ -445,7 +464,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         )
     if unabsorbed:
         reasons.append(
-            "unabsorbed functional delta on main (no identical/moved/"
+            "unabsorbed functional delta at successor merge (no identical/moved/"
             "deleted/obsolete evidence): " + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
@@ -456,6 +475,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "old_pr": old_pr,
         "successor_pr": successor_pr,
         "successor_merged": successor_merged,
+        "successor_merge_commit": successor_merge_commit,
         "declared": declared,
         "declaration_source": declaration_source,
         "safe_to_close": safe,
@@ -473,7 +493,8 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "message": (
             f"Safe to close: PR #{old_pr} is superseded by merged PR "
             f"#{successor_pr}; same issue(s) {shared_issues}; every old "
-            "functional file is absorbed on main with named evidence "
+            "functional file is absorbed in the successor merge tree "
+            f"{successor_merge_commit} with named evidence "
             f"{[(a['path'], a['kind']) for a in absorbed]}"
             + (
                 f"; docs/changelog allowance {old_only_allowance}."
@@ -500,6 +521,8 @@ def proof_markdown(result: Dict[str, object]) -> str:
         f"- Old PR: #{result['old_pr']}\n"
         f"- Successor PR: #{result['successor_pr']} "
         f"(declaration: {result.get('declaration_source', 'none')})\n"
+        f"- Successor merge commit (absorption judged against its tree, "
+        f"not current main): {result.get('successor_merge_commit') or 'none'}\n"
         f"- Shared issue(s): {result['shared_issues'] or 'none'} "
         f"(old {result['old_issues']}, successor {result['successor_issues']})\n"
         f"- Verdict: **{verdict}** — {result['message']}\n\n"
@@ -507,7 +530,7 @@ def proof_markdown(result: Dict[str, object]) -> str:
         f"### Successor PR changed files\n{bullets(result['successor_files'])}\n\n"
         f"### Old-only functional files\n{bullets(result['old_only_functional'])}\n\n"
         f"### Old-only docs/changelog allowance\n{bullets(result['old_only_allowance'])}\n\n"
-        f"### Main absorption evidence (every old functional file)\n"
+        f"### Successor merge-tree absorption evidence (every old functional file)\n"
         + (
             "\n".join(
                 f"- `{e['path']}` — {e['kind']}"

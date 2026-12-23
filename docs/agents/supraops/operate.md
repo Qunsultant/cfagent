@@ -31,11 +31,11 @@ Workflow changes are security-sensitive and require appropriate review.
 ## 14. Collaboration and exception handling
 
 Collaboration substance lives in
-[`../../collaboration/`](../../operations/operating-model.md) (operating
+[`../../collaboration/`](../../supra/supraone.md) (operating
 model); channel cadence in
-[`../../communication/`](../../operations/operating-model.md). Claiming,
+[`../../communication/`](../../supra/supraone.md). Claiming,
 parallel streams, and the exception record moved to
-[`../../operations/operating-model.md`](../../operations/operating-model.md)
+[`../../supra/supraone.md`](../../supra/supraone.md)
 under #7724 — process document indexed in
 [`../process-index.md`](../process-index.md). This section is a pointer
 only; those documents govern their domains.

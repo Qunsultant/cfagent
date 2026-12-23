@@ -26,10 +26,13 @@ inventory 6, governance 6, ratchet 3. Census and ratchet tests count
 things — `sql.exec` sites, `console.*` uses, provider-brand rows —
 and only let the count move one way: toward zero, or toward one home.
 
-**CI shape:** four test shards (`Tests PR (shard N/4)`, vitest
-`--shard=N/4`) plus Fast gates (typecheck + build), the Policy Gate,
+**CI shape:** Fast gates (typecheck + build + related tests, incl. the
+blocking screener tests), the Policy Gate, nightly full-suite shards,
 and advisory jobs (coverage ratchet, Playwright rendered-page
-tracking) on every PR. The merge queue reuses shard results for an
+tracking — generated route universe from the one nav catalogue,
+nightly all configured routes, PR related routes + critical smoke,
+params/duration budget/fail-fast in `config/quality-gates.json`
+`ci.playwright`, #8168) that never block the required check. The merge queue reuses shard results for an
 identical tree within its dedup window instead of re-running cold.
 The auto-merge bot judges the whole check rollup: any red check,
 however unrelated, blocks enrollment until it is green or a new

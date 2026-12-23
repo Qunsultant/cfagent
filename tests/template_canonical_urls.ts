@@ -9,17 +9,11 @@
  * fails here instead of silently drifting either gate.
  *
  * Default: the route's own URL from nav-config.json (the URL registry,
- * SSOT until #7494 slice 2 inverts it). Overrides, each with the
- * reason the default is not the mounted URL:
- * - "risk-analysis": the route IS the order page's risk sub-tab; it
- *   mounts at /?tab=order&orderTab=risk, not at nav-config's
- *   ?tab=risk-analysis.
- * - "data-hub": the default data-providers view renders a NESTED Tabs
- *   inside DataProvidersPanel; pipeline-policy has no nested tabs, so
- *   the canonical mount has exactly one visible panel.
- * - "nav-settings": the default broker view renders the settings
- *   menu, which Chat wires with props the gates do not supply;
- *   navigation renders its Cards from props alone.
+ * SSOT until #7494 slice 2 inverts it). Overrides — each with the
+ * reason the default is not the mounted URL — are externalized in
+ * the one CI config home, config/quality-gates.json
+ * `ci.playwright.urlOverrides` (#8168), shared with the generated
+ * Playwright route universe.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,11 +25,14 @@ const NAV_CONFIG = JSON.parse(
 
 const NAV_URL_BY_ID = new Map(NAV_CONFIG.routes.map((r) => [r.id, r.url]));
 
-const CANONICAL_SEARCH_OVERRIDES: Record<string, string> = {
-  "risk-analysis": "/?tab=order&orderTab=risk",
-  "data-hub": "/?tab=data-hub&view=pipeline-policy",
-  "nav-settings": "/?tab=nav-settings&view=navigation",
-};
+const CANONICAL_SEARCH_OVERRIDES: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    (JSON.parse(
+      readFileSync(join(__dirname, "..", "config", "quality-gates.json"), "utf8"),
+    ) as { ci: { playwright: { urlOverrides: Record<string, { url: string }> } } }).ci.playwright
+      .urlOverrides,
+  ).map(([id, o]) => [id, o.url]),
+);
 
 export function canonicalSearch(routeId: string): string {
   const override = CANONICAL_SEARCH_OVERRIDES[routeId];

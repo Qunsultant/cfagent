@@ -33,7 +33,7 @@ import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "@supra/tik";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
@@ -82,7 +82,7 @@ import { handleAlpacaMarketDataRoutes, handleAlpacaTradingRoutes } from "../../s
 import { handleMarketDataQuoteResearchRoutes, handleMarketDataCompareScreenRoutes } from "../../server/routes/handlers/marketDataResearch";
 import { handleScreenerResearchRoutes } from "../../server/routes/handlers/screenerResearch";
 import { handleOpportunityHuntRoutes } from "../../server/routes/handlers/opportunityHunt";
-import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/routes/handlers/schedules";
+import { handleSchedulesRoutes, makeRunScheduleCallback } from "@supra/tik";
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
@@ -973,7 +973,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (migrationResponse) return migrationResponse;
 
   // Issue #359-16: schedules task-scheduling routes (list/create/cancel/
-  // trigger-*) are handled by src/server/routes/handlers/schedules.ts
+  // trigger-*) are handled by src/supra/supratik/doors/schedulesHandler.ts
   // (handleSchedulesRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the screener +
   // research delegation, before the Not-found fallthrough); a non-null

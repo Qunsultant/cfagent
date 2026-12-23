@@ -145,7 +145,7 @@
  * `src/services/scheduleControls.ts` (one per managed key, delegating
  * to the config `*From` resolvers above); G1 gate —
  * `resolveScheduleControlCaller` / `resolveScheduleControlLevel`
- * (`src/server/routes/handlers/schedules.ts`); firing-rate alert —
+ * (`src/supra/supratik/doors/schedulesHandler.ts`); firing-rate alert —
  * `resolveEffectiveScheduleFiringRateAlertThreshold` /
  * `resolveEffectiveScheduleFiringRateAlertWindowMinutes`
  * (`src/config/scheduleFiringRateAlert.ts`). All 29 are CANONICAL.
@@ -520,11 +520,11 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/doors/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/premium.ts", "resolvePremiumRouteMode", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/premium.ts", "resolvePremiumTier", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleControlCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleControlLevel", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleFlagsCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveScheduleControlCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveScheduleControlLevel", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveScheduleFlagsCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchD1", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchSql", "standalone", 1, "CANONICAL"],
   // #7146: the D1 read-back adapter — resolves a stored report row's

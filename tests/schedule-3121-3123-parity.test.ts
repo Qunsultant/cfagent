@@ -566,9 +566,9 @@ describe("3123-P06 one merged read", () => {
 
 describe("3123-P07 one management path", () => {
   it("both route families delegate to the unified service", () => {
-    expect(source("src/server/routes/handlers/schedules.ts")).toContain("unifiedScheduleManagement");
-    expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedStore()");
-    expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedRecordToListItem");
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).toContain("unifiedScheduleManagement");
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).not.toContain("pausedStore()");
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).not.toContain("pausedRecordToListItem");
     expect(source("src/supra/supratik/core/serviceTriggers.ts")).toContain("unifiedScheduleManagement");
   });
 
@@ -699,7 +699,7 @@ describe("3123-P10 before/after counts", () => {
       "src/privacy/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record")).toEqual([
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "src/services/unifiedLedger.ts",
     ]);
   });

@@ -573,7 +573,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (6):
     // - src/supra/supraflo/core/asyncJobs.ts:472 (`httpChainId`),
     //   1642 (`chainId` fallback)
-    // - src/server/routes/handlers/schedules.ts:2334 (`chainId`)
+    // - src/supra/supratik/doors/schedulesHandler.ts:2334 (`chainId`)
     // - src/services/scheduledTasks.ts:1399, 3209 (`chainId`)
     // - src/supra/suprapub/adapters/workflowScreenDelivery.ts:291 (`chainId` fallback,
     //   #6699 — the workflow-resident mirror of the asyncJobs fallback)

@@ -691,7 +691,7 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     // wires through this file.
     expect(agent).toContain("postScheduleAuditEventDirect");
     expect(agent).toContain("async auditGoalLifecycle(");
-    const service = source("src/services/goalScheduleService.ts");
+    const service = source("src/supra/supratik/core/goalScheduleService.ts");
     for (const event of [
       "schedule.goal.added",
       "schedule.goal.enabled",
@@ -798,7 +798,7 @@ describe("S1-P09 provenance — origin travels in the payload (#3121, #2366)", (
   });
 
   it("stamping is wired at the create route, the re-arms, and addGoal", () => {
-    expect(source("src/server/routes/handlers/schedules.ts")).toContain(
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).toContain(
       "stampScheduleProvenance",
     );
     expect(source("src/supra/supraflo/core/asyncJobs.ts")).toContain(
