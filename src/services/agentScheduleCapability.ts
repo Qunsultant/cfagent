@@ -56,9 +56,9 @@ import type { Permission } from "@supra/sec/authz/authorization";
 import { authorize, type AuthorizationDecision } from "@supra/sec/authz/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
-import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
+import { createD1SessionFamilyPorts } from "@supra/sec";
 import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
 import {
   createJobRunRecordAdapter,

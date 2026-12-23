@@ -72,10 +72,10 @@ import {
 } from "../../../data/tenantChannelPorts";
 import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import {

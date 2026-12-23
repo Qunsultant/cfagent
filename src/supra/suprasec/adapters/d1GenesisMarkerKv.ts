@@ -43,7 +43,7 @@ import {
   GENESIS_MARKER_GLOBAL_USER,
   createD1MembershipDb,
   createD1MembershipKv,
-} from "../../../data/d1MembershipAdapter";
+} from "@supra/sec";
 import {
   createD1ProposalsDb,
   createD1ProposalsKv,
@@ -62,7 +62,7 @@ import { IAAA_ALIAS_KEY_PREFIX } from "../core/identity/iaaaMigration";
 import { IAAA_PLATFORM_GENESIS_KEY_PREFIX } from "../doors/iaaaGithubEndToEnd";
 import { IAAA_MEMBERSHIP_KEY_PREFIX } from "../core/membership/iaaaMembershipStore";
 import { createD1AliasKv } from "./d1AliasKv";
-import { d1SessionFamilyPorts } from "../core/sessions/session";
+import { d1SessionFamilyPorts } from "@supra/sec";
 import type { KvLike } from "../ports/kvResilience";
 import type { Env } from "../../../types";
 

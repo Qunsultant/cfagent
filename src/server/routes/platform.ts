@@ -15,7 +15,7 @@
  * the routes/ relative path by the extractor.
  */
 
-import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";

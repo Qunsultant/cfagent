@@ -133,7 +133,7 @@ import {
   createStoreOperatorsAdapter,
   ensureStoreOperatorsSchema,
   parseEnvOperators,
-} from "../../../data/createStoreOperatorsPorts";
+} from "@supra/sec";
 import {
   createFreeRunCounterAdapter,
   ensureFreeRunCounterSchema,
@@ -142,8 +142,8 @@ import { FREE_RUN_FAMILIES } from "../../../data/freeRunCounterPorts";
 import {
   createFreeAccessGrantAdapter,
   ensureFreeAccessGrantSchema,
-} from "../../../data/createFreeAccessGrantPorts";
-import { assertFreeAccessGrantInput } from "../../../data/freeAccessGrantPorts";
+} from "@supra/sec";
+import { assertFreeAccessGrantInput } from "@supra/sec";
 import {
   createReferralCodeAdapters,
   ensureReferralCodeSchema,
@@ -155,12 +155,12 @@ import {
   isTenantAdminForTenant,
   type ReferralCodeIssuer,
 } from "../../../data/referralCodePorts";
-import { createApprovedFreeQuotaAdapter } from "../../../data/createApprovedFreeQuotaPorts";
+import { createApprovedFreeQuotaAdapter } from "@supra/sec";
 import {
   APPROVED_FREE_QUOTA_FAMILIES,
   ApprovedFreeQuotaError,
   approvedFreeQuotaPeriodKey,
-} from "../../../data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 // logAspectEvent is imported once below (main's #3572 claim-before-credit
 // block) — the slice's duplicate import here was removed in the rebase
 // onto 33f741a4 to avoid TS2300.
@@ -168,7 +168,7 @@ import {
   assertOperatorLogin,
   type EffectiveOperatorEntry,
   type StoreOperatorEntry,
-} from "../../../data/storeOperatorsPorts";
+} from "@supra/sec";
 import { buildScenario, GOAL_TAXONOMY } from "../../../services/goalScenarioEngine";
 import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
 import {
@@ -335,7 +335,7 @@ import { digestDayKey, expiredBalanceFor } from "../../../data/lifecyclePorts";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { grantMembership } from "@supra/sec/membership/iaaaMembershipStore";
-import { listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import { invalidatePlatformContextForLogin, invalidatePlatformContextForPrincipal } from "@supra/sec/doors/platformContextInvalidate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { canGrantRole, type MembershipStore } from "@supra/sec/authz/authorization";

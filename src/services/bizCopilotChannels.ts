@@ -61,7 +61,7 @@ import { handlePlatformChannelRoutes } from "../server/routes/handlers/platformC
 import { platformPathParams } from "../data/platformUrlCatalog";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../types";
-import type { StoreOperators } from "../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 import type { TenantDirectory } from "../data/tenantDirectoryPorts";
 import {
   TENANT_CHANNEL_IDS,

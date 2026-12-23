@@ -153,7 +153,7 @@ import {
   createFreeRunCounterAdapter,
   ensureFreeRunCounterSchema,
 } from "../../../data/createFreeRunCounterPorts";
-import { createApprovedFreeQuotaAdapter } from "../../../data/createApprovedFreeQuotaPorts";
+import { createApprovedFreeQuotaAdapter } from "@supra/sec";
 import {
   createRunsPackAdapters,
   ensureRunsPackSchema,

@@ -29,7 +29,7 @@
  * a configuration error instead of degrading to a DO.
  */
 import { createKvWipeStores } from "./kvWipe";
-import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
 import { createKvBindingStore, createWiredBindingStore } from "@supra/sec/identity/iaaaLogin";
