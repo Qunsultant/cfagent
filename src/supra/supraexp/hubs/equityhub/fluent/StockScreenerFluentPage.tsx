@@ -4,27 +4,24 @@
  * choices are CEO's canonical SupraReg lists/pickers (#7743) bound
  * into the generated form — no local option list. */
 import React, { useEffect, useState } from "react";
-import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
+import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, Input, Field, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
-import { UNIVERSES, PROVIDERS } from "@supra/reg/client";
-import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
-import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
-
-/** Cataloged outcome only (#2573): server code resolving in the outcome
- * catalog renders its coded message; anything else is a fixed string —
- * raw server error text never reaches the surface. */
-function outcomeMessage(body: any, fallback: string): string {
-  const code = typeof body?.code === "string" ? body.code : undefined;
-  return code && resolveOutcome(code).entry ? codedMessage(code) : fallback;
-}
+import { UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
+import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../../../../../config/stockScreenerDelivery";
+import { buildStockScreenRunPayload, listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
 
 const RUN_SCHEMA_BASE = {
   type: "object",
   properties: {
     universe: { type: "string", title: "Universe", default: "NASDAQ100" },
     providerId: { type: "string", title: "Provider", default: "yahoo" },
-    dataMode: { type: "string", title: "Data mode", oneOf: [{ const: "broker-yahoo", title: "Broker + Yahoo" }, { const: "yahoo-only", title: "Yahoo only (no broker)" }], default: "yahoo-only" },
+    dataMode: { type: "string", title: "Data mode", oneOf: SCREENER_DATA_MODES.map((m) => ({ const: m.id, title: m.label })), default: "yahoo-only" },
+    // Delivery selection (#8018): defaults from externalized config,
+    // never hardcoded off; the server resolves envelope > settings >
+    // env > policy default and records a coded skip when undeliverable.
+    pushToSlack: { type: "boolean", title: "Push to Slack", default: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack },
+    generatePdf: { type: "boolean", title: "Generate PDF report", default: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf },
   },
   required: ["universe", "providerId", "dataMode"],
 };
@@ -35,11 +32,13 @@ export const RUN_SCHEMA = bindCatalogueEnum(
   bindCatalogueEnum(RUN_SCHEMA_BASE as any, "universe",
     UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
   "providerId",
-  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDERS as readonly string[]).includes(e.id))
+  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id))
     .map((e) => ({ value: e.id, label: e.shortName })),
 );
 
-const RUN_FORM_DATA = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" };
+// #8103: form data from the one payload builder — the fields
+// the generated form validates are the fields the door receives.
+const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
 
 /** History door rows (ScreenerRunResult) -> Recent runs table rows.
  * Field names are the door's: matchedCount (not matched), success/
@@ -75,6 +74,12 @@ export function StockScreenerV2FluentSurface() {
   const [runError, setRunError] = useState<string | null>(null);
   const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
   const [elapsed, setElapsed] = useState(0);
+  // Monetization (#2373): checkout contact + payment state. Email is
+  // demanded only when the gate says payment is needed; credits /
+  // subscription are added on the checkout surface, then Run
+  // consumes that entitlement through the paid workflow. No bypass.
+  const [checkoutEmail, setCheckoutEmail] = useState("");
+  const [needsCheckout, setNeedsCheckout] = useState(false);
   const [page, setPage] = useState(0);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [view, setView] = useState(() =>
@@ -82,34 +87,41 @@ export function StockScreenerV2FluentSurface() {
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
-    const variantId = dataMode === "yahoo-only" ? "yahoo-finance" : "selected-broker";
-    const { getScreeningProviders } = await import("../../../../../client/screeningAdapters");
-    const endpoint = getScreeningProviders("stocks").find(x => x.id === variantId)?.endpointByAssetClass.stocks;
-    if (!endpoint) { setRunError("No screening provider endpoint is configured for this mode."); return; }
     setRunning(true); setRunError(null); setResultRows([]); setElapsed(0);
     setStatus(`Running ${String(fd.universe)} — ${dataMode === "yahoo-only" ? "Yahoo only (no broker)" : "Broker + Yahoo"}…`);
     const t0 = Date.now(); const tick = setInterval(() => setElapsed(Math.round((Date.now()-t0)/1000)), 1000);
     try {
-      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ universe: String(fd.universe), dataMode, providerId: dataMode === "yahoo-only" ? "yahoo" : String(fd.providerId ?? "yahoo"), pushToSlack: false, generatePdf: false }) });
-      const d: any = await r.json().catch(() => ({}));
-      if (!r.ok) { setRunError(outcomeMessage(d, "Screening request failed. Try again later.")); setStatus("Run failed"); return; }
-      const mapped = mapScreenRunResult(d);
+      const out = await runStockScreen({
+        universe: String(fd.universe),
+        providerId: String(fd.providerId ?? "yahoo"),
+        dataMode,
+        pushToSlack: typeof fd.pushToSlack === "boolean" ? fd.pushToSlack : STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+        generatePdf: typeof fd.generatePdf === "boolean" ? fd.generatePdf : STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+        checkoutEmail,
+      });
+      if (!out.ok) {
+        if (out.code === "checkout_email_required" || /checkout/i.test(out.message)) setNeedsCheckout(true);
+        setRunError(out.message); setStatus("Run failed"); return;
+      }
+      if (out.value.status === "payment_started") {
+        setNeedsCheckout(false);
+        setStatus(`Payment workflow started — run request ${String(out.value.runRequestId)}. It consumes your credits/subscription coverage; results appear in Recent runs.`);
+        const poll = setInterval(load, 5000);
+        setTimeout(() => clearInterval(poll), 120000);
+        load(); return;
+      }
+      const mapped = mapScreenRunResult(out.value);
       setResultRows(mapped.rows);
       setStatus(`Completed ${String(fd.universe)}: ${mapped.scanned} scanned · ${mapped.matched} matched`);
       load();
-    } catch { setRunError("Screening request failed. Try again later."); setStatus("Run failed"); }
-    finally { clearInterval(tick); setRunning(false); }
+    } finally { clearInterval(tick); setRunning(false); }
   };
   const load = () => {
     setLoading(true); setError(null);
-    fetch("/api/v2/screener/runs").then(async r => {
-      const d: any = await r.json().catch(() => ({}));
-      if (!r.ok) { setError(outcomeMessage(d, "Run history could not be loaded. Try again later.")); return; }
-      const list = d?.ok === true && Array.isArray(d.result) ? d.result : [];
-      setRows(mapRecentRunRows(list));
-    }).catch(() => setError("Run history could not be loaded. Try again later."))
-      .finally(() => setLoading(false));
+    listStockScreenerRuns().then((out) => {
+      if (!out.ok) { setError(out.message); return; }
+      setRows(mapRecentRunRows(out.value));
+    }).finally(() => setLoading(false));
   };
   useEffect(load, []);
   // Generated equity surface derives from the published operation
@@ -140,6 +152,17 @@ export function StockScreenerV2FluentSurface() {
             onSubmit={run} disabled={running} />} />}
         {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}
         <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: tokens.spacingVerticalL }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
+        {needsCheckout && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
+          <Text as="h2" size={400} weight="semibold" block>Payment required for this run</Text>
+          <Text block>Add credits or a subscription for your account, then run again — the run consumes that entitlement. Or enter a checkout email and run again to pay for this run.</Text>
+          <Field label="Checkout email" style={{ marginTop: tokens.spacingVerticalM }}>
+            <Input type="email" value={checkoutEmail} onChange={(_, d) => setCheckoutEmail(d.value)} placeholder="Payment contact email" />
+          </Field>
+          <div style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
+            <Button appearance="primary" as="a" href="?tab=checkout&checkoutTab=topup">Add credits</Button>
+            <Button appearance="secondary" as="a" href="?tab=checkout&checkoutTab=subscriptions">Subscribe</Button>
+          </div>
+        </Card>}
         {view === "runs" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
           <Text as="h2" size={400} weight="semibold" block>Recent runs</Text>
           {loading ? <Spinner label="Loading runs" /> : error ? <><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar><Button onClick={load}>Retry</Button></> :

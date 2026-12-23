@@ -3,8 +3,8 @@
   "generatedBy": "UPDATE_CENSUS_7758=1 npx vitest run tests/platform_context_catalogue_census_7758.test.ts",
   "note": "Generated census baseline — never hand-edit. Rows only shrink: regenerate in the PR that removes a row.",
   "counts": {
-    "contextTypes": 97,
-    "localLists": 29
+    "contextTypes": 95,
+    "localLists": 25
   },
   "contextTypes": [
     "AgentAspectContext@src/aspects/loggingAspect.ts",
@@ -20,7 +20,6 @@
     "DataRunContext@src/trading/options/unifiedOptionsService.ts",
     "DurableFiberContext@src/services/durableFibers.ts",
     "ExecutionAccountContext@src/agents/nlq/execution.ts",
-    "ExecutionAccountContext@src/agents/orchestrator.ts",
     "ExecutionAccountContext@src/server/routes/handlers/brokerOrders.ts",
     "ExecutionAccountContext@src/server/routes/handlers/schedules.ts",
     "ExecutionAccountContext@src/services/accountBindings.ts",
@@ -38,7 +37,6 @@
     "FeatureEvaluationContext@src/features/scheduleChannelFlags.ts",
     "GateContext@src/services/researchGates.ts",
     "GoalExecutionContext@src/supra/supratik/ports/tick.ts",
-    "HuntAppContext@src/api/huntHonoApp.ts",
     "JobContext@src/messaging/messagingPorts.ts",
     "JobStepContext@src/services/analyzePipelineJobs.ts",
     "JobStepContext@src/services/enrichPipelineJobs.ts",
@@ -114,12 +112,9 @@
     "src/client/channelAdminApi.ts:[email,slack,webhook]",
     "src/client/scheduledOptionsManager/AuditTrailSection.tsx:[email,slack,webhook]",
     "src/data/tenantChannelPorts.ts:[email,slack,webhook]",
-    "src/mcps/openaimp/meshDoorCommands.ts:[alpaca,etrade,public]",
-    "src/mcps/openaimp/meshDoorCommands.ts:[chat,email,slack,webhook]",
     "src/server/routes/handlers/screenerResearch.ts:[email,slack,webhook]",
     "src/services/shardJobs.ts:[etrade,nasdaq,yahoo]",
     "src/services/tenantProviders.ts:[alpaca,etrade,public,tastytrade]",
-    "src/shared/stockScreenProviders.ts:[alpaca,etrade,public,yahoo]",
     "src/supra/supradoc/doors/schema.ts:[chat,email,slack,webhook]",
     "src/supra/supraflo/core/asyncJobs.ts:[email,slack,webhook]",
     "src/supra/suprapub/adapters/deliverJobs.ts:[email,slack,webhook]",
@@ -128,7 +123,6 @@
     "src/supra/suprapub/doors/operations.ts:[email,slack,webhook]",
     "src/supra/suprapub/doors/sendDoors.ts:[email,slack,webhook]",
     "src/supra/suprareg/core/capabilityRoutes.ts:[alpaca,etrade,nasdaq,yahoo]",
-    "src/trading/dataProviders/contract.ts:[alpaca,etrade,nasdaq,public,yahoo]",
     "src/trading/optionsReportScope.ts:[email,slack,ui,webhook]",
     "src/trading/screeningSchemas.ts:[alpaca,etrade,nasdaq,public,yahoo]",
     "src/trading/screeningSchemas.ts:[alpaca,etrade,public]",
