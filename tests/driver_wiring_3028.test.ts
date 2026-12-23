@@ -27,7 +27,7 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import type { ShardJobStore } from "../src/data/shardJobPorts";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   collateShards,
   type ScreenerWorkflowDeps,
@@ -46,7 +46,7 @@ import {
   DEFAULT_SHARD_TIMEOUT_MS,
   workflowIdForJob,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   STAGE_RETRY_BUCKET,
   type StageRunnerCheckpoint,

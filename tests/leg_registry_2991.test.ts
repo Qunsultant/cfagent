@@ -14,12 +14,12 @@ import {
   createLegRegistry,
   legPortFromRegistry,
   type LegRegistryEntry,
-} from "../src/workflows/legRegistry";
+} from "../src/supra/supraflo/ports/legRegistry";
 import {
   sagaLegInstanceId,
   type SagaLegBinding,
 } from "../src/workflows/sagaLegPort";
-import type { WorkflowBindingLike } from "../src/workflows/cfWorkflowAdapter";
+import type { WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 
 function entry(over: Partial<LegRegistryEntry> = {}): LegRegistryEntry {
   return {

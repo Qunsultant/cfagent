@@ -44,7 +44,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 const STOCK_CONTEXT: ResolvedRunContext = {
   input: {

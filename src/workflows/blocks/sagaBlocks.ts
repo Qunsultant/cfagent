@@ -23,7 +23,7 @@ import {
   defineBlock,
   type BlockComposition,
   type BlockDefinition,
-} from "./blockContract";
+} from "../../supra/supraflo/core/blocks/blockContract";
 
 const PROMOTION = {
   candidate: "saga capability decomposition",

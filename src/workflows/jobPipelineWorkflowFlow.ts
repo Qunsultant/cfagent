@@ -27,7 +27,7 @@ import {
   waitChannelFromStep,
   type WorkflowDurableSleepStep,
   type WorkflowEventWaitStep,
-} from "./workflowEventWait";
+} from "../supra/supraflo/ports/workflowEventWait";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureMigrationJobDefinition, ensureSeedingJobDefinition } from "@supra/flo";
@@ -37,7 +37,7 @@ import { ensureAnalyzePipelineJobs } from "../services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../services/generatePipelineJobs";
 import { ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureChainPipelineJobs } from "../services/chainPipelineJobs";
-import { envStrings as envStringsFromEnv } from "./envStrings";
+import { envStrings as envStringsFromEnv } from "../supra/supraflo/core/envStrings";
 import type { Env } from "../types";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type {

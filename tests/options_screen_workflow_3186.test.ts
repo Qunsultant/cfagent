@@ -21,7 +21,7 @@ import { resolveOutcome } from "../src/outcomes/outcomeAspects";
 import {
   defineBlock,
   validateComposition,
-} from "../src/workflows/blocks/blockContract";
+} from "../src/supra/supraflo/core/blocks/blockContract";
 import {
   OPTIONS_BLOCKS,
   OPTIONS_SCREEN_COMPOSITION,
