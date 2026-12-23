@@ -55,7 +55,7 @@ import { defaultUniverseId } from "../config/defaultUniverse";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import type { StockScreenRunSpec } from "./stockScreenRunSpec";
-import type { YahooDataMode } from "../config/yahooDataMode";
+import type { YahooDataMode } from "@supra/tap";
 
 /**
  * Issue #4436 — the data-mode vocabulary and its label live in a leaf module
@@ -63,7 +63,7 @@ import type { YahooDataMode } from "../config/yahooDataMode";
  * can both name them without importing each other (#5516 broke that cycle).
  * Re-exported here so every existing importer keeps its path.
  */
-export { isYahooDataMode, yahooDataModeLabel, type YahooDataMode } from "../config/yahooDataMode";
+export { isYahooDataMode, yahooDataModeLabel, type YahooDataMode } from "@supra/tap";
 
 /** The resolved execution plan for one stock-screen run. */
 export interface StockScreenPlan {

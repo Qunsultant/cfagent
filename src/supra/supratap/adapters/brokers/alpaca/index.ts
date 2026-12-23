@@ -1,6 +1,6 @@
 /**
- * SupraTap Alpaca provider adapter barrel (#8043) — server-only surface,
- * alias @supra/tap/providers/alpaca. Not re-exported from the client-safe
+ * SupraTap Alpaca broker adapter barrel (#8043) — server-only surface,
+ * alias @supra/tap/brokers/alpaca. Not re-exported from the client-safe
  * @supra/tap root barrel: optionsData reads credentials/env and imports
  * feed knobs from @supra/tap, so root re-export would cycle and pull
  * server code into the browser graph (same evidence class as

@@ -9,7 +9,7 @@
 
 import type { StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeQuote, StockScreenGatherSummary } from "../types";
 import type { IMarketScreener } from "./interfaces";
-import { type NasdaqStockListing } from "../services/nasdaqListings";
+import { type NasdaqStockListing } from "@supra/tap";
 import { acquireUniverse, type NasdaqUniverseSeam } from "./screenerPipeline";
 import { SECTOR_GICS_NAME, type SectorId } from "../supra/suprareg/catalogue/sectors";
 

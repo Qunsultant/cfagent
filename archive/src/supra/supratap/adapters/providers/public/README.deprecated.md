@@ -1,3 +1,6 @@
+<!-- Deprecated 2026-12-22 (#8046): Public is a broker, never a provider. Successor: src/supra/supratap/adapters/brokers/public/README.md. Archived path-mirrored, never deleted. -->
+<!-- superseded-by: src/supra/supratap/adapters/brokers/public/README.md -->
+
 # SupraTap adapters/providers/public/
 
 Layout: docs/supra/suprahub.md §4 standard capability layout

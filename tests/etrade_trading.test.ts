@@ -12,7 +12,7 @@ import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import type { TradingOrderLeg } from "../src/trading/interfaces";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import type { Env } from "../src/types";

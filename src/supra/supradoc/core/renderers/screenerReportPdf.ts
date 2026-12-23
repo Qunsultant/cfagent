@@ -17,9 +17,9 @@
 import type { TradingMode } from "../../../../config/modeSwitch";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import type { ScreenerRunResult } from "../../../suprares/ports/screenerPorts";
-import { yahooDataModeLabel } from "../../../../config/yahooDataMode";
 import { defaultUniverseId } from "../../../../config/defaultUniverse";
 import { formatReportTimestamp } from "../reportTimestamp";
+import { yahooDataModeLabel } from "@supra/tap";
 import {
   SCREENER_PDF_COLUMNS,
   buildScreenerPdfSections,
