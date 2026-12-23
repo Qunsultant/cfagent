@@ -324,3 +324,21 @@ SupraRes operations registry
 (`src/supra/suprares/doors/stockCopilotMcpTools.ts`). Catalogue
 discovery only: tool names, scopes and synchronous execution are
 unchanged; the generated-catalogue direction (#8168) is unaffected.
+
+## #8340 Trading family catalogue entries (2026-12-23)
+
+`OPERATION_CATALOGUE` gains the eight SupraExe trading operations
+(`propose_stock_trade`, `propose_options_trade`, `start_trade_approval`,
+`decide_trade_approval`, `get_trading_accounts`, `get_trading_positions`,
+`get_trading_quote`, `get_trade_approval_status`), derived from
+`TRADING_OPERATIONS`
+(`src/supra/supraexe/doors/tradingMcpTools.ts:TRADING_OPERATIONS`) through
+one family adapter — no per-operation list edit. Catalogue scope maps the
+declared gate scope (`mcp:trade` → `write`/`post`, `mcp:read` →
+`read`/`get`); the gate itself enforces the exact declared scope, and door
+metadata carries the catalogue `write`/`read` axis. Declared method/path
+(`/api/v2/exe/trading/<operation>`) is catalogue identity following the
+Options precedent; no REST route is mounted by this slice. Execution
+parity is sync for propose/start/decide and queued (`supraflo`) for the
+four reads/status. Discovery only: names, scopes, HITL on start/decide,
+and execution modes are unchanged.
