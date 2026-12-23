@@ -124,27 +124,50 @@ jobs:
           }
 
           # No label bypass: a 'superseded' label is a claim, not proof.
-          # Recorded successor proof (#8112) is accepted only after
-          # re-verification here: superseded label + proof-bundle marker
-          # naming a merged successor + successor-proof verifier PASS
-          # (same issue, old file set subset of successor's). Anything
-          # else falls through to the classic zero-diff verification.
+          # Successor proof (#8112) is verified here, by the watchdog
+          # itself: superseded label + a successor reference (recorded
+          # proof marker, or the old PR body/comments naming its
+          # successor — "Superseded by #N" / "Content successor: #N" —
+          # or the successor's own Supersedes declaration, checked by
+          # the verifier) + successor merged + successor-proof verifier
+          # PASS (same issue, old file set subset of successor's modulo
+          # named allowances). On PASS the watchdog posts the proof
+          # marker (when not already recorded), deletes the branch, and
+          # the PR stays closed. An unmerged successor or a proof
+          # mismatch falls through to the classic zero-diff verification,
+          # which reopens and alerts. Requiring a pre-recorded marker
+          # was the root cause of manual superseded closures reopening:
+          # a plain successor comment carried no marker, so closures
+          # that proof would have accepted were reopened on stale diff.
           LABELS=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '[.labels[].name] | join(",")' || echo "")
           case ",$LABELS," in
             *,superseded,*)
-              MARKER=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -o "superseded-proof: old=$PR_NUMBER successor=[0-9]* verdict=PASS" | tail -1 || true)
-              SUCCESSOR=$(echo "$MARKER" | sed -n 's/.*successor=\([0-9]*\).*/\1/p')
-              if [ -n "$SUCCESSOR" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '(.title // "") + "\n" + (.body // "")' > /tmp/old-pr-text.md || true
+              gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' >> /tmp/old-pr-text.md 2>/dev/null || true
+              MARKER_SUCCESSOR=$(grep -o "superseded-proof: old=$PR_NUMBER successor=[0-9]* verdict=PASS" /tmp/old-pr-text.md | tail -1 | sed -n 's/.*successor=\([0-9]*\).*/\1/p' || true)
+              CANDIDATES=$( { echo "$MARKER_SUCCESSOR"; python3 scripts/ci/verify_pr_closure.py --parse-successor-refs /tmp/old-pr-text.md; } | grep -E '^[0-9]+$' | awk '!seen[$0]++' || true)
+              for SUCCESSOR in $CANDIDATES; do
+                [ "$SUCCESSOR" != "$PR_NUMBER" ] || continue
                 MERGED=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$SUCCESSOR" --jq '.merged' || echo "false")
-                if [ "$MERGED" = "true" ] && bash scripts/ci/superseded_proof_bundle.sh "$PR_NUMBER" "$SUCCESSOR" /tmp/superseded-bundle.json; then
-                  if python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json; then
-                    echo "Recorded successor proof re-verified: PR #$PR_NUMBER superseded by merged PR #$SUCCESSOR."
-                    delete_stale_branch
-                    exit 0
-                  fi
-                  echo "Recorded successor proof did NOT re-verify; falling through to classic verification."
+                if [ "$MERGED" != "true" ]; then
+                  echo "Named successor PR #$SUCCESSOR is not merged; superseded closure cannot stand yet."
+                  continue
                 fi
-              fi
+                if ! bash scripts/ci/superseded_proof_bundle.sh "$PR_NUMBER" "$SUCCESSOR" /tmp/superseded-bundle.json; then
+                  echo "Could not build successor proof bundle for PR #$SUCCESSOR; falling through."
+                  continue
+                fi
+                if python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json; then
+                  echo "Successor proof verified by watchdog: PR #$PR_NUMBER superseded by merged PR #$SUCCESSOR."
+                  if [ "$MARKER_SUCCESSOR" != "$SUCCESSOR" ]; then
+                    python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md
+                    gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md || true
+                  fi
+                  delete_stale_branch
+                  exit 0
+                fi
+                echo "Successor proof for PR #$SUCCESSOR did NOT verify; falling through to classic verification."
+              done
               ;;
           esac
 
