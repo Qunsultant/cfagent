@@ -332,3 +332,26 @@ Door identity design note (#8128 slice 6c-1): the one acting-identity gate
 and coded door-refusal type are SupraVia core (`core/doorIdentity.ts`), not
 agent-folder code; capability doors import the gate, never reimplement it, so
 API and MCP doors generated from one operation definition refuse identically.
+
+## Declared Doors mechanism (supravia-SW-11) design (#8167, 2026-12-23)
+
+Design: declaration in the capability home, cross-cutting chain
+in the framework. `defineDoor` carries capability/slug/operation,
+actual api/mcp names, catalogue scope, method/path, description,
+field-level zod input/output schemas, source, required auth
+(scope + session mode, or public with reason — no default), HITL
+mode, execution mode (sync/supraflo), audit event, and handler.
+`registerDoors` is the only `registerTool` call site for migrated
+doors: it validates the declared scope against SupraSec
+`resolveToolScope` at registration (generation never widens or
+narrows the gate; a scoped tool cannot be redeclared public),
+authorizes per call through the SupraSec port, parses zod once,
+opens one OTEL span (`supravia.doors` tracer, door attributes
+only), forwards gate+handler audit events exactly once, and
+dispatches queued execution through an injected SupraFlo port so
+the framework never imports the job store. Transport remains
+Hono + @hono/mcp; doors with an HTTP surface generate API+MCP
+from the same schemas in their migration slice. The catalogue
+projection (`doorOperationDeclaration`) is structural — the
+SupraReg generator (#8116/#8168) consumes the declaration without
+the doors importing the catalogue aggregator.
