@@ -50,7 +50,7 @@ killed the E*TRADE feed run.
   (price history).
 - **yahoo** — `src/services/marketDataResearch.ts:3398`,
   `src/trading/platformHistory.ts:173`, `src/services/shardExecutors.ts:413`,
-  `src/services/screenerPipelineJobs.ts:2362,2414`,
+  `src/supra/supraflo/adapters/screenerPipelineJobs.ts:2362,2414`,
   `src/agents/screener-agent.ts:2293,3600,3671`.
 - **alpaca** — `src/services/marketDataResearch.ts:3404` (via
   `BreakerWrappedMarketDataProvider`).

@@ -12,9 +12,9 @@
 
 ### 1.1 The handler — independent, and dep-optional by design
 
-The six stages are siblings under one `research` wrapper node (`src/config/jobDefinitionCatalog.ts:323-347`): root → `research` (`noop`) → `[feed, enrich, analyze, generate, deliver, evaluate]`; evaluate is child index 5 (nodePath `0/5`). In the sequential branch the engine passes each sibling the previous sibling's composed output as its `input` (`src/services/jobPipelineEngine.ts:3484`), and each node persists its own composed output to `<keyPart(ownPath)>/stage-output` (`:3445`).
+The six stages are siblings under one `research` wrapper node (`src/supra/supraflo/core/jobDefinitionCatalog.ts:323-347`): root → `research` (`noop`) → `[feed, enrich, analyze, generate, deliver, evaluate]`; evaluate is child index 5 (nodePath `0/5`). In the sequential branch the engine passes each sibling the previous sibling's composed output as its `input` (`src/services/jobPipelineEngine.ts:3484`), and each node persists its own composed output to `<keyPart(ownPath)>/stage-output` (`:3445`).
 
-Evaluate is independent of that chain: its handler never reads `ctx.input` — confirmed from evaluate's side, as the generate RCA predicted (`rca-generate-stage.md` §1.6). The handler (`src/services/researchPipelineJobs.ts:329-367`):
+Evaluate is independent of that chain: its handler never reads `ctx.input` — confirmed from evaluate's side, as the generate RCA predicted (`rca-generate-stage.md` §1.6). The handler (`src/supra/supraflo/adapters/researchPipelineJobs.ts:329-367`):
 
 ```ts
 registry.register(EVALUATE_APPLY_STEP, async (ctx) => {
@@ -60,7 +60,7 @@ Three properties matter, all different from generate/deliver:
 | MCP `run_research_job` door | **No** | `src/mcps/openaimp/researchJobCommands.ts:120-138` passes no `researchDeps` at all; its `execute` is the stub returning `{ dispatched: true }`. The whole dispatch is fake there, so evaluate wiring is moot until that door is real. |
 | ScheduledAgent residency controls (sync host + workflow-shard mirror) | **No** | `src/agents/scheduledTasksPipeline.ts:578,878` call `createDefaultResearchStepDeps()` with no overrides — `runEvaluateStage` is included only when an override provides it (`researchPipelineJobs.ts:394`). The mirror control "only mirrors the definition; the steps never execute here" in any case. |
 | MCP `define_pipeline_chain` control | **No** | `researchJobCommands.ts:212`, same bare `createDefaultResearchStepDeps()`. |
-| Workflow residency deps | **Yes** | `src/workflows/researchWorkflowStageDeps.ts:120-121`: `runEvaluateStage` → `door().runResearchEvaluate(...)` → `OrchestratorAgent.runResearchEvaluate` (`src/agents/orchestrator.ts:1039`) → `agent.evaluateRun(...)`. The residency has no production caller. |
+| Workflow residency deps | **Yes** | `src/supra/supraflo/adapters/researchWorkflowStageDeps.ts:120-121`: `runEvaluateStage` → `door().runResearchEvaluate(...)` → `OrchestratorAgent.runResearchEvaluate` (`src/agents/orchestrator.ts:1039`) → `agent.evaluateRun(...)`. The residency has no production caller. |
 | Per-stage control (`executeResearchStageControl`) | **Yes** | `screenerResearch.ts:791-796`: `runEvaluateStage` → `agent.evaluateRun(evalCtx.runId, evalCtx.userLogin)` (returns `null` when the agent has no `evaluateRun`). This is the dep the OODA page's per-stage Re-run button uses (§1.7). |
 
 So for `research:mwu2akp6-1`, `deps.runEvaluateStage` was `undefined` and `deps.evaluationStore` was `undefined`. The handler returned `output: null`, descriptor `(0 evaluated)`, in 0ms. The evaluate stage did not fail, did not refuse, and did not evaluate — it did nothing, and its nothing is indistinguishable in the row from a real empty evaluation (§1.3).

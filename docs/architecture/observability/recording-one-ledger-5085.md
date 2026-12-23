@@ -31,7 +31,7 @@ second store).
 ## One run-row model
 
 `JobRunRecord` (`src/data/jobRunRecordPorts.ts`, built by
-`buildJobRunRecord` in `src/services/jobRunRecords.ts`): job id, run
+`buildJobRunRecord` in `src/supra/supraflo/core/jobRunRecords.ts`): job id, run
 id (the record's own identity), system
 (`orchestrator-schedule` / `job-pipeline` / `worker-cron` /
 `scheduled-agent-goal`), operation, started / finished, outcome

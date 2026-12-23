@@ -46,18 +46,18 @@ Grep basis: `grep -rnE 'SCREENER_AGENT|ScreenerAgent|screener-agent' src tests -
 | runScreen | 1326 | SupraFlo | CFO SupraTech | DEAD | Retired in place: class comment :1313 names runStockScreenViaEngine src/workflows/runStockScreenViaEngine.ts:666 on JobPipelineWorkflow; no live caller routes through the method |
 | bindScreenerQuoteDeps | 2185 | SupraTap | CIO SupraRes | DEAD | Only caller is runScreenInner :1632 in the retired path; stage services bind provider deps in src/services/screenerStageServices.ts:202 screenFeedStage |
 | bindScreenerHistoryDeps | 2374 | SupraTap | CIO SupraRes | DEAD | Only caller is runScreenInner :1652 in the retired path; history deps bind inside stage services src/services/screenerStageServices.ts:202 |
-| screenFeedStage | 2403 | SupraRes | CIO SupraRes | LIVE | src/services/screenerStageServices.ts:202, bound at src/services/screenerPipelineJobs.ts:2338 createScreenerStageServices, called :1169 |
-| screenGatherStage | 2605 | SupraRes | CIO SupraRes | LIVE | src/services/screenerStageServices.ts:362; pipeline call src/services/screenerPipelineJobs.ts:1190 |
+| screenFeedStage | 2403 | SupraRes | CIO SupraRes | LIVE | src/services/screenerStageServices.ts:202, bound at src/supra/supraflo/adapters/screenerPipelineJobs.ts:2338 createScreenerStageServices, called :1169 |
+| screenGatherStage | 2605 | SupraRes | CIO SupraRes | LIVE | src/services/screenerStageServices.ts:362; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1190 |
 | screenGoalStage | 2715 | SupraRes | CIO SupraRes | DEAD | Workflow residency refuses the legacy dispatch by name src/services/screenerStageServices.ts:510; goal composition runs on generic nodes (#6072-#6074 per that error text) |
-| screenAnalysisStage | 2779 | SupraRes | CIO SupraRes | LIVE | src/services/screenerStageServices.ts:440; pipeline call src/services/screenerPipelineJobs.ts:1209 |
-| screenStoreStage | 2883 | SupraDoc | CEO SupraDoc | LIVE | src/services/screenerStageServices.ts:516; pipeline call src/services/screenerPipelineJobs.ts:1596; artifact write through SupraDoc writer src/supra/supradoc/writer.ts:70 |
-| screenServeStage | 3041 | SupraDoc | CEO SupraDoc | LIVE | src/services/screenerStageServices.ts:665; pipeline call src/services/screenerPipelineJobs.ts:1611; serve seam src/supra/supradoc/serve.ts:30 |
-| screenDeliverStage | 3084 | SupraPub | CLO SupraPub | LIVE | src/services/screenerStageServices.ts:699; pipeline call src/services/screenerPipelineJobs.ts:1631; delivery adapters src/supra/suprapub/adapters/screenerSlackDelivery.ts, deliver src/supra/suprapub/deliver.ts |
+| screenAnalysisStage | 2779 | SupraRes | CIO SupraRes | LIVE | src/services/screenerStageServices.ts:440; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1209 |
+| screenStoreStage | 2883 | SupraDoc | CEO SupraDoc | LIVE | src/services/screenerStageServices.ts:516; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1596; artifact write through SupraDoc writer src/supra/supradoc/writer.ts:70 |
+| screenServeStage | 3041 | SupraDoc | CEO SupraDoc | LIVE | src/services/screenerStageServices.ts:665; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1611; serve seam src/supra/supradoc/serve.ts:30 |
+| screenDeliverStage | 3084 | SupraPub | CLO SupraPub | LIVE | src/services/screenerStageServices.ts:699; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1631; delivery adapters src/supra/suprapub/adapters/screenerSlackDelivery.ts, deliver src/supra/suprapub/deliver.ts |
 | runGoalScreenOnEngine | 3300 | SupraRes | CIO SupraRes | DEAD | Zero src callers outside the class; generic goal nodes replace it (src/services/screenerStageServices.ts:510 error text); entry is runGoalScreenViaEngine src/workflows/runGoalScreenViaEngine.ts:119 |
-| chargeGoalScreenQuota | 3383 | SupraPay | CFO SupraTech | LIVE | src/services/screenerStageServices.ts:738 over createD1QuotaPort; pipeline call src/services/screenerPipelineJobs.ts:1273 |
+| chargeGoalScreenQuota | 3383 | SupraPay | CFO SupraTech | LIVE | src/services/screenerStageServices.ts:738 over createD1QuotaPort; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1273 |
 | runGoalStockLeg | 3395 | SupraRes | CIO SupraRes | DEAD | Port implementation refuses by name src/services/screenerStageServices.ts:765; leg runs on generic nodes (#6073 per that error text) |
-| runGoalOptionsLeg | 3425 | SupraRes | CIO SupraRes | DEAD | Port implementation refuses by name src/services/screenerStageServices.ts:771; leg runs on generic nodes (#6074); pipeline comment src/services/screenerPipelineJobs.ts:1426 |
-| generateGoalScreenArtifacts | 3464 | SupraDoc | CEO SupraDoc | LIVE | src/services/screenerStageServices.ts:777 generateAndStoreGoalScreenArtifacts over R2 REPORTS_BUCKET; pipeline call src/services/screenerPipelineJobs.ts:1561 |
+| runGoalOptionsLeg | 3425 | SupraRes | CIO SupraRes | DEAD | Port implementation refuses by name src/services/screenerStageServices.ts:771; leg runs on generic nodes (#6074); pipeline comment src/supra/supraflo/adapters/screenerPipelineJobs.ts:1426 |
+| generateGoalScreenArtifacts | 3464 | SupraDoc | CEO SupraDoc | LIVE | src/services/screenerStageServices.ts:777 generateAndStoreGoalScreenArtifacts over R2 REPORTS_BUCKET; pipeline call src/supra/supraflo/adapters/screenerPipelineJobs.ts:1561 |
 | runGoalScreen | 3491 | SupraFlo | CFO SupraTech | DEAD | Port implementation refuses by name src/services/screenerStageServices.ts:732; entry runGoalScreenViaEngine src/workflows/runGoalScreenViaEngine.ts:119; A2A comment src/agents/screenerA2aDispatch.ts:403 |
 | getLatest | 3799 | SupraRec | CDO | MISSING | Reads DO key screener:latest (:662, :3800). Build: D1 latest reader over job run records, service-login filtered for A2A (caller src/agents/screenerA2aDispatch.ts:444); merge logic exists src/services/runSummaries.ts, reports handler src/server/routes/handlers/reports.ts:1460 |
 | getHistory | 3804 | SupraRec | CDO | MISSING | Reads DO key screener:history (:665, :3805). Build: D1 history reader over job run records, service-login filtered for A2A (caller src/agents/screenerA2aDispatch.ts:446); mergeRunSummaries src/services/runSummaries.ts |
@@ -389,21 +389,21 @@ Fat file 4,467 lines emptied method by method: 720 preamble/types/imports to cap
 | beatScreenerEngineState | 2156-2180 | 25 | src/services/screenerTaskLedger.ts heartbeat |
 | bindScreenerQuoteDeps | 2181-2369 | 189 | src/data/buildDataProviderPorts.ts via screenerStageServices feed stage |
 | bindScreenerHistoryDeps | 2370-2398 | 29 | src/data/buildDataProviderPorts.ts via screenerStageServices feed stage |
-| screenFeedStage | 2399-2600 | 202 | src/services/screenerPipelineJobs.ts |
-| screenGatherStage | 2601-2710 | 110 | src/services/screenerPipelineJobs.ts |
-| screenGoalStage | 2711-2774 | 64 | src/services/screenerPipelineJobs.ts |
-| screenAnalysisStage | 2775-2878 | 104 | src/services/screenerPipelineJobs.ts |
+| screenFeedStage | 2399-2600 | 202 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| screenGatherStage | 2601-2710 | 110 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| screenGoalStage | 2711-2774 | 64 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| screenAnalysisStage | 2775-2878 | 104 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
 | screenStoreStage | 2879-3036 | 158 | src/services/storePipelineJobs.ts |
-| screenServeStage | 3037-3079 | 43 | src/services/screenerPipelineJobs.ts |
-| screenDeliverStage | 3080-3125 | 46 | src/services/screenerPipelineJobs.ts |
-| buildGoalUniverseDeps | 3126-3180 | 55 | generic goal nodes src/services/screenerPipelineJobs.ts |
+| screenServeStage | 3037-3079 | 43 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| screenDeliverStage | 3080-3125 | 46 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| buildGoalUniverseDeps | 3126-3180 | 55 | generic goal nodes src/supra/supraflo/adapters/screenerPipelineJobs.ts |
 | tradeService | 3181-3184 | 4 | src/agents/orchestrator/meshOptionsStageControlDoor.ts |
-| buildGoalOptionsLegDeps | 3185-3295 | 111 | generic goal options node src/services/screenerPipelineJobs.ts |
-| runGoalScreenOnEngine | 3296-3378 | 83 | src/services/screenerPipelineJobs.ts |
-| chargeGoalScreenQuota | 3379-3390 | 12 | src/services/screenerPipelineJobs.ts |
+| buildGoalOptionsLegDeps | 3185-3295 | 111 | generic goal options node src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| runGoalScreenOnEngine | 3296-3378 | 83 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
+| chargeGoalScreenQuota | 3379-3390 | 12 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
 | runGoalStockLeg | 3391-3420 | 30 | src/services/goalDrivenScreen.ts |
 | runGoalOptionsLeg | 3421-3459 | 39 | src/services/goalDrivenScreen.ts |
-| generateGoalScreenArtifacts | 3460-3486 | 27 | src/services/screenerPipelineJobs.ts |
+| generateGoalScreenArtifacts | 3460-3486 | 27 | src/supra/supraflo/adapters/screenerPipelineJobs.ts |
 | runGoalScreen | 3487-3794 | 308 | src/agents/orchestrator/schedulerCensus.ts |
 | getLatest | 3795-3799 | 5 | src/agents/orchestrator/researchPublish.ts |
 | getHistory | 3800-3822 | 23 | src/agents/researchA2aDispatch.ts |

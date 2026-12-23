@@ -93,10 +93,10 @@ research dispatch touches it.
   the screen run; SupraTik decides when it fires"
   (`docs/supra/suprares.md:17-19`).
 - Code: the job is defined as SupraRes work in
-  `src/config/jobDefinitionCatalog.ts:352-371` (`research`, shortId
+  `src/supra/supraflo/core/jobDefinitionCatalog.ts:352-371` (`research`, shortId
   `oodares`, "the six-stage nightly OODA options research pipeline:
   feed → enrich → analyze → generate → deliver → evaluate"), loaded by
-  `buildResearchJobDefinition` (`src/services/researchPipelineJobs.ts:539`,
+  `buildResearchJobDefinition` (`src/supra/supraflo/adapters/researchPipelineJobs.ts:539`,
   `jobDefinitionSpec("research")` at :543) and executed as
   `research:<runId>` by `dispatchResearchEngineRun`
   (`src/workflows/researchScreenEngine.ts:325`).
@@ -137,7 +137,7 @@ research dispatch touches it.
   record it." (`docs/supra/suprareg.md:24-27`).
 - Code, three registries, all live for this job (detail in §2):
   `config/job-catalogue.json` (`nightly-research`, line 1);
-  `src/config/jobDefinitionCatalog.ts:352` (`research` spec);
+  `src/supra/supraflo/core/jobDefinitionCatalog.ts:352` (`research` spec);
   `JobStepRegistry` via `registerResearchSteps(createBuiltinStepRegistry(), …)`
   (`src/workflows/researchScreenEngine.ts:568`, sync branch) and
   `createJobPipelineWorkflowDeps` (`src/workflows/jobPipelineWorkflow.ts:338`).
@@ -208,7 +208,7 @@ research dispatch touches it.
   `job_stage_events` via `createD1JobStageEventStore`
   (`src/workflows/researchScreenEngine.ts:560-563`); the workflow
   branch resolves D1 stores via `researchWorkflowResidency`
-  (`src/workflows/researchWorkflowHost.ts:53-60`). The report body
+  (`src/supra/supraflo/adapters/researchWorkflowHost.ts:53-60`). The report body
   lands in R2 with the D1 row pointing at it (§1.1 SupraKno).
 - Known gaps already tracked, not re-litigated here: #6369 (research
   bodies don't carry `body.stages`), #5769 (`mas_async_jobs` as a
@@ -412,7 +412,7 @@ research dispatch touches it.
   `ETradeWebhookService` on `OUTBOUND_WEBHOOK_URL` (`:833-858`),
   with a HITL hold via `createReportConfirmation` (`:685-711`).
 - The research spec itself confirms the bypass: its deliver step is
-  `noop` (`src/config/jobDefinitionCatalog.ts:352-371` — all six
+  `noop` (`src/supra/supraflo/core/jobDefinitionCatalog.ts:352-371` — all six
   children are `noop` except analyze `analyze.ooda` and evaluate
   `evaluate.apply`); delivery happens inside `runResearchAndPublish`,
   not in a `deliver.apply` stage. The bespoke leg does record named
@@ -428,7 +428,7 @@ research dispatch touches it.
 - **SupraQue — NOT USED.** "SupraQue owns event-driven transport:
   queues, events, and DLQs." (`docs/supra/supraque.md:9-13`). The
   research dispatch passes `publisher: null` in both the workflow
-  define-control (`src/workflows/researchWorkflowHost.ts:112-120`)
+  define-control (`src/supra/supraflo/adapters/researchWorkflowHost.ts:112-120`)
   and the sync control
   (`src/workflows/researchScreenEngine.ts:547-552`), so no research
   run publishes stage events to `JOB_PIPELINE_EVENTS`. That queue
@@ -481,7 +481,7 @@ research dispatch touches it.
   any SupraHub capability at all (case-insensitive grep for `supra`
   across `src/workflows/researchScreenEngine.ts`,
   `src/agents/orchestrator/researchPublish.ts`,
-  `src/services/researchPipelineJobs.ts`,
+  `src/supra/supraflo/adapters/researchPipelineJobs.ts`,
   `src/server/routes/handlers/screenerResearch.ts`,
   `src/agents/research-agent.ts`: no hits). Conformance for this job
   is a doc-level mapping today, not something the code asserts.
@@ -510,7 +510,7 @@ one of the three registries.**
 ### 2.1 What "the SupraFlo catalogue" is
 
 SupraFlo's doc does not define a catalogue of its own. Its §3 says:
-"Job specs live in `src/config/jobDefinitionCatalog.ts` (validated on
+"Job specs live in `src/supra/supraflo/core/jobDefinitionCatalog.ts` (validated on
 load, addressable by id + version) and are defined/stored through the
 job-definition API into D1. Registered identities, catalogues,
 vocabulary/pickers, and step registration are SupraReg's contract"
@@ -518,8 +518,8 @@ vocabulary/pickers, and step registration are SupraReg's contract"
 SupraReg's, in three places (`docs/supra/suprareg.md:31-110`):
 
 1. `config/job-catalogue.json` — the one externalized list of
-   schedulable jobs (read by `src/config/jobCatalogue.ts`).
-2. `src/config/jobDefinitionCatalog.ts` — versioned `JobDefinitionSpec`
+   schedulable jobs (read by `src/supra/supraflo/core/jobCatalogue.ts`).
+2. `src/supra/supraflo/core/jobDefinitionCatalog.ts` — versioned `JobDefinitionSpec`
    records (stages, steps, parameters, execution mode).
 3. `src/workflows/workflowCatalog.ts` — runnable workflow families and
    their stages, "a declaration surface over registered runtime facts,
@@ -549,7 +549,7 @@ half the story — since #6798/#6926 the scheduled firing dispatches
 through `dispatchResearchEngineRun`, with `runResearchAndPublish` as
 the `execute` leg (see §3.3).
 
-**Yes — `src/config/jobDefinitionCatalog.ts:352`, spec `research`:**
+**Yes — `src/supra/supraflo/core/jobDefinitionCatalog.ts:352`, spec `research`:**
 
 ```ts
 research: {
@@ -572,12 +572,12 @@ research: {
 }
 ```
 
-(`src/config/jobDefinitionCatalog.ts:352-420`.)
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:352-420`.)
 
 **And the dispatch reads it:** `buildResearchJobDefinition`
-(`src/services/researchPipelineJobs.ts:539`) loads it via
+(`src/supra/supraflo/adapters/researchPipelineJobs.ts:539`) loads it via
 `jobDefinitionSpec("research")` (`:543`; the loader refuses an unknown
-id by name, `src/config/jobDefinitionCatalog.ts:890-894`), and
+id by name, `src/supra/supraflo/core/jobDefinitionCatalog.ts:890-894`), and
 `dispatchResearchEngineRun` builds the definition from it
 (`src/workflows/researchScreenEngine.ts:441-468`).
 
@@ -596,7 +596,7 @@ catalogue's control plane.
 The brief said to verify, not assume, that "only two specs are
 externalized in JOB_DEFINITION_SPECS (screener and research)". **That
 is wrong on fresh main.** `JOB_DEFINITION_SPECS`
-(`src/config/jobDefinitionCatalog.ts:160`) holds **four** keys:
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:160`) holds **four** keys:
 
 | Key | Line | Name |
 |---|---|---|
@@ -653,12 +653,12 @@ emergency flag (a declared-incident rollback)" —
 `!input.forceSync && researchWorkflowResidencyAvailable(input.durableEnv)`,
 it calls `startResearchJobWorkflow` (which defines the job on the D1
 residency and creates a managed `JOB_PIPELINE_WORKFLOW` instance,
-`src/workflows/researchWorkflowHost.ts:103-160`) and then awaits
+`src/supra/supraflo/adapters/researchWorkflowHost.ts:103-160`) and then awaits
 settlement. It returns `durableResidency: true` and a
 `workflowInstanceId`. Residency is available when the env carries a
 `JOB_PIPELINE_WORKFLOW` binding with a `create` function **and**
 `AGENT_DB` (`researchWorkflowResidencyAvailable`,
-`src/workflows/researchWorkflowHost.ts:43-50`). The binding is declared
+`src/supra/supraflo/adapters/researchWorkflowHost.ts:43-50`). The binding is declared
 in `wrangler.jsonc:65` (`JOB_PIPELINE_WORKFLOW`, class
 `JobPipelineWorkflow`).
 
@@ -679,7 +679,7 @@ research stage by name** — `RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND`
 — until the research D1 rebind (#6892) lands, because "stage bodies
 are bound to the ResearchAgent DO's per-tenant state". This is stated
 in the code itself, in the header of
-`src/workflows/researchWorkflowHost.ts:1-17`:
+`src/supra/supraflo/adapters/researchWorkflowHost.ts:1-17`:
 
 > "Since #6699 those deps refuse by name in workflow residency until
 > the research D1 rebind (#6892) lands — a dispatched run fails with
@@ -688,7 +688,7 @@ in the code itself, in the header of
 
 The same refusal covers the dispatch itself:
 `createWorkflowResearchDispatch`
-(`src/workflows/researchWorkflowStageDeps.ts`, used by the MCP door)
+(`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts`, used by the MCP door)
 returns refusing deps plus an `execute` that throws the same refusal.
 And the owner rule behind it: "A workflow step must not call an agent
 unless the stage itself is agent-backed (owner rule 2026-11-27;
@@ -844,7 +844,7 @@ stage body, no report, no delivery computes on R2.
    OODA, but `supralab.md` mentions SupraRes 0 times (Finding 0).
 3. **"OODA runs on R2" is false for stage bodies:**
    `docs/supra/suprares.md` §4 ("A3, #6798 merged and live") vs
-   `src/workflows/researchWorkflowStageDeps.ts` (every stage refuses
+   `src/supra/supraflo/adapters/researchWorkflowStageDeps.ts` (every stage refuses
    in workflow residency until #6892) — see §3.2.
 4. **SupraWho is claimed for every door/workflow/agent, but the
    research path voids the carrier** in the route, the publish entry,

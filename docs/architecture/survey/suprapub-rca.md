@@ -95,7 +95,7 @@ whether a run was delivered, and no single place that decides "deliver once".
       `deliverWorkflowScreenOutcome` (src/agents/orchestrator.ts:2850) →
       `scheduleScreenerFollowups` → `recordScreenerRunMainJob`
       (src/agents/orchestrator/asyncJobs.ts:2016) → the followup chain.
-    - `buildWorkflowDeliverService` (src/services/screenerPipelineJobs.ts:2177)
+    - `buildWorkflowDeliverService` (src/supra/supraflo/adapters/screenerPipelineJobs.ts:2177)
       → `createWorkflowScreenDeliverService` (src/services/workflowScreenDelivery.ts:239)
       → the followup chain INLINE (runFollowupDeliver / runFollowupNotify
       via followupChainServices.ts + the followup delivery port).

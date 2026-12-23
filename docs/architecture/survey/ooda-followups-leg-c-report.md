@@ -16,7 +16,7 @@ Everything else the survey turned up is already covered: breaker/pacing → #395
 
 ## Pre-reads (verified first, per brief)
 
-- **#5119 (AOP compliance, under #5109): CLOSED 2026-11-17**, closed by PR **#5144 MERGED** (`feat(#5119): externalize research job AOP config and coded outcome messages`). Scope was the *research job*, not the engine: `src/config/researchJobConfig.ts` (OODA budget, 21:00–21:30 guard, concurrency/retry caps), coded `FAILURE_RESEARCH_*` entries in `src/outcomes/outcomeCatalog.json`, `assertResearchAopCompliance` + `createStructuredLogger` wired into `src/services/researchPipelineJobs.ts`, pins in `tests/research_aop_5119.test.ts`. Nothing in #5119 touches the engine's join points — engine-level AOP was still open, which is what this leg answers.
+- **#5119 (AOP compliance, under #5109): CLOSED 2026-11-17**, closed by PR **#5144 MERGED** (`feat(#5119): externalize research job AOP config and coded outcome messages`). Scope was the *research job*, not the engine: `src/config/researchJobConfig.ts` (OODA budget, 21:00–21:30 guard, concurrency/retry caps), coded `FAILURE_RESEARCH_*` entries in `src/outcomes/outcomeCatalog.json`, `assertResearchAopCompliance` + `createStructuredLogger` wired into `src/supra/supraflo/adapters/researchPipelineJobs.ts`, pins in `tests/research_aop_5119.test.ts`. Nothing in #5119 touches the engine's join points — engine-level AOP was still open, which is what this leg answers.
 - **#3956 (Pacing/breaker/quota/adaptive demotion in the engine, parent #3549): OPEN.** Scope is exactly the engine breaker/pacing gap (pacing tiers label-only, engine has zero breaker/quota/429/demotion/backpressure). Reuse for any breaker/pacing gap found here.
 - **#6324 (J-Stack Improvement programme container, under #5272): OPEN**, 15 sub-issues, all OPEN: #6325 (N1 partial outcome), #6326 (N2 retry timed_out), #6327 (N3 shardKey), #6328 (N4 alpaca breaker for research), #6329 (N5 deliver suppression), #6330 (N6 direct_rollback), #6332 (N7 concurrent jobs decision), #6333 (N8 exec vars + UX), #6334 (N9 analyze budgets), #6335 (N10 transactional decision), #6336 (N11 combo pins), #6337 (N12 direct-caller survey), #6338 (N13 Inngest/Restate evals), #6342 (analyze direct-call contract), #6343 (exec-vars inventory). None covers AOP/OTEL trace-linking. #6333/#6343 read: N8 owns the consolidated exec-vars surface; OTEL switches are already externalized (see OTEL map), so N8's inventory should list them as already-externalized, not re-externalize them.
 
@@ -75,7 +75,7 @@ The one factory is `src/services/jobPipelineControlFactory.ts` (#6250, **closed 
 | ThinkWorkflow host | `deps.env` → wired; workflow step journal threaded as inner journal | `src/workflows/jobPipelineWorkflowFlow.ts` :75–80 |
 | Screener workflow | `{ env: this.env }` → wired | `src/workflows/screenerWorkflow.ts` |
 | Options screen engine | `otel` set → wired | `src/workflows/optionsScreenEngine.ts` |
-| Options stage control (executing ops) | `env` passed → wired | `src/workflows/optionsStageControl.ts` :544–572 |
+| Options stage control (executing ops) | `env` passed → wired | `src/supra/supraflo/core/optionsStageControl.ts` :544–572 |
 | Goal screen / manual options screen | `otel` set → wired | `src/services/goalDrivenScreen.ts`; `src/agents/routes/etradeOptionsScreen.ts` |
 | Async-job orphan settle | `runSettledObserver` invoked directly | `src/agents/orchestrator/asyncJobs.ts` |
 | Research read-only stages view | Bare BY DESIGN (no run executes) | `researchScreenEngine.ts` :461–474 (comment says so) |

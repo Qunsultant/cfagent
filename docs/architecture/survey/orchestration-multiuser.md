@@ -23,7 +23,7 @@ Call chain (live path, both entry points):
   awaits `dispatch.completion` — the HTTP dispatch is synchronous.
 - The engine executes the six children in declared order (feed, enrich, analyze,
   generate, deliver, evaluate) via `execNode`. Each step handler
-  (`registerResearchSteps`, `src/services/researchPipelineJobs.ts:149`) calls the
+  (`registerResearchSteps`, `src/supra/supraflo/adapters/researchPipelineJobs.ts:149`) calls the
   wired deps. Stage inputs chain via PERSISTED artifacts: `stageInput`
   (`src/services/jobPipelineEngine.ts:1581`) reads the parent stage's persisted
   output, fail-closed (`stage_input_missing` — input is never fabricated).
@@ -36,7 +36,7 @@ Call chain (live path, both entry points):
   `runEnrichStage`); generate/deliver call `ctx.runResearchAndPublish(...)`;
   evaluate calls the agent's evaluate. In the ThinkWorkflow residency the same
   stages call the owning Orchestrator DO through the actor gateway
-  (`createWorkflowResearchStepDeps`, `src/workflows/researchWorkflowStageDeps.ts:54`,
+  (`createWorkflowResearchStepDeps`, `src/supra/supraflo/adapters/researchWorkflowStageDeps.ts:54`,
   `requireStageInputs: true`).
 
 Ownership table:
@@ -176,7 +176,7 @@ message; no stage subscribes. Evidence:
   "owner-scoped by userLogin, exactly like the DO read"); async jobs are
   session-scoped (`listAsyncJobs`); the engine's D1 job run records carry NO
   login and are deployment-level rows, "never attributed to the signed-in user"
-  (`src/services/workflowRuns.ts` header).
+  (`src/supra/supraflo/core/workflowRuns.ts` header).
 - There is NO view showing runs across sessions for the same user, across users
   of a tenant, or across tenants. The tenant/membership model exists
   (`iaaa-membership:` KV) but no ledger view uses it.

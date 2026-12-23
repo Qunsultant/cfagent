@@ -137,7 +137,7 @@ data-only addition) is left to the run-time registry
 
 - **Chat / NLQ** — [Qunsultant/cfagent#5500](https://github.com/Qunsultant/cfagent/issues/5500), the data-provider axis from a chat turn.
 - **UX pickers** — [Qunsultant/cfagent#5965](https://github.com/Qunsultant/cfagent/issues/5965), every axis picker reads this reader instead of its own list.
-- **Engine consumers** — the feed path (#5494: `resolveProviderDataset`), the feed spec (#5493: `JobDefinitionSpec.axes` and axis-backed parameters, `src/config/jobDefinitionCatalog.ts` + `src/services/jobDefinitionParamBinders.ts`), the generic binder (#5496), the universe step (#5499) and the defaults change.
+- **Engine consumers** — the feed path (#5494: `resolveProviderDataset`), the feed spec (#5493: `JobDefinitionSpec.axes` and axis-backed parameters, `src/supra/supraflo/core/jobDefinitionCatalog.ts` + `src/supra/supraflo/core/jobDefinitionParamBinders.ts`), the generic binder (#5496), the universe step (#5499) and the defaults change.
 
 Until the remaining consumers land, the existing constants (`DATA_PROVIDER_IDS`,
 `UNIVERSES`, `SECTOR_IDS`, the exchange filter) remain in force and the pins

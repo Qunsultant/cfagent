@@ -123,7 +123,7 @@ sequenceDiagram
 ## 3. Definitions, stages, records
 
 - **One definition path.** Job specs live in
-  `src/config/jobDefinitionCatalog.ts` (validated on load, addressable by id +
+  `src/supra/supraflo/core/jobDefinitionCatalog.ts` (validated on load, addressable by id +
   version) and are defined/stored through the job-definition API into D1.
   Registered identities, catalogues, vocabulary/pickers, and step registration
   are SupraReg's contract ([`suprareg.md`](suprareg.md)). Catalogue→D1 seeding
@@ -271,7 +271,7 @@ src/supra/supraflo/
   index.ts     The capability surface other capabilities import.
 ```
 
-Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `adapters/` holds the stage transport/consumers since #7948 slice 3 (stageQueueTransport, stageBoundaryEmitter, stageReportConsumer/Production, stageTabularConsumer, stageRunnerCheckpointAdapter), since #7948 slice 4 the workflow classes (jobPipelineWorkflow, paymentWorkflow, sagaWorkflow, discreteJobWorkflow, portThinkWorkflow; bindings/class_names unchanged, `src/server/exports.ts` re-exports same names, no barrel re-export of the classes), and since #7948 slice 5 the workflow residency adapters (cfWorkflowAdapter, createWorkflowPorts, inMemoryWorkflowAdapter, workflowInstanceSeam, runBridge); slices 1-2 put the pure stage engine and stage contract in `core/`+`ports/`, slice 5 adds pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks to `core/`, pipelineDispatcher/pipelineTick/scheduledTasksPipelineDoors to `doors/`, and legRegistry/plannerPort/workflowCommandEnvelope to `ports/`; since #7948 slice 6, `core/` also holds shardJobs (shard.execute planning/advance), `adapters/` storePipelineJobs (generic store.apply engine stage), and `doors/` supraFloJobs (unified submit/ID door), moved from `src/services/`; the 11 product-owned `src/services/*Jobs.ts` families stay with their owning lanes. Legacy sweep (#7948 slice 7): zero-caller screenerWorkflow/screenerWorkflowFlow deprecated workflows archived path-mirrored under `archive/src/workflows/`; 10 DO classes remain bound with production callers (none zero-caller), slice 8 archives the zero-prod-importer deprecated set (remainder filed #8142). since #7948 slice 8, `engine/` is `core/jobPipelineEngine.ts` + `jobPipelineControlFactory.ts` and `stages/` is `core/jobPipelineSteps.ts` + analyze/chain/generate/options `*PipelineJobs` in `adapters/` (enrich/research/screener/optionsChain families remain, filed #8140); `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
+Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `adapters/` holds the stage transport/consumers since #7948 slice 3 (stageQueueTransport, stageBoundaryEmitter, stageReportConsumer/Production, stageTabularConsumer, stageRunnerCheckpointAdapter), since #7948 slice 4 the workflow classes (jobPipelineWorkflow, paymentWorkflow, sagaWorkflow, discreteJobWorkflow, portThinkWorkflow; bindings/class_names unchanged, `src/server/exports.ts` re-exports same names, no barrel re-export of the classes), and since #7948 slice 5 the workflow residency adapters (cfWorkflowAdapter, createWorkflowPorts, inMemoryWorkflowAdapter, workflowInstanceSeam, runBridge); slices 1-2 put the pure stage engine and stage contract in `core/`+`ports/`, slice 5 adds pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks to `core/`, pipelineDispatcher/pipelineTick/scheduledTasksPipelineDoors to `doors/`, and legRegistry/plannerPort/workflowCommandEnvelope to `ports/`; since #7948 slice 6, `core/` also holds shardJobs (shard.execute planning/advance), `adapters/` storePipelineJobs (generic store.apply engine stage), and `doors/` supraFloJobs (unified submit/ID door), moved from `src/services/`; the 11 product-owned `src/services/*Jobs.ts` families stay with their owning lanes. Legacy sweep (#7948 slice 7): zero-caller screenerWorkflow/screenerWorkflowFlow deprecated workflows archived path-mirrored under `archive/src/workflows/`; 10 DO classes remain bound with production callers (none zero-caller), slice 8 archives the zero-prod-importer deprecated set (remainder filed #8142). since #7948 slice 8, `engine/` is `core/jobPipelineEngine.ts` + `jobPipelineControlFactory.ts` and `stages/` is `core/jobPipelineSteps.ts` + analyze/chain/generate/options `*PipelineJobs` in `adapters/` (enrich/research/screener/optionsChain families remain, filed #8140); `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`) under SupraReg discipline.
 
 ## Startup gate liveness/readiness (#7654/#7857/#7882)
 
@@ -336,3 +336,18 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 ## Login OOM bounding, minimal (#7916)
 
 Startup gate switch reads one setting key (`getSetting`), never load-all; seeding definitions count is COUNT(*) via `countDefinitions`.
+
+## Remaining MOVE census + seeds/config shape (#7948/#8208, 2026-12-23)
+
+Census A MOVE list (60): union of #8271 + #8151-successor moved 38; the
+remaining 22 (config catalogue/definition/mode modules, enrich/research/
+screener/options-chain pipeline jobs, job-definition binders/spec builder,
+job outcomes/run records/run-ledger/workflow runs, options/research
+workflow hosts/seams/stage control) move into
+`src/supra/supraflo/{core,adapters}/`, importers rewired, old paths absent.
+`config/` (5) evacuates into `core/`; `seeds/` is created carrying
+`catalogueDefinitions.ts` with `SEED_SET` supraflo-seeds registered in the
+generated SupraReg seed index (6 sets). Directed shape is now exactly
+{core,ports,adapters,doors,seeds}. Import path only — no behaviour,
+schema, schedule, or DO change. Pin + runtime proof:
+`tests/supraflo_home_rest_7948.test.ts`.

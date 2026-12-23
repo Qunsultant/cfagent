@@ -98,7 +98,7 @@ execution. Scope totals: 79 `mcp:read`, 39 `mcp:write`, 7 `mcp:execute`,
 
 **109 tools are synchronous** (`SYNCHRONOUS_MCP_TOOLS`, plus the
 `LEGACY_BROKER_TOOL_PREFIX` arm of `isSynchronousMcpTool`,
-`src/config/asyncJobModes.ts`): the status reads, job retrieval, the broker
+`src/supra/supraflo/core/asyncJobModes.ts`): the status reads, job retrieval, the broker
 read and trade paths, browser and web tools, and (from #4048) the Public
 account read, so a balance question is answered in the turn it is asked; (from #4102) the five Public copilot tools, so a quote or an order action answers in the turn instead of returning a queue receipt; (from #4660) the E*TRADE order read and the one-order cancel, so listing or cancelling an order is answered in the turn too; and (from #4741) tenant administration and (from #7466) account/channel administration, so a BizCopilot question is answered in the turn it is asked.
 
@@ -212,7 +212,7 @@ counting `this.registerTool(...)` calls in
 `src/mcps/openaimp/commands.ts` (135), entries in `MCP_TOOL_SCOPES`
 (135, per-scope totals 65/28/7/21/10/4), entries in `MCP_RESOURCES` (14)
 and `MCP_PROMPTS` (5) in `src/mcps/openaimp/index.ts`, entries in
-`SYNCHRONOUS_MCP_TOOLS` (7) in `src/config/asyncJobModes.ts`, and the
+`SYNCHRONOUS_MCP_TOOLS` (7) in `src/supra/supraflo/core/asyncJobModes.ts`, and the
 `screen_options` / `scanner_status` / `get_scan_job` / `list_scan_jobs`
 registrations in `src/mcps/scanner/cloudflareWalletsScanner.ts` (4).
 Re-verify against `main` before relying on any count here: slices land

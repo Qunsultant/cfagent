@@ -11,7 +11,7 @@
 
 ### 1.1 The enrich step, end to end
 
-The engine's `research.enrich` step (`src/services/researchPipelineJobs.ts:185-214`) calls
+The engine's `research.enrich` step (`src/supra/supraflo/adapters/researchPipelineJobs.ts:185-214`) calls
 `deps.runEnrichStage`, which is `ResearchAgent.runEnrichStage`
 (`src/agents/research-agent.ts:648-665`) → `runEnrichStage`
 (`src/services/researchPipeline.ts:852-873`, exported as `runEnrichStagePipeline`).
@@ -398,7 +398,7 @@ default as a recorded selection.
   running; this is the ledger read, which is #6369's subject. A new
   sub-issue would duplicate #6369.
 - **Files a fix PR would touch (no code changes now):**
-  1. `src/services/workflowRuns.ts` — `stagesFromEngineViews`: the
+  1. `src/supra/supraflo/core/workflowRuns.ts` — `stagesFromEngineViews`: the
      enrich detail synthesis (derive `technicalsOk/Null` and
      `catalystsCovered/Null` by iterating the enrich artifact's
      `bySymbol`; compose the detail string per §3.2; the AAPL-style

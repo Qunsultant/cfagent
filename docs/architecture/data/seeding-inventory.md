@@ -14,7 +14,7 @@ migration -> seeding -> serve, every target incl. Docker.
 | spine (tenants/platforms/users/quotas/products/referral/schedules) | 38 | `src/supra/suprareg/core/seedRows.ts` |
 | `agent_data_providers` | 5 | `src/supra/supratap/seeds/providers.ts` |
 | `agent_data_provider_routes` | 5 | `src/supra/suprareg/core/capabilityRoutes.ts` |
-| `job_pipeline_definitions` (+ versions) | 53 | `src/supra/supraflo/core/catalogueDefinitions.ts` (52 catalogue + migration job) |
+| `job_pipeline_definitions` (+ versions) | 53 | `src/supra/supraflo/seeds/catalogueDefinitions.ts` (52 catalogue + migration job) |
 | `job_run_records` | 1 | ledger row for the run itself |
 
 A second run inserts **0** seed rows (non-empty areas skip).
