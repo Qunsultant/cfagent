@@ -35,6 +35,42 @@ export interface OperationResult<Op extends keyof GeneratedOperations> {
   response: Response;
 }
 
+/** GET /api/v2/options/screens — api_options_screen_read / mcp_options_screen_read. */
+export function apiOptionsScreenRead(
+  init: OperationCallInit<"api_options_screen_read"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/options/screens", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_options_screen_read">>;
+}
+
+/** POST /api/v2/options/screens — api_options_screen_run / mcp_options_screen_run. */
+export function apiOptionsScreenRun(
+  init: OperationCallInit<"api_options_screen_run"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/options/screens", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_options_screen_run">>;
+}
+
+/** POST /api/v2/tap/api_tap_index_list_refresh — api_tap_index_list_refresh / mcp_tap_index_list_refresh. */
+export function apiTapIndexListRefresh(
+  init: OperationCallInit<"api_tap_index_list_refresh"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tap/api_tap_index_list_refresh", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_index_list_refresh">>;
+}
+
 /** POST /api/v2/supradoc/generate — generate_report_asset / generate_report_asset. */
 export function generateReportAsset(
   init: OperationCallInit<"generate_report_asset"> = {},

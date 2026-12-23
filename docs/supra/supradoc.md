@@ -362,3 +362,10 @@ reads it directly (no catalogue intermediate) and generates the doors
 manifest + SupraReg seed rows, typed client and OpenAPI types with
 parity census. The MCP catalogue endpoint serves one generated shape
 (server/tools/resources/prompts); legacy per-surface fields are retired.
+## Workflow-class consumer path (#7948 slice 4)
+
+The `generateJobs`/`canonicalReportLeg` live-consumer notes name
+`src/supra/supraflo/adapters/jobPipelineWorkflow.ts` (SupraFlo
+capability home; formerly `src/workflows/`). Comment path only —
+SupraDoc semantics unchanged.
+SupraFlo slice 5 (#7948): report-leg/generate imports of the pipeline executor now resolve to `src/supra/supraflo/core/pipeline.ts` (capability home; formerly `src/agents/pipeline.ts`). Import path only — SupraDoc semantics unchanged.

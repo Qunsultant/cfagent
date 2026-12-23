@@ -53,6 +53,8 @@ import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
+import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
+import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
 import {
   defineOperation,
   type OperationDeclaration,
@@ -89,8 +91,10 @@ const tikOperations = (): OperationDeclaration[] =>
 const tapOperations = (): OperationDeclaration[] =>
   SUPRATAP_DOOR_OPERATIONS.map((op) =>
     defineOperation({
-      capability: "supratap",
-      slug: "tap",
+      // Uniform fields live on the one definition in the door home
+      // (#7793); this catalogue reads them, never restates them.
+      capability: op.capability,
+      slug: op.slug,
       operation: op.operation,
       apiName: op.apiName,
       mcpName: op.mcpName,
@@ -100,7 +104,7 @@ const tapOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
+      source: op.source,
     }),
   );
 
@@ -213,6 +217,42 @@ const optionsCopilotOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const stockCopilotOperations = (): OperationDeclaration[] =>
+  STOCK_COPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "res",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:write" ? "write" : "read",
+      method: op.scope === "mcp:write" ? "post" : "get",
+      path: `/api/v2/res/stock-copilot/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprares/doors/stockCopilotMcpTools.ts:STOCK_COPILOT_OPERATIONS",
+    }),
+  );
+
+const optionsOperations = (): OperationDeclaration[] =>
+  OPTIONS_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "options",
+      operation: op.name.replace(/^options_/, ""),
+      operationId: op.operationId,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.summary,
+      inputSchema: op.requestBody ?? op.requestQuery,
+      outputSchema: op.responseSchema,
+      source: "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -229,6 +269,8 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...docOperations(),
   ...socOperations(),
   ...optionsCopilotOperations(),
+  ...stockCopilotOperations(),
+  ...optionsOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

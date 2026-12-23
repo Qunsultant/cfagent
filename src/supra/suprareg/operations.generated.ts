@@ -105,6 +105,72 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
+  },
+  {
+    "id": "options:screen_read",
+    "capability": "suprares",
+    "slug": "options",
+    "operation": "screen_read",
+    "operationId": "suprares:op:options_screen_read",
+    "api": {
+      "name": "api_options_screen_read",
+      "method": "GET",
+      "path": "/api/v2/options/screens"
+    },
+    "mcp": {
+      "name": "mcp_options_screen_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_options_screen_read",
+    "canonicalMcpName": "mcp_options_screen_read",
+    "clientFunction": "apiOptionsScreenRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS"
+  },
+  {
+    "id": "options:screen_run",
+    "capability": "suprares",
+    "slug": "options",
+    "operation": "screen_run",
+    "operationId": "suprares:op:options_screen_run",
+    "api": {
+      "name": "api_options_screen_run",
+      "method": "POST",
+      "path": "/api/v2/options/screens"
+    },
+    "mcp": {
+      "name": "mcp_options_screen_run",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_options_screen_run",
+    "canonicalMcpName": "mcp_options_screen_run",
+    "clientFunction": "apiOptionsScreenRun",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS"
+  },
+  {
+    "id": "tap:index_list_refresh",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "index_list_refresh",
+    "operationId": null,
+    "api": {
+      "name": "api_tap_index_list_refresh",
+      "method": "POST",
+      "path": "/api/v2/tap/api_tap_index_list_refresh"
+    },
+    "mcp": {
+      "name": "mcp_tap_index_list_refresh",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tap_index_list_refresh",
+    "canonicalMcpName": "mcp_tap_index_list_refresh",
+    "clientFunction": "apiTapIndexListRefresh",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS"
   }
 ];
 
@@ -147,5 +213,44 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "path": "/api/v2/supradoc/assets",
     "scope": "read",
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:options:screen_read",
+    "capability": "suprares",
+    "slug": "options",
+    "operation": "screen_read",
+    "apiName": "api_options_screen_read",
+    "mcpName": "mcp_options_screen_read",
+    "method": "GET",
+    "path": "/api/v2/options/screens",
+    "scope": "read",
+    "source": "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:options:screen_run",
+    "capability": "suprares",
+    "slug": "options",
+    "operation": "screen_run",
+    "apiName": "api_options_screen_run",
+    "mcpName": "mcp_options_screen_run",
+    "method": "POST",
+    "path": "/api/v2/options/screens",
+    "scope": "write",
+    "source": "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tap:index_list_refresh",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "index_list_refresh",
+    "apiName": "api_tap_index_list_refresh",
+    "mcpName": "mcp_tap_index_list_refresh",
+    "method": "POST",
+    "path": "/api/v2/tap/api_tap_index_list_refresh",
+    "scope": "write",
+    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS"
   }
 ];

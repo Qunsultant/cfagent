@@ -67,7 +67,18 @@ const manifestPath = path.join(root, "src", "supra", "suprareg", "operations.gen
 const clientPath = path.join(root, "src", "client", "v2", "operationClient.generated.ts");
 const openapiPath = path.join(root, "generated", "openapi", "platformV2.ts");
 const legacyPath = path.join(root, "generated", "operations", "legacy-census.json");
-const bundle = path.join(root, "scripts", `.operations-generator-${process.pid}.mjs`);
+// The bundle lives under node_modules/.cache, never scripts/:
+// with `packages: "external"` its bare imports resolve from the
+// repo's node_modules (os.tmpdir() would not), and a bundle file
+// inside scripts/ races the pin censuses that walk scripts/
+// while this generator runs inside test:pins — the census then
+// counts the transient bundle's resolvers as production code.
+const bundle = path.join(
+  root,
+  "node_modules",
+  ".cache",
+  `operations-generator-${process.pid}.mjs`,
+);
 
 const fail = (message) => {
   console.error(message);
@@ -126,6 +137,7 @@ const registryTable = registries
 
 // 2. Bundle the definitions (read directly from their homes) +
 //    served surfaces (parity proof only).
+mkdirSync(path.dirname(bundle), { recursive: true });
 await build({
   stdin: {
     contents: [

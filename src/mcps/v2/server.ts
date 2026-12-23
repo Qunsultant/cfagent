@@ -16,7 +16,7 @@ import {
   listSupraFloJobs,
   lookupSupraFloId,
   submitSupraFloJob,
-} from "../../services/supraFloJobs";
+} from "../../supra/supraflo/doors/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
@@ -42,7 +42,12 @@ import {
   registerOptionsCopilotMcpTools,
   OPTIONS_COPILOT_MCP_TOOL_METADATA,
 } from "../../supra/suprares/doors/optionsCopilotMcpTools";
+import {
+  registerStockCopilotMcpTools,
+  STOCK_COPILOT_MCP_TOOL_METADATA,
+} from "../../supra/suprares/doors/stockCopilotMcpTools";
 import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
+import { registerOptionsMcpTools, OPTIONS_MCP_TOOL_METADATA } from "../../supra/suprares/doors/optionsRoutes";
 
 export interface V2McpToolMeta {
   name: string;
@@ -67,10 +72,13 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRATAP_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRATAP_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA, ...OPTIONS_MCP_TOOL_METADATA,
   // SupraRes Options Copilot tools direct-registered from the
   // capability home (#8127 — never platform commands).
   ...OPTIONS_COPILOT_MCP_TOOL_METADATA,
+  // SupraRes Stock Copilot tools direct-registered from the
+  // capability home (#8129 6d-1 — never platform commands).
+  ...STOCK_COPILOT_MCP_TOOL_METADATA,
   // SupraSoc BizCopilot manage_accounts/manage_channels metadata
   // derived from its operations registry (#7466; mcp:admin gate in
   // SupraSec, metadata scope is the v2 read/write axis).
@@ -409,9 +417,12 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   // mcp_screener_* generated from the one screener registry (#7838).
   registerScreenerMcpTools(server, env, caller);
   registerOptionsCopilotMcpTools(server, env, caller);
+  registerStockCopilotMcpTools(server, env, caller);
   // SupraSoc BizCopilot tools direct-registered from the capability
   // home (#7466, #7793 — never platform commands).
   registerSupraSocMcpTools(server, env, caller);
+  // mcp_options_* generated from the one options registry (#8031).
+  registerOptionsMcpTools(server, env, caller);
 
   return server;
 }
@@ -475,7 +486,7 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("../../observability/createObservabilityPorts"),
     import("@supra/sec"),
     import("../../services/executionTreeIds"),
-    import("../../services/supraFloJobs"),
+    import("../../supra/supraflo/doors/supraFloJobs"),
     import("../../config/asyncJobModes"),
   ]);
 

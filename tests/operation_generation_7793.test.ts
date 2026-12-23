@@ -12,13 +12,19 @@
  * with no catalogue file, no declaration aggregation and no
  * family adapter between definition and generation (owner ruling
  * 2026-12-21). On this base the migrated set is SupraDoc's
- * SUPRADOC_OPERATIONS; other capabilities' definitions land with
- * #8072, which rebases onto this generator. The unmigrated legacy
+ * SUPRADOC_OPERATIONS plus SupraTap's index-list definition
+ * (SUPRATAP_DOOR_OPERATIONS, #8045 on main) plus SupraRes options
+ * screens (OPTIONS_OPERATIONS, #8031 on main): a new operation
+ * declares the uniform fields in its door home and migrates —
+ * it is never indexed into the legacy census to make this pass.
+ * Other capabilities' definitions land with #8072, which rebases
+ * onto this generator. The unmigrated legacy
  * census is disjoint from the migrated set and shrink-only
  * (generator-enforced in gen:check, which also proves served MCP
  * parity); legacy is never claimed as registered or at parity.
  */
 import { describe, it, expect, vi } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -29,6 +35,8 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import { SUPRADOC_OPERATIONS } from "../src/supra/supradoc/doors/schema";
+import { SUPRATAP_DOOR_OPERATIONS } from "../src/supra/supratap/doors/indexListDoors";
+import { OPTIONS_OPERATIONS } from "../src/supra/suprares/doors/optionsRoutes";
 import {
   GENERATED_OPERATION_DOORS,
   OPERATION_SEED_ROWS,
@@ -37,7 +45,11 @@ import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import * as operationClient from "../src/client/v2/operationClient.generated";
 
 /** The one definitions, read directly from their door homes. */
-const DEFINITIONS = [...Object.values(SUPRADOC_OPERATIONS)] as readonly {
+const DEFINITIONS = [
+  ...Object.values(SUPRADOC_OPERATIONS),
+  ...SUPRATAP_DOOR_OPERATIONS,
+  ...OPTIONS_OPERATIONS,
+] as readonly {
   capability: string;
   slug: string;
   operation: string;
@@ -138,7 +150,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
     expect(new Set(legacyCensus.mcp).size).toBe(legacyCensus.mcp.length);
   });
 
-  it("generator reads definitions directly and is wired into build/gen:check/pins", () => {
+  it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
     const generator = readFileSync(
       join(process.cwd(), "scripts", "generate-operations.mjs"),
       "utf8",
@@ -164,7 +176,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
     execFileSync(
       process.execPath,
       ["scripts/generate-operations.mjs", "--check"],
-      { cwd: process.cwd(), stdio: "pipe", timeout: 180_000 },
+      { cwd: process.cwd(), stdio: "pipe", timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
     );
   });
 });

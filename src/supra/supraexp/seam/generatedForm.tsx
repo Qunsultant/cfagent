@@ -109,9 +109,14 @@ function FluentTextareaWidget(props: WidgetProps) {
 function FluentSelectWidget(props: WidgetProps) {
   const { id, value, readonly, disabled, autofocus, onChange, onBlur, onFocus, options, multiple } = props;
   const enumOptions = options.enumOptions ?? [];
+  const unmatched =
+    !multiple && value !== undefined && value !== null && value !== "" &&
+    !enumOptions.some((option) => option.value === value);
   const selected = multiple
     ? (Array.isArray(value) ? value : []).map((entry) => encodeEnumValue(entry, enumOptions))
-    : encodeEnumValue(value, enumOptions);
+    : unmatched
+      ? `unmatched:${String(value)}`
+      : encodeEnumValue(value, enumOptions);
   return (
     <Select
       id={id}
@@ -133,9 +138,15 @@ function FluentSelectWidget(props: WidgetProps) {
       onFocus={() => onFocus(id, value)}
     >
       {!multiple && !props.required ? <option value="" /> : null}
+      {/* A selected value outside the offered options must never
+          render blank: name it exactly until the user picks a
+          catalogue value. */}
+      {unmatched ? (
+        <option value={selected as string}>{String(value)}</option>
+      ) : null}
       {enumOptions.map((option) => (
         <option key={String(option.value)} value={encodeEnumValue(option.value, enumOptions)}>
-          {option.label}
+          {option.label?.trim() ? option.label : String(option.value)}
         </option>
       ))}
     </Select>
