@@ -100,39 +100,44 @@ same PR. Reference example: `supraways/supraexp-supraway.md` with
 
 ### Per-capability way files
 
-| Capability | Way file | Ways owned |
-|---|---|---|
-| suprabox | [suprabox-supraway.md](supraways/suprabox-supraway.md) | 0 |
-| supracap | [supracap-supraway.md](supraways/supracap-supraway.md) | 0 |
-| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 5 |
-| supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) | 0 |
-| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 5 |
-| supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) | 7 |
-| suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) | 0 |
-| supralin | [supralin-supraway.md](supraways/supralin-supraway.md) | 0 |
-| supramkt | [supramkt-supraway.md](supraways/supramkt-supraway.md) | 0 |
-| suprapay | [suprapay-supraway.md](supraways/suprapay-supraway.md) | 2 |
-| suprapre | [suprapre-supraway.md](supraways/suprapre-supraway.md) | 0 |
-| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) | 4 |
-| supraque | [supraque-supraway.md](supraways/supraque-supraway.md) | 0 |
-| suprarec | [suprarec-supraway.md](supraways/suprarec-supraway.md) | 3 |
-| suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) | 0 |
-| suprares | [suprares-supraway.md](supraways/suprares-supraway.md) | 21 |
-| suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) | 0 |
-| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) | 3 |
-| suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) | 1 |
-| supraset | [supraset-supraway.md](supraways/supraset-supraway.md) | 1 |
-| suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) | 0 |
-| suprasku | [suprasku-supraway.md](supraways/suprasku-supraway.md) | 0 |
-| suprasoc | [suprasoc-supraway.md](supraways/suprasoc-supraway.md) | 0 |
-| suprasrv | [suprasrv-supraway.md](supraways/suprasrv-supraway.md) | 2 |
-| suprasub | [suprasub-supraway.md](supraways/suprasub-supraway.md) | 0 |
-| suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) | 2 |
-| supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
-| supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
-| supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) | 1 |
-| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 8 |
-| suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
+Way counts are not hand-kept here — the count column was removed
+2026-12-23 (#8316) after it drifted from the way files (supravia
+read 8 against SW-1…SW-10 with duplicates). Counts derive from
+the way files themselves by generated census, never by hand.
+
+| Capability | Way file |
+|---|---|
+| suprabox | [suprabox-supraway.md](supraways/suprabox-supraway.md) |
+| supracap | [supracap-supraway.md](supraways/supracap-supraway.md) |
+| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) |
+| supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) |
+| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) |
+| supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) |
+| suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) |
+| supralin | [supralin-supraway.md](supraways/supralin-supraway.md) |
+| supramkt | [supramkt-supraway.md](supraways/supramkt-supraway.md) |
+| suprapay | [suprapay-supraway.md](supraways/suprapay-supraway.md) |
+| suprapre | [suprapre-supraway.md](supraways/suprapre-supraway.md) |
+| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) |
+| supraque | [supraque-supraway.md](supraways/supraque-supraway.md) |
+| suprarec | [suprarec-supraway.md](supraways/suprarec-supraway.md) |
+| suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) |
+| suprares | [suprares-supraway.md](supraways/suprares-supraway.md) |
+| suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) |
+| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) |
+| suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) |
+| supraset | [supraset-supraway.md](supraways/supraset-supraway.md) |
+| suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) |
+| suprasku | [suprasku-supraway.md](supraways/suprasku-supraway.md) |
+| suprasoc | [suprasoc-supraway.md](supraways/suprasoc-supraway.md) |
+| suprasrv | [suprasrv-supraway.md](supraways/suprasrv-supraway.md) |
+| suprasub | [suprasub-supraway.md](supraways/suprasub-supraway.md) |
+| suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) |
+| supratap | [supratap-supraway.md](supraways/supratap-supraway.md) |
+| supratik | [supratik-supraway.md](supraways/supratik-supraway.md) |
+| supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) |
+| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) |
+| suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) |
 
 ### Cross-cutting ways (index series)
 

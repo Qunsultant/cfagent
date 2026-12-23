@@ -57,7 +57,7 @@ import {
   scheduleRunsFromItems,
 } from "../../../services/workflowLifecycle";
 import { mapSagaAuditToJobs } from "./sagaStatus";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,

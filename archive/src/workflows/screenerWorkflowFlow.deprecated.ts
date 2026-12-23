@@ -122,7 +122,7 @@ import {
   type WorkflowInstanceStatus,
   type WorkflowJobCommand,
   type WorkflowRunLifecycle,
-} from "./workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import {
   validateScreenCriteriaArtifact,
   type ScreenIntentInterpreter,
