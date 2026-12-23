@@ -65,7 +65,7 @@ import {
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
-import { scheduleIdToLedgerJobId } from "../src/services/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";
 import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";

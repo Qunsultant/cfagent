@@ -31,8 +31,8 @@ import {
   strategyVocabularyStageForNodeKind,
   vocabularyStageNodePath,
   type JobPipelineControl,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -60,7 +60,7 @@ import {
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 import { controlOptionsStageViaDoor } from "../src/supra/suprares/doors/optionsStageControlDoor";
 import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

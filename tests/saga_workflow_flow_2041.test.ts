@@ -993,7 +993,6 @@ describe("saga flow Leg 2 journey gate (S2, #2041)", () => {
     return { legPort, params: baseParams(over), ...bundle };
   }
 
-
   it("a wait throw ends journey_expired, and prompts are still withdrawn", async () => {
     const { legPort, params, deps, auditEvents, clock, withdrawCalls } = completedScreen();
     const outcome = await runSagaWorkflowFlow(params, deps, fakeStep(clock));

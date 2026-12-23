@@ -38,8 +38,8 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   type FeedJobDefinition,
@@ -49,13 +49,13 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
-import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
+import { ensureEnrichPipelineJobs } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import {
   buildScreenerJobDefinition,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type {

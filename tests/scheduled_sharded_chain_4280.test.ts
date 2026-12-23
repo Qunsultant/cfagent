@@ -53,7 +53,7 @@ import {
 import {
   buildScreenerJobDefinition,
   overlayEngineDelivery,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { shardCommandFor } from "../src/workflows/screenerCollation";
 import { planInitialFollowups, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
@@ -852,7 +852,7 @@ describe("no live chain calls (#4280)", () => {
       const text = readFileSync(path, "utf8");
       if (!text.includes("startScheduledShardedChain")) continue;
       const rel = path.split(/[\\/]/).join("/");
-      if (rel === "src/workflows/startScheduledShardedChain.deprecated.ts") continue;
+      if (rel === "archive/src/workflows/startScheduledShardedChain.deprecated.ts") continue;
       offenders.push(rel);
     }
     expect(offenders).toEqual([]);
@@ -875,7 +875,8 @@ describe("no live chain calls (#4280)", () => {
       const rel = path.split(/[\\/]/).join("/");
       if (
         rel === "src/supra/supraflo/core/shardJobs.ts" ||
-        rel === "src/workflows/startScheduledShardedChain.deprecated.ts"
+        rel === "src/workflows/startScheduledShardedChain.deprecated.ts" ||
+        rel === "archive/src/workflows/startScheduledShardedChain.deprecated.ts"
       ) {
         continue;
       }

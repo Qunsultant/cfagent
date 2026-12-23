@@ -35,8 +35,8 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineControl,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   externalTableSql,
 } from "../src/data/externalDdl";

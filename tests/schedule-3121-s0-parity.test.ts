@@ -36,7 +36,7 @@ import {
   buildJobRunRecord,
   resolveScheduleRunJobId,
   resolveScheduleRunTrigger,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
 import { externalTableSql } from "../src/data/externalDdl";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";

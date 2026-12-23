@@ -12,7 +12,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { STOCK_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/stockCopilotMcpTools";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 
 const NEW_HOME = "src/supra/suprares/doors/stockCopilotDoor.ts";
 const MCP_HOME = "src/supra/suprares/doors/stockCopilotMcpTools.ts";

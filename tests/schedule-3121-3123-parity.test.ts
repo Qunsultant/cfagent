@@ -95,7 +95,7 @@ import {
   mergeLedgerRuns,
 } from "../src/services/unifiedLedger";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   goalToRecord,
   recordToGoal,
@@ -508,7 +508,7 @@ describe("3123-P05 one ledger write entry", () => {
     for (const file of [
       "src/supra/supratik/core/scheduleCallbackRunRecords.ts",
       "src/supra/supratik/core/scheduleWatchdog.ts",
-      "src/services/jobPipelineEngine.ts",
+      "src/supra/supraflo/core/jobPipelineEngine.ts",
     ]) {
       const body = source(file);
       expect(body).toContain("recordLedgerRun");

@@ -28,7 +28,7 @@ import { buildFeedJobRegistry } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
 import {
   createScreenerFeedDepsFactories,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerRunRequest } from "../src/supra/suprares/ports/screenerPorts";
 import { QuoteTrace } from "../src/trading";

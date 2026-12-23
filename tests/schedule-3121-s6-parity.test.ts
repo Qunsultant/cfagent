@@ -54,7 +54,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { buildCronDispatchRecord } from "../src/services/consolidatedCronEntries";
 import {
   SCHEDULES_HOME_VIEWS,
@@ -191,7 +191,7 @@ describe("S6-P04 U-08 corrected", () => {
     expect(panel).toContain("?tab=workflow-runs&run=<id>");
     expect(panel).toContain("#2777");
     expect(panel).toContain("#3163");
-    const runs = source("src/services/workflowRuns.ts");
+    const runs = source("src/supra/supraflo/core/workflowRuns.ts");
     expect(runs).toContain("schedule_id?: string | null");
     expect(runs).toContain("#3810");
   });
@@ -288,7 +288,7 @@ describe("S6-P06 worker-cron admitted to the ledger builder (S5 decision 9)", ()
   });
 
   it("the SYSTEMS allowlist names worker-cron (S5 decision 9 follow-up)", () => {
-    const builder = source("src/services/jobRunRecords.ts");
+    const builder = source("src/supra/supraflo/core/jobRunRecords.ts");
     expect(builder).toContain('"worker-cron"');
   });
 
@@ -371,34 +371,18 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/client/FeedsPanel.deprecated.tsx",
       "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/accountPanels.deprecated.css",
       "src/client/agenticWalletPanel.deprecated.css",
-      "src/client/agentsPanel.deprecated.css",
-      "src/client/apiKeysPanel.deprecated.css",
-      "src/client/catalog/index.deprecated.ts",
-      "src/client/dataProvidersPanel.deprecated.css",
-      "src/client/docsAndReports.deprecated.css",
-      "src/client/feedsFamily.deprecated.ts",
-      "src/client/iaaaAdminPanel.deprecated.css",
-      "src/client/loggedInUsersPanel.deprecated.css",
-      "src/client/mcpEndpointsData.deprecated.ts",
       "src/client/options/optionsResearch.deprecated.css",
       "src/client/options/strategyDiscovery.deprecated.css",
-      "src/client/options/strategyLibrary.deprecated.ts",
       "src/client/optionsResearch.deprecated.css",
       "src/client/portfolioRiskPanel.deprecated.css",
       "src/client/reports.deprecated.css",
-      "src/client/roleGrantsPanel.deprecated.css",
       "src/client/scannerPanel.deprecated.css",
-      "src/client/serviceTokensPanel.deprecated.css",
       "src/client/stockCopilotPanel.deprecated.css",
       "src/client/styles.deprecated.css",
-      "src/client/workflowRuns.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
-      // #8135: eight zero-consumer DO adapters retired in place.
-      "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
       "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
       "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
       "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
@@ -410,22 +394,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/data/schemaComponent/recreatePlanner.deprecated.ts",
       "src/data/schemaComponent/recreateRunner.deprecated.ts",
       "src/data/schemaComponent/remainderCatalogue.deprecated.ts",
-      "src/data/strategyProfilePorts.deprecated.ts",
-      "src/errors/errorAspects.deprecated.ts",
-      "src/errors/errorCatalog.deprecated.json",
-      "src/server/catalog.deprecated.ts",
-      "src/server/routes/handlers/catalog.deprecated.ts",
-      "src/services/researchStructureArms.deprecated.ts",
-      "src/shared/optionsStrategyVocabulary.deprecated.ts",
-      "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
-      "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
-      "src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
-      "src/supra/suprasec/core/throttle/csrf.deprecated.ts",
-      // #7606: deprecated orchestrator delegations moved out of the agent file.
       "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
-      "src/trading/options/strategies/catalog.deprecated.ts",
-      "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
-      "src/workflows/startScheduledShardedChain.deprecated.ts",
     ]);
   });
 

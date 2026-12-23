@@ -107,7 +107,7 @@ import {
   normalizeJobRunRecord,
   resolveScheduleRunJobId,
   type JobRunRecord,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

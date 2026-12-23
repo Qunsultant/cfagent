@@ -46,8 +46,8 @@ const read = (rel: string) => readFileSync(join(repo, rel), "utf8");
 
 describe("5175 slice 3 — run-id migration", () => {
   it("P01 engine default routes through leaf newRunId", () => {
-    const src = read("src/services/jobPipelineEngine.ts");
-    expect(src).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "./executionTreeIds"');
+    const src = read("src/supra/supraflo/core/jobPipelineEngine.ts");
+    expect(src).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "../../../services/executionTreeIds"');
     expect(src).toContain("deps.newRunId ?? newRunId");
     // The inline closure it replaced is gone (no ad-hoc time36/counter).
     expect(src).not.toContain("Date.now().toString(36)");
@@ -125,7 +125,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(engine).not.toContain("function shardScanRunId");
     expect(engine).not.toContain("`shard-scan:${chainId}:${symbol}`");
     for (const rel of [
-      "src/services/optionsChainPipelineJobs.ts",
+      "src/supra/supraflo/adapters/optionsChainPipelineJobs.ts",
       "src/services/shardExecutors.ts",
     ]) {
       expect(read(rel)).toContain('import { shardScanRunId } from "./executionTreeIds"');

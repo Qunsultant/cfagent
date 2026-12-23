@@ -17,9 +17,11 @@ import {
   registerSupraDocGenerateStep,
   type SupraDocGenerateStepDeps,
 } from "../src/supra/supradoc/core/generateApply";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+
 import { GenerateJobRegistry } from "@supra/doc";
 import type { GenerateJobDefinition } from "@supra/doc";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
+
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type {
