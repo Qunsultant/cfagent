@@ -31,7 +31,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { createD1AuditEventDb, D1AuditEventStore } from "../src/data/d1AuditEventAdapter";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
