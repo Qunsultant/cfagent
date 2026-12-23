@@ -590,7 +590,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraflo/adapters/createWorkflowPorts.ts",
   "src/workflows/manualOptionsScreen.ts",
   "src/workflows/optionsScreenWorkflow.ts",
-  "src/workflows/optionsStageSeam.ts",
+  "src/supra/supraflo/adapters/optionsStageSeam.ts",
   "src/supra/supraflo/adapters/paymentWorkflow.ts",
   "src/workflows/paymentWorkflowFlow.ts",
   "src/supra/supraflo/adapters/sagaWorkflow.ts",

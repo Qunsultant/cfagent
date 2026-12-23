@@ -35,7 +35,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,

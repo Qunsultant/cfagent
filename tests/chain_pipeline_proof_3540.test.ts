@@ -59,7 +59,7 @@ import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   ensureAnalyzePipelineJobs,
   type AnalyzeStepDeps,

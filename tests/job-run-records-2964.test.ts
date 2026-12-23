@@ -75,7 +75,7 @@ import {
   resolveScheduleRunTrigger,
   SCHEDULED_AGENT_JOB_RUN_CAP,
   type JobRunRecord,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   createD1JobRunRecordDb,

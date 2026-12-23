@@ -46,7 +46,7 @@ import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
   buildEnrichJobSurfaceView,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";

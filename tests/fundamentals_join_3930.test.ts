@@ -61,7 +61,7 @@ import {
 import {
   buildAllEnrichPipelineJobDefinitions,
   ENRICH_PIPELINE_CATALOG,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   buildAllFeedPipelineJobDefinitions,
   buildFeedPipelineJobDefinition,

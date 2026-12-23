@@ -11,7 +11,7 @@
  * D1 ledger read flows through (rowToRecord, fetchLedgerRuns).
  */
 import { describe, it, expect } from "vitest";
-import { normalizeJobRunRecord } from "../src/services/jobRunRecords";
+import { normalizeJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
 
 function record(over: Partial<JobRunRecord> = {}): JobRunRecord {

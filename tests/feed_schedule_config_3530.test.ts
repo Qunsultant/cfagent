@@ -38,7 +38,7 @@ import {
   ENRICH_PIPELINE_CATALOG,
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import {
   configureFeedJobScheduleViaDoor,

@@ -25,17 +25,17 @@
  * resolver contract so the dead field cannot silently come back.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
-} from "../src/supra/supraflo/config/screenerExecutionMode";
-import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
+} from "../src/supra/supraflo/core/screenerExecutionMode";
+import { buildScreenerJobDefinition } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import {
   mergeJobConfigPatch,
   resolveJobDefinition,
-} from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/jobPipelineConfig";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

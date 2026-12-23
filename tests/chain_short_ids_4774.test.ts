@@ -78,7 +78,7 @@ import {
 import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
-} from "../src/config/jobDefinitionCatalog";
+} from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   CHAIN_PIPELINE_CATALOG,
   FEED_CHAIN_SHORT_ID,
@@ -151,7 +151,7 @@ describe("chain short ids (#4774)", () => {
   it("P03: the screener spec carries stockscr", () => {
     expect(jobDefinitionSpec("screener").shortId).toBe("stockscr");
     expect(listJobDefinitionSpecs().find((s) => s.id === "screener")?.shortId).toBe("stockscr");
-    const catalog = src("config/jobDefinitionCatalog.ts");
+    const catalog = src("supra/supraflo/core/jobDefinitionCatalog.ts");
     expect(catalog).toContain('shortId: "stockscr"');
   });
 

@@ -15,7 +15,7 @@
  *    migration its own store applies.
  */
 import { describe, it, expect } from "vitest";
-import { buildJobRunRecord, normalizeJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord, normalizeJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

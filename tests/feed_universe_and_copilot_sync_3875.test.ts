@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { resolvePipelineChain } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import {
   buildFeedJobRegistry,

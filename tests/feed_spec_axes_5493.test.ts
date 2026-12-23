@@ -24,7 +24,7 @@
  *    FEED_PULL_STEP.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { JOB_DEFINITION_SPECS, jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { JOB_DEFINITION_SPECS, jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   AXES,
   VOCABULARY_CODES,
@@ -34,8 +34,8 @@ import {
   type Vocabulary,
 } from "../src/config/vocabulary";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { FEED_PULL_STEP, createFeedStepRegistry } from "@supra/tap";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";

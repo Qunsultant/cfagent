@@ -22,7 +22,7 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 
