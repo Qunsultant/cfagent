@@ -96,7 +96,6 @@ const FAMILY_FILES = [
   "src/trading/options/ivHistoryStore.ts",
   "src/trading/options/strategyProfileStore.ts",
   "src/services/feedSnapshotStore.ts",
-  "src/services/scheduleManagement.deprecated.ts",
   "src/enrichment/enrichmentStore.ts",
 ] as const;
 
@@ -119,7 +118,6 @@ const ADAPTER_FILES: Array<[string, number]> = [
   ["src/data/doSqliteIvHistoryAdapter.ts", 0],
   ["src/data/doSqliteStrategyProfileAdapter.ts", 2],
   ["src/data/doSqliteFeedSnapshotAdapter.deprecated.ts", 2],
-  ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
   // 8 at step 2; 5 since #2390 (step 4g): the killswitch
   // SELECT + DELETE/INSERT pair left this adapter for the
   // dedicated settings port (the G-7 ruling).
@@ -153,7 +151,7 @@ describe("#2337 D-D census — options/discovery family entries (shrink-only)", 
     }
   });
 
-  it("the family's statements live in the data layer's adapters (25 sites)", () => {
+  it("the family's statements live in the data layer's adapters (18 sites)", () => {
     let total = 0;
     for (const [file, expected] of ADAPTER_FILES) {
       const text = readFileSync(file, "utf8");
@@ -161,6 +159,6 @@ describe("#2337 D-D census — options/discovery family entries (shrink-only)", 
       expect(count, `${file} holds the family's statements`).toBe(expected);
       total += count;
     }
-    expect(total).toBe(25);
+    expect(total).toBe(18); // #7865 -7 archived paused adapter
   });
 });

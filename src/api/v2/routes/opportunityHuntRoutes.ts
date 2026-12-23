@@ -16,6 +16,7 @@ import {
   type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "../../../services/opportunityHunt";
+import { huntPlatformContextFor } from "@supra/res/doors";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
@@ -230,6 +231,9 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
         actorId: caller.userLogin,
       });
       const recorder = jobRunRecorderFromEnv(c.env);
+      // #7743: hunt consumes the one PlatformContext/catalogue
+      // (SupraRes home); this route delegates only.
+      const huntSelection = huntPlatformContextFor({ userLogin: caller.userLogin });
       const { holdings, status: holdingsStatus } = await loadHuntHoldings(stamped, ctx);
       try {
         const { result, bars } = await executeOpportunityHunt({
@@ -261,6 +265,11 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
             500,
           );
         }
+        logger.info("opportunity_hunt.platform_context", {
+          serviceId: huntSelection.platformContext.identity.serviceId,
+          universeId: huntSelection.universeId,
+          providerIds: huntSelection.platformContext.providers.map((x) => x.providerId),
+        });
         return Response.json({ ok: true, ...result });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);

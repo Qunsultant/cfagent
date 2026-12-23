@@ -41,20 +41,29 @@ docs/architecture/adr/
 
 ## Domains
 
-| Domain folder | Covers | Owning lane |
-|---|---|---|
-| `security/` | Identity, access, controls, threat decisions | CISO-bhdm |
-| `technology/` | Platform, stack, deployment, naming/registry | CTO lane |
-| `data/` | Data ownership, modeling, retention | CDO lane |
-| `business/` | Business capability and market decisions | CBO lane |
-| `finance/` | Payments, revenue, subscription decisions | CFO lane |
-| `operations/` | Execution, support, operational decisions | COO lane |
-| `experience/` | Product experience decisions | CPO lane |
-| `investment/` | Capital, resource, simulation decisions | CIO lane |
-| `governance/` | Legal, risk, compliance decisions | CLO lane |
-| `ai/` | AI/RSI architecture decisions | CAIO lane |
+Domain folders map to the `docs/architecture/` subfolders of the same
+name: an ADR is filed in the domain whose architecture it governs. The
+full listing, organized by domain with status and the old-path mapping,
+is generated in [README.md](README.md).
 
-A new domain folder is added here, in the same PR that files its first ADR.
+| Domain folder | Architecture folder | Covers |
+|---|---|---|
+| `UX/` | `docs/architecture/UX/` | User experience decisions |
+| `agentic/` | `docs/architecture/agentic/` | Agent and agentic architecture decisions |
+| `application/` | `docs/architecture/application/` | Application and workflow decisions |
+| `business/` | `docs/architecture/business/` | Business, payment, and metering decisions |
+| `cicd/` | `docs/architecture/cicd/` | Delivery, promotion, and pipeline decisions |
+| `data/` | `docs/architecture/data/` | Data ownership, modeling, and storage decisions |
+| `integration/` | `docs/architecture/integration/` | Provider, messaging, and external seam decisions |
+| `observability/` | `docs/architecture/observability/` | Telemetry, analytics, and instrumentation decisions |
+| `platform/` | `docs/architecture/platform/` | Platform, portability, and feature-flag decisions |
+| `quality/` | `docs/architecture/quality/` | Test and quality decisions |
+| `scheduling/` | `docs/architecture/scheduling/` | Scheduling and one-clock decisions |
+| `security/` | `docs/architecture/security/` | Identity, access, and permission decisions |
+| `deprecations/` | `docs/architecture/transition/` | Decisions retiring something built unnecessary |
+
+A new domain folder is added here, mapped to its architecture subfolder,
+in the same PR that files its first ADR. No empty domain folders.
 
 ## ADR metadata header
 

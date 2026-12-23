@@ -119,6 +119,17 @@ as `screener`.
   (`screenerRoutes.ts` + `screenerSchemas.ts`, #7835), the SupraVia
   reference implementation (supravia-SW-3): route, MCP tool schema,
   OpenAPI and catalogue generated from that one definition.
+- Options-screener operations defined once in
+  `src/supra/suprares/doors/` (`optionsNames.ts` +
+  `optionsSchemas.ts` + `optionsRoutes.ts`, #8031):
+  `api_options_screen_run`/`mcp_options_screen_run` and
+  `api_options_screen_read`/`mcp_options_screen_read` generate
+  route, MCP tool, OpenAPI and catalogue; execution delegates to
+  the existing options engine handler. Legacy
+  `/trading/options/screen` keeps serving existing consumers
+  until cutover (archive only with zero-caller proof).
+  Standard layout complete: core/ ports/ adapters/ doors/
+  seeds/ index.ts.
 
 **Open:**
 
@@ -232,3 +243,38 @@ batch, micro-batch, and real-time modes, mostly batch. The
 `adapters/providers/` and `adapters/brokers/` folders created under
 SupraRes by #8191 predate this correction; removing them is code work
 outside the document change that recorded the decision.
+
+## Filter/preset parity (#8015, 2026-12-20)
+
+One filter definition, generated form: the server vocabulary
+(`stockScreenerFilterFields` / `optionScreenerFilterFields`, 29 + 29
+fields) is mirrored client-side by the one generated-form schema in
+`src/supra/suprares/components/screenerFilterFields.ts` — one
+descriptor per field (label, hint, control kind, enum options,
+neutral value, display-unit scale). The stock and options criteria
+panels are generated from it by the one `ScreenerCriteriaPanel`
+component; no hand-defined rows, no invisible carry, no dropped
+preset keys. Parity is pin-enforced
+(`tests/screener_filter_parity_8015.test.ts`: descriptor keys ==
+server zod field keys, count and names, both asset classes; full
+29-field preset round-trip). Vocabulary lists (sectors, universes,
+providers) stay SupraReg-owned (#7954) and are validated server-side,
+never redefined in the form schema. Preset criteria are the same
+filter definition, validated by the run path's strict parsers.
+## OODA + Opportunity Hunt on one PlatformContext (#7743, 2026-12-20)
+
+OODA (`oodares`) and Opportunity Hunt (`opphunt`) consume the one
+shared SupraSet resolver and SupraReg catalogue through
+`src/supra/suprares/doors/researchPlatformContext.ts` (barrel
+`@supra/res/doors`), after feed + screener. Universe/sector
+selections are catalogue pickers (#6448); unknown
+universe/sector/provider refuses named
+(`FAILURE_OODA_PROVIDER_MISMATCH` /
+`FAILURE_OPPHUNT_PROVIDER_MISMATCH`), never substituted. Routes
+and job executors delegate only; deterministic code lives in
+the SupraRes home, nothing built for agents or Durable Objects.
+Standard structure complete for SupraRes/SupraSet/SupraReg
+(`{core,ports,adapters,doors,seeds,index.ts}`, pinned by
+`tests/suprares_structure_7743.test.ts`); non-standard folders
+dispositioned there, remainder move-in filed under #7743.
+Census: context types 96 → 95 (`HuntAppContext` retired).

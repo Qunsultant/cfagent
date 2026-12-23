@@ -229,7 +229,7 @@ A host is a `new JobPipelineControl(` construction site. To recount: `grep -rn "
 - Reference doc: [`../agentic/j-stack-workflow-engine.md`](../agentic/j-stack-workflow-engine.md) — the product reference this doc inventories; its §1.1 (engine vs host vs door vs agent vs ThinkWorkflow host vs chain vs stage), §2 (jobs-as-data, the spec form), §3.7 (journal modes), §4 (-ilities).
 - Vocabulary: [`supraflo-exe.md`](../../supra/supraflo-exe.md) — one tree, one id convention; the "never say 'workflow' bare" rule.
 - Job system: [`../agentic/job-system.md`](../agentic/job-system.md) — the jobs and their producer/consumer contract.
-- Stage contract: [`../adr/0027-one-stage-runner-contract.md`](../adr/0027-one-stage-runner-contract.md) — persist → checkpoint → publish.
+- Stage contract: [`../adr/application/0027-one-stage-runner-contract.md`](../adr/application/0027-one-stage-runner-contract.md) — persist → checkpoint → publish.
 - Engine: `src/services/jobPipelineEngine.ts` (`JobPipelineControl` `:826`, `JobPipelineDeps` `:274`, `defineJob` version bump `:866/:896`).
 - Stores: `src/data/jobPipelinePorts.ts` (`JobPipelineStores` `:368`, `JobNodeConfig` `:137`, `JobDefinition` `:169`).
 - Invocation: `src/workflows/stageRunnerPorts.ts:198` (`StageRunnerInvocation`).

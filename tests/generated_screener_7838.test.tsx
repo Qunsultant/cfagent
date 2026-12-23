@@ -106,6 +106,34 @@ describe("#7838 Slice 2 schema derivation", () => {
     expect(universe.oneOf).toEqual([{ const: "NASDAQ100", title: "NASDAQ-100" }]);
   });
 
+  it("binding strips the operation enum so catalogue labels render (no blank/raw picker)", () => {
+    const schema = {
+      type: "object",
+      properties: {
+        universe: { type: "string", enum: ["NASDAQ100", "SP500"] },
+        providerId: { type: "string", enum: ["yahoo", "alpaca"] },
+      },
+    };
+    const bound = bindCatalogueEnum(
+      bindCatalogueEnum(schema as never, "universe", [
+        { value: "NASDAQ100", label: "Nasdaq-100" },
+        { value: "SP500", label: "" },
+      ]),
+      "providerId",
+      [{ value: "yahoo", label: "Yahoo Finance" }],
+    ) as any;
+    // RJSF optionsList prefers enum over oneOf: enum must be gone.
+    expect(bound.properties.universe.enum).toBeUndefined();
+    expect(bound.properties.providerId.enum).toBeUndefined();
+    expect(bound.properties.universe.oneOf).toEqual([
+      { const: "NASDAQ100", title: "Nasdaq-100" },
+      { const: "SP500", title: "SP500" },
+    ]);
+    expect(bound.properties.providerId.oneOf).toEqual([
+      { const: "yahoo", title: "Yahoo Finance" },
+    ]);
+  });
+
   it("untyped rows: columns derive from returned keys in report order", () => {
     const rows = [
       {

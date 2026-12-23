@@ -11,7 +11,7 @@ and scoped issuance of credentials to capabilities through its port.
 No capability holds its own secret store; a secret a capability needs is
 issued by SupraSec, never copied into config, code, or another store. It guards the platform. A security finding
 cannot be overruled by an agent seeking release — that is the CISO boundary
-(platforms.md §2), and it holds for every lane.
+(hubs/README.md §2), and it holds for every lane.
 
 SupraSec does not execute jobs, decide when work fires, or carry the
 execution context. It decides trust; SupraWho carries the context that trust

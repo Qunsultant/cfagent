@@ -385,10 +385,10 @@ describe("C1 R1: executeGoalScreenRun records the run on the canonical seams", (
     const rows = await countCanonicalReports(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].title).toContain("income");
-    const feed = buildScreeningActivityFeed(orm as any, "alice", 10);
+    const feed = await buildScreeningActivityFeed(orm as any, "alice", 10);
     expect(feed.some((e) => e.kind === "screen_run" && e.summary.includes("income"))).toBe(true);
     // Tenant isolation: bob sees nothing of alice's run.
-    const bobFeed = buildScreeningActivityFeed(orm as any, "bob", 10);
+    const bobFeed = await buildScreeningActivityFeed(orm as any, "bob", 10);
     expect(bobFeed.some((e) => e.summary.includes("income"))).toBe(false);
   });
 
