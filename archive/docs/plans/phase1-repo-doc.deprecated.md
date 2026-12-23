@@ -1,3 +1,17 @@
+# Deprecated — phase1-repo-doc.md (plans copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051; docs/plans last, CDO #8111 coordinated).**
+> Byte-identical duplicate (md5 3fa38df4489b16aaba1a9160d29266ce) of the
+> single source `docs/architecture/business/stock-screener-phase1-contract.md`.
+> Successor: `docs/architecture/business/stock-screener-phase1-contract.md` —
+> equivalence proven byte-identical; no unique content in this copy.
+> No live consumers of the plans path after this PR: only inbound reference
+> was the generated `docs/plans/index.md` row, regenerated in this PR.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/business/stock-screener-phase1-contract.md
+
+---
+
 # Stock screener Phase 1 contract — consolidation (#2764, #2766)
 
 **Status:** Phase 1 contract for human review. No execution change. This document is the deliverable for Phase 1; no screening code, routing, or runtime is changed by the PR that adds it.
