@@ -32,7 +32,7 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,

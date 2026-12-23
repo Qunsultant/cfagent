@@ -30,7 +30,7 @@ import type {
   ObservabilityEvent,
   ObservabilitySink,
 } from "../src/observability/observabilityPorts";
-import type { JobRunSettledInfo, JobStepJournal } from "../src/services/jobPipelineEngine";
+import type { JobRunSettledInfo, JobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   optionsEngineStoresFromSql,
   optionsScreenJobId,

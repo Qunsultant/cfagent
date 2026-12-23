@@ -208,8 +208,8 @@ const STEP4A_SERVICE_FILES = [
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
-  "src/services/asyncJobGate.ts",
   "src/supra/supraflo/core/shardJobs.ts",
+  "src/supra/supraflo/core/asyncJobGate.ts",
 ] as const;
 
 /** The step-4a statements live in the data layer, exactly. */
