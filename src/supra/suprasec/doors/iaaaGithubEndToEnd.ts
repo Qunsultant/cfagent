@@ -107,10 +107,10 @@ import {
 import type { AuditStore } from "../core/audit/iaaaAudit";
 import { sanitizeIdpAttributes } from "../core/identity/idpAttributes";
 import { loadIdpProfileConfig } from "../config/idpProfileConfig";
-import type { UserProfileStore } from "../../../data/profilePorts";
+import type { UserProfileStore } from "@supra/sec";
 import type { SettingsPort } from "../../../data/settingsReadPorts";
 import { membershipIsLive } from "../core/authz/runRevocationGate";
-import { SESSION_TTL } from "../core/sessions/session";
+import { SESSION_TTL } from "@supra/sec";
 import type { KvLike } from "../ports/kvResilience";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import { createStructuredLogger, type StructuredLogger } from "../../../observability/structuredLogger";

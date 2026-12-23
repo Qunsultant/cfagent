@@ -2,7 +2,7 @@ import type { Env } from "../../../../types";
 import {
   createD1ApiKeyKv,
   createD1CredentialDb,
-} from "../../../../data/d1CredentialAdapter";
+} from "@supra/sec";
 import { type KvLike } from "../../ports/kvResilience";
 
 /**

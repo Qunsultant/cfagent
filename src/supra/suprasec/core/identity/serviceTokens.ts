@@ -13,7 +13,7 @@ import {
 import {
   createD1CredentialDb,
   createD1ServiceTokenKv,
-} from "../../../../data/d1CredentialAdapter";
+} from "@supra/sec";
 import { type KvLike } from "../../ports/kvResilience";
 
 /**

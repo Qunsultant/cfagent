@@ -6,8 +6,8 @@ import {
   createD1SessionFamilyPorts,
   type D1SessionFamilyAdapter,
   type UserLoginCounts,
-} from "../../../../data/d1SessionAdapter";
-import { createD1MembershipDb, D1MembershipStore } from "../../../../data/d1MembershipAdapter";
+} from "@supra/sec";
+import { createD1MembershipDb, D1MembershipStore } from "@supra/sec";
 import { createD1AliasKv } from "../../adapters/d1AliasKv";
 import {
   createD1PermissionDenialKv,
