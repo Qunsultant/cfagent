@@ -1,4 +1,4 @@
-import type { OptionThesis, StrategyCandidate, TradeAssetClass } from "../../trading";
+import type { OptionThesis, StrategyCandidate, TradeAssetClass } from "../../trading/client";
 
 /** Asset-aware handoff from research and portfolio tools to the shared order ticket.
  * Add a new asset class here together with its ticket fields and broker adapter;
