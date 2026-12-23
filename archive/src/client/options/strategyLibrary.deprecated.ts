@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprareg/client/strategyCatalogView.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * Superseded by ./strategyCatalogView.ts, the version-stamped cached

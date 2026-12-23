@@ -1,4 +1,5 @@
 {
+  "superseded-by": "src/outcomes/outcomeCatalog.json",
   "$schema": "error-catalog-v1",
   "description": "Externalized error codes. businessMessage goes to UI; technicalDetail goes to logs only.",
   "errors": {

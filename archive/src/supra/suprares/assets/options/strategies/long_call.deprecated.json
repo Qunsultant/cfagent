@@ -1,4 +1,5 @@
 {
+  "superseded-by": "src/supra/suprares/assets/options/strategies/leaps_call.json",
   "id": "long_call",
   "kind": "options",
   "name": "Long Call",

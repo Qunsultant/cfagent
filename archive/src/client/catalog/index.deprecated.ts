@@ -1,5 +1,6 @@
+// superseded-by: src/supra/suprareg/client/index.ts (#8142 evidence; archived #8339)
 /**
- * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: see docs/supra/supraflo.md slice 8 mapping.
+ * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: src/supra/suprareg/client/index.ts
  */
 /** DEPRECATED (#7558) — superseded by @supra/reg/client barrel. Zero importers. */
 /**

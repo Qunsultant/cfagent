@@ -1,3 +1,4 @@
+// superseded-by: tests/csrf_hono_ingress_7387.test.ts (#8142: unit test of retired #3113 gate archived path-mirrored; ingress successor test covers negative/safe/bearer/exempt/PUT-PATCH/no-csrf_token-mint cases — coverage moved, not weakened)
 /**
  * Issue #3113 (#945 Q5) — CSRF rule for cookie-authenticated mutations.
  * TDD Red-first: the gate module does not exist yet.
