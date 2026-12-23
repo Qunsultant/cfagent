@@ -33,7 +33,7 @@
  *      explicit no-trade alternative with its scenario outcome.
  *
  * Draft-only: humanApprovalRequired is always true; nothing here places,
- * previews, or submits an order (docs/compliance/compliance.md). Deterministic given
+ * previews, or submits an order (docs/COMPLIANCE.md). Deterministic given
  * resolved inputs; missing inputs become named limitations, never
  * zero-filled numbers. Stock-leg candidates are Unverified (the Phase 2
  * limitation): researchEconomics prices option legs only.

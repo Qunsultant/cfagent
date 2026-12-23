@@ -301,7 +301,7 @@ export async function handleEtradeOptionsRoutes(
     }
 
     // Issue #314: the advertised POST /api/etrade/options/strategy spelling
-    // (docs/architecture/business/analysis-and-execution-workflows.md, Workflow A2) delegates to
+    // (docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md, Workflow A2) delegates to
     // the same single-owner strategy-discovery handler as
     // /trading/options/recommend — one logic owner, byte-identical contract.
     if (path.endsWith("/etrade/options/strategy") && request.method === "POST") {
