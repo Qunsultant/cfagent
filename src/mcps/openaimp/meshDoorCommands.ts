@@ -172,7 +172,6 @@ import {
 } from "../../services/stockCopilotIntrospection";
 import type { StockCopilotEvaluationResult } from "../../services/stockCopilotEvaluation";
 import { COPILOT_SESSIONS } from "../../services/stockCopilotSessions";
-import { RunStockScreenInputSchema } from "../../supra/suprares/doors/screenerSchemas";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 

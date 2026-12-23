@@ -98,6 +98,10 @@ import {
   type ScopeLevels,
   type ScopedModes,
 } from "./modeSwitch";
+import {
+  SCREENER_OPERATION_NAMES,
+  screenerMcpToolName,
+} from "../supra/suprares/doors/screenerNames";
 
 /** The two HTTP/MCP delivery variants behind the switch. */
 export type HttpDeliveryMode = "sync" | "queued";
@@ -388,6 +392,12 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "generate_report_asset",
   "list_report_assets",
   "get_report_asset",
+  // #7949: generated screener doors answer in the turn (reads,
+  // preset writes, report regeneration/downloads); only
+  // mcp_screener_screen_run queues (durable workflow).
+  ...SCREENER_OPERATION_NAMES.filter(
+    (name) => name !== "screener_screen_run",
+  ).map((name) => screenerMcpToolName(name)),
 ]);
 
 const LEGACY_BROKER_TOOL_PREFIX = ["et", "ra", "de_"].join("");
