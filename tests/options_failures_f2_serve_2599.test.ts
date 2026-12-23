@@ -14,7 +14,7 @@ import {
   planShardAdvance,
   type ShardChainContext,
   type ShardRow,
-} from "../src/services/shardJobs";
+} from "../src/supra/supraflo/core/shardJobs";
 
 const chain = (over: Partial<ShardChainContext> = {}): ShardChainContext => ({
   chainId: "chain-1",

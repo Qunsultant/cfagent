@@ -26,7 +26,7 @@ import {
   getSupraFloMcpJob,
   listSupraFloMcpJobs,
   submitSupraFloMcpJob,
-} from "../../services/supraFloJobs";
+} from "../../supra/supraflo/doors/supraFloJobs";
 import {
   MCP_PROMPTS,
   MCP_RESOURCES,

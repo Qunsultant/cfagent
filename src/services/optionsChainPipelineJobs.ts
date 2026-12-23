@@ -71,7 +71,7 @@ import {
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
 import { getSymbolEventCalendar } from "./eventCalendar";
 import { resolvePipelinePolicy } from "@supra/set";
-import { SHARD_RETRY_BUCKET } from "./shardJobs";
+import { SHARD_RETRY_BUCKET } from "../supra/supraflo/core/shardJobs";
 import { withRetry } from "./resilience";
 import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";

@@ -48,35 +48,35 @@
  * chains keep the C3 stop semantics unchanged.
  */
 
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
+import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import { assembleOptionsResultForServe } from "@supra/doc";
 import {
   checkpointFromStageRows,
   type StageRowLike,
-} from "../supra/supraflo/core/stageRunnerCheckpoint";
+} from "./stageRunnerCheckpoint";
 import {
   planNext,
   planRun,
   resumeUnits,
   type StageRunnerNext,
-} from "../supra/supraflo/core/stageRunnerPlan";
+} from "./stageRunnerPlan";
 import {
   DEFAULT_STAGE_TIMEOUT_MS,
   RUNNER_STAGE_ORDER,
   STAGE_RETRY_BUCKET,
   runnerStageForPipelineStage,
-} from "../supra/supraflo/ports/stageRunnerPorts";
+} from "../ports/stageRunnerPorts";
 import type {
   StageRunnerCheckpoint,
   StageRunnerPlan,
-} from "../supra/supraflo/ports/stageRunnerPorts";
-import type { StageName } from "../messaging/messagingPorts";
+} from "../ports/stageRunnerPorts";
+import type { StageName } from "../../../messaging/messagingPorts";
 import type {
   AsyncJobChannel,
   AsyncJobSubmission,
   PipelineStage,
   ShardChainContext,
-} from "../types";
+} from "../../../types";
 
 export type ReportFormat = "pdf" | "xlsx" | "csv";
 export const REPORT_FORMATS: readonly ReportFormat[] = ["pdf", "xlsx", "csv"];

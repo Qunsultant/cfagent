@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
-import { STORE_APPLY_STEP, registerStoreStep } from "../src/services/storePipelineJobs";
+import { STORE_APPLY_STEP, registerStoreStep } from "../src/supra/supraflo/adapters/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
   SCREENER_NODE_KINDS,

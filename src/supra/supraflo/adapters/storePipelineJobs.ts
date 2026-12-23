@@ -39,17 +39,17 @@
  * write.
  */
 import type { FeedDatasetStore } from "@supra/tap";
-import type { EnrichedDatasetStore } from "../data/enrichedDatasetPorts";
-import type { AnalyzedDatasetStore } from "../data/analyzedDatasetPorts";
-import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
-import type { DeliveryDatasetStore } from "../data/deliveryDatasetPorts";
-import type { StageUnitRefs } from "../supra/supraflo/ports/stageRunnerPorts";
+import type { EnrichedDatasetStore } from "../../../data/enrichedDatasetPorts";
+import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
+import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
+import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
+import type { StageUnitRefs } from "../ports/stageRunnerPorts";
 import {
   JobStepRegistry,
   refuseGoalScreenParam,
   type JobStepContext,
   type JobStepResult,
-} from "./jobPipelineSteps";
+} from "../../../services/jobPipelineSteps";
 
 /** The step name a store stage's configuration references. */
 export const STORE_APPLY_STEP = "store.apply";

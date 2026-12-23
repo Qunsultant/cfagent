@@ -7,13 +7,13 @@
  * write path would be a second unit store, which the programme forbids.
  *
  * The chain's row shape is the shard planner's (`ShardRow` from
- * src/services/shardJobs.ts, itself a projection over the queue port
+ * src/supra/supraflo/core/shardJobs.ts, itself a projection over the queue port
  * family's `chainRows`): the chain is one universe, so the chain IS the
  * unit and its stage rows are the legs. Reusing that projection means
  * this adapter cannot disagree with the planner about what a row means.
  */
 
-import type { ShardRow } from "../../../services/shardJobs";
+import type { ShardRow } from "../core/shardJobs";
 import { checkpointFromStageRows, type StageRowLike } from "../core/stageRunnerCheckpoint";
 import type {
   StageCheckpointStore,

@@ -135,7 +135,7 @@ describe("options sharded chain on the one engine (#4780)", () => {
     expect(scheduled).not.toContain("planOptionsFeedShards");
     expect(scheduled).not.toContain("planFeedStart");
     expect(scheduled).not.toContain("applyShardPacing");
-    const shardJobs = src("services/shardJobs.ts");
+    const shardJobs = src("supra/supraflo/core/shardJobs.ts");
     expect(shardJobs).not.toContain("export function planOptionsFeedShards");
     expect(shardJobs).not.toContain("export function applyShardPacing");
     // planFeedStart stays: its only caller is the frozen deprecated
