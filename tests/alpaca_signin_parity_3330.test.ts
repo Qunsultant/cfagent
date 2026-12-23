@@ -18,7 +18,7 @@
 import { describe, it, expect } from "vitest";
 
 import { AlpacaTradingPlatform, resolveAlpacaTradingBase } from "../src/trading/alpaca/platform";
-import { alpacaTradingSide, withAlpacaCredentials } from "@supra/tap/brokers/alpaca";
+import { alpacaTradingSide, withAlpacaCredentials } from "../src/trading/alpaca/credentials";
 import { brokerCredentialGuidance, ROUTED_BROKER_IDS } from "../src/trading/brokerCatalog";
 
 const deployed = {

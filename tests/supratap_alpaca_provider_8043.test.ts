@@ -5,7 +5,7 @@ import * as path from "node:path";
 const ROOT = path.resolve(__dirname, "..");
 describe("supratap alpaca broker home (#8043)", () => {
   it("adapter files exist in SupraTap and old locations are archived", () => {
-    for (const f of ["optionsData.ts", "occSymbol.ts", "credentials.ts", "index.ts"])
+    for (const f of ["optionsData.ts", "occSymbol.ts", "index.ts"])
       expect(fs.existsSync(path.join(ROOT, "src/supra/supratap/adapters/brokers/alpaca", f))).toBe(true);
     for (const f of ["optionsData.ts", "occSymbol.ts"]) {
       expect(fs.existsSync(path.join(ROOT, "src/trading/alpaca", f))).toBe(false);

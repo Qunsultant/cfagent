@@ -11,5 +11,4 @@
  * remain trading/SupraExe; credentials remain SupraSec boundary.
  */
 export * from "./optionsData";
-export * from "./credentials";
 export * from "./occSymbol";

@@ -15,7 +15,7 @@ import { decodeOrderPriceSource, encodeOrderPriceSource } from "../quotePolicies
 import { computeBracketExits } from "../bracketPercent";
 import { platformQuoteSource } from "../stockQuoteSource";
 import { formatOccSymbol, parseOccSymbol } from "@supra/tap/brokers/alpaca";
-import { withAlpacaCredentials, alpacaTradingSide } from "@supra/tap/brokers/alpaca";
+import { withAlpacaCredentials, alpacaTradingSide } from "./credentials";
 import { applyAlpacaPair, resolveAlpacaPair, type AlpacaCredentialSource } from "./credentialResolution";
 import {
   assembleAlpacaOptionChain,

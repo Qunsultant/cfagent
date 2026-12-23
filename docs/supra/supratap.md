@@ -162,7 +162,7 @@ in `docs/architecture/design/supratap-design.md`.
 ## Alpaca adapter home (issue 8043, corrected 2026-12-22)
 
 Alpaca is a broker. Its data reads (options contracts/snapshots/chains,
-OCC symbol codec, credential-name bridging) live in
+OCC symbol codec) live in
 `src/supra/supratap/adapters/brokers/alpaca/`, moved as-is from
 `src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
 server-only `@supra/tap/brokers/alpaca` alias, registered against seed

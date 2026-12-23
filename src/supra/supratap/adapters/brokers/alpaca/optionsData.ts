@@ -35,7 +35,7 @@ import type {
 } from "../../../../../trading/dataProviders/contract";
 import type { OptionRequestBudget } from "../../../../../trading/interfaces";
 import type { TradingMode } from "../../../../../config/modeSwitch";
-import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "./credentials";
+import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "../../../../../trading";
 import {
   FEED_JOB_DEFAULTS,
   FEED_JOB_OPTIONS_CHAINS_KNOBS,

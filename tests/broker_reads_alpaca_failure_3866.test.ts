@@ -15,7 +15,7 @@ vi.mock("../src/services/tenantProviders", () => ({
   resolveTenantBroker: (...args: unknown[]) => resolveTenantBroker(...args),
 }));
 
-import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "@supra/tap/brokers/alpaca";
+import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "../src/trading/alpaca/credentials";
 import { resolveAlpacaTradingBase } from "../src/trading/alpaca/platform";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { handleBrokerReadsRoutes } from "../src/server/routes/handlers/brokerReads";
