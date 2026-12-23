@@ -125,7 +125,7 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // ladderStateStore.ts (4), and screenerResearch.ts mas_promotions (2)
   // into src/data/ ports & adapters.
   ["src/actors/cfAgentsAdapter.ts", 1, "permanent — Agents-SDK shim (ADR-out)"],
-  // #7530: receiptSurface moved to D1 prepare() (surface 3).
+  // #7530: receiptSurface D1/ORM read-back holds zero prepare() sites (surface 3 entry retired on main).
   ["src/server/routes/handlers/orchestratorMigration.ts", 3, "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy"],
   ["src/server/routes/handlers/schedules.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
   // Issue #2437: checkpointed audit-chain verification — one read-only
@@ -469,7 +469,7 @@ describe("global D-D census: surface 2 — (x as any).exec above the layer", () 
 
 const PREPARE_ALLOW_LIST: Array<[string, number, string]> = [
   ["src/aspects/transactionAspect.ts", 1, "permanent — the aspect's own D1 leg, in-role"],
-  ["src/services/receiptSurface.ts", 3, "#7530 DO-exit: receipt read-back over D1 prepare() (was storage-exec surface 1); port move still owed"],
+  ["src/server/routes/handlers/maintenance.ts", 2, "#7530 DO-exit (#8250): mas_job_outcomes_meta / mas_events count+clear D1-direct over prepare(), table names only from the CLEARABLE_TABLES allowlist union; port move still owed"],
   ["src/supra/suprares/core/challengerPromotionD1.ts", 4, "#7530 DO-exit: challenger promotion batch over D1 prepare() in core/ — adapter-home move still owed"],
   // Since step 4f (#2362) this is the ONLY above-layer prepare
   // population: the surface is fully regularized.
@@ -583,27 +583,30 @@ const PORTED_TABLES = [
  * DO adapters deleted, D1 adapters are the writers. Tables
  * with an empty set are written through Drizzle builder calls
  * (no write-verb + table-name text for the detector to see) —
- * the pin still fails on any new textual writer.
+ * the pin still fails on any new textual writer. The #8250
+ * re-derivation left 14 tables still naming the deleted
+ * doDmlEntries.ts catalogue; those entries are completed here
+ * (union with the #7884 mas_screening_activity builder pin).
  */
 const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<string, string> }> = {
   mas_data_providers: { layer: [] },
   mas_data_provider_routes: { layer: [] },
   mas_data_captures: { layer: [] },
-  mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_opportunity_scans: { layer: [] },
+  mas_discovery_runs: { layer: [] },
+  mas_discovery_setup_runs: { layer: [] },
+  mas_discovery_alerts: { layer: [] },
+  mas_iv_history: { layer: [] },
+  mas_strategy_profiles: { layer: [] },
+  mas_feed_snapshots: { layer: [] },
   paused_schedules: { layer: [] },
   unified_schedules: { layer: [] },
-  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
-  mas_messages: { layer: ["src/data/schemaComponent/dmlEntries.ts", "src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_events: { layer: ["src/data/schemaComponent/dmlEntries.ts", "src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_memory: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_enrichment_runs: { layer: ["src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
+  mas_messages: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_events: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_memory: { layer: [] },
   mas_watchlists: { layer: [] },
-  mas_transactions: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_transactions: { layer: [] },
   mas_trades: { layer: [] },
   mas_categories: { layer: [] },
   mas_external_ads: { layer: [] },
@@ -616,11 +619,11 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_scenarios: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_outcomes: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_job_outcomes: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
-  mas_job_outcomes_meta: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
+  mas_job_outcomes_meta: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
   mas_strategy_reviews: { layer: ["src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
   mas_outcome_tracking: { layer: ["src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
   mas_comparison_arm_outcomes: { layer: ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
-  mas_screening_activity: { layer: ["src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
+  mas_screening_activity: { layer: ["src/data/d1ScreeningActivity.ts", "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
   mas_challengers: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
   mas_challenger_approvals: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
   mas_challenger_promotions: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
@@ -634,7 +637,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_async_jobs: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
   mas_runs: { layer: ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
   mas_run_aliases: { layer: ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
-  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_autopilot: { layer: [] },
   mas_policy_verdicts: { layer: [] },
   mas_report_confirmations: { layer: [] },
   mas_screener_presets: { layer: ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
@@ -676,6 +679,18 @@ function fileWritesTable(file: string, table: string): boolean {
     if (t === table) names.push(`\\$\\{${name}\\}`);
   }
   if (new RegExp(`${WRITE_VERB}\\s+(?:${names.join("|")})`, "gi").test(text)) return true;
+  // #7884: Drizzle builder writes name the schema export, not the
+  // table text — `.insert(masScreeningActivity)` writes
+  // mas_screening_activity. Detect builder insert/update/delete of
+  // the camelCase export so the writer pin keeps its strength when
+  // a writer moves from raw DML to the builder (pin #4384).
+  // Scoped to the table this slice moved: a platform-wide builder
+  // detector reveals 17 pre-existing builder writers whose pins
+  // were blind — that census widening is its own slice, not #7884.
+  if (table === "mas_screening_activity") {
+    const camel = table.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+    if (new RegExp(`\\.(?:insert|update|delete)\\(\\s*${camel}(?![\\w])`).test(text)) return true;
+  }
   // #4282 P6a (#4384): the DML catalogue's entries are builder
   // calls, not write-verb + table-name text — the catalogue
   // declares each table it writes with a `table: "<name>"`
@@ -684,16 +699,8 @@ function fileWritesTable(file: string, table: string): boolean {
   if (file === "src/data/schemaComponent/dmlEntries.ts") {
     return new RegExp(`table:\\s*"${table}"`, "i").test(text);
   }
-  // #4282 P6b (#4385): the DO DML catalogue's repository entries
-  // are method descriptors, not write-verb + table-name text —
-  // the catalogue declares each table it writes with a
-  // `table: "<name>"` entry field. That declaration counts as
-  // writing the table, scoped to the catalogue file so no other
-  // table's pin moves. (Template entries already match through
-  // the write-verb path; the carve-out makes the set uniform.)
-  if (file === "src/data/schemaComponent/doDmlEntries.ts") {
-    return new RegExp(`table:\\s*"${table}"`, "i").test(text);
-  }
+  // #7530 DO-exit (#8250): doDmlEntries.ts is deleted, so its
+  // former `table: "<name>"` catalogue carve-out is retired with it.
   return false;
 }
 
@@ -730,13 +737,11 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
     const codeRefs = SRC_FILES.filter((f) =>
       STRIPPED.get(f)!.includes("dml.do.mas_settings."),
     ).sort();
-    // #7530 DO-exit: doSqliteOrmAdapters deleted; the settings
+    // #7530 DO-exit (#8250): doSqliteOrmAdapters and the DO DML
+    // catalogue (doDmlEntries.ts) are both deleted; the settings
     // port (createSettingsPorts) writes mas_settings over D1
-    // directly, so only the catalogue registration still names
-    // the DO DML codes.
-    expect(codeRefs).toEqual([
-      "src/data/schemaComponent/doDmlEntries.ts",
-    ]);
+    // directly, so no file still names the DO DML codes.
+    expect(codeRefs).toEqual([]);
   });
 
   it("the only DDL ensurer is the settings port's adapter", () => {

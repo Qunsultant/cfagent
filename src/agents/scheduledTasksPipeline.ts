@@ -116,10 +116,10 @@ import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
 } from "../services/pipelineJobResidency";
-import { type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
-import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
+import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, readDeliverJobSettings, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
 import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
 import {
@@ -243,7 +243,6 @@ export interface PipelineWorkflowStartOpts {
 }
 
 export interface PipelineDoDoors {
-  deliveryClaimsDoor?: () => DeliveryClaimsDoor;
   screenerAgentFor?: ScreenerStepDeps["agentFor"];
   storeReport?: ScreenerStepDeps["storeReport"];
   deliverOutcome?: ScreenerStepDeps["deliverOutcome"];
@@ -676,10 +675,11 @@ export function deliverStepDepsForScheduledAgent(
     deliveryStore: createDeliveryDatasetPorts(deps.env),
     senders,
     unconfiguredReasons,
-    // Duplicate-delivery suppression (#3943, #7893): SupraPub
-    // D1 claims only — the DO SQLite claims-store branch and
-    // the cross-residency claims-door branch are deleted, no
-    // DO fallback. Non-default-host-path only.
+    // Duplicate-delivery suppression (#3943, #7893, #7884):
+    // SupraPub D1 claims only (mas_delivery_claims, every
+    // residency) — the DO SQLite claims-store branch and the
+    // cross-residency claims-door branch are deleted, no DO
+    // fallback. Non-default-host-path only.
     suppressor: createD1DeliverySuppressor(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
     // Issue #6928 (S8): DO-hosted ScheduledAgent injects `deps.doors.deliverOutcome`;
@@ -1024,7 +1024,9 @@ export async function ensureScheduledAgentDeliverJobs(
   void execution;
   void universal;
   const stores = pipelineStores(execution, universal, deps);
-  return ensureDeliverPipelineJobs(control, stores, envStrings(deps.env));
+  // #7885 — SupraSet `pub` family (global scope) over env/default.
+  const settings = await readDeliverJobSettings(deps.env);
+  return ensureDeliverPipelineJobs(control, stores, envStrings(deps.env), settings);
 }
 
 /** Ensure the composed pipeline chain definitions exist on this host's control plane (#3540). */
@@ -3159,7 +3161,11 @@ export async function getDeliverJobSurfaceStatus(
   return buildDeliverJobSurfaceView({
     entry,
     deliveryStore: createDeliveryDatasetPorts(deps.env),
-    registry: buildDeliverJobRegistry(envStringsMap),
+    // #7885 — same SupraSet `pub` resolution as the ensure path.
+    registry: buildDeliverJobRegistry(
+      envStringsMap,
+      await readDeliverJobSettings(deps.env),
+    ),
     pipeline: await control.getJob(jobId),
     nowMs: Date.now(),
   });
