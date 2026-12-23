@@ -53,7 +53,7 @@ import {
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { DoorDeclarationError, type DoorDeclaration } from "./defineDoor";
+import { DoorDeclarationError, type AnyDoorDeclaration } from "./defineDoor";
 
 export interface DoorCaller {
   userLogin: string;
@@ -92,7 +92,7 @@ export interface RegisterDoorsDeps {
 }
 
 function assertRegistrable(
-  door: DoorDeclaration<never, never>,
+  door: AnyDoorDeclaration,
   resolveScope: typeof resolveToolScope,
 ): void {
   const staticScope = resolveScope(door.mcpName);
@@ -125,7 +125,7 @@ export function registerDoors(
   server: McpServer,
   env: Env,
   caller: DoorCaller,
-  doors: readonly DoorDeclaration<never, never>[],
+  doors: readonly AnyDoorDeclaration[],
   deps: RegisterDoorsDeps = {},
 ): void {
   const authorize = deps.authorize ?? authorizeMcpToolCall;
@@ -142,11 +142,11 @@ export function registerDoors(
 
     server.registerTool(
       door.mcpName,
-      { description: door.description, inputSchema: door.inputSchema as never },
+      { description: door.description, inputSchema: door.inputSchema },
       async (args: unknown) => {
         const auditEvents: DoorAuditEvent[] = [];
-        const collectAudit = (type: string, agent: string, payload: Record<string, unknown>) => {
-          auditEvents.push({ type, agent, payload });
+        const collectAudit = (type: string, agent: unknown, payload: Record<string, unknown>) => {
+          auditEvents.push({ type, agent: typeof agent === "string" ? agent : String(agent), payload });
         };
         const tracer = trace.getTracer("supravia.doors");
         try {

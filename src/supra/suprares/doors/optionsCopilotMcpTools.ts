@@ -53,7 +53,7 @@ import {
   defineDoor,
   doorMcpToolMetadata,
   registerDoors,
-  type DoorDeclaration,
+  type AnyDoorDeclaration,
 } from "@supra/via";
 import { newAsyncJobId } from "../../../services/executionTreeIds";
 import { submitSupraFloMcpJob } from "../../supraflo/doors/supraFloJobs";
@@ -140,7 +140,7 @@ export const OptionsCopilotStageControlInputSchema = z.object({
  * lands, from these same input schemas.
  */
 /** Heterogeneous door list; each declaration is fully typed at its defineDoor call. */
-export const OPTIONS_COPILOT_DOORS: readonly DoorDeclaration<never, never>[] = [
+export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
   defineDoor({
     capability: "suprares",
     slug: "res",

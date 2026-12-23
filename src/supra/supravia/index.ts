@@ -18,7 +18,7 @@ export {
   DoorDeclarationError,
   type DoorAuth,
   type DoorCatalogueScope,
-  type DoorDeclaration,
+  type AnyDoorDeclaration,
   type DoorExecution,
   type DoorHitl,
   type DoorMethod,
@@ -30,3 +30,4 @@ export {
   type RegisterDoorsDeps,
   type SubmitQueuedDoorJob,
 } from "./doors/registerDoors";
+export { MeshDoorError, requireActingLogin, type MeshDoorErrorCode } from "./core/doorIdentity";

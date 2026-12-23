@@ -89,6 +89,13 @@ export interface DoorDeclaration<I = unknown, O = unknown> {
   handler: (input: I, context: McpToolContext) => Promise<O>;
 }
 
+/** Erased existential for heterogeneous door lists (no any/never). */
+export interface AnyDoorDeclaration extends Omit<DoorDeclaration<unknown, unknown>, "inputSchema" | "outputSchema" | "handler"> {
+  inputSchema: z.ZodType;
+  outputSchema?: z.ZodType;
+  handler: (input: never, context: McpToolContext) => Promise<unknown>;
+}
+
 /** Coded refusal for a malformed declaration (fail at load, not read). */
 export class DoorDeclarationError extends Error {
   readonly code = "DOOR_DECLARATION_INVALID";
@@ -179,7 +186,7 @@ export function defineDoor<I, O>(
  * module, so generation can replace the aggregator without
  * touching doors.
  */
-export function doorOperationDeclaration(door: DoorDeclaration<never, never>) {
+export function doorOperationDeclaration(door: AnyDoorDeclaration) {
   return {
     capability: door.capability,
     slug: door.slug,
@@ -207,7 +214,7 @@ export function doorOperationDeclaration(door: DoorDeclaration<never, never>) {
  * auth.scope and is enforced by the wrapper, never from metadata.
  */
 export function doorMcpToolMetadata(
-  doors: readonly DoorDeclaration<never, never>[],
+  doors: readonly AnyDoorDeclaration[],
 ): { name: string; scope: "mcp:read" | "mcp:write"; executionMode: DoorExecution; description: string }[] {
   return doors.map((door) => ({
     name: door.mcpName,

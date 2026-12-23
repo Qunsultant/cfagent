@@ -10,7 +10,7 @@ export {
   DoorDeclarationError,
   type DoorAuth,
   type DoorCatalogueScope,
-  type DoorDeclaration,
+  type AnyDoorDeclaration,
   type DoorExecution,
   type DoorHitl,
   type DoorMethod,

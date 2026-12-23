@@ -20,7 +20,7 @@ import {
   doorMcpToolMetadata,
   doorOperationDeclaration,
   registerDoors,
-  type DoorDeclaration,
+  type AnyDoorDeclaration,
 } from "@supra/via";
 import {
   OPTIONS_COPILOT_DOORS,
@@ -75,7 +75,7 @@ describe("defineDoor declaration (#8167)", () => {
   });
 
   it("projects onto the SupraReg catalogue shape field-for-field", () => {
-    const door = defineDoor(baseDoor) as DoorDeclaration<never, never>;
+    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
     const projection = doorOperationDeclaration(door);
     expect(projection).toMatchObject({
       capability: "suprares",
@@ -93,7 +93,7 @@ describe("defineDoor declaration (#8167)", () => {
 describe("registerDoors wrapper (#8167)", () => {
   it("refuses registration when declared scope disagrees with SupraSec", () => {
     const { server } = fakeServer();
-    const door = defineDoor(baseDoor) as DoorDeclaration<never, never>;
+    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
     expect(() =>
       registerDoors(server, env, caller, [door], {
         resolveScope: () => "mcp:admin",
@@ -103,14 +103,14 @@ describe("registerDoors wrapper (#8167)", () => {
 
   it("refuses registration of an unscoped tool and of a scoped tool redeclared public", () => {
     const { server } = fakeServer();
-    const door = defineDoor(baseDoor) as DoorDeclaration<never, never>;
+    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
     expect(() =>
       registerDoors(server, env, caller, [door], { resolveScope: () => null }),
     ).toThrow(/unscoped/);
     const publicDoor = defineDoor({
       ...baseDoor,
       auth: { public: true, reason: "probe" },
-    }) as DoorDeclaration<never, never>;
+    }) as AnyDoorDeclaration;
     expect(() =>
       registerDoors(server, env, caller, [publicDoor], {
         resolveScope: () => "mcp:write",
@@ -122,7 +122,7 @@ describe("registerDoors wrapper (#8167)", () => {
     const { server, tools } = fakeServer();
     const authorize = vi.fn(async () => ({ allowed: true, scope: "mcp:write" as const }));
     const audit = vi.fn();
-    const door = defineDoor(baseDoor) as DoorDeclaration<never, never>;
+    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
     registerDoors(server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
@@ -145,7 +145,7 @@ describe("registerDoors wrapper (#8167)", () => {
       throw new Error("denied");
     });
     const audit = vi.fn();
-    const door = defineDoor({ ...baseDoor, handler }) as DoorDeclaration<never, never>;
+    const door = defineDoor({ ...baseDoor, handler }) as AnyDoorDeclaration;
     registerDoors(server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
@@ -163,7 +163,7 @@ describe("registerDoors wrapper (#8167)", () => {
     const door = defineDoor({
       ...baseDoor,
       execution: "supraflo" as const,
-    }) as DoorDeclaration<never, never>;
+    }) as AnyDoorDeclaration;
 
     const bound = fakeServer();
     registerDoors(bound.server, { AGENT_DB: {} } as never, caller, [door], {
