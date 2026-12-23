@@ -72,6 +72,14 @@ its implementation issue is #6743 (sub-issue of #3121).
 - **Open decisions:** ADR 0042's D4 and D6 remain undecided; this document
   does not settle them.
 
+## Dispatch parity (#7604/#7605, 2026-12-22)
+
+The Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
+
+## #7734 slice: Worker-cron tick riders direct (2026-12-22)
+
+The Worker tick wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts) over the one existing `createDirectTickFetch`: reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; adaptation and corpus-sync alone fall through to the Orchestrator stub (named residue, DO data homes; corpus consumes CLO SupraKno doors when landed). Reflection ORM leg has no Worker home yet, resolves undefined counted. Retention entry not swapped (no clean Worker host). Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts`. Crons off, no cutover claimed.
+
 ## 5. Boundaries
 
 - SupraTik never executes jobs, never journals steps, never owns run records.
@@ -163,8 +171,3 @@ orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
 
-## #7734 slice: Worker-cron tick riders direct (2026-12-22)
-
-- The Worker tick (`runTickEntryPoint`) no longer POSTs all five riders to the Orchestrator stub: `handleScheduledEvent` wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts), which builds the one existing `createDirectTickFetch` door from Worker legs — reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; the discrete jobs are reused, not re-implemented.
-- Named residue, legacy fallthrough only: adaptation (weights in the ResearchAgent DO store) and corpus-sync (meta in Orchestrator storage; consumes the CLO SupraKno doors when they land — no corpus door built here). Reflection's ORM leg has no Worker home yet (sync DO SqlStorage vs async D1 learnings adapter) and resolves undefined, counted in the run result, never fabricated. Retention entry not swapped: no clean Worker `runRetentionDirect` host exists yet (pass needs DO-host tables/schedules context), so it still POSTs trigger-retention.
-- Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts` (direct dispatch + legacy fallthrough only adaptation/corpus + retention residue; no hand pins, per CISO #8116/#7770 QA direction). Crons remain off; no deploy/cutover claimed.

@@ -204,6 +204,14 @@ Not used: SupraTap (ingest — opposite direction), SupraRes (screening —
 consumer only), SupraCap / SupraPre (allocation and risk decisions are
 never SupraTik's).
 
+## Dispatch parity (#7604/#7605, 2026-12-22)
+
+The Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
+
+## #7734 slice: Worker-cron tick riders direct (2026-12-22)
+
+The Worker tick wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts) over the one existing `createDirectTickFetch`: reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; adaptation and corpus-sync alone fall through to the Orchestrator stub (named residue, DO data homes; corpus consumes CLO SupraKno doors when landed). Reflection ORM leg has no Worker home yet, resolves undefined counted. Retention entry not swapped (no clean Worker host). Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts`. Crons off, no cutover claimed.
+
 ## Slice status (updated by every slice PR)
 
 | Slice | State |
@@ -308,6 +316,3 @@ orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
 
-## #7734 slice: Worker-cron tick riders direct (2026-12-22)
-
-Design: one dispatch list, one direct door, two hosts. The alarm tick and the Worker tick now share `createDirectTickFetch`; the Worker host adapter (`createWorkerTickFetch`, core/workerTick.ts) supplies Worker legs (D1 audit, D1 schedule settings, screener doors, env-only canonical persist, autopilot service) and the Orchestrator stub only as the named `legacyFetch` fallthrough for adaptation + corpus-sync. `consolidatedCronEntries` gains the optional `tickRiderFetch` dep (absent = prior stub behaviour, tests unchanged); `queue.ts` wires it when a service identity is configured. Residue: adaptation weights DO store, corpus meta Orchestrator storage (SupraKno doors consumed when landed, none built here), reflection ORM leg (sync DO sql, no Worker home — undefined, counted), retention entry (no clean Worker `runRetentionDirect` host; still POSTs trigger-retention). Evidence: `tests/supratik_worker_riders_direct_7734.test.ts`. No catalogue files touched (#8137 avoidance); crons off, no cutover claimed.
