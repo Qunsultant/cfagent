@@ -10,7 +10,7 @@ description: "Use when a chat user asks to run a stock screen or an options stra
 A user in chat asks to screen stocks over a universe, or to screen
 options strategies with constraints (a strategy, a universe, loss and
 profit bounds, expiry bounds). Two mesh doors serve these requests in
-the turn: 'mcp_screener_screen_run' and 'run_options_strategy_screen'
+the turn — 'mcp_screener_screen_run' and 'run_options_strategy_screen'
 (surfaced in the turn as the openaimp door tools). This pack is the
 procedure for using them well. It is guidance for the turn; every
 rule it describes is enforced by the doors themselves, in code.
