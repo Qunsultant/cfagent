@@ -30,7 +30,7 @@ import {
   createWorkflowDeliveryClaimsSuppressor,
   feedStepDepsForWorkflow,
   generateStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { screenerStepDepsForWorkflow } from "../src/services/screenerPipelineJobs";
 import { createWorkflowResearchStepDeps } from "../src/workflows/researchWorkflowStageDeps";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
@@ -89,8 +89,8 @@ function expectNoStubWiring(label: string, text: string): void {
 describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("jobPipelineWorkflow module (feed/generate/options/suppressor/deps builders)", () => {
     expectNoStubWiring(
-      "src/workflows/jobPipelineWorkflow.ts",
-      readSrc("src/workflows/jobPipelineWorkflow.ts"),
+      "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
+      readSrc("src/supra/supraflo/adapters/jobPipelineWorkflow.ts"),
     );
   });
 
@@ -162,7 +162,7 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
 
   it("registry completeness: every family slot of the workflow composition is covered", () => {
     const depsBody = functionBody(
-      readSrc("src/workflows/jobPipelineWorkflow.ts"),
+      readSrc("src/supra/supraflo/adapters/jobPipelineWorkflow.ts"),
       "createJobPipelineWorkflowDeps",
     );
     for (const builder of [
