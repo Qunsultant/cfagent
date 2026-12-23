@@ -51,7 +51,7 @@ import {
   createD1PendingScheduleApprovalPort,
   type PendingScheduleApprovalPort,
   type UnifiedScheduleRecord,
-} from "@supra/tik";
+} from "@supra/tik/data-ports";
 import type { Permission } from "@supra/sec/authz/authorization";
 import { authorize, type AuthorizationDecision } from "@supra/sec/authz/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";

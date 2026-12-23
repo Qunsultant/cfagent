@@ -206,3 +206,5 @@ relative imports. Old paths are archived path-mirrored as
 ways, never deleted. No behaviour, schema, table, door name or
 scope change; D1 tables and the drizzle schema home are unchanged.
 Proof: `tests/supratik_data_ports_home.test.ts`.
+
+Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.

@@ -40,7 +40,7 @@ import {
   type UnifiedScheduleKind,
   type UnifiedScheduleRecord,
   type UnifiedScheduleState,
-} from "@supra/tik";
+} from "@supra/tik/data-ports";
 import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
 import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, HEARTBEAT_ALARM_ORIGIN, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";

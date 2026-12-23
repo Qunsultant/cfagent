@@ -29,7 +29,7 @@ import {
   type ScheduledTasksPipelineDeps,
 } from "../core/scheduledTasksPipeline";
 import { readPipelineDispatcherSeams } from "./pipelineDispatcher";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
+import { createD1UnifiedSchedulePorts } from "@supra/tik/data-ports";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

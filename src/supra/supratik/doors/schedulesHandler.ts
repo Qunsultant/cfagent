@@ -220,12 +220,9 @@ import {
 } from "../../../agents/tickerAgentName";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import type { TickerPushRecordStub } from "../../../services/actorGatewayPorts";
-import {
-  createD1UnifiedSchedulePorts,
-  type ScheduleStore,
-  type UnifiedScheduleRecord,
-  createD1PendingScheduleApprovalPort,
-} from "@supra/tik";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import type { ScheduleStore, UnifiedScheduleRecord } from "../ports/unifiedSchedulePorts";
+import { createD1PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,

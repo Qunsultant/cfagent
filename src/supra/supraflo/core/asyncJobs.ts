@@ -29,10 +29,8 @@ import {
   parseRowPayload,
   resolveFeedDispatchJobId,
 } from "@supra/tap";
-import {
-  type AsyncJobRecoveryResult,
-  createD1UnifiedSchedulePortsFromEnv,
-} from "@supra/tik";
+import type { AsyncJobRecoveryResult } from "@supra/tik";
+import { createD1UnifiedSchedulePortsFromEnv } from "@supra/tik/data-ports";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveUniversalContext } from "../../../config/environment";
