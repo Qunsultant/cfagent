@@ -1,3 +1,13 @@
+# Deprecated — Holistic Screening Consolidation survey (survey copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051).**
+> Byte-identical duplicate of the single-source owning document
+> `docs/architecture/data/screening-consolidation-survey.md` (verified identical content hash on current main).
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/data/screening-consolidation-survey.md
+
+---
+
 # Holistic Screening Consolidation — Survey of Current Main
 
 **Repo state surveyed:** OpenAIMP/cfagent @ `73cc521876e9e074f07aced61f0ee4b93f1c4706` (2026-10-22T04:12Z), fresh tarball extracted to `~/workspace/wscreen/ctrl` (872 files, verified).

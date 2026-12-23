@@ -1,9 +1,9 @@
 // D1 schedule settings service (#7894 decision b): unified_schedule_settings
 // in D1 via the DML catalogue, no DO settings table, no-copy empty start.
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import { unifiedScheduleSettings } from "./drizzleSchema";
-import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
-import { executeDml } from "./schemaComponent/dmlExecutor";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { unifiedScheduleSettings } from "../../../data/drizzleSchema";
+import { DML_CATALOGUE } from "../../../data/schemaComponent/dmlCatalogue";
+import { executeDml } from "../../../data/schemaComponent/dmlExecutor";
 
 export interface D1ScheduleSettingsDb {
   prepare(query: string): unknown;

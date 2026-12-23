@@ -60,7 +60,7 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
-import type { AgentScheduleLoopSettingsResolution } from "../../../services/agentScheduleLoopSettings";
+import type { AgentScheduleLoopSettingsResolution } from "../config/agentScheduleLoopSettings";
 import {
   buildGoalScheduleAuditEvent,
   HEARTBEAT_ALARM_ORIGIN,

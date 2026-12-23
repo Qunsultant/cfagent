@@ -1,4 +1,10 @@
 /**
+ * ARCHIVED 2026-12-23 (SupraTik data-ports home move): zero callers on the
+ * old path after consumer repointing in the same PR. Superseded by
+ * `src/supra/supratik/adapters/d1UnifiedScheduleAdapter.ts` behind the `@supra/tik` barrel. Never deleted, never a
+ * fallback (deprecation-process.md, gitops section 22).
+ */
+/**
  * Issue #6503 — Drizzle D1 adapter for the unified schedule port.
  * The one unified schedule store lives in D1 ONLY (owner direction
  * 2026-11-25): schedule data is in D1 and nowhere else — not in

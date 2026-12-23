@@ -34,3 +34,4 @@ export {
   type AgenticLoopStopReason,
   type ScheduledAgentCronOpts,
 } from "./host";
+export * from "./agentScheduleLoopSettings";

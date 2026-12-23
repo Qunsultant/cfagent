@@ -300,7 +300,7 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
   // this Worker-side service, which owns the audit write.
   "src/services/privacyReconcileService.ts": ["recordAuditEventBestEffort"],
   "src/supra/supralin/core/shardJobReconcile.ts": ["recordAuditEventBestEffort"],
-  "src/data/createChainSchedulePorts.ts": [
+  "src/supra/supratik/adapters/createChainSchedulePorts.ts": [
     "projectTransition",
     "recordAuditEventBestEffort",
   ],
@@ -314,7 +314,7 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
   "src/telemetry/telemetryRoute.ts": ["recordRealizations"],
   "src/data/createAuditReportPorts.ts": ["recordAuditEvent"],
   "src/data/auditReportProjection.ts": ["recordAuditEvent"],
-  "src/data/chainScheduleProjection.ts": ["projectTransition"],
+  "src/supra/supratik/core/chainScheduleProjection.ts": ["projectTransition"],
 };
 
 /** Modules whose `recordAuditEvent` is the D1 projection (not the IAAA log). */
@@ -533,8 +533,8 @@ export interface NeverThrowEntry {
  * retired by #6101 step 8.)
  */
 export const NEVER_THROW_ENTRIES: NeverThrowEntry[] = [
-  { file: "src/data/chainScheduleProjection.ts", functionName: "projectTransition" },
-  { file: "src/data/chainScheduleProjection.ts", functionName: "reconcileChainSchedules" },
+  { file: "src/supra/supratik/core/chainScheduleProjection.ts", functionName: "projectTransition" },
+  { file: "src/supra/supratik/core/chainScheduleProjection.ts", functionName: "reconcileChainSchedules" },
   { file: "src/data/shardJobProjection.ts", functionName: "projectLegOutcomes" },
   { file: "src/data/shardJobProjection.ts", functionName: "reconcileShardJobs" },
   { file: "src/data/auditReportProjection.ts", functionName: "recordAuditEvent" },
@@ -594,7 +594,7 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
     "src/server/routes/privacy.ts",
   ],
   reconcileChainSchedules: [
-    "src/data/chainScheduleProjection.ts",
+    "src/supra/supratik/core/chainScheduleProjection.ts",
     "src/services/privacyReconcileService.ts",
   ],
   reconcileShardJobs: [
@@ -604,7 +604,7 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
   reconcileChainScheduleProjection: [
     "src/supra/supratik/core/synthesized.ts",
     "src/supra/supratik/ports/host.ts",
-    "src/data/chainScheduleProjection.ts",
+    "src/supra/supratik/core/chainScheduleProjection.ts",
     "src/services/privacyReconcileService.ts",
   ],
 };
@@ -679,8 +679,8 @@ export interface IdempotencyEntry {
 export const IDEMPOTENCY_ENTRIES: IdempotencyEntry[] = [
   { file: "src/data/d1AuditReportAdapter.ts", method: "recordAuditEvent" },
   { file: "src/data/d1AuditReportAdapter.ts", method: "recordReport" },
-  { file: "src/data/d1ChainScheduleAdapter.ts", method: "recordChain" },
-  { file: "src/data/d1ChainScheduleAdapter.ts", method: "recordSchedule" },
+  { file: "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts", method: "recordChain" },
+  { file: "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts", method: "recordSchedule" },
   { file: "src/data/d1ShardJobAdapter.ts", method: "recordJob" },
   {
     file: "src/telemetry/d1TelemetryAdapter.ts",
@@ -857,21 +857,21 @@ describe("cross-store pin scanners (#4935)", () => {
     // Issue #6101 — the run-ledger callees are deleted, so the
     // synthetic snippet uses surviving callees instead.
     const lines = stripComments([
-      "import { projectTransition } from '../src/data/chainScheduleProjection';",
+      "import { projectTransition } from '../src/supra/supratik/core/chainScheduleProjection';",
       "await projectTransition({ store, record });",
       "await projectLegOutcomes({ store, legs });",
       "export async function projectTransition(args: {}) {}",
       "async projectLegOutcomes(input: {}) {}",
     ]);
     const raw = [
-      "import { projectTransition } from '../src/data/chainScheduleProjection';",
+      "import { projectTransition } from '../src/supra/supratik/core/chainScheduleProjection';",
       "await projectTransition({ store, record });",
       "await projectLegOutcomes({ store, legs });",
       "export async function projectTransition(args: {}) {}",
       "async projectLegOutcomes(input: {}) {}",
     ];
     const result = scanFileForProjectionCalls(
-      "src/data/createChainSchedulePorts.ts",
+      "src/supra/supratik/adapters/createChainSchedulePorts.ts",
       lines,
       raw,
     );

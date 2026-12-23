@@ -19,9 +19,9 @@
  * duplicate the table. This is the #2280 slice-1 precedent — a seek
  * index where covering is inapplicable.
  */
-import type { SqlStorage } from "../orm";
-import { UNIFIED_SCHEDULES_TABLE } from "./unifiedSchedulePorts";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
+import type { SqlStorage } from "../../../orm";
+import { UNIFIED_SCHEDULES_TABLE } from "../ports/unifiedSchedulePorts";
+import { ormIndexSql } from "../../../data/schemaComponent/ormCatalogue.deprecated";
 
 /** Exact unfiltered-list query for the unified store (doSqliteUnifiedScheduleAdapter.ts). */
 export const UNIFIED_SCHEDULES_LIST_SQL = `SELECT * FROM ${UNIFIED_SCHEDULES_TABLE} ORDER BY created_at ASC, id ASC`;

@@ -1,3 +1,9 @@
+/**
+ * ARCHIVED 2026-12-23 (SupraTik data-ports home move): zero callers on the
+ * old path after consumer repointing in the same PR. Superseded by
+ * `src/supra/supratik/config/agentScheduleLoopSettings.ts` behind the `@supra/tik` barrel. Never deleted, never a
+ * fallback (deprecation-process.md, gitops section 22).
+ */
 import { registerAgentConfigEntry } from "./agentConfigResolver";
 
 export const AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY = "agentScheduleLoopSettings";

@@ -5,7 +5,7 @@
  * This module is deliberately free of any store client, any
  * binding reference, and any query language: no adapter import,
  * no store-specific type. The composition root
- * (src/data/createChainSchedulePorts.ts) wires a store adapter to
+ * (src/supra/supratik/adapters/createChainSchedulePorts.ts) wires a store adapter to
  * these ports; domain code never sees the adapter.
  *
  * Read contract: latestChain / latestSchedule answer from the

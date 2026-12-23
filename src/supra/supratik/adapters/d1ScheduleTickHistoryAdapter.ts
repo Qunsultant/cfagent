@@ -16,9 +16,9 @@
  * — D1 starts empty (NO-COPY, owner direction).
  */
 import { desc } from "drizzle-orm";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import { scheduleTickHistory } from "./drizzleSchema";
-import type { ScheduleTick } from "../schedule";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { scheduleTickHistory } from "../../../data/drizzleSchema";
+import type { ScheduleTick } from "../../../schedule";
 
 /** Drizzle D1 database object carrying the tick-history schema. */
 export type D1ScheduleTickHistoryDb = ReturnType<

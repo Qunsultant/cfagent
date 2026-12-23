@@ -13,7 +13,7 @@ import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
 } from "./d1UnifiedScheduleAdapter";
-import type { ScheduleStore } from "./unifiedSchedulePorts";
+import type { ScheduleStore } from "../ports/unifiedSchedulePorts";
 
 export interface D1UnifiedSchedulePorts {
   /** The async port adapter over D1 — the live store. */
@@ -53,8 +53,8 @@ export function createD1UnifiedSchedulePorts(
   };
 }
 
-/** #7654 config-port seam: AGENT_DB binding read lives in src/data
- *  (registered port home), never in capability core code. */
+/** #7654 config-port seam: AGENT_DB binding read lives in the
+ *  SupraTik adapters home, never in capability core code. */
 export function createD1UnifiedSchedulePortsFromEnv(
   env: { AGENT_DB?: D1Database | null },
 ): D1UnifiedSchedulePorts {

@@ -9,7 +9,7 @@ import type {
   UnifiedScheduleKind,
   UnifiedScheduleRecord,
   UnifiedScheduleState,
-} from "./unifiedSchedulePorts";
+} from "../ports/unifiedSchedulePorts";
 
 function byCreatedAt(a: UnifiedScheduleRecord, b: UnifiedScheduleRecord): number {
   if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;

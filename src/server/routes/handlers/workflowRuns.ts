@@ -34,7 +34,7 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import type { Env } from "../../../types";
 import { readSagaAuditRowsFromD1 } from "../../../workflows/sagaJourneyGate";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import { unifiedRecordToAgentSdkScheduleItem } from "../../../services/agentScheduleCapability";
 import {
   buildWorkflowRunsPage,
