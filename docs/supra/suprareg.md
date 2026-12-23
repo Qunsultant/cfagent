@@ -312,3 +312,6 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+
+**Screener legacy exit (#7949):** The operation catalogue derives the 13 screener entries through `OPERATION_CATALOGUE` / `operationEntries()` (#7949 legacy exit); screener door names are never hand-carried in the catalogue.

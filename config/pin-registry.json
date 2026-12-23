@@ -67,7 +67,10 @@
    "kind": "pin",
    "triggers": [
     "src/agents/orchestrator",
-    "docs/architecture/transition/deprecations.md"
+    "docs/architecture/transition/deprecations.md",
+    "src/mcps/openaimp/commands.ts",
+    "src/services/platformDomainCommands.ts",
+    "src/services/platformCommandRegistry.ts"
    ]
   },
   {
@@ -529,6 +532,14 @@
    "test": "tests/schema_component_grep_pin.test.ts",
    "kind": "pin",
    "triggers": []
+  },
+  {
+   "test": "tests/screener_dispatch_pin_7949.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/mcps/openaimp/screenerMcpDoors.ts",
+    "src/supra/suprares/doors/screenerRoutes.ts"
+   ]
   },
   {
    "test": "tests/slack_tenant_channel_mapping_4610.test.ts",
