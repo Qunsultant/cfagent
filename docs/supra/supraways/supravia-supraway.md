@@ -386,3 +386,115 @@ Owned by: TekHub (SupraVia, SupraReg).
 Door-identity way (#8128 slice 6c-1): resolve acting identity through the
 one SupraVia gate before any stub/dispatch; refuse missing, blank, or retired
 synthetic identities with the coded `MeshDoorError`; never default an identity.
+
+### The declaration way (supravia-SW-11)
+
+Every API operation and every MCP tool is declared once, in its
+owning capability's door home, in one standard format; everything
+downstream of the declaration is generated or mechanically wired,
+and CI/CD proves no endpoint exists outside the declaration.
+**Status: proposed for fleet ratification (2026-12-23, owner
+direction)** — lanes ratify or amend by review on the PR that
+lands this way; the standard refines as feedback lands, and the
+ratified text is the one that merges.
+
+**Problem (verified 2026-12-23).** Twelve files in `src/supra`
+call `registerTool` directly, each hand-writing its registration
+loop and metadata list. Per-tool authorization
+(`authorizeMcpToolCall`, SupraSec) exists in only three door
+modules; the other doors register with caller authentication only,
+so any authenticated caller can invoke them. Audit on the live v2
+path is a no-op (`audit: () => {}` in `src/mcps/v2/server.ts`):
+handlers call it and nothing is recorded. Hand metadata/catalogue
+lists per door drift from what is actually registered — a tool can
+be callable, invisible, and ungated at once. This is a security
+defect first and a duplication defect second.
+
+**The declaration.** One typed object per operation/tool, in the
+owning capability's `doors/` home beside its service and schemas:
+
+```ts
+export const stockEvaluateDoor = defineDoor({
+  name: 'stock_copilot_evaluate',
+  description: 'Evaluate a stock symbol',
+  input: stockEvaluateSchema,          // zod, service core
+  output: stockEvaluateResultSchema,   // zod, service core
+  scope: 'stock:evaluate',             // SupraSec gate
+  hitl: false,                         // human approval required?
+  audit: 'stock.evaluate',             // audit event name
+  handler: (input, ctx) => stockService.evaluate(input, ctx),
+});
+```
+
+Fields: `name`, `description`, `input`/`output` zod schemas
+(field-level, service core; types already generate from zod —
+the declaration never repeats them), `scope`, `hitl`, `audit`,
+`handler`. A public operation declares `scope: 'public'` with a
+named reason; there is no default scope and no silent widening —
+registration refuses when the declared scope disagrees with
+SupraSec's resolved scope for the tool.
+
+**Homes.** The declaration belongs to the capability that owns
+the tool (Stock's in SupraRes, beside its service). The mechanism
+— `defineDoor` plus the one registration loop (`registerDoors`) —
+belongs to SupraVia. The catalogue belongs to SupraReg and is
+generated from the declarations, carrying only what MCP
+`tools/list` cannot say (owning capability, scope, HITL, the
+matching REST operation); it is never a second hand-kept list of
+names, and if it merely repeats `tools/list` it is a duplicate
+and retires under SupraOne.
+
+**Generation vs judgment.** Generated/mechanical from the
+declaration: MCP registration (direct `server.registerTool`),
+REST route registration, OpenAPI document, catalogue entry,
+SupraSec gate wiring, audit forwarding to a real sink, child
+OTEL span under the existing pipeline, SDK zod validation (no
+handler re-parse). Judgment that cannot generate, and therefore
+is the declaration itself: which scope protects the operation,
+whether a human must approve, and what the handler does.
+
+**Leverage, never rebuild.** Transport and HTTP middleware are
+already framework: Hono chain in `src/api/v2/app.ts`
+(secureHeaders, cors, csrf once at ingress, identity via
+`attachV2CallerMiddleware`), `@hono/mcp` StreamableHTTPTransport
+behind one bridge, `@hono/zod-openapi` + Scalar, `@hono/otel`
+HTTP instrumentation. This way adds no middleware and no
+transport; Hono sees one POST to the MCP endpoint and cannot see
+which tool is called — the declaration layer is exactly the
+per-tool layer below Hono. Gateway boundary: rate limiting, IP
+restriction, bot management, and edge schema validation are API
+gateway configuration (Cloudflare API Shield), configured, never
+built; auth stays SupraSec-only, one security model.
+
+**CI/CD integration.** Policy Gate rejects: a hand-written
+`registerTool` outside the one registration loop; an API or MCP
+endpoint with no declaration; a declaration missing scope, HITL,
+or audit fields. A generated census proves every endpoint is
+declared, gated, and audited, and fails on drift in either
+direction (declared-not-registered, registered-not-declared).
+No new pin/census hand lists: the census generates from the
+declarations themselves (legacy pins retiring, Qunsultant/cfagent#8168).
+
+**Migration order.** Mechanism first with one door family
+migrated as proof (Options, Qunsultant/cfagent#8167), parity pins
+on tool name/scope/HITL, hand wrapper deleted in the same PR.
+Then door families one per PR, each deleting its hand-rolled
+registration/metadata/gate copies; BizCopilot adopts inside its
+rehome (Qunsultant/cfagent#8130), never before. The legacy
+platform-command registration path retires as doors migrate; no
+new operation registers there. A migrated door's audit reaching a
+real sink is a named behavior tightening in its PR body, never
+silent.
+
+**Intent:** every endpoint gated and audited by construction,
+declared once by its owner, proven by CI — no tool ships
+ungated, unaudited, or uncatalogued again. **Determinism:**
+generation determinism — same declaration, same registration,
+catalogue, and gate wiring on every build. **Dispatch:** REST,
+MCP, chat, schedule, event — named doors only. **Residency:**
+Worker. **Evidence:** the generated census (declared = registered
+= gated = audited), Policy Gate rejections, parity pins per
+migrated family. **Enforcement:** Policy Gate + generated census
+as above; mechanism build tracked in Qunsultant/cfagent#8167
+under SupraVia Qunsultant/cfagent#7677. Added 2026-12-23 by
+owner direction, proposed for fleet ratification.
