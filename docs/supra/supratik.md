@@ -210,3 +210,5 @@ Proof: `tests/supratik_data_ports_home.test.ts`.
 Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
 
 SupraFlo slice 8 (#7948): schedule/goal execution imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTik semantics unchanged.
+
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.

@@ -488,7 +488,7 @@ export function registerAnalyzeStep(
  * Issue #5884 (6b3) — this unit's hand-off: the hand-off
  * itself, or its shard's entry of the per-shard map the
  * engine hands a sharded unit (the bespoke screener step's
- * priorFor idiom, src/services/screenerPipelineJobs.ts — the
+ * priorFor idiom, src/supra/supraflo/adapters/screenerPipelineJobs.ts — the
  * map read, not a rule, so it lives here rather than as a
  * cross-module import; the deliver step's screenerPriorFor
  * is the same idiom). Without the unwrap, a sharded run's

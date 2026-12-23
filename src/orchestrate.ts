@@ -19,7 +19,7 @@ import {
   WORKED_EXAMPLES,
   type RegistryStage,
 } from "./agentic/capabilityRegistry";
-import { getJobCatalogue, getJobCatalogueAgents } from "./config/jobCatalogue";
+import { getJobCatalogue, getJobCatalogueAgents } from "./supra/supraflo/core/jobCatalogue";
 
 export interface CatalogEntry {
   agent: string;
@@ -32,7 +32,7 @@ export interface CatalogEntry {
 /**
  * Issue #5880 — the operation catalog is a VIEW over the one
  * externalized job catalogue (`config/job-catalogue.json`, read
- * through `src/config/jobCatalogue.ts`), not a second list.
+ * through `src/supra/supraflo/core/jobCatalogue.ts`), not a second list.
  *
  * The planner prompt is still generated FROM this list, so the model
  * can only propose steps that exist — but the operations, agents,

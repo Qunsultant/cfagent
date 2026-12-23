@@ -54,8 +54,8 @@ import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 
 // Issue #3946 (Option B): the engine's D1 run records merge onto the
 // Runs surface through this module's mapper, beside the DO stores.
-import { d1JobRunRecordId, listD1JobRunRecords } from "./jobRunRecordReads";
-import type { JobRunRecord } from "./jobRunRecords";
+import { d1JobRunRecordId, listD1JobRunRecords } from "../supra/supraflo/core/jobRunRecordReads";
+import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import { isInnerShardScanJobId } from "../workflows/optionsScreenEngine";
 import { resolveStockReportFormatStatus } from "@supra/doc/client";
 

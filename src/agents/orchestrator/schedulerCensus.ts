@@ -514,7 +514,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik dispatches the leg to the workflow residency through the one start seam; the workflow executes.",
   },
   {
-    file: "src/workflows/optionsWorkflowHost.ts",
+    file: "src/supra/supraflo/adapters/optionsWorkflowHost.ts",
     kind: "workflow-dispatch",
     count: 2,
     disposition: "declared-consumer",
@@ -522,7 +522,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik dispatches the screen runs to the workflow residency through the one start seam; the workflow executes.",
   },
   {
-    file: "src/workflows/researchWorkflowHost.ts",
+    file: "src/supra/supraflo/adapters/researchWorkflowHost.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -748,7 +748,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Retry pauses inside provider calls: they delay the current attempt, they never schedule a future run.",
   },
   {
-    file: "src/workflows/optionsWorkflowHost.ts",
+    file: "src/supra/supraflo/adapters/optionsWorkflowHost.ts",
     kind: "timer",
     count: 2,
     disposition: "declared-consumer",
@@ -756,7 +756,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A sleep default (plus the comment that documents it): it pauses the current operation, it never schedules a future one.",
   },
   {
-    file: "src/workflows/researchWorkflowHost.ts",
+    file: "src/supra/supraflo/adapters/researchWorkflowHost.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

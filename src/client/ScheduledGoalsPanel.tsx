@@ -53,7 +53,7 @@ import {
 // consolidated ledger (`listAllRuns`, the same read the runs view uses).
 // Issue #4333 — the section no longer lists those runs: the ledger is the
 // one run list, and this section hands the reader to it (`kind=goal`).
-import { normalizeJobRunRecord } from "../services/jobRunRecords";
+import { normalizeJobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import { Badge, Button, CardHeader, Checkbox, Flex, Modal, Notice, PageSection, Select, Stack, Table, Tabs, TabPanel, TextInput, type TableColumn } from "./components/ui";
 import { DelegationContractPreview } from "./DelegationContractPreview";
 import { buildDelegationContract } from "./delegationContract";

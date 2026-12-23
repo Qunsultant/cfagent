@@ -33,7 +33,7 @@ import {
   type ScheduledGoal,
   type SystemsResponse,
 } from "./jobsApi";
-import type { JobRunRecord } from "../services/jobRunRecords";
+import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import { classifyScheduleKind } from "../services/scheduleKinds";
 
 export interface JobsPanelProps {

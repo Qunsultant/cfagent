@@ -62,7 +62,7 @@ import {
   shouldQueueApiRequest,
   type HttpDeliveryScopedModes,
   type JobListScopedModes,
-} from "../config/asyncJobModes";
+} from "../supra/supraflo/core/asyncJobModes";
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
@@ -158,7 +158,7 @@ import {
   storedStageModesFor,
   triggerScheduledResearch,
 } from "../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../services/researchPipelineJobs";
+import { createAgentResearchStepDeps } from "../supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
@@ -330,7 +330,7 @@ export class OrchestratorAgent extends PortThink {
    * `?envelope=` query param, global env = this.env). Populated by
    * the execution-context owner; unset carriers fall through to env.
    * In production today only run + env are settable — the same
-   * boundary as #1721/#1722/#1723. See src/config/asyncJobModes.ts.
+   * boundary as #1721/#1722/#1723. See src/supra/supraflo/core/asyncJobModes.ts.
    */
   scopedHttpDeliveryModes?: HttpDeliveryScopedModes;
   scopedJobListModes?: JobListScopedModes;

@@ -3009,7 +3009,7 @@ export const AsyncJobIdParamsSchema = z.object({
   jobId: z.string(),
 });
 
-/** One projected async-job row (src/services/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
+/** One projected async-job row (src/supra/supraflo/core/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
 export const AsyncJobProjectedRowSchema = z.object({
   job_id: z.string(),
   capability: z.string(),
@@ -3181,7 +3181,7 @@ export const RetentionPurgeReportSchema = z.object({
   auditOk: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** One workflow-run stage row (src/services/workflowRuns.ts WorkflowRunStage). */
+/** One workflow-run stage row (src/supra/supraflo/core/workflowRuns.ts WorkflowRunStage). */
 export const WorkflowRunStageSchema = z.object({
   key: z.string(),
   order: z.number(),
@@ -3223,7 +3223,7 @@ export const WorkflowRunDocumentsSchema = z.object({
   csvError: z.string().nullable().optional(),
 }).catchall(z.unknown());
 
-/** One grouped workflow run (src/services/workflowRuns.ts WorkflowRun). */
+/** One grouped workflow run (src/supra/supraflo/core/workflowRuns.ts WorkflowRun). */
 export const WorkflowRunSchema = z.object({
   id: z.string(),
   runId: z.string(),

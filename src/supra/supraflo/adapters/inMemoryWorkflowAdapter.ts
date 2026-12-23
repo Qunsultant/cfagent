@@ -60,7 +60,7 @@ import {
 } from "../core/jobPipelineEngine";
 
 import { FEED_PULL_STEP } from "@supra/tap";
-import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../../../services/enrichPipelineJobs";
+import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "./enrichPipelineJobs";
 
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../core/jobPipelineSteps";
@@ -86,7 +86,7 @@ import {
   SCREENER_GOAL_STEP,
   SCREENER_SERVE_STEP,
   SCREENER_STORE_STEP,
-} from "../../../services/screenerPipelineJobs";
+} from "./screenerPipelineJobs";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import {
   runScreenOnGenericHost,
@@ -117,7 +117,7 @@ const SINGLE_ATTEMPT_POLICY = {
  * its parent's whole per-shard map (`{shardKey: output}`), so
  * a downstream step reads its own shard's entry; a monolith
  * unit receives the single output directly. (Mirrors
- * src/services/screenerPipelineJobs.ts — the adapter is
+ * src/supra/supraflo/adapters/screenerPipelineJobs.ts — the adapter is
  * test-only; the production handlers own the canonical copy.)
  */
 function priorFor<T>(input: unknown, shardKey: string | null): T {

@@ -394,7 +394,7 @@ export async function executeMCPTool(
     scopedKnowledgeModes?: import("../../config/knowledgeMemoryModes").KnowledgeScopedModes;
     scopedMemoryModes?: import("../../config/knowledgeMemoryModes").MemoryScopedModes;
     /** #1724: JOB_LIST_ENVELOPE carrier, spread through to the tool context. */
-    scopedJobListModes?: import("../../config/asyncJobModes").JobListScopedModes;
+    scopedJobListModes?: import("../../supra/supraflo/core/asyncJobModes").JobListScopedModes;
     /** #1728: agentic-payments / premium-gating carriers, spread likewise. */
     scopedPaymentsModes?: import("../../config/agenticPaymentsModes").PaymentsScopedModes;
     /** #1729: GOAL_COMPILE_MODE carrier, spread likewise. */
