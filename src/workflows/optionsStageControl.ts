@@ -84,9 +84,9 @@
  *   never consults the factory.
  */
 
-import { JobPipelineControl } from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
+import { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type { Env } from "../types";
 import type { OptionsStageStorage } from "./optionsScreenPorts";

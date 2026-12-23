@@ -12,7 +12,7 @@ import type { SqlStorage } from "../src/orm";
 import {
   ACTIVE_JOB_PAYLOADS_SQL,
   hasActiveChain,
-} from "../src/services/asyncJobGate";
+} from "../src/supra/supraflo/core/asyncJobGate";
 import { ensureAsyncJobTestSchema } from "./async-job-test-db";
 
 /**

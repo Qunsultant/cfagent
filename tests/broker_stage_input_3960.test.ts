@@ -53,12 +53,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   COMPARISON_STEP,
   OPTIONS_SCREEN_STEP,
@@ -86,7 +86,7 @@ import {
   startStrategyScreenWorkflow,
 } from "../src/workflows/optionsWorkflowHost";
 import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
 import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

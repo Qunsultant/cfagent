@@ -20,7 +20,7 @@ import type {
   JobEventWaitHandler,
   JobEventWaitOutcome,
   JobEventWaitRequest,
-} from "../../../services/jobPipelineEngine";
+} from "../core/jobPipelineEngine";
 
 /**
  * The structural step surface the wait needs. The SDK's `WorkflowStep`

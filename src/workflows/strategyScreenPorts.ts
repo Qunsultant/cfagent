@@ -377,7 +377,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/strategyScreenPorts",
 });
 
-
 /** The scanner leg's run request: an opportunity scan over a batch. */
 export interface ScannerPipelineRequest extends PlannerInput {
   classInput: {
