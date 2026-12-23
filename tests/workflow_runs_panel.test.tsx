@@ -80,7 +80,7 @@ function run(over: Partial<WorkflowRun> = {}): WorkflowRun {
     ],
     inputs: { method: "POST", trigger: "scheduled" },
     outputs: { outcome: { status: "completed", scanned: 100, matched: 12 } },
-    artifacts: [{ kind: "pdf", label: "PDF report", url: "/api/screener/report.pdf?key=report" }],
+    artifacts: [{ kind: "pdf", label: "PDF report", url: "/api/v2/screener/reports.pdf?key=report" }],
     deliveryStates: { slack: "failed" },
     error: "[SLACK_002] channel not configured",
     fanoutCapReason: null,
@@ -200,7 +200,7 @@ describe("WorkflowRunsPanel", () => {
     expect(text).toContain("Scheduled — recorded on the run's job tree");
     expect(text).toContain("matchedCount");
     const pdf = [...document.querySelectorAll("a")].find((a) => a.textContent === "PDF report");
-    expect(pdf?.getAttribute("href")).toBe("/api/screener/report.pdf?key=report");
+    expect(pdf?.getAttribute("href")).toBe("/api/v2/screener/reports.pdf?key=report");
     expect(text).toContain("slack: failed");
   });
 
