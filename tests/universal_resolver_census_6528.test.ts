@@ -476,8 +476,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/orchestrator/meshDoors.ts", "resolveStub", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveRiskProfile", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveThesis", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
-  ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
   ["src/supra/supralin/core/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],

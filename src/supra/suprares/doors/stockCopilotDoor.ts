@@ -1,5 +1,5 @@
 /**
- * Issue #3513 — the Stock Copilot mesh door: chat turns and external MCP
+ * Issue #3513 — the Stock Copilot door (SupraRes home since #8129 slice 6d-1; moved verbatim from the Orchestrator folder, import paths rewritten only): chat turns and external MCP
  * callers query the autonomous trading loop's status, open positions with
  * bracket exit plans, cycle activity, and refusal telemetry through the
  * SAME data-layer ports the REST status route uses (createStockCopilotPositionPort,
@@ -10,43 +10,43 @@
  * closed without it.
  */
 
-import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import {
   resolveCopilotTradingSelection,
   type CopilotSelectionResolution,
-} from "../copilotTradingMode";
-import { isCopilotBroker } from "../../trading";
-import { maskAccountId } from "../../config/accountBindings";
-import { resolveValidatedExecutionAccountContext } from "../../services/accountBindings";
-import type { CommercialStore } from "../../data/commercialPorts";
-import type { SettingsReader } from "../../data/settingsReadPorts";
-import { createD1IndexListStore } from "../../data/d1IndexListAdapter";
+} from "../../../agents/copilotTradingMode";
+import { isCopilotBroker } from "../../../trading";
+import { maskAccountId } from "../../../config/accountBindings";
+import { resolveValidatedExecutionAccountContext } from "../../../services/accountBindings";
+import type { CommercialStore } from "../../../data/commercialPorts";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
+import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
 import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
-} from "../../services/stockCopilotLedger";
-import { createAutopilotPorts } from "../../data/createAutopilotPorts";
-import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+} from "../../../services/stockCopilotLedger";
+import { createAutopilotPorts } from "../../../data/createAutopilotPorts";
+import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import {
   createStockCopilotActivityPort,
   createStockCopilotControlPort,
   createStockCopilotMemoryPort,
   createStockCopilotPositionPort,
-} from "../../data/createStockCopilotStorePorts";
+} from "../../../data/createStockCopilotStorePorts";
 import type {
   CopilotExecutionMode,
   CopilotLearningRecord,
   CopilotPositionRecord,
-} from "../../data/stockCopilotStorePorts";
+} from "../../../data/stockCopilotStorePorts";
 import {
   normalizeAutopilotLimits,
   type AutopilotPolicyLimits,
-} from "../../services/riskPolicyEngine";
-import type { Env } from "../../types";
+} from "../../../services/riskPolicyEngine";
+import type { Env } from "../../../types";
 import {
   isStockCopilotPaperEnabled,
   isUsMarketOpen,
-} from "../../services/stockCopilot";
+} from "../../../services/stockCopilot";
 import {
   copilotSessionAt,
   isAroundTheClock,
@@ -55,34 +55,34 @@ import {
   serializeCopilotSessionList,
   type CopilotSessionId,
   COPILOT_SESSION_SETTING_KEY,
-} from "../../services/stockCopilotSessions";
+} from "../../../services/stockCopilotSessions";
 import {
   COPILOT_CADENCE_SETTING_KEY,
   resolveCopilotCadence,
   parseCadenceMinutes,
   formatCadenceString,
-} from "../../services/stockCopilotCadence";
+} from "../../../services/stockCopilotCadence";
 import {
   COPILOT_EXECUTION_MODE_SETTING_KEY,
   resolveCopilotExecutionMode,
   isCopilotExecutionMode,
-} from "../../services/stockCopilotExecutionMode";
+} from "../../../services/stockCopilotExecutionMode";
 import {
   COPILOT_RSI_MODE_SETTING_KEY,
   resolveStockCopilotRsiMode,
   resolveStockCopilotRsiModeState,
   isStockCopilotRsiMode,
   type StockCopilotRsiMode,
-} from "../../services/stockCopilotRsiMode";
-import { isSelfRsiPipelineImplemented, selfRsiModeNotice } from "../../services/stockCopilotRsiCapabilities";
+} from "../../../services/stockCopilotRsiMode";
+import { isSelfRsiPipelineImplemented, selfRsiModeNotice } from "../../../services/stockCopilotRsiCapabilities";
 import {
   CopilotProposalFilingError,
   COPILOT_PROPOSAL_FILER_UNAVAILABLE,
   fileGovernedProposal,
   resolveCopilotProposalFiler,
-} from "../../services/stockCopilotProposalFiling";
-import type { CapabilityImprovementProposal } from "../../services/stockCopilotIntrospection";
-import type { MeshProposalFiler } from "../../services/meshProposalPipeline";
+} from "../../../services/stockCopilotProposalFiling";
+import type { CapabilityImprovementProposal } from "../../../services/stockCopilotIntrospection";
+import type { MeshProposalFiler } from "../../../services/meshProposalPipeline";
 import {
   COPILOT_UNIVERSE_SETTING_KEY,
   COPILOT_STRATEGIES_SETTING_KEY,
@@ -90,18 +90,18 @@ import {
   resolveCopilotStrategies,
   parseUniverseInput,
   parseStrategiesInput,
-} from "../../services/stockCopilotConfiguration";
+} from "../../../services/stockCopilotConfiguration";
 import {
   evaluateStockCopilotStrategy,
   type StockCopilotEvaluationResult,
-} from "../../services/stockCopilotEvaluation";
-import { summarizeLearnings } from "../../services/stockCopilotAgenticLoop";
+} from "../../../services/stockCopilotEvaluation";
+import { summarizeLearnings } from "../../../services/stockCopilotAgenticLoop";
 import {
   introspectStockCopilot,
   type StockCopilotIntrospectionResult,
-} from "../../services/stockCopilotIntrospection";
+} from "../../../services/stockCopilotIntrospection";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
-import type { UniversalEnvContext } from "../../config/environment";
+import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface StockCopilotDoorDeps {
@@ -371,12 +371,11 @@ export async function resolveCopilotChatExecutionMode(opts: {
       return raw.chatExecutionMode;
     }
   }
-  const envVal = String((opts.env as Record<string, unknown> | undefined)?.STOCK_COPILOT_CHAT_EXECUTION_MODE ?? "")
-    .trim()
-    .toLowerCase();
-  if (envVal === "autonomous" || envVal === "hitl") {
-    return envVal;
-  }
+  // #8129 (6d-1): no direct env config read in the capability door —
+  // chat execution mode resolves through the SupraSet settings reader
+  // above (per-login D1 setting) and the autopilot envelope; the
+  // legacy STOCK_COPILOT_CHAT_EXECUTION_MODE env fallback retired
+  // with the move out of the agent folder.
   if (opts.autopilotRunning === true) {
     return "autonomous";
   }
@@ -560,7 +559,7 @@ export async function getStockCopilotStatusViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
+    indexListStore: (() => { const db = resolveAgentDbBinding(deps.env); return db ? createD1IndexListStore(db) : null; })(),
   });
   const universe = universeResolution.symbols;
   const strategies = await resolveCopilotStrategies({
@@ -870,7 +869,7 @@ export async function controlStockCopilotViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
+    indexListStore: (() => { const db = resolveAgentDbBinding(deps.env); return db ? createD1IndexListStore(db) : null; })(),
   });
   const universe = universeResolution.symbols;
   const strategies = await resolveCopilotStrategies({

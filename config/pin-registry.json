@@ -696,7 +696,7 @@
     "src/agents/orchestrator/chatAwaitBudget.ts",
     "src/agents/orchestrator/meshDoors.ts",
     "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
-    "src/agents/orchestrator/meshStockCopilotDoor.ts",
+    "src/supra/suprares/doors/stockCopilotDoor.ts",
     "src/agents/orchestrator/scheduleMaintenance.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
     "src/agents/orchestrator/usageEventsReconcile.ts",

@@ -53,6 +53,7 @@ import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
+import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
 import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
 import {
   defineOperation,
@@ -214,6 +215,23 @@ const optionsCopilotOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const stockCopilotOperations = (): OperationDeclaration[] =>
+  STOCK_COPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "res",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:write" ? "write" : "read",
+      method: op.scope === "mcp:write" ? "post" : "get",
+      path: `/api/v2/res/stock-copilot/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprares/doors/stockCopilotMcpTools.ts:STOCK_COPILOT_OPERATIONS",
+    }),
+  );
+
 const optionsOperations = (): OperationDeclaration[] =>
   OPTIONS_OPERATIONS.map((op) =>
     defineOperation({
@@ -249,6 +267,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...docOperations(),
   ...socOperations(),
   ...optionsCopilotOperations(),
+  ...stockCopilotOperations(),
   ...optionsOperations(),
 ];
 

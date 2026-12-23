@@ -1460,3 +1460,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: none — unique logic moved into the generated panel, never archived.
 - ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
 - Deletion condition: n/a (replaced in place).
+
+## 2026-12-23 — Stock Copilot door out of Orchestrator (#8129, 6d-1 of #7466)
+
+- File deprecated by rename + archive move (path-mirrored, superseded-by header, identical apart from header): `src/agents/orchestrator/meshStockCopilotDoor.ts` -> `archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts`.
+- Date: 2026-12-23
+- Reason: deterministic Stock Copilot door is capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21; SupraOne evidence record in the PR body).
+- Replacement: `src/supra/suprares/doors/stockCopilotDoor.ts` + `src/supra/suprares/doors/stockCopilotMcpTools.ts` (direct MCP doors) + `src/supra/suprares/core/stockCopilotSchemas.ts`, consumed in the same PR by the openaimp catalogue, /mcp/v2, chat turn tools and the REST handler.
+- Consumers at deprecation: none on the old path — production consumers (meshDoorCommands command classes, REST handler) and all test consumers repointed/deleted in the same PR; zero old-path imports pinned by `tests/stock_copilot_doors_home_8129.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

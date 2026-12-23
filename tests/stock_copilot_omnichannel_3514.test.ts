@@ -5,7 +5,7 @@
  * 1. Dynamic universe and strategy resolution with preset indexes (NASDAQ100, SP100, MEGA_TECH, SEMIS).
  * 2. On-demand strategy evaluation without order execution or position alteration.
  * 3. Mesh door controls for universe and strategies with identity enforcement.
- * 4. MCP commands: stock_copilot_control, stock_copilot_learnings, stock_copilot_evaluate.
+ * 4. Direct MCP doors: stock_copilot_control, stock_copilot_learnings, stock_copilot_evaluate (#8129 6d-1).
  * 5. REST endpoints: GET /stock-copilot/status, GET /stock-copilot/learnings, POST /stock-copilot/evaluate, POST /stock-copilot/control.
  */
 
@@ -30,13 +30,10 @@ import {
   evaluateStockCopilotViaDoor,
   getLearningsViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
-import {
-  StockCopilotControlCommand,
-  StockCopilotLearningsCommand,
-  StockCopilotEvaluateCommand,
-  meshStockCopilotDoorContextFromMcp,
-} from "../src/mcps/openaimp/meshDoorCommands";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
+import { executeStockCopilotTool } from "../src/supra/suprares/doors/stockCopilotMcpTools";
+import { createStockCopilotMemoryPort } from "../src/data/createStockCopilotStorePorts";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { MeshDoorError } from "@supra/via/door-identity";
 import type { Env } from "../src/types";
@@ -290,42 +287,39 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
     await expect(getLearningsViaDoor(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
   });
 
-  it("executes MCP commands: stock_copilot_learnings and stock_copilot_evaluate", async () => {
-    const sql = new MockSqlExecutor();
-    sql.exec(
-      "INSERT INTO STOCK_COPILOT_LEARNINGS (id, user_login, insight, verdict, category, suggested_action, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      "learn-1",
-      "trader@example.com",
-      "Extended-hours trade requires limit order per venue policy.",
-      "accept",
-      "session",
-      "Use limit order",
-      new Date().toISOString(),
-    );
+  it("executes direct MCP doors: stock_copilot_learnings and stock_copilot_evaluate", async () => {
+    const db = new FakeD1Database();
+    const memory = createStockCopilotMemoryPort(db as never);
+    await memory.ensureSchema();
+    await memory.recordLearning({
+      id: "learn-1",
+      userLogin: "trader@example.com",
+      timestamp: new Date().toISOString(),
+      category: "session",
+      insight: "Extended-hours trade requires limit order per venue policy.",
+      sourceVerdict: "accept",
+      suggestedAction: "Use limit order",
+    });
 
     const mcpContext: any = {
-      env: {} as Env,
-      storage: { sql },
-      readSettingRaw: () => null,
-      writeSetting: vi.fn(),
+      env: { AGENT_DB: db },
       actingLogin: () => "trader@example.com",
       audit: vi.fn(),
-      orchestratorMesh: {
-        recordHop: vi.fn(),
-      },
     };
 
-    // 1. Learnings MCP tool
-    const learningsCmd = new StockCopilotLearningsCommand();
-    expect(learningsCmd.name).toBe("stock_copilot_learnings");
-    const learningsOutput = await learningsCmd.execute({ limit: 5 }, mcpContext);
+    const learningsOutput: any = await executeStockCopilotTool(
+      "stock_copilot_learnings",
+      { limit: 5 },
+      mcpContext,
+    );
     expect(learningsOutput.learnings.length).toBe(1);
     expect(learningsOutput.summary).toContain("Extended-hours trade requires limit order");
 
-    // 2. Evaluate MCP tool
-    const evalCmd = new StockCopilotEvaluateCommand();
-    expect(evalCmd.name).toBe("stock_copilot_evaluate");
-    const evalOutput = await evalCmd.execute({ symbol: "MSFT" }, mcpContext);
+    const evalOutput: any = await executeStockCopilotTool(
+      "stock_copilot_evaluate",
+      { symbol: "MSFT" },
+      mcpContext,
+    );
     expect(evalOutput.symbol).toBe("MSFT");
     expect(evalOutput.evaluations.length).toBeGreaterThan(0);
   });
