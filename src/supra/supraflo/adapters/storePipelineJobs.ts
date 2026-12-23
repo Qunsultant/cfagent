@@ -49,7 +49,7 @@ import {
   refuseGoalScreenParam,
   type JobStepContext,
   type JobStepResult,
-} from "../../../services/jobPipelineSteps";
+} from "../core/jobPipelineSteps";
 
 /** The step name a store stage's configuration references. */
 export const STORE_APPLY_STEP = "store.apply";

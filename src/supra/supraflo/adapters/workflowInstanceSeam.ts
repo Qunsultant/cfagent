@@ -44,13 +44,13 @@
  * same record field — a future extension, not built here.
  */
 import { WorkflowError } from "../ports/workflowPorts";
+
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/adapters/workflowInstanceSeam",
 });
-
 
 /** Minimal structural surface the seam needs from a binding (no provider types). */
 export interface ManagedWorkflowBindingInstance {

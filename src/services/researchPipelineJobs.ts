@@ -8,8 +8,9 @@
  *     run recorder; `ResearchTaskLedger` reconciles onto it via
  *     `reconcileResearchTaskWithRunRecord` with no silent second recorder.
  */
-import type { JobStepContext, JobStepRegistry } from "./jobPipelineSteps";
-import type { StepExecutionConfig } from "@supra/flo";
+
+import type { JobStepContext, JobStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
+import type { StepExecutionConfig } from "../supra/supraflo/config/stepExecutionPolicy";
 import type { ResearchEvaluation, ResearchReport } from "./researchPipeline";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../observability/structuredLogger";

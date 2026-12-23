@@ -35,13 +35,13 @@ import { createWorkflowScreenDeliverService, createWorkflowScreenStoreService } 
 import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../types";
 import type { JobPipelineStores, JobNodeConfig, JobRunInputs } from "../data/jobPipelinePorts";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
-import type { JobPipelineControl } from "./jobPipelineEngine";
+import type { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   createBuiltinStepRegistry,
   directStepContextFields,
   JobStepRegistry,
   type JobStepContext,
-} from "./jobPipelineSteps";
+} from "../supra/supraflo/core/jobPipelineSteps";
 import type { ScreenerStagePort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
 
 import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../trading";
@@ -1647,7 +1647,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
  * (docs/architecture/transition/deprecations.md). Superseded by
  * `registerScreenerSteps(createBuiltinStepRegistry(), deps)` — the
  * generic builtin step registry (`createBuiltinStepRegistry` in
- * `src/services/jobPipelineSteps.ts:146`) composed with the screener
+ * `src/supra/supraflo/core/jobPipelineSteps.ts:146`) composed with the screener
  * steps directly; production hosts already call `registerScreenerSteps`
  * on their own registry (`src/services/enrichPipelineJobs.ts`).
  * The function stays, per the no-deletion rule (gitops §22);
