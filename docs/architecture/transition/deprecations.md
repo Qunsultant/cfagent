@@ -1492,6 +1492,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/suprares/doors/stockCopilotDoor.ts` + `src/supra/suprares/doors/stockCopilotMcpTools.ts` (direct MCP doors) + `src/supra/suprares/core/stockCopilotSchemas.ts`, consumed in the same PR by the openaimp catalogue, /mcp/v2, chat turn tools and the REST handler.
 - Consumers at deprecation: none on the old path — production consumers (meshDoorCommands command classes, REST handler) and all test consumers repointed/deleted in the same PR; zero old-path imports pinned by `tests/stock_copilot_doors_home_8129.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-23 — SupraTik data-ports home move (programme #7675)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/{unifiedSchedulePorts,chainSchedulePorts,createUnifiedSchedulePorts,d1UnifiedScheduleAdapter,inMemoryUnifiedScheduleAdapter,unifiedScheduleIndexSchema,d1ScheduleSettings,d1AgentScheduleLoopSettingsAdapter,d1ScheduleTickHistoryAdapter,d1PendingScheduleApprovalsAdapter,tikGoalStore,createChainSchedulePorts,d1ChainScheduleAdapter,inMemoryChainScheduleAdapter,chainScheduleProjection,chainAuthority,chainStatusRoute}.ts`, `src/services/agentScheduleLoopSettings.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-23
+- Reason: SupraTik-owned data ports/adapters/settings/tick/pending/tikGoal/chain code lives in the SupraTik capability folder; `src/data/` and `src/services/` held it as parallel residency.
+- Replacement: `src/supra/supratik/{ports,adapters,config,core,doors}/` behind the `@supra/tik` barrel.
+- Consumers at deprecation: none on old paths — production consumers repointed to the barrel and tests to the new home in the same PR; zero old-path imports proven by `tests/supratik_data_ports_home.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 ## 2026-12-22 — SecHub residency slice 2: SupraAud home (#8125)
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/auditLogPorts.ts`, `src/data/auditPolicyPorts.ts`, `src/data/d1AuditAdapter.ts`, `src/data/d1AuditEventAdapter.ts`, `src/data/d1AuditPolicyAdapter.ts`, `src/data/inMemoryAuditPolicyAdapter.ts`, `src/data/createAuditEventPorts.ts`, `src/data/createAuditPolicyPorts.ts`, `src/services/auditGate.ts`, `src/services/auditChainVerification.ts`, `src/services/auditTamperAlert.ts` → `archive/<old path>.deprecated.ts`.
 - Date: 2026-12-22
