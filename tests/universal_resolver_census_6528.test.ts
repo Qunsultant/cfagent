@@ -1033,7 +1033,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprapub/core/tenantChannelGate.ts", "resolveTenantChannelGateForTenant", "standalone", 1, "CANONICAL"], // #7890 by-tenant gate (validated ExecutionContext tenant, no login re-resolution)
   ["src/supra/suprapub/adapters/deliveryRetry.ts", "resolveDeliveryRetryPolicy", "standalone", 1, "CANONICAL"], // #7890 one pub.retry policy read shared by send door + queue consumer
   ["src/supra/supraset/core/pubRetrySettings.ts", "resolvePubRetryPolicy", "standalone", 1, "CANONICAL"], // #7890 pub.retry stored-value resolver (defaults on unparseable)
-  ["src/services/tenantCredentialStore.ts", "resolveTenantCredentials", "standalone", 1, "CANONICAL"],
   ["src/services/tenantProviders.ts", "resolveEffectiveTenantProviders", "standalone", 1, "CANONICAL"],
   ["src/services/tenantProviders.ts", "resolveManualScreenProviders", "standalone", 1, "CANONICAL"],
   ["src/services/tenantProviders.ts", "resolveScreenProviderForRun", "standalone", 1, "CANONICAL"],
