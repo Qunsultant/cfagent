@@ -60,7 +60,7 @@ import {
   controlStockCopilotViaDoor,
   getLearningsViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 
 function sawtoothCloses(): number[] {
   const closes: number[] = [];

@@ -45,7 +45,8 @@ import {
   COPILOT_BROKER_ID,
   resolveCopilotTradingSelection,
 } from "../../../agents/copilotTradingMode";
-import { resolveStockCopilotActiveBinding } from "../../../agents/orchestrator/meshStockCopilotDoor";
+import { resolveStockCopilotActiveBinding } from "../../../supra/suprares/doors/stockCopilotDoor";
+import { StockCopilotEvaluateInputSchema } from "../../../supra/suprares/core/stockCopilotSchemas";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { CommercialStore } from "../../../data/commercialPorts";
 import type { SettingsReader } from "../../../data/settingsReadPorts";
@@ -554,7 +555,13 @@ export async function handleStockCopilotRoutes(
         symbol?: string;
         strategies?: string[] | string;
       } | null;
-      if (!body?.symbol || typeof body.symbol !== "string" || body.symbol.trim().length === 0) {
+      // #8129 (6d-1): validate through the SupraRes core schema —
+      // one field-level schema for MCP now, API generation in 6d-3.
+      // The REST-only string form of `strategies` is preserved.
+      const symbolCheck = StockCopilotEvaluateInputSchema.shape.symbol.safeParse(
+        typeof body?.symbol === "string" ? body.symbol.trim() : body?.symbol,
+      );
+      if (!symbolCheck.success) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
       const loadBars = async (sym: string) => {

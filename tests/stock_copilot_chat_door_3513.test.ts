@@ -6,7 +6,7 @@
  *    closed trades, and trading mode via the underlying data layer ports.
  * 2. controlStockCopilotViaDoor modifies pause state and enabled sessions.
  * 3. Identity discipline: both methods fail closed with MeshDoorError when actingLogin is absent.
- * 4. MCP commands StockCopilotStatusCommand and StockCopilotControlCommand execute cleanly.
+ * 4. Direct SupraRes doors stock_copilot_status/control execute cleanly (#8129 6d-1).
  * 5. Registry uniform quickChips and hero definitions for core copilots (general, options, stock).
  */
 
@@ -15,15 +15,15 @@ import {
   getStockCopilotStatusViaDoor,
   controlStockCopilotViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
 import {
-  StockCopilotStatusCommand,
-  StockCopilotControlCommand,
-  meshStockCopilotDoorContextFromMcp,
-} from "../src/mcps/openaimp/meshDoorCommands";
+  executeStockCopilotTool,
+  stockCopilotDoorContextFromMcp,
+  STOCK_COPILOT_OPERATIONS,
+} from "../src/supra/suprares/doors/stockCopilotMcpTools";
 import {
   DEFAULT_COPILOTS,
   findCopilot,
@@ -291,13 +291,14 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
   });
 });
 
-describe("Issue #3513 MCP Tool Commands", () => {
-  it("executes StockCopilotStatusCommand and StockCopilotControlCommand via McpToolContext", async () => {
+describe("Issue #3513 direct MCP doors (#8129 6d-1)", () => {
+  it("executes stock_copilot_status and stock_copilot_control via McpToolContext", async () => {
     const sql = new MockSqlExecutor();
     const mcpContext: any = {
       env: {
         STOCK_COPILOT_PAPER_ENABLED: "true",
         STOCK_COPILOT_MODE: "paper",
+        AGENT_DB: new MockD1Database(),
       },
       storage: { sql },
       actingLogin: () => "agent_dev",
@@ -305,9 +306,14 @@ describe("Issue #3513 MCP Tool Commands", () => {
       recordCallMetric: vi.fn(),
     };
 
-    const statusCmd = new StockCopilotStatusCommand();
-    expect(statusCmd.name).toBe("stock_copilot_status");
-    const statusResult = await statusCmd.execute({}, mcpContext);
+    expect(
+      STOCK_COPILOT_OPERATIONS.map((op) => op.name),
+    ).toContain("stock_copilot_status");
+    const statusResult: any = await executeStockCopilotTool(
+      "stock_copilot_status",
+      {},
+      mcpContext,
+    );
     expect(statusResult.userLogin).toBe("agent_dev");
     // Issue #3899: the MCP door context carries no commercial store
     // and this harness binds no AGENT_DB, so the selection is
@@ -318,21 +324,23 @@ describe("Issue #3513 MCP Tool Commands", () => {
     expect(statusResult.activeMode).toBeNull();
     expect(statusResult.status).toBe("mode_unresolved");
 
-    const controlCmd = new StockCopilotControlCommand();
-    expect(controlCmd.name).toBe("stock_copilot_control");
-    const controlResult = await controlCmd.execute({ paused: true }, mcpContext);
+    const controlResult: any = await executeStockCopilotTool(
+      "stock_copilot_control",
+      { paused: true },
+      mcpContext,
+    );
     expect(controlResult.success).toBe(true);
     expect(controlResult.paused).toBe(true);
   });
 
-  it("meshStockCopilotDoorContextFromMcp throws when SQL is missing", () => {
+  it("stockCopilotDoorContextFromMcp throws when the D1 binding is missing", () => {
     const badContext: any = {
       env: {},
       storage: {},
       actingLogin: () => "user",
     };
-    expect(() => meshStockCopilotDoorContextFromMcp(badContext)).toThrow(
-      /cannot access SQLite/,
+    expect(() => stockCopilotDoorContextFromMcp(badContext)).toThrow(
+      /AGENT_DB/,
     );
   });
 });

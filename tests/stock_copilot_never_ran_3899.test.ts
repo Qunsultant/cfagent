@@ -133,7 +133,7 @@ import { STOCK_COPILOT_OUTSIDE_ENABLED_SESSIONS } from "../src/services/stockCop
 import {
   getStockCopilotStatusViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
