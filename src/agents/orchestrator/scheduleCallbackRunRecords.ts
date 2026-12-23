@@ -28,7 +28,6 @@ import {
   type D1JobRunRecordStore,
   type LedgerAttribution,
 } from "../../data/createJobRunRecordPorts";
-import type { SqlStorage } from "../../orm";
 import { normalizeRunProvenance, type JobRunProvenance } from "../../data/jobPipelinePorts";
 import {
   buildCronDispatchRecord,
@@ -311,7 +310,6 @@ export function payloadRunProvenance(payload: unknown): JobRunProvenance | null 
 }
 
 export async function recordScheduleCallbackRun(
-  sql: SqlStorage,
   callback: string,
   payload: unknown,
   schedule: { id?: unknown } | undefined,
@@ -367,7 +365,7 @@ export async function recordScheduleCallbackRun(
   if (!isManualTrigger) {
     let firingEnabled = true;
     try {
-      firingEnabled = resolveEffectiveScheduleFiringEnabled(sql, options?.env).enabled;
+      firingEnabled = (await resolveEffectiveScheduleFiringEnabled(options?.env)).enabled;
     } catch {
       firingEnabled = true;
     }
@@ -503,7 +501,7 @@ export async function recordScheduleCallbackRun(
     // the audit sink (at most once per window). It runs after a real
     // run only — halted firings never re-alert.
     try {
-      const rate = await checkScheduleFiringRate(sql, options?.env, Date.now(), (type, body) => {
+      const rate = await checkScheduleFiringRate(options?.env, Date.now(), (type, body) => {
         if (options?.audit) options.audit(type, "orchestrator", body);
       });
       if (rate.exceeded && rate.alerted) {

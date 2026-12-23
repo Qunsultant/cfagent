@@ -21,7 +21,6 @@ export * from "./adapters/reportAiSearchIndex";
 export * from "./adapters/reportSemanticIndex";
 export * from "./adapters/parentScreenReportStore";
 export * from "./adapters/createCanonicalReportStorePorts";
-export * from "./adapters/doSqliteCanonicalReportStoreAdapter";
 export * from "./adapters/inMemoryCanonicalReportStoreAdapters";
 export * from "./core/canonicalReportLeg";
 export * from "./core/reportTimestamp";

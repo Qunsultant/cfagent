@@ -33,7 +33,7 @@ export class D1DiscoveryAlertStore implements DiscoveryAlertStore {
     return Number(row?.value ?? 0);
   }
   async record(input: DiscoveryAlertRecordInput): Promise<DiscoveryAlertRecord> {
-    const id = crypto.randomUUID();
+    const id = `disc_alert_${crypto.randomUUID()}`;
     await this.db.insert(masDiscoveryAlerts).values({
       id,
       runId: input.runId,

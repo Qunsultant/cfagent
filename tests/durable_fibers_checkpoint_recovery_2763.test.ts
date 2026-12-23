@@ -29,7 +29,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   ETradeDurableFiberService,
   FiberCheckpointError,
@@ -45,8 +45,7 @@ import {
 const SESSION = "sess-2763";
 
 const makeOrm = (session: string = SESSION) => {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(session);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 };
 
@@ -291,7 +290,6 @@ describe("previewDurableTWAP checkpoint recovery (#2763)", () => {
   it("identity isolation: another session's checkpoint is never read", async () => {
     const orm = makeOrm();
     const d1 = makeD1();
-    orm.initializeSchema("other-session");
     const svcA = new ETradeDurableFiberService(orm, d1.env, SESSION);
     await expect(
       svcA.previewDurableTWAP(CFG, countingPreview([], 3), { runId: "iso-a" })

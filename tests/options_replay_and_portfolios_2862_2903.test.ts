@@ -51,7 +51,6 @@ describe("2862 options report replay from stored data", () => {
 
     const res = await replayOptionsReport(
       {
-        sql: sql as any,
         orm: {
           storeCanonicalReport: (input) => {
             storedCalls.push(input);
@@ -87,7 +86,6 @@ describe("2862 options report replay from stored data", () => {
     const sql = createInMemorySqlStorage();
     const noCaptures = await replayOptionsReport(
       {
-        sql: sql as any,
         orm: { storeCanonicalReport: () => null },
         findSourceReport: () => ({
           id: "rep-empty",
@@ -111,7 +109,6 @@ describe("2862 options report replay from stored data", () => {
 
     const missingR2 = await replayOptionsReport(
       {
-        sql: sql as any,
         orm: { storeCanonicalReport: () => null },
         findSourceReport: () => ({
           id: "rep-r2",

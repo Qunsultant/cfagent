@@ -99,7 +99,7 @@ import { PaymentsAgent } from "../src/agents/payments-agent";
 import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/scheduled-agent";
 import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
@@ -502,12 +502,11 @@ describe("two-part attribution — payments A2A records (#2426)", () => {
 
   it("a payments.process call records BOTH parts in the audit record it already writes", async () => {
     // The S3 harness pattern: a real ledger owner (DatabaseORM over
-    // MockSqlStorage) behind the real agentic-payments route
+    // FakeD1Database) behind the real agentic-payments route
     // handler, bound as ORCHESTRATOR_AGENT; the audit port captures.
     const auditCalls: any[] = [];
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("default_trader");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     const routeCtx = {
       env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
       getOrm: () => orm,

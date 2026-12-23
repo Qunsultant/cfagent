@@ -16,9 +16,7 @@
  * storage-agnostic blob seam). Ruling: **D1** (migration 0019,
  * agent_data_captures), per D-0's deciding factor. Adapters:
  * d1ProviderCaptureAdapter.ts (production),
- * inMemoryProviderCaptureAdapter.ts (test double),
- * doSqliteProviderCaptureAdapter.deprecated.ts (the legacy DO store
- * behind the same port).
+ * inMemoryProviderCaptureAdapter.ts (test double).
  *
  * This module carries the record types, the shared mechanics
  * (canonical JSON + hashing, the blob seam, run-context
@@ -66,7 +64,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "data/providerCapturePorts",
 });
 
-export const DATA_CAPTURE_TABLE = "mas_data_captures";
+/** D1 capture table written by d1ProviderCaptureAdapter (agent_data_captures); mas_data_captures is the legacy DO twin. */
+export const DATA_CAPTURE_TABLE = "agent_data_captures";
 
 /** Retention classifications — assessment-01 §8.1 target principles. */
 export type DataCaptureRetentionClass =

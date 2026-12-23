@@ -357,7 +357,7 @@ export async function handleBrokerOptionsStoredReads(
   // the build runs with no sql input; the D1 stores need none, and an
   // unbound D1 still fails closed with the coded 502 in each branch
   // below, before any store is read.
-  const ports = await buildOptionsDiscoveryPorts(deps.env, {});
+  const ports = await buildOptionsDiscoveryPorts(deps.env);
 
   if (wants.ivHistory) {
     if (!brokerSupports(broker, "ivHistory")) {

@@ -6,14 +6,12 @@
  * goal-screen, discovery, and manual paths, and rendered by Autopilot
  * Control as its job feed (labeled by origin).
  *
- * @deprecated Superseded by src/data/jobOutcomePorts.ts (port),
- * src/data/doSqliteJobOutcomeAdapter.ts (production adapter) and
- * src/data/createEvidenceSatellitePorts.ts (composition root) —
- * #1976 step 4c (#2356, ADR 0022 D-I step 4). This module is a
- * re-export shim: every function delegates to the DO adapter over
- * the caller's sql handle, statement-for-statement identical to
- * the pre-port implementation (BOTH tables — mas_job_outcomes
- * and the mas_job_outcomes_meta prune watermark).
+ * DO-exit (#7530): every function is async over the D1 adapter
+ * (@supra/rec D1JobOutcomeStore) resolved from the AGENT_DB binding via
+ * resolveAgentDbBinding; without the binding it fails closed with
+ * the catalogued BusinessError — no DO fallback. The leading sql
+ * parameter is retained positionally for callers not yet migrated
+ * and is ignored.
  *
  * Upsert is by stable id: the run's deliveryId when one exists
  * (shared by the tree hook and the bus subscriber, so a run
@@ -22,11 +20,12 @@
  * win, undefined never wipes an existing value, delivery
  * states merge key-wise, and a completed/partial re-record
  * without a coded error clears a stale one (errors belong to
- * failed outcomes). All statements are single-line: the
- * shared MockSqlStorage INSERT regex has no dotAll flag.
+ * failed outcomes).
  */
 
-import { DoSqliteJobOutcomeStore } from "../data/doSqliteJobOutcomeAdapter";
+import { D1JobOutcomeStore } from "@supra/rec";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type { SqlStorage } from "../orm";
 import type {
   JobOutcomeInput,
@@ -48,29 +47,34 @@ export {
   type PruneJobOutcomesResult,
 } from "../data/jobOutcomePorts";
 
-function store(sql: SqlStorage): DoSqliteJobOutcomeStore {
-  return new DoSqliteJobOutcomeStore(sql);
+export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
+
+function store(env?: AgentDbEnv): D1JobOutcomeStore {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "job outcomes require the D1 AGENT_DB binding (#7530)" });
+  return new D1JobOutcomeStore(db);
 }
 
-export function ensureJobOutcomesTable(sql: SqlStorage): void {
-  store(sql).ensureTables();
+export async function ensureJobOutcomesTable(_sql: SqlStorage, env?: AgentDbEnv): Promise<void> {
+  await store(env).ensureSchema();
 }
 
-export function recordJobOutcome(sql: SqlStorage, input: JobOutcomeInput): JobOutcomeRow {
-  return store(sql).record(input);
+export async function recordJobOutcome(_sql: SqlStorage, input: JobOutcomeInput, env?: AgentDbEnv): Promise<JobOutcomeRow> {
+  return store(env).record(input);
 }
 
-export function pruneJobOutcomes(
-  sql: SqlStorage,
+export async function pruneJobOutcomes(
+  _sql: SqlStorage,
   options: PruneJobOutcomesOptions = {},
-): PruneJobOutcomesResult {
-  return store(sql).prune(options);
+  env?: AgentDbEnv,
+): Promise<PruneJobOutcomesResult> {
+  return store(env).prune(options);
 }
 
-export function maybePruneJobOutcomes(sql: SqlStorage, nowMs: number = Date.now()): boolean {
-  return store(sql).maybePrune(nowMs);
+export async function maybePruneJobOutcomes(_sql: SqlStorage, nowMs: number = Date.now(), env?: AgentDbEnv): Promise<boolean> {
+  return store(env).maybePrune(nowMs);
 }
 
-export function listJobOutcomes(sql: SqlStorage, limit = 50): JobOutcomeRow[] {
-  return store(sql).list(limit);
+export async function listJobOutcomes(_sql: SqlStorage, limit = 50, env?: AgentDbEnv): Promise<JobOutcomeRow[]> {
+  return store(env).list(limit);
 }

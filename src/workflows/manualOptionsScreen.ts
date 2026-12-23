@@ -126,7 +126,6 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as never,
-        null as never,
         {
           type: "options",
           trigger: "manual",

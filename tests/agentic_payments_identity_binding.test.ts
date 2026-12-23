@@ -35,7 +35,7 @@
  * Harnesses: transport tests reuse the tests/fallback_identity_session_gate
  * pattern (real worker fetch + recording ORCHESTRATOR_AGENT stub + fake
  * SessionQuota); service/route tests reuse the
- * tests/agentic_payments.test.ts pattern (MockSqlStorage ORM + stubbed
+ * tests/agentic_payments.test.ts pattern (FakeD1Database ORM + stubbed
  * on-chain claim verifier).
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -137,7 +137,7 @@ import { PREMIUM_GATEWAY_INSTANCE } from "../src/server";
 import { createSession } from "@supra/sec/sessions/session";
 import type { Env, X402PaymentProof } from "../src/types";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { seedD1LoginAlias } from "./d1-session-seed";
 import {
@@ -326,9 +326,8 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
 // ===========================================================================
 
 function makeOrm() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("identity_test");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   return orm;
 }
 
@@ -385,35 +384,41 @@ describe("wallet status is per-identity (#183)", () => {
     expect(statusA.balanceUSD).toBe(50 + 0.05 - 0.03);
 
     // The rows themselves carry the recording identity's stamp.
-    const rows = orm.transactions.findMany();
+    const rows = await orm.transactions.findMany();
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row.sessionId).toBe("user-a");
   });
 });
 
 describe("auto-approve limit persists per identity (#183)", () => {
-  it("a limit set on one service instance is read back by a fresh instance (the per-request route shape)", () => {
+  it("a limit set on one service instance is read back by a fresh instance (the per-request route shape)", async () => {
     const orm = makeOrm();
     const first = new ETradeAgenticPaymentService(orm, mockEnv, "user-a");
     expect(first.getAutoApproveLimit()).toBe(0.05); // env default before any set
-    first.setAutoApproveLimit(0.25);
+    await first.setAutoApproveLimit(0.25);
 
     // Routes construct the service per request: a NEW instance must see it.
     const second = new ETradeAgenticPaymentService(orm, mockEnv, "user-a");
+    await second.refreshPersistedAutoApproveLimit();
     expect(second.getAutoApproveLimit()).toBe(0.25);
-    expect(second.getWalletStatusSync().autoApproveLimitUSD).toBe(0.25);
+    expect((await second.getWalletStatus()).autoApproveLimitUSD).toBe(0.25);
   });
 
-  it("limits are per-identity: B's default and B's own set never leak into A's", () => {
+  it("limits are per-identity: B's default and B's own set never leak into A's", async () => {
     const orm = makeOrm();
-    new ETradeAgenticPaymentService(orm, mockEnv, "user-a").setAutoApproveLimit(0.25);
+    await new ETradeAgenticPaymentService(orm, mockEnv, "user-a").setAutoApproveLimit(0.25);
 
     const svcB = new ETradeAgenticPaymentService(orm, mockEnv, "user-b");
+    await svcB.refreshPersistedAutoApproveLimit();
     expect(svcB.getAutoApproveLimit()).toBe(0.05);
-    svcB.setAutoApproveLimit(0.5);
+    await svcB.setAutoApproveLimit(0.5);
 
-    expect(new ETradeAgenticPaymentService(orm, mockEnv, "user-a").getAutoApproveLimit()).toBe(0.25);
-    expect(new ETradeAgenticPaymentService(orm, mockEnv, "user-b").getAutoApproveLimit()).toBe(0.5);
+    const freshA = new ETradeAgenticPaymentService(orm, mockEnv, "user-a");
+    await freshA.refreshPersistedAutoApproveLimit();
+    expect(freshA.getAutoApproveLimit()).toBe(0.25);
+    const freshB = new ETradeAgenticPaymentService(orm, mockEnv, "user-b");
+    await freshB.refreshPersistedAutoApproveLimit();
+    expect(freshB.getAutoApproveLimit()).toBe(0.5);
   });
 
   it("route-level round-trip: POST then GET persists, per identity, with the audit event intact", async () => {
@@ -473,7 +478,7 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     // so this route-level served expectation supplies it too.
     ctx = {
       env: { ...mockEnv, AGENT_DB: d1Mock } as unknown as Env,
-      sql: new MockSqlStorage(),
+      sql: new FakeD1Database(),
       getOrm: () => orm,
     } as unknown as PremiumRouteDeps;
   });
@@ -524,7 +529,7 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     const res2 = await paidScan({ payer, txHash: "0x_tx_183_c2" }); // no asserted header
     expect(res2.status).toBe(200);
 
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs).toHaveLength(2);
     for (const tx of txs) {
       expect(tx.sessionId).toBe(payerScopeId(payer));
@@ -599,7 +604,7 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     expect(etradeCapture.logins).toHaveLength(1);
     expect(etradeCapture.logins[0].userLogin).toBe("octocat-183");
 
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs).toHaveLength(1);
     expect(txs[0].sessionId).toBe("user-instance-id");
   });
@@ -621,7 +626,7 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     );
     expect(verification.valid).toBe(false);
     expect(verification.reason).toContain("Simulated payment proofs are not accepted");
-    expect(orm.transactions.findMany()).toHaveLength(0);
+    expect(await orm.transactions.findMany()).toHaveLength(0);
   });
 });
 

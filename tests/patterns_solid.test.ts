@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DatabaseORM } from "../src/orm";
 import { marketplaceSeedData } from "../src/data/marketplacePorts";
 import type { Env } from "../src/types";
@@ -43,7 +43,7 @@ import type { IMcpToolCommand, IPaymentGatewayStrategy, McpToolContext } from ".
 import { z } from "zod";
 
 describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const mockEnv: Env = {
     AI: {} as any,
@@ -62,16 +62,15 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
   };
   const sessionId = "session_solid_test";
 
-  beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+  beforeEach(async () => {
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     // #7893: production DO marketplace seeding is deleted (D1
       // ensureD1Marketplace seeds); seed explicitly for revenue tests.
     const seed = marketplaceSeedData(new Date().toISOString());
-    for (const row of seed.categories) orm.categories.create(row as never);
-    for (const row of seed.externalAds) orm.externalAds.create(row as never);
-    for (const row of seed.ads) orm.ads.create(row as never);
+    for (const row of seed.categories) await orm.categories.create(row as never);
+    for (const row of seed.externalAds) await orm.externalAds.create(row as never);
+    for (const row of seed.ads) await orm.ads.create(row as never);
     (mockEnv as any).AGENT_DB = new MockD1Database();
     auditLogs.length = 0;
   });
@@ -153,7 +152,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       // Agent dogfoods list_database_tables
       const tablesResult = await agentTools["list_database_tables"].execute({});
       expect(tablesResult.count).toBe(11); // mas_reports added (#278)
-      expect(tablesResult.tables.some((t: any) => t.name === "mas_categories")).toBe(true);
+      expect(tablesResult.tables.some((t: any) => t.name === "agent_categories")).toBe(true);
       expect(tablesResult.tables.some((t: any) => t.name === "mas_trades")).toBe(true);
 
       // Agent dogfoods get_revenue_summary
@@ -459,15 +458,15 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
   // 4. GRASP Patterns
   // =========================================================================
   describe("4. GRASP (General Responsibility Assignment) Patterns", () => {
-    it("Information Expert: DatabaseORM calculates revenue and aggregates table data", () => {
+    it("Information Expert: DatabaseORM calculates revenue and aggregates table data", async () => {
       // Information Expert: DatabaseORM possesses the data necessary to compute revenue
-      const revenue = orm.getRevenueSummary();
+      const revenue = await orm.getRevenueSummary();
       expect(revenue.grossRevenue).toBeGreaterThan(0);
       expect(revenue.netRevenue).toBeDefined();
 
       // Information Expert: DatabaseORM knows table names and schemas
-      const tables = orm.listTables();
-      expect(tables.some(t => t.name === "mas_ads")).toBe(true);
+      const tables = await orm.listTables();
+      expect(tables.some(t => t.name === "agent_ads")).toBe(true);
     });
 
     it("Pure Fabrication & Indirection: McpAgentToolAdapter decouples AI Agents from MCP transport", () => {

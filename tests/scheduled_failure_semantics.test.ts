@@ -101,7 +101,7 @@ seamAgentStub.current = { runScreen: mockRunScreen };
 
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
@@ -221,9 +221,8 @@ describe("Scheduled job failure semantics (#112)", () => {
     } as Env;
   });
 
-  function makeOrm(sql: MockSqlStorage) {
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+  function makeOrm(sql: FakeD1Database) {
+    const orm = new DatabaseORM(sql as never);
     return orm;
   }
 
@@ -305,7 +304,7 @@ describe("Scheduled job failure semantics (#112)", () => {
   // =========================================================================
   describe("ScheduledTasksService failure paths", () => {
     it("audits a market screen failure and records a failure session message", async () => {
-      const orm = makeOrm(new MockSqlStorage());
+      const orm = makeOrm(new FakeD1Database());
       mockRunScreen.mockRejectedValue(new Error("universe fetch exploded"));
 
       const service = new ScheduledTasksService(
@@ -330,7 +329,7 @@ describe("Scheduled job failure semantics (#112)", () => {
       expect(payload.error).toContain("universe fetch exploded");
 
       // ...and surfaced in the session, plainly labelled a failure.
-      const messages = orm.messages.findMany({ where: { sessionId } });
+      const messages = await orm.messages.findMany({ where: { sessionId } });
       expect(
         messages.some(
           m => m.content.includes("Scheduled Market Screen failed") && m.content.includes("universe fetch exploded")
@@ -342,7 +341,7 @@ describe("Scheduled job failure semantics (#112)", () => {
     });
 
     it("audits an options analysis failure AND records a failure session message naming the error", async () => {
-      const orm = makeOrm(new MockSqlStorage());
+      const orm = makeOrm(new FakeD1Database());
       // Old pin rejected the retired execute() seam; the pipeline runs
       // the real client, so the error is injected at the chain methods
       // and surfaces verbatim as the top skip reason in the gate
@@ -378,7 +377,7 @@ describe("Scheduled job failure semantics (#112)", () => {
 
       // The failure is surfaced in the conversation, mirroring the
       // success path's session message — and it says "failed".
-      const messages = orm.messages.findMany({ where: { sessionId } });
+      const messages = await orm.messages.findMany({ where: { sessionId } });
       expect(
         messages.some(
           m =>
@@ -420,7 +419,10 @@ describe("Scheduled job failure semantics (#112)", () => {
       vi.restoreAllMocks();
     });
 
-    function makeAgent(sql: MockSqlStorage) {
+    function makeAgent(sql: FakeD1Database) {
+      // #7530: one D1 store — env AGENT_DB, audit reads, and the
+      // ORM message reads all see the same tables.
+
       const storage = new Map<string, unknown>([["screener:execution-context", {
         userLogin: "live_account_owner",
         environment: "PROD",
@@ -467,7 +469,7 @@ describe("Scheduled job failure semantics (#112)", () => {
     }
 
     it("broadcasts an options analysis failure as well as auditing + messaging it", async () => {
-      const sql = new MockSqlStorage();
+      const sql = new FakeD1Database();
       const agent = makeAgent(sql);
       // Old pin rejected the retired execute() seam; same chain-stub
       // migration as the service-level test. The orchestrator wires
@@ -501,14 +503,14 @@ describe("Scheduled job failure semantics (#112)", () => {
 
       // The service-level surfacing happened on the same run.
       // Audit rows live in D1 now (#6102); the write fire-and-forgets.
-      const orm = makeOrm(sql);
+      const orm = makeOrm(env.AGENT_DB as unknown as FakeD1Database);
       expect((await waitForAuditEvents("options.scheduled_analysis_failed")).length).toBe(1);
-      const messages = orm.messages.findMany({ where: { sessionId: "live_account_owner" } });
+      const messages = await orm.messages.findMany({ where: { sessionId: "live_account_owner" } });
       expect(messages.some(m => m.content.includes("Scheduled Options Intelligence failed"))).toBe(true);
     });
 
     it("still broadcasts an options analysis success with the unchanged shape", async () => {
-      const sql = new MockSqlStorage();
+      const sql = new FakeD1Database();
       const agent = makeAgent(sql);
       // Old pin resolved the retired execute() seam with a canned
       // response; the pipeline runs the real client, so chains are
@@ -544,7 +546,7 @@ describe("Scheduled job failure semantics (#112)", () => {
     });
 
     it("broadcasts a market screen failure as well as auditing + messaging it", async () => {
-      const sql = new MockSqlStorage();
+      const sql = new FakeD1Database();
       const agent = makeAgent(sql);
       mockRunScreen.mockRejectedValue(new Error("screener universe unavailable"));
 
@@ -571,14 +573,14 @@ describe("Scheduled job failure semantics (#112)", () => {
         environment: "PROD",
       }));
 
-      const orm = makeOrm(sql);
+      const orm = makeOrm(env.AGENT_DB as unknown as FakeD1Database);
       expect((await waitForAuditEvents("screener.screen_failed")).length).toBe(1);
-      const messages = orm.messages.findMany({ where: { sessionId: "live_account_owner" } });
+      const messages = await orm.messages.findMany({ where: { sessionId: "live_account_owner" } });
       expect(messages.some(m => m.content.includes("Scheduled Market Screen failed"))).toBe(true);
     });
 
     it("persists the authenticated owner and selected environment for later cron runs", async () => {
-      const agent = makeAgent(new MockSqlStorage());
+      const agent = makeAgent(new FakeD1Database());
       const storage = agent.ctx.storage;
       // Issue #3121 (SupraTik phase 1, completion sweep) — the list
       // route moved home to ScheduledAgent in item 1, and the
@@ -607,7 +609,7 @@ describe("Scheduled job failure semantics (#112)", () => {
     });
 
     it("still broadcasts a market screen success with standouts, with the unchanged shape", async () => {
-      const sql = new MockSqlStorage();
+      const sql = new FakeD1Database();
       const agent = makeAgent(sql);
       mockRunScreen.mockResolvedValue({
         timestamp: new Date().toISOString(),
@@ -687,12 +689,12 @@ describe("Scheduled job failure semantics (#112)", () => {
       // The refusal half is pinned here (the service is never called,
       // nothing broadcasts). The recording half — a skipped run
       // persists its detail code — is pinned on real SQLite in
-      // tests/job-run-records-2964.test.ts: MockSqlStorage's prune
+      // tests/job-run-records-2964.test.ts: FakeD1Database's prune
       // DELETE eats the just-recorded row, so no run record survives
       // to be read back on this harness (pre-existing mock gap, not
       // an F3 defect).
       it("a stamped schedule whose account no longer resolves is refused before the service call", async () => {
-        const sql = new MockSqlStorage();
+        const sql = new FakeD1Database();
         const agent = makeAgent(sql);
         mockRunScreen.mockClear();
 
@@ -710,7 +712,7 @@ describe("Scheduled job failure semantics (#112)", () => {
       });
 
       it("a pre-F3 unstamped schedule is refused with BINDING_MISSING", async () => {
-        const sql = new MockSqlStorage();
+        const sql = new FakeD1Database();
         const agent = makeAgent(sql);
         mockRunScreen.mockClear();
 
@@ -721,7 +723,7 @@ describe("Scheduled job failure semantics (#112)", () => {
       });
 
       it("a stamped options schedule whose account no longer resolves is refused before the chains", async () => {
-        const sql = new MockSqlStorage();
+        const sql = new FakeD1Database();
         const agent = makeAgent(sql);
         const chainsSpy = vi.spyOn(ETradeRestClient.prototype, "getOptionChains");
 

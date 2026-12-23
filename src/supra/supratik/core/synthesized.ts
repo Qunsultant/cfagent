@@ -17,7 +17,6 @@ import {
   materializeSynthesizedRecord,
 } from "../../../agentic/chainFiring";
 import {
-  isGovernedHalted,
   killSynthesizedInList,
 } from "../../../agentic/chainGovernance";
 import {
@@ -312,7 +311,6 @@ export const scheduledAgentSynthesizedService = {
     id: string,
     opts?: {
       halted?: boolean;
-      sql?: any;
       haltReader?: HaltReader;
       tenantId?: string;
       chainExecutor?: (step: CompiledChainStep) => Promise<unknown>;
@@ -398,18 +396,16 @@ export const scheduledAgentSynthesizedService = {
     }
     const halted =
       opts?.halted ??
-      (opts?.sql
-        ? isGovernedHalted(opts.sql)
-        : opts?.haltReader
+      (opts?.haltReader
           ? await resolveReaderHalt(opts.haltReader, fireTenantId)
           : this.host.bindings.agentDb
             ? await readAgentDbHalt(this.host.workerEnv(), fireTenantId)
             : false);
     const decision = decideChainFiring(record, now, { halted });
     if (!decision.fire) {
-      if (opts?.sql) {
+      {
         try {
-          auditBlockedChainFiring(opts.sql, record, decision.reason, now);
+          await auditBlockedChainFiring(this.host.workerEnv(), record, decision.reason, now);
         } catch {
           /* Blocked already; an audit failure must not unblock it. */
         }
@@ -490,14 +486,13 @@ export const scheduledAgentSynthesizedService = {
     });
     if (
       execution &&
-      opts?.sql &&
       execution.legs.every(
         (l) => l.status === "completed" || l.status === "submitted",
       )
     ) {
       try {
-        auditSuccessfulChainFiring(
-          opts.sql,
+        await auditSuccessfulChainFiring(
+          this.host.workerEnv(),
           record,
           shardProvenanceOf(execution),
           now,

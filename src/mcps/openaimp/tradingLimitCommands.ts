@@ -11,22 +11,25 @@
  * reported as unset, never as "unlimited".
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
   TRADING_LIMIT_KEYS,
-  applyTradingLimitChange,
+  applyTradingLimitChangeAsync,
   describeAdvancedOrderTypes,
-  resolveTradingLimits,
+  resolveTradingLimitsAsync,
 } from "../../trading";
-import { createSettingsPort } from "../../data/createSettingsPorts";
-import type { SettingsPort } from "../../data/settingsReadPorts";
+import {
+  createSettingsPort,
+  type AsyncSettingsFamilyPort,
+} from "../../data/createSettingsPorts";
 
-function settingsFor(context: McpToolContext): SettingsPort | null {
-  const sql = context.orm?.getSql?.();
-  if (!sql) return null;
+function settingsFor(context: McpToolContext): AsyncSettingsFamilyPort | null {
+  // #7530 DO-exit: settings over D1 (AGENT_DB), async, fail-closed
+  // at the factory; unbound keeps the tool's unavailable contract.
   try {
-    return createSettingsPort(sql);
+    return createSettingsPort(resolveAgentDbBinding(context.env));
   } catch {
     return null;
   }
@@ -53,10 +56,10 @@ export class TradingLimitsCommand implements IMcpToolCommand {
     context: McpToolContext,
   ) {
     const settings = settingsFor(context);
-    const readSetting = (key: string) => {
+    const readSetting = async (key: string) => {
       if (!settings) return null;
       try {
-        return settings.get(key);
+        return await settings.get(key);
       } catch {
         return null;
       }
@@ -71,11 +74,11 @@ export class TradingLimitsCommand implements IMcpToolCommand {
         };
       }
       try {
-        settings.ensureSchema();
+        await settings.ensureSchema();
       } catch {
         // A store that cannot create its own table cannot persist a change either.
       }
-      const result = applyTradingLimitChange({
+      const result = await applyTradingLimitChangeAsync({
         key: input.apply.key,
         value: input.apply.value ?? null,
         symbol: input.symbol ?? null,
@@ -95,11 +98,11 @@ export class TradingLimitsCommand implements IMcpToolCommand {
       return {
         ok: true,
         change: result.change,
-        brokerLimits: resolveTradingLimits({ symbol: input.symbol, env: context.env, readSetting }),
+        brokerLimits: await resolveTradingLimitsAsync({ symbol: input.symbol, env: context.env, readSetting }),
       };
     }
 
-    const snapshot = resolveTradingLimits({
+    const snapshot = await resolveTradingLimitsAsync({
       symbol: input.symbol,
       env: context.env,
       readSetting,

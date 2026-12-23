@@ -8,7 +8,7 @@
  * load-bearing — a D1 move would dissolve the unit. This
  * module carries the record types and the port interface ONLY
  * (ADR 0002 R1/R2): no store client, no env binding, no SQL.
- * Adapters: doSqliteStrategyWeightsAdapter.ts (production, the
+ * Adapters: src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts (production, the
  * legacy strategyWeightsV2 store moved into the layer),
  * inMemoryStrategyWeightsAdapter.ts (test double). The pure
  * policy (proposals, decay, after-cost scoring) stays in

@@ -283,14 +283,14 @@ export class ETradeWebhookService {
 
     // Update matching order in SQLite
     if (this.orm?.trades && payload.orderId) {
-      const existing = this.orm.trades.findById(payload.orderId);
+      const existing = await this.orm.trades.findById(payload.orderId);
       if (existing) {
         let newStatus = existing.status;
         if (payload.eventType === "ORDER_FILLED") newStatus = "executed";
         if (payload.eventType === "ORDER_CANCELLED") newStatus = "cancelled";
         if (payload.eventType === "ORDER_REJECTED") newStatus = "rejected";
 
-        this.orm.trades.update(payload.orderId, {
+        await this.orm.trades.update(payload.orderId, {
           status: newStatus,
           updatedAt: now,
         });

@@ -26,7 +26,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   N_PAIRING_DECISIONS,
   N_1734_SWITCHES,
@@ -45,8 +45,7 @@ import { ETradeService } from "../src/services/etrade";
 import { ETradeThinkHarness } from "../src/services/thinkHarness";
 
 const stubContext = (auditLog: any[], env: Record<string, unknown> = {}) => {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test-session");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     env: { ETRADE_ENVIRONMENT: "sandbox", ...env },
     orm,

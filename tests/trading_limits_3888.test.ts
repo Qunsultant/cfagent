@@ -29,7 +29,7 @@ import {
 import { handleBrokerLimitRoutes } from "../src/server/routes/handlers/brokerLimits";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 function settingsReader(values: Record<string, string>) {
   return (key: string) => values[key] ?? null;
@@ -371,14 +371,13 @@ describe("#3888 — the trading_limits tool", () => {
   });
 
   it("resolves the caller's own settings and audits the read", async () => {
-    const sql = new MockSqlStorage();
+    const db = new FakeD1Database();
     const audits: Array<{ type: string; payload: any }> = [];
     const tool = McpToolFactory.getTool("trading_limits")!;
     const result = (await tool.execute(
       { symbol: "AAPL" },
       {
-        env: { TRADING_LIMIT_CANCEL_MAX_COUNT: "12" } as any,
-        orm: { getSql: () => sql } as any,
+        env: { TRADING_LIMIT_CANCEL_MAX_COUNT: "12", AGENT_DB: db } as any,
         sessionId: "s1",
         audit: (type: string, _agent: any, payload: any) => {
           audits.push({ type, payload });
@@ -393,14 +392,13 @@ describe("#3888 — the trading_limits tool", () => {
   });
 
   it("applies a change through the tool and audits it", async () => {
-    const sql = new MockSqlStorage();
+    const db = new FakeD1Database();
     const audits: Array<{ type: string; payload: any }> = [];
     const tool = McpToolFactory.getTool("trading_limits")!;
     const result = (await tool.execute(
       { symbol: "MSFT", apply: { key: "maxRungsPerLadder", value: 2 } },
       {
-        env: {} as any,
-        orm: { getSql: () => sql } as any,
+        env: { AGENT_DB: db } as any,
         sessionId: "s1",
         audit: (type: string, _agent: any, payload: any) => {
           audits.push({ type, payload });

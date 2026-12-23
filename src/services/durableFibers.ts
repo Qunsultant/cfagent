@@ -245,7 +245,7 @@ export class ETradeDurableFiberService {
     }
     if (!this.orm?.events) return null;
     const events = this.orm.events;
-    const checkpointRows = events.findMany({
+    const checkpointRows = await events.findMany({
       where: { sessionId: this.sessionId, type: "FIBER_CHECKPOINT" },
     });
     const mine = checkpointRows.filter(
@@ -254,7 +254,7 @@ export class ETradeDurableFiberService {
     if (mine.length > 0) {
       return this.checkpointFromRows(fiberId, name, totalSteps, mine, null);
     }
-    const startedRow = events.findById(`evt_${anchor}`);
+    const startedRow = await events.findById(`evt_${anchor}`);
     return this.checkpointFromRows(fiberId, name, totalSteps, [], startedRow ?? null);
   }
 

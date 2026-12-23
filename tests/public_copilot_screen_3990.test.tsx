@@ -72,7 +72,7 @@ vi.mock("../src/supra/suprasec/core/identity/publicOAuth", async (importOriginal
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
@@ -215,8 +215,7 @@ const ENV = { AGENT_DB: {} as unknown as D1Database } as unknown as Env;
 const LOGIN = "trader_3990d";
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(LOGIN);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -301,7 +300,7 @@ describe("public_preview_order (#3990 Slice D)", () => {
     );
     expect(result.success).toBe(true);
     expect(typeof result.orderId).toBe("string");
-    const draft = orm.trades.findById(result.orderId);
+    const draft = await orm.trades.findById(result.orderId);
     expect(draft).toBeTruthy();
     expect(draft!.status).toBe("previewed");
     expect(context.audit).toHaveBeenCalledWith(
@@ -328,7 +327,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     expect(result.success).toBe(false);
     expect(String(result.message ?? "")).toContain("FAILURE_PUBLIC_NO_PAPER_MODE");
     expect(calls.slice(callsBeforePlace).some((c) => c.tool === "place_order")).toBe(false);
-    expect(orm.trades.findById(orderId)!.status).toBe("previewed");
+    expect((await orm.trades.findById(orderId))!.status).toBe("previewed");
   });
 
   it("without an orderId refuses and names the preview step", async () => {
@@ -358,7 +357,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     expect(String(result.message ?? "")).toMatch(/acceptance/i);
     expect(String(result.message ?? "")).not.toMatch(/filled/i);
     expect(calls.some((c) => c.tool === "place_order")).toBe(true);
-    expect(orm.trades.findById(orderId)!.status).toBe("submitted");
+    expect((await orm.trades.findById(orderId))!.status).toBe("submitted");
   });
 });
 

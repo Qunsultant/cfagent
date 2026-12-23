@@ -22,6 +22,7 @@
  * evidence of the commands/registry kind.
  */
 export * from "./feed/index";
+export { D1EnrichmentStore } from "./adapters/d1EnrichmentAdapter";
 export * from "./adapters/providers/ishares/holdingsCsvFetcher";
 export * from "./core/indexListJob";
 export * from "./core/indexListProducer";

@@ -48,7 +48,8 @@ import {
   reconcileUsageEventsProjection,
   resolveBackfillTenant,
 } from "@supra/lin";
-import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
+import { D1UsageEventStore } from "../src/supra/supralin/adapters/d1UsageEventAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { InMemoryUsageEventStore } from "@supra/doc/storage";
 import {
   METER_RECEIPTS_BY_TENANT_SQL,
@@ -91,6 +92,32 @@ async function commercialEnv() {
   await ensureCommercialSchema(db);
   const store = new D1CommercialAdapter(db);
   return { mock, store };
+}
+
+// #7530: tests inject a source/tx lookup; production has no DO shorthand.
+function sourceFrom(store: D1UsageEventStore) {
+  return {
+    listAllWithDetail: async () => store.listAllWithDetail(),
+    pruneBefore: async (cutoff: string) => store.pruneBefore(cutoff),
+  };
+}
+
+/** #7530: the DO usage-event store is deleted; the source side is
+ * the D1 store over the pre-deployed usage_events table. */
+function makeUsageStore() {
+  const db = new FakeD1Database();
+  return { db, store: new D1UsageEventStore(db as never) };
+}
+function txLookupFrom(sql: MockSqlStorage) {
+  return (receiptId: string) => {
+    const rows = Array.from(
+      sql.exec("SELECT tenant_id, customer FROM mas_transactions WHERE id = ?", `tx_${receiptId}`),
+    ) as Array<{ tenant_id?: unknown; customer?: unknown }>;
+    return {
+      tenantId: typeof rows[0]?.tenant_id === "string" ? rows[0].tenant_id : null,
+      customer: typeof rows[0]?.customer === "string" ? rows[0].customer : null,
+    };
+  };
 }
 
 describe("3185-B01 migration creates the mirror", () => {
@@ -271,7 +298,7 @@ describe("3185-B05 the backfill tenant ladder", () => {
     const env = { AGENT_DB: mock as never };
     const resolved = await resolveBackfillTenant({
       env,
-      sql: sql as never,
+      transactionTenantForReceipt: txLookupFrom(sql),
       row: meterRow({ id: "use_r1", tenantId: null }),
     });
     expect(resolved).toEqual({ tenantId: "tenant-tx", tier: "deterministic" });
@@ -284,7 +311,7 @@ describe("3185-B05 the backfill tenant ladder", () => {
     await store.upsertAccount({ userId: "bob", tenantId: "tenant-bob", tier: "Free" });
     const resolved = await resolveBackfillTenant({
       env: { AGENT_DB: mock as never },
-      sql: sql as never,
+      transactionTenantForReceipt: txLookupFrom(sql),
       row: meterRow({
         id: "use_r2",
         userLogin: "carol",
@@ -302,7 +329,7 @@ describe("3185-B05 the backfill tenant ladder", () => {
     const env = { AGENT_DB: mock as never };
     const x402 = await resolveBackfillTenant({
       env,
-      sql: sql as never,
+      transactionTenantForReceipt: txLookupFrom(sql),
       row: meterRow({
         id: "use_x",
         userLogin: "x402:0xabc",
@@ -314,7 +341,7 @@ describe("3185-B05 the backfill tenant ladder", () => {
     expect(x402).toEqual({ tenantId: null, tier: "unattributed" });
     const noAccount = await resolveBackfillTenant({
       env,
-      sql: sql as never,
+      transactionTenantForReceipt: txLookupFrom(sql),
       row: meterRow({ id: "use_n", userLogin: "nobody", runId: "rn", tenantId: null, detailJson: null }),
     });
     expect(noAccount).toEqual({ tenantId: null, tier: "unattributed" });
@@ -323,8 +350,8 @@ describe("3185-B05 the backfill tenant ladder", () => {
   it("a stamped row is never re-resolved", async () => {
     const txSql = doSqlWithTx();
     const doSql = new MockSqlStorage();
-    const store = new DoSqliteUsageEventStore(doSql as never);
-    store.insertEvent({
+    const { store } = makeUsageStore();
+    await store.insertEvent({
       id: "use_r1",
       userLogin: "alice",
       runId: "r1",
@@ -346,7 +373,8 @@ describe("3185-B05 the backfill tenant ladder", () => {
     const env = { AGENT_DB: mock as never };
     const result = await reconcileUsageEventsProjection({
       env,
-      sql: doSql as never,
+      source: sourceFrom(store),
+      transactionTenantForReceipt: txLookupFrom(doSql),
       sourceInstance: "test",
       nowMs: Date.parse("2026-11-20T00:00:00.000Z"),
     });
@@ -364,16 +392,14 @@ describe("3185-B05 the backfill tenant ladder", () => {
 
 describe("3185-B06 the reconcile sweep", () => {
   function seededDo() {
-    const sql = new MockSqlStorage();
-    const store = new DoSqliteUsageEventStore(sql as never);
-    return { sql, store };
+    return makeUsageStore();
   }
 
-  function seedRow(
-    store: DoSqliteUsageEventStore,
+  async function seedRow(
+    store: D1UsageEventStore,
     overrides: Partial<UsageEventDetailRow> & { id: string },
   ) {
-    store.insertEvent({
+    await store.insertEvent({
       id: overrides.id,
       userLogin: overrides.userLogin ?? "alice",
       runId: overrides.runId ?? overrides.id,
@@ -385,16 +411,16 @@ describe("3185-B06 the reconcile sweep", () => {
   }
 
   it("drains oldest-first, then a second call reconciles zero new rows", async () => {
-    const { sql, store } = seededDo();
-    seedRow(store, { id: "use_1", createdAt: "2026-11-18T00:00:00.000Z" });
-    seedRow(store, { id: "use_2", createdAt: "2026-11-19T00:00:00.000Z" });
-    seedRow(store, { id: "use_3", createdAt: "2026-11-20T00:00:00.000Z" });
+    const { store } = seededDo();
+    await seedRow(store, { id: "use_1", createdAt: "2026-11-18T00:00:00.000Z" });
+    await seedRow(store, { id: "use_2", createdAt: "2026-11-19T00:00:00.000Z" });
+    await seedRow(store, { id: "use_3", createdAt: "2026-11-20T00:00:00.000Z" });
     const { mock } = await mirrorAdapter();
     const env = { AGENT_DB: mock as never };
     const nowMs = Date.parse("2026-11-20T00:00:00.000Z");
     const first = await reconcileUsageEventsProjection({
       env,
-      sql: sql as never,
+      source: sourceFrom(store),
       sourceInstance: "test",
       limit: 2,
       nowMs,
@@ -405,7 +431,7 @@ describe("3185-B06 the reconcile sweep", () => {
     expect(first.tenantUnattributed).toBe(2);
     const second = await reconcileUsageEventsProjection({
       env,
-      sql: sql as never,
+      source: sourceFrom(store),
       sourceInstance: "test",
       limit: 2,
       nowMs,
@@ -415,7 +441,7 @@ describe("3185-B06 the reconcile sweep", () => {
     expect(second.alreadyCurrent).toBe(2);
     const third = await reconcileUsageEventsProjection({
       env,
-      sql: sql as never,
+      source: sourceFrom(store),
       sourceInstance: "test",
       limit: 2,
       nowMs,
@@ -426,9 +452,9 @@ describe("3185-B06 the reconcile sweep", () => {
   });
 
   it("prunes the 365d window in DO + mirror before projecting", async () => {
-    const { sql, store } = seededDo();
-    seedRow(store, { id: "use_old", createdAt: "2025-01-01T00:00:00.000Z" });
-    seedRow(store, { id: "use_new", createdAt: "2026-11-20T00:00:00.000Z" });
+    const { store } = seededDo();
+    await seedRow(store, { id: "use_old", createdAt: "2025-01-01T00:00:00.000Z" });
+    await seedRow(store, { id: "use_new", createdAt: "2026-11-20T00:00:00.000Z" });
     const { mock, adapter } = await mirrorAdapter();
     await adapter.recordUsageEvent(
       meterRow({ id: "use_mirror_old", createdAt: "2025-01-01T00:00:00.000Z" }),
@@ -436,7 +462,7 @@ describe("3185-B06 the reconcile sweep", () => {
     );
     const result = await reconcileUsageEventsProjection({
       env: { AGENT_DB: mock as never },
-      sql: sql as never,
+      source: sourceFrom(store),
       sourceInstance: "test",
       nowMs: Date.parse("2026-11-20T00:00:00.000Z"),
     });
@@ -445,14 +471,14 @@ describe("3185-B06 the reconcile sweep", () => {
     expect(result.prunedMirror).toBe(1);
     expect(result.checked).toBe(1);
     expect(await adapter.getUsageEvent("use_mirror_old")).toBeNull();
-    expect(store.listAllWithDetail().map((r) => r.id)).toEqual(["use_new"]);
+    expect((await store.listAllWithDetail()).map((r) => r.id)).toEqual(["use_new"]);
   });
 
   it("an unbound AGENT_DB is a named refusal, never a silent zero", async () => {
-    const { sql } = seededDo();
+    const { store } = seededDo();
     const result = await reconcileUsageEventsProjection({
       env: {},
-      sql: sql as never,
+      source: sourceFrom(store),
       sourceInstance: "test",
     });
     expect(result.refused).toMatch(/AGENT_DB unbound/);
@@ -467,10 +493,9 @@ describe("3185-B07 the tenant readers", () => {
     expect(METER_RECEIPTS_BY_TENANT_SQL).not.toBe(METER_RECEIPTS_SQL);
   });
 
-  it("reads one tenant's meter rows beside the login read", () => {
-    const sql = new MockSqlStorage();
-    const store = new DoSqliteUsageEventStore(sql as never);
-    store.insertEvent({
+  it("reads one tenant's meter rows beside the login read", async () => {
+    const { db, store } = makeUsageStore();
+    await store.insertEvent({
       id: "use_1",
       userLogin: "alice",
       runId: "r1",
@@ -479,7 +504,7 @@ describe("3185-B07 the tenant readers", () => {
       detailJson: JSON.stringify({ receiptId: "r1", priceUSD: 0.1, tier: "Free", protocol: "x402" }),
       tenantId: "tenant-a",
     });
-    store.insertEvent({
+    await store.insertEvent({
       id: "use_2",
       userLogin: "bob",
       runId: "r2",
@@ -488,7 +513,7 @@ describe("3185-B07 the tenant readers", () => {
       detailJson: JSON.stringify({ receiptId: "r2", priceUSD: 0.2, tier: "Free", protocol: "x402" }),
       tenantId: "tenant-b",
     });
-    store.insertEvent({
+    await store.insertEvent({
       id: "use_3",
       userLogin: "carol",
       runId: "r3",
@@ -497,12 +522,12 @@ describe("3185-B07 the tenant readers", () => {
       detailJson: null,
       tenantId: null,
     });
-    const byTenant = readMeterReceiptsByTenant(sql as never, "tenant-a", 10);
+    const byTenant = await readMeterReceiptsByTenant(db as never, "tenant-a", 10);
     expect(byTenant.map((r) => r.id)).toEqual(["use_1"]);
     expect(byTenant[0].priceUSD).toBe(0.1);
-    expect(readMeterReceiptsByTenant(sql as never, "tenant-none", 10)).toEqual([]);
+    expect(await readMeterReceiptsByTenant(db as never, "tenant-none", 10)).toEqual([]);
     // The login read is unchanged by the tenant read's presence.
-    expect(readMeterRows(sql as never, "alice", 10).map((r) => r.id)).toEqual(["use_1"]);
+    expect((await readMeterRows(db as never, "alice", 10)).map((r) => r.id)).toEqual(["use_1"]);
   });
 
   it("the revenue coverage cut scopes by tenant; other cuts stay platform-wide", () => {
@@ -568,10 +593,9 @@ describe("3185-B07 the tenant readers", () => {
 });
 
 describe("3185-B08 retention/DSAR on the DO side", () => {
-  it("pruneBefore deletes the 365d window and counts exactly", () => {
-    const sql = new MockSqlStorage();
-    const store = new DoSqliteUsageEventStore(sql as never);
-    store.insertEvent({
+  it("pruneBefore deletes the 365d window and counts exactly", async () => {
+    const { store } = makeUsageStore();
+    await store.insertEvent({
       id: "use_old",
       userLogin: "alice",
       runId: "r1",
@@ -580,7 +604,7 @@ describe("3185-B08 retention/DSAR on the DO side", () => {
       detailJson: null,
       tenantId: "tenant-a",
     });
-    store.insertEvent({
+    await store.insertEvent({
       id: "use_new",
       userLogin: "alice",
       runId: "r2",
@@ -589,17 +613,16 @@ describe("3185-B08 retention/DSAR on the DO side", () => {
       detailJson: null,
       tenantId: "tenant-a",
     });
-    expect(store.pruneBefore("2025-11-20T00:00:00.000Z")).toBe(1);
-    expect(store.listAllWithDetail().map((r) => r.id)).toEqual(["use_new"]);
-    expect(store.pruneBefore("2025-11-20T00:00:00.000Z")).toBe(0);
+    expect(await store.pruneBefore("2025-11-20T00:00:00.000Z")).toBe(1);
+    expect((await store.listAllWithDetail()).map((r) => r.id)).toEqual(["use_new"]);
+    expect(await store.pruneBefore("2025-11-20T00:00:00.000Z")).toBe(0);
   });
 
-  it("deleteByUser erases one login only (in-memory twin agrees)", () => {
-    const sql = new MockSqlStorage();
-    const store = new DoSqliteUsageEventStore(sql as never);
+  it("deleteByUser erases one login only (in-memory twin agrees)", async () => {
+    const { store } = makeUsageStore();
     const mem = new InMemoryUsageEventStore();
     for (const s of [store, mem]) {
-      s.insertEvent({
+      await s.insertEvent({
         id: "use_a",
         userLogin: "alice",
         runId: "r1",
@@ -608,7 +631,7 @@ describe("3185-B08 retention/DSAR on the DO side", () => {
         detailJson: null,
         tenantId: "tenant-a",
       });
-      s.insertEvent({
+      await s.insertEvent({
         id: "use_b",
         userLogin: "bob",
         runId: "r2",
@@ -618,13 +641,13 @@ describe("3185-B08 retention/DSAR on the DO side", () => {
         tenantId: "tenant-b",
       });
     }
-    expect(store.deleteByUser("alice")).toBe(1);
-    expect(mem.deleteByUser("alice")).toBe(1);
-    expect(store.countByUser("alice")).toBe(0);
-    expect(store.countByUser("bob")).toBe(1);
-    expect(mem.countByUser("bob")).toBe(1);
-    expect(store.pruneBefore("2025-01-01T00:00:00.000Z")).toBe(0);
-    expect(mem.pruneBefore("2025-01-01T00:00:00.000Z")).toBe(0);
+    expect(await store.deleteByUser("alice")).toBe(1);
+    expect(await mem.deleteByUser("alice")).toBe(1);
+    expect(await store.countByUser("alice")).toBe(0);
+    expect(await store.countByUser("bob")).toBe(1);
+    expect(await mem.countByUser("bob")).toBe(1);
+    expect(await store.pruneBefore("2025-01-01T00:00:00.000Z")).toBe(0);
+    expect(await mem.pruneBefore("2025-01-01T00:00:00.000Z")).toBe(0);
   });
 });
 

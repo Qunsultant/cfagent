@@ -1,5 +1,6 @@
 /**
- * SupraTik adapters — Budget-check port wiring (#7231). The live adapter remains the deprecated DO/PaymentsAgent path until the SupraPay foundation lands; the wiring no longer lives in the agent file.
+ * SupraTik adapters — Budget-check port wiring (#7530 DO-exit):
+ * D1-native derivation over mas_transactions, fail-closed.
  *
  * Extracted verbatim from src/agents/scheduled-agent.ts in the
  * #7606 one-PR thin-agent extraction: the agent file is a thin
@@ -8,21 +9,19 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { createDeprecatedDoBudgetCheckPort } from "../adapters/do";
+import { createD1BudgetCheckPort } from "../adapters/do";
+import { GUARD_ALLOWLIST } from "../../../agents/payments-agent";
 import type { BudgetCheckPort } from "../ports/budget";
 
 export const scheduledAgentBudgetService = {
   /**
-   * Issue #7215 — the budget-check port for this host. The
-   * engine gates spend through the port, never through
-   * the payments-agent binding directly. Wired to the deprecated DO
-   * adapter for now: the D1-native derivation is blocked on
-   * #7231 (the ledger read/write must move to D1 first — D1
-   * `mas_transactions` is currently unwritten, so a D1 read
-   * today would report zero spend and fail OPEN on money). The
-   * port fails closed like the stub: any error denies.
+   * The budget-check port for this host. The engine gates spend
+   * through the port; the D1 adapter derives guard state from
+   * the D1 `mas_transactions` ledger with GUARD_ALLOWLIST
+   * threaded from its one home (payments-agent). Fail-closed:
+   * any error denies.
    */
   budgetCheckPort(this: ScheduledAgentRuntime): BudgetCheckPort {
-    return createDeprecatedDoBudgetCheckPort(this.host.workerEnv());
+    return createD1BudgetCheckPort(this.host.workerEnv(), GUARD_ALLOWLIST);
   },
 };

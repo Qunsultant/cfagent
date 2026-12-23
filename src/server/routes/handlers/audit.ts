@@ -23,7 +23,7 @@
  */
 
 import type { AgentName } from "../../../types";
-import { DatabaseORM, type SqlStorage } from "../../../orm";
+import { DatabaseORM } from "../../../orm";
 import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { requestInvalidResponse } from "../../../api/requestValidation";
 import { runRestTool } from "./restToolBridge";
@@ -40,7 +40,7 @@ import { universalModesOf } from "../../../config/universalModes";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
-import { settingReadFromSql } from "../../../services/screeningFlags";
+import { createSettingsPort } from "../../../data/createSettingsPorts";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   parseAuditChainVerificationRecord,
@@ -57,7 +57,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The subset of OrchestratorAgent surface the audit handlers need. */
 export interface AuditRouteDeps {
-  ensureTables?: () => SqlStorage;
   /**
    * #1644: ORM accessor for command execution. Optional — routes without
    * it build a DatabaseORM over ensureTables() (same tables, no seeding).
@@ -219,8 +218,9 @@ export async function handleAuditRoutes(
   // would otherwise swallow this segment.
   if (path.endsWith("/audit/chain-verification") && request.method === "GET") {
     try {
-      const stored = deps.ensureTables
-        ? settingReadFromSql(deps.ensureTables())(AUDIT_CHAIN_LAST_VERIFICATION_KEY)
+      const agentDb = (deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB;
+      const stored = agentDb
+        ? await createSettingsPort(agentDb).get(AUDIT_CHAIN_LAST_VERIFICATION_KEY)
         : null;
       const record = parseAuditChainVerificationRecord(stored);
       if (!record) {
@@ -297,7 +297,7 @@ export async function handleAuditRoutes(
       const agent = url.searchParams.get("agent") ?? undefined;
       const before = url.searchParams.get("before") ?? url.searchParams.get("to") ?? undefined;
       const after = url.searchParams.get("after") ?? url.searchParams.get("from") ?? undefined;
-      const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : (undefined as unknown as DatabaseORM));
+      const orm = deps.getOrm?.() ?? ((deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ? new DatabaseORM((deps.env as { AGENT_DB?: D1Database }).AGENT_DB) : (undefined as unknown as DatabaseORM));
       const out = (await runRestTool("get_audit_events", {
         limit: before || after ? 1000 : limit,
         ...(type ? { type } : {}),

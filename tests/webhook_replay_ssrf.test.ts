@@ -9,13 +9,13 @@
  * replayed still-valid delivery was processed twice (the "event
  * deduplication" docstring was false: the ID was minted fresh per call).
  *
- * Harness follows the repo patterns: MockSqlStorage + DatabaseORM from
+ * Harness follows the repo patterns: FakeD1Database + DatabaseORM from
  * tests/agentic_payments.test.ts, valid signatures via computeHmacSha256Hex
  * (as in tests/inbound_webhook_failclosed.test.ts).
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
 import { WEBHOOK_REPLAY_TTL_MS, deriveTradingViewNonce, deriveETradeNonce, deriveNlqNonce, OrmReplayStore, MemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
@@ -25,9 +25,8 @@ const TV_SECRET = "unit-test-tv-secret";
 const ET_SECRET = "unit-test-etrade-secret";
 
 function makeOrm(): DatabaseORM {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("sess_replay_test");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   return orm;
 }
 

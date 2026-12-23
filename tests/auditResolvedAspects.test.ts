@@ -23,7 +23,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   handleAuditRoutes,
   type AuditRouteDeps,
@@ -75,7 +75,7 @@ async function seedD1(): Promise<{
 
 function ctxFor(
   orm: DatabaseORM,
-  sql: MockSqlStorage,
+  sql: FakeD1Database,
   env: { AGENT_DB: MockD1Database },
 ): AuditRouteDeps {
   return {
@@ -95,14 +95,13 @@ const REPORT_MSG = "The XLSX report could not be generated.";
 
 describe("audit resolved aspects (#2371, outcome catalog #2381)", () => {
   let orm: DatabaseORM;
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let ctx: AuditRouteDeps;
   let store: D1AuditEventStore;
 
   beforeEach(async () => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const seeded = await seedD1();
     store = seeded.store;
     ctx = ctxFor(orm, sql, seeded.env);

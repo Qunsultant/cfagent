@@ -199,12 +199,9 @@ export class ETradeAgenticPaymentService {
       this.env?.X402_RECIPIENT_ADDRESS || "0x71C8363837918a211797E3c76A8B3C4258759550";
     this.facilitatorUrl = this.env?.X402_FACILITATOR_URL || "https://x402.org/facilitator";
     this.autoApproveLimitUSD = Number(this.env?.X402_AUTO_APPROVE_LIMIT || 0.05);
-    // Issue #183: a limit previously set for this identity overrides the
-    // env default — setAutoApproveLimit persists per identity (below),
-    // and services are constructed per request, so the constructor is
-    // where a fresh instance picks the persisted value back up.
-    const persistedLimit = this.loadPersistedAutoApproveLimit();
-    if (persistedLimit !== undefined) this.autoApproveLimitUSD = persistedLimit;
+    // Issue #183/#7530: persisted limit is D1 async; callers that
+    // need it await refreshPersistedAutoApproveLimit() after
+    // construction. Constructor keeps env default only.
     // Gitleaks gate (#691): no hardcoded wallet fallback. The value below is
     // an address, not a signing key (this service holds no key — see
     // signPaymentProof's simulated note), but a synthetic default address
@@ -681,7 +678,7 @@ export class ETradeAgenticPaymentService {
     // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
     // meter record and the gate. A failed post refuses (503) and
     // releases the tx hash, exactly as a DO meter failure did.
-    // The DO insert below is cache maintenance: best-effort,
+    // The usage_events insert below is best-effort,
     // never a gate. An already-current row (a retried serve of
     // the same receipt) posts cleanly and serves — the D1 post
     // is idempotent, where the DO insert threw.
@@ -696,11 +693,11 @@ export class ETradeAgenticPaymentService {
       return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
     }
     try {
-      meter.ensureSchema();
-      meter.insertEvent(meteredEvent);
+      await meter.ensureSchema();
+      await meter.insertEvent(meteredEvent);
     } catch (err) {
       structuredLog.error("agenticPayments.metered_gate_usage_cache_failed", {
-        message: `[payments] metered gate ${resource}: DO cache write failed; D1 row is the record.`,
+        message: `[payments] metered gate ${resource}: usage_events write failed; D1 mirror row is the record.`,
         resource,
         error: err instanceof Error ? err.message : String(err),
       });
@@ -821,8 +818,8 @@ export class ETradeAgenticPaymentService {
     });
     // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
     // meter record and the gate. A failed post refuses (503),
-    // exactly as a DO meter failure did. The DO insert below is
-    // cache maintenance: best-effort, never a gate.
+    // exactly as a DO meter failure did. The usage_events insert below is
+    // best-effort, never a gate.
     const coveredPosted = await postUsageEventBestEffort(this.env, coveredEvent, Date.now());
     if (!coveredPosted.posted) {
       structuredLog.error("agenticPayments.covered_call_usage_meter_failed", {
@@ -833,11 +830,11 @@ export class ETradeAgenticPaymentService {
       return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the covered result was not served. Retry the call.");
     }
     try {
-      meter.ensureSchema();
-      meter.insertEvent(coveredEvent);
+      await meter.ensureSchema();
+      await meter.insertEvent(coveredEvent);
     } catch (err) {
       structuredLog.error("agenticPayments.covered_call_usage_cache_failed", {
-        message: `[payments] covered call ${resource}: DO cache write failed; D1 row is the record.`,
+        message: `[payments] covered call ${resource}: usage_events write failed; D1 mirror row is the record.`,
         resource,
         error: err instanceof Error ? err.message : String(err),
       });
@@ -1029,8 +1026,8 @@ export class ETradeAgenticPaymentService {
     });
     // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
     // meter record and the gate. A failed post refuses (503),
-    // exactly as a DO meter failure did. The DO insert below is
-    // cache maintenance: best-effort, never a gate.
+    // exactly as a DO meter failure did. The usage_events insert below is
+    // best-effort, never a gate.
     const mppPosted = await postUsageEventBestEffort(this.env, mppEvent, Date.now());
     if (!mppPosted.posted) {
       structuredLog.error("agenticPayments.mpp_metered_gate_usage_meter_failed", {
@@ -1041,11 +1038,11 @@ export class ETradeAgenticPaymentService {
       return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
     }
     try {
-      meter.ensureSchema();
-      meter.insertEvent(mppEvent);
+      await meter.ensureSchema();
+      await meter.insertEvent(mppEvent);
     } catch (err) {
       structuredLog.error("agenticPayments.mpp_metered_gate_usage_cache_failed", {
-        message: `[payments] metered gate ${resource}: DO cache write failed; D1 row is the record.`,
+        message: `[payments] metered gate ${resource}: usage_events write failed; D1 mirror row is the record.`,
         resource,
         error: err instanceof Error ? err.message : String(err),
       });
@@ -1168,7 +1165,11 @@ export class ETradeAgenticPaymentService {
       challenge = this.createX402Challenge(new URL(url).pathname, 0.05, "Agentic Resource");
     }
 
-    // 3. Human-in-the-Loop (HITL) Gate: Check if amount exceeds auto-approval limit
+    // 3. Human-in-the-Loop (HITL) Gate: Check if amount exceeds auto-approval limit.
+    // #7530: the persisted per-identity limit is D1-async and the
+    // constructor holds only the env default — refresh before gating,
+    // or a limit set in an earlier request never takes effect.
+    await this.refreshPersistedAutoApproveLimit();
     const cost = Number(challenge.amount);
     if (cost > this.autoApproveLimitUSD) {
       if (onConfirmationRequired) {
@@ -1314,7 +1315,7 @@ export class ETradeAgenticPaymentService {
     };
 
     if (this.orm?.transactions) {
-      this.orm.transactions.create(txRecord);
+      await this.orm.transactions.create(txRecord);
     }
 
     // #6102: the payment audit row writes to D1 now (see
@@ -1349,21 +1350,16 @@ export class ETradeAgenticPaymentService {
    * AGENTIC_WALLET_SIMULATED_NOTE) — never a live on-chain balance.
    */
   async getWalletStatus(): Promise<AgenticWalletStatus> {
-    return this.getWalletStatusSync();
-  }
-
-  /**
-   * Synchronous core of getWalletStatus — the ledger read is synchronous, and
-   * synchronous consumers (the NLQ sync executor) must render the SAME status
-   * object rather than re-implementing the balance (issue #122).
-   */
-  getWalletStatusSync(): AgenticWalletStatus {
+    // #7530: refresh the persisted per-identity limit (D1-async;
+    // constructor holds only the env default) so status never
+    // reports a stale default after an earlier set_limit.
+    await this.refreshPersistedAutoApproveLimit();
     let totalSpent = 0;
     let totalEarned = 0;
     let count = 0;
 
     if (this.orm?.transactions) {
-      const allTx = this.orm.transactions.findMany();
+      const allTx = await this.orm.transactions.findMany();
       for (const tx of allTx) {
         // Issue #183: wallet status is PER-IDENTITY. Only rows stamped
         // with this service's own identity count — even if the backing
@@ -1429,15 +1425,18 @@ export class ETradeAgenticPaymentService {
    * construction — services are built per request in contexts that may
    * not have the schema ready — so failures fall back to undefined.
    */
-  private loadPersistedAutoApproveLimit(): number | undefined {
+  async refreshPersistedAutoApproveLimit(): Promise<number> {
     try {
-      if (!this.orm?.memory) return undefined;
-      const row = this.orm.memory.findById(this.autoApproveLimitKey());
-      if (!row) return undefined;
+      if (!this.orm?.memory) return this.autoApproveLimitUSD;
+      const row = await this.orm.memory.findById(this.autoApproveLimitKey());
+      if (!row) return this.autoApproveLimitUSD;
       const value = Number(row.value);
-      return Number.isFinite(value) && value >= 0 ? value : undefined;
+      if (Number.isFinite(value) && value >= 0) {
+        this.autoApproveLimitUSD = value;
+      }
+      return this.autoApproveLimitUSD;
     } catch {
-      return undefined;
+      return this.autoApproveLimitUSD;
     }
   }
 
@@ -1451,16 +1450,16 @@ export class ETradeAgenticPaymentService {
    * never actually took effect. A persistence failure propagates: the
    * caller must learn the limit did not take, not be told it did.
    */
-  setAutoApproveLimit(limitUSD: number): void {
+  async setAutoApproveLimit(limitUSD: number): Promise<void> {
     if (limitUSD < 0) throw new Error("Auto-approval limit cannot be negative.");
     this.autoApproveLimitUSD = limitUSD;
     if (this.orm?.memory) {
       const key = this.autoApproveLimitKey();
       const now = new Date().toISOString();
-      if (this.orm.memory.findById(key)) {
-        this.orm.memory.update(key, { value: String(limitUSD), updatedAt: now });
+      if (await this.orm.memory.findById(key)) {
+        await this.orm.memory.update(key, { value: String(limitUSD), updatedAt: now });
       } else {
-        this.orm.memory.create({ key, value: String(limitUSD), updatedAt: now });
+        await this.orm.memory.create({ key, value: String(limitUSD), updatedAt: now });
       }
     }
   }

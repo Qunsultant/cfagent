@@ -4,8 +4,7 @@
  * shape, and the three store surfaces every pipeline stage
  * (J2–J6) persists through. This module carries types and store
  * interfaces ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteJobPipelineAdapter.ts (DO SQLite, agent-hosted),
- * d1JobPipelineAdapter.ts (D1, workflow-hosted), and
+ * d1JobPipelineAdapter.ts (production), and
  * inMemoryJobPipelineAdapter.ts (test double). All storage-shaped
  * calls live in those adapters — never above this layer (global
  * D-D census, #2356).

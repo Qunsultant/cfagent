@@ -25,29 +25,29 @@
  * once per weekday at/after 21:00 UTC, keyed by its OWN durable
  * marker. No new cron trigger (Workers cron ceiling).
  *
- * Issue #2357 (#1976 step 4b, ADR 0022 D-I step 4): the durable
- * transparency record sits behind the reselection port (src/data/
- * reselectionPorts.ts; DO adapter in doSqliteReselectionAdapter.ts,
- * composed by createStrategyClusterPorts.ts). The pure policy
- * (schedule guard, evidence, re-selection) stays here, unchanged.
+ * #7530 DO-exit: the durable transparency record is the D1
+ * reselection store (SupraRes adapters barrel) over AGENT_DB,
+ * composed by createStrategyClusterPorts.ts; unbound AGENT_DB
+ * fails closed. The pure policy (schedule guard, evidence,
+ * re-selection) stays here, unchanged.
  */
 
-import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import {
   researchTickDateKey,
   type ResearchFireHourConfig,
   type ResearchTickDecision,
 } from "./researchScheduleGuard";
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../config/researchJobConfig";
-import { DoSqliteReselectionStore } from "../data/doSqliteReselectionAdapter";
-import { D1ReselectionStore } from "../supra/suprares/adapters/d1ReselectionAdapter";
+import { D1ReselectionStore } from "../supra/suprares/adapters";
+import {
+  requireAgentDb,
+  type StrategyClusterEnv,
+} from "../data/createStrategyClusterPorts";
 import type {
   ReselectionActiveEntry,
   ReselectionLogEntry,
   ReselectionProposal,
   ReselectionRegime,
-  ReselectionSqlExecutor,
-  ReselectionStore,
   StrategyRegimeEvidence,
 } from "../data/reselectionPorts";
 
@@ -324,16 +324,17 @@ export function reselectStrategyBank(input: {
 /* Durable transparency record (append-only, per tenant)               */
 /* ------------------------------------------------------------------ */
 
-function store(sql: ReselectionSqlExecutor): ReselectionStore {
-  return new DoSqliteReselectionStore(sql);
+/** #7530 DO-exit: reselection serves from D1 (AGENT_DB) only. */
+export type ReselectionEnv = StrategyClusterEnv;
+
+function store(env: ReselectionEnv): D1ReselectionStore {
+  return new D1ReselectionStore(requireAgentDb(env, "strategy-reselection"));
 }
 
-/** #7530 DO-exit: AGENT_DB-bound hosts serve reselection from D1. */
-export interface ReselectionEnv { AGENT_DB?: D1Database }
-
-export async function ensureStrategyBankProposalTable(sql: any, env?: ReselectionEnv): Promise<void> {
-  if (resolveAgentDbBinding(env)) return; // D1 schema pre-deploy
-  store(sql).ensureTable();
+export async function ensureStrategyBankProposalTable(
+  env: ReselectionEnv,
+): Promise<void> {
+  await store(env).ensureSchema(); // D1 schema pre-deploy (#7530)
 }
 
 /**
@@ -342,28 +343,24 @@ export async function ensureStrategyBankProposalTable(sql: any, env?: Reselectio
  * table is never touched here (Phase 5 owns promotion).
  */
 export async function recordReselectionProposal(
-  sql: any,
+  env: ReselectionEnv,
   userLogin: string,
   proposal: ReselectionProposal,
-  env?: ReselectionEnv
 ): Promise<string> {
-  await ensureStrategyBankProposalTable(sql, env);
+  await ensureStrategyBankProposalTable(env);
   const id = `sbp-${
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   }`;
-  const db = resolveAgentDbBinding(env); if (db) await new D1ReselectionStore(db).insertProposal(id, userLogin, proposal);
-  else store(sql).insertProposal(id, userLogin, proposal);
+  await store(env).insertProposal(id, userLogin, proposal);
   return id;
 }
 
 export async function listReselectionProposals(
-  sql: any,
+  env: ReselectionEnv,
   userLogin: string,
   limit = 20,
-  env?: ReselectionEnv
 ): Promise<Array<{ id: string; regime: string; createdAt: string; proposal: ReselectionProposal }>> {
-  const db = resolveAgentDbBinding(env); if (db) return new D1ReselectionStore(db).listProposals(userLogin, limit);
-  return store(sql).listProposals(userLogin, limit);
+  return store(env).listProposals(userLogin, limit);
 }

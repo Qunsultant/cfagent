@@ -12,8 +12,8 @@
  *    across instances;
  *  - SCHEMA_MIGRATION_MODE resolution run > session > user > env >
  *    built-in legacy, invalid failing closed to legacy;
- *  - the screen-run-lock store wired through the framework in managed
- *    mode, byte-identical legacy behavior in legacy mode (default).
+ *  - the screen-run-lock store on D1 (#7530: pre-deployed schema,
+ *    no runtime migration ledger; mode resolution still pinned).
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -31,11 +31,9 @@ import {
   type DoSchemaMigration,
   type DoSchemaMigrationSql,
 } from "../src/data/doSchemaMigrations";
-import {
-  DoSqliteScreenRunLock,
-  SCREEN_RUN_LOCK_SCHEMA_MIGRATION,
-} from "../src/data/doSqliteScreenRunLockAdapter";
-import { createScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
+import { D1ScreenRunLock } from "../src/supra/suprarec/adapters/d1ScreenRunLockAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { createD1ScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
 
 function makeSql(): DoSchemaMigrationSql {
   const db = new DatabaseSync(":memory:");
@@ -247,45 +245,31 @@ describe("#1767 DO schema-migration framework", () => {
   });
 });
 
-describe("#1767 screen-run-lock store through the framework", () => {
-  it("managed mode creates the table AND records the ledger row; lock still works", () => {
-    const sql = makeSql();
-    const lock = new DoSqliteScreenRunLock(sql, {
+describe("#1767 screen-run-lock store on D1 (#7530)", () => {
+  it("acquire / isRunning / release over the pre-deployed table; no runtime ledger", async () => {
+    const db = new FakeD1Database();
+    const lock = new D1ScreenRunLock(db as never, {
       schemaMigrationMode: "managed",
     });
-    const first = lock.acquire("alice", "nasdaq100", 1000);
+    const first = await lock.acquire("alice", "nasdaq100", 1000);
     expect(first.acquired).toBe(true);
-    expect(
-      listAppliedDoSchemaMigrations(sql, "screen_run_locks"),
-    ).toEqual([{ version: 1, name: SCREEN_RUN_LOCK_SCHEMA_MIGRATION.name }]);
-    expect(lock.isRunning("alice", "nasdaq100", 1001).running).toBe(true);
-    lock.release("alice", "nasdaq100", first.token);
-    expect(lock.isRunning("alice", "nasdaq100", 1002).running).toBe(false);
-    // Second ensure in managed mode is a ledger no-op, not a re-create.
-    lock.acquire("alice", "nasdaq100", 2000);
-    expect(
-      listAppliedDoSchemaMigrations(sql, "screen_run_locks"),
-    ).toHaveLength(1);
+    expect((await lock.isRunning("alice", "nasdaq100", 1001)).running).toBe(true);
+    // A second acquire while held does not take the lock.
+    expect((await lock.acquire("alice", "nasdaq100", 1002)).acquired).toBe(false);
+    await lock.release("alice", "nasdaq100", first.token);
+    expect((await lock.isRunning("alice", "nasdaq100", 1003)).running).toBe(false);
+    const again = await lock.acquire("alice", "nasdaq100", 2000);
+    expect(again.acquired).toBe(true);
   });
 
-  it("legacy mode (default) keeps the exact old behavior: table, no ledger", () => {
-    const sql = makeSql();
-    const lock = new DoSqliteScreenRunLock(sql);
-    const first = lock.acquire("alice", "nasdaq100", 1000);
-    expect(first.acquired).toBe(true);
-    expect(listAppliedDoSchemaMigrations(sql, "screen_run_locks")).toEqual([]);
-  });
-
-  it("the composition root forwards an env-resolved managed mode", () => {
-    const sql = makeSql();
-    const lock = createScreenRunLockPort(sql, {
+  it("the composition root resolves the env mode and fails closed without AGENT_DB", async () => {
+    const db = new FakeD1Database();
+    const lock = createD1ScreenRunLockPort(db as never, {
       env: { SCHEMA_MIGRATION_MODE: "managed" },
     });
-    lock.acquire("alice", "nasdaq100", 1000);
-    expect(
-      listAppliedDoSchemaMigrations(sql, "screen_run_locks"),
-    ).toHaveLength(1);
-    const legacy = createScreenRunLockPort(makeSql(), {});
-    legacy.acquire("alice", "nasdaq100", 1000);
+    expect((await lock.acquire("alice", "nasdaq100", 1000)).acquired).toBe(true);
+    const legacy = createD1ScreenRunLockPort(new FakeD1Database() as never, {});
+    expect((await legacy.acquire("alice", "nasdaq100", 1000)).acquired).toBe(true);
+    expect(() => createD1ScreenRunLockPort(undefined as never, {})).toThrow();
   });
 });

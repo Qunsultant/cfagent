@@ -46,7 +46,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MockSqlStorage } from "./mock-sql";
@@ -58,7 +58,10 @@ import {
   doStatementSql,
   doTableSql,
 } from "../src/data/schemaComponent/doCatalogue.deprecated";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import {
+  remainderAlterSql,
+  remainderFrozenTableSql,
+} from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { ormIndexSql, ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import { resolveStatementText } from "../src/data/schemaComponent/executor";
@@ -68,67 +71,6 @@ import {
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
 
-import { DoSqliteAdaptationAuditStore } from "../src/data/doSqliteAdaptationAuditAdapter";
-import { DoSqliteAutopilotStateStore } from "../src/data/doSqliteAutopilotStateAdapter";
-import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
-import { DoSqliteChallengerStore } from "../src/data/doSqliteChallengerAdapter";
-import { DoSqliteComparisonLedgerStore } from "../src/data/doSqliteComparisonLedgerAdapter";
-import { SqlDiscoveryAlertStore } from "../src/data/doSqliteDiscoveryAlertAdapter";
-import { SqlDiscoveryRunStore } from "../src/data/doSqliteDiscoveryRunAdapter";
-import { SqlDiscoverySetupStore } from "../src/data/doSqliteDiscoverySetupAdapter";
-import { SqlEnrichmentStore } from "../src/data/doSqliteEnrichmentAdapter";
-import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter.deprecated";
-import { DoSqliteGoalScenarioStore } from "../src/data/doSqliteGoalScenarioAdapter";
-import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
-import { DoSqliteJobOutcomeStore } from "../src/data/doSqliteJobOutcomeAdapter";
-import {
-  JOB_PIPELINE_ARTIFACTS_DDL,
-  JOB_PIPELINE_DEFINITIONS_DDL,
-  JOB_PIPELINE_INSTANCES_DDL,
-  JOB_PIPELINE_SCHEMA_MIGRATION,
-  DoSqliteJobPipelineStores,
-} from "../src/data/doSqliteJobPipelineAdapter";
-import {
-  MAS_SETTINGS_DDL,
-  DoSqliteSettingsAdapter,
-} from "../src/data/doSqliteOrmAdapters";
-import { DoSqliteOutcomeTrackingStore } from "../src/data/doSqliteOutcomeTrackingAdapter";
-import { DoSqlitePolicyVerdictStore } from "../src/data/doSqlitePolicyVerdictAdapter";
-import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
-import {
-  ensureProviderConfigTable,
-  ensureProviderRoutingTable,
-} from "../src/data/doSqliteProviderConfigAdapter.deprecated";
-import { DoSqliteReportConfirmationStore } from "../src/data/doSqliteReportConfirmationAdapter";
-import {
-  DoSqliteResearchSettingsStore,
-  DoSqliteResearchTaskStore,
-  DoSqliteResearchRunStore,
-  DoSqliteResearchEvaluationStore,
-} from "../src/data/doSqliteResearchStoreAdapter";
-import { DoSqliteReselectionStore } from "../src/data/doSqliteReselectionAdapter";
-import { DoSqliteRunRegistryStore } from "../src/data/doSqliteRunRegistryAdapter";
-import { SqlScanRunStore } from "../src/data/doSqliteScanRunAdapter";
-import {
-  SCREEN_RUN_LOCK_SCHEMA_MIGRATION,
-  DoSqliteScreenRunLock,
-} from "../src/data/doSqliteScreenRunLockAdapter";
-import { DoSqliteScreenerPresetStore } from "../src/data/doSqliteScreenerPresetAdapter";
-import { DoSqliteScreeningActivityStore } from "../src/data/doSqliteScreeningActivityAdapter";
-import { DoSqliteStockCopilotPositionStore } from "../src/data/doSqliteStockCopilotStoreAdapter";
-import {
-  DoSqliteStockCopilotActivityStore,
-  DoSqliteStockCopilotControlStore,
-  DoSqliteStockCopilotMemoryStore,
-} from "../src/data/doSqliteStockCopilotSurfaceAdapter";
-import { DoSqliteStrategyPolicyStore } from "../src/data/doSqliteStrategyPolicyAdapter";
-import { SqlStrategyProfileStore } from "../src/data/doSqliteStrategyProfileAdapter";
-import { DoSqliteStrategyReviewStore } from "../src/data/doSqliteStrategyReviewAdapter";
-import { DoSqliteStrategyWeightsStore } from "../src/data/doSqliteStrategyWeightsAdapter";
-import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdapter";
-import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
-import { DoSqliteUserRequestQuota } from "../src/data/doSqliteUserRequestQuotaAdapter";
-import { ensureWorkspaceSqlSchema } from "../src/data/doSqliteWorkspaceStoreAdapter";
 import { readDoSchemaVersion } from "../src/data/doSchemaMarker";
 import { listAppliedDoSchemaMigrations } from "../src/data/doSchemaMigrations";
 
@@ -288,16 +230,6 @@ class RecordingSqlStorage extends MockSqlStorage {
   }
 }
 
-type AnyStore = Record<string, unknown>;
-
-function callEnsure(store: AnyStore, method: string): void {
-  const fn = store[method];
-  if (typeof fn !== "function") {
-    throw new Error(`no method ${method} on store`);
-  }
-  (fn as () => void).call(store);
-}
-
 /**
  * Issue #6101 — the frozen DO job_run_records ensure + listRecent
  * statement list, replayed from the catalogues that own each
@@ -368,14 +300,15 @@ function replayJobStageEventList(rec: RecordingSqlStorage): void {
 }
 
 /**
- * Drive every adapter's ensure path on a fresh recorder, in the same
- * order as the base capture. This is the same driver the generator
- * used on the base tree — the executed-list pin below asserts the
- * delegated adapters reproduce those lists exactly.
+ * #7530 (DO-exit): the delegated DO adapters are deleted, so their
+ * ensure paths no longer exist to drive — the executed-list pin for
+ * them has no D1 equivalent (D1 schema is pre-deploy; runtime ensure
+ * is a no-op) and is retired below in favour of a deleted-files pin.
+ * What still executes is driven here: the two frozen catalogue
+ * replays (#6101) and the two surviving schema-marker modules.
  */
 async function driveAll(): Promise<BaseCapture[]> {
   const captures: BaseCapture[] = [];
-  const pending: Array<Promise<void>> = [];
   const cap = (
     adapter: string,
     file: string,
@@ -383,171 +316,17 @@ async function driveAll(): Promise<BaseCapture[]> {
     run: (rec: RecordingSqlStorage) => unknown,
   ) => {
     const rec = new RecordingSqlStorage();
-    const out = run(rec);
-    if (out instanceof Promise) {
-      pending.push(
-        out.then(() => {
-          captures.push({ adapter, file, trigger, queries: rec.queries });
-        }),
-      );
-      return;
-    }
+    run(rec);
     captures.push({ adapter, file, trigger, queries: rec.queries });
   };
-
-  cap("DoSqliteAdaptationAuditStore", "doSqliteAdaptationAuditAdapter.ts", "ensureTable()", (rec) =>
-    new DoSqliteAdaptationAuditStore(rec as never).ensureTable());
-  // #8170 archived the adapter; replay its frozen ensureSchema statements.
-  cap("DoSqliteAnalyzedDatasetStore", "doSqliteAnalyzedDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
-    rec.exec(doTableSql("job_analyzed_datasets"));
-    rec.exec(doIndexSql("idx_job_analyzed_datasets_job"));
-  });
-  cap("DoSqliteAsyncJobStore", "doSqliteAsyncJobAdapter.deprecated.ts", "ensureSchema()", (rec) => {
-    // #7505: DO adapter deprecated by rename (D1 ledger); replay frozen statements.
-    rec.exec(doTableSql("mas_async_jobs"));
-    rec.exec(doIndexSql("idx_mas_async_jobs_session_created"));
-    rec.exec(doIndexSql("idx_mas_async_jobs_status_created"));
-    rec.exec("PRAGMA table_info(mas_async_jobs)");
-    for (const c of ["parent_job_id","job_kind","channel","not_before","stage","chain_id","stuck_alerted_at","trigger","triggered_by","tenant_id","schedule_id","last_activity_at","error_code","host_version"]) rec.exec(remainderAlterSql("mas_async_jobs", c));
-    rec.exec(doIndexSql("idx_mas_async_jobs_parent"));
-    rec.exec(doIndexSql("idx_mas_async_jobs_chain"));
-  });
-  cap("DoSqliteAutopilotStateStore", "doSqliteAutopilotStateAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteAutopilotStateStore(rec as never).ensureSchema());
-  cap("DoSqliteCanonicalReportStore", "doSqliteCanonicalReportStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteCanonicalReportStore(rec as never).ensureSchema());
-  cap("DoSqliteChallengerStore", "doSqliteChallengerAdapter.ts", "ensureTables()", (rec) =>
-    new DoSqliteChallengerStore(rec as never).ensureTables());
-  cap("DoSqliteComparisonLedgerStore", "doSqliteComparisonLedgerAdapter.ts", "ensureTable()", (rec) =>
-    new DoSqliteComparisonLedgerStore(rec as never).ensureTable());
-  cap("DoSqliteDeliveryDatasetStore", "doSqliteDeliveryDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
-    rec.exec(doTableSql("job_delivery_datasets"));
-    rec.exec(doIndexSql("idx_job_delivery_datasets_job"));
-  });
-  cap("SqlDiscoveryAlertStore", "doSqliteDiscoveryAlertAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlDiscoveryAlertStore(rec as never) as unknown as AnyStore, "ensure"));
-  cap("SqlDiscoveryRunStore", "doSqliteDiscoveryRunAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlDiscoveryRunStore(rec as never) as unknown as AnyStore, "ensure"));
-  cap("SqlDiscoverySetupStore", "doSqliteDiscoverySetupAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlDiscoverySetupStore(rec as never) as unknown as AnyStore, "ensure"));
-  cap("DoSqliteEnrichedDatasetStore", "doSqliteEnrichedDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
-    rec.exec(doTableSql("job_enriched_datasets"));
-    rec.exec(doIndexSql("idx_job_enriched_datasets_job"));
-  });
-  cap("SqlEnrichmentStore", "doSqliteEnrichmentAdapter.ts", "ensureTables()", (rec) =>
-    new SqlEnrichmentStore(rec as never).ensureTables());
-  cap("SqlFeedSnapshotStore", "doSqliteFeedSnapshotAdapter.deprecated.ts", "ensureTables() [private]", (rec) =>
-    callEnsure(new SqlFeedSnapshotStore(rec as never) as unknown as AnyStore, "ensureTables"));
-  cap("DoSqliteGeneratedDatasetStore", "doSqliteGeneratedDatasetAdapter.ts", "ensureSchema() [private]", (rec) => {
-    rec.exec(doTableSql("job_generated_datasets"));
-    rec.exec(doIndexSql("idx_job_generated_datasets_job"));
-  });
-  cap("DoSqliteGoalScenarioStore", "doSqliteGoalScenarioAdapter.ts", "ensureTables()", (rec) =>
-    new DoSqliteGoalScenarioStore(rec as never).ensureTables());
-  // #7298 (Normalization S2) retired SqlIndexListStore and SqlIvHistoryStore
-  // to D1; replay their frozen DO statement lists from the catalogues just
-  // like #6101 did for job_run_records and job_stage_events.
-  cap("SqlIndexListStore", "doSqliteIndexListAdapter.ts", "ensureTables() [private]", (rec) => {
-    rec.exec(doTableSql("mas_index_lists"));
-    rec.exec(doIndexSql("idx_mas_index_lists_lookup"));
-  });
-  cap("SqlIvHistoryStore", "doSqliteIvHistoryAdapter.ts", "ensure() [private]", (rec) => {
-    rec.exec(doTableSql("mas_iv_history"));
-    rec.exec(remainderAlterSql("mas_iv_history", "broker"));
-    rec.exec(doIndexSql("idx_mas_iv_history_symbol_date"));
-  });
-  cap("DoSqliteJobOutcomeStore", "doSqliteJobOutcomeAdapter.ts", "ensureTables()", (rec) =>
-    new DoSqliteJobOutcomeStore(rec as never).ensureTables());
-  cap("DoSqliteJobOutcomeStore.maybePrune", "doSqliteJobOutcomeAdapter.ts", "maybePrune(0) — non-ensure path: ensureMetaTable()", (rec) =>
-    new DoSqliteJobOutcomeStore(rec as never).maybePrune(0));
-  cap("DoSqliteJobPipelineStores", "doSqliteJobPipelineAdapter.ts", "ensureSchema() [private, legacy]", (rec) =>
-    callEnsure(new DoSqliteJobPipelineStores(rec as never) as unknown as AnyStore, "ensureSchema"));
-  // Issue #6101 — the DO adapter is deleted; the frozen DO
-  // statements its listRecent(10) executed are replayed from the
-  // catalogues that own them (DO table + index, remainder ALTERs,
-  // ORM recent index), so the executed-list pin still proves the
-  // bytes. The adapter/file/trigger labels stay the base pin's.
   cap("SqlJobRunRecordStore", "doSqliteJobRunRecordAdapter.ts", "listRecent(10)", (rec) =>
     replayJobRunRecordList(rec));
-  // Issue #6101 (step 7) — the DO adapter is deleted; the frozen DO
-  // statements its listByRun() executed are replayed from the
-  // catalogues that own them (DO table + index, remainder ALTERs),
-  // so the executed-list pin still proves the bytes. The
-  // adapter/file/trigger labels stay the base pin's. The replay is
-  // async on purpose: the deleted listByRun() was async, so its
-  // capture landed last in the base fixture (index 56 of 57) via
-  // the pending path — a sync replay would land at position 22.
-  cap("JobStageEventStore", "doSqliteJobStageEventAdapter.ts", "listByRun()", async (rec) => {
-    replayJobStageEventList(rec);
-  });
-  cap("DoSqliteSettingsAdapter", "doSqliteOrmAdapters.ts", "ensureSchema()", (rec) =>
-    new DoSqliteSettingsAdapter(rec as never).ensureSchema());
-  cap("DoSqliteOutcomeTrackingStore", "doSqliteOutcomeTrackingAdapter.ts", "ensureTable()", (rec) =>
-    new DoSqliteOutcomeTrackingStore(rec as never, new DoSqliteGoalScenarioStore(rec as never)).ensureTable());
-  cap("SqlPendingScheduleApprovalStore", "doSqlitePendingScheduleApprovalsAdapter.ts", "loadAll()", (rec) => {
-    rec.exec(doTableSql("pending_schedule_approvals"));
-    rec.exec("SELECT * FROM pending_schedule_approvals ORDER BY requested_at ASC");
-  });
-  cap("DoSqlitePolicyVerdictStore", "doSqlitePolicyVerdictAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqlitePolicyVerdictStore(rec as never).ensureSchema());
-  cap("ensureCaptureTable", "doSqliteProviderCaptureAdapter.deprecated.ts", "ensureCaptureTable(sql)", (rec) =>
-    ensureCaptureTable(rec as never));
-  cap("ensureProviderConfigTable", "doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderConfigTable(sql)", (rec) =>
-    ensureProviderConfigTable(rec as never));
-  cap("ensureProviderRoutingTable", "doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderRoutingTable(sql)", (rec) =>
-    ensureProviderRoutingTable(rec as never));
-  cap("DoSqliteReportConfirmationStore", "doSqliteReportConfirmationAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteReportConfirmationStore(rec as never).ensureSchema());
-  cap("DoSqliteResearchSettingsStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteResearchSettingsStore(rec as never).ensureSchema());
-  cap("DoSqliteResearchTaskStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteResearchTaskStore(rec as never).ensureSchema());
-  cap("DoSqliteResearchRunStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteResearchRunStore(rec as never).ensureSchema());
-  cap("DoSqliteResearchEvaluationStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteResearchEvaluationStore(rec as never).ensureSchema());
-  cap("DoSqliteReselectionStore", "doSqliteReselectionAdapter.ts", "ensureTable()", (rec) =>
-    new DoSqliteReselectionStore(rec as never).ensureTable());
-  cap("DoSqliteRunRegistryStore", "doSqliteRunRegistryAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteRunRegistryStore(rec as never).ensureSchema());
-  cap("SqlScanRunStore", "doSqliteScanRunAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlScanRunStore(rec as never) as unknown as AnyStore, "ensure"));
-  cap("DoSqliteScreenRunLock", "doSqliteScreenRunLockAdapter.ts", "ensureSchema() [legacy]", (rec) =>
-    new DoSqliteScreenRunLock(rec as never).ensureSchema());
-  cap("DoSqliteScreenerPresetStore", "doSqliteScreenerPresetAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteScreenerPresetStore(rec as never).ensureSchema());
-  cap("DoSqliteScreeningActivityStore", "doSqliteScreeningActivityAdapter.ts", "ensureTable()", (rec) =>
-    new DoSqliteScreeningActivityStore(rec as never).ensureTable());
-  cap("DoSqliteStockCopilotPositionStore", "doSqliteStockCopilotStoreAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteStockCopilotPositionStore(rec as never).ensureSchema());
-  cap("DoSqliteStockCopilotActivityStore", "doSqliteStockCopilotSurfaceAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteStockCopilotActivityStore(rec as never).ensureSchema());
-  cap("DoSqliteStockCopilotControlStore", "doSqliteStockCopilotSurfaceAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteStockCopilotControlStore(rec as never).ensureSchema());
-  cap("DoSqliteStockCopilotMemoryStore", "doSqliteStockCopilotSurfaceAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteStockCopilotMemoryStore(rec as never).ensureSchema());
-  cap("DoSqliteStrategyPolicyStore", "doSqliteStrategyPolicyAdapter.ts", "ensureTables()", (rec) =>
-    new DoSqliteStrategyPolicyStore(rec as never).ensureTables());
-  cap("SqlStrategyProfileStore", "doSqliteStrategyProfileAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlStrategyProfileStore(rec as never) as unknown as AnyStore, "ensure"));
-  cap("DoSqliteStrategyReviewStore", "doSqliteStrategyReviewAdapter.ts", "ensureTable()", (rec) =>
-    new DoSqliteStrategyReviewStore(rec as never).ensureTable());
-  cap("DoSqliteStrategyWeightsStore", "doSqliteStrategyWeightsAdapter.ts", "ensureTables()", (rec) =>
-    new DoSqliteStrategyWeightsStore(rec as never).ensureTables());
-  cap("SqlUnifiedScheduleStore", "doSqliteUnifiedScheduleAdapter.ts", "list()", (rec) =>
-    new SqlUnifiedScheduleStore(rec as never).list());
-  cap("DoSqliteUsageEventStore", "doSqliteUsageEventAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteUsageEventStore(rec as never).ensureSchema());
-  cap("DoSqliteUserRequestQuota", "doSqliteUserRequestQuotaAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteUserRequestQuota(rec as never).ensureSchema());
-  cap("ensureWorkspaceSqlSchema", "doSqliteWorkspaceStoreAdapter.ts", "ensureWorkspaceSqlSchema(sql)", (rec) =>
-    ensureWorkspaceSqlSchema(rec as never));
   cap("readDoSchemaVersion", "doSchemaMarker.ts", "readDoSchemaVersion(sql)", (rec) =>
     readDoSchemaVersion(rec as never));
   cap("listAppliedDoSchemaMigrations", "doSchemaMigrations.ts", "listAppliedDoSchemaMigrations(sql, probe)", (rec) =>
     listAppliedDoSchemaMigrations(rec as never, "probe-store"));
-
-  await Promise.all(pending);
+  cap("JobStageEventStore", "doSqliteJobStageEventAdapter.ts", "listByRun()", (rec) =>
+    replayJobStageEventList(rec));
   return captures;
 }
 
@@ -668,24 +447,27 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     }
   });
 
-  it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
+  it("surviving triggers execute the expected statement counts and externalized SQL; deleted adapters stay deleted (#7530)", async () => {
     const base = baseCaptures();
     expect(base.length).toBe(55); // #7865 -1 archived paused adapter // #7385: DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
-    expect(actual.length).toBe(55);
-    const actualByKey = new Map(
-      actual.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
+    // #7530: only the two frozen catalogue replays and the two
+    // schema-marker modules still execute; every other base capture
+    // was a DO adapter ensure path, deleted with the DO exit. D1
+    // ensure is pre-deploy/no-op, so there is no D1 executed list
+    // to pin in their place.
+    expect(actual.length).toBe(4);
+    const baseByKey = new Map(
+      base.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
     );
-    expect(actualByKey.size).toBe(base.length);
-    for (const expected of base) {
-      const key = `${expected.adapter}\0${expected.trigger}`;
-      const capture = actualByKey.get(key);
-      expect(capture, `capture ${expected.adapter} / ${expected.trigger}`).toBeDefined();
-      expect(capture!.file).toBe(expected.file);
-      expect(capture!.queries).toHaveLength(expected.queries.length);
-      for (let j = 0; j < expected.queries.length; j++) {
-        const expQ = expected.queries[j];
-        const actQ = capture!.queries[j];
+    for (const capture of actual) {
+      const expected = baseByKey.get(`${capture.adapter}\0${capture.trigger}`);
+      expect(expected, `capture ${capture.adapter} / ${capture.trigger}`).toBeDefined();
+      expect(capture.file).toBe(expected!.file);
+      expect(capture.queries).toHaveLength(expected!.queries.length);
+      for (let j = 0; j < expected!.queries.length; j++) {
+        const expQ = expected!.queries[j];
+        const actQ = capture.queries[j];
         const createMatch = expQ.match(/^\s*CREATE TABLE IF NOT EXISTS\s+([^\s(]+)/i);
         const indexMatch = expQ.match(/^\s*CREATE (?:UNIQUE )?INDEX IF NOT EXISTS\s+([^\s(]+)/i);
         if (createMatch) {
@@ -693,46 +475,59 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
         } else if (indexMatch && actQ !== expQ) {
           expect(actQ).toBe(doIndexSql(indexMatch[1]));
         } else {
-          expect(actQ, `capture ${expected.adapter} / ${expected.trigger} [${j}]`).toBe(expQ);
+          expect(actQ, `capture ${capture.adapter} / ${capture.trigger} [${j}]`).toBe(expQ);
         }
       }
     }
+    // The deleted delegated adapter files stay deleted; only the
+    // two schema-marker modules survive.
+    const srcRoot = path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "src",
+    );
+    for (const file of DO_DELEGATED_FILES) {
+      const survives =
+        file === "data/doSchemaMarker.ts" || file === "data/doSchemaMigrations.ts";
+      expect(existsSync(path.join(srcRoot, file)), file).toBe(survives);
+    }
   });
 
-  it("the exported DDL consts resolve from externalized SQL, and managed migrations ride them", () => {
-    expect(JOB_PIPELINE_DEFINITIONS_DDL).toBe(
-      doTableSql("job_pipeline_definitions"),
-    );
-    expect(JOB_PIPELINE_INSTANCES_DDL).toBe(
-      doTableSql("job_pipeline_instances"),
-    );
-    expect(JOB_PIPELINE_ARTIFACTS_DDL).toBe(
-      doTableSql("job_pipeline_artifacts"),
-    );
-    expect(MAS_SETTINGS_DDL).toBe(doTableSql("mas_settings"));
-    expect(SCREEN_RUN_LOCK_SCHEMA_MIGRATION.up).toEqual([
-      doTableSql("screen_run_locks"),
-    ]);
-    // #6117 (S3 key atomization) — the v1 migration `up` is now 3
-    // statements: the idx_job_pipeline_artifacts_run index is gone,
-    // subsumed by the composite PK (run_id, artifact_key).
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(3);
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[2]).toBe(
-      JOB_PIPELINE_ARTIFACTS_DDL,
-    );
+  it("the catalogue DDL resolves from externalized SQL, and the frozen v1 copies stay sha-pinned (#7530)", () => {
+    // #7530: the exported DDL consts and managed migrations lived in
+    // the deleted DO adapters; the catalogue statements they resolved
+    // to are pinned directly instead.
+    for (const table of [
+      "job_analyzed_datasets",
+      "job_delivery_datasets",
+      "job_enriched_datasets",
+      "job_generated_datasets",
+      "job_pipeline_definitions",
+      "job_pipeline_instances",
+      "job_pipeline_artifacts",
+      "mas_settings",
+      "screen_run_locks",
+    ]) {
+      expect(doTableSql(table)).toContain(table);
+    }
+    for (const index of [
+      "idx_job_analyzed_datasets_job",
+      "idx_job_delivery_datasets_job",
+      "idx_job_enriched_datasets_job",
+      "idx_job_generated_datasets_job",
+    ]) {
+      expect(doIndexSql(index)).toContain(index);
+    }
     expect(
       createHash("sha256")
-        .update(JOB_PIPELINE_SCHEMA_MIGRATION.up[0], "utf8")
+        .update(remainderFrozenTableSql("job_pipeline_definitions"), "utf8")
         .digest("hex"),
     ).toBe(FROZEN_JOB_PIPELINE_DEFINITIONS_SHA256);
     expect(
       createHash("sha256")
-        .update(JOB_PIPELINE_SCHEMA_MIGRATION.up[1], "utf8")
+        .update(remainderFrozenTableSql("job_pipeline_instances"), "utf8")
         .digest("hex"),
     ).toBe(FROZEN_JOB_PIPELINE_INSTANCES_SHA256);
-    // The parameterized mas_reports entries resolve to the base text:
-    // the resolved table statement is exactly what the base adapter
-    // executed (first query of the base CanonicalReport capture).
     const canonicalBase = baseCaptures().find(
       (c) => c.adapter === "DoSqliteCanonicalReportStore",
     );
@@ -759,7 +554,11 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     // template-assembled statement cannot hide behind ${TABLE}.
     const ddlPattern =
       /\bCREATE TABLE\b|\bCREATE (?:UNIQUE )?INDEX\b|\bALTER TABLE\b/;
-    for (const file of DO_DELEGATED_FILES) {
+    // #7530: deleted delegated files are pinned absent above; scan
+    // the survivors (the two schema-marker modules).
+    for (const file of DO_DELEGATED_FILES.filter((f) =>
+      existsSync(path.join(srcRoot, f)),
+    )) {
       const lines = readFileSync(path.join(srcRoot, file), "utf8").split("\n");
       for (const line of lines) {
         const trimmed = line.trim();

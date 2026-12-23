@@ -56,7 +56,7 @@ vi.mock("../src/services/marketDataResearch", async (importOriginal) => ({
 }));
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
 import { APPROVED_PREMIUM_PRICES, approvedPremiumCatalogue } from "./premiumPriceCatalogueFixture";
@@ -129,9 +129,8 @@ const mockEnv: any = {
 };
 
 function makeOrm(sessionId: string) {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema(sessionId);
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   return { sql, orm };
 }
 
@@ -242,7 +241,7 @@ describe("#1728 P-1 draft_payment: gateway validation + description default", ()
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toContain('Unsupported payment gateway: "bogus-gateway"');
     expect(err.message).toContain(SUPPORTED_GATEWAYS.join(", "));
-    expect(orm.transactions.findMany().length).toBe(0);
+    expect((await orm.transactions.findMany()).length).toBe(0);
   });
 
   it("rest mode: omitted description stores empty (the #514 route pin), not the generic default", async () => {
@@ -420,7 +419,7 @@ describe("#1728 P-3 get_transactions: query surface + presentation", () => {
   it("route transactions: mode=mcp honors limit/status raw; rest legacy remaps + summarizes identically to the command rest shape", async () => {
     const orm = seedLedger();
     const { sql } = (() => {
-      const s = new MockSqlStorage();
+      const s = new FakeD1Database();
       return { sql: s };
     })();
     // Route harness needs the same ORM the rows live in; ensureTables
@@ -460,7 +459,7 @@ describe("#1728 P-4 gateways: IDENTICAL, pin only", () => {
     expect(cmdOut.count).toBe(1);
 
     const auditMock = vi.fn();
-    const res = await handlePaymentsRoutes(undefined, undefined, { env: mockEnv, ensureTables: () => new MockSqlStorage() as any, getOrm: () => orm, audit: auditMock }, req("GET", "/payments/gateways"), urlOf("/payments/gateways"), "/payments/gateways", "p4");
+    const res = await handlePaymentsRoutes(undefined, undefined, { env: mockEnv, ensureTables: () => new FakeD1Database() as any, getOrm: () => orm, audit: auditMock }, req("GET", "/payments/gateways"), urlOf("/payments/gateways"), "/payments/gateways", "p4");
     const body: any = await res!.json();
     expect(Object.keys(body).sort()).toEqual(["agentDids", "gateways", "userDid"]);
     expect("count" in body).toBe(false);
@@ -635,7 +634,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     // route-level served expectation supplies it too.
     const routeCtx: any = {
       env: { ...mockEnv, AGENT_DB: new MockD1Database() },
-      sql: new MockSqlStorage(),
+      sql: new FakeD1Database(),
       getOrm: () => orm,
       getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),

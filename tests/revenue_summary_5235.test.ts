@@ -28,7 +28,7 @@
  * - grossRevenue / netRevenue formulas are UNCHANGED; the new
  *   lines are additive.
  */
-import { DatabaseSync } from "node:sqlite";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { describe, expect, it } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { marketplaceSeedData } from "../src/data/marketplacePorts";
@@ -38,40 +38,16 @@ import {
 } from "../src/services/meteredPaymentGate";
 import { buildCfpayChargeTransaction } from "../src/services/cfpayLedger";
 
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-  transactionSync<T>(closure: (txn: { sql: SqliteTestStorage }) => T): T {
-    this.sqlite.exec("BEGIN");
-    try {
-      const result = closure({ sql: this });
-      this.sqlite.exec("COMMIT");
-      return result;
-    } catch (err) {
-      this.sqlite.exec("ROLLBACK");
-      throw err;
-    }
-  }
-}
-
-function freshOrm(): { orm: DatabaseORM; storage: SqliteTestStorage } {
-  const storage = new SqliteTestStorage();
+async function freshOrm(): Promise<{ orm: DatabaseORM; storage: FakeD1Database }> {
+  const storage = new FakeD1Database();
   const orm = new DatabaseORM(storage as never);
-  orm.initializeSchema("sess-5235");
   // #7893: production DO marketplace seeding is deleted (D1
   // ensureD1Marketplace seeds); seed explicitly for revenue tests.
   const seed = marketplaceSeedData(new Date().toISOString());
-  for (const row of seed.categories) orm.categories.create(row as never);
-  for (const row of seed.externalAds) orm.externalAds.create(row as never);
-  for (const row of seed.ads) orm.ads.create(row as never);
-  orm.usageEvents.ensureSchema();
+  for (const row of seed.categories) await orm.categories.create(row as never);
+  for (const row of seed.externalAds) await orm.externalAds.create(row as never);
+  for (const row of seed.ads) await orm.ads.create(row as never);
+  await orm.usageEvents.ensureSchema();
   return { orm, storage };
 }
 
@@ -98,9 +74,9 @@ function txBase(id: string): Record<string, unknown> {
 }
 
 describe("2.30 revenue summary cuts (#5235)", () => {
-  it("new lines default to zero/empty/null and the old lines are unchanged", () => {
-    const { orm } = freshOrm();
-    const s = orm.getRevenueSummary();
+  it("new lines default to zero/empty/null and the old lines are unchanged", async () => {
+    const { orm } = await freshOrm();
+    const s = await orm.getRevenueSummary();
     expect(s.subscriptionRevenue).toBe(0);
     expect(s.subscriptionCount).toBe(0);
     expect(s.payPerRunRevenue).toBe(0);
@@ -121,23 +97,23 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     expect(s.marketplaceRevenue).toBeCloseTo(66);
   });
 
-  it("pay-per-run revenue by family from settled cfpay + x402 rows", () => {
-    const { orm } = freshOrm();
+  it("pay-per-run revenue by family from settled cfpay + x402 rows", async () => {
+    const { orm } = await freshOrm();
     // cfpay charges: options $0.05 x2, stock $0.02, goal $0.10.
-    orm.transactions.create(
+    await orm.transactions.create(
       buildCfpayChargeTransaction({ runRequestId: "r1", userId: "u1", family: "options", priceUSD: 0.05 }) as never,
     );
-    orm.transactions.create(
+    await orm.transactions.create(
       buildCfpayChargeTransaction({ runRequestId: "r2", userId: "u1", family: "options", priceUSD: 0.05 }) as never,
     );
-    orm.transactions.create(
+    await orm.transactions.create(
       buildCfpayChargeTransaction({ runRequestId: "r3", userId: "u1", family: "stock", priceUSD: 0.02 }) as never,
     );
-    orm.transactions.create(
+    await orm.transactions.create(
       buildCfpayChargeTransaction({ runRequestId: "r4", userId: "u1", family: "goal", priceUSD: 0.1 }) as never,
     );
     // x402 inbound receipt: options $0.05 via the options-scan resource.
-    orm.transactions.create({
+    await orm.transactions.create({
       ...txBase("tx_x402_1"),
       sessionId: "payer-1",
       action: "agentic_payment",
@@ -148,7 +124,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       checkoutUrl: "/api/premium/options-scan",
       note: "Cloudflare Agentic Payment (X402) on base-sepolia",
     } as never);
-    const s = orm.getRevenueSummary();
+    const s = await orm.getRevenueSummary();
     expect(s.payPerRunRevenue).toBeCloseTo(0.27);
     expect(s.payPerRunByFamily).toEqual([
       { family: "stock", revenue: 0.02, runs: 1 },
@@ -158,8 +134,8 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     ]);
   });
 
-  it("excludes simulated, draft, outbound, A2A, bundle, channel, and generic rows from pay-per-run revenue", () => {
-    const { orm } = freshOrm();
+  it("excludes simulated, draft, outbound, A2A, bundle, channel, and generic rows from pay-per-run revenue", async () => {
+    const { orm } = await freshOrm();
     const rows: Array<Record<string, unknown>> = [
       // Simulated x402 receipt: local-ledger simulation, no real payment.
       { ...txBase("tx_sim"), sessionId: "payer-1", action: "agentic_payment", amount: 5, gateway: "x402", status: "simulated", checkoutUrl: "/api/premium/options-scan" },
@@ -176,20 +152,20 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       // Generic completed charge: counts toward fees, never toward run revenue.
       { ...txBase("tx_generic"), sessionId: "s", action: "charge", amount: 200, gateway: "stripe", status: "completed", note: "" },
     ];
-    for (const r of rows) orm.transactions.create(r as never);
-    const s = orm.getRevenueSummary();
+    for (const r of rows) await orm.transactions.create(r as never);
+    const s = await orm.getRevenueSummary();
     expect(s.payPerRunRevenue).toBe(0);
     expect(s.payPerRunByFamily.every((f) => f.runs === 0)).toBe(true);
     // The generic charge still feeds the existing fee line.
     expect(s.paymentPlatformFees).toBeCloseTo(5);
   });
 
-  it("unknown families are counted, never dropped", () => {
-    const { orm } = freshOrm();
-    orm.transactions.create(
+  it("unknown families are counted, never dropped", async () => {
+    const { orm } = await freshOrm();
+    await orm.transactions.create(
       buildCfpayChargeTransaction({ runRequestId: "rX", userId: "u1", family: "weird", priceUSD: 0.07 }) as never,
     );
-    orm.transactions.create({
+    await orm.transactions.create({
       ...txBase("tx_x402_x"),
       sessionId: "payer-1",
       action: "agentic_payment",
@@ -198,15 +174,15 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       status: "completed",
       checkoutUrl: "/api/premium/unknown-thing",
     } as never);
-    const s = orm.getRevenueSummary();
+    const s = await orm.getRevenueSummary();
     expect(s.payPerRunRevenue).toBeCloseTo(0.1);
     const unknown = s.payPerRunByFamily.find((f) => f.family === "unknown");
     expect(unknown).toEqual({ family: "unknown", revenue: 0.1, runs: 2 });
   });
 
-  it("subscription revenue from settled subscription receipt rows; gross/net unchanged", () => {
-    const { orm } = freshOrm();
-    orm.transactions.create({
+  it("subscription revenue from settled subscription receipt rows; gross/net unchanged", async () => {
+    const { orm } = await freshOrm();
+    await orm.transactions.create({
       ...txBase("tx_bill-aaa"),
       sessionId: "u1",
       action: "agentic_payment",
@@ -216,7 +192,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       status: "completed",
       note: "Subscription purchase plan basic via Billing checkout",
     } as never);
-    orm.transactions.create({
+    await orm.transactions.create({
       ...txBase("tx_bill-bbb"),
       sessionId: "u2",
       action: "agentic_payment",
@@ -227,7 +203,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       note: "Subscription purchase plan premium via Billing checkout",
     } as never);
     // A bundle receipt next to them must not count as subscription revenue.
-    orm.transactions.create({
+    await orm.transactions.create({
       ...txBase("tx_bbnd-9"),
       sessionId: "u1",
       action: "agentic_payment",
@@ -237,7 +213,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       status: "completed",
       note: "",
     } as never);
-    const s = orm.getRevenueSummary();
+    const s = await orm.getRevenueSummary();
     expect(s.subscriptionRevenue).toBeCloseTo(109.98);
     expect(s.subscriptionCount).toBe(2);
     // The new lines are additive: gross/net keep the old formula.
@@ -245,9 +221,9 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     expect(s.netRevenue).toBeCloseTo(62.81 + 66 + 0 - 0);
   });
 
-  it("coverage cuts from meter rows: paid vs subscription_included; credits empty; costPerRun null", () => {
-    const { orm } = freshOrm();
-    orm.usageEvents.insertEvent(
+  it("coverage cuts from meter rows: paid vs subscription_included; credits empty; costPerRun null", async () => {
+    const { orm } = await freshOrm();
+    await orm.usageEvents.insertEvent(
       buildMeteredCallEvent({
         receipt: {
           receiptId: "rc1",
@@ -264,7 +240,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
         tenantId: "tenant-a",
       }),
     );
-    orm.usageEvents.insertEvent(
+    await orm.usageEvents.insertEvent(
       buildMeteredCallEvent({
         receipt: {
           receiptId: "rc2",
@@ -281,7 +257,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
         tenantId: "tenant-a",
       }),
     );
-    orm.usageEvents.insertEvent(
+    await orm.usageEvents.insertEvent(
       buildCoveredCallEvent({
         coverageId: "cov-1",
         userLogin: "u2",
@@ -291,7 +267,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
         tenantId: "tenant-b",
       }),
     );
-    const s = orm.getRevenueSummary();
+    const s = await orm.getRevenueSummary();
     expect(s.runRevenueByCoverage).toEqual([
       { coverage: "paid", runs: 2, revenue: 0.15, listValue: 0.15 },
       { coverage: "subscription_included", runs: 1, revenue: 0, listValue: 0.02 },
@@ -302,17 +278,17 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     // aggregate — the same rows read back per tenant. (Sorted:
     // both rows share a millisecond createdAt, so newest-first
     // order between them is not pinned.)
-    expect(orm.usageEvents.listByTenant("tenant-a", 10).map((r) => r.id).sort()).toEqual([
+    expect((await orm.usageEvents.listByTenant("tenant-a", 10)).map((r) => r.id).sort()).toEqual([
       "use_rc1",
       "use_rc2",
     ]);
-    expect(orm.usageEvents.listByTenant("tenant-b", 10).map((r) => r.id)).toEqual(["use_cov-1"]);
-    expect(orm.usageEvents.listByTenant("tenant-none", 10)).toEqual([]);
+    expect((await orm.usageEvents.listByTenant("tenant-b", 10)).map((r) => r.id)).toEqual(["use_cov-1"]);
+    expect(await orm.usageEvents.listByTenant("tenant-none", 10)).toEqual([]);
   });
 
-  it("tenant-scoped summary scopes ONLY the meter coverage cut (#3185 bridge)", () => {
-    const { orm } = freshOrm();
-    orm.usageEvents.insertEvent(
+  it("tenant-scoped summary scopes ONLY the meter coverage cut (#3185 bridge)", async () => {
+    const { orm } = await freshOrm();
+    await orm.usageEvents.insertEvent(
       buildMeteredCallEvent({
         receipt: {
           receiptId: "rc1",
@@ -329,7 +305,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
         tenantId: "tenant-a",
       }),
     );
-    orm.usageEvents.insertEvent(
+    await orm.usageEvents.insertEvent(
       buildCoveredCallEvent({
         coverageId: "cov-1",
         userLogin: "u2",
@@ -339,13 +315,13 @@ describe("2.30 revenue summary cuts (#5235)", () => {
         tenantId: "tenant-b",
       }),
     );
-    const a = orm.getRevenueSummary("tenant-a");
+    const a = await orm.getRevenueSummary("tenant-a");
     expect(a.runRevenueByCoverage).toEqual([
       { coverage: "paid", runs: 1, revenue: 0.05, listValue: 0.05 },
       { coverage: "subscription_included", runs: 0, revenue: 0, listValue: 0 },
       { coverage: "credits", runs: 0, revenue: 0, listValue: 0 },
     ]);
-    const b = orm.getRevenueSummary("tenant-b");
+    const b = await orm.getRevenueSummary("tenant-b");
     expect(b.runRevenueByCoverage).toEqual([
       { coverage: "paid", runs: 0, revenue: 0, listValue: 0 },
       { coverage: "subscription_included", runs: 1, revenue: 0, listValue: 0.02 },
@@ -360,9 +336,9 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     expect(b.adNetworkRevenue).toBeCloseTo(62.81);
   });
 
-  it("malformed meter detail never breaks the summary", () => {
-    const { orm } = freshOrm();
-    orm.usageEvents.insertEvent({
+  it("malformed meter detail never breaks the summary", async () => {
+    const { orm } = await freshOrm();
+    await orm.usageEvents.insertEvent({
       id: "use_bad",
       userLogin: "u1",
       runId: "bad-1",
@@ -371,7 +347,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       detailJson: "not-json{{{",
       tenantId: null,
     });
-    orm.usageEvents.insertEvent({
+    await orm.usageEvents.insertEvent({
       id: "use_nodetail",
       userLogin: "u1",
       runId: "nodetail-1",
@@ -380,7 +356,7 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       detailJson: null,
       tenantId: null,
     });
-    const s = orm.getRevenueSummary();
+    const s = await orm.getRevenueSummary();
     const unknown = s.runRevenueByCoverage.find((c) => c.coverage === "unknown");
     expect(unknown).toEqual({ coverage: "unknown", runs: 2, revenue: 0, listValue: 0 });
   });

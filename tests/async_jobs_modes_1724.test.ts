@@ -93,7 +93,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
@@ -324,8 +324,7 @@ describe("MCP tools/call delivery mode", () => {
 
   beforeEach(() => {
     auditLogs.length = 0;
-    orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("test_session_user");
+    orm = new DatabaseORM(new FakeD1Database() as never);
   });
 
   it("legacy: a submitJob submitter queues the tool (job receipt, not result)", async () => {
@@ -635,33 +634,33 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
     codedError: "[FAILURE_AUTH_NO_SESSION] E*TRADE connection missing", origin: "bus",
   };
   it("records and lists an outcome with its own id/kind/trigger/status shape (no async-job fields)", async () => {
-    const sql = new MockSqlStorage();
-    const row = recordJobOutcome(sql, { ...base, scanned: 100, matched: 0, reportUrl: "/api/screening/reports/xyz" });
+    const sql = new FakeD1Database();
+    const row = await recordJobOutcome(sql as never, { ...base, scanned: 100, matched: 0, reportUrl: "/api/screening/reports/xyz" }, { AGENT_DB: sql });
     expect(row.id).toBe("delivery-1");
     expect(row).not.toHaveProperty("jobId");
     expect(row).not.toHaveProperty("statusUrl");
     expect(row).not.toHaveProperty("capability");
-    expect(listJobOutcomes(sql, 50)).toHaveLength(1);
+    expect(await listJobOutcomes(sql as never, 50, { AGENT_DB: sql })).toHaveLength(1);
   });
   it("re-recording the same stable id merges delivery states key-wise and never wipes defined values with undefined", async () => {
-    const sql = new MockSqlStorage();
-    recordJobOutcome(sql, { ...base, deliveryStates: { email: "sent" }, scanned: 100 });
-    const merged = recordJobOutcome(sql, { ...base, deliveryStates: { slack: "sent" } });
+    const sql = new FakeD1Database();
+    await recordJobOutcome(sql as never, { ...base, deliveryStates: { email: "sent" }, scanned: 100 }, { AGENT_DB: sql });
+    const merged = await recordJobOutcome(sql as never, { ...base, deliveryStates: { slack: "sent" } }, { AGENT_DB: sql });
     expect(merged.deliveryStates).toEqual({ email: "sent", slack: "sent" });
     expect(merged.scanned).toBe(100);
-    expect(listJobOutcomes(sql, 50)).toHaveLength(1);
+    expect(await listJobOutcomes(sql as never, 50, { AGENT_DB: sql })).toHaveLength(1);
   });
   it("a completed re-record WITHOUT a coded error clears a stale coded error (errors belong to failed outcomes)", async () => {
-    const sql = new MockSqlStorage();
-    recordJobOutcome(sql, base);
+    const sql = new FakeD1Database();
+    await recordJobOutcome(sql as never, base, { AGENT_DB: sql });
     // Omit codedError: the merge rule clears a stale error only when
     // the re-record carries none (an explicit codedError is kept).
     const { codedError: _dropped, ...withoutError } = base;
-    const merged = recordJobOutcome(sql, { ...withoutError, status: "completed" });
+    const merged = await recordJobOutcome(sql as never, { ...withoutError, status: "completed" }, { AGENT_DB: sql });
     expect(merged.codedError).toBeNull();
   });
   it("the /autopilot/jobs route clamps limit 1–200, default 50", async () => {
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
     // #6101: the route reads D1, so the 205 rows are seeded through
     // the D1 fold (the DO sink tests above pin recordJobOutcome
     // itself and are untouched).

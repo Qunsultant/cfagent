@@ -632,8 +632,28 @@ describe("characterization 4a: maintenance clears", () => {
     db.prepare("INSERT INTO mas_job_outcomes (id, kind, trigger, status, created_at) VALUES ('o1', 'stock', 'manual', 'completed', '2026-10-29')").run();
     db.prepare("INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', '2026-10-29T00:00:00.000Z')").run();
     const audit = vi.fn();
+    // #7530: the mas_job_outcomes clear serves through the D1
+    // job-outcome store over AGENT_DB; route those statements to
+    // this harness's seeded store (asyncJobTestDb routes only
+    // mas_async_jobs there, everything else to a fresh full mock).
+    const baseDb = asyncJobTestDb(sql as never);
+    const agentDb = {
+      prepare(query: string) {
+        if (!/mas_job_outcomes/.test(query)) return baseDb.prepare(query);
+        const stmt = (params: unknown[]): any => ({
+          bind: (...p: unknown[]) => stmt(p),
+          all: async () => ({ results: db.prepare(query).all(...(params as never[])) }),
+          run: async () => {
+            const info = db.prepare(query).run(...(params as never[]));
+            return { success: true, meta: { changes: Number(info.changes) }, results: [] };
+          },
+          first: async () => db.prepare(query).get(...(params as never[])) ?? null,
+        });
+        return stmt([]);
+      },
+    };
     const ctx = {
-      env: { AGENT_DB: asyncJobTestDb(sql as never) },
+      env: { AGENT_DB: agentDb },
       agentCtx: { storage: { sql } },
       audit,
       // Issue #6503 step 9 (G2) — the gated mas_job_outcomes clear

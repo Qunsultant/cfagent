@@ -319,11 +319,11 @@ describe("approvePreviewedOrder", () => {
 });
 
 describe("cancelPreviewedOrder", () => {
-  it("refuses below-preview and null principals before touching the ledger", () => {
+  it("refuses below-preview and null principals before touching the ledger", async () => {
     const { trades, updates } = store([trade()]);
     const ex = executor();
     expect(
-      cancelPreviewedOrder({
+      await cancelPreviewedOrder({
         trades,
         principal: readPrincipal,
         orderId: "ord_1",
@@ -332,7 +332,7 @@ describe("cancelPreviewedOrder", () => {
       })
     ).toMatchObject({ kind: "tier_refused" });
     expect(
-      cancelPreviewedOrder({
+      await cancelPreviewedOrder({
         trades,
         principal: null,
         orderId: "ord_1",
@@ -344,9 +344,9 @@ describe("cancelPreviewedOrder", () => {
     void ex;
   });
 
-  it("previewed_only cancels only a previewed draft; by_id updates unconditionally", () => {
+  it("previewed_only cancels only a previewed draft; by_id updates unconditionally", async () => {
     const { trades, updates } = store([trade()]);
-    const cancelled = cancelPreviewedOrder({
+    const cancelled = await cancelPreviewedOrder({
       trades,
       principal: previewPrincipal,
       orderId: "ord_1",
@@ -359,7 +359,7 @@ describe("cancelPreviewedOrder", () => {
     ]);
 
     const executed = store([trade({ id: "ord_2", status: "executed" })]);
-    const untouched = cancelPreviewedOrder({
+    const untouched = await cancelPreviewedOrder({
       trades: executed.trades,
       principal: previewPrincipal,
       orderId: "ord_2",
@@ -370,7 +370,7 @@ describe("cancelPreviewedOrder", () => {
     expect(executed.updates).toHaveLength(0);
 
     const missing = store([]);
-    const byId = cancelPreviewedOrder({
+    const byId = await cancelPreviewedOrder({
       trades: missing.trades,
       principal: previewPrincipal,
       orderId: "ord_missing",
@@ -391,10 +391,10 @@ describe("cancelPreviewedOrder", () => {
     ]);
   });
 
-  it("previewed_only falls back to the latest previewed draft and reports not_found when none exists", () => {
+  it("previewed_only falls back to the latest previewed draft and reports not_found when none exists", async () => {
     const { trades } = store([trade({ id: "ord_latest" })]);
     expect(
-      cancelPreviewedOrder({
+      await cancelPreviewedOrder({
         trades,
         principal: previewPrincipal,
         lookup: "previewed_only",
@@ -403,7 +403,7 @@ describe("cancelPreviewedOrder", () => {
     ).toMatchObject({ kind: "cancelled", orderId: "ord_latest" });
     const empty = store([]);
     expect(
-      cancelPreviewedOrder({
+      await cancelPreviewedOrder({
         trades: empty.trades,
         principal: previewPrincipal,
         lookup: "previewed_only",

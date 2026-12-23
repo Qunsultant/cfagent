@@ -9,7 +9,7 @@
  * be enabled, and nothing recorded who changed what. This module is
  * that enforcement, in one function:
  *
- *   transitionProvider(sql, providerId, action, actor, deps)
+ *   transitionProviderViaPort(port, providerId, action, actor, deps)
  *
  * THE LEGAL MAP (over ProviderLifecycleState):
  *
@@ -80,7 +80,6 @@
  * callerTier), not here.
  */
 
-import type { SqlStorage } from "../../orm";
 import {
   DATA_PROVIDER_CAPABILITIES,
   isTier,
@@ -88,20 +87,12 @@ import {
   type DataProviderId,
   type Tier,
 } from "./contract";
-import {
-  getCapabilityRoute,
-  getProviderConfig,
-  listCapabilityRoutes,
-  listProviderConfigs,
-  upsertCapabilityRoute,
-  upsertProviderConfig,
-  clearProviderCredentialRef,
-  deleteCapabilityRoutesForProvider,
-  type CapabilityRouteInput,
-  type CapabilityRouteRecord,
-  type ProviderConfigInput,
-  type ProviderConfigRecord,
-  type ProviderLifecycleState,
+import type {
+  CapabilityRouteInput,
+  CapabilityRouteRecord,
+  ProviderConfigInput,
+  ProviderConfigRecord,
+  ProviderLifecycleState,
 } from "./providerConfigStore";
 import type {
   ProviderConfigStore,
@@ -365,19 +356,6 @@ interface LifecycleStoreOps {
   applyWrites?(writes: readonly ProviderConfigWrite[]): Promise<void>;
 }
 
-function sqlLifecycleOps(sql: SqlStorage): LifecycleStoreOps {
-  return {
-    get: (id) => getProviderConfig(sql, id),
-    list: () => listProviderConfigs(sql),
-    upsert: (input) => upsertProviderConfig(sql, input),
-    clearRef: (id) => clearProviderCredentialRef(sql, id),
-    getRoute: (capability) => getCapabilityRoute(sql, capability),
-    upsertRoute: (input) => upsertCapabilityRoute(sql, input),
-    listRoutes: () => listCapabilityRoutes(sql),
-    deleteRoutesFor: (id) => deleteCapabilityRoutesForProvider(sql, id),
-  };
-}
-
 function portLifecycleOps(port: ProviderConfigStore): LifecycleStoreOps {
   return {
     get: (id) => port.getProviderConfig(id),
@@ -390,23 +368,6 @@ function portLifecycleOps(port: ProviderConfigStore): LifecycleStoreOps {
     deleteRoutesFor: (id) => port.deleteCapabilityRoutesForProvider(id),
     applyWrites: (writes) => port.applyConfigWrites(writes),
   };
-}
-
-/**
- * Perform one lifecycle transition. Returns the record as stored on
- * success; throws ProviderLifecycleError on any rejection (illegal
- * move, unknown provider, invalid credential reference, failed or
- * unavailable verification) with the store left unchanged. Emits
- * exactly one audit event per attempt when deps.audit is supplied.
- */
-export async function transitionProvider(
-  sql: SqlStorage,
-  providerId: string,
-  action: ProviderLifecycleAction,
-  actor: string,
-  deps: ProviderTransitionDeps = {}
-): Promise<ProviderConfigRecord> {
-  return transitionProviderCore(sqlLifecycleOps(sql), providerId, action, actor, deps);
 }
 
 /**

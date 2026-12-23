@@ -212,7 +212,9 @@ export function feedStepDepsForWorkflow(
     // breaker (screener binds only). The feed step passes no
     // override, so its provider is exactly as before.
     providerFor: (def, opts) =>
-      createCaptureWiredFeedProvider(def, {
+      !capturePort
+        ? undefined
+        : createCaptureWiredFeedProvider(def, {
         env,
         blobStorage,
         capturePort,

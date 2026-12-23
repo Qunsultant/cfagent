@@ -16,8 +16,7 @@
  * colocated strongly-consistent storage, tenancy isolation by
  * construction — presets are user-scoped rows in the owner's instance).
  * This module carries the record types and the port interfaces ONLY
- * (ADR 0002 R1/R2). Adapters: doSqlite*Adapter.ts files (production DO
- * fallback), d1AutopilotStateAdapter.ts + d1PolicyVerdictAdapter.ts +
+ * (ADR 0002 R1/R2). Adapters: d1AutopilotStateAdapter.ts + d1PolicyVerdictAdapter.ts +
  * d1ReportConfirmationAdapter.ts (production D1),
  * inMemoryOrchestratorTableAdapters.ts (the ports' in-memory
  * implementation, in production code per #7224 — selected ONLY
@@ -34,7 +33,7 @@
  * reportDispatch settings pair stays raw (owner gate G-7);
  * the legacy cf_ai_chat_agent_messages lift's logic stays in
  * the class (SDK-owned table, ADR-out per the audit); its SQL
- * moved to SqlLegacyChatStore (doSqliteLegacyChatAdapter.ts)
+ * moved to the D1 message adapter (d1MessageAdapter.ts)
  * under #1776 (#1717 Adapter S2), so it is not a port here.
  *
  * TRANSACTION SEAM (ADR D-C): deliberately none. Every

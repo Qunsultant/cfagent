@@ -17,7 +17,7 @@ import { DatabaseORM } from "../src/orm";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
 import type { ObservabilitySink } from "../src/observability/observabilityPorts";
 import type { Env } from "../src/types";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   MCP_PERMISSION_DENIED_CODE,
   authorizeMcpToolCall,
@@ -111,7 +111,7 @@ describe("permission gate helper (#1744)", () => {
 });
 
 describe("factory choke point (#1744)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const mockEnv: Env = { AI: {} as any, ORCHESTRATOR_AGENT: {} as any, AGENT_SESSIONS: {} as any };
   const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
@@ -119,9 +119,8 @@ describe("factory choke point (#1744)", () => {
     auditLogs.push({ type, payload });
   };
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     auditLogs.length = 0;
   });
 
@@ -148,7 +147,7 @@ describe("factory choke point (#1744)", () => {
       principal: FULL_SESSION,
       permissionPort: createInMemoryMcpPermissionPort(),
     });
-    expect(out.tables.some((t: { name: string }) => t.name === "mas_categories")).toBe(true);
+    expect(out.tables.some((t: { name: string }) => t.name === "agent_categories")).toBe(true);
   });
 
   it("unknown tools keep the existing not-registered error (lookup precedes the gate)", async () => {
@@ -166,7 +165,7 @@ describe("factory choke point (#1744)", () => {
 });
 
 describe("agent-turn adapter choke point (#1744)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const mockEnv: Env = { AI: {} as any, ORCHESTRATOR_AGENT: {} as any, AGENT_SESSIONS: {} as any };
   const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
@@ -174,9 +173,8 @@ describe("agent-turn adapter choke point (#1744)", () => {
     auditLogs.push({ type, payload });
   };
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     auditLogs.length = 0;
   });
 
@@ -238,12 +236,12 @@ describe("agent-turn adapter choke point (#1744)", () => {
       permissionPort: createInMemoryMcpPermissionPort(),
     });
     const out = (await tool.execute({})) as { tables: Array<{ name: string }> };
-    expect(out.tables.some((t) => t.name === "mas_categories")).toBe(true);
+    expect(out.tables.some((t) => t.name === "agent_categories")).toBe(true);
   });
 });
 
 describe("JSON-RPC choke point (#1744)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const mockEnv: Env = { AI: {} as any, ORCHESTRATOR_AGENT: {} as any, AGENT_SESSIONS: {} as any };
   const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
@@ -251,9 +249,8 @@ describe("JSON-RPC choke point (#1744)", () => {
     auditLogs.push({ type, payload });
   };
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     auditLogs.length = 0;
   });
 

@@ -4,7 +4,7 @@
  * deliver stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern, the
  * generated store's shape transposed):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle)
  *    adapters share one semantics: newest-first per deliver
  *    job, keep-per-job prune, latestUsable skipping failed
  *    runs so a failed run never poisons reads;

@@ -1029,7 +1029,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
     draft.previewNotes = previewNotes;
     if (this.orm?.trades) {
       try {
-        this.orm.trades.create({
+        await this.orm.trades.create({
           id: orderId,
           sessionId: tradeSession,
           symbol: draft.symbol,
@@ -1181,7 +1181,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
     }
     const now = new Date().toISOString();
     const userDid = getUserDid(params.userLogin);
-    const draft = this.orm?.trades?.findById(params.orderId);
+    const draft = await this.orm?.trades?.findById(params.orderId);
     const attestation = {
       proposerDid: AGENT_DIDS.TRADING,
       authorizerDid: userDid,
@@ -1393,7 +1393,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
     // Issue #3846: approval settles the STORED preview through the same
     // placement client `alpaca_place_order` uses. A missing/expired draft
     // or a non-previewed status is refused; nothing is fabricated.
-    const record = this.orm?.trades?.findById(orderId);
+    const record = await this.orm?.trades?.findById(orderId);
     const symbol = record?.symbol ?? "";
     const action = record?.action ?? "BUY";
     const quantity = record?.quantity ?? 0;
@@ -1401,7 +1401,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
 
     if (decision === "rejected") {
       if (record && this.orm?.trades) {
-        this.orm.trades.update(orderId, {
+        await this.orm.trades.update(orderId, {
           status: "rejected",
           authorizerDid,
           updatedAt: now,
@@ -1509,7 +1509,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
 
     if (execution.success) {
       if (this.orm?.trades) {
-        this.orm.trades.update(orderId, {
+        await this.orm.trades.update(orderId, {
           status: "submitted",
           orderRef: execution.brokerOrderRef,
           updatedAt: now,

@@ -189,7 +189,6 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
       const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         env as never,
-        null as never,
         {
           type: "options",
           trigger: "manual",
@@ -199,10 +198,6 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           summary,
           timestamp: new Date().toISOString(),
         },
-        undefined,
-        // Issue #6699 — in-residency PDF generation through the
-        // stage storage, not the ReportAssetAgent DO.
-        input.storage as never,
       );
       if (pipelineResult.pdfStatus === "generated") {
         pdfKey = pipelineResult.pdfKey;
@@ -251,8 +246,8 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           const { putReportPdf } = await import("@supra/doc/storage");
           const bytes = generateOptionsXlsx(result as never);
           const fileName = optionsXlsxFileName(result as never);
-          await putReportPdf(env, input.storage as never, key, fileName, bytes);
-          await putReportPdf(env, input.storage as never, OPTIONS_XLSX_LATEST_KEY, fileName, bytes);
+          await putReportPdf(env, key, fileName, bytes);
+          await putReportPdf(env, OPTIONS_XLSX_LATEST_KEY, fileName, bytes);
         }, reportRetry, { label: "options-xlsx" });
         xlsxKey = key;
         xlsxStatus = "generated";
@@ -285,8 +280,8 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           const { putReportPdf } = await import("@supra/doc/storage");
           const bytes = new TextEncoder().encode(generateOptionsCsv(result as never));
           const fileName = optionsCsvFileName(result as never);
-          await putReportPdf(env, input.storage as never, key, fileName, bytes, "text/csv");
-          await putReportPdf(env, input.storage as never, OPTIONS_CSV_LATEST_KEY, fileName, bytes, "text/csv");
+          await putReportPdf(env, key, fileName, bytes, "text/csv");
+          await putReportPdf(env, OPTIONS_CSV_LATEST_KEY, fileName, bytes, "text/csv");
         }, reportRetry, { label: "options-csv" });
         csvKey = key;
         csvStatus = "generated";
@@ -382,9 +377,9 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const summary = `📊 Options Contract Screen — ${symbolsLabel(screenFilter, screenUniverseLabel)}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
         try {
           const { getReportPdf } = await import("@supra/doc/storage");
-          const pdfData = shaped["pdfKey"] ? await getReportPdf(env, input.storage as never, String(shaped["pdfKey"])) : null;
-          const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, input.storage as never, String(shaped["xlsxKey"])) : null;
-          const csvData = shaped["csvKey"] ? await getReportPdf(env, input.storage as never, String(shaped["csvKey"])) : null;
+          const pdfData = shaped["pdfKey"] ? await getReportPdf(env, String(shaped["pdfKey"])) : null;
+          const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, String(shaped["xlsxKey"])) : null;
+          const csvData = shaped["csvKey"] ? await getReportPdf(env, String(shaped["csvKey"])) : null;
           const sent = await deliverGatedSlack(env, {
             text: summary,
             channel: slackChannel,
@@ -449,8 +444,8 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
             const { ETradeEmailTradingService } = await import("../trading");
             const emailService = new ETradeEmailTradingService(env as never, undefined, userLogin);
             const { getReportPdf } = await import("@supra/doc/storage");
-            const pdfData = shaped["pdfKey"] ? await getReportPdf(env, input.storage as never, String(shaped["pdfKey"])) : null;
-            const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, input.storage as never, String(shaped["xlsxKey"])) : null;
+            const pdfData = shaped["pdfKey"] ? await getReportPdf(env, String(shaped["pdfKey"])) : null;
+            const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, String(shaped["xlsxKey"])) : null;
             const sent = await sendOptionsRunEmail(
               {
                 cfpay: getCfpayConfig(env as never),

@@ -23,7 +23,6 @@
  * This module carries the record types and the port interface
  * ONLY (ADR 0002 R1/R2). Adapters:
  * inMemoryIndexListAdapter.ts (test double),
- * doSqliteIndexListAdapter.ts (DO SQLite, feed-seam shape),
  * d1IndexListAdapter.ts (D1, raw prepare/bind — the
  * d1QuoteSourceAdapter pattern, not Drizzle: one table, four
  * statements).

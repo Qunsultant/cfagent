@@ -30,11 +30,10 @@ import {
   createInMemoryAsyncJobPorts,
   type AsyncJobPorts,
 } from "../src/data/createAsyncJobPorts";
-import {
-  createEvidenceSatellitePorts,
-  createInMemoryEvidenceSatellitePorts,
-} from "../src/data/createEvidenceSatellitePorts";
-import { createUnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { D1JobOutcomeStore } from "../src/supra/suprarec/adapters/d1JobOutcomeAdapter";
+import { InMemoryJobOutcomeStore } from "../src/data/inMemoryJobOutcomeAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 
@@ -379,7 +378,7 @@ for (const [name, make] of ADAPTERS) {
 }
 
 describe("conformance 4a: job-outcome maintenance surface (the watermark pin)", () => {
-  it("DO-SQLite: countRows/clearRows clear outcomes and preserve the pruned_at watermark exactly", async () => {
+  it("D1: countRows/clearRows clear outcomes and preserve the pruned_at watermark exactly", async () => {
     // Clock pin (#2451): list() self-prunes via maybePrune() on the
     // real clock, so with wall-clock time free-running the 24h prune
     // guard flips once real-now passes seed + 24h and the prune
@@ -393,19 +392,19 @@ describe("conformance 4a: job-outcome maintenance surface (the watermark pin)", 
     try {
       const t0 = Date.parse("2026-10-29T12:00:00.000Z");
       vi.setSystemTime(t0);
-      const storage = new SqliteTestStorage();
-      const ports = createEvidenceSatellitePorts(storage as never);
-      ports.jobOutcomes.record({ id: "o1", kind: "stock", trigger: "manual", status: "completed", origin: "test" });
-      ports.jobOutcomes.record({ id: "o2", kind: "options", trigger: "scheduled", status: "failed", origin: "test" });
-      expect(ports.jobOutcomes.countRows()).toBe(2);
-      expect(ports.jobOutcomes.maybePrune(t0)).toBe(true);
+      const storage = new FakeD1Database();
+      const jobOutcomes = new D1JobOutcomeStore(storage as never);
+      await jobOutcomes.record({ id: "o1", kind: "stock", trigger: "manual", status: "completed", origin: "test" });
+      await jobOutcomes.record({ id: "o2", kind: "options", trigger: "scheduled", status: "failed", origin: "test" });
+      expect(await jobOutcomes.countRows()).toBe(2);
+      expect(await jobOutcomes.maybePrune(t0)).toBe(true);
       vi.setSystemTime(t0 + 60 * 60 * 1000);
       const before = (storage.sqlite
         .prepare("SELECT v FROM mas_job_outcomes_meta WHERE k = 'pruned_at'")
         .get() as { v: string }).v;
-      ports.jobOutcomes.clearRows();
-      expect(ports.jobOutcomes.countRows()).toBe(0);
-      expect(ports.jobOutcomes.list()).toEqual([]);
+      await jobOutcomes.clearRows();
+      expect(await jobOutcomes.countRows()).toBe(0);
+      expect(await jobOutcomes.list()).toEqual([]);
       const after = (storage.sqlite
         .prepare("SELECT v FROM mas_job_outcomes_meta WHERE k = 'pruned_at'")
         .get() as { v: string }).v;
@@ -416,15 +415,15 @@ describe("conformance 4a: job-outcome maintenance surface (the watermark pin)", 
   });
 
   it("in-memory: clearRows empties outcomes and preserves the prune watermark", async () => {
-    const ports = createInMemoryEvidenceSatellitePorts();
-    ports.jobOutcomes.record({ id: "o1", kind: "stock", trigger: "manual", status: "completed", origin: "test" });
+    const jobOutcomes = new InMemoryJobOutcomeStore();
+    await jobOutcomes.record({ id: "o1", kind: "stock", trigger: "manual", status: "completed", origin: "test" });
     const t0 = Date.parse("2026-10-29T12:00:00.000Z");
-    expect(ports.jobOutcomes.maybePrune(t0)).toBe(true);
-    ports.jobOutcomes.clearRows();
-    expect(ports.jobOutcomes.countRows()).toBe(0);
+    expect(await jobOutcomes.maybePrune(t0)).toBe(true);
+    await jobOutcomes.clearRows();
+    expect(await jobOutcomes.countRows()).toBe(0);
     // Watermark preserved: a second maybePrune inside the interval
     // is still suppressed. Had clearRows reset it, this would run.
-    expect(ports.jobOutcomes.maybePrune(t0 + 1000)).toBe(false);
+    expect(await jobOutcomes.maybePrune(t0 + 1000)).toBe(false);
   });
 });
 
@@ -446,20 +445,18 @@ describe("conformance 4a: unified-schedule clearPaused through its port (#3123)"
     updatedAt: T0,
   });
 
-  it("DO-SQLite stores (sync + async): clearPaused() deletes paused rows only", async () => {
-    const storage = new SqliteTestStorage();
-    const ports = createUnifiedSchedulePorts({
-      sql: storage as never,
-    });
-    const store = ports.unifiedSchedulesSync;
-    store.save(record("p1"));
-    store.save(record("p2"));
-    store.save(record("a1", "active"));
-    expect(store.list()).toHaveLength(3);
-    expect(store.clearPaused()).toBe(2);
-    expect(store.list().map((r) => r.id)).toEqual(["a1"]);
+  it("D1 store: clearPaused() deletes paused rows only", async () => {
+    const db = new FakeD1Database();
+    db.sqlite.prepare("DELETE FROM unified_schedules").run(); // drop seed rows
+    const ports = createD1UnifiedSchedulePorts({ d1: db as never });
+    const store = ports.unifiedSchedules;
+    await store.save(record("p1"));
+    await store.save(record("p2"));
+    await store.save(record("a1", "active"));
+    expect(await store.list()).toHaveLength(3);
+    expect(await store.clearPaused()).toBe(2);
+    expect((await store.list()).map((r) => r.id)).toEqual(["a1"]);
     expect((await ports.unifiedSchedules.list()).map((r) => r.id)).toEqual(["a1"]);
-    // The async facade's clearPaused() too.
     await ports.unifiedSchedules.save(record("p3"));
     expect(await ports.unifiedSchedules.clearPaused()).toBe(1);
     expect(await ports.unifiedSchedules.list()).toHaveLength(1);

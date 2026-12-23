@@ -18,7 +18,6 @@ import { BusinessError } from "../../outcomes/outcomeAspects";
 import { ensureGovernanceSchema } from "../../data/d1GovernanceAdapter";
 import {
   seedGovernanceHalt,
-  type DoSql,
   type GovernedHaltState,
 } from "../../data/governedHalt";
 import type { UniversalEnvContext } from "../../config/environment";
@@ -26,7 +25,7 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the governance seed needs. */
 export interface GovernanceSeedDeps {
-  doSql: DoSql;
+  db: D1Database | undefined;
   /** #6983: raw Worker env, the boundary raw-env seam — the AGENT_DB binding has no UniversalEnvContext field. */
   env: { AGENT_DB?: unknown };
 }
@@ -49,7 +48,7 @@ export async function runGovernanceSeed(
   }
   await ensureGovernanceSchema(adapter.db);
   return seedGovernanceHalt({
-    doSql: deps.doSql,
+    db: deps.db,
     writer: adapter,
     tenantId,
     setBy,

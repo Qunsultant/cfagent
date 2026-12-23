@@ -11,7 +11,7 @@ import {
   type NLQQueryResult,
 } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -24,7 +24,7 @@ function tablesPlan(): NLQPlan {
 }
 
 describe("NLQ execution observability (Assessment P1 #143, issue #257)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   // #6102: audit rows land in D1 now — one fresh mock + env per test
   // (a shared env would share the memoized port across tests).
@@ -32,9 +32,8 @@ describe("NLQ execution observability (Assessment P1 #143, issue #257)", () => {
   let env: Env;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("obs_session");
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const d1Mock = new MockD1Database();
     d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
     env = { AGENT_DB: d1Mock } as unknown as Env;

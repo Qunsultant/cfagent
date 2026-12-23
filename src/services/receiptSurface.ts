@@ -42,6 +42,18 @@
  * This module moves no money and confirms nothing — it is read-only.
  */
 import { SIMULATED_PROOF_SIGNATURE } from "./agenticPayments";
+import {
+  listMeterReceiptRows,
+  listMeterReceiptRowsByTenant,
+  listTierDecisionRows,
+} from "../data/d1ReceiptAdapter";
+
+export {
+  METER_RECEIPTS_SQL,
+  METER_RECEIPTS_BY_TENANT_SQL,
+  TIER_DECISIONS_SQL,
+} from "../data/d1ReceiptAdapter";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 export { SIMULATED_PROOF_SIGNATURE };
 
@@ -127,26 +139,8 @@ export interface ReceiptsResult {
   };
 }
 
-/** Exact meter read (SEARCHes idx_usage_events_user). */
-export const METER_RECEIPTS_SQL =
-  "SELECT id, user_login, run_id, category, created_at, detail_json FROM usage_events WHERE user_login = ? ORDER BY created_at DESC LIMIT ?";
 
-/**
- * Issue #3185 (bridge slice) — the tenant-scoped meter read,
- * beside the login read (SEARCHes idx_usage_events_tenant,
- * stamped by the stamp slice). The session route stays
- * login-scoped (RECEIPTS_SCOPE_BOUNDARY, #4601): this read is
- * the operator/tenant side — one tenant's meter rows across
- * every login that stamped it. DO-half only: the ResearchAgent
- * half is visible through the D1 mirror's listByTenant, never
- * through this DO sql.
- */
-export const METER_RECEIPTS_BY_TENANT_SQL =
-  "SELECT id, user_login, run_id, category, created_at, detail_json FROM usage_events WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?";
 
-/** Exact tier-decision read (SEARCHes idx_mas_events_session_type). */
-export const TIER_DECISIONS_SQL =
-  "SELECT * FROM mas_events WHERE session_id = ? AND type = ? ORDER BY created_at DESC LIMIT ?";
 
 export const TIER_DECISION_TYPE = "commercial.tier.decision";
 
@@ -275,19 +269,24 @@ export function buildReceipts(input: {
   };
 }
 
-export interface ReceiptSqlExecutor {
-  exec(query: string, ...args: unknown[]): Iterable<unknown> | unknown[];
-}
-
 export interface ReceiptOrm {
   transactions: {
-    findById(id: string): unknown | null;
+    findById(id: string): Promise<unknown | null>;
     findMany(options: {
       where?: Record<string, unknown>;
       orderBy?: string;
       limit?: number;
-    }): unknown[];
+    }): Promise<unknown[]>;
   };
+}
+
+function requireDb(db: D1Database | undefined | null): D1Database {
+  if (!db) {
+    throw new BusinessError(
+      "RECEIPTS_D1_UNBOUND: AGENT_DB is not bound, so receipts cannot be read (fail closed, #7530)",
+    );
+  }
+  return db;
 }
 
 /** Meter rows WITH detail_json (the usage port's listByUser drops it). */
@@ -316,15 +315,13 @@ function toMeterReceiptRow(r: Record<string, unknown>): MeterReceiptRow {
   };
 }
 
-export function readMeterRows(
-  sql: ReceiptSqlExecutor,
+export async function readMeterRows(
+  db: D1Database | undefined | null,
   userLogin: string,
   limit: number,
-): MeterReceiptRow[] {
-  const rows = Array.from(sql.exec(METER_RECEIPTS_SQL, userLogin, limit)) as Array<
-    Record<string, unknown>
-  >;
-  return rows.map(toMeterReceiptRow);
+): Promise<MeterReceiptRow[]> {
+  const results = await listMeterReceiptRows(requireDb(db), userLogin, limit);
+  return results.map(toMeterReceiptRow);
 }
 
 /**
@@ -332,26 +329,22 @@ export function readMeterRows(
  * first. Same mapping as the login read; the caller is the
  * tenant/operator side, never the session route.
  */
-export function readMeterReceiptsByTenant(
-  sql: ReceiptSqlExecutor,
+export async function readMeterReceiptsByTenant(
+  db: D1Database | undefined | null,
   tenantId: string,
   limit: number,
-): MeterReceiptRow[] {
-  const rows = Array.from(
-    sql.exec(METER_RECEIPTS_BY_TENANT_SQL, tenantId, limit),
-  ) as Array<Record<string, unknown>>;
-  return rows.map(toMeterReceiptRow);
+): Promise<MeterReceiptRow[]> {
+  const results = await listMeterReceiptRowsByTenant(requireDb(db), tenantId, limit);
+  return results.map(toMeterReceiptRow);
 }
 
 /** Tier-decision rows for one login. Unparseable payloads are skipped: without the payload there is no tier evidence. */
-export function readTierDecisions(
-  sql: ReceiptSqlExecutor,
+export async function readTierDecisions(
+  db: D1Database | undefined | null,
   userLogin: string,
   limit: number,
-): TierDecisionRow[] {
-  const rows = Array.from(
-    sql.exec(TIER_DECISIONS_SQL, userLogin, TIER_DECISION_TYPE, limit),
-  ) as Array<Record<string, unknown>>;
+): Promise<TierDecisionRow[]> {
+  const rows = await listTierDecisionRows(requireDb(db), userLogin, TIER_DECISION_TYPE, limit);
   const out: TierDecisionRow[] = [];
   for (const r of rows) {
     let payload: Record<string, unknown>;
@@ -398,22 +391,24 @@ function coerceGatewayRow(row: Record<string, unknown>): GatewayReceiptRow {
 }
 
 /** Gateway rows joined to the caller: PRIMARY KEY lookups per meter receiptId + one bounded customer query. Deduped by id. */
-export function readGatewayRows(
+export async function readGatewayRows(
   orm: ReceiptOrm,
   userLogin: string,
   receiptIds: string[],
   limit: number,
-): GatewayReceiptRow[] {
+): Promise<GatewayReceiptRow[]> {
   const byId = new Map<string, GatewayReceiptRow>();
   for (const receiptId of receiptIds) {
-    const row = orm.transactions.findById(`tx_${receiptId}`) as Record<string, unknown> | null;
+    const row = (await orm.transactions.findById(
+      `tx_${receiptId}`,
+    )) as Record<string, unknown> | null;
     if (row) byId.set(String(row.id ?? ""), coerceGatewayRow(row));
   }
-  const customerRows = orm.transactions.findMany({
+  const customerRows = (await orm.transactions.findMany({
     where: { customer: userLogin },
     orderBy: "created_at DESC",
     limit,
-  }) as Array<Record<string, unknown>>;
+  })) as Array<Record<string, unknown>>;
   for (const row of customerRows) {
     byId.set(String(row.id ?? ""), coerceGatewayRow(row));
   }
@@ -425,19 +420,19 @@ export function readGatewayRows(
  * the gateway join keys); the kind filter applies to the OUTPUT, so
  * kind=transaction still joins gateway rows by receiptId.
  */
-export function readReceipts(
-  deps: { sql: ReceiptSqlExecutor; orm: ReceiptOrm },
+export async function readReceipts(
+  deps: { db: D1Database | undefined | null; orm: ReceiptOrm },
   userLogin: string,
   opts: { limit: number; kind: "meter" | "tier" | "transaction" | "all" },
-): ReceiptsResult {
-  const meterRows = readMeterRows(deps.sql, userLogin, opts.limit);
+): Promise<ReceiptsResult> {
+  const meterRows = await readMeterRows(deps.db, userLogin, opts.limit);
   const tierRows =
     opts.kind === "all" || opts.kind === "tier"
-      ? readTierDecisions(deps.sql, userLogin, opts.limit)
+      ? await readTierDecisions(deps.db, userLogin, opts.limit)
       : [];
   const gatewayRows =
     opts.kind === "all" || opts.kind === "transaction"
-      ? readGatewayRows(
+      ? await readGatewayRows(
           deps.orm,
           userLogin,
           meterRows.map((m) => m.receiptId),

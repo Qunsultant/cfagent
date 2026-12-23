@@ -74,14 +74,14 @@ export interface StageConsumeResult {
 }
 
 export interface StageClaimStore {
-  has(key: string): boolean;
-  add(key: string): void;
+  has(key: string): Promise<boolean>;
+  add(key: string): Promise<void>;
   /**
    * Optional: release a claim. Used ONLY when generation
    * itself throws (release-on-failure). Absent = release
    * is a no-op and a failed attempt keeps its claim.
    */
-  delete?(key: string): void;
+  delete?(key: string): Promise<void>;
 }
 
 export interface PersistedAnalysis {
@@ -150,10 +150,10 @@ export async function consumeAnalysisDone(args: {
   // Exactly-once effect: redelivery of a claimed key suppresses.
   const claims = args.claims;
   if (claims) {
-    if (claims.has(message.idempotencyKey)) {
+    if (await claims.has(message.idempotencyKey)) {
       return { status: "duplicate-suppressed" };
     }
-    claims.add(message.idempotencyKey);
+    await claims.add(message.idempotencyKey);
   }
   const persisted = await args.readPersisted(message.artifactKeys[0]);
   if (!persisted || !Array.isArray(persisted.allStocks)) {
@@ -191,7 +191,7 @@ export async function consumeAnalysisDone(args: {
     // produced no effect, so the claim must not block a
     // retry. The throw still propagates — the caller
     // records the failure; it is never swallowed here.
-    claims?.delete?.(message.idempotencyKey);
+    await claims?.delete?.(message.idempotencyKey);
     throw err;
   }
   return { status: "generated", output };

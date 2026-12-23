@@ -10,7 +10,7 @@
  * are this port's methods, and its rollback data is the
  * promotion record this port appends. This module carries
  * the record types and the port interface ONLY (ADR 0002
- * R1/R2). Adapters: doSqliteChallengerAdapter.ts (production,
+ * R1/R2). Adapters: src/supra/suprares/adapters/d1ChallengerAdapter.ts (production,
  * the store section of the legacy championChallenger moved
  * into the layer), inMemoryChallengerAdapter.ts (test
  * double). The gate logic (three locks, evaluation, the

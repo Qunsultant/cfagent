@@ -67,13 +67,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/workflowScreenDelivery",
 });
 
-/** The R2-only blob-meta shim: reads fall through to direct R2. */
-const r2OnlyBlobMetaStorage = {
-  get: async () => undefined,
-  put: async () => undefined,
-  delete: async () => false,
-};
-
 /**
  * The D1 delivery-claims suppressor: first-wins claims in
  * mas_delivery_claims (migration 0097). An unbound AGENT_DB
@@ -130,7 +123,7 @@ async function auditBestEffort(
 }
 
 function workflowFollowupPorts(env: Env, userLogin: string): FollowupChainPorts {
-  const readArtifact = (key: string) => getReportPdf(env, r2OnlyBlobMetaStorage as never, key);
+  const readArtifact = (key: string) => getReportPdf(env, key);
   const reader = {
     getPdfByKey: readArtifact,
     getOptionsPdfByKey: readArtifact,
@@ -217,14 +210,8 @@ function goalDispatchContext(env: Env) {
         storeCanonicalReport: async (input: never) =>
           storeReportAtGeneration(input, env),
       }) as never,
-    recordActivity: () => {
-      structuredLog.warn("workflowScreenDelivery.activity_skipped", {
-        message:
-          "[workflowScreenDelivery] screening activity record skipped in workflow residency (mas_screening_activity is DO-resident until #6008)",
-      });
-      return null;
-    },
-    activitySql: null,
+    // #7530: screening activity is D1 (AGENT_DB via env) — workflow
+    // residency records it like every other residency.
   };
 }
 

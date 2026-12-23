@@ -86,7 +86,6 @@ import type {
   ETradeOptionExpireDate,
   ETradeQuote,
 } from "../../types";
-import type { SqlStorage } from "../../orm";
 import type { QuoteTrace } from "../etrade/quoteTrace";
 import { publicBarsInstrumentType, resolvePublicBarsRequest } from "../../config/publicData";
 import { fetchAllUsStockListings } from "../../services/nasdaqListings";
@@ -110,8 +109,7 @@ import {
   createAlpacaOptionsChainSource,
 } from "@supra/tap/providers/alpaca";
 import type { OutboundRateLimiter } from "@supra/sec/throttle/outboundRateLimiter";
-import { recordCapture, resolveRunContext } from "./captureStore";
-import { createCaptureFetchOutcomeRecorder } from "./captureStore";
+import { resolveRunContext } from "./captureStore";
 import {
   trackFetchOutcome,
   type FetchOutcomeMeta,
@@ -175,33 +173,15 @@ export type ETradeDataSurface = Pick<
  * plain P1 parity wrapper and captures nothing.
  */
 export interface ETradeCaptureDeps {
-  /**
-   * #3941 (feed parity): the DO sql handle is optional now — the
-   * workflow residency has no DO storage, so the capture port is
-   * its only row path. The factory refuses when NEITHER the port
-   * nor sql is present, so a deps object reaching the legacy
-   * branches without sql is a hand-built error, refused by name
-   * there rather than silently dropping the capture.
-   *
-   * @deprecated #7316: the DO sql handle is deprecated — no feed
-   * factory passes it; the D1 capture port is the only row path.
-   * Superseded by capturePort. The shared legacy recordCapture(sql)
-   * flow's remaining live consumer is goalGather.
-   */
-  sql?: SqlStorage;
   blobStorage: CaptureBlobStorage;
   env: CaptureBlobEnv;
   retentionClass?: DataCaptureRetentionClass;
   /**
-   * #2303 (#1976 step 1): the capture port. When the wiring
-   * supplies it, capture writes and outcome recording run
-   * through the port (production: the D1 capture log); the sql
-   * handle remains for the legacy path and is unused for
-   * captures while the port is present. Every provider's capture
-   * deps alias this shape (Yahoo/Nasdaq/Public below), so the
-   * port threads through all of them uniformly.
+   * #7530 DO-exit: the D1 capture port is the only row path.
+   * Required — capture deps without it are refused by name
+   * (fail closed), never silently dropped.
    */
-  capturePort?: ProviderCaptureStore | null;
+  capturePort: ProviderCaptureStore;
 }
 
 /**
@@ -215,33 +195,22 @@ async function recordCaptureViaDeps(
   blobDeps: { storage: CaptureBlobStorage; env: CaptureBlobEnv },
   input: RecordCaptureInput
 ): Promise<DataCaptureRecord | null> {
-  if (capture.capturePort) {
-    return capture.capturePort.recordCapture(blobDeps, input);
-  }
-  // #3941: the port path is the only one the workflow residency
-  // uses; the legacy path needs the DO sql handle. The factory
-  // guarantees one of the two is present, so reaching here means
-  // a hand-built deps object — refuse by name, never silently
-  // drop the capture.
-  if (!capture.sql) {
+  if (!capture.capturePort) {
     throw new Error(
-      "FEED_CAPTURE_UNWIRED: capture deps have neither a capture port nor a sql handle",
+      "FEED_CAPTURE_UNWIRED: capture deps have no D1 capture port (fail closed, #7530)",
     );
   }
-  return recordCapture(capture.sql, blobDeps, input);
+  return capture.capturePort.recordCapture(blobDeps, input);
 }
 
 /** #2303: the outcome recorder for the deps — port or legacy, as above. */
 function outcomeRecorderForDeps(capture: ETradeCaptureDeps): FetchOutcomeRecorder {
-  if (capture.capturePort) {
-    return capture.capturePort.createFetchOutcomeRecorder();
-  }
-  if (!capture.sql) {
+  if (!capture.capturePort) {
     throw new Error(
-      "FEED_CAPTURE_UNWIRED: capture deps have neither a capture port nor a sql handle",
+      "FEED_CAPTURE_UNWIRED: capture deps have no D1 capture port (fail closed, #7530)",
     );
   }
-  return createCaptureFetchOutcomeRecorder(capture.sql);
+  return capture.capturePort.createFetchOutcomeRecorder();
 }
 
 export interface ETradeDataProviderOptions {

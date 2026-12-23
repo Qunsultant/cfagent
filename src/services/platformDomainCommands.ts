@@ -188,7 +188,7 @@ export async function executeDraftPayment(input: any, context: McpToolContext) {
   );
 
   const now = new Date().toISOString();
-  const tx = orm.transactions.create({
+  const tx = await orm.transactions.create({
     id: draftId,
     sessionId: context.sessionId,
     action,
@@ -244,7 +244,7 @@ export async function executeConfirmPaymentDraft(
 ) {
   const orm = requireOrm(context.orm, "confirm_payment_draft");
   const { draftId, decision, note } = input;
-  const tx = orm.transactions.findById(draftId);
+  const tx = await orm.transactions.findById(draftId);
   if (!tx) {
     throw new Error(`Draft ${draftId} not found in transactions repository`);
   }
@@ -283,7 +283,7 @@ export async function executeConfirmPaymentDraft(
       }
     }
 
-    const updated = orm.transactions.update(draftId, {
+    const updated = await orm.transactions.update(draftId, {
       status: "completed",
       authorizerDid: userDid,
       gatewayRef,
@@ -323,7 +323,7 @@ export async function executeConfirmPaymentDraft(
       transaction: updated,
     };
   } else {
-    const updated = orm.transactions.update(draftId, {
+    const updated = await orm.transactions.update(draftId, {
       status: "rejected",
       authorizerDid: userDid,
       note: note || "Rejected by human reviewer",
@@ -372,7 +372,7 @@ export async function executeGetTransactions(
     "mcp",
   );
   if (transactionsMode === "rest") {
-    const rows = orm.transactions.findMany({
+    const rows = await orm.transactions.findMany({
       orderBy: "created_at DESC",
       limit: 50,
     });
@@ -414,7 +414,7 @@ export async function executeGetTransactions(
   }
   const limit = Number(input.limit) || 50;
   const filter = input.status ? { status: input.status } : undefined;
-  const transactions = orm.transactions.findMany({
+  const transactions = await orm.transactions.findMany({
     where: filter,
     orderBy: "created_at DESC",
     limit,
@@ -424,7 +424,7 @@ export async function executeGetTransactions(
 
 export async function executeListDatabaseTables(_input: any, context: McpToolContext) {
   if (context.orm) {
-    const tables = context.orm.listTables();
+    const tables = await context.orm.listTables();
     return { count: tables.length, tables };
   }
   if ((context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
@@ -456,7 +456,7 @@ export async function executeQueryTableData(
     });
   }
   const orm = requireOrm(context.orm, "query_table_data");
-  return orm.getTableData(input.tableName, {
+  return await orm.getTableData(input.tableName, {
     search: input.search,
     limit: input.limit,
     offset: input.offset,
@@ -464,7 +464,7 @@ export async function executeQueryTableData(
 }
 
 const EMPTY_LEDGER_PORT = {
-  findMany: () => [],
+  findMany: async () => [],
 } as any;
 
 export async function executeGetRevenueSummary(_input: any, context: McpToolContext) {
@@ -472,7 +472,7 @@ export async function executeGetRevenueSummary(_input: any, context: McpToolCont
   return computeMarketplaceRevenueSummary(
     mp,
     context.orm ? context.orm.transactions : EMPTY_LEDGER_PORT,
-    context.orm?.usageEvents?.listAllWithDetail() ?? [],
+    (await context.orm?.usageEvents?.listAllWithDetail()) ?? [],
   );
 }
 
@@ -512,7 +512,7 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
   if (action === "list") {
     const mode = computeMemoryReadCapMode(context, input.mode, "uncapped");
     const memories = applyMemoryReadCap(
-      orm.memory.findMany({ orderBy: "updated_at DESC" }),
+      await orm.memory.findMany({ orderBy: "updated_at DESC" }),
       mode,
     );
     return { count: memories.length, memories };
@@ -523,10 +523,10 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
     const value = String(input.value || "").trim();
     if (!key || !value) throw new Error("key and value are required to remember fact");
     const now = new Date().toISOString();
-    const existing = orm.memory.findById(key);
+    const existing = await orm.memory.findById(key);
     const record = existing
-      ? orm.memory.update(key, { value, updatedAt: now })
-      : orm.memory.create({ key, value, updatedAt: now });
+      ? await orm.memory.update(key, { value, updatedAt: now })
+      : await orm.memory.create({ key, value, updatedAt: now });
     context.audit("memory.remembered", "memory", { key, value });
     return { success: true, stored: true, key, value, memory: record };
   }
@@ -534,12 +534,12 @@ export async function executeManageSessionMemory(input: any, context: McpToolCon
   if (action === "delete") {
     if (!input.key) throw new Error("key is required to delete memory fact");
     const key = input.key.trim();
-    const deleted = orm.memory.delete(key);
+    const deleted = await orm.memory.delete(key);
     return { success: true, deleted, key };
   }
 
   if (action === "clear") {
-    orm.memory.clear();
+    await orm.memory.clear();
     return { success: true, cleared: true };
   }
 

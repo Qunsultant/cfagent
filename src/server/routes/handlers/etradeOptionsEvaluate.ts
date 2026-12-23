@@ -45,6 +45,7 @@ import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -238,7 +239,7 @@ export async function executeLlmIdeasEvaluation(args: {
   userLogin: string;
   symbol: string;
   question: string;
-  cached: ReturnType<DatabaseORM["getOptionsChain"]>;
+  cached: Awaited<ReturnType<DatabaseORM["getOptionsChain"]>>;
   retrievedChains: ETradeOptionChain[];
   state: LlmIdeasRetrievalState;
   /**
@@ -306,7 +307,7 @@ export async function executeLlmIdeasEvaluation(args: {
 
     if (retrievedChains.length > 0) {
       // Persist into durable SQLite table (10-minute TTL)
-      orm.setOptionsChain(symbol, state.retrievedExpirations, retrievedChains, 600);
+      await orm.setOptionsChain(symbol, state.retrievedExpirations, retrievedChains, 600);
     }
   }
 
@@ -412,11 +413,11 @@ export async function executeLlmIdeasEvaluation(args: {
         const { listStrategyReviews } = await import("../../../services/strategyReviews");
         const { buildHumanFeedbackContext, buildReflectionFeedbackContext } = await import("../../../trading");
         const { getActiveLearnings } = await import("../../../services/learnings");
-        const recent = listStrategyReviews((ctx.getOrm?.() as any)).slice(0, 20);
+        const recent = (await listStrategyReviews(undefined as never, undefined, ctx.env)).slice(0, 20);
         humanFeedback = buildHumanFeedbackContext(recent) || undefined;
         // Issue #775: append reflection adjustments so the Act step acts.
         try {
-          const learnings = getActiveLearnings((ctx.getOrm?.() as any) as any, "screener");
+          const learnings = await getActiveLearnings(resolveAgentDbBinding(ctx.env) ?? undefined, "screener");
           const reflectionCtx = buildReflectionFeedbackContext(
             learnings.map((l) => ({ observation: l.observation, confidence: l.confidence }))
           );
@@ -508,13 +509,13 @@ export async function executeLlmIdeasEvaluation(args: {
   };
   // Issue #653: record candidates for the review UI (best-effort).
   try {
-    recordStrategyCandidates((ctx.getOrm?.() as any), symbol, topRanked.map((r, idx) => ({
+    await recordStrategyCandidates(undefined as never, symbol, topRanked.map((r, idx) => ({
       id: r.candidate.id,
       label: r.candidate.label,
       rank: idx + 1,
       rationale: rationaleByCandidate.get(r.candidate.id) ?? "",
       quantStatus: "verified",
-    })));
+    })), ctx.env);
   } catch {}
   const dataCoverage = {
     expirationCount: state.retrievedExpirations.length,

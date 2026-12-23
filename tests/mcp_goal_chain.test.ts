@@ -40,7 +40,7 @@ import {
 } from "../src/agentic/jobSynthesis";
 import { recordPlanOutcome } from "../src/agentic/compositionMemory";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const NASDAQ_GOAL = "Create a NASDAQ100 screen and send it to Slack";
@@ -64,8 +64,7 @@ const SERVE_DELIVER_IDS = [
 ];
 
 function ctx(env: Partial<Env> = {}) {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_user");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     env: { AI: {} as any, ORCHESTRATOR_AGENT: {} as any, AGENT_SESSIONS: {} as any, ...env } as Env,
     orm,

@@ -16,28 +16,28 @@
  * audit record either way — there is no supported apply-without-audit
  * path.
  *
- * Issue #2357 (#1976 step 4b, ADR 0022 D-I step 4): persistence
- * sits behind the adaptation audit port (src/data/
- * adaptationAuditPorts.ts; DO adapter in
- * doSqliteAdaptationAuditAdapter.ts, composed by
- * createStrategyClusterPorts.ts) and the budget/kill-switch
- * settings READS sit behind the step-3a read-only settings port
- * (settingsReadPorts.ts, gate G-7 — reads only; no writer is
- * rewired). The budget policy and the applyAdaptation seam stay
- * here, unchanged.
+ * #7530 DO-exit: persistence is the D1 adaptation-audit store
+ * (SupraLin barrel) and the budget/kill-switch settings reads run
+ * over the async D1 settings port (mas_settings), composed by
+ * createStrategyClusterPorts.ts over AGENT_DB. Unbound AGENT_DB
+ * fails closed (the kill switch reads halted). The budget policy
+ * and the applyAdaptation seam stay here, unchanged.
  */
 
-import { DoSqliteAdaptationAuditStore } from "../data/doSqliteAdaptationAuditAdapter";
-import { DoSqliteSettingsReadAdapter } from "../data/doSqliteOrmAdapters";
+import { D1AdaptationAuditStore } from "@supra/lin";
 import { DEFAULT_ADAPTATION_BUDGET } from "../data/adaptationAuditPorts";
 import type {
-  AdaptationAuditSqlExecutor,
-  AdaptationAuditStore,
   AdaptationBudget,
   AdaptationRecord,
 } from "../data/adaptationAuditPorts";
-import type { SettingsReadPort } from "../data/settingsReadPorts";
-import type { SqlStorage } from "../data/repositoryPorts";
+import {
+  createD1StrategyClusterPorts,
+  requireAgentDb,
+  type StrategyClusterEnv,
+} from "../data/createStrategyClusterPorts";
+import type { AsyncSettingsPort } from "../data/d1RetentionAdapters";
+
+export type { StrategyClusterEnv };
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -59,16 +59,18 @@ const SETTING_KEYS = {
   maxCumulativeDrift: "adaptation.maxCumulativeDrift",
 } as const;
 
-function auditStore(sql: AdaptationAuditSqlExecutor): AdaptationAuditStore {
-  return new DoSqliteAdaptationAuditStore(sql);
+function auditStore(env: StrategyClusterEnv): D1AdaptationAuditStore {
+  return new D1AdaptationAuditStore(requireAgentDb(env, "adaptation-audit"));
 }
 
-function settingsRead(sql: AdaptationAuditSqlExecutor): SettingsReadPort {
-  return new DoSqliteSettingsReadAdapter(sql as SqlStorage);
+function settingsRead(env: StrategyClusterEnv): AsyncSettingsPort {
+  return createD1StrategyClusterPorts(env).settings;
 }
 
-export function ensureAdaptationAuditTable(sql: any): void {
-  auditStore(sql).ensureTable();
+export async function ensureAdaptationAuditTable(
+  env: StrategyClusterEnv,
+): Promise<void> {
+  requireAgentDb(env, "adaptation-audit"); // D1 schema pre-deploy (#7530)
 }
 
 /**
@@ -76,12 +78,15 @@ export function ensureAdaptationAuditTable(sql: any): void {
  * Settings are a tuning convenience, never a failure mode — any read
  * problem falls back to the defaults.
  */
-export function getAdaptationBudget(sql: any): AdaptationBudget {
+export async function getAdaptationBudget(
+  env: StrategyClusterEnv,
+): Promise<AdaptationBudget> {
+  requireAgentDb(env, "adaptation-audit");
   const budget = { ...DEFAULT_ADAPTATION_BUDGET };
   try {
-    const read = settingsRead(sql);
+    const read = settingsRead(env);
     for (const field of Object.keys(SETTING_KEYS) as Array<keyof AdaptationBudget>) {
-      const value = read.get(SETTING_KEYS[field]);
+      const value = await read.get(SETTING_KEYS[field]);
       if (value !== null) {
         const v = Number(value);
         if (Number.isFinite(v) && v > 0) budget[field] = v;
@@ -94,38 +99,45 @@ export function getAdaptationBudget(sql: any): AdaptationBudget {
 }
 
 /** Append an applied adaptation to the audit trail. */
-export function recordAdaptation(sql: any, rec: AdaptationRecord, now: Date = new Date()): string {
-  return auditStore(sql).insert(rec, "applied", null, now);
+export async function recordAdaptation(
+  env: StrategyClusterEnv,
+  rec: AdaptationRecord,
+  now: Date = new Date(),
+): Promise<string> {
+  return auditStore(env).insert(rec, "applied", null, now);
 }
 
 /** Append a blocked attempt to the audit trail (audited, never counted). */
-export function recordBlockedAdaptation(
-  sql: any,
+export async function recordBlockedAdaptation(
+  env: StrategyClusterEnv,
   rec: AdaptationRecord,
   blockReason: string,
-  now: Date = new Date()
-): string {
-  return auditStore(sql).insert(rec, "blocked", blockReason, now);
+  now: Date = new Date(),
+): Promise<string> {
+  return auditStore(env).insert(rec, "blocked", blockReason, now);
 }
 
 /** Full audit history for a subject (or all subjects), newest first. */
-export function listAdaptationAudit(
-  sql: any,
+export async function listAdaptationAudit(
+  env: StrategyClusterEnv,
   subject?: string,
-  limit = 100
-): import("../data/adaptationAuditPorts").AdaptationAuditRow[] {
-  return auditStore(sql).list(subject, limit);
+  limit = 100,
+): Promise<import("../data/adaptationAuditPorts").AdaptationAuditRow[]> {
+  return auditStore(env).list(subject, limit);
 }
 
 /** Applied-adaptation usage for a subject inside the budget window. */
-export function adaptationUsage(
-  sql: any,
+export async function adaptationUsage(
+  env: StrategyClusterEnv,
   subject: string,
   now: Date = new Date(),
-  budget: AdaptationBudget = getAdaptationBudget(sql)
-): { count: number; cumulativeDrift: number } {
-  const since = new Date(now.getTime() - budget.periodDays * 86_400_000).toISOString();
-  const rows = listAdaptationAudit(sql, subject, 500).filter(
+  budget?: AdaptationBudget,
+): Promise<{ count: number; cumulativeDrift: number }> {
+  const effectiveBudget = budget ?? (await getAdaptationBudget(env));
+  const since = new Date(
+    now.getTime() - effectiveBudget.periodDays * 86_400_000,
+  ).toISOString();
+  const rows = (await listAdaptationAudit(env, subject, 500)).filter(
     (r) => r.status === "applied" && r.createdAt >= since
   );
   return {
@@ -145,9 +157,11 @@ export const ADAPTATION_KILL_SWITCH_KEY = "adaptation.killSwitch";
  * switch that cannot be read is treated as thrown, never silently
  * ignored.
  */
-export function isAdaptationHalted(sql: any): boolean {
+export async function isAdaptationHalted(
+  env: StrategyClusterEnv,
+): Promise<boolean> {
   try {
-    const value = settingsRead(sql).get(ADAPTATION_KILL_SWITCH_KEY);
+    const value = await settingsRead(env).get(ADAPTATION_KILL_SWITCH_KEY);
     if (value === null) return false;
     const v = String(value).trim().toLowerCase();
     return v === "on" || v === "1" || v === "true";
@@ -168,14 +182,14 @@ export interface BudgetVerdict {
 }
 
 /** Enforce per-period count and cumulative-drift budgets for a subject. */
-export function evaluateAdaptationBudget(
-  sql: any,
+export async function evaluateAdaptationBudget(
+  env: StrategyClusterEnv,
   subject: string,
   proposedDelta: number | null,
-  now: Date = new Date()
-): BudgetVerdict {
-  const budget = getAdaptationBudget(sql);
-  const usage = adaptationUsage(sql, subject, now, budget);
+  now: Date = new Date(),
+): Promise<BudgetVerdict> {
+  const budget = await getAdaptationBudget(env);
+  const usage = await adaptationUsage(env, subject, now, budget);
   if (usage.count >= budget.maxPerPeriod) {
     return {
       allowed: false,
@@ -206,13 +220,13 @@ export function evaluateAdaptationBudget(
  * `apply` exactly once and audit the applied record. If `apply` throws,
  * nothing is audited as applied — the caller sees the throw.
  */
-export function applyAdaptation(
-  sql: any,
+export async function applyAdaptation(
+  env: StrategyClusterEnv,
   rec: AdaptationRecord,
-  apply: () => void,
+  apply: () => void | Promise<void>,
   now: Date = new Date(),
-  opts: { enforceBudgets?: boolean } = {}
-): { applied: boolean; reason?: string } {
+  opts: { enforceBudgets?: boolean } = {},
+): Promise<{ applied: boolean; reason?: string }> {
   // Budgets bound AUTONOMOUS adaptation (the #754 self-service loop).
   // Human-gated staged promotions (#760) pass enforceBudgets: false —
   // their bound is the #759 gate + stages + automatic rollback — but
@@ -220,9 +234,9 @@ export function applyAdaptation(
   // enforced by the caller before the seam is reached. Default true:
   // every pre-#760 caller keeps the original enforcement.
   if (opts.enforceBudgets !== false) {
-    const verdict = evaluateAdaptationBudget(sql, rec.subject, rec.delta, now);
+    const verdict = await evaluateAdaptationBudget(env, rec.subject, rec.delta, now);
     if (!verdict.allowed) {
-      recordBlockedAdaptation(sql, rec, verdict.reason!, now);
+      await recordBlockedAdaptation(env, rec, verdict.reason!, now);
       structuredLog.error("adaptation.blocked", {
         message: `[Adaptation] Blocked adaptation for ${rec.subject}: ${verdict.reason}`,
         subject: rec.subject,
@@ -231,7 +245,7 @@ export function applyAdaptation(
       return { applied: false, reason: verdict.reason };
     }
   }
-  apply();
-  recordAdaptation(sql, rec, now);
+  await apply();
+  await recordAdaptation(env, rec, now);
   return { applied: true };
 }

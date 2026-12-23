@@ -21,11 +21,22 @@
  *    share one suppression key instead of two.
  */
 import { describe, it, expect } from "vitest";
-import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsStore";
 import {
-  createDeliverySuppressor,
+  createSupraPubSuppressor,
   deliveryDestinationFor,
 } from "@supra/pub";
+import { FakeD1Database } from "./helpers/fakeD1";
+
+/** One D1 claims database per FakeSql harness (restart = same DB). */
+const claimsDbs = new WeakMap<object, FakeD1Database>();
+function claimsDb(sql: object): FakeD1Database {
+  let db = claimsDbs.get(sql);
+  if (!db) {
+    db = new FakeD1Database();
+    claimsDbs.set(sql, db);
+  }
+  return db;
+}
 import {
   executeAsyncJob,
   getAsyncJob,
@@ -178,11 +189,11 @@ function makeCtx(
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-    // Issue #2913 (G6): the executor context carries the SQL-backed
-    // suppressor, so claims survive the instance (same table).
-    deliverySuppressor: createDeliverySuppressor(
-      createSqlDeliverySuppressionStore(() => sql as unknown as SqlStorage),
-    ),
+    // Issue #2913 (G6) + #7530: the executor context carries the
+    // D1-backed suppressor, so claims survive the instance.
+    deliverySuppressor: createSupraPubSuppressor({
+      AGENT_DB: claimsDb(sql),
+    }),
   } as unknown as AsyncJobsDeps;
 }
 
@@ -296,22 +307,22 @@ describe("one delivery bridge (#2913)", () => {
   });
 });
 
-describe("SQL delivery suppression store (#2913)", () => {
-  it("claim / already-claimed / release / delete through the table", async () => {
-    const sql = new MockSqlStorage() as unknown as SqlStorage;
-    const store = createSqlDeliverySuppressionStore(() => sql);
-    const suppressor = createDeliverySuppressor(store);
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(false);
-    expect(suppressor.wasClaimed("run-1", "slack")).toBe(true);
-    expect(suppressor.wasClaimed("run-1", "email:ops@example.com")).toBe(false);
+describe("D1 delivery suppression store (#2913, #7530)", () => {
+  it("claim / already-claimed / release through the table", async () => {
+    const suppressor = createSupraPubSuppressor({
+      AGENT_DB: new FakeD1Database(),
+    });
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
+    expect(await suppressor.wasClaimed("run-1", "slack")).toBe(true);
+    expect(await suppressor.wasClaimed("run-1", "email:ops@example.com")).toBe(false);
     // A failed send releases the claim so a retry may proceed.
-    suppressor.release("run-1", "slack");
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
+    await suppressor.release("run-1", "slack");
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
     // Email destinations distinguish recipients.
     expect(deliveryDestinationFor("email", "OPS@Example.com")).toBe("email:ops@example.com");
-    expect(suppressor.tryClaim("run-1", deliveryDestinationFor("email", "ops@example.com"))).toBe(true);
-    expect(suppressor.tryClaim("run-1", deliveryDestinationFor("email", "other@example.com"))).toBe(true);
+    expect(await suppressor.tryClaim("run-1", deliveryDestinationFor("email", "ops@example.com"))).toBe(true);
+    expect(await suppressor.tryClaim("run-1", deliveryDestinationFor("email", "other@example.com"))).toBe(true);
   });
 });
 

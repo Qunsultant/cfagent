@@ -16,7 +16,7 @@ import { handleAutopilotRoutes } from "./handlers/autopilot";
 import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
 import { handleSearchHubRoutes } from "./handlers/searchHub";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
-import { createWorkerSchedulesRouteContext, loadScheduleSettingsSnapshot } from "./workerSchedulesContext";
+import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
 
 const COPILOT_SCHEDULES_PREFIXES = [
   "/api/reports",

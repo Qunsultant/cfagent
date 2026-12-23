@@ -37,6 +37,8 @@
  * contract is preserved when the DO path is absent.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -101,7 +103,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { handleTradingIntegrationsRoutes } from "../src/server/routes/handlers/tradingIntegrations";
 import { issueApprovalLink } from "../src/trading/channels/signedLinks";
 import {
@@ -232,13 +234,14 @@ function makeOrchestratorNamespace(orm: DatabaseORM, env: Env, forwarded: Forwar
 }
 
 function makeOrm(session: string): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(session);
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
+  (orm as any).__sql = sql;
   return orm;
 }
 
-function seedPreviewedTrade(orm: DatabaseORM, session: string, id: string) {
-  orm.trades.create({
+async function seedPreviewedTrade(orm: DatabaseORM, session: string, id: string) {
+  await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
     id,
     sessionId: session,
     symbol: "AAPL",
@@ -286,12 +289,13 @@ describe("issue #815: worker email export routes through the orchestrator DO", (
   it("an emailed signed-link approval acts on the real pending preview in the orchestrator's ledger", async () => {
     stubBrokerPlacement();
     const orm = makeOrm(OWNER_INSTANCE);
-    seedPreviewedTrade(orm, OWNER_INSTANCE, "ord_815_email_1");
+    await seedPreviewedTrade(orm, OWNER_INSTANCE, "ord_815_email_1");
 
     const forwarded: ForwardedCall[] = [];
     const sentMail: string[] = [];
     const env = {
       APP_BASE_URL: "https://agent.openaimp.com",
+      AGENT_DB: (orm as any).__sql,
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ETRADE_ENVIRONMENT: "sandbox",
       // Issue #3812: these paths exercise the E*TRADE services; the platform
@@ -349,7 +353,7 @@ describe("issue #815: worker email export routes through the orchestrator DO", (
     expect(forwarded[0].body.authenticationResults).toContain("dkim=pass");
 
     // The approval transitioned the ACTUAL seeded row.
-    expect(orm.trades.findById("ord_815_email_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_815_email_1"))?.status).toBe("executed");
 
     // The reply was dispatched from the worker (send-only path).
     expect(sentMail).toHaveLength(1);
@@ -358,10 +362,11 @@ describe("issue #815: worker email export routes through the orchestrator DO", (
 
   it("keeps failing loud when the orchestrator binding is unavailable — no ORM-less fallback", async () => {
     const orm = makeOrm(OWNER_INSTANCE);
-    seedPreviewedTrade(orm, OWNER_INSTANCE, "ord_815_email_2");
+    await seedPreviewedTrade(orm, OWNER_INSTANCE, "ord_815_email_2");
 
     const env = {
       APP_BASE_URL: "https://agent.openaimp.com",
+      AGENT_DB: (orm as any).__sql,
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ETRADE_ENVIRONMENT: "sandbox",
       // Issue #3812: these paths exercise the E*TRADE services; the platform
@@ -375,15 +380,16 @@ describe("issue #815: worker email export routes through the orchestrator DO", (
     await expect((worker as any).email(message, env, {})).rejects.toThrow(/ORCHESTRATOR_AGENT/);
 
     // Nothing fabricated an answer and the row is untouched.
-    expect(orm.trades.findById("ord_815_email_2")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_815_email_2"))?.status).toBe("previewed");
   });
 
   it("keeps failing loud when the orchestrator rejects the forward", async () => {
     const orm = makeOrm(OWNER_INSTANCE);
-    seedPreviewedTrade(orm, OWNER_INSTANCE, "ord_815_email_3");
+    await seedPreviewedTrade(orm, OWNER_INSTANCE, "ord_815_email_3");
 
     const env = {
       APP_BASE_URL: "https://agent.openaimp.com",
+      AGENT_DB: (orm as any).__sql,
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ETRADE_ENVIRONMENT: "sandbox",
       // Issue #3812: these paths exercise the E*TRADE services; the platform
@@ -399,7 +405,7 @@ describe("issue #815: worker email export routes through the orchestrator DO", (
 
     const message = rawEmailMessage("human.trader@example.com", "Approval", "APPROVE ord_815_email_3");
     await expect((worker as any).email(message, env, {})).rejects.toThrow(/503|orchestrator/i);
-    expect(orm.trades.findById("ord_815_email_3")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_815_email_3"))?.status).toBe("previewed");
   });
 });
 
@@ -431,6 +437,7 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
     const forwarded: ForwardedCall[] = [];
     const env = {
       APP_BASE_URL: "https://agent.openaimp.com",
+      AGENT_DB: (orm as any).__sql,
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ETRADE_ENVIRONMENT: "sandbox",
       // Issue #3812: these paths exercise the E*TRADE services; the platform
@@ -463,10 +470,11 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
   it("a voice approval turn transitions the seeded preview in the orchestrator's ledger", async () => {
     stubBrokerPlacement();
     const orm = makeOrm(VOICE_LOGIN);
-    seedPreviewedTrade(orm, VOICE_LOGIN, "ord_815_voice_1");
+    await seedPreviewedTrade(orm, VOICE_LOGIN, "ord_815_voice_1");
     const forwarded: ForwardedCall[] = [];
     const env = {
       APP_BASE_URL: "https://agent.openaimp.com",
+      AGENT_DB: (orm as any).__sql,
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ETRADE_ENVIRONMENT: "sandbox",
       // Issue #3812: these paths exercise the E*TRADE services; the platform
@@ -486,7 +494,7 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
     expect(turn).toBeDefined();
     expect(turn.actionType).toBe("approval");
     expect(turn.orderStatus).toBe("executed");
-    expect(orm.trades.findById("ord_815_voice_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_815_voice_1"))?.status).toBe("executed");
   });
 
   it("without an ORM or a forwarder, a voice NLQ turn still fails honestly (no stub fallback)", async () => {

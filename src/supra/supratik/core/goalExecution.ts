@@ -16,7 +16,6 @@ import {
   CHAIN_EXECUTE_OPERATION,
   decideChainFiring,
 } from "../../../agentic/chainFiring";
-import { isGovernedHalted } from "../../../agentic/chainGovernance";
 import { markSynthesizedFired } from "../../../agentic/jobSynthesis";
 import {
   persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
@@ -223,9 +222,7 @@ export const scheduledAgentGoalExecutionService = {
           }
           const governedHalted =
             opts?.halted ??
-            (opts?.sql
-              ? isGovernedHalted(opts.sql)
-              : opts?.haltReader
+            (opts?.haltReader
                 ? await resolveReaderHalt(opts.haltReader, tickTenantId)
                 : this.host.bindings.agentDb
                   ? await readAgentDbHalt(this.host.workerEnv(), tickTenantId)
@@ -695,9 +692,9 @@ export const scheduledAgentGoalExecutionService = {
               tick.errors.push(
                 `${goal.id}: chain firing blocked (${decision.reason})`,
               );
-              if (opts?.sql) {
+              {
                 try {
-                  auditBlockedChainFiring(opts.sql, record, decision.reason, now);
+                  await auditBlockedChainFiring(this.host.workerEnv(), record, decision.reason, now);
                 } catch (err) {
                   tick.errors.push(
                     `${goal.id}: blocked-firing audit failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -758,12 +755,12 @@ export const scheduledAgentGoalExecutionService = {
             // submitted to the rails: a run with unimplemented legs
             // (e.g. deliver awaiting the serve hook) has no complete
             // outcome to attest yet, so no row is written for it.
-            if (runResult && opts?.sql && runResult.legs.every(
+            if (runResult && runResult.legs.every(
               (l) => l.status === "completed" || l.status === "submitted",
             )) {
               try {
-                auditSuccessfulChainFiring(
-                  opts.sql,
+                await auditSuccessfulChainFiring(
+                  this.host.workerEnv(),
                   record,
                   shardProvenanceOf(runResult),
                   now,

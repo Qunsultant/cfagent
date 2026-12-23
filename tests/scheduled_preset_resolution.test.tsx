@@ -28,7 +28,7 @@ import { buildScheduleSubmission } from "../src/client/scheduledOptionsManager/p
 import type { ScheduleFormState } from "../src/client/scheduledOptionsManager/types";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 
 // #7893: presets resolve from D1 mas_screener_presets only.
@@ -247,8 +247,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
     if (sql && typeof sql === "object" && "AGENT_DB" in (sql as any)) {
       env = { ...env, AGENT_DB: (sql as any).AGENT_DB };
     }
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema(sessionId);
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const service = new ScheduledTasksService(
       env,
       orm,
@@ -304,8 +303,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   it("without a sql host the run fails instead of running unfiltered", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema(sessionId);
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const service = new ScheduledTasksService(env, orm, sessionId);
     const res = await service.autonomousMarketScreen({
       universe: "NASDAQ100",
