@@ -22,6 +22,46 @@ import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import type { OrchestratorScheduleExecutionStub } from "../../../agents/orchestrator/scheduledCallbacks";
 import { DECLARED_TASK_CALLBACK } from "../../../services/unifiedScheduleManagement";
+import {
+  CREATABLE_SCHEDULE_CALLBACKS,
+  INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
+} from "../../../agents/orchestrator/scheduleCallbacks";
+
+/**
+ * Callbacks the Worker dispatch can actually execute (#7604/#7605
+ * dispatch parity): the orchestrator switch cases, derived from the
+ * existing creatable + internal-recorded lists plus the two sweep
+ * cases, minus runPipelineJobSchedule (direct ScheduledAgent door,
+ * no orchestrator case). retention and watchdogMissedSchedules have
+ * no case either. Anything outside this set must never be claimed
+ * by the firer — dispatch would throw after the claim consumed it.
+ */
+export const WORKER_EXECUTABLE_CALLBACKS: ReadonlySet<string> = new Set([
+  ...CREATABLE_SCHEDULE_CALLBACKS.filter((c) => c !== "runPipelineJobSchedule"),
+  ...INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
+  "sweepStaleLedgerTasks",
+  "sweepStaleAsyncJobs",
+]);
+
+/** True only when dispatchScheduleCallbackFromWorker can execute it. */
+export function canDispatchScheduleCallbackFromWorker(
+  callback: string,
+  payload: unknown,
+): boolean {
+  if (callback === DECLARED_TASK_CALLBACK) {
+    return (
+      !!payload &&
+      typeof payload === "object" &&
+      (payload as Record<string, unknown>).taskId ===
+        "stock-copilot-paper-cycle"
+    );
+  }
+  if (callback === "__goal") {
+    const operation = (payload as Record<string, unknown> | null)?.operation;
+    return typeof operation === "string" && WORKER_EXECUTABLE_CALLBACKS.has(operation);
+  }
+  return WORKER_EXECUTABLE_CALLBACKS.has(callback);
+}
 import type { Env } from "../../../types";
 
 interface CopilotCycleStub {
