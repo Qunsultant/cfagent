@@ -18,8 +18,8 @@ import {
   type WorkflowRunJobRow,
   type WorkflowRunOutcomeRow,
   type WorkflowRunStageTransition,
-} from "../src/services/workflowRuns";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/workflowRuns";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 function job(overrides: Partial<WorkflowRunJobRow> & { job_id: string }): WorkflowRunJobRow {
   return {

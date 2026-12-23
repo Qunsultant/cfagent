@@ -100,7 +100,7 @@
  * No other row changes.
  *
  * Phase 3 (#6555, 2026-11-25) raises the baseline 595 → 596 with ONE
- * row: `resolveInstanceScope` (`src/supra/supraflo/config/jobPipelineConfig.ts`,
+ * row: `resolveInstanceScope` (`src/supra/supraflo/core/jobPipelineConfig.ts`,
  * standalone, CANONICAL) — the run-per-row mode resolver. It answers
  * a NEW question no existing resolver answers (which instance scope
  * a job definition runs under: one row per job, or one row per run),
@@ -199,7 +199,7 @@
  * question, the one every Worker API route resolves against.
  * Issue #6796 (2026-11-29) moves the baseline 631 → 633 with TWO new
  * rows: `resolvePipelineJobResidency`
- * (`src/services/pipelineJobResidency.ts`, standalone, CANONICAL) —
+ * (`src/supra/supraflo/core/pipelineJobResidency.ts`, standalone, CANONICAL) —
  * the single home for a NEW question no existing resolver answers
  * (which residency a non-feed pipeline job runs in: workflow/R2
  * default, host/R1, in-memory/R3, selected by
@@ -213,14 +213,14 @@
  * only because the census counts the slot as well as the function.
  * Issue #6798 (2026-11-29) moves the baseline 633 → 637 with FOUR new
  * rows: `resolveDiscreteJobResidency`
- * (`src/services/discreteJobResidency.ts`, standalone, CANONICAL) —
+ * (`src/supra/supraflo/core/discreteJobResidency.ts`, standalone, CANONICAL) —
  * the single home for a NEW question no existing resolver answers
  * (which residency a discrete scheduled job runs in: workflow/R2
  * default, host/R1, in-memory/R3, selected by
  * `DISCRETE_JOB_RESIDENCY`); the pipeline and feed resolvers are
  * family-scoped by design and never answer it — plus the dispatch
  * trio's two bounds, `resolveDiscreteJobAwaitTimeoutMs` and
- * `resolveDiscreteJobPollMs` (`src/services/discreteJobDispatch.ts`,
+ * `resolveDiscreteJobPollMs` (`src/supra/supraflo/core/discreteJobDispatch.ts`,
  * standalone, CANONICAL), each the single home for its bound
  * (`DISCRETE_JOB_AWAIT_TIMEOUT_MS` / `DISCRETE_JOB_POLL_MS`, the
  * #4848 manual-route bound and its 1 s poll) — and
@@ -556,7 +556,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/EquityHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
   ["src/supra/suprareg/client/strategyCatalogView.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
-  ["src/client/options/strategyLibrary.deprecated.ts", "resolveCatalogStrategyLabels", "standalone", 1, "DUPLICATE-NAME"],
+  ["archive/src/client/options/strategyLibrary.deprecated.ts", "resolveCatalogStrategyLabels", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/pollingConfig.ts", "resolvePollingConfig", "standalone", 1, "CANONICAL"],
   ["src/client/pollingConfig.ts", "resolvePollingConfigFromEnv", "standalone", 1, "CANONICAL"],
   ["src/client/quotes/symbolSetResolver.ts", "resolveTapeSymbols", "standalone", 1, "CANONICAL"],
@@ -575,8 +575,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/agenticPaymentsModes.ts", "resolveSwitch", "standalone", 1, "DUPLICATE-NAME"],
   ["src/config/analyticsLakeConfig.ts", "resolveAnalyticsLakeConfig", "standalone", 1, "CANONICAL"],
   ["src/config/apiIngressModes.ts", "resolveApiIngressMode", "standalone", 1, "CANONICAL"],
-  ["src/config/asyncJobModes.ts", "resolveHttpDeliveryMode", "standalone", 1, "CANONICAL"],
-  ["src/config/asyncJobModes.ts", "resolveJobListEnvelope", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/asyncJobModes.ts", "resolveHttpDeliveryMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/asyncJobModes.ts", "resolveJobListEnvelope", "standalone", 1, "CANONICAL"],
   ["src/config/chatNlqModes.ts", "resolveChatNlqMode", "standalone", 1, "CANONICAL"],
   ["src/config/chatNlqModes.ts", "resolveChatNlqTurnMode", "standalone", 1, "CANONICAL"],
   ["src/config/dlqDepthAlert.ts", "resolveDlqDepthAlertThreshold", "standalone", 1, "CANONICAL"],
@@ -602,14 +602,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMsFrom", "standalone", 1, "CANONICAL"],
   ["src/config/ibkr.ts", "resolveIbkrMcpUrl", "standalone", 1, "CANONICAL"],
   ["src/config/inMemoryProcessingMode.ts", "resolveInMemoryMode", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveJobDefinitionSpec", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveNumberField", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveParameter", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveSpecAxes", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveStage", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/config/jobDefinitionCatalog.ts", "resolveStageSchedule", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionParamRegistry.ts", "resolveEnumSource", "standalone", 1, "CANONICAL"],
-  ["src/config/jobDefinitionParamRegistry.ts", "resolveParamDerivation", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveJobDefinitionSpec", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveNumberField", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveParameter", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveSpecAxes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveStage", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveStageSchedule", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionParamRegistry.ts", "resolveEnumSource", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionParamRegistry.ts", "resolveParamDerivation", "standalone", 1, "CANONICAL"],
   ["src/config/knowledgeMemoryModes.ts", "resolveKnowledgeMode", "standalone", 1, "CANONICAL"],
   ["src/config/knowledgeMemoryModes.ts", "resolveMemoryReadMode", "standalone", 1, "CANONICAL"],
   ["src/config/marketDataModes.ts", "resolveAlpacaOrderMode", "standalone", 1, "CANONICAL"],
@@ -688,7 +688,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
   ["src/supra/supradoc/core/registry.ts", "resolveGenerateJobType", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHostSync", "standalone", 1, "CANONICAL"],
@@ -709,7 +709,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/vocabulary.ts", "resolveValue", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpoint", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpointSecret", "standalone", 1, "CANONICAL"],
-  ["src/config/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
   ["src/data/auditPolicyPorts.ts", "resolveAuditPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUnlimitedFreeGrantUpdate", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUserClass", "standalone", 1, "CANONICAL"],
@@ -856,14 +856,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/analyzeJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/analyzeJobs.ts", "resolveRuleSetsKnob", "standalone", 1, "CANONICAL"],
   ["src/services/analyzeJobs.ts", "resolveScreenerHandOff", "standalone", 1, "CANONICAL"],
-  ["src/services/analyzePipelineJobs.ts", "resolveAnalyzeJob", "standalone", 1, "CANONICAL"],
-  ["src/services/analyzePipelineJobs.ts", "resolveAnalyzeStepJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/analyzePipelineJobs.ts", "resolveAnalyzeJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/analyzePipelineJobs.ts", "resolveAnalyzeStepJob", "standalone", 1, "CANONICAL"],
   ["src/services/autopilotVerdictTrend.ts", "resolveAutopilotVerdictTrendPolicy", "standalone", 1, "CANONICAL"],
   ["src/services/autopilotVerdictTrend.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/autopilotVerdictTrend.ts", "resolvePositiveInt", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/betaService.ts", "resolveUncached", "class-method", 1, "CANONICAL"],
   ["src/services/bracketLadder.ts", "resolveLadderExitDeltas", "standalone", 1, "CANONICAL"],
-  ["src/services/chainPipelineJobs.ts", "resolvePipelineChain", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/chainPipelineJobs.ts", "resolvePipelineChain", "standalone", 1, "CANONICAL"],
   ["src/services/championChallenger.ts", "resolveChallengerOutcome", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/adapters/channelRecipientVerification.ts", "resolveAndVerifySlackRecipientAtDelivery", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/adapters/channelRecipientVerification.ts", "resolveAndVerifyWebhookRecipientAtDelivery", "standalone", 1, "CANONICAL"],
@@ -884,21 +884,21 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprapub/adapters/deliverJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/suprapub/adapters/deliverJobs.ts", "resolveStringKnob", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/adapters/deliverPipelineJobs.ts", "resolveDeliverJob", "standalone", 1, "CANONICAL"],
-  ["src/services/discreteJobDispatch.ts", "resolveDiscreteJobAwaitTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/services/discreteJobDispatch.ts", "resolveDiscreteJobPollMs", "standalone", 1, "CANONICAL"],
-  ["src/services/discreteJobResidency.ts", "resolveDiscreteJobResidency", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/discreteJobDispatch.ts", "resolveDiscreteJobAwaitTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/discreteJobDispatch.ts", "resolveDiscreteJobPollMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/discreteJobResidency.ts", "resolveDiscreteJobResidency", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveElementsKnob", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveFeedInputArtifact", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveFundamentalsJoinMode", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/enrichJobs.ts", "resolveSentimentJoinMode", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveTechnicalsJoinMode", "standalone", 1, "CANONICAL"],
-  ["src/services/enrichPipelineJobs.ts", "resolveEnrichHandOffInput", "standalone", 1, "CANONICAL"],
-  ["src/services/enrichPipelineJobs.ts", "resolveEnrichJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/enrichPipelineJobs.ts", "resolveEnrichHandOffInput", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/enrichPipelineJobs.ts", "resolveEnrichJob", "standalone", 1, "CANONICAL"],
   ["src/services/etradeExecutionGate.ts", "resolveEtradeAuthorizerDid", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/stepExecutionPolicy.ts", "resolveStepExecutionConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/stepExecutionPolicy.ts", "resolveStepExecutionConfig", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveCap", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
@@ -916,14 +916,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supradoc/core/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
   ["src/supra/supradoc/core/generateJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supradoc/core/generateJobs.ts", "resolveOwnerLoginKnob", "standalone", 1, "CANONICAL"],
-  ["src/services/generatePipelineJobs.ts", "resolveGenerateJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/generatePipelineJobs.ts", "resolveGenerateJob", "standalone", 1, "CANONICAL"],
   ["src/services/goalLegHostDispatch.ts", "resolveGoalLegHostDispatch", "standalone", 1, "CANONICAL"],
   ["src/services/hedgeProposals.ts", "resolveSpyPutContract", "standalone", 1, "CANONICAL"],
   ["src/services/indexListConsumer.ts", "resolveStoredIndexList", "standalone", 1, "CANONICAL"],
-  ["src/services/jobDefinitionParamBinders.ts", "SettingResolver", "resolver-type", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveExecutionMode", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobDefinitionParamBinders.ts", "SettingResolver", "resolver-type", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineConfig.ts", "resolveExecutionMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
   ["src/supra/supraset/core/seedingConfig.ts", "resolveSeedingCadenceMinutes", "standalone", 1, "CANONICAL"],
   ["src/supra/supraset/core/settings/settingsPort.ts", "resolveSupraSetSettings", "standalone", 1, "CANONICAL"],
   ["src/supra/supraset/service/settingsService.ts", "resolveSupraSet", "standalone", 1, "CANONICAL"],
@@ -931,15 +931,15 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/service/securitySettingsService.ts", "resolveSupraSec", "standalone", 1, "CANONICAL"],
   ["src/data/d1RetentionAdapters.ts", "resolveSettingsD1", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/brokerEnvironment.ts", "resolveSharedTradingEnvironmentAsync", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineControlFactory.ts", "JobPipelineControlOtelResolver", "resolver-type", 1, "CANONICAL"],
-  ["src/services/jobPipelineControlFactory.ts", "resolveWiredObservers", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineEngine.ts", "resolveFeedExecutionDeadlineMs", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineEngine.ts", "resolveRunNowTrigger", "standalone", 1, "CANONICAL"],
-  ["src/services/jobRunRecords.ts", "resolveScheduleRunJobId", "standalone", 1, "CANONICAL"],
-  ["src/services/jobRunRecords.ts", "resolveScheduleRunTrigger", "standalone", 1, "CANONICAL"],
-  ["src/services/jobStageStatus.ts", "resolveSubJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineControlFactory.ts", "JobPipelineControlOtelResolver", "resolver-type", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineControlFactory.ts", "resolveWiredObservers", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineEngine.ts", "resolveFeedExecutionDeadlineMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineEngine.ts", "resolveRunNowTrigger", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobRunRecords.ts", "resolveScheduleRunJobId", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobRunRecords.ts", "resolveScheduleRunTrigger", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/jobStageStatus.ts", "resolveSubJob", "standalone", 1, "CANONICAL"],
   ["src/services/judgeScoreFeedback.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/judgeScoreFeedback.ts", "resolveInt", "standalone", 1, "CANONICAL"],
   ["src/services/judgeScoreFeedback.ts", "resolveJudgeScoreFeedbackPolicy", "standalone", 1, "CANONICAL"],
@@ -956,7 +956,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAccount", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAction", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
-  ["src/services/pipelineChains.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/supraflo/core/pipelineChains.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supraset/core/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/supraset/core/manualDelivery.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
   ["src/supra/supraset/core/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
@@ -1005,15 +1005,15 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprapub/adapters/screenerFollowupDelivery.ts", "resolveDeliveryGate", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/screenerFollowups.ts", "resolveHttpJobChain", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/screenerFollowups.ts", "resolveScreenerFollowupConfig", "standalone", 1, "CANONICAL"],
-  ["src/services/screenerPipelineJobs.ts", "resolveGoalOptionsLegSymbols", "standalone", 1, "CANONICAL"],
-  ["src/services/screenerPipelineJobs.ts", "resolveGoalStockLegSymbols", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/screenerPipelineJobs.ts", "resolveGoalOptionsLegSymbols", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/screenerPipelineJobs.ts", "resolveGoalStockLegSymbols", "standalone", 1, "CANONICAL"],
   ["src/services/screenerPresetResolution.ts", "resolvePresetFilter", "standalone", 1, "CANONICAL"],
   ["src/services/shardExecutors.ts", "resolveShardChainSource", "standalone", 1, "CANONICAL"],
   ["src/services/shardExecutors.ts", "resolveShardHostDispatch", "standalone", 1, "CANONICAL"],
-  ["src/services/stageTimeouts.ts", "resolveGoalScreenAwaitDeadlineMs", "standalone", 1, "CANONICAL"],
-  ["src/services/stageTimeouts.ts", "resolveStageTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/services/stageTimeouts.ts", "resolveStageTimeoutMsForNode", "standalone", 1, "CANONICAL"],
-  ["src/services/stageTimeouts.ts", "resolveStockScreenAwaitDeadlineMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/stageTimeouts.ts", "resolveGoalScreenAwaitDeadlineMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/stageTimeouts.ts", "resolveStageTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/stageTimeouts.ts", "resolveStageTimeoutMsForNode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/stageTimeouts.ts", "resolveStockScreenAwaitDeadlineMs", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotCadence.ts", "resolveCopilotCadence", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotConfiguration.ts", "resolveCopilotStrategies", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotConfiguration.ts", "resolveCopilotUniverse", "standalone", 1, "CANONICAL"],
@@ -1051,8 +1051,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/versionMoves.ts", "resolveBulkMovePopulation", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchChain", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchProvider", "standalone", 1, "CANONICAL"],
-  ["src/services/workflowStageSchedule.ts", "resolveStageNode", "standalone", 1, "CANONICAL"],
-  ["src/services/workflowStageSchedule.ts", "resolveWorkflowStage", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/workflowStageSchedule.ts", "resolveStageNode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/workflowStageSchedule.ts", "resolveWorkflowStage", "standalone", 1, "CANONICAL"],
   ["src/services/x402Networks.ts", "resolveX402Network", "standalone", 1, "CANONICAL"],
   ["src/telemetry/telemetryPorts.ts", "resolveCalibratedPrompt", "class-method", 1, "CANONICAL"],
   ["src/trading/accountBindings.ts", "resolveAccountByLabel", "standalone", 1, "CANONICAL"],
@@ -1102,7 +1102,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/workflows/brokerChainSourceResidency.ts", "BrokerChainSourceResolver", "resolver-type", 1, "CANONICAL"],
   ["src/workflows/brokerChainSourceResidency.ts", "resolveChainSourceForRequest", "standalone", 1, "CANONICAL"],
   ["src/workflows/optionsScreenEngine.ts", "resolveOptionsStageId", "standalone", 1, "CANONICAL"],
-  ["src/workflows/optionsStageControl.ts", "resolveScreenJobId", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/optionsStageControl.ts", "resolveScreenJobId", "standalone", 1, "CANONICAL"],
   ["src/workflows/researchDataPorts.ts", "resolveResearchDatasets", "standalone", 1, "CANONICAL"],
   ["src/workflows/researchScreenEngine.ts", "resolveResearchEngineAdapters", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/core/stageConfig.ts", "resolveStageConfig", "standalone", 1, "CANONICAL"],
@@ -1119,14 +1119,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // and the workflow payload's declared operation).
   ["src/supra/supratap/feed/config/feedJobResidency.ts", "resolveFeedJobResidency", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobResidency.ts", "resolveFeedWorkflowPollMs", "standalone", 1, "CANONICAL"],
-  ["src/workflows/jobPipelineWorkflowFlow.ts", "resolveWorkflowOperation", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/adapters/jobPipelineWorkflowFlow.ts", "resolveWorkflowOperation", "standalone", 1, "CANONICAL"],
   // Issue #6796 — the non-feed pipeline-residency activation's resolvers.
   // CANONICAL: the standalone answers a NEW question no existing
   // resolver answers (the pipeline residency switch); the
   // interface-method is the dispatch core's slot for that same
   // resolver, counted because the census counts the declaration.
-  ["src/services/pipelineJobResidency.ts", "resolvePipelineJobResidency", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "resolveResidency", "interface-method", 1, "CANONICAL"],
+  ["src/supra/supraflo/core/pipelineJobResidency.ts", "resolvePipelineJobResidency", "standalone", 1, "CANONICAL"],
   // Issue #6115 — the D1 referential-spine resolvers.
   // CANONICAL: each answers a NEW question no existing resolver answers
   // (the FK gate-memo key for a raw D1 binding, and the issuer's tenant

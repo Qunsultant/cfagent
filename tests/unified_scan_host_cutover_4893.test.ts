@@ -46,12 +46,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import type { TenantBrokerSelectionRead } from "../src/services/providerConnections";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import {
@@ -74,8 +74,8 @@ import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsS
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
 import {
