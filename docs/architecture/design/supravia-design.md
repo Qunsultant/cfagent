@@ -302,10 +302,10 @@ Pins fail CI on drift; each slice adds its pins with its definitions:
    define-once generation folded into each batch as operations land —
    route + MCP + catalogue generated from the one definition, projection
    enforced, duplicates collapsed to one door. Batch 1 (commercial
-   family) non-soc split moves 120 of 144 operations from the central
-   commercial route module into the SupraSku/SupraSub/SupraPay/
-   SupraMkt/SupraRev/SupraSec doors; SupraSoc (24) remains in the
-   remainder module pending CLO #8008, archiving with that slice.
+   family) moves all 144 operations from the central commercial route
+   module into the SupraSku/SupraSub/SupraPay/SupraSoc/SupraMkt/
+   SupraRev/SupraSec doors (non-soc 120 in PR #8242; SupraSoc 24
+   reconformed from PR #7813), archiving the emptied module lossless.
    Enforces
    response projection at the door (supravia-SW-9, pinned by
    `tests/supravia_phase_b_batch1_7388.test.ts`).

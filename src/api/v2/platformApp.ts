@@ -20,7 +20,7 @@ import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/
 import { registerSupraSkuCommercialRoutes } from "@supra/sku";
 import { registerSupraSubCommercialRoutes } from "@supra/sub";
 import { registerSupraPayCommercialRoutes } from "@supra/pay";
-import { registerCommercialRoutes } from "./routes/commercialRoutes"; // SupraSoc remainder only, pending CLO #8008
+import { registerSupraSocCommercialRoutes } from "@supra/soc";
 import { registerSupraMktCommercialRoutes } from "@supra/mkt";
 import { registerSupraRevCommercialRoutes } from "@supra/rev";
 import { registerSupraSecCommercialRoutes } from "@supra/sec/doors/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
@@ -39,10 +39,7 @@ function registerCommercialDoorRoutes(app: ReturnType<typeof createDomainOpenApi
   registerSupraSkuCommercialRoutes(app);
   registerSupraSubCommercialRoutes(app);
   registerSupraPayCommercialRoutes(app);
-  // SupraSoc slice (24 ops) stays in the remainder module until CLO
-  // #8008 direct soc doors land — registering a second soc door
-  // definition here would duplicate that lane's work.
-  registerCommercialRoutes(app);
+  registerSupraSocCommercialRoutes(app);
   registerSupraMktCommercialRoutes(app);
   registerSupraRevCommercialRoutes(app);
   registerSupraSecCommercialRoutes(app);
