@@ -40,12 +40,12 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 
 function deferred() {
   let resolve!: () => void;

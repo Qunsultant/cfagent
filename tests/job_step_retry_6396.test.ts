@@ -20,9 +20,9 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { RETRY_BUCKET_NAMES } from "@supra/set";
 
 const JOB_ID = "retry-job";

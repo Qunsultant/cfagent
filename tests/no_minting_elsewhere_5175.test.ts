@@ -331,14 +331,14 @@ describe("5175 slice 4 — no minting elsewhere", () => {
   it("P07 options: family is exactly 15", () => {
     // Deferred re-serve rows, slice 3 (7) — `options:${chainId}` /
     // `options:${timestamp}` run / generation ids:
-    // - src/services/optionsChainPipelineJobs.ts:582, 679, 680
+    // - src/supra/supraflo/adapters/optionsChainPipelineJobs.ts:582, 679, 680
     // - src/services/optionsServeRecord.ts:702, 703, 857, 858
     // Excluded delivery-id fallback (1) — a replay-convergence key, not
     // a run id (slice 3):
     // - src/services/optionsServeRecord.ts:775
     // Artifact / planner keys (4) — derived from a run id or a trigger:
     // - src/workflows/optionsScreenPorts.ts:67 — `options:${runId}:${stageId}`
-    // - src/workflows/optionsStageSeam.ts:69 — `options:screen:${runId}`
+    // - src/supra/supraflo/adapters/optionsStageSeam.ts:69 — `options:screen:${runId}`
     // - src/supra/supraflo/ports/plannerPort.ts:198 —
     //   `options:${input.trigger}:${idempotencySubject}:${timestamp}`
     // - src/services/scheduledTasks.ts:3081 — jobKey
@@ -397,7 +397,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/services/screenInFlight.ts:57 — `screen:${userLogin}:${universe}:${startedAtMs}`
     // - src/agents/screener-agent.ts:3131, 3254 —
     //   `goalScreen:${req.idempotencyKey}`
-    // - src/services/screenerPipelineJobs.ts:638 (#6072, the goal
+    // - src/supra/supraflo/adapters/screenerPipelineJobs.ts:638 (#6072, the goal
     //   composition's quota step) — `goalScreen:${ctx.runId}`: the
     //   composition is the goal run's new quota-charge site (it
     //   replaces runGoalScreenOnEngine as the entry, which keeps its

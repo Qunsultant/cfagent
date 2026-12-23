@@ -31,7 +31,7 @@ import {
   createOtelJobPipelineMetricsRunSettledObserver,
   createOtelJobPipelineMetricsStepJournal,
 } from "../src/observability/otelJobPipelineMetrics";
-import { identityJobStepJournal } from "../src/services/jobPipelineEngine";
+import { identityJobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { OtelMetricsRecorder } from "../src/observability/otelMetricsRecorder";
 
 /** A recorder that records every call it receives. */

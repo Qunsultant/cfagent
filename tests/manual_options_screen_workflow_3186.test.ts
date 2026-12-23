@@ -27,7 +27,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { executeOptionsScreen } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
-import { listD1JobRunRecords } from "../src/services/jobRunRecordReads";
+import { listD1JobRunRecords } from "../src/supra/supraflo/core/jobRunRecordReads";
 import {
   listScheduledReports,
   storeReportAtGeneration,

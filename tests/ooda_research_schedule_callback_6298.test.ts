@@ -22,7 +22,7 @@ import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
 } from "../src/supra/supratik/core/scheduleCallbacks";
 import { CREATABLE_SCHEDULE_CALLBACKS_INVENTORY } from "../src/services/scheduleSystems";
-import { resolveScheduleRunJobId } from "../src/services/jobRunRecords";
+import { resolveScheduleRunJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { NIGHTLY_RESEARCH_RECORD_ID } from "../src/services/researchScheduleGuard";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 

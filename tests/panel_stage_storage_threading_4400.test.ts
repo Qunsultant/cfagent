@@ -32,8 +32,8 @@ import {
   StrategyRiskAgent,
   type StrategyRequest,
 } from "../src/trading";
-import { JobPipelineControl } from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobPipelineControl } from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   createStrategyScreenAgents,
   createStrategyScreenPorts,
@@ -53,7 +53,7 @@ import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 
 const USER = "storage_tester";
 

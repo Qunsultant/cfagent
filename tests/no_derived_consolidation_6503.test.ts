@@ -60,7 +60,7 @@ import { agentScheduleProvenance, createPausedAgentSdkScheduleRecord } from "../
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
-import { jobCatalogueEntryForId } from "../src/config/jobCatalogue";
+import { jobCatalogueEntryForId } from "../src/supra/supraflo/core/jobCatalogue";
 import {
   resolveScheduleControlsView,
 } from "../src/services/scheduleControls";

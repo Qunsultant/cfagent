@@ -72,10 +72,10 @@ import {
   jobCatalogueEntryForFormJob,
   creatableJobCatalogueEntries,
   type JobCatalogueFile,
-} from "../src/config/jobCatalogue";
+} from "../src/supra/supraflo/core/jobCatalogue";
 import { OPERATION_CATALOG, plannerPrompt, validateSteps } from "../src/orchestrate";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
-import { jobCatalogueIdOf } from "../src/services/jobCatalogueResolution";
+import { jobCatalogueIdOf } from "../src/supra/supraflo/core/jobCatalogueResolution";
 import { findDuplicateSchedule } from "../src/services/scheduleDedupe";
 import { getBuiltinScheduledGoals } from "../src/config/builtinScheduledGoals";
 import {

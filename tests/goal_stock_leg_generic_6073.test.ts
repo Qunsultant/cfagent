@@ -28,15 +28,15 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   buildScreenerJobDefinition,
   GOAL_COMPOSITION_STEPS,
   resolveGoalStockLegSymbols,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
@@ -47,10 +47,11 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
-import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
+import { ensureEnrichPipelineJobs } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
+
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchQuote,
