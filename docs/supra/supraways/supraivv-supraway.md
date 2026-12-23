@@ -21,3 +21,5 @@ Consumers (CI, preflight, daily duty, capability lanes) consume IVV
 verdicts and selection through the one mechanism; no lane builds its own
 test picker, pin list, or quality gate. Proposer ≠ approver: builder
 claims never substitute for IVV evidence.
+
+Rendered-page tracking consumes the same one-mechanism rule: the Playwright route universe is generated from the one nav catalogue (every route dispositioned template/hub/shell/exception), selection and duration budget are config-externalized, nightly runs all configured routes and PRs run related + critical smoke, advisory separate from blocking screener tests (#8168). See `docs/architecture/infrastructure/cicd.md`.

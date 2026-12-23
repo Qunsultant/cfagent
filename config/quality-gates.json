@@ -39,12 +39,6 @@
       "prRuns": 10
     },
     "dependencyReviewFailOnSeverity": "high",
-    "playwrightPathPatterns": [
-      "^e2e/",
-      "^src/.*\\.(tsx|css)$",
-      "^index\\.html$",
-      "^playwright\\.config\\."
-    ],
     "cache": {
       "nodeModulesKeyPrefix": "node-modules",
       "playwrightKeyPrefix": "playwright-chromium",
@@ -56,6 +50,154 @@
       2,
       3,
       4
-    ]
+    ],
+    "playwright": {
+      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
+      "routeSource": "src/supra/supraexp/config/nav-config.json",
+      "routeSourceKey": "routes",
+      "states": [
+        "template",
+        "hub",
+        "shell",
+        "exception"
+      ],
+      "profiles": {
+        "template": {
+          "capture": true,
+          "owner": "CPO",
+          "checks": [
+            "h1AtInset",
+            "singleH1",
+            "cardBorderAtInset",
+            "cardTextOnePadInside",
+            "noOverflow"
+          ]
+        },
+        "hub": {
+          "capture": true,
+          "owner": "CPO",
+          "checks": [
+            "rendered",
+            "noOverflow"
+          ]
+        },
+        "shell": {
+          "capture": true,
+          "owner": "CPO",
+          "checks": [
+            "rendered",
+            "noOverflow"
+          ]
+        },
+        "exception": {
+          "capture": false,
+          "owner": "CPO",
+          "checks": []
+        }
+      },
+      "smokeRouteIds": [
+        "options-screener",
+        "order",
+        "schedules"
+      ],
+      "modes": {
+        "pull_request": {
+          "selection": "related+smoke"
+        },
+        "merge_group": {
+          "selection": "related+smoke"
+        },
+        "schedule": {
+          "selection": "all"
+        },
+        "workflow_dispatch": {
+          "selection": "all"
+        }
+      },
+      "neededPathPatterns": [
+        "^e2e/",
+        "^src/.*\\.(tsx|css)$",
+        "^index\\.html$",
+        "^playwright\\.config\\.",
+        "^scripts/ci/playwright-route-universe\\.mjs$",
+        "^scripts/ci/select-playwright-routes\\.mjs$",
+        "^config/quality-gates\\.json$",
+        "^src/supra/supraexp/config/nav-config\\.json$"
+      ],
+      "globalPathPatterns": [
+        "^src/client/components/ui/",
+        "^src/client/main\\.tsx$",
+        "^src/client/router\\.ts$",
+        "^src/client/routes\\.ts$",
+        "^src/client/navConfig\\.ts$",
+        "^index\\.html$",
+        "^playwright\\.config\\.",
+        "^e2e/",
+        "^config/quality-gates\\.json$",
+        "^src/supra/supraexp/config/nav-config\\.json$",
+        "^src/.*\\.css$"
+      ],
+      "relatedDirectoryMinDepth": 4,
+      "workers": 2,
+      "routesPerShard": 12,
+      "maxShards": 4,
+      "retries": 0,
+      "projectName": "chromium",
+      "device": "Desktop Chrome",
+      "waitsMs": {
+        "routeReady": 20000,
+        "visibleH1": 10000,
+        "cardAttached": 5000
+      },
+      "timeoutsMs": {
+        "test": 45000,
+        "expect": 10000,
+        "webServer": 90000
+      },
+      "durationBudget": {
+        "overheadMs": 300000,
+        "shardBudgetMs": 600000,
+        "routeBudgetMs": 45000,
+        "maxFailures": 1
+      },
+      "screenshot": {
+        "fullPage": true,
+        "maxDiffPixelRatio": 0.01,
+        "compareWhenBaselineExists": true,
+        "baselineDir": "e2e/rendered-conformance.spec.ts-snapshots",
+        "captureDir": "test-results/screenshots"
+      },
+      "server": {
+        "mode": "dev",
+        "host": "127.0.0.1",
+        "port": 5173,
+        "command": "npm run dev -- --host {host} --port {port}",
+        "reuseExistingServerOutsideCi": true
+      },
+      "firstRunStorageKey": "cfagent:first-run-complete:local_analyst",
+      "urlOverrides": {
+        "risk-analysis": {
+          "url": "/?tab=order&orderTab=risk",
+          "reason": "Route is the order page risk sub-tab; mounts there, not at nav-config ?tab=risk-analysis."
+        },
+        "data-hub": {
+          "url": "/?tab=data-hub&view=pipeline-policy",
+          "reason": "Default data-providers view renders nested Tabs; pipeline-policy canonical mount has exactly one visible panel."
+        },
+        "nav-settings": {
+          "url": "/?tab=nav-settings&view=navigation",
+          "reason": "Default broker view renders settings menu wired by Chat props the gates do not supply; navigation renders from props alone."
+        }
+      },
+      "exceptions": {
+        "chat": {
+          "owner": "CPO",
+          "reason": "Conversation UI, not a page \u2014 PageTemplate chrome does not apply; dispositioned exception, recorded nightly, not captured."
+        }
+      },
+      "explicitExclusions": [],
+      "singleH1Exceptions": {},
+      "matrixFailFast": false
+    }
   }
 }
