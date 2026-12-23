@@ -25,7 +25,7 @@ import {
   marketScreenScheduleCriteriaSchema,
   optionsAnalysisScheduleCriteriaSchema,
   strategyDiscoveryScheduleCriteriaSchema,
-} from "../../trading";
+} from "../../trading/client";
 import type { ScheduleFormState } from "./types";
 import { JOB_CALLBACKS } from "./systemJobs";
 import { buildDiscoveryRequests } from "./discoveryRequests";
