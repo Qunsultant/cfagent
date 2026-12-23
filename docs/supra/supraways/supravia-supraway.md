@@ -240,57 +240,7 @@ census operations registered, no bridge generator
 in `src/`), the codegen drift pin, and the explorer catalogue pin.
 Added 2026-12-15 by #7706 (SupraVia #7677).
 
-### Resource-path grammar way (supravia-SW-10)
-
-Every door path is generated from its registry entry's typed
-resource declaration per the resource-path grammar
-(Qunsultant/cfagent#7925; full standard in
-`docs/architecture/design/supravia-design.md` "Resource-path
-grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
-methods carry the verb, identity in the path never the body,
-colon custom methods allowlisted, singletons declared singular,
-views as queries, no audience segments, max two resource levels.
-The path is never hand-spelled: `resourcePath()` generates it from
-the one definition, so a rename regenerates route, spec,
-catalogue, and typed client together and missed consumers break
-at typecheck. Reference implementation: the stock screener
-(#7835) — `POST /api/v2/screener/screens`,
-`DELETE /api/v2/screener/presets/{id}`,
-`POST /api/v2/screener/report:regenerate`,
-`GET /api/v2/screener/runs/latest`.
-
-**Intent:** predictable paths a consumer can guess and a machine
-can generate; one definition, every spelling derived.
-**Determinism:** deterministic generation + census pin.
-**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
-paths conform and equal their resource generation; platform
-violations on slug-mounted paths are grandfathered by name as a
-ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
-(SupraVia #7677).
-
-Implements: REQ-5, REQ-4.
-
-Combines: SupraVia, SupraReg, SupraExp.
-
-Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
-
-## Door naming convention (#7843, owner approved 2026-12-16)
-
-Every capability operation is named once in its registry SSOT
-(for SupraTik: src/supra/supratik/doors/operations.ts) and both doors
-are generated from that one zod schema with an identical remainder:
-
-- API door: api_<slug>_<operation> (e.g. api_tik_schedule_create)
-- MCP door: mcp_<slug>_<operation> (e.g. mcp_tik_schedule_create)
-
-Underscore throughout. The remainder after api_/mcp_ is string-identical,
-pinned by parity tests (every API operation has a same-remainder MCP tool
-and vice versa). No legacy names, aliases, fallbacks, or command/
-interaction layer: UX and clients consume the API directly, MCP clients
-and agents consume the MCP tool directly, and Copilot/Autopilot see the
-same remainder. First implementation: SupraTik #7853 (34 operations).
-
-### Docs ride with code (supravia-SW-9)
+### Docs ride with code (supravia-SW-12)
 
 Capability documents, SupraWays, and design documents ride WITH
 the code they describe, in the same PR — never in a separate
@@ -315,41 +265,15 @@ system that does not exist or lag one that does.
 **Evidence:** this PR carries the screener doors, the SupraVia
 design document, the capability-doc pointers, and this way
 together; Policy Gate documentation checks run on the same PR.
-Added 2026-12-16 by #7835/#7844 (SupraVia #7677).
-
-### Resource-path grammar way (supravia-SW-10)
-
-Every door path is generated from its registry entry's typed
-resource declaration per the resource-path grammar
-(Qunsultant/cfagent#7925; full standard in
-`docs/architecture/design/supravia-design.md` "Resource-path
-grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
-methods carry the verb, identity in the path never the body,
-colon custom methods allowlisted, singletons declared singular,
-views as queries, no audience segments, max two resource levels.
-The path is never hand-spelled: `resourcePath()` generates it from
-the one definition, so a rename regenerates route, spec,
-catalogue, and typed client together and missed consumers break
-at typecheck. Reference implementation: the stock screener
-(#7835) — `POST /api/v2/screener/screens`,
-`DELETE /api/v2/screener/presets/{id}`,
-`POST /api/v2/screener/report:regenerate`,
-`GET /api/v2/screener/runs/latest`.
-
-**Intent:** predictable paths a consumer can guess and a machine
-can generate; one definition, every spelling derived.
-**Determinism:** deterministic generation + census pin.
-**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
-paths conform and equal their resource generation; platform
-violations on slug-mounted paths are grandfathered by name as a
-ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
-(SupraVia #7677).
-
-Implements: REQ-5, REQ-4.
-
-Combines: SupraVia, SupraReg, SupraExp.
-
-Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
+Added 2026-12-16 by #7835/#7844 (SupraVia #7677). Renumbered
+SW-9 → SW-12 on 2026-12-23 (#8316): two distinct ways carried
+SW-9; every external reference to supravia-SW-9 names the
+capability door home way (response projection, Phase B batch 1),
+so that way is the SW-9 survivor and this way, with no external
+references, takes the next free number. The three identical
+Resource-path grammar (supravia-SW-10) entries collapsed to one
+survivor in the same change, keeping the union of their
+Combines/Owned-by lines (SupraWho included).
 
 ### The capability door home way (supravia-SW-9)
 
@@ -386,3 +310,137 @@ Owned by: TekHub (SupraVia, SupraReg).
 Door-identity way (#8128 slice 6c-1): resolve acting identity through the
 one SupraVia gate before any stub/dispatch; refuse missing, blank, or retired
 synthetic identities with the coded `MeshDoorError`; never default an identity.
+
+### Declared Doors — one declaration per endpoint (supravia-SW-11)
+
+Every API operation and every MCP tool is declared once, in its
+owning capability's door home, in one standard format; everything
+downstream of the declaration is generated or mechanically wired,
+and CI/CD proves no endpoint exists outside the declaration.
+**Status: proposed for fleet ratification (2026-12-23, owner
+direction)** — lanes ratify or amend by review on the PR that
+lands this way; the standard refines as feedback lands, and the
+ratified text is the one that merges. Ratified so far: CDO
+(2026-12-23); CISO ratify-with-amendments (2026-12-23) —
+operationId, SupraAud sink with allow/deny, proposer ≠ approver,
+direct service handler, credential references only, runtime
+proof — folded into this text.
+
+**Problem (verified 2026-12-23).** Twelve files in `src/supra`
+call `registerTool` directly, each hand-writing its registration
+loop and metadata list. Per-tool authorization
+(`authorizeMcpToolCall`, SupraSec) exists in only three door
+modules; the other doors register with caller authentication only,
+so any authenticated caller can invoke them. Audit on the live v2
+path is a no-op (`audit: () => {}` in `src/mcps/v2/server.ts`):
+handlers call it and nothing is recorded. Hand metadata/catalogue
+lists per door drift from what is actually registered — a tool can
+be callable, invisible, and ungated at once. This is a security
+defect first and a duplication defect second.
+
+**The declaration.** One declaration per endpoint: one typed object
+per operation/tool, in the owning capability's `doors/` home
+beside its service and schemas. SupraVia owns the way; it applies
+platform-wide to every API and MCP endpoint, no exceptions by hand.
+
+```ts
+export const stockEvaluateDoor = defineDoor({
+  operationId: 'stock.evaluate',       // immutable; consumers bind by this
+  name: 'stock_copilot_evaluate',
+  description: 'Evaluate a stock symbol',
+  input: stockEvaluateSchema,          // zod, service core
+  output: stockEvaluateResultSchema,   // zod, service core
+  scope: 'stock:evaluate',             // SupraSec gate
+  hitl: false,                         // human approval required?
+  audit: 'stock.evaluate',             // audit event name
+  handler: (input, ctx) => stockService.evaluate(input, ctx),
+});
+```
+
+Fields: `operationId` (immutable identity; consumers bind by
+it, never by the mutable name — API and MCP doors carry the exact
+same operation string after the `api_<slug>_` / `mcp_<slug>_` prefix
+per the door naming convention, so a rename has no consumer
+effect), `name`, `description`, `input`/`output` zod schemas
+(field-level, service core; types already generate from zod —
+the declaration never repeats them), `scope`, `hitl`, `audit`,
+`handler`. A public operation declares `scope: 'public'` with a
+named reason; there is no default scope and no silent widening —
+registration refuses when the declared scope disagrees with
+SupraSec's resolved scope for the tool. Auth is exact and
+default-deny. `hitl` is not a bare boolean for security or money
+operations: approval is bound to the operationId and the proposer
+is never the approver. The handler calls the shared service
+directly — an MCP door never wraps an HTTP call to its own REST
+door. Declarations and the generated catalogue carry credential
+references only, never secret values.
+
+**Homes.** The declaration belongs to the capability that owns
+the tool (Stock's in SupraRes, beside its service). The mechanism
+— `defineDoor` plus the one registration loop (`registerDoors`) —
+belongs to SupraVia. The catalogue belongs to SupraReg and is
+generated from the declarations, carrying only what MCP
+`tools/list` cannot say (owning capability, scope, HITL, the
+matching REST operation); it is never a second hand-kept list of
+names, and if it merely repeats `tools/list` it is a duplicate
+and retires under SupraOne.
+
+**Generation vs judgment.** Generated/mechanical from the
+declaration: MCP registration (direct `server.registerTool`),
+REST route registration, OpenAPI document, catalogue entry,
+SupraSec gate wiring, audit forwarding to the SupraAud sink
+(recording allow and deny, with actor and decision), child
+OTEL span under the existing pipeline, SDK zod validation (no
+handler re-parse). Judgment that cannot generate, and therefore
+is the declaration itself: which scope protects the operation,
+whether a human must approve, and what the handler does.
+
+**Leverage, never rebuild.** Transport and HTTP middleware are
+already framework: Hono chain in `src/api/v2/app.ts`
+(secureHeaders, cors, csrf once at ingress, identity via
+`attachV2CallerMiddleware`), `@hono/mcp` StreamableHTTPTransport
+behind one bridge, `@hono/zod-openapi` + Scalar, `@hono/otel`
+HTTP instrumentation. This way adds no middleware and no
+transport; Hono sees one POST to the MCP endpoint and cannot see
+which tool is called — the declaration layer is exactly the
+per-tool layer below Hono. Gateway boundary: rate limiting, IP
+restriction, bot management, and edge schema validation are API
+gateway configuration (Cloudflare API Shield), configured, never
+built; auth stays SupraSec-only, one security model.
+
+**CI/CD integration.** Policy Gate rejects: a hand-written
+`registerTool` outside the one registration loop; an API or MCP
+endpoint with no declaration; a declaration missing scope, HITL,
+or audit fields. A generated census proves every endpoint is
+declared, gated, and audited, and fails on drift in either
+direction (declared-not-registered, registered-not-declared).
+Static census is not enough: runtime enumeration proof shows
+declared = registered = gated = audited at runtime, and that the
+SupraAud sink actually records — an audit field existing is not
+evidence, and a declared door is not working until it answers.
+No new pin/census hand lists: the census generates from the
+declarations themselves (legacy pins retiring, Qunsultant/cfagent#8168).
+
+**Migration order.** Mechanism first with one door family
+migrated as proof (Options, Qunsultant/cfagent#8167), parity pins
+on tool name/scope/HITL, hand wrapper deleted in the same PR.
+Then door families one per PR, each deleting its hand-rolled
+registration/metadata/gate copies; BizCopilot adopts inside its
+rehome (Qunsultant/cfagent#8130), never before. The legacy
+platform-command registration path retires as doors migrate; no
+new operation registers there. A migrated door's audit reaching a
+real sink is a named behavior tightening in its PR body, never
+silent.
+
+**Intent:** every endpoint gated and audited by construction,
+declared once by its owner, proven by CI — no tool ships
+ungated, unaudited, or uncatalogued again. **Determinism:**
+generation determinism — same declaration, same registration,
+catalogue, and gate wiring on every build. **Dispatch:** REST,
+MCP, chat, schedule, event — named doors only. **Residency:**
+Worker. **Evidence:** the generated census (declared = registered
+= gated = audited), Policy Gate rejections, parity pins per
+migrated family. **Enforcement:** Policy Gate + generated census
+as above; mechanism build tracked in Qunsultant/cfagent#8167
+under SupraVia Qunsultant/cfagent#7677. Added 2026-12-23 by
+owner direction, proposed for fleet ratification.
