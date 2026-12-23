@@ -25,7 +25,7 @@
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../../../data/unifiedSchedulePorts";
+} from "../ports/unifiedSchedulePorts";
 import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../../config/scheduleFrequencyFloor";
 import {
   refuseBelowFloorTiming,

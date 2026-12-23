@@ -20,9 +20,9 @@
 import type {
   ChainRow,
   ScheduleRow,
-} from "./chainSchedulePorts";
-import type { ReconcileReport } from "./chainScheduleProjection";
-import { isChainOperationAllowed } from "./chainAuthority";
+} from "../ports/chainSchedulePorts";
+import type { ReconcileReport } from "../core/chainScheduleProjection";
+import { isChainOperationAllowed } from "../core/chainAuthority";
 
 export interface ChainStatusRouteSession {
   githubLogin?: string;

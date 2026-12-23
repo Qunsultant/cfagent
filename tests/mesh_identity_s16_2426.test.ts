@@ -58,11 +58,11 @@ const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
 // vi.mock factories below run before module scope initializes).
 const auditDrafts = vi.hoisted(() => [] as any[]);
 
-vi.mock("../src/data/createChainSchedulePorts", () => ({
+vi.mock("../src/supra/supratik/adapters/createChainSchedulePorts", () => ({
   createChainScheduleAdapter: () => ({ db: {} }),
   projectAfterTransition: async () => {},
 }));
-vi.mock("../src/data/d1ChainScheduleAdapter", () => ({
+vi.mock("../src/supra/supratik/adapters/d1ChainScheduleAdapter", () => ({
   ensureChainScheduleSchema: async () => {},
 }));
 vi.mock("../src/data/createAuditReportPorts", () => ({
@@ -97,7 +97,7 @@ import {
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
 import { PaymentsAgent } from "../src/agents/payments-agent";
 import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/scheduled-agent";
-import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
+import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";

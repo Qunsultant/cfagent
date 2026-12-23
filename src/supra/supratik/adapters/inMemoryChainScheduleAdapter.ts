@@ -14,7 +14,7 @@ import type {
   ChainRow,
   ChainScheduleStore,
   ScheduleRow,
-} from "./chainSchedulePorts";
+} from "../ports/chainSchedulePorts";
 
 export class InMemoryChainScheduleAdapter implements ChainScheduleStore {
   private chains: ChainRow[] = [];

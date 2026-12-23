@@ -420,7 +420,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
 
 // --- 3310-E/M: the capability executor + the one management service over the real store ---
 
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,

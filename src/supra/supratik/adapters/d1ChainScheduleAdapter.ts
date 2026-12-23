@@ -11,20 +11,20 @@
  * reconciliation), not a distributed transaction.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import type { ForeignKeysEnv } from "./d1ForeignKeys";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
 import { and, desc, eq } from "drizzle-orm";
 import {
   agentChainIdentities,
   agentChains,
   agentGovernance,
   agentSynthesizedSchedules,
-} from "./drizzleSchema";
+} from "../../../data/drizzleSchema";
 import type {
   ChainRow,
   ChainScheduleStore,
   ScheduleRow,
-} from "./chainSchedulePorts";
+} from "../ports/chainSchedulePorts";
 
 /** Drizzle D1 database object carrying the foundation schema. */
 export type ChainScheduleDb = DrizzleD1Database<{

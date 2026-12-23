@@ -13,5 +13,7 @@
 export * from "./tick";
 export * from "./budget";
 export * from "./scheduleStore";
+export * from "./unifiedSchedulePorts";
+export * from "./chainSchedulePorts";
 export * from "./runLedger";
 export * from "./host";

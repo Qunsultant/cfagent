@@ -1,4 +1,10 @@
 /**
+ * ARCHIVED 2026-12-23 (SupraTik data-ports home move): zero callers on the
+ * old path after consumer repointing in the same PR. Superseded by
+ * `src/supra/supratik/core/chainScheduleProjection.ts` behind the `@supra/tik` barrel. Never deleted, never a
+ * fallback (deprecation-process.md, gitops section 22).
+ */
+/**
  * Issue #1651 ([AGENTIC] Slice 1) — projection writers and
  * reconciliation for chains + schedules (R5).
  *

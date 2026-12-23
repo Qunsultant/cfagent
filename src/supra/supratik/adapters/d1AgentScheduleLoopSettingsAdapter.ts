@@ -10,13 +10,13 @@
  *
  * The raw stored form is the entry's canonical JSON string — the
  * adapter never parses or validates it; parsing stays the entry's
- * `parseStored` in `src/services/agentScheduleLoopSettings.ts`, so
+ * `parseStored` in `src/supra/supratik/config/agentScheduleLoopSettings.ts`, so
  * the D1 home cannot drift the value domain. No rows are copied
  * from the DO — D1 starts empty (NO-COPY, owner direction).
  */
 import { eq } from "drizzle-orm";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import { agentScheduleLoopSettings } from "./drizzleSchema";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { agentScheduleLoopSettings } from "../../../data/drizzleSchema";
 
 /** Drizzle D1 database object carrying the loop-settings schema. */
 export type D1AgentScheduleLoopSettingsDb = ReturnType<

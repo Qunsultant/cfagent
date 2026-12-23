@@ -25,7 +25,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import type { JobInstanceRecord } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";

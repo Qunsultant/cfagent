@@ -20,9 +20,9 @@
  * direction).
  */
 import { asc, eq } from "drizzle-orm";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import { pendingScheduleApprovals } from "./drizzleSchema";
-import type { PendingScheduleApproval } from "../services/agentScheduleCapability";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { pendingScheduleApprovals } from "../../../data/drizzleSchema";
+import type { PendingScheduleApproval } from "../../../services/agentScheduleCapability";
 
 /** Drizzle D1 database object carrying the approvals schema. */
 export type D1PendingScheduleApprovalsDb = ReturnType<

@@ -85,7 +85,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { executeAgentScheduleAction } from "../src/services/agentScheduleCapability";
 
 /** Minimal exec-only SqlStorage over in-memory SQLite (cf. item-5 file). */
