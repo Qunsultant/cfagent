@@ -26,7 +26,7 @@ import {
   requireScheduleSource,
   resolveScheduleSource,
 } from "../src/services/unifiedScheduleManagement";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import type { Env } from "../src/types";
 
 function userPayload(login: string): Record<string, unknown> {

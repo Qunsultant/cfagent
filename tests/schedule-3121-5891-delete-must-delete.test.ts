@@ -25,9 +25,9 @@ import {
   deleteUnifiedSchedule,
   type ScheduleAlarmLike,
 } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { MockSqlStorage } from "./mock-sql";

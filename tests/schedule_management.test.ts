@@ -15,9 +15,9 @@ import {
   unifiedRecordToListItem,
   resolveScheduleUpdate,
 } from "../src/services/unifiedScheduleManagement";
-import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 const cronSchedule: any = {
   id: "sched-cron-1",
