@@ -324,3 +324,5 @@ SupraRes operations registry
 (`src/supra/suprares/doors/stockCopilotMcpTools.ts`). Catalogue
 discovery only: tool names, scopes and synchronous execution are
 unchanged; the generated-catalogue direction (#8168) is unaffected.
+
+**Screener legacy exit (#7949):** The operation catalogue derives the 13 screener entries through `OPERATION_CATALOGUE` / `operationEntries()` (#7949 legacy exit); screener door names are never hand-carried in the catalogue.

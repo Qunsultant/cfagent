@@ -25,6 +25,11 @@ import {
   resolveAgentCapabilityManifest,
   type AgentCapabilityManifest,
 } from "../actors/capabilityManifest";
+import {
+  SCREENER_OPERATION_NAMES,
+  SCREENER_SCREEN_RUN_MCP_TOOL,
+  screenerMcpToolName,
+} from "../supra/suprares/doors/screenerNames";
 
 export type MeshAgentKind = "agent" | "durable-object" | "mcp-agent";
 
@@ -950,21 +955,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/supra/suprares/doors/screenerRoutes.ts",
     status: "live",
     commands: [],
-    toolNames: [
-      "mcp_screener_screen_run",
-      "mcp_screener_screen_read",
-      "mcp_screener_presets_list",
-      "mcp_screener_presets_create",
-      "mcp_screener_presets_delete",
-      "mcp_screener_report_regenerate_run",
-      "mcp_screener_report_pdf_download",
-      "mcp_screener_report_xlsx_download",
-      "mcp_screener_report_csv_download",
-      "mcp_screener_latest_read",
-      "mcp_screener_history_list",
-      "mcp_screener_tasks_list",
-      "mcp_screener_run_read",
-    ],
+    toolNames: SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
     notes:
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
   },
@@ -1607,8 +1598,12 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "ScreenerAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["mcp_screener_screen_run", "run_options_strategy_screen", "nlq.execute"],
-    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #2488 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
+    operations: [
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
+      "run_options_strategy_screen",
+      "nlq.execute",
+    ],
+    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #7838 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
     notes:
       "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the generated mcp_screener_screen_run door since #7838 (src/supra/suprares/doors/screenerRoutes.ts), executing the SupraRes service directly. The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/supra/suprares/doors/optionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
   },

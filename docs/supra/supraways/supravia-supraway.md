@@ -275,6 +275,15 @@ Resource-path grammar (supravia-SW-10) entries collapsed to one
 survivor in the same change, keeping the union of their
 Combines/Owned-by lines (SupraWho included).
 
+- **#7949 screener completion:** handler logic in the capability
+  home behind direct binding + store port (legacy preset handler
+  archived, DO chain serves no screener operation); callable
+  generated client from the one definition, drift-pinned,
+  consumers migrated; dispatch pin proves authenticated outcomes
+  for every door; census covers all mounts with the remaining
+  grandfathered set externalized in
+  `config/grammar-grandfathered.json` (owners on #7949).
+
 ### The capability door home way (supravia-SW-9)
 
 Every API operation lives in its owning capability's existing door

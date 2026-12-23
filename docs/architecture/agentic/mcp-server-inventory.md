@@ -94,15 +94,15 @@ execution. Scope totals: 79 `mcp:read`, 39 `mcp:write`, 7 `mcp:execute`,
 | `mcp:payments` | 10 | `agentic_wallet_status`, `check_payment_budget`, `confirm_payment_draft`, `draft_payment`, `get_payment_budget`, `get_payment_gateways`, `get_payments_overview`, `get_transactions`, `paid_market_research`, `paid_options_screener` |
 | `mcp:admin` | 7 | `get_audit_events`, `get_revenue_summary`, `list_database_tables`, `query_table_data`, `manage_tenants` (#4741), `manage_accounts`, `manage_channels` (#7466) |
 
-### 2.3 Synchronous vs queued — 109 synchronous, 63 queued
+### 2.3 Synchronous vs queued — 121 synchronous, 51 queued
 
-**109 tools are synchronous** (`SYNCHRONOUS_MCP_TOOLS`, plus the
+**121 tools are synchronous** (`SYNCHRONOUS_MCP_TOOLS`, plus the
 `LEGACY_BROKER_TOOL_PREFIX` arm of `isSynchronousMcpTool`,
 `src/config/asyncJobModes.ts`): the status reads, job retrieval, the broker
 read and trade paths, browser and web tools, and (from #4048) the Public
 account read, so a balance question is answered in the turn it is asked; (from #4102) the five Public copilot tools, so a quote or an order action answers in the turn instead of returning a queue receipt; (from #4660) the E*TRADE order read and the one-order cancel, so listing or cancelling an order is answered in the turn too; and (from #4741) tenant administration and (from #7466) account/channel administration, so a BizCopilot question is answered in the turn it is asked.
 
-The other **63 tools are queued** and return
+The other **51 tools are queued** and return
 `{ jobId, status: "queued" }` — a queue receipt, not a result. Results are
 retrieved via `get_async_job` / `list_async_jobs`.
 

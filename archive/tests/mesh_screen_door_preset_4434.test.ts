@@ -31,7 +31,9 @@ import {
   runStockScreenViaDoor,
   type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
-import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { screenerMcpDoors } from "../src/mcps/openaimp/screenerMcpDoors";
+const screenerScreenRunDoor = () =>
+  screenerMcpDoors().find((d) => d.name === "mcp_screener_screen_run")!;
 import {
   buildStockCopilotCapabilities,
   STOCK_COPILOT_CAPABILITIES,
@@ -115,7 +117,7 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
 }
 
 describe("issue #4434 — mcp_screener_screen_run schema (presetId + screenMode/screenIntent)", () => {
-  const command = new ScreenerScreenRunCommand();
+  const command = screenerScreenRunDoor();
 
   it("accepts presetId, screenMode, and screenIntent alongside universe and filters", () => {
     const parsed = command.zodSchema.parse({
