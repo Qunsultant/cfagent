@@ -266,3 +266,7 @@ parallel registry, no platform commands. PR1 migrates the
 SupraRes Options Copilot doors; the remaining hand-rolled door
 modules migrate in follow-up slices until `registerTool` outside
 the wrapper is zero.
+
+SupraTik move slice C (#8303): `routeDispatch` imports the moved
+schedule modules from `src/supra/supratik/core/`. Import path only —
+SupraVia semantics unchanged.

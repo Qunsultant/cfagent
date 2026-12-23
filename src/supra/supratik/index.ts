@@ -149,5 +149,19 @@ export {
   type SupraTikAsyncJobAlarmCatalogue,
 } from "./supratikCatalogue";
 
+// Orchestrator schedule* move (#8303 slice C): callback allow-lists,
+// run recording, missed-schedule watchdog, scheduler census, alarm
+// inventory, fire-time binding guard, agent-schedule executor deps,
+// callback contract types, and the scheduled A2A dispatch door live
+// in the capability home. Rider callback bodies stay with owners.
+export * from "./core/scheduleCallbacks";
+export * from "./core/scheduleCallbackTypes";
+export * from "./core/scheduleCallbackRunRecords";
+export * from "./core/scheduleWatchdog";
+export * from "./core/schedulerCensus";
+export * from "./core/alarmInventory";
+export * from "./core/scheduleBindingGuard";
+export * from "./core/agentScheduleExecutor";
+
 // One-schema doors (#7853): registry SSOT generating API + MCP.
 export * from "./doors/operations";

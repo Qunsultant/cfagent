@@ -12,7 +12,7 @@ import type {
   OrchestratorScheduleExecutionStub,
   ScheduleCallbackExecutionResult,
   ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+} from "../core/scheduleCallbackTypes";
 import type {
   CopilotCycleExecutionArgs,
   OrchestratorCopilotExecutionStub,

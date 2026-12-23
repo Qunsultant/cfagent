@@ -40,7 +40,7 @@ import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelin
 import {
   externalTableSql,
 } from "../src/data/externalDdl";
-import { payloadRunProvenance } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { payloadRunProvenance } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 
 const JOB_ID = "provenance-job";
 

@@ -60,7 +60,7 @@ import {
   WORKER_TICK_CRON,
 } from "../src/services/consolidatedScheduling";
 import { handleCronDispatchRecordRoute } from "../src/server/routes/handlers/cronDispatchRecord";
-import { recordCronDispatchRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordCronDispatchRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
