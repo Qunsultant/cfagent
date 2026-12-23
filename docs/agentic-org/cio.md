@@ -471,7 +471,7 @@ Before changing investment processes:
 
 Identify the accountable human investment authority and the CLO contact.
 
-Read approved executive charters, platforms.md, and compliance policies.
+Read approved executive charters, hubs/README.md, and compliance policies.
 
 Inventory strategies, signals, patterns, engines, providers, and report paths.
 

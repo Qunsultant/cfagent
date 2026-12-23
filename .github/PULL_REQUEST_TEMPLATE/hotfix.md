@@ -59,7 +59,7 @@ How to undo this PR if the fix makes things worse:
 
 ## Checklist
 - [ ] Required checks green on the current merge with `main`
-- [ ] Pins my change alters are updated in this PR (gitops §7)
+- [ ] No new pin/census tests; hand lists my change touches are deleted/derived from the generated census in this PR (legacy pins retiring, issue 8168 — gitops §7)
 - [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Any new deprecation names what superseded it (gitops §22, gate check (j))
@@ -67,7 +67,7 @@ How to undo this PR if the fix makes things worse:
 - [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
-- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Systemic check complete (existing machinery reused/enhanced and derived invariant / generated census named)
 - [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
@@ -76,7 +76,7 @@ How to undo this PR if the fix makes things worse:
 Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
 
 ## Systemic check
-Systemic check: <existing machinery reused/enhanced; census/pin named>
+Systemic check: <existing machinery reused/enhanced; derived invariant / generated census named>
 
 ## Loose-ends register
 Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>

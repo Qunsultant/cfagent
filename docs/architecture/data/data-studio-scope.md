@@ -281,7 +281,7 @@ out-of-scope for v1.
 ### Data products — the missing layer (user directive)
 
 Data products are a documented platform concept but have **no code
-definition**: `docs/agentic-org/platforms.md` defines the CDO platform
+definition**: `docs/supra/hubs/README.md` defines the CDO platform
 on "DAMA-DMBOK as the foundation; … domain-oriented data products;
 provenance and semantic modeling" with artifacts "Catalog; glossary;
 lineage graph; data contracts; quality rules; evidence repository"
@@ -302,7 +302,7 @@ definition.** Concretely:
   (DO SQLite / D1 / Vectorize / R2 / AI Search), the API surface
   over them (S1 REST + S2 MCP operations), the data contract
   (schema + freshness/SLA + permitted use), the owner lane, and the
-  quality measures from platforms.md.
+  quality measures from hubs/README.md.
 - The S1 read API and the S3 UI are driven by the registry: the
   family picker in DataStudio IS the product catalog — no
   hand-maintained second list. A family with no product entry is

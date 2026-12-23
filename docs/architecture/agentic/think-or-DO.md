@@ -241,7 +241,7 @@ Input normalize → delta upsert into session (upsert-by-id) → `beforeTurn()` 
 - `node_modules/agents/dist/agent-routing-B2XLNMxq.d.ts:4461` (`Agent` class declaration; `schedule`, `setState`, `sql`, `onStart`, `onRequest`)
 
 ### Repo files
-- `docs/architecture/adr/0005-actor-port.md` (Context, A1–A8, disclosed deltas D1–D6, consequences)
+- `docs/architecture/adr/agentic/0005-actor-port.md` (Context, A1–A8, disclosed deltas D1–D6, consequences)
 - `docs/architecture/agentic/think-conformance.md` (baseline `f063104`, 2026-10-20; verdicts; findings F1–F6)
 - `docs/architecture/agentic/think-roles-decision.md` (2026-10-20 inventory; "Think is a chat harness" test; migration path conditioned on owner marking OrchestratorAgent Required)
 - `docs/architecture/code/component-taxonomy-01.md` §5 (§5.1 Level 3 current; Level 3 limitations; Level 4 RSI roadmap)

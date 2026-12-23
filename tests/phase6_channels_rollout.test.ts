@@ -464,20 +464,20 @@ describe("screening activity log (Phase 6)", () => {
       overallWinRate: 0.5,
       now: new Date(NOW),
     });
-    recordReselectionProposal(sql, "alice", proposal);
+    await recordReselectionProposal(sql, "alice", proposal);
     sql.exec(
       `INSERT INTO mas_challenger_promotions (id, challenger_id, user_login, action, prior_json, applied_json, weights_version, actor, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       "promo-1", "chal-1", "alice", "promote", "{}", "{}", 3, "owner", "approved", new Date(NOW + 60_000).toISOString()
     );
     recordScreeningActivity(sql, { userLogin: "alice", kind: "delivery", summary: "Delivered.", createdAt: new Date(NOW + 120_000).toISOString() });
-    const feed = buildScreeningActivityFeed(sql, "alice");
+    const feed = await buildScreeningActivityFeed(sql, "alice");
     const kinds = feed.map((f) => f.kind);
     expect(kinds).toContain("reselection");
     expect(kinds).toContain("promotion");
     expect(kinds).toContain("delivery");
     const times = feed.map((f) => f.at);
     expect([...times].sort().reverse()).toEqual(times);
-    expect(buildScreeningActivityFeed(sql, "bob")).toHaveLength(0);
+    expect(await buildScreeningActivityFeed(sql, "bob")).toHaveLength(0);
   });
 });
 
@@ -913,7 +913,7 @@ describe("scheduled research Phase 6 steps (Phase 6)", () => {
       (out.screeningSteps?.reselection as { proposals?: number } | undefined)?.proposals,
     ).toBeGreaterThanOrEqual(1);
     expect(out.screeningSteps?.weightsV2).toBeDefined();
-    const proposals = listReselectionProposals(fixture.orm as any, "alice");
+    const proposals = await listReselectionProposals(fixture.orm as any, "alice");
     expect(proposals.length).toBeGreaterThanOrEqual(1);
     expect(proposals[0].proposal.governance).toBe("proposal_only_not_promoted");
     expect(proposals[0].proposal.activeSet.map((a) => a.strategy)).toContain("iron_condor");
@@ -925,7 +925,7 @@ describe("scheduled research Phase 6 steps (Phase 6)", () => {
     const out = await runScheduledScreeningSteps(stepsDeps(fixture));
     expect(out.screeningPaused).toBe(true);
     expect(fixture.agent.runDiscoveryIfDue).not.toHaveBeenCalled();
-    expect(listReselectionProposals(fixture.orm as any, "alice")).toHaveLength(0);
+    expect(await listReselectionProposals(fixture.orm as any, "alice")).toHaveLength(0);
     const activity = listScreeningActivity(fixture.orm as any, "alice");
     expect(activity.some((a) => a.kind === "schedule_control" && /paused/i.test(a.summary))).toBe(true);
   });

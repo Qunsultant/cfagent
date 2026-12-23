@@ -11,6 +11,7 @@
  * - GRASP Low Coupling & High Cohesion: Commands interact through McpToolContext / McpSystemFacade.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
 import { PlatformCommandRegistry } from "../../services/platformCommandRegistry";
@@ -48,7 +49,7 @@ import { registerSupraDocMcpTools } from "@supra/doc";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 // Issue #5175 slice 5: the resolver reads through slice 2's resolve
 // port (never a second read path); the shared shape is idResolution.
-import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
+import { createD1RunRegistryPorts, createRunRegistryPorts } from "../../data/createRunRegistryPorts";
 import type { RunRegistrySqlExecutor } from "../../data/runRegistryPorts";
 import { toIdResolution } from "../../services/idResolution";
 import {
@@ -836,6 +837,12 @@ export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
   });
 
   async execute(input: { id: string }, context: McpToolContext) {
+    // #7530 DO-exit: D1 (AGENT_DB) first when bound.
+    const db = resolveAgentDbBinding(context.env as { AGENT_DB?: unknown } | undefined);
+    if (db) {
+      const resolve = createD1RunRegistryPorts(db).resolve;
+      return toIdResolution(input.id, await resolve.resolveId(input.id));
+    }
     const sql = (context.storage as { sql?: unknown } | undefined)?.sql;
     if (!sql) throw new Error("Run registry is unavailable in this MCP context.");
     const resolve = createRunRegistryPorts(sql as RunRegistrySqlExecutor).resolve;
