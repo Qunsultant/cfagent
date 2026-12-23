@@ -54,7 +54,7 @@ describe("neutrality S2 — hub descriptions and nav", () => {
 });
 
 describe("neutrality S2 — screener results failure and methodology copy", () => {
-  const src = read("src/client/ScreenerResultsView.tsx");
+  const src = read("src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx");
   it("failure copy names no broker", () => {
     expect(src).toContain("Broker unavailable — no market data. No fallback data substituted.");
     expect(src).not.toContain("E*TRADE unavailable");

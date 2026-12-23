@@ -11,7 +11,7 @@
  * see tests/fixtures/generateRunExportGoldens.ts for the procedure.
  */
 
-import type { ScreenerResultData } from "../../src/client/ScreenerResultsView";
+import type { ScreenerResultData } from "@supra/exp";
 import type { StoredScanRun } from "../../src/client/scannerApi";
 import type { StoredDiscoveryRun } from "../../src/client/discoveryApi";
 import type {
