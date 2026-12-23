@@ -60,7 +60,7 @@ import type { NasdaqStockListing } from "../services/nasdaqListings";
 import type {
   GoalScreenCommand,
   WorkflowJobCommand,
-} from "../workflows/workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../workflows/stockScreenRunSpec";
 import { screenerDefaultExecutionMode } from "@supra/flo";
 import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
