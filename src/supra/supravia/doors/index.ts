@@ -1,6 +1,25 @@
 /**
- * SupraVia doors — structural boundary completed by issue #7631.
- * Existing SupraVia code converges here; nothing moves in this slice.
+ * SupraVia doors — the framework door middleware (#8167) lives
+ * here: defineDoor declarations + the registerDoors wrapper.
  * Outside code imports SupraVia only through the @supra/via barrel.
  */
-export const SUPRAVIA_DOORS = [] as const;
+export {
+  defineDoor,
+  doorMcpToolMetadata,
+  doorOperationDeclaration,
+  DoorDeclarationError,
+  type DoorAuth,
+  type DoorCatalogueScope,
+  type DoorDeclaration,
+  type DoorExecution,
+  type DoorHitl,
+  type DoorMethod,
+} from "./defineDoor";
+export {
+  registerDoors,
+  type DoorAuditEvent,
+  type DoorCaller,
+  type RegisterDoorsDeps,
+  type SubmitQueuedDoorJob,
+} from "./registerDoors";
+export const SUPRAVIA_DOORS = ["defineDoor", "registerDoors"] as const;
