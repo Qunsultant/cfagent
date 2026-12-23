@@ -211,7 +211,7 @@ import {
   createWikipediaIndexMembershipAdapter,
   INDEX_MIN_MEMBERS,
 } from "../trading";
-import { fetchAllUsStockListings } from "../services/nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import type {
   JobDefinition,
   JobInstanceRecord,
