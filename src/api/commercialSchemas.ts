@@ -496,7 +496,11 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         topUpLimits: z
           .object({ minUSD: z.number(), maxUSD: z.number() })
           .nullable(),
-        network: unknown.optional(),
+        network: z.object({
+          stripeMode: z.string(),
+          x402Network: z.string().nullable(),
+          acceptsMainnet: z.boolean(),
+        }),
         browserPaymentScope: unknown.optional(),
         failurePolicy: unknown.optional(),
       }),
