@@ -24,7 +24,7 @@ Catalog placements below are on main unless marked [PR #5173].
 
 | # | Id | Identifies | Minted / defined | Class |
 |---|----|-----------|------------------|-------|
-| 1.1 | `stockscr` | the stock-screener chain/family | ruled 2026-11-16; wired to catalog id `stock-screener` (`src/config/jobDefinitionCatalog.ts`, `src/workflows/workflowCatalog.ts:169`) [PR #5173] | (a) |
+| 1.1 | `stockscr` | the stock-screener chain/family | ruled 2026-11-16; wired to catalog id `stock-screener` (`src/supra/supraflo/core/jobDefinitionCatalog.ts`, `src/workflows/workflowCatalog.ts:169`) [PR #5173] | (a) |
 | 1.2 | `optionsscr` | the options-screener chain/family | ruled 2026-11-16; wired to catalog id `options-screener` (`workflowCatalog.ts:215`) [PR #5173] | (a) |
 | 1.3 | `goalscr` | the goal-screen chain/family | ruled 2026-11-16; wired to catalog id `goal-screen` (`workflowCatalog.ts:377`) [PR #5173] | (a) |
 | 1.4 | `strategyscr` | the strategy-discovery chain/family | ruled 2026-11-16; wired to catalog id `strategy-discovery` (`workflowCatalog.ts:397`) [PR #5173] | (a) |
@@ -70,7 +70,7 @@ the qualified short id rides alongside each trace entry (`shortId` on
 | 2.1 | `run-<time36>-<counter36>` | one engine run | `JobPipelineControl.newRunId`, `src/services/jobPipelineEngine.ts:726-728` (default; injectable via `deps.newRunId`); used at `:812` | (b) |
 | 2.2 | `rsr_<time36>_<rand6>` | one research-pipeline run | `newRunId()`, `src/services/researchPipeline.ts:675-676`; used at `:690` (`opts.runId ?? newRunId()`) | (b) |
 | 2.3 | bare `crypto.randomUUID()` | one async job (the MCP job-receipt jobId) | `src/agents/orchestrator/asyncJobs.ts:443`; row PK `mas_async_jobs.job_id` (see 5.9 — SAME format, four roles) | (b) |
-| 2.4 | Cloudflare Workflows `instanceId` | one ThinkWorkflow instance (one durable workflow run) | minted by the Cloudflare Workflows runtime; surfaced as `event.instanceId` / `created.id` (`src/workflows/jobPipelineWorkflow.ts:379`, `src/workflows/optionsWorkflowHost.ts:277,288`) | (b) |
+| 2.4 | Cloudflare Workflows `instanceId` | one ThinkWorkflow instance (one durable workflow run) | minted by the Cloudflare Workflows runtime; surfaced as `event.instanceId` / `created.id` (`src/workflows/jobPipelineWorkflow.ts:379`, `src/supra/supraflo/adapters/optionsWorkflowHost.ts:277,288`) | (b) |
 | 2.5 | bare `crypto.randomUUID()` as `chainId` | one options-chain submission attempt (also its trace id) | `src/services/scheduledTasks.ts:1364` (autonomousOptionsAnalysis); also `src/agents/routes/schedules.ts:2071`, `src/agents/orchestrator/asyncJobs.ts:1636` when absent | (b) |
 | 2.6 | `saga-<time36>-<rand6>` | one saga (cross-domain saga run) | `src/agents/routes/sagaEntry.ts:108`, minted when the caller supplies no `sagaId` | (b) |
 | 2.7 | `<prefix>_<time>_<rand6>` | one goal / scenario record (`mas_goals.id`) | `newId(prefix)`, `src/data/doSqliteGoalScenarioAdapter.ts:23`; exact prefix argument not verified in this survey (kind-dependent) | (b) |
@@ -83,7 +83,7 @@ the qualified short id rides alongside each trace entry (`shortId` on
 | 2.14 | `iv_collection:<date>` | one IV-collection run | `src/services/scheduledTasks.ts:5478` | (b) |
 | 2.15 | `retention:<cutoffIso>` | one retention run | `src/security/storageRetention.ts:513` | (b) |
 | 2.16 | `goal_screen:<timestamp>:<goalKind>` | one goal-scenario discovery run | `src/services/scheduledTasks.ts:2307` (underscore spelling — see gap G8) | (b) |
-| 2.17 | `options:<chainId>` | one options-chain serve/generate run | `src/services/optionsChainPipelineJobs.ts:582,679` | (b) |
+| 2.17 | `options:<chainId>` | one options-chain serve/generate run | `src/supra/supraflo/adapters/optionsChainPipelineJobs.ts:582,679` | (b) |
 | 2.18 | `options:<timestamp>` | one options serve-record run | `src/services/optionsServeRecord.ts:692,842` | (b) |
 | 2.19 | `discovery:<timestamp>:<symbols>` | one discovery run | `src/services/scheduledTasks.ts:4141` | (b) |
 | 2.20 | `discovery:<run.id>` | one discovery run (same run, second spelling) | `src/services/scheduledTasks.ts:4389-4390` (also its `generationId`) | (b) |
@@ -93,7 +93,7 @@ the qualified short id rides alongside each trace entry (`shortId` on
 | 2.24 | `nlq-scan:<uuid>` | one NLQ scan-pipeline run | `src/agents/nlqOptionsStrategy.ts:1494` | (b) |
 | 2.25 | `options-screen:plain:<ISO date>` | one plain options-screen run | `src/workflows/optionsScreenEngine.ts:809` | (b) |
 | 2.26 | `enrichment-calibration:<provider>:<time>` | one enrichment-calibration run | `src/enrichment/enrichmentPorts.ts:423` | (b) |
-| 2.27 | `shard-scan:<chainId>:<symbol>` | one per-symbol shard scan (one unit of a sharded chain) | `shardScanRunId(chainId, symbol)`, `src/workflows/optionsScreenEngine.ts:211-212`; used at `src/services/optionsChainPipelineJobs.ts:368`, `src/services/shardExecutors.ts:798` | (b) |
+| 2.27 | `shard-scan:<chainId>:<symbol>` | one per-symbol shard scan (one unit of a sharded chain) | `shardScanRunId(chainId, symbol)`, `src/workflows/optionsScreenEngine.ts:211-212`; used at `src/supra/supraflo/adapters/optionsChainPipelineJobs.ts:368`, `src/services/shardExecutors.ts:798` | (b) |
 
 Cross-ref: the derived per-step instance id `run:<runId>/<step>#<index>`
 is listed once, in Area 5 (#5.4), not here.
@@ -111,13 +111,13 @@ is listed once, in Area 5 (#5.4), not here.
 | 3.5 | `trading-leg` | the trading-leg workflow family | `workflowCatalog.ts:253` | (c) |
 | 3.6 | `payment-run` | the payment-run workflow family | `workflowCatalog.ts:283` | (c) |
 | 3.7 | `saga-run` | the saga-run workflow family | `workflowCatalog.ts:337` | (c) |
-| 3.8 | `screener` | the ONE job-definition spec in the job definition catalog (the stock screener's definition) | `src/config/jobDefinitionCatalog.ts:85` (`JobDefinitionSpec.id`); no other spec exists in the catalog | (c) |
+| 3.8 | `screener` | the ONE job-definition spec in the job definition catalog (the stock screener's definition) | `src/supra/supraflo/core/jobDefinitionCatalog.ts:85` (`JobDefinitionSpec.id`); no other spec exists in the catalog | (c) |
 | 3.9 | `<feed.jobId>-pipeline` | one feed chain job (per feed job), e.g. `yahoo-nasdaq100-quotes-pipeline` | `CHAIN_PIPELINE_CATALOG`, `src/services/chainPipelineJobs.ts:111` | (c) |
 | 3.10 | `<source>-<dataset>-pipeline` | one feed chain job, dataset-qualified form | `chainPipelineJobs.ts:124-126` (also `<jobId without -quotes>-pipeline` at `:125`) | (c) |
 | 3.11 | `research:<runId>` | one research engine job (one nightly research run on the engine) | `src/workflows/researchDataPorts.ts:21` ("Canonical engine job id for a research run"); triggers dispatch it (#5120, PR #5145) | (b) |
-| 3.12 | `options-chain:<chainId>` | one options-chain engine job (one chain) | `optionsChainJobId(chainId)`, `src/services/optionsChainJobDefinition.ts:48`; `src/workflows/optionsWorkflowHost.ts:371,397` | (b) |
+| 3.12 | `options-chain:<chainId>` | one options-chain engine job (one chain) | `optionsChainJobId(chainId)`, `src/services/optionsChainJobDefinition.ts:48`; `src/supra/supraflo/adapters/optionsWorkflowHost.ts:371,397` | (b) |
 | 3.13 | `strategy-screen:<runId>` | one strategy-screen engine job | `src/workflows/optionsScreenEngine.ts:156` (job id `strategy-screen:<runId>`) | (b) |
-| 3.14 | `pipeline:<jobId>:<nodePath>` | one node (stage/step path) inside a job definition | `src/config/jobDefinitionCatalog.ts:42` (commented format for node addressing) | (c) |
+| 3.14 | `pipeline:<jobId>:<nodePath>` | one node (stage/step path) inside a job definition | `src/supra/supraflo/core/jobDefinitionCatalog.ts:42` (commented format for node addressing) | (c) |
 
 Note: the research job 3.11 exists as an id format and its triggers dispatch
 it, but the `analyze.ooda` step itself is not registered on main yet
@@ -183,7 +183,7 @@ transaction aspect has NO transaction identity at all — see gap G2.
 | 6.3 | `saga-<sanitized>` | one ThinkWorkflow saga instance (workflow instance id) | `sagaWorkflowInstanceId(sagaId)`, `src/workflows/sagaJourneyGate.ts:196-199` (sanitizes to `[A-Za-z0-9_-]`, truncates >100 chars); the sagaId it wraps is Area 2 #2.6 | (b) |
 | 6.4 | Evaluation / track-record ids (group) | one adaptation audit / outcome / comparison-arm / strategy-weight record | `mas_adaptation_audit.id` TEXT PK, `mas_outcomes.id` TEXT PK + `recommendation_ref`, `mas_outcome_tracking.id` TEXT PK + `recommendation_ref` + `seq`, `mas_comparison_arm_outcomes.id` TEXT PK + `run_id` (`doCatalogue.ts`); `mas_strategy_weights_v2` keyed by `strategy` (no run id), `mas_strategy_reviews` / `mas_strategy_weight_versions` keyed by strategy+version | (b) |
 | 6.5 | `session_id` | one session (the tenant/session scope of audit + transaction rows) | `mas_events.session_id` / `mas_transactions.session_id` (`ormCatalogue.ts:75,169`); session key is the user login (or `"default"`) — `src/agents/orchestrator/asyncJobs.ts` `ctx.sessionKey()` | (b) |
-| 6.6 | Delivery identities (group) | one delivery (one run delivered under one identity) | scheduled `<trigger>:<tenant>:<universe>:<minute>` and manual `manual:<timestamp>:<universe>` (`scheduledDeliveryIdentity` / `manualDeliveryIdentity`, `src/services/deliveryIdentity.ts`); engine legs use `workflow:<jobId>` (`optionsChainPipelineJobs.ts:824`, `src/services/screenerPipelineJobs.ts:335`) | (b) |
+| 6.6 | Delivery identities (group) | one delivery (one run delivered under one identity) | scheduled `<trigger>:<tenant>:<universe>:<minute>` and manual `manual:<timestamp>:<universe>` (`scheduledDeliveryIdentity` / `manualDeliveryIdentity`, `src/services/deliveryIdentity.ts`); engine legs use `workflow:<jobId>` (`optionsChainPipelineJobs.ts:824`, `src/supra/supraflo/adapters/screenerPipelineJobs.ts:335`) | (b) |
 | 6.7 | `<runId>::<destination>` | one delivery-suppression claim (one (run, destination) pair) | `deliverySuppressionKey(runId, destination)`, `src/supra/suprapub/core/suppression.ts` (via `src/services/deliverJobs.ts:965,973`); the delivery identity (6.6) is its left half | (b) |
 | 6.8 | MCP job receipt `{ jobId, status: "queued", statusUrl: "/api/jobs/<jobId>" }` | one queued MCP call (the receipt, not the result) | `src/agents/orchestrator/asyncJobs.ts:440-443,560`; jobId is Area 2 #2.3 (same uuid) | (b) |
 | 6.9 | Misc minted ids (group) | one bundle purchase / gate / retention row / free-access grant / bundle entitlement / referral-code rule / referral code / redemption / MCP call / command ref / observer event / RSI trial event / client strategy leg | `bp-<uuid>` (`src/agents/routes/agenticPayments.ts:2754`); `gate_<uuid8>` (`src/agents/routes/payments.ts:322`); `retention_<uuid8>` (`src/agents/routes/schedules.ts:1745`); `freeaccess-<uuid8>`, `bent-<uuid8>`, `coderule-<uuid8>`, `code-<uuid8>`, `red-<uuid8>` (`src/data/d1*Adapter.ts`); `call_<uuid8>` (`src/mcps/client/mcpClient.ts:54`); `ref_<uuid8>` (`src/mcps/openaimp/commands.ts:1377`); `evt_<uuid12>` (`src/patterns/observer.ts:35`); `trial_evt_<uuid8>` (`src/rsi/trialLedger.ts:208`); client strategy ids `<optionType>_<strike>_<side>_<time>_<rand>` and `STOCK_<side>_<qty>_<rand>` (`src/client/options/strategyDiscoveryEngine.ts:332`, `strategyLibrary.ts:58,88`) | (b) |
@@ -221,7 +221,7 @@ transaction aspect has NO transaction identity at all — see gap G2.
 - **G1 — No `mas_runs` table.** There is no central run table on main (zero
   hits for `mas_runs` in `src/`). Run records are scattered across
   `mas_job_outcomes` (5.8), `mas_reports.run_id` (5.7), D1 `job_run_records`
-  (5.10), and the Workflow Runs projection (`src/services/workflowRuns.ts`).
+  (5.10), and the Workflow Runs projection (`src/supra/supraflo/core/workflowRuns.ts`).
   No single id names "the run" across all four.
 - **G2 — The D1 transaction aspect has no transaction identity.** No
   `transactionId`/`txnId` exists in `src/aspects/transactionAspect.ts`;

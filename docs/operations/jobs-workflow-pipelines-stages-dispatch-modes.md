@@ -116,11 +116,11 @@ not interchangeable.
 | Word | Meaning | Where defined |
 |---|---|---|
 | Job | A named unit of work with a definition and an instance: a `jobId`, a resolved definition, and a run history. One job may be dispatched many times; each dispatch is one run. | `src/services/jobPipelineEngine.ts:794` (`runJob`) |
-| Job definition | The versioned, externalized description of a job: its stages (nodes), execution mode, schedule, parameters. Stored in `job_pipeline_definitions`. | `src/data/jobPipelinePorts.ts:42`, `src/config/jobDefinitionCatalog.ts:84` |
+| Job definition | The versioned, externalized description of a job: its stages (nodes), execution mode, schedule, parameters. Stored in `job_pipeline_definitions`. | `src/data/jobPipelinePorts.ts:42`, `src/supra/supraflo/core/jobDefinitionCatalog.ts:84` |
 | Job instance | The durable per-job record: current state, current run id, the stage checkpoint, `runTrigger`. Stored in `job_pipeline_instances`. | `src/data/jobPipelinePorts.ts:43`, `:222` |
 | Run | One dispatch of a job: a `runId`, a trigger, a scope path, a schedule id when clock-fired. Recorded in the run record and the ledger. | `src/services/jobPipelineEngine.ts:794` |
 | Workflow | A durable Cloudflare Workflow instance (a `ThinkWorkflow` subclass) that executes a job or a journey. The workflow is the async boundary and the journal, not a second engine. | `src/workflows/jobPipelineWorkflow.ts:1` |
-| Pipeline | A job whose stages form a chain. "Pipeline" is a shape of job, not a separate system — and it names no chain by itself: the chains are named by their short ids (see "Chain short ids" below), never by a bare "the pipeline". | `src/services/chainPipelineJobs.ts:1`, `src/config/jobDefinitionCatalog.ts:85` |
+| Pipeline | A job whose stages form a chain. "Pipeline" is a shape of job, not a separate system — and it names no chain by itself: the chains are named by their short ids (see "Chain short ids" below), never by a bare "the pipeline". | `src/services/chainPipelineJobs.ts:1`, `src/supra/supraflo/core/jobDefinitionCatalog.ts:85` |
 | Stage | One node of a job's definition (a `JobNodeConfig`): feed, gather/enrich, analysis, store, serve, deliver. The stage vocabulary is `feed | gather | analysis | store | serve | deliver`. | `src/messaging/messagingPorts.ts:154` |
 | Sub-job | One stage addressed on its own (a `scopePath` dispatch, or a stage control action): `GET /api/jobs/:jobId/stages/:stageId`. Sub-jobs are individually schedulable. | `src/agents/routes/jobStatus.ts:6`, `:48` |
 | Sub-stage / unit | One execution unit inside a stage. A run without shardable units has one implicit unit; a sharded stage has one unit per shard key. The checkpoint holds one entry per (stage, unit) pair. | `src/workflows/stageRunnerPlan.ts:57`, `src/workflows/stageRunnerPorts.ts:271` |
@@ -138,7 +138,7 @@ no chain and must not appear where a chain is named.
 | Short id | Chain shape | Stages | Where declared |
 |---|---|---|---|
 | `feedsrc` | Feed chain (one `*-pipeline` job per quotes feed) | feed → enrich → analyze → generate → deliver | `src/services/chainPipelineJobs.ts` (`FEED_CHAIN_SHORT_ID`) |
-| `stockscr` | Screener chain (the static catalog's one family; goal screens ride this chain) | feed → enrich → analyze → store → serve → deliver | `src/workflows/workflowCatalog.ts` (stock-screener), `src/config/jobDefinitionCatalog.ts` (screener spec) |
+| `stockscr` | Screener chain (the static catalog's one family; goal screens ride this chain) | feed → enrich → analyze → store → serve → deliver | `src/workflows/workflowCatalog.ts` (stock-screener), `src/supra/supraflo/core/jobDefinitionCatalog.ts` (screener spec) |
 | `optionsscr` | Options chain (`options.runRoot` / `options.runStage`, 8 execution stages, 4 display stages) | feed → assemble → generate → store → serve → deliver | `src/workflows/workflowCatalog.ts` (options-screener), `src/services/optionsChainJobDefinition.ts` (`OPTIONS_CHAIN_SHORT_ID`) |
 | `goalscr` | Goal screen (a family, not a separate chain shape — goal screens ride the screener chain) | feed → analysis → store → deliver (goal-shaped request) | `src/workflows/workflowCatalog.ts` (goal-screen) |
 | `strategyscr` | Strategy discovery | analysis → store → deliver | `src/workflows/workflowCatalog.ts` (strategy-discovery) |
@@ -376,7 +376,7 @@ execution modes it supports, which dispatch modes it supports.
   ScheduledAgent host, without forking the engine.
 - **Products:** any pipeline job whose residency is the workflow
   substrate (the options screen's durable start seam is the live
-  example — `src/workflows/optionsWorkflowHost.ts:1`).
+  example — `src/supra/supraflo/adapters/optionsWorkflowHost.ts:1`).
 - **User journeys:** a workflow-resident run — started from the
   options screen or any other workflow entry — that must survive
   host eviction by replay.
@@ -660,7 +660,7 @@ engine entry.
 | J / #3538 | `run_generate_job`, `get_generate_job_status`, `list_generate_jobs`, `manage_generate_job` (`generateJobCommands.ts:42,70,95,115`) | Same four for the generate jobs |
 | K / #3539 | `run_deliver_job`, `get_deliver_job_status`, `list_deliver_jobs`, `manage_deliver_job` (`deliverJobCommands.ts:42,70,95,115`) | Same four for the deliver jobs |
 | L / #3540 | `run_pipeline_chain`, `get_pipeline_chain_status`, `list_pipeline_chains`, `manage_pipeline_chain` (`chainJobCommands.ts:51,109,135,160`) | run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage as one job — including per-stage pause/resume/cancel inside a chain run (registry.ts:947) |
-| M / #4066 | `options_copilot_stage_control` (`src/agents/orchestrator/meshOptionsStageControlDoor.ts:1–6`) | Per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through `src/workflows/optionsStageControl.ts`; since #4272 the same door drives strategy runs (`strategy-screen:<runId>`) |
+| M / #4066 | `options_copilot_stage_control` (`src/agents/orchestrator/meshOptionsStageControlDoor.ts:1–6`) | Per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through `src/supra/supraflo/core/optionsStageControl.ts`; since #4272 the same door drives strategy runs (`strategy-screen:<runId>`) |
 | E / #2488 | `mcp_screener_screen_run` (mesh screen door) | The chat turn's universe stock screen as a `ScreenerScreenWorkflow` run |
 | F / #2581 | `run_options_strategy_screen` (mesh options-strategy door) | The chat turn's options strategy screen, direct return |
 | — | `stock_copilot_stage_control`, `get_job_status`, `get_job_stage_status`, `set_job_execution_mode` (`jobStageControlCommands.ts:32`, `jobStatusCommands.ts:32,53`, `jobExecutionModeCommands.ts:29`) | Adjacent: stock per-stage control, job/stage status reads, and setting a job's execution mode (names verified; behavior not re-derived here) |
@@ -851,7 +851,7 @@ is `buildFeedPipelineJobDefinition`
   store), then publish the stage message (persist-then-publish;
   publish never throws — a publish miss is warned, never a failed
   run); a stage failure stops the run loudly.
-- **Options workflow host** (`src/workflows/optionsWorkflowHost.ts`,
+- **Options workflow host** (`src/supra/supraflo/adapters/optionsWorkflowHost.ts`,
   #4289): the options screen's durable start seam — define the
   per-run job in the workflow residency (D1) and create the
   `JobPipelineWorkflow` instance that executes it, with the
@@ -965,7 +965,7 @@ async, monolith — "one unit, in order, all items, async dispatch".
   (`src/services/jobPipelineConfig.ts:308`); per-node overrides are
   kept on the node (`JobNodeConfig.executionMode`). The static
   catalog's one family, `screener`, sets its mode explicitly to
-  the defaults (`src/config/jobDefinitionCatalog.ts:107–112`).
+  the defaults (`src/supra/supraflo/core/jobDefinitionCatalog.ts:107–112`).
 - **Per-stage resolution:** `effectiveMode`
   (`src/services/jobPipelineEngine.ts:2743`) merges the root mode
   with the node's own override and asserts support; `execNode`
@@ -1002,9 +1002,9 @@ not have the same values.
 | Vocabulary | Type | Values today | Where |
 |---|---|---|---|
 | Instance `runTrigger` | `JobInstanceRecord.runTrigger` (`src/data/jobPipelinePorts.ts:222`) | `"scheduled" \| "manual" \| null` | Stamped at dispatch (`executeRun`, engine `:2162`); read at settle (`:873`, `:940`, `:2064`, `:2090`, `?? "manual"`) |
-| Record `triggeredBy` | `JobRunTrigger` (`src/data/jobRunRecordPorts.ts:54`) | `"scheduled" \| "manual"` | Comment: "scheduled = the cadence fired it; manual = a Run-now / trigger". Validated by `TRIGGERS` (`src/services/jobRunRecords.ts:64`, enforced `:97`) |
+| Record `triggeredBy` | `JobRunTrigger` (`src/data/jobRunRecordPorts.ts:54`) | `"scheduled" \| "manual"` | Comment: "scheduled = the cadence fired it; manual = a Run-now / trigger". Validated by `TRIGGERS` (`src/supra/supraflo/core/jobRunRecords.ts:64`, enforced `:97`) |
 | Ledger `trigger` | `JobRunLedgerTrigger` (`src/data/jobRunRecordPorts.ts:66`) | `"scheduled" \| "manual" \| "worker-cron" \| "async-chain" \| "unknown"` | `LEDGER_TRIGGERS` + `isLedgerTrigger` + `resolveLedgerTrigger` (`src/services/consolidatedScheduling.ts:70–112`); derived from `triggeredBy` when not stamped explicitly; `"unknown"` is legacy-rows-only |
-| Workflow runs (separate ledger) | `WorkflowRunTrigger` (`src/services/workflowRuns.ts:81`) | `"manual" \| "scheduled" \| "autonomous" \| "webhook" \| "agent" \| "unknown"` | Workflow runs (ThinkWorkflow residency), surfaced in `WorkflowRunsPanel.tsx` (filter enumerates scheduled/manual/autonomous/webhook/unknown) |
+| Workflow runs (separate ledger) | `WorkflowRunTrigger` (`src/supra/supraflo/core/workflowRuns.ts:81`) | `"manual" \| "scheduled" \| "autonomous" \| "webhook" \| "agent" \| "unknown"` | Workflow runs (ThinkWorkflow residency), surfaced in `WorkflowRunsPanel.tsx` (filter enumerates scheduled/manual/autonomous/webhook/unknown) |
 
 **The O4 decision** (`docs/architecture/scheduling/3121-s0-inventory.md:803`,
 pinned): "`trigger` sits ALONGSIDE `triggeredBy` — it does not
@@ -1064,7 +1064,7 @@ The bridge carries `trigger: "manual" | "scheduled"`
 
 1. **Definition.** The mode is declared on the job definition:
    the static catalog's `screener` family sets it explicitly
-   (`src/config/jobDefinitionCatalog.ts:107–112`); every other
+   (`src/supra/supraflo/core/jobDefinitionCatalog.ts:107–112`); every other
    chain's builder sets it (or omits it, leaving the defaults) —
    feed definitions (`buildFeedPipelineJobDefinition`,
    `src/services/feedPipelineJobs.ts:352`), stage-job builders,
@@ -1117,7 +1117,7 @@ The bridge carries `trigger: "manual" | "scheduled"`
 3. **Settlement.** At settle, the terminal run record reads
    `instance.runTrigger ?? "manual"` (engine `:873`, `:940`,
    `:2064`, `:2090`), and `buildJobRunRecord` validates it
-   against `TRIGGERS` (`src/services/jobRunRecords.ts:97`).
+   against `TRIGGERS` (`src/supra/supraflo/core/jobRunRecords.ts:97`).
    The ledger trigger is derived from `triggeredBy` when not
    stamped explicitly
    (`src/services/consolidatedScheduling.ts:72–112`).

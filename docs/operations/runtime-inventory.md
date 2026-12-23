@@ -253,7 +253,7 @@ when that completion is recorded.
 | Stage | Trigger |
 | --- | --- |
 | Feed | Think pipeline tasks — one `pipeline-job:` task per feed job (monthly), dispatched via `dispatchScheduledPipelineJob` (`src/agents/scheduledTasksPipeline.ts:650`, declared `:780+`); also direct via the MCP door `runFeedJobViaDoor` (`src/agents/orchestrator/meshDoors.ts:456`). Pulls one provider dataset through the provider port and persists to the feed-dataset store (header `src/services/feedJobs.ts:1-35`). |
-| Enrich | Consumer of its feed job — the host dispatches it when the feed job's completion is recorded (per `src/services/enrichPipelineJobs.ts` header); independently dispatchable via MCP door `runEnrichJobViaDoor` (`meshDoors.ts:635`). |
+| Enrich | Consumer of its feed job — the host dispatches it when the feed job's completion is recorded (per `src/supra/supraflo/adapters/enrichPipelineJobs.ts` header); independently dispatchable via MCP door `runEnrichJobViaDoor` (`meshDoors.ts:635`). |
 | Analyze | Consumer of its enrich job, dispatched when the enrich completion is recorded (per `src/services/analyzePipelineJobs.ts` header; `runAnalyzeJob` at `src/services/analyzeJobs.ts:674`); MCP door `runAnalyzeJobViaDoor` (`meshDoors.ts:759`). |
 | Generate | Consumer of its analyze job, dispatched when the analyze completion is recorded (per `src/services/generatePipelineJobs.ts` header); MCP door `runGenerateJobViaDoor` (`meshDoors.ts:883`). |
 | Deliver | Consumer of its generate job, dispatched when the generate completion is recorded; completions dispatch nothing (per `src/services/deliverPipelineJobs.ts` header; `runDeliverJob` at `src/services/deliverJobs.ts:665`); MCP door `runDeliverJobViaDoor` (`meshDoors.ts:1007`). |

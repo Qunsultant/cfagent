@@ -81,7 +81,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolvePremiumResearchMode | src/config/agenticPaymentsModes.ts:245 | export function resolvePremiumResearchMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
 - resolvePaymentsSwitchByKey | src/config/agenticPaymentsModes.ts:255 | export function resolvePaymentsSwitchByKey(
 - resolveApiIngressMode | src/config/apiIngressModes.ts:82 | export function resolveApiIngressMode(
-- resolveHttpDeliveryMode | src/config/asyncJobModes.ts:185 | export function resolveHttpDeliveryMode(
+- resolveHttpDeliveryMode | src/supra/supraflo/core/asyncJobModes.ts:185 | export function resolveHttpDeliveryMode(
 - resolveChatNlqMode | src/config/chatNlqModes.ts:245 | export function resolveChatNlqMode(levels: ChatNlqModeScopeLevels): ResolvedChatNlqMode {
 - resolveChatNlqTurnMode | src/config/chatNlqModes.ts:275 | export function resolveChatNlqTurnMode(context: {
 - resolveEtradeScanMode | src/config/etradeModes.ts:209 | export function resolveEtradeScanMode(levels: EtradeModeScopeLevels, legacy: EtradeScanMode): ResolvedEtradeSwitch<EtradeScanMode> {
@@ -212,15 +212,15 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolvePollingConfig | src/client/pollingConfig.ts:139 | export function resolvePollingConfig(raw?: Record<string, unknown> | null): PollingConfig {
 - resolvePollingConfigFromEnv | src/client/pollingConfig.ts:155 | export function resolvePollingConfigFromEnv(
 - resolveAnalyticsLakeConfig | src/config/analyticsLakeConfig.ts:74 | export function resolveAnalyticsLakeConfig(env: unknown): AnalyticsLakeConfig {
-- resolveJobListEnvelope | src/config/asyncJobModes.ts:227 | export function resolveJobListEnvelope(
+- resolveJobListEnvelope | src/supra/supraflo/core/asyncJobModes.ts:227 | export function resolveJobListEnvelope(
 - resolveDlqDepthAlertThreshold | src/config/dlqDepthAlert.ts:15 | export function resolveDlqDepthAlertThreshold(env: Record<string, unknown>): number {
 - resolveEnvironmentConfig | src/config/environment.ts:102 | export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: string): ResolvedEnvironment {
 - resolveHeartbeatIntervalSeconds | src/config/heartbeatWatchdog.ts:86 | export function resolveHeartbeatIntervalSeconds(
 - resolveHeartbeatWatchdogStaleAfterMs | src/config/heartbeatWatchdog.ts:103 | export function resolveHeartbeatWatchdogStaleAfterMs(
 - resolveHeartbeatWatchdogConfig | src/config/heartbeatWatchdog.ts:122 | export function resolveHeartbeatWatchdogConfig(
 - resolveHeartbeatDueCheckConfig | src/config/heartbeatWatchdog.ts:182 | export function resolveHeartbeatDueCheckConfig(
-- resolveParameter | src/config/jobDefinitionCatalog.ts:652 | function resolveParameter(raw: unknown, specId: string): JobDefinitionParameter {
-- resolveEnumSource | src/config/jobDefinitionParamRegistry.ts:43 | export function resolveEnumSource(name: string, specId: string): string[] {
+- resolveParameter | src/supra/supraflo/core/jobDefinitionCatalog.ts:652 | function resolveParameter(raw: unknown, specId: string): JobDefinitionParameter {
+- resolveEnumSource | src/supra/supraflo/core/jobDefinitionParamRegistry.ts:43 | export function resolveEnumSource(name: string, specId: string): string[] {
 - resolveMissedScheduleGraceMs | src/config/missedScheduleAlert.ts:37 | export function resolveMissedScheduleGraceMs(env: MissedScheduleGraceEnv): number {
 - resolveOtelMetricsSettings | src/config/otelModes.ts:910 | export function resolveOtelMetricsSettings(
 - resolveOtelTracesSettings | src/config/otelModes.ts:993 | export function resolveOtelTracesSettings(
@@ -242,7 +242,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveSloThresholds | src/config/sloThresholds.ts:133 | export function resolveSloThresholds(
 - resolveStuckRunAlertThresholdMs | src/config/stuckRunAlert.ts:35 | export function resolveStuckRunAlertThresholdMs(env: StuckRunAlertEnv): number {
 - resolveTurnStepTimeoutMs | src/config/turnStepTimeout.ts:80 | export function resolveTurnStepTimeoutMs(stored: unknown, tenantId = "primary"): number {
-- resolveWorkflowRunsStageReadLimit | src/config/workflowRunsStageRead.ts:25 | export function resolveWorkflowRunsStageReadLimit(
+- resolveWorkflowRunsStageReadLimit | src/supra/supraflo/core/workflowRunsStageRead.ts:25 | export function resolveWorkflowRunsStageReadLimit(
 - resolveAuditPolicy | src/data/auditPolicyPorts.ts:253 | export async function resolveAuditPolicy(port: AuditPolicyPort): Promise<AuditPolicy> {
 - resolveUnlimitedFreeGrantUpdate | src/data/commercialPorts.ts:110 | export function resolveUnlimitedFreeGrantUpdate(
 - resolveD1QueryLoggerPolicy | src/data/d1QueryLogger.ts:80 | export function resolveD1QueryLoggerPolicy(
@@ -350,9 +350,9 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveFeedDispatchPipelineRunId | src/agents/orchestrator/asyncJobs.ts:1015 | async function resolveFeedDispatchPipelineRunId(
 - resolveJobFailureCode | src/agents/orchestrator/asyncJobs.ts:1566 | export function resolveJobFailureCode(error: unknown): string {
 - resolveScheduleFlagsCaller | src/agents/routes/schedules.ts:685 | async function resolveScheduleFlagsCaller(
-- resolveStage | src/config/jobDefinitionCatalog.ts:443 | function resolveStage(raw: unknown, specId: string, path: string): JobStageSpec {
-- resolveStageSchedule | src/config/jobDefinitionCatalog.ts:512 | function resolveStageSchedule(
-- resolveJobDefinitionSpec | src/config/jobDefinitionCatalog.ts:542 | export function resolveJobDefinitionSpec(raw: unknown): JobDefinitionSpec {
+- resolveStage | src/supra/supraflo/core/jobDefinitionCatalog.ts:443 | function resolveStage(raw: unknown, specId: string, path: string): JobStageSpec {
+- resolveStageSchedule | src/supra/supraflo/core/jobDefinitionCatalog.ts:512 | function resolveStageSchedule(
+- resolveJobDefinitionSpec | src/supra/supraflo/core/jobDefinitionCatalog.ts:542 | export function resolveJobDefinitionSpec(raw: unknown): JobDefinitionSpec {
 - resolveScheduleListStatusFilters | src/config/scheduleListModes.ts:91 | export function resolveScheduleListStatusFilters(
 - resolveScheduleListFilters | src/config/scheduleListModes.ts:145 | export function resolveScheduleListFilters(
 - resolveScheduleListDefaultFilter | src/config/scheduleListModes.ts:156 | export function resolveScheduleListDefaultFilter(
@@ -368,7 +368,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolvePendingScheduleApproval | src/services/agentScheduleCapability.ts:529 | export function resolvePendingScheduleApproval(
 - resolveAnalyzeJob | src/services/analyzePipelineJobs.ts:141 | export function resolveAnalyzeJob(
 - resolveAnalyzeStepJob | src/services/analyzePipelineJobs.ts:278 | function resolveAnalyzeStepJob(
-- resolveEnrichJob | src/services/enrichPipelineJobs.ts:162 | export function resolveEnrichJob(
+- resolveEnrichJob | src/supra/supraflo/adapters/enrichPipelineJobs.ts:162 | export function resolveEnrichJob(
 - resolveDeliverJob | src/services/deliverPipelineJobs.ts:152 | export function resolveDeliverJob(
 - resolveFeedJob | src/services/feedPipelineJobs.ts:360 | export function resolveFeedJob( — id/alias → job definition; 63 mentions
 - resolveGenerateJob | src/services/generatePipelineJobs.ts:139 | export function resolveGenerateJob(
@@ -376,8 +376,8 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveCronEntryPoint | src/services/consolidatedCronEntries.ts:125 | export function resolveCronEntryPoint(
 - resolveSchedule | src/services/jobPipelineConfig.ts:176 | function resolveSchedule(raw: unknown): JobScheduleConfig {
 - resolveJobDefinition | src/services/jobPipelineConfig.ts:342 | export function resolveJobDefinition(raw: unknown): JobDefinitionInput {
-- resolveScheduleRunJobId | src/services/jobRunRecords.ts:315 | export function resolveScheduleRunJobId(
-- resolveScheduleRunTrigger | src/services/jobRunRecords.ts:363 | export function resolveScheduleRunTrigger(payload: unknown): JobRunTrigger {
+- resolveScheduleRunJobId | src/supra/supraflo/core/jobRunRecords.ts:315 | export function resolveScheduleRunJobId(
+- resolveScheduleRunTrigger | src/supra/supraflo/core/jobRunRecords.ts:363 | export function resolveScheduleRunTrigger(payload: unknown): JobRunTrigger {
 - resolveSubJob | src/services/jobStageStatus.ts:124 | export function resolveSubJob(
 - resolveScheduleUpdate | src/services/scheduleManagement.deprecated.ts:113 | export function resolveScheduleUpdate( — deprecated file
 - resolveScheduledFirerHostDispatch | src/services/scheduledTasks.ts:616 | export async function resolveScheduledFirerHostDispatch(
@@ -391,7 +391,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveWorkflowStage | src/services/workflowStageSchedule.ts:172 | export async function resolveWorkflowStage(
 - resolveChainSourceForRequest | src/workflows/brokerChainSourceResidency.ts:92 | export function resolveChainSourceForRequest( — 12 mentions
 - resolveOptionsStageId | src/workflows/optionsScreenEngine.ts:408 | export function resolveOptionsStageId(params: unknown): OptionsPipelineStage {
-- resolveScreenJobId | src/workflows/optionsStageControl.ts:300 | async function resolveScreenJobId(
+- resolveScreenJobId | src/supra/supraflo/core/optionsStageControl.ts:300 | async function resolveScreenJobId(
 - resolveWorkflowRunId | src/workflows/workflowInstanceSeam.ts:200 | export function resolveWorkflowRunId(
 
 ### F — routing/DI/registry/manifest (4)
@@ -457,8 +457,8 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveRunUniverse | src/services/feedJobs.ts:149 | export function resolveRunUniverse(
 - resolveUniverseListWithHydration | src/services/feedJobs.ts:900 | async function resolveUniverseListWithHydration(
 - resolveUniverseIndex | src/services/feedPipelineJobs.ts:1019 | export function resolveUniverseIndex(params: Record<string, unknown>): IndexId {
-- resolveGoalStockLegSymbols | src/services/screenerPipelineJobs.ts:1583 | export function resolveGoalStockLegSymbols(
-- resolveGoalOptionsLegSymbols | src/services/screenerPipelineJobs.ts:1621 | export function resolveGoalOptionsLegSymbols(
+- resolveGoalStockLegSymbols | src/supra/supraflo/adapters/screenerPipelineJobs.ts:1583 | export function resolveGoalStockLegSymbols(
+- resolveGoalOptionsLegSymbols | src/supra/supraflo/adapters/screenerPipelineJobs.ts:1621 | export function resolveGoalOptionsLegSymbols(
 - resolveCopilotUniverse | src/services/stockCopilotConfiguration.ts:215 | export function resolveCopilotUniverse(opts?: {
 - resolveCopilotUniverseFull | src/services/stockCopilotConfiguration.ts:275 | export async function resolveCopilotUniverseFull(opts?: {
 - resolveCopilotUniversePreset | src/services/stockCopilotConfiguration.ts:367 | export function resolveCopilotUniversePreset(universe: readonly string[]): string | null {
@@ -520,9 +520,9 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveHeartbeatRenewalDueHourUtc | src/config/heartbeatWatchdog.ts:157 | export function resolveHeartbeatRenewalDueHourUtc(
 - resolveHeartbeatRetentionDueHourUtc | src/config/heartbeatWatchdog.ts:172 | export function resolveHeartbeatRetentionDueHourUtc(
 - resolveIbkrMcpUrl | src/config/ibkr.ts:43 | export function resolveIbkrMcpUrl(env?: { IBKR_MCP_SERVER_URL?: string }): string {
-- resolveSpecAxes | src/config/jobDefinitionCatalog.ts:622 | function resolveSpecAxes(raw: unknown, specId: string): Partial<Record<Axis, string>> | undefined {
-- resolveNumberField | src/config/jobDefinitionCatalog.ts:768 | function resolveNumberField(
-- resolveParamDerivation | src/config/jobDefinitionParamRegistry.ts:56 | export function resolveParamDerivation(name: string, specId: string): ParamDerivationFn {
+- resolveSpecAxes | src/supra/supraflo/core/jobDefinitionCatalog.ts:622 | function resolveSpecAxes(raw: unknown, specId: string): Partial<Record<Axis, string>> | undefined {
+- resolveNumberField | src/supra/supraflo/core/jobDefinitionCatalog.ts:768 | function resolveNumberField(
+- resolveParamDerivation | src/supra/supraflo/core/jobDefinitionParamRegistry.ts:56 | export function resolveParamDerivation(name: string, specId: string): ParamDerivationFn {
 - resolveOrderType | src/config/orderCapabilities.ts:114 | export function resolveOrderType(caps: OrderCapabilities, current: OrderType): OrderType | null {
 - resolveTimeInForce | src/config/orderCapabilities.ts:120 | export function resolveTimeInForce(
 - resolveOtelDestinationEnabled | src/config/otelModes.ts:629 | export function resolveOtelDestinationEnabled(
@@ -601,7 +601,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveVoiceBackend | src/services/copilotVoiceBackend.ts:286 | export function resolveVoiceBackend(deps: {
 - resolveCopilotVoiceBackend | src/services/copilotVoiceBackend.ts:313 | export function resolveCopilotVoiceBackend(deps: {
 - resolveFeedInputArtifact | src/services/enrichJobs.ts:1059 | export async function resolveFeedInputArtifact(
-- resolveEnrichHandOffInput | src/services/enrichPipelineJobs.ts:440 | async function resolveEnrichHandOffInput(
+- resolveEnrichHandOffInput | src/supra/supraflo/adapters/enrichPipelineJobs.ts:440 | async function resolveEnrichHandOffInput(
 - resolveGoalLegHostDispatch | src/services/goalLegHostDispatch.ts:139 | export async function resolveGoalLegHostDispatch(
 - resolveSpyPutContract | src/services/hedgeProposals.ts:315 | export async function resolveSpyPutContract(etrade: ETradeService): Promise<SpyPutContract | null> {
 - resolveStoredIndexList | src/services/indexListConsumer.ts:66 | export async function resolveStoredIndexList(args: {
@@ -681,7 +681,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - `ProviderResolver` — type, src/security/iaaaLoggedInUsers.ts:65
 - `ProviderIssuerResolver` — type, src/security/iaaaLoginKey.ts:35
 - `WalletLoginResolver` — interface, src/security/payerWalletIdentity.ts:19
-- `SettingResolver` — type, src/services/jobDefinitionParamBinders.ts:36 — `(settingKey: string) => unknown`
+- `SettingResolver` — type, src/supra/supraflo/core/jobDefinitionParamBinders.ts:36 — `(settingKey: string) => unknown`
 - `JobPipelineControlOtelResolver` — type, src/services/jobPipelineControlFactory.ts:106 (setter `setJobPipelineControlOtelResolver` at :119)
 - `BetaResolver` — type, src/services/portfolioRisk.ts:330 — `(symbol: string) => Promise<BetaResolution>`
 - `BrokerChainSourceResolver` — type, src/workflows/brokerChainSourceResidency.ts:64

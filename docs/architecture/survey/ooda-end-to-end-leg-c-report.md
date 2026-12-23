@@ -208,7 +208,7 @@ scheduleMaintenance, or `SchedulesPanel` / `ResearchRunsPanel` labels.
 - A run with no checkpoint renders "an honest empty stage list"
   (`workflowRuns.ts:896-923` comment).
 - Job-row / outcome fallback: `runFromOutcome`
-  (`src/services/workflowRuns.ts:1760+`) builds stages only from a unified
+  (`src/supra/supraflo/core/workflowRuns.ts:1760+`) builds stages only from a unified
   canonical record (`body.stages`) or from stage transitions recorded under
   the run's own id; with neither, `stages` is `[]` and `stageCount` 0 —
   "an empty list is the truthful answer, not a fabricated one."
@@ -450,7 +450,7 @@ throw).
   not even carry the run id.
 - The Workflow Runs ledger renders an outcome with no job twin as its
   own run with `stages: []`, `stageCount: 0` (`runFromOutcome`,
-  `src/services/workflowRuns.ts:1760+`; "an empty list is the truthful
+  `src/supra/supraflo/core/workflowRuns.ts:1760+`; "an empty list is the truthful
   answer, not a fabricated one"). So an outcome-only research record
   with 0 stages is the *expected* rendering of a tick-outcome row, not
   a rendering bug.
@@ -481,7 +481,7 @@ to runs and stages, the change is:
   payload; the tick handler (`screenerResearch.ts`) passes the
   dispatched run's id on the `ran`/`failed` paths (the skip path has
   no run by definition).
-- The ledger's outcome projection (`src/services/workflowRuns.ts`
+- The ledger's outcome projection (`src/supra/supraflo/core/workflowRuns.ts`
   `runFromOutcome` / `src/agents/routes/workflowRuns.ts`) joins the
   outcome row to the job/stage read by that id.
 That is a deliberate schema + projection change, not a one-line fix,
@@ -493,7 +493,7 @@ firing fix.
 **Independent of the in-flight seams.** Files:
 `src/observability/scheduledJobOutcomes.ts`,
 `src/agents/routes/screenerResearch.ts` (tick handler call sites),
-`src/services/workflowRuns.ts` / `src/agents/routes/workflowRuns.ts`
+`src/supra/supraflo/core/workflowRuns.ts` / `src/agents/routes/workflowRuns.ts`
 (projection). Does not touch `research-agent.ts`, `researchPublish.ts`,
 `orchestrator.ts`, scheduleMaintenance, or panel labels.
 
