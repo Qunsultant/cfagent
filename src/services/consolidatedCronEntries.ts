@@ -287,6 +287,17 @@ export interface CronEntryPointDeps {
   /** The shared Orchestrator stub ({ fetch }), created by the dispatcher. */
   orchestrator: { fetch: (request: Request) => Promise<unknown> };
   /**
+   * Issue #7734 — the tick riders' fetch door. Production wires
+   * `createWorkerTickFetch` (SupraTik core/workerTick.ts, over the
+   * one `createDirectTickFetch`): reflection, reports-index-
+   * backfill, the lifecycle digest, and the outcome recorder run
+   * in process on the Worker; only adaptation and corpus-sync
+   * fall through to the Orchestrator stub (named residue — their
+   * stores have no Worker door yet). Absent (tests), the riders
+   * POST to the Orchestrator stub exactly as before.
+   */
+  tickRiderFetch?: (request: Request) => Promise<unknown>;
+  /**
    * The ScheduledAgent stub ({ onCron }). The watchdog's reads +
    * re-arm are optional: only the watchdog entry point uses them,
    * and the S5 duty-entry-point deps never carry them.
@@ -379,7 +390,11 @@ function gateDeniedDetail(deps: CronEntryPointDeps, what: string): string {
  * observed dispatch NEVER fails the tick (the observer swallows).
  * The six dispatches live in `src/services/tickRiders.ts` (issue
  * #4234): the SDK alarm tick dispatches the same riders through the
- * same helper — one dispatch list, never two.
+ * same helper — one dispatch list, never two. Issue #7734: the
+ * Worker tick's riders ride `deps.tickRiderFetch` when wired — the
+ * direct door runs reflection / reports-index-backfill / digest /
+ * outcome in process, adaptation and corpus-sync alone fall
+ * through to the Orchestrator stub (named residue).
  */
 export async function runTickEntryPoint(
   deps: CronEntryPointDeps,
@@ -417,7 +432,12 @@ export async function runTickEntryPoint(
     // under one trace.
     await dispatchTickRiders({
       userLogin,
-      orchestratorFetch: (request) => deps.orchestrator.fetch(request),
+      // Issue #7734 — the direct rider door when wired (Worker
+      // production); the Orchestrator stub only as the named
+      // fallthrough inside it, or wholesale when unwired (tests).
+      orchestratorFetch:
+        deps.tickRiderFetch ??
+        ((request) => deps.orchestrator.fetch(request)),
       createSink: deps.createSink,
       dispatchAndAwait: deps.dispatchAndAwait,
       slackPoster: deps.slackPoster,
