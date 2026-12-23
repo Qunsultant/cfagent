@@ -25,7 +25,7 @@ vi.mock("../src/services/tenantProviders", () => ({
   resolveTenantBrokerSelection: async () => h.tenantBroker,
 }));
 
-vi.mock("../src/agents/orchestrator/meshDoors", async (importOriginal) => {
+vi.mock("../src/supra/supraexe/doors/tradingDoor", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,

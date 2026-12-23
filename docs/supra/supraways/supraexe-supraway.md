@@ -21,3 +21,9 @@ Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
 before trade). Same company twice, never one file both.
 Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+
+## Trading Declared Doors
+
+Trading tools declare once in SupraExe doors (supravia-SW-11);
+registration, SupraSec gate, audit and catalogue derive from
+the declaration. Enforcement: parity test on names/scopes/HITL.

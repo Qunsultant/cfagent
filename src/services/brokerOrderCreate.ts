@@ -15,7 +15,7 @@
 import {
   proposeStockTradeViaDoor,
   startTradeApprovalViaDoor,
-} from "../agents/orchestrator/meshDoors";
+} from "../supra/supraexe/doors/tradingDoor";
 import { resolveTenantBrokerSelection } from "./tenantProviders";
 import type { Env } from "../types";
 
