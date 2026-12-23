@@ -88,7 +88,7 @@ Object entry, so a GET is never turned into a queued async job.
 
 ## Code map
 
-- `src/services/workflowRuns.ts` — the run model, normalizers, trigger
+- `src/supra/supraflo/core/workflowRuns.ts` — the run model, normalizers, trigger
   classification, redaction, merging (pure; unit-tested).
 - `src/agents/routes/workflowRuns.ts` — the route: store reads (each
   defended), response shape.

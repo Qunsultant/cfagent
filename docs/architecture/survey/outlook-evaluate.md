@@ -52,7 +52,7 @@ Fresh main: tarball fetched 2026-11-23 ~18:25 EST; main head `bf2058aa`
 
 ## 3. Evaluate stage — what it does
 
-`evaluate.apply` (`src/services/researchPipelineJobs.ts:332-360`) calls
+`evaluate.apply` (`src/supra/supraflo/adapters/researchPipelineJobs.ts:332-360`) calls
 `deps.runEvaluateStage` → `ResearchAgent.evaluateRun`
 (`src/agents/research-agent.ts:1249-1425`) → `runResearchEvaluation`
 (`src/services/researchPipeline.ts:~1560-1655`). Per idea: re-fetch the

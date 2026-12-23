@@ -13,7 +13,7 @@
 - Chains (J7, #3540 CLOSED): `src/mcps/openaimp/chainJobCommands.ts` (227 lines); nested job trees, per-stage pause/resume/cancel, frontier in stage ledger (`src/services/chainPipelineJobs.ts:1-60`).
 - Residency: feed host-only — `providerFor` unwired in workflow residency refuses `FEED_JOB_NOT_CONFIGURED` (`src/services/feedPipelineJobs.ts:271-299`); generate canonical leg null → `not_wired` (`src/services/generateJobs.ts:102-111,703-706`; `canonicalReportStore: null` at `src/agents/scheduledTasksPipeline.ts:301` and `src/workflows/jobPipelineWorkflow.ts:161`).
 - Recorder: `D1JobRunRecordStore` + `mas_async_jobs` projection (engine) vs screener's `mas_reports` + `mas_async_jobs` stage rows + D1 projections — divergence is #3946 (already filed).
-- Coded refusals exist as a pattern: feed `FEED_JOB_NOT_CONFIGURED`, enrich `ENRICH_NOT_CONFIGURED` (`src/services/enrichPipelineJobs.ts:254-258`); dataset stores `FeedDatasetStore` / `EnrichedDatasetStore` (`enrichPipelineJobs.ts:242-244`); chain runs resume from persisted checkpoint under the same run id, completed stages read back from hand-offs (`chainPipelineJobs.ts:38-44`).
+- Coded refusals exist as a pattern: feed `FEED_JOB_NOT_CONFIGURED`, enrich `ENRICH_NOT_CONFIGURED` (`src/supra/supraflo/adapters/enrichPipelineJobs.ts:254-258`); dataset stores `FeedDatasetStore` / `EnrichedDatasetStore` (`enrichPipelineJobs.ts:242-244`); chain runs resume from persisted checkpoint under the same run id, completed stages read back from hand-offs (`chainPipelineJobs.ts:38-44`).
 
 ## Corrections to the brief (verified on this ref)
 

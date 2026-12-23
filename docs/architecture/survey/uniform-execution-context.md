@@ -90,7 +90,7 @@ uniform execution context.
   scheduleId/asyncJobId/workflowId, binding tuple, brokerId/mode,
   discoveryRunId, source, runSource, childRunIds/childReportIds.
   NO userLogin, NO tenant, NO sessionId, NO traceId field.
-- WorkflowRun (`src/services/workflowRuns.ts:179-280`): id, runId,
+- WorkflowRun (`src/supra/supraflo/core/workflowRuns.ts:179-280`): id, runId,
   engineJobId, workflow, family, title, source, trigger, triggerDetail,
   triggeredBy, status, lifecycle, schedule, workflowId, scheduleId,
   asyncJobId, startedAt, finishedAt, durationMs, lastActivityAt,

@@ -13,7 +13,7 @@
 - The `sql` handle is the OrchestratorAgent DO's `this.ctx.storage.sql` (`src/agents/orchestrator.ts:2001-2015`, `ensureTables()` → `ensureOrchestratorTables(this.ctx.storage.sql)`; `recordFeedJobOutcome` writes into "THIS instance's job-outcome sink").
 - Retention: 90 days, 500-row cap (`JOB_OUTCOMES_RETENTION_DEFAULT_DAYS`, `JOB_OUTCOMES_KEEP_ROWS`, `jobOutcomePorts.ts`).
 
-**Eight write sites** (`recordJobOutcome`, `src/services/jobOutcomes.ts:59`):
+**Eight write sites** (`recordJobOutcome`, `src/supra/supraflo/core/jobOutcomes.ts:59`):
 
 | Kind | Writer |
 |---|---|
@@ -30,7 +30,7 @@
 
 - `GET /api/ledger/runs` (`src/server/routes/trading.ts:108` → `readMergedLedgerRuns` → `mergeLedgerRuns`, `src/services/unifiedLedger.ts:79`): merges only the two DO halves (OrchestratorAgent DO-SQLite `job_run_records` + ScheduledAgent KV `listJobRuns`). Never reads `mas_job_outcomes`; header states the sink "stays the outcome sink — this module never writes either".
 - `GET /api/runs` (`src/agents/routes/reports.ts:1313`): merges five stores — `mas_reports`, `mas_opportunity_scans`, `mas_discovery_runs`, ScreenerAgent feed, engine D1 job records. `mas_job_outcomes` is not among them. The four screen families appear here via their canonical `mas_reports` twin; the twin-less kinds (corpus, reports, trading, feed) do not appear at all.
-- `GET /api/workflow-runs` (Workflow Runs model, `src/services/workflowRuns.ts`): **does** read it — "mas_job_outcomes supplies the run-level facts a job tree does not carry: the trigger, the scan counts, the coded error, the artifact keys, and the per-channel delivery states. An outcome whose id names a job in a run is that run's outcome; an outcome with no job twin is its own run … rather than being dropped."
+- `GET /api/workflow-runs` (Workflow Runs model, `src/supra/supraflo/core/workflowRuns.ts`): **does** read it — "mas_job_outcomes supplies the run-level facts a job tree does not carry: the trigger, the scan counts, the coded error, the artifact keys, and the per-channel delivery states. An outcome whose id names a job in a run is that run's outcome; an outcome with no job twin is its own run … rather than being dropped."
 
 ## Q2 — Is Autopilot on the J-stack? What runs its jobs? If not, why not?
 
@@ -74,7 +74,7 @@ Physical-store inventory (all verified on `dc021d3e`): DO-SQLite — `job_run_re
 ### The single source is decided — no new decision issue
 
 - #5852 **RULED** 2026-11-20: one store (option C), D1 is the default store, DO only as a named exception, zero exceptions after the programme. ADR 0020 R9 revision (owner approval) still gates any single-store build.
-- #3946 **CLOSED** (Option B): the one read seam merges D1+DO (`src/services/jobRunRecordReads.ts`).
+- #3946 **CLOSED** (Option B): the one read seam merges D1+DO (`src/supra/supraflo/core/jobRunRecordReads.ts`).
 - #4116 **CLOSED**: DO run ledgers projected into D1.
 - #5854 (OPEN, sub-issue of #5852) is the read-seam gap; its stated blocker (the #5852 ruling) has landed. Its scope: "one merged-read implementation shared by the run ledger, Workflow Runs, `/api/runs`, and `/api/runs/details`".
 

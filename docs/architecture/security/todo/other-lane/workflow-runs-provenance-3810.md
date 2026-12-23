@@ -93,7 +93,7 @@ J1 job model, no second ledger, no new table:
   columns, INSERTs, SELECTs.
 - `src/agents/orchestrator/asyncJobs.ts` — `resolveJobProvenance`,
   submit stamping, retry preservation, bridge stamping.
-- `src/services/workflowRuns.ts`, `src/services/workflowLifecycle.ts`,
+- `src/supra/supraflo/core/workflowRuns.ts`, `src/services/workflowLifecycle.ts`,
   `src/agents/routes/workflowRuns.ts` — projection + route mapping.
 - `src/agents/mcpAdapter.ts`, `src/mcps/openaimp/handler.ts`,
   `src/agents/orchestrator/scheduledCallbacks.ts`,

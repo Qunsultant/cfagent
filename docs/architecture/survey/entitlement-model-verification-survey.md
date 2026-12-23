@@ -61,7 +61,7 @@ The **draining cfpay gate does NOT honor the grant**: its `CommercialAccount` in
 
 The money path knows only two triggers: `NativeRunTrigger = "manual" | "scheduled"` (`nativeMonetization.ts:80`). "Triggered" appears nowhere in the money path (zero hits in `nativeMonetization.ts`, `paidScreenSubmission.ts`, `paymentWorkflowFlow.ts`, `paymentWorkflowSubmission.ts`). Candidates in code:
 
-- `WorkflowRunTrigger = "manual" | "scheduled" | "autonomous" | "webhook" | "agent" | "unknown"` (`src/services/workflowRuns.ts:51`; labels at :622–629: Manual / Scheduled / Autonomous / Webhook / Agent / Not recorded). This is the workflow-runs reporting taxonomy, not a money-path input.
+- `WorkflowRunTrigger = "manual" | "scheduled" | "autonomous" | "webhook" | "agent" | "unknown"` (`src/supra/supraflo/core/workflowRuns.ts:51`; labels at :622–629: Manual / Scheduled / Autonomous / Webhook / Agent / Not recorded). This is the workflow-runs reporting taxonomy, not a money-path input.
 - `DiscoveryRunTrigger = "scheduled" | "manual-trigger"` (`src/data/discoveryRunPorts.ts:57`) — discovery runs only.
 - NLQ/chat-triggered runs (a chat/NLQ request that starts a screen) and async-job follow-up chains exist as call paths but carry no single trigger enum the money path reads.
 

@@ -746,7 +746,7 @@ decision is recorded and no piece is stopped:**
   decided and the sub-route scheme is the S2 decision to implement
   (see §6 sequencing). S1 touches no UI.
 - **Hexagonal.** The S1 core (`consolidatedScheduling.ts` + the ledger
-  builder in `src/services/jobRunRecords.ts` + the ledger ports in
+  builder in `src/supra/supraflo/core/jobRunRecords.ts` + the ledger ports in
   `src/data/jobRunRecordPorts.ts`) uses Cloudflare nowhere: its imports
   are app-relative modules only, and the S1 diff adds zero new
   `agents` / Cloudflare imports anywhere under `src/` (pinned by
