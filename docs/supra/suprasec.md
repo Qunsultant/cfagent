@@ -183,3 +183,6 @@ none is adopted by this record:
 
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+
+
+**Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).

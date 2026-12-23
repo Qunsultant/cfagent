@@ -39,7 +39,9 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
-import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { screenerMcpDoors } from "../src/mcps/openaimp/screenerMcpDoors";
+const screenerScreenRunDoor = () =>
+  screenerMcpDoors().find((d) => d.name === "mcp_screener_screen_run")!;
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";
@@ -208,7 +210,7 @@ function makeNlqHarness(opts: { seamEmail?: string | null } = {}): NlqHarness {
 }
 
 describe("issue #4435 — mcp_screener_screen_run schema (receiptEmail)", () => {
-  const command = new ScreenerScreenRunCommand();
+  const command = screenerScreenRunDoor();
 
   it("accepts receiptEmail alongside universe and filters", () => {
     const parsed = command.zodSchema.parse({
