@@ -28,6 +28,10 @@
 !generated/**
 !docs
 docs/*
-!docs/knowledge-corpus-seed-manifest.json
+!docs/architecture
+docs/architecture/*
+!docs/architecture/data
+docs/architecture/data/*
+!docs/architecture/data/knowledge-corpus-seed-manifest.json
 !evaluations
 !evaluations/**

@@ -615,10 +615,10 @@ observability setting that still records something"):
   #1743, `wrangler.jsonc:51`); unbound, it degrades to local
   logging and never fails the request.
 
-**Stale doc:** `docs/OBSERVABILITY.md:13,20,88` still shows
+**Stale doc:** `docs/architecture/observability/observability.md:13,20,88` still shows
 `head_sampling_rate: 1` (100% sampled). That contradicts
 `wrangler.jsonc` (0.01). The doc is stale on that point; the
-config value governs. Correcting `docs/OBSERVABILITY.md` is
+config value governs. Correcting `docs/architecture/observability/observability.md` is
 not part of this inventory change — it needs its own slice
 (and its own census check).
 
@@ -719,5 +719,5 @@ against current main before writing. Key files:
 `copilotChannels.ts`; `src/client/chat/copilotRegistry.ts`;
 `src/agents/registry.ts`; `src/agents/orchestrator/meshStockCopilotDoor.ts`;
 `src/security/workerErrorBoundary.ts`;
-`src/server/routes/core.ts`; `docs/OBSERVABILITY.md`;
+`src/server/routes/core.ts`; `docs/architecture/observability/observability.md`;
 `tests/neutrality_census_3525.test.ts`.

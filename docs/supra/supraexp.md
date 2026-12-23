@@ -862,7 +862,7 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 ## One-Way Register conformance (#7610)
 
 SupraExp is registered in the whole-platform One-Way Register
-(`tests/one_way_register.json`; doc `docs/architecture/one-way-register.md`):
+(`tests/one_way_register.json`; doc `docs/architecture/enterprise/one-way-register.md`):
 routes and primitives derive from their registries by construction,
 canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.

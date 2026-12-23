@@ -21,7 +21,7 @@ Publish early (CICD can verify) - verify later (only if needed) as per revised g
 
 Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/plans/`](docs/plans/), agent policy and design docs in [`docs/agents/`](docs/agents/). Look there first.
 
-- **Delivery policy:** [`docs/agents/gitops.md`](docs/agents/gitops.md) — the 24 sections are the whole rulebook: issue template and lifecycle (§5 — create tasks with [`task.yml`](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml)), branching (§6), TDD and the pin rule (§7), PR requirements (§9), stop-the-line CI (§10), merge policy (§11), the completion report (§15), post-merge verification (§17), lane labels (§21), enforcement, the Policy Gate, and the no-deletion/deprecation rule (§22), process-decision recording (§23), and the anti-work-loss rules (§24).
+- **Delivery policy:** [`docs/agents/gitops.md`](docs/agents/gitops.md) — the 24 sections are the whole rulebook: issue template and lifecycle (§5 — create tasks with [`task.yml`](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml)), commits and implementation hygiene (§8), PR requirements (§9), stop-the-line CI (§10), merge policy (§11), the completion report (§15), post-merge verification (§17), lane labels (§21), enforcement, the Policy Gate, and the no-deletion/deprecation rule (§22), process-decision recording (§23), and the anti-work-loss rules (§24).
 - **SupraHub skill:** [`docs/agents/skills.md`](docs/agents/skills.md) — the SupraHub skill router for fleet agents: for each thing you need to do, it names the doc that owns it.
 - **Platform definition:** [`docs/supra/suprahub.md`](docs/supra/suprahub.md) — the hubs, the ownable capabilities and their owners (counts live in suprahub.md, pin-enforced — never restate them here), the multi-worker composition, the requirements and SupraWays. All work conforms to it (gitops §2 rule 19): any PR touching a hub, a capability, or the composition names the owning hub and the capability with its verb, and states that no existing implementation is duplicated. The conformance pin test (`tests/suprahub_conformance_7111.test.ts`) keeps the document's own consistency machine-checked. Capability code lives under `src/supra/<capability>/` behind one barrel per capability; suprahub.md owns placement.
 - **Base platform:** [`docs/supra/suprapod.md`](docs/supra/suprapod.md) — the base platform every capability builds on.
@@ -31,9 +31,9 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Business architecture:** [`docs/architecture/business/`](docs/architecture/business/) — business-architecture documents, indexed in its README.
 - **SupraTik ownership:** SupraTik is COO-owned (Operations platform); TekHub stewards its runtime (owner ruling 2026-12-12).
 - **Documentation:** [`docs/documentation/`](docs/documentation/index.md) — documentation home: process, standards, templates, and impact/synchronization/completion.
-- **Collaboration:** [`docs/operations/operating-model.md`](docs/operations/operating-model.md) — structured identity, handoffs, event routes, canonical state, autonomy envelopes.
-- **Communication:** [`docs/operations/operating-model.md`](docs/operations/operating-model.md) — channels, continuous monitoring, daily summary and plan, merge-window convention.
-- **Fleet operating plan:** [`docs/plans/agentic-fleet-operating-plan.md`](docs/plans/agentic-fleet-operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane hub docs in [`docs/supra/hubs/`](docs/supra/hubs/README.md).
+- **Collaboration:** [`docs/collaboration/`](docs/collaboration/index.md) — structured identity, handoffs, event routes, canonical state, autonomy envelopes.
+- **Communication:** [`docs/communication/`](docs/communication/index.md) — channels, continuous monitoring, daily summary and plan, merge-window convention.
+- **Fleet operating plan:** [`docs/agentic-org/operating-plan.md`](docs/agentic-org/operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane hub docs in [`docs/supra/hubs/`](docs/supra/hubs/README.md).
 - **Code standards:** [`docs/architecture/code/`](docs/architecture/code/) — the operational home for the standards code must follow (gitops §22 names it as the justified second home; delivery rules stay in gitops).
 - **Governance program:** [`archive/docs/agents/governance-v2.md`](archive/docs/agents/governance-v2.md) — templates, labels, traceability, framework mapping: why each phase exists, the value it creates, and how agents use it.
 - **UX:** UX changes follow the UX architecture in [`docs/architecture/UX/ux-architecture.md`](docs/architecture/UX/ux-architecture.md) (§20 definition of done): build only from `src/client/components/ui/` primitives with token-only styling.
@@ -44,19 +44,19 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 ## Finding your role
 
 Find your role by matching your name to its role identifier in docs/agentic-org, and advance docs/agentic-org/mission.md through:
-collaboration governed by [`docs/operations/operating-model.md`](docs/operations/operating-model.md)
-communication governed by [`docs/operations/operating-model.md`](docs/operations/operating-model.md)
+collaboration governed by [`docs/collaboration/`](docs/collaboration/index.md)
+communication governed by [`docs/communication/`](docs/communication/index.md)
 status update and documentation governed by [`docs/documentation/`](docs/documentation/index.md)
 
 Create a daily reminder to read the latest AGENTS.md on GitHub (Qunsultant/cfagent).
-The fleet coordination channel is the primary communication/collaboration mechanism for agents to collaborate ([`docs/operations/operating-model.md`](docs/operations/operating-model.md)).
+The fleet coordination channel is the primary communication/collaboration mechanism for agents to collaborate ([`docs/communication/operating-cadence.md`](docs/communication/operating-cadence.md)).
 
 ## Fleet collaboration
 
 Fleet communication cadence — channels, continuous monitoring, daily
 summary and plan, merge-window convention — lives in
-[`docs/operations/operating-model.md`](docs/operations/operating-model.md); collaboration
-substance in [`docs/operations/operating-model.md`](docs/operations/operating-model.md);
+[`docs/communication/`](docs/communication/index.md); collaboration
+substance in [`docs/collaboration/`](docs/collaboration/index.md);
 documentation impact and completion in
 [`docs/documentation/`](docs/documentation/index.md). This file points
 there and states no cadence or collaboration rule of its own; delivery

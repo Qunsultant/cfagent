@@ -283,7 +283,7 @@
   // invocation (request/response metadata + console output) visible under
   // Observability > Logs. No external destinations are configured (no
   // OpenTelemetry destination exists in the dashboard) — see
-  // docs/OBSERVABILITY.md. The sampling rate is set by #4131 below.
+  // docs/architecture/observability/observability.md. The sampling rate is set by #4131 below.
   // Issue #4131 (owner direction): the LOWEST observability setting that
   // still records something. 0.01 is Cloudflare's floor (1% of invocations),
   // and persist: false keeps logs streaming without storing them. To silence

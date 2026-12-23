@@ -8,8 +8,8 @@ standards: [TOGAF-10, C4, ArchiMate-3.2, ISO-27001]
 links:
   document-index: agents/document-index.md
   documentation: documentation/index.md
-  operating-model: operations/operating-model.md
-  operating-model-communication: operations/operating-model.md
+  collaboration: collaboration/index.md
+  communication: communication/index.md
   adr: architecture/adr/index.md
 issue: "#8187"
 ---
@@ -31,8 +31,8 @@ sets are added here, in the same PR that creates them.
 |---|---|---|
 | Document index (rules) | Hierarchy, naming, homes, PR update matrix, consolidation mandate, metadata | [agents/document-index.md](agents/document-index.md) |
 | Documentation | Process, standards, templates, and impact/synchronization/completion for writing documentation | [documentation/index.md](documentation/index.md) |
-| Collaboration | Structured identity, handoffs, event routes, canonical state, autonomy envelopes | [operations/operating-model.md](operations/operating-model.md) |
-| Communication | Channels, continuous monitoring, daily summary and plan, merge-window convention | [operations/operating-model.md](operations/operating-model.md) |
+| Collaboration | Structured identity, handoffs, event routes, canonical state, autonomy envelopes | [collaboration/index.md](collaboration/index.md) |
+| Communication | Channels, continuous monitoring, daily summary and plan, merge-window convention | [communication/index.md](communication/index.md) |
 | Architecture Decision Records | Per-domain ADR index — never flat | [architecture/adr/index.md](architecture/adr/index.md) |
 | Architecture standards | Platform architecture standards (extended by documentation standards) | [architecture/standards/standards.md](architecture/standards/standards.md) |
 | Supra model | `docs/supra/` — platform model, SupraWays, capability catalogue | [supra/](supra/) |
@@ -97,6 +97,31 @@ documentation explicitly marked technical.
 | Approaches | Chosen ways of tackling classes of work | [architecture/approaches/README.md](architecture/approaches/README.md) |
 | Principles | Unconditional platform rules with enforcement | [architecture/principles/README.md](architecture/principles/README.md) |
 | Technical | The one home for vendor/technology/product information | [architecture/technical/README.md](architecture/technical/README.md) |
+
+## Document homes (no loose documents)
+
+No document sits loose at the `docs/` root (only this index) or at the
+`docs/architecture/` root; each document lives in its home folder below
+(documentation reorganization slice 5, #8051).
+
+| Document | Home |
+|---|---|
+| Analysis and execution workflows | [architecture/business/analysis-and-execution-workflows.md](architecture/business/analysis-and-execution-workflows.md) |
+| Broker parity matrix | [architecture/business/broker-parity-matrix.md](architecture/business/broker-parity-matrix.md) |
+| Scheduling and engine tuning (technical) | [architecture/technical/scheduling-and-engine-tuning.md](architecture/technical/scheduling-and-engine-tuning.md) |
+| System configuration tiers and models (technical) | [architecture/technical/system-config-tiers-and-models.md](architecture/technical/system-config-tiers-and-models.md) |
+| Compliance review / financial disclaimer | [compliance/compliance.md](compliance/compliance.md); [compliance/disclaimer.md](compliance/disclaimer.md) |
+| External APIs and endpoints directory | [architecture/integration/external-apis-and-endpoints-directory.md](architecture/integration/external-apis-and-endpoints-directory.md) |
+| Observability | [architecture/observability/observability.md](architecture/observability/observability.md) |
+| Threat model | [architecture/security/threat-model.md](architecture/security/threat-model.md) |
+| Asynchronous capability execution | [architecture/platform/async-capabilities.md](architecture/platform/async-capabilities.md) |
+| Autopilot policy enforcement | [architecture/agentic/autopilot-policy-enforcement.md](architecture/agentic/autopilot-policy-enforcement.md) |
+| Knowledge-corpus seed manifest | [architecture/data/knowledge-corpus-seed-manifest.json](architecture/data/knowledge-corpus-seed-manifest.json) |
+| Selective testing strategy | [architecture/cicd/selective-testing-strategy.md](architecture/cicd/selective-testing-strategy.md) |
+| Feed-run residency and scheduled silence | [architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md](architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md) |
+| One-Way Register | [architecture/enterprise/one-way-register.md](architecture/enterprise/one-way-register.md) |
+| Server refactor contract | [architecture/application/server-refactor-contract.md](architecture/application/server-refactor-contract.md) |
+| Quota plan (move only; plans reorganization is the last item) | [plans/KV_QUOTA_PLAN.md](plans/KV_QUOTA_PLAN.md) |
 
 ## Hubs
 

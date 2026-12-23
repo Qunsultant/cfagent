@@ -22,3 +22,5 @@ document; the documents themselves are the record.
 - [What is being built, how it integrates, what it enables, and how the user uses it](system-overview.md) — system overview
 - [Tenant Isolation — Future Dimensions Decision & Design](tenant-isolation-future-dimensions.md) — tenant isolation decision (#4620)
 - [Business Architecture Assessment 01](assessment/assessment-01.md) — business architecture assessment
+- [Analysis and execution workflows](analysis-and-execution-workflows.md) — operational analysis/execution workflow directory
+- [Broker parity matrix](broker-parity-matrix.md) — one row per capability, one column per broker

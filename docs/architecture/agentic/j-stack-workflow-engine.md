@@ -1571,7 +1571,7 @@ run comes from the observers, the journal, and the run record — or it
 does not exist. One trace per run (setting `correlationid` /
 `traceparent` on engine events) is #5488 (G1). The structured audit
 sink `mas_events` and the mesh trace spine are documented in
-`docs/OBSERVABILITY.md`; the engine has zero audit-ledger references
+`docs/architecture/observability/observability.md`; the engine has zero audit-ledger references
 — audit-ledger coverage for control-plane actions is #5492 (G5).
 
 ### 4.6 Configurability — partial
@@ -1769,7 +1769,7 @@ engine, in the order to read them:
 - [Workflow Runs — the run ledger and its read surface](../../agents/workflow-runs.md)
   — the dashboard doc: what a run is, what the tab shows, trigger
   classification, honesty rules, the read surface, known limits.
-- [Observability](../../OBSERVABILITY.md) — Workers logs, the
+- [Observability](../observability/observability.md) — Workers logs, the
   `mas_events` structured audit sink, the mesh trace spine, retention
   honesty.
 

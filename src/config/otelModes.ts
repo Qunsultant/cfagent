@@ -32,7 +32,7 @@
  * (wrangler.jsonc observability.enabled). The Worker cannot
  * flip the Cloudflare platform log pipeline at runtime, so no
  * resolver exists for it — see config/otel.json's comment and
- * docs/OBSERVABILITY.md §6.
+ * docs/architecture/observability/observability.md §6.
  *
  * RESOLUTION, in this order: run > session > user > runtime >
  * env > config-file > built-in safe default. The `runtime`

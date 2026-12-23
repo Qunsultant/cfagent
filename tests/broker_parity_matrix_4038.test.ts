@@ -1,7 +1,7 @@
 /**
  * Issue #4038 / #4039 — the broker parity matrix is enforced, not aspirational.
  *
- * The table in docs/architecture/broker-parity-matrix.md is the single answer
+ * The table in docs/architecture/business/broker-parity-matrix.md is the single answer
  * to "does broker X support capability Y, and if not why not". This pin reads
  * it and compares it to the platform prototypes:
  *
@@ -20,7 +20,7 @@ import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TastytradeTradingPlatform } from "../src/trading/tastytrade/platform";
 
-const DOC = join(__dirname, "..", "docs", "architecture", "broker-parity-matrix.md");
+const DOC = join(__dirname, "..", "docs", "architecture", "business", "broker-parity-matrix.md");
 
 /** Capability row label -> platform method (absent for data-plane rows). */
 const METHOD_BY_ROW: Record<string, string | null> = {
