@@ -19,6 +19,7 @@
  * 3. Telemetry and reflection memory (open positions, recent refusals, distilled learnings).
  */
 
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 import {
   resolveCopilotTradingSelection,
 } from "../agents/copilotTradingMode";
@@ -203,7 +204,7 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       description: "Scores candidate setups against trading strategies and applies mathematical portfolio risk sizing.",
       tools: [
         {
-          name: "mcp_screener_screen_run",
+          name: SCREENER_SCREEN_RUN_MCP_TOOL,
           description: "Multi-pattern criteria evaluation across active universe.",
           role: "Alpha candidate filtering.",
         },
