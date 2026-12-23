@@ -3962,6 +3962,19 @@ const BASELINE: Array<[string, string, number]> = [
   // existing provider options handler; its identifier and import
   // path are named verbatim (2 lines). Prose mentions neutralized.
   ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
+  // #8051 slice 6 HISTORICAL: generated per-folder indexes list each
+  // document by its title/path verbatim; rows below are existing
+  // record names naming their subject, not new platform framing.
+  // Regenerating after a rename shrinks or moves them.
+  ["docs/architecture/adr/data/index.md", "public.com", 1],
+  ["docs/architecture/adr/data/index.md", "alpaca", 2],
+  ["docs/architecture/adr/data/index.md", "yahoo", 1],
+  ["docs/architecture/survey/index.md", "etrade", 2],
+  ["docs/architecture/survey/index.md", "public.com", 1],
+  ["docs/architecture/survey/index.md", "alpaca", 1],
+  ["docs/architecture/survey/index.md", "fidelity", 1],
+  ["docs/architecture/survey/index.md", "nasdaq", 1],
+  ["docs/compliance/index.md", "etrade", 1],
 ];
 
 
