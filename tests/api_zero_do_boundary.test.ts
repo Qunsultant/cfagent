@@ -333,13 +333,6 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       "/api/trading/settings/report-dispatch-hitl",
       "/api/trading/setup-catalog",
     // Legacy schedule/workflow-run routes archived (#7865); client paths are now unmounted.
-    "/api/schedule/builtin-goals",
-    "/api/schedule/goals",
-    "/api/schedule/goals/test-id",
-    "/api/schedule/goals/test-id/enabled",
-    "/api/schedule/goals/test-id/trigger",
-    "/api/schedule/operations",
-    "/api/schedule/ticks",
         "/api/schedules/create",
     "/api/workflow-runs/control",
     "/api/workflow-runs/run",
