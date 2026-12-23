@@ -31,5 +31,6 @@ export {
   CAPABILITIES,
   DATASETS,
   STOCK_SCREEN_PROVIDER_IDS,
+  NAV_SURFACES,
 } from "../catalogue/index";
 export type { PickerEntry, PickerKind, ScreenerDataModeId, ScreenModeId, BrokerModeId } from "../catalogue/index";

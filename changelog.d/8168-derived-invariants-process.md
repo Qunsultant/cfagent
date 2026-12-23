@@ -1,0 +1,3 @@
+### Changed
+
+- **Engineering process target state (Qunsultant/cfagent#8168):** `docs/agents/engineering-process.md`, `docs/agents/gitops.md` templates/checklists/§15 asks (with synchronized `.github` issue/PR templates), `docs/agents/process-index.md`, and `docs/agents/fleet-memory/clo-arsi.md` now state derived invariants + generated census as standing process — behavior tests stay, list tests go, no new pin/census tests, touched hand lists deleted/derived. Surviving pin machinery is marked legacy being retired under #8168, not standing process; silenced is not retired. Documentation only; no retirement execution. Version bump: patch.

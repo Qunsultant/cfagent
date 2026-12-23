@@ -4,7 +4,7 @@
  * choices are CEO's canonical SupraReg lists/pickers (#7743) bound
  * into the generated form — no local option list. */
 import React, { useEffect, useState } from "react";
-import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
+import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, Input, Field, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
 import { UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
@@ -40,6 +40,31 @@ export const RUN_SCHEMA = bindCatalogueEnum(
 // the generated form validates are the fields the door receives.
 const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
 
+/** History door rows (ScreenerRunResult) -> Recent runs table rows.
+ * Field names are the door's: matchedCount (not matched), success/
+ * error (not status), runId/timestamp (not id). Scanned derives
+ * from the persisted stock rows when totalScanned was recorded 0. */
+export function mapRecentRunRows(list: Array<any>): Array<Record<string, unknown>> {
+  return list.slice(0, 100).map((x: any) => ({
+    run: String(x.runId ?? x.id ?? x.timestamp ?? ""),
+    universe: String(x.universe ?? x.label ?? ""),
+    status: String(x.status ?? (x.error ? "failed" : x.success === true ? "completed" : x.success === false ? "failed" : "")),
+    scanned: x.totalScanned || x.allStocks?.length || x.stocks?.length || x.opportunities?.length || 0,
+    matched: x.matchedCount ?? x.matched ?? x.opportunities?.length ?? "",
+  }));
+}
+
+/** Screen-run response -> result rows + counts. The door answers
+ * stocks (alias results) / opportunities at top level. */
+export function mapScreenRunResult(d: any): { rows: Array<Record<string, unknown>>; scanned: number; matched: number } {
+  const stocks = d?.stocks ?? d?.results ?? d?.allStocks ?? d?.opportunities ?? d?.result?.stocks ?? [];
+  return {
+    rows: stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })),
+    scanned: d?.totalScanned || stocks.length,
+    matched: d?.matchedCount ?? d?.opportunities?.length ?? stocks.length,
+  };
+}
+
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [status, setStatus] = useState("Ready");
@@ -49,6 +74,12 @@ export function StockScreenerV2FluentSurface() {
   const [runError, setRunError] = useState<string | null>(null);
   const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
   const [elapsed, setElapsed] = useState(0);
+  // Monetization (#2373): checkout contact + payment state. Email is
+  // demanded only when the gate says payment is needed; credits /
+  // subscription are added on the checkout surface, then Run
+  // consumes that entitlement through the paid workflow. No bypass.
+  const [checkoutEmail, setCheckoutEmail] = useState("");
+  const [needsCheckout, setNeedsCheckout] = useState(false);
   const [page, setPage] = useState(0);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [view, setView] = useState(() =>
@@ -66,12 +97,22 @@ export function StockScreenerV2FluentSurface() {
         dataMode,
         pushToSlack: typeof fd.pushToSlack === "boolean" ? fd.pushToSlack : STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
         generatePdf: typeof fd.generatePdf === "boolean" ? fd.generatePdf : STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+        checkoutEmail,
       });
-      if (!out.ok) { setRunError(out.message); setStatus("Run failed"); return; }
-      const d: any = out.value;
-      const stocks = d.stocks ?? d.opportunities ?? d.result?.stocks ?? [];
-      setResultRows(stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })));
-      setStatus(`Completed ${String(fd.universe)}: ${d.totalScanned ?? stocks.length} scanned · ${d.matchedCount ?? stocks.length} matched`);
+      if (!out.ok) {
+        if (out.code === "checkout_email_required" || /checkout/i.test(out.message)) setNeedsCheckout(true);
+        setRunError(out.message); setStatus("Run failed"); return;
+      }
+      if (out.value.status === "payment_started") {
+        setNeedsCheckout(false);
+        setStatus(`Payment workflow started — run request ${String(out.value.runRequestId)}. It consumes your credits/subscription coverage; results appear in Recent runs.`);
+        const poll = setInterval(load, 5000);
+        setTimeout(() => clearInterval(poll), 120000);
+        load(); return;
+      }
+      const mapped = mapScreenRunResult(out.value);
+      setResultRows(mapped.rows);
+      setStatus(`Completed ${String(fd.universe)}: ${mapped.scanned} scanned · ${mapped.matched} matched`);
       load();
     } finally { clearInterval(tick); setRunning(false); }
   };
@@ -79,7 +120,7 @@ export function StockScreenerV2FluentSurface() {
     setLoading(true); setError(null);
     listStockScreenerRuns().then((out) => {
       if (!out.ok) { setError(out.message); return; }
-      setRows(out.value.slice(0, 100).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
+      setRows(mapRecentRunRows(out.value));
     }).finally(() => setLoading(false));
   };
   useEffect(load, []);
@@ -106,11 +147,22 @@ export function StockScreenerV2FluentSurface() {
         </div>
         {view === "screener" && <EquityGeneratedSurface openApiDocument={openApiDocument} running={running} onRun={run}
           formData={RUN_FORM_DATA}
-          rowsBySection={{ stocks: resultRows, "new-screen": resultRows, "run-screen": resultRows, research: rows }}
+          rowsBySection={{ stocks: resultRows, "new-screen": resultRows, research: rows }}
           unpublishedFallback={<GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={RUN_FORM_DATA} submitLabel="Run screen"
             onSubmit={run} disabled={running} />} />}
         {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}
         <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: tokens.spacingVerticalL }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
+        {needsCheckout && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
+          <Text as="h2" size={400} weight="semibold" block>Payment required for this run</Text>
+          <Text block>Add credits or a subscription for your account, then run again — the run consumes that entitlement. Or enter a checkout email and run again to pay for this run.</Text>
+          <Field label="Checkout email" style={{ marginTop: tokens.spacingVerticalM }}>
+            <Input type="email" value={checkoutEmail} onChange={(_, d) => setCheckoutEmail(d.value)} placeholder="Payment contact email" />
+          </Field>
+          <div style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
+            <Button appearance="primary" as="a" href="?tab=checkout&checkoutTab=topup">Add credits</Button>
+            <Button appearance="secondary" as="a" href="?tab=checkout&checkoutTab=subscriptions">Subscribe</Button>
+          </div>
+        </Card>}
         {view === "runs" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
           <Text as="h2" size={400} weight="semibold" block>Recent runs</Text>
           {loading ? <Spinner label="Loading runs" /> : error ? <><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar><Button onClick={load}>Retry</Button></> :

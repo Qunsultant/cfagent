@@ -13,6 +13,13 @@ slice.
 - Reason: Orchestrator extraction #7456, General Copilot 6c-0 (#8128): the agent folder owns nothing deterministic and carries no frozen legacy; every file already named its replacement and had zero production consumers (search-verified on latest main, both ways).
 - Replacement: governance seed → `src/supra/suprasec/core/governance/governedHalt.ts`; IdP profile config → `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`; research door → `dispatchResearchEngineRun` + the `run_research_job` MCP command; research config door → `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`; settings webhook → `src/supra/supraset/core/webhook/settingsWebhook.ts`; mesh MCP client → `src/services/platformTurnTools.ts` (#6771; its hosted broker MCP registration leg is flagged for 6d Stock, no production consumer); pipeline policy settings → `src/server/routes/pipelinePolicyWorkerApi.ts` (#6914).
 - Consumers at deprecation: none in production. Test consumers repointed to the platformTurnTools replacement (identical gate/activation symbols) or archived with their surface under `archive/tests/` (research door suites, mesh MCP client suites, testkit).
+## 2026-12-20 — #7725 retires .github/CODEOWNERS
+
+- File: `.github/CODEOWNERS` → `archive/.github/CODEOWNERS` (rename only, gitops §22: never deleted). GitHub reads CODEOWNERS only from `.github/`, the repo root, or `docs/`, so the archived copy routes no reviews.
+- Date: 2026-12-20
+- Reason: Owner decision 2026-12-13. Every lane authors through the single OpenAIMP account, so a code-owner review would be self-review, which GitHub does not count; "Require review from Code Owners" cannot be enabled without blocking all merges. The file recorded itself as a review-routing signal, not a gate.
+- Replacement: the Policy Gate is the enforcement; cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate under #4078.
+- Consumers at deprecation: zero — no workflow reads CODEOWNERS and no ruleset rule depends on it (cicd.md, recorded honestly).
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
 ## 2026-12-20 — #8016 archives redundant vocabulary duplicates
@@ -1005,11 +1012,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-11-11 — unified schedule store supersedes the duplicated per-kind schedule paths (#3123)
 
-- File: `src/data/pausedSchedulePorts.ts` → `src/data/pausedSchedulePorts.deprecated.ts`
-- File: `src/data/doSqlitePausedScheduleAdapter.ts` → `src/data/doSqlitePausedScheduleAdapter.deprecated.ts`
-- File: `src/data/inMemoryPausedScheduleAdapter.ts` → `src/data/inMemoryPausedScheduleAdapter.deprecated.ts`
-- File: `src/services/scheduleManagement.ts` → `src/services/scheduleManagement.deprecated.ts`
-- File: `src/client/scheduleApi.ts` → `src/client/scheduleApi.deprecated.ts`
+- File: `src/data/pausedSchedulePorts.ts` → `archive/src/data/pausedSchedulePorts.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/data/doSqlitePausedScheduleAdapter.ts` → `archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/data/inMemoryPausedScheduleAdapter.ts` → `archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/services/scheduleManagement.ts` → `archive/src/services/scheduleManagement.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/client/scheduleApi.ts` → `archive/src/client/scheduleApi.deprecated.ts` (archived 2026-12-22 #7865)
 - Date: 2026-11-11
 - Reason: Issue #3123 (sub-issue of #3121) unifies the six schedule
   stores, the split run ledger, and the ten management code paths
@@ -1442,3 +1449,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
 - Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+### Hand-defined screener criteria panels (#8015)
+- Date: 2026-12-20
+- Reason: panels hand-defined filter fields (stock 7/29, options 22/29) — a second drifting definition of the filter vocabulary.
+- Replacement: one definition `src/supra/suprares/components/screenerFilterFields.ts` (29+29) + generated `ScreenerCriteriaPanel.tsx`; panel files are thin bindings.
+- Consumers at deprecation: none for the retired field lists/`extra` carry/renamed IV state — grep-verified in `src/`; parity pin `tests/screener_filter_parity_8015.test.ts`.
+- Archived: none — unique logic moved into the generated panel, never archived.
+- ADR: `docs/architecture/adr/deprecations/2026-12-20-hand-defined-criteria-panels-8015.md`.
+- Deletion condition: n/a (replaced in place).

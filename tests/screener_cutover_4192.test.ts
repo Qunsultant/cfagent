@@ -766,6 +766,10 @@ describe("dispatch switch (#4192)", () => {
     const h = await makeCutoverHarness({
       supraDocWriter: {
         env: {},
+        // #7146: generated only with a stored key — wire the
+        // blob seam so formats generate; the canonical refusal
+        // is what this test pins.
+        putFormat: async () => {},
         storeReport: async () => null,
       },
     });

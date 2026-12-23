@@ -572,6 +572,21 @@ describe("writer seam", () => {
     expect(written.outcomes[0].status).toBe("generated");
   });
 
+  it("fails a requested format by name when no artifact key was minted (#7146)", async () => {
+    const result = await generateReport(screenerRequest(["json"]));
+    const keyless = {
+      ...result,
+      outcomes: result.outcomes.map((o) => ({ ...o, key: undefined })),
+    };
+    const written = await writeSupraDocReport(
+      { storeReport: async () => null },
+      { request: screenerRequest(["json"]), result: keyless },
+    );
+    expect(written.outcomes[0].key).toBeUndefined();
+    expect(written.outcomes[0].status).toBe("failed");
+    expect(written.outcomes[0].error).toMatch(/ARTIFACT_KEY_MISSING/);
+  });
+
   it("a failing blob put fails only that format", async () => {
     const result = await generateReport(screenerRequest(["pdf", "json"]));
     const written = await writeSupraDocReport(

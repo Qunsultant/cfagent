@@ -356,6 +356,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
   });
 
   it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0)", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames plus the eight #8135 zero-consumer DO-adapter renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -392,21 +393,18 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/reports.deprecated.css",
       "src/client/roleGrantsPanel.deprecated.css",
       "src/client/scannerPanel.deprecated.css",
-      "src/client/scheduleApi.deprecated.ts",
       "src/client/serviceTokensPanel.deprecated.css",
       "src/client/stockCopilotPanel.deprecated.css",
       "src/client/styles.deprecated.css",
       "src/client/workflowRuns.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
+      // #8135: eight zero-consumer DO adapters retired in place.
       "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
       "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-      "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
       "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
       "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
-      "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
       "src/data/migrationRunner.deprecated.ts",
       "src/data/migrations/index.deprecated.ts",
-      "src/data/pausedSchedulePorts.deprecated.ts",
       "src/data/schemaComponent/d1Catalogue.deprecated.ts",
       "src/data/schemaComponent/doCatalogue.deprecated.ts",
       "src/data/schemaComponent/ormCatalogue.deprecated.ts",
@@ -419,7 +417,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/server/catalog.deprecated.ts",
       "src/server/routes/handlers/catalog.deprecated.ts",
       "src/services/researchStructureArms.deprecated.ts",
-      "src/services/scheduleManagement.deprecated.ts",
       "src/shared/optionsStrategyVocabulary.deprecated.ts",
       "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
       "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
@@ -439,11 +436,11 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     const ledger = source("docs/architecture/transition/deprecations.md");
     expect(ledger).toContain("#3123");
     for (const file of [
-      "src/data/pausedSchedulePorts.deprecated.ts",
-      "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
-      "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
-      "src/services/scheduleManagement.deprecated.ts",
-      "src/client/scheduleApi.deprecated.ts",
+      "archive/src/data/pausedSchedulePorts.deprecated.ts",
+      "archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
+      "archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
+      "archive/src/services/scheduleManagement.deprecated.ts",
+      "archive/src/client/scheduleApi.deprecated.ts",
     ]) {
       expect(ledger).toContain(file);
     }

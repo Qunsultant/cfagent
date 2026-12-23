@@ -67,8 +67,8 @@ At the inspected baseline, a filesystem census found **334 Markdown files under 
 | Architecture implementation views | `docs/architecture/application/`, `data/`, `integration/`, `security/`, `network/`, `infrastructure/`, `observability/`, `privacy/`, `platform/`, `performance/`, `product/`, `business/`, `agentic/`, `scheduling/`, `transition/`, and `UX/`. |
 | Architecture lifecycle artifacts | `docs/architecture/adr/`, `blueprint/`, `strategy/`, `plan/`, `evolution/`, `design/`, and `survey/`. They are catalogued as existing artifacts; their conclusions are not adopted as this assessment's decision basis. |
 | Product and code guidance | `docs/architecture/product/product-architecture.md`, `docs/technology/tech-standards.md`, and `docs/agents/gitops.md`. |
-| Organization and platform guidance | `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`, `docs/agentic-org/mission.md`, `docs/supra/supralab.md`, and the proposed UI mapping in `config/brand.json`. |
-| SupraHub/SupraStack map | `docs/supra/supralab.md` defines the fifteen canonical SupraHub capabilities and documented support status; `docs/agentic-org/platforms.md` defines the federated platform/owner taxonomy; `config/brand.json` carries the proposed capability-to-owner and UI-surface mapping. These are mapping inputs, not runtime proof or independent approval of ownership. |
+| Organization and platform guidance | `docs/architecture/agentic/agentic-architecture.md`, `docs/architecture/design/agentic-product-design.md`, `docs/architecture/design/ux-design.md`, `docs/supra/hubs/README.md`, `docs/agentic-org/mission.md`, `docs/supra/supralab.md`, and the proposed UI mapping in `config/brand.json`. |
+| SupraHub/SupraStack map | `docs/supra/supralab.md` defines the fifteen canonical SupraHub capabilities and documented support status; `docs/supra/hubs/README.md` defines the federated platform/owner taxonomy; `config/brand.json` carries the proposed capability-to-owner and UI-surface mapping. These are mapping inputs, not runtime proof or independent approval of ownership. |
 | Technology inventory | `docs/technology/tech-stack.md`; compared against `wrangler.jsonc` and source because its listed DO count differs from the configuration. |
 
 The existing architecture index also points readers to these representative detailed artifacts; the new ADD maps their subject areas without copying their content or inheriting their decisions:
@@ -82,7 +82,7 @@ The existing architecture index also points readers to these representative deta
 | Security and privacy | `docs/architecture/security/sechub-architecture.md`, `authn.md`, `authz.md`, `api-security.md`, and the remaining `security/` references; privacy sources under `docs/architecture/privacy/`. |
 | Infrastructure and network | [Infrastructure](../infrastructure/infrastructure.md), `docs/architecture/infrastructure/assessment-01.md`, and `docs/architecture/network/assessment-01.md`. |
 | Product and standards | `docs/architecture/product/product-architecture.md`, `docs/architecture/product/assessment/assessment-01.md`, [standards](../standards/standards.md), `docs/technology/tech-standards.md`, and `docs/technology/tech-stack.md`. |
-| Packaging and diagrams | [ADR 0034](../adr/0034-cbo-api-layer.md), `docs/architecture/blueprint/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/design/assessment-02.md`. |
+| Packaging and diagrams | [ADR 0034](../adr/application/0034-cbo-api-layer.md), `docs/architecture/blueprint/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/design/assessment-02.md`. |
 
 The `docs/architecture/enterprise/ADD-guidelines.md` describes itself as a link-only container and also contains technology-agnostic/container portability guidance. This enterprise ADD is a separate, substantive, Cloudflare-mapped deployment assessment requested by the user. It does not silently amend or supersede those broader principles. The conflicting target boundary must be resolved through owner review and the repository's ADR/change process before code changes.
 
@@ -446,10 +446,10 @@ Before any store migration, the implementation plan must:
 The three maps are orthogonal:
 
 - **SupraLab** is the company and **SupraHub** is its product/capability boundary; SupraHub is not an extra capability or runtime executor.
-- **SupraStack** is the federated executive/domain platform and accountability axis described in [`platforms.md`](../../agentic-org/platforms.md).
+- **SupraStack** is the federated executive/domain platform and accountability axis described in [`hubs/README.md`](../../supra/hubs/README.md).
 - **Cloudflare** is the currently observed deployment/platform substrate. Workers, D1, R2, Queues, Workflows, and conditional DO primitives realize capabilities; they are not themselves the SupraStack organization.
 
-The fifteen names and non-edges below follow [`supralab.md`](../../supra/supralab.md); owner/platform labels follow `platforms.md` and the currently proposed capability map in `config/brand.json`. This ADD uses those files because the user explicitly requested the crosswalk. It does not treat their support labels as independent runtime verification or silently adopt unrelated architectural decisions.
+The fifteen names and non-edges below follow [`supralab.md`](../../supra/supralab.md); owner/platform labels follow `hubs/README.md` and the currently proposed capability map in `config/brand.json`. This ADD uses those files because the user explicitly requested the crosswalk. It does not treat their support labels as independent runtime verification or silently adopt unrelated architectural decisions.
 
 **Execution invariant:** SupraFlo is the one logical executor for durable jobs. SupraTik decides when to dispatch; SupraQue carries event signals; neither executes jobs. SupraExe is a domain capability that performs broker-order side effects as an authorized step within a SupraFlo run—it is not a second job/workflow engine. A target implementation uses the shared JobPipelineControl/stage model with Cloudflare Workflows as the durable R2 host and Worker services for deterministic stage logic; current configured Workflow classes must converge on shared execution semantics rather than becoming separate engines. R1/DO residency is not the target default.
 
@@ -475,11 +475,11 @@ The fifteen names and non-edges below follow [`supralab.md`](../../supra/suprala
 | **SupraSec** — identity, access, policy, trust | Security & trust platform / CISO | SecurityHub | Shared Worker identity/policy enforcement across every channel, service, workflow, queue replay and data access; D1 for non-secret policy state, secret bindings for key material. | **Partial**; threat detection/containment is documented as incomplete. Guards every capability; security controls cannot be overridden by business or agent output. |
 | **SupraExp** — the UX platform (Experience) | Experience platform / CPO | UX platform (GUI, Chat, Voice, Notifications) | Standalone UX Worker (#6946, in progress); today the client bundle is served from the single Worker via ASSETS with session injection for `/` and `/index.html`. | **Partial** in `supralab.md` (#6947); standalone deployment is documented as in progress. Renders and gathers; executes nothing. |
 
-### 7.3 SupraStack ownership map from `platforms.md`
+### 7.3 SupraStack ownership map from `hubs/README.md`
 
 Logical platforms may share deployments and runtime components. Owners below govern outcomes and reserved decisions; they do not imply that each role has an agent, separate service, or currently staffed function. The source document's framework assignments remain recommendations, not automatically adopted controls.
 
-| Platform / role in `platforms.md` | SupraHub and architecture mapping | Reserved boundary / assurance |
+| Platform / role in `hubs/README.md` | SupraHub and architecture mapping | Reserved boundary / assurance |
 |---|---|---|
 | CEO — organization and strategy | Enterprise objectives, strategy map, portfolio dependencies across all capabilities | Reserved organizational decisions stay with authorized humans; no runtime agent grants itself authority. |
 | CBO — business architecture and commercial | Commercialization, business model, partnerships, revenue and market-facing capabilities; no dedicated SupraHub capability today | Commercial value does not approve data use, investment risk, security exceptions, or live trading. |
@@ -604,7 +604,7 @@ The older [`multiple-implementations.md`](../../compliance/multiple-implementati
 
 ### 10.1 Fifteen-factor profile
 
-Factor numbering follows `docs/agentic-org/architecture.md` §6. This is a proposed design mapping, not a compliance audit or certification.
+Factor numbering follows this section (§10.1), which is the numbering authority consolidated 2026-12-22 (factor 15 = authentication/authorization). This is a proposed design mapping, not a compliance audit or certification.
 
 | # | Factor | Target application | Evidence/gap to verify |
 |---:|---|---|---|
@@ -781,7 +781,7 @@ The following source paths are the primary evidence locations inspected for this
 | Agent and Workflow registry | `src/agents/registry.ts`, `src/agents/`, `src/workflows/`, `src/server/exports.ts`. |
 | Worker/API/channel routes | `src/server/routes/`, `src/agents/routes/`, `src/api/`, `src/a2a/`, `src/mcps/`. |
 | Consolidation evidence and canonical route/tool reuse | `src/api/openApiDrift.ts`, `src/config/restTwinsModes.ts`, `src/server/routes/platform.ts`, `src/agents/routes/restToolBridge.ts`, `src/mcps/openaimp/`, and `docs/compliance/multiple-implementations.md` (historical lead only). |
-| SupraHub/SupraStack naming and surface map | `docs/supra/supralab.md`, `docs/agentic-org/platforms.md`, `config/brand.json`, `src/config/brand.ts`, `src/client/CapabilityMapView.tsx`. |
+| SupraHub/SupraStack naming and surface map | `docs/supra/supralab.md`, `docs/supra/hubs/README.md`, `config/brand.json`, `src/config/brand.ts`, `src/client/CapabilityMapView.tsx`. |
 | Current identity/session boundary | `src/security/sessionStore.ts`, `src/security/`, `src/data/createSessionPorts.ts`, `src/data/createTokenPorts.ts`. |
 | Persistence/platform adapters | `src/data/`, `src/data/schemaComponent/`, `src/agents/social/`, `src/security/`, `src/trading/`. |
 | Scheduling and jobs | `src/agents/scheduled-agent.ts`, `src/agents/scheduledTasksPipeline.ts`, `src/workflows/`, `src/services/scheduleWatchdog.ts`, `src/data/createUnifiedSchedulePorts.ts`. |
@@ -789,11 +789,11 @@ The following source paths are the primary evidence locations inspected for this
 | Ticker and WebSocket | `src/agents/ticker-agent.ts`, `src/api/wsRoutes.ts`, `src/server.ts`. |
 | Reports/search/browser/sandbox | `src/agents/report-asset-agent.ts`, `src/agents/aiSearchAgent.ts`, `src/agents/browserAgent.ts`, `src/agents/sandbox-agent.ts`, `src/services/sandboxAgent.ts`. |
 | Client/product surfaces | `src/client/`, including chat, options, trading, quotes, scheduled-job, search, billing, API-key, and agent panels. |
-| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/architecture/code/README.md`, `docs/technology/tech-stack.md`, `docs/architecture/product/product-architecture.md`, `docs/technology/tech-standards.md`, `docs/agents/skills.md`, `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`, `docs/architecture/application/api-model-stack.md`, `docs/architecture/application/api-adapter-contract.md`, `docs/architecture/application/api-mcp.md`, `docs/supra/supraway.md`, `docs/supra/suprahub.md`, `docs/OBSERVABILITY.md`, `docs/architecture/observability/grafana-cloud-otlp-5164.md`. |
+| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/architecture/code/README.md`, `docs/technology/tech-stack.md`, `docs/architecture/product/product-architecture.md`, `docs/technology/tech-standards.md`, `docs/agents/skills.md`, `docs/architecture/agentic/agentic-architecture.md`, `docs/architecture/design/agentic-product-design.md`, `docs/architecture/design/ux-design.md`, `docs/supra/hubs/README.md`, `docs/architecture/application/api-model-stack.md`, `docs/architecture/application/api-adapter-contract.md`, `docs/architecture/application/api-mcp.md`, `docs/supra/supraway.md`, `docs/supra/suprahub.md`, `docs/OBSERVABILITY.md`, `docs/architecture/observability/grafana-cloud-otlp-5164.md`. |
 
 ### 14.1 Existing guidance and conflict handling
 
-Existing docs include a DO persistence standard, previous agentic/platform target material, and cloud/container portability guidance. They are useful for locating owners and understanding the document estate, but this independent assessment does not use their unrelated decisions as its evidence or rationale. For the user-requested crosswalk, `supralab.md` supplies canonical SupraHub names/edges and documented support labels; `platforms.md` supplies the federated platform/owner taxonomy; `config/brand.json` supplies the proposed UI/owner mapping. These inputs establish vocabulary and traceability, not verified deployment state or accepted delegation of authority. The proposed D1/Worker boundaries are therefore **not yet repository decisions**. Owner review must determine which guidance remains binding and, where necessary, create a new ADR that explicitly supersedes rather than silently edits an older decision. Historical documents should remain intact and accurately labelled.
+Existing docs include a DO persistence standard, previous agentic/platform target material, and cloud/container portability guidance. They are useful for locating owners and understanding the document estate, but this independent assessment does not use their unrelated decisions as its evidence or rationale. For the user-requested crosswalk, `supralab.md` supplies canonical SupraHub names/edges and documented support labels; `hubs/README.md` supplies the federated platform/owner taxonomy; `config/brand.json` supplies the proposed UI/owner mapping. These inputs establish vocabulary and traceability, not verified deployment state or accepted delegation of authority. The proposed D1/Worker boundaries are therefore **not yet repository decisions**. Owner review must determine which guidance remains binding and, where necessary, create a new ADR that explicitly supersedes rather than silently edits an older decision. Historical documents should remain intact and accurately labelled.
 
 ## 15. Review checklist for acceptance
 
@@ -802,7 +802,7 @@ Existing docs include a DO persistence standard, previous agentic/platform targe
 - [x] Presentation/channels, integration, security, network, infrastructure, operations/observability/AOP, code, privacy and agentic dimensions each have a placement and gap.
 - [x] Presentation/channels, product/business, application, agentic, data, integration, security, privacy, network, infrastructure, platform, workflow/event, observability/AOP/OTel, operations, compliance, open-source/supply-chain, code, sustainability, and quality/guarantees each have a separate architecture view.
 - [x] All fifteen SupraHub capabilities map to proposed SupraStack owners, product surfaces, Cloudflare/application placement, documented support status, and non-goals.
-- [x] All architecture dimensions crosswalk to SupraHub capabilities and the `platforms.md` owner taxonomy; cross-cutting control and executor boundaries are explicit.
+- [x] All architecture dimensions crosswalk to SupraHub capabilities and the `hubs/README.md` owner taxonomy; cross-cutting control and executor boundaries are explicit.
 - [x] Every attribute in the user-linked quality-attribute inventory is mapped to architecture dimensions and evidence; no blanket conformance or unmeasured guarantee is claimed.
 - [x] FOSS candidates are explicitly non-adopted recommendations with reuse-first, license, security, runtime-fit, and no-duplication gates.
 - [x] System context, container, runtime patterns, and Cloudflare platform capabilities are mapped.
@@ -816,12 +816,268 @@ Existing docs include a DO persistence standard, previous agentic/platform targe
 - [x] Existing ADRs/surveys are not used as decision premises; conflicts and owner approval gates are explicit.
 - [x] This document makes no code, migration, infrastructure or production change.
 
+## 16. Consolidated target architecture: governance, views, planes, verification
+
+Consolidated 2026-12-22 from the former overall target-architecture
+document in the agentic-organization folder (archived path-mirrored
+under `archive/`). Document types are split by kind: this document is
+the overall architecture — structure, components, planes,
+relationships, and flow. Enforceable rules live in the aspect
+standards (`docs/architecture/standards/standards.md` catalogue).
+Design documents live in `docs/architecture/design/`, never as
+sections of an architecture document. The specifically agentic
+structure — agent and capability architecture, task execution and
+coordination, and the improvement control plane — lives in
+`docs/architecture/agentic/agentic-architecture.md` §11, not in the
+agentic standard, which holds only the enforceable rules.
+
+The governing principle is **evidence**: frameworks guide decisions,
+but implemented controls, tests, independent reviews, and observed
+outcomes establish whether requirements are met. This section defines
+a proposed target and architecture policy — not a claim that the
+current repository already conforms to it.
+
+### 16.1 Document status and implementation boundary
+
+| Field | Value |
+|---|---|
+| Purpose | Target architecture and architecture governance |
+| Primary coordinator | CTO |
+| Co-owners | CAIO, CDO, CISO, COO |
+| Independent verification | Evaluation and designated reviewers |
+| Governing documentation | Existing `docs/documentation/impact-and-synchronization.md` |
+| Status | Proposed target; current-state claims require evidence |
+
+Begin with repository inspection. Reuse sound components and migrate incrementally.
+
+Logical boundaries below do not require separate microservices.
+
+### 16.2 Architecture objectives
+
+Provide:
+
+- Multi-tenant isolation.
+- Multi-user collaboration.
+- Fine-grained authorization.
+- Durable agent execution.
+- Deterministic control.
+- Secure tool access.
+- Evidence-backed outcomes.
+- Governed recursive improvement.
+- Observable operation.
+- Controlled release and recovery.
+
+Prefer a modular architecture until measured needs justify distributed deployment.
+
+### 16.3 Architecture views
+
+Maintain:
+
+1. Business/capability view.
+2. System-context view.
+3. Application/container view.
+4. Data and lineage view.
+5. Runtime interaction view.
+6. Deployment view.
+7. Security/trust-boundary view.
+8. Improvement-control-plane view.
+
+Use C4 concepts where useful; do not generate every possible diagram merely for completeness. [c4model](https://c4model.com/diagrams)
+
+Separate current, approved target, and transition states.
+
+### 16.4 Logical platform structure
+
+```mermaid
+flowchart TB
+    U[Users and approved clients] --> I[Identity and session boundary]
+    I --> P[Policy enforcement]
+    P --> A[Application API]
+
+    A --> C[Control plane]
+    A --> E[Execution plane]
+
+    C --> T[Tenants, memberships and entitlements]
+    C --> R[Capability and policy registries]
+
+    E --> O[Durable coordinator]
+    O --> AG[Bounded agent workers]
+    O --> DW[Deterministic workers]
+
+    AG --> G[Tool gateway]
+    DW --> G
+    G --> X[Approved external systems]
+
+    O --> S[Task, artifact and evidence stores]
+
+    S --> M[Improvement plane]
+    M --> V[Independent evaluation]
+    V --> H[Authorized promotion]
+    H --> R
+```
+
+Trust boundaries must be documented in a dedicated security view; proximity in this diagram does not imply shared trust.
+
+### 16.5 Plane responsibilities
+
+| Plane | Responsibilities |
+|---|---|
+| Experience | User interfaces, APIs, notifications, accessible controls |
+| Control | Identity, tenants, membership, policy, entitlements, approvals |
+| Execution | Task graphs, scheduling, delegation, tools, recovery |
+| Data | Operational records, artifacts, knowledge, lineage, retention |
+| Improvement | Hypotheses, candidates, experiments, outcome learning |
+| Assurance | Independent evaluation, security review, promotion evidence |
+| Operations | Telemetry, alerts, incidents, releases, continuity |
+
+Do not permit the improvement plane to bypass the control or assurance planes.
+
+### 16.6 Fifteen-factor profile
+
+The tailored fifteen-factor profile and its numbering authority are
+§10.1 of this document. Stateful agent runtimes are a deliberate
+adaptation: persistent state belongs in managed, recoverable storage,
+not undocumented process-local assumptions.
+
+### 16.7 Contracts and integration
+
+Use approved formats as applicable:
+
+- OpenAPI for HTTP APIs.
+- JSON Schema for structured payloads.
+- AsyncAPI where useful for asynchronous contracts.
+- Explicit event envelopes.
+- Versioned tool schemas.
+
+Events include identity, version, tenant scope, correlation, and idempotency information where appropriate.
+
+### Emerging protocols
+
+Evaluate MCP for tool/data integration and agent-to-agent protocols only when interoperability is needed.
+
+MCP connectivity does not replace application authorization. Authentication is distinct from delegated resource authorization; integrations stay narrowly scoped.
+
+Pin supported protocol versions and test compatibility.
+
+### 16.8 Aspect standards (enforceable rules, by aspect)
+
+The former overall document's aspect sections are not restated here;
+each aspect's enforceable rules live in its one standard, and the
+unique structural points are recorded with the pointer:
+
+| Aspect | Normative standard | Structural point preserved |
+|---|---|---|
+| Identity, authorization, accountability | `docs/architecture/standards/identity-security-standard.md`; agentic structure in `docs/architecture/agentic/agentic-architecture.md` §11.4 | Policy decision and enforcement across APIs, tools, jobs, retrieval, and storage; telemetry context is not an authorization credential |
+| Data | `docs/architecture/standards/data-standard.md` | Authoritative stores separated from derived representations; conversation history, durable task state, business records, agent memory, knowledge, artifacts, evaluation data, and audit evidence are distinct asset classes, each with owner, tenant scope, retention, deletion, backup, recovery, and permitted learning use |
+| Reliability and service management | `docs/architecture/standards/operations-release-standard.md` | Incident restoration, problem investigation, change authorization, release, deployment, and continual improvement are distinct; service indicators/objectives, recovery objectives, error budgets, degraded modes, and continuity exercises are defined per service |
+| Observability and audit | `docs/architecture/standards/observability-standard.md` | Instrument request, tenant/workspace, task, agent run, tool call, approval, candidate, evaluation, and release; audit evidence stays distinct from diagnostic logs, with defined behavior when mandatory audit persistence fails |
+| Secure engineering and supply chain | `docs/architecture/standards/supply-chain-standard.md` | Generated code is untrusted until reviewed and verified; authorized adversarial testing requires scope, methods, limits, stop conditions, and data-handling rules |
+| Release, migration, rollback | `docs/architecture/standards/operations-release-standard.md` | Record source revision, artifact digest, configuration, schema/migration, prompt/model/tool versions, evaluation evidence, approval, environment, and recovery target; code rollback does not by itself reverse data changes or external actions |
+| Quality assurance | `docs/architecture/standards/quality-assurance-standard.md` | Verification evidence by area is §16.10 |
+| Agentic AI | `docs/architecture/standards/agentic-ai-standard.md` | Agentic structure is `docs/architecture/agentic/agentic-architecture.md` §11 |
+| UX and accessibility | `docs/architecture/standards/ux-accessibility-standard.md` | UX structure is `docs/architecture/UX/ux-architecture.md`; UX design is `docs/architecture/design/ux-design.md` |
+| Privacy and regulatory | `docs/architecture/standards/privacy-regulatory-standard.md` | — |
+| Application and integration | `docs/architecture/standards/application-integration-standard.md` | Contracts are §16.7 |
+| Enterprise architecture | `docs/architecture/standards/enterprise-architecture-standard.md` | This document is the overall architecture |
+
+### 16.9 Emerging technology adoption gate
+
+Evaluate new technologies through a bounded experiment.
+
+| Candidate | Adopt only when it addresses |
+|---|---|
+| Graph-based orchestration | Explicit dependencies or adaptive branching |
+| Sandboxed execution | Approved generated-code or untrusted-workload needs |
+| Vector/hybrid retrieval | Demonstrated retrieval requirements |
+| Policy engine | Meaningful policy complexity and consistent enforcement |
+| Durable workflow runtime | Recovery and long-running coordination |
+| MCP/agent protocols | Actual integration or interoperability requirements |
+| Specialized models | Measurable quality, latency, or cost needs |
+
+Document maturity, licensing, security, portability, cost, operational burden, and exit strategy.
+
+“Emerging” is not a reason to bypass assurance.
+
+### 16.10 Architecture verification
+
+Required evidence depends on the change:
+
+| Area | Evidence |
+|---|---|
+| Function | Unit/integration/end-to-end tests |
+| Agent quality | Task-specific evaluations |
+| Tenancy | Cross-tenant negative tests |
+| Delegation | Scope and approval enforcement |
+| Persistence | Integrity and recovery tests |
+| Concurrency | Ownership, duplication, and stale-worker tests |
+| Migration | Compatibility and rollback/compensation |
+| Operations | Monitoring and recovery exercises |
+| Performance | Controlled measurements |
+| Documentation | Text, diagrams, contracts, and implementation agree |
+
+Support accepted, rejected, blocked, and inconclusive outcomes.
+
+### 16.11 Documentation and governance integration
+
+Apply `docs/documentation/impact-and-synchronization.md` to every task.
+
+Maintain canonical:
+
+- Strategy and roadmap links.
+- Architecture views.
+- ADRs.
+- Contracts.
+- Agent registry.
+- Security model.
+- Data lineage.
+- Runbooks.
+- Evaluation and outcome records.
+
+Update relevant text and Mermaid source together. Syntax checks must still be paired with semantic review.
+
+Historical decisions remain historical. Supersede rather than silently rewrite them.
+
+### 16.12 Implementation sequence
+
+| Stage | Deliverable | Gate |
+|---|---|---|
+| 0 | Repository baseline and document reconciliation | Current state understood |
+| 1 | Identity, tenant, policy, and data ownership | Boundaries verified |
+| 2 | One durable hybrid workflow | Recovery and permissions demonstrated |
+| 3 | Independent evaluation and evidence | Bad candidate rejected |
+| 4 | Controlled release and observation | Actual outcomes verified |
+| 5 | Bounded adaptation | Budgets, audit, stop controls pass |
+| 6 | Architecture-improvement candidates | Non-domain capability improved |
+| 7 | Governed meta-improvement | Protected criteria remain intact |
+
+Do not enable later-stage autonomy merely because its code exists.
+
+### 16.13 First assignment to the agent fleet
+
+> Read `AGENTS.md`, the existing `docs/documentation/impact-and-synchronization.md`, `docs/architecture/design/agentic-product-design.md` and `docs/architecture/design/ux-design.md`, and `docs/architecture/enterprise/ADD.md` and `docs/architecture/agentic/agentic-architecture.md`. Assess current implementation against them and return a requirement-to-evidence matrix.
+>
+> Identify conflicts, missing decisions, and the smallest useful vertical slice. Produce issue-sized work with named owners, acceptance criteria, evaluations, risks, and recovery plans.
+>
+> Implement only after required authorization. Keep canonical documentation synchronized in the same PR. Independent issues may proceed in parallel on separate branches; complete each issue’s merge and required verification before marking that issue Done.
+>
+> Do not change governance, expand privileges, weaken evaluations, or claim conformance from documentation alone.
+
+***
+
+### 16.14 Companion acceptance rule
+
+These documents are successfully adopted when agents can demonstrate one complete, authorized improvement cycle:
+
+> A real problem produces a versioned hypothesis; a bounded candidate is implemented; independent evidence accepts or rejects it; authorized rollout is observed; and the result informs the next decision—with the design, architecture, roadmap, and improvement record accurately synchronized under `docs/documentation/impact-and-synchronization.md`.
+
 ## Changelog
+
+- 2026-12-22 — Consolidated the former overall target-architecture document into §16 (governance, views, logical structure, planes, contracts, aspect-standard pointers, adoption gate, verification, sequence, acceptance); agentic structure moved to the agentic architecture §11; fifteen-factor numbering authority is §10.1. Documentation reorganization slice 4 (#8051).
 
 - 2026-12-11 — Standards conformance names #1069 as the multi-dimensional architecture of record, with the one-of-everything rule and reuse over reinvent. Pointer only: #1069 holds the dimensions and the acceptance test; gitops holds the hard requirements. (#1069 §10 asks for this requirement to be added to the architecture documents.)
 
 - 2026-11-29 — Added the one-authority rule and a source-grounded consolidation register for API/MCP surfaces, shared commands, recommendation and report engines, market data, scheduling, DO state, security, payment, schemas, outcomes, and observability. Marked the existing duplicate catalog as historical evidence rather than a live count or decision source.
-- 2026-11-29 — Added the full SupraHub/SupraStack crosswalk: fourteen capabilities, proposed owners from `platforms.md`, product surfaces, Cloudflare/application placement, documented support status, and a view-by-view mapping for every architecture dimension. Distinguished SupraFlo job execution from SupraExe broker effects and labeled documented status as unverified runtime evidence.
+- 2026-11-29 — Added the full SupraHub/SupraStack crosswalk: fourteen capabilities, proposed owners from `hubs/README.md`, product surfaces, Cloudflare/application placement, documented support status, and a view-by-view mapping for every architecture dimension. Distinguished SupraFlo job execution from SupraExe broker effects and labeled documented status as unverified runtime evidence.
 - 2026-11-29 — Expanded the target into separate dimension views for channels, product/business, application, agentic, data, integration, security, privacy, network, infrastructure, platform, workflows/events, observability/AOP/OTel, operations, compliance, open source, code, sustainability, and quality guarantees. Added a complete map of the user's quality-attribute reference and gated FOSS candidates; no blanket conformance is claimed.
 - 2026-11-29 — Added a section-by-section crosswalk to the existing architecture index and expanded the framework register, including AOP, agentic execution approaches, protocols, governance, security, privacy, UX, operations, and quality lenses. Legacy decisions and endpoint/portability claims are explicitly treated as items to verify, not premises.
 - 2026-11-29 — Created the independent future-state enterprise ADD for issue #6777. Inventory and proposed Worker/D1/Workflow boundaries are based on inspected source/configuration; existing architecture decisions remain subject to owner review.

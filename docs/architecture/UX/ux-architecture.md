@@ -813,6 +813,59 @@ Final handoff:
 
 ***
 
+
+## 22. Consolidated users, journeys, and design-system structure (2026-12-22)
+
+Consolidated from the UX sections of the former mixed design document
+(archived path-mirrored under `archive/`). UX design is
+`docs/architecture/design/ux-design.md`; enforceable UX and
+accessibility rules are
+`docs/architecture/standards/ux-accessibility-standard.md` and are
+not restated here.
+
+### Users and identities
+
+Design for organization owners, tenant administrators, workspace
+administrators, members, viewers, approvers, auditors, platform
+operators, service principals, and delegated agent workloads, in
+addition to the provisional roles in §4. A user may belong to several
+tenants, and a role may differ between tenants or workspaces. Role
+names must not substitute for explicit permissions.
+
+### Core product journeys and required outcomes
+
+Each journey requires primary, failure, recovery, accessibility, and
+unauthorized-access cases.
+
+| Journey | Required outcome |
+|---|---|
+| Onboarding | Correct identity, tenant, membership, and initial policy |
+| Goal creation | Clear objective, inputs, constraints, and output |
+| Plan review | Understand proposed work, permissions, cost, and limitations |
+| Execution | Accurate progress and bounded delegation |
+| Approval | Exact action and consequences are inspectable |
+| Result review | Evidence, artifacts, and uncertainty are visible |
+| Interruption | Work resumes, reconciles, or escalates safely |
+| Cancellation | Remaining work and completed effects are explained |
+| Collaboration | Ownership, handoffs, and versions are explicit |
+| Improvement review | Baseline, candidate, guardrails, and results are comparable |
+| Offboarding | Access, active work, exports, and retention are handled |
+
+### Design-system structure
+
+Use one coherent system rather than several overlapping libraries,
+layered as: principles, primitive tokens, semantic tokens, reusable
+components, product patterns, page templates. Token dimensions are
+color, typography, spacing, density, borders, elevation, focus,
+motion, and responsive behavior; theme, density, typography,
+branding, and reduced motion stay independently configurable where
+supported. Select one canonical token source and generate other
+representations; do not maintain competing hand-edited values.
+Mandatory product components, in addition to §6: goal editor, plan
+viewer, task status, activity timeline, evidence panel, artifact
+viewer/editor, approval review, budget indicator, error/recovery
+panel, memory management, candidate comparison, and outcome report.
+
 ## Suggested instruction to give the agent
 
 > Use this UX architecture specification alongside the repository’s `AGENTS.md`. First assess the existing application, then propose the information architecture, execution-state model, approval model, component system, and one complete vertical slice. Preserve the existing stack where suitable. Treat accessibility, evidence, recovery, and user control as acceptance criteria—not later enhancements. Do not start a broad redesign or deployment before the proposed scope is approved.

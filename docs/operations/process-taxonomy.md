@@ -88,7 +88,7 @@ keep it from going outside the envelope.
 An improvement loop that changes the system that runs it: governed
 research → independent evaluation → portfolio simulation → paper /
 shadow → limited live → cross-platform improvement, per
-[platforms.md](../agentic-org/platforms.md) §5 (a governed RSI model)
+[hubs/README.md](../supra/hubs/README.md) §5 (a governed RSI model)
 and §7 (implementation order). The loop itself is the process; each
 pass through it is judged on evidence, never on assertion.
 
@@ -96,7 +96,7 @@ pass through it is judged on evidence, never on assertion.
   program — a filed program, executed only on direction, with its own
   close-out evidence.
 - Owner pattern: the RSI-COO, under the platform governance in
-  `platforms.md` §5/§7.
+  `hubs/README.md` §5/§7.
 - Exit evidence: the evaluated outcome per loop stage, with the
   governing decision recorded in the repository (gitops.md §23).
 
@@ -167,7 +167,7 @@ its category is decided.
   §11, completion report §15, post-merge verification §17, merge
   queue §19.5, policy gate §22, process decisions in the repository
   §23, anti-work-loss §24).
-- [platforms.md](../agentic-org/platforms.md) §5 and §7 — the
+- [hubs/README.md](../supra/hubs/README.md) §5 and §7 — the
   governed RSI model and its implementation order.
 - [coo.md](../agentic-org/coo.md) §3.3 — operational process
   integrity: what every material workflow must define.

@@ -22,7 +22,7 @@ import {
   FEED_JOB_OPTIONS_CHAINS_KNOBS,
   resolveFeedJobConfig,
 } from "@supra/tap";
-import { buildAlpacaOptionsConfig } from "../src/trading/alpaca/optionsData";
+import { buildAlpacaOptionsConfig } from "@supra/tap/providers/alpaca";
 
 describe("options-chains caps are config, not literals (#7416)", () => {
   it("file defaults are 5 / 10000 / 100", () => {

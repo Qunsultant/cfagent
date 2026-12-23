@@ -19,8 +19,8 @@ import {
   formatStageMessage,
   maxAttemptsForStage,
   resolveStageConfig,
-} from "../src/workflows/stageConfig";
-import { describeStageAdvice, withStageAdvice } from "../src/workflows/stageAdvice";
+} from "../src/supra/supraflo/core/stageConfig";
+import { describeStageAdvice, withStageAdvice } from "../src/supra/supraflo/core/stageAdvice";
 
 describe("coded stage messages (#3075 R7)", () => {
   it("the catalog covers the closed code set, with remediation for each", () => {

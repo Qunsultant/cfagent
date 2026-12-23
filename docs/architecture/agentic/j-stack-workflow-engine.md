@@ -829,7 +829,7 @@ store is drift, even when it works. The doctrine is recorded in
 [The Job System & 5-Stage Pipeline Engine Architecture](./job-system.md)
 §1.1 (the one-engine doctrine, the uniform job contract §3, execution
 modes and refusals §7, architectural guarantees §8) and in ADR 0027
-([One stage-runner contract for every screen invocation mode](../adr/0027-one-stage-runner-contract.md)),
+([One stage-runner contract for every screen invocation mode](../adr/application/0027-one-stage-runner-contract.md)),
 which is the stage-runner contract decision this engine implements.
 How the engine, doors, workflows, jobs, stages, stores, and UI fit
 together in one dispatch is drawn in
@@ -1176,7 +1176,7 @@ The runner checkpoints per (stage, unit) into the stage ledger
 (`StageRunnerCheckpoint`, `src/workflows/stageRunnerPorts.ts:271`).
 The checkpoint is written before the stage action is published
 (persist → checkpoint → publish, the stage contract's order —
-[ADR 0027](../adr/0027-one-stage-runner-contract.md);
+[ADR 0027](../adr/application/0027-one-stage-runner-contract.md);
 `src/services/jobPipelineEngine.ts:3019-3023`). A retry keeps the
 unit's original start stamp so the window stays wall-clock time
 (#4359, `:3011-3014`). `checkpointEverySteps` (default 1) controls
@@ -1755,7 +1755,7 @@ engine, in the order to read them:
 - [SupraFlo execution model: one tree, one id convention](../../supra/supraflo-exe.md)
   — one execution tree per run, one id convention, the worked
   stock-screen example (§6), open rulings (§7).
-- [ADR 0027: One stage-runner contract for every screen invocation mode](../adr/0027-one-stage-runner-contract.md)
+- [ADR 0027: One stage-runner contract for every screen invocation mode](../adr/application/0027-one-stage-runner-contract.md)
   — the stage-runner contract decision.
 
 **Engine** (the four core docs above, plus)

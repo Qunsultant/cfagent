@@ -250,6 +250,7 @@
  * fallback; banning them would ban the logger's transport.
  */
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -649,7 +650,7 @@ describe("console.* migration ratchet (#3515 S3)", () => {
     expect(violations).toEqual([]);
   });
 
-  it("no file exceeds its pinned ceiling; new files must be at zero", () => {
+  it("no file exceeds its pinned ceiling; new files must be at zero", { timeout: TEST_TIMEOUTS.consoleMigrationRatchetCeilingMs }, () => {
     const violations: string[] = [];
     let total = 0;
     for (const full of walkSrc(SRC_ROOT)) {
