@@ -145,13 +145,13 @@ export const MCP_SERVER_INFO = {
  * executeMCPTool dispatches them directly to the generated door.
  */
 for (const op of SCREENER_OPERATIONS) {
-  if (!resolveToolScope(op.mcpName)) {
-    declareToolScope(op.mcpName, op.scope === "write" ? "mcp:write" : "mcp:read");
+  if (!resolveToolScope(op.mcpTool)) {
+    declareToolScope(op.mcpTool, op.access.scope);
   }
 }
 
 export const GENERATED_SCREENER_TOOLS: MCPToolDefinition[] = SCREENER_OPERATIONS.map((op) => ({
-  name: op.mcpName,
+  name: op.mcpTool,
   description: op.summary,
   inputSchema: (op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams
     ? zodSchemaToJsonSchema(
@@ -162,7 +162,7 @@ export const GENERATED_SCREENER_TOOLS: MCPToolDefinition[] = SCREENER_OPERATIONS
 
 /** Generated-door tools queue like catalog commands; execution is direct. */
 export function isGeneratedScreenerTool(name: string): boolean {
-  return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
+  return SCREENER_OPERATIONS.some((op) => op.mcpTool === name);
 }
 
 /**
@@ -389,7 +389,7 @@ export async function executeMCPTool(
     listJobs?: () => unknown[] | Promise<unknown[]>;
   }
 ): Promise<any> {
-  const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpName === toolName);
+  const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpTool === toolName);
   if (screenerOp) {
     // Direct consumption (#7838): caller -> generated door -> service.
     // Identity fails closed: the acting login carrier is the only

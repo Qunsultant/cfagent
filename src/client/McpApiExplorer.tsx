@@ -17,7 +17,7 @@ export function McpApiExplorer() {
   const [restCategoryFilter, setRestCategoryFilter] = useState<string>("all");
 
   // Served catalogue state (#6438): the tools, resources, and prompts
-  // come from GET /api/v2/mcp/catalog. The load fails closed — a failed
+  // come from GET /api/v2/mcp/catalogs. The load fails closed — a failed
   // fetch renders an error, never a stale list.
   const [catalog, setCatalog] = useState<ClientMcpCatalog | null>(null);
   const [loadError, setLoadError] = useState("");

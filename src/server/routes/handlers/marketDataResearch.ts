@@ -60,6 +60,7 @@ import {
 } from "../../../config/marketDataModes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
+import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { AgentName, Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
@@ -397,12 +398,10 @@ export async function handleMarketDataCompareScreenRoutes(
       return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch market-data providers" }, { status: 500 });
     }
   }
-
-  // Issue #7838: the screen branch moved whole to the SupraRes
-  // screener service (core/screenerScreenService.ts); callers
-  // (generated doors, routeDispatch, brokerScreenerWorkerApi)
-  // invoke service.screenRun/screenRead directly. This handler
-  // keeps compare + providers only.
-
+  // Issue #7949: the screener screen door (POST|GET
+  // /api/v2/screener/screens) lives in the SupraRes capability
+  // service (src/supra/suprares/core/screenerScreenService.ts)
+  // behind the generated door definition. The deprecated foss/yfinance
+  // screen aliases are retired with it — no aliases.
   return null;
 }

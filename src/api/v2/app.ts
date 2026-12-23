@@ -100,7 +100,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   app.openapi(
     createRoute({
       method: "get",
-      path: "/api/v2/mcp/catalog",
+      path: "/api/v2/mcp/catalogs",
       tags: ["MCP, agents & chat"],
       summary: "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner",
       responses: {
@@ -313,11 +313,9 @@ export async function handleV2HttpRequest(
   // #7780: SupraSec JSON doors live under /api/v2/sec/* and are
   // registered by the unified domain apps (doors/iaaaRoutes,
   // doors/authPublicRoutes), not the v2 foundation app — route the
-  // sec prefix there first or it would 404 in v2App.
-  // #7838: the SupraRes screener doors are the same shape —
-  // /api/v2/screener/* is registered by the market-data domain app
-  // (registerScreenerRoutes), not v2App; without this prefix route
-  // every screener door 404s behind the /api/v2/* claim below.
+  // sec prefix there first or it would 404 in v2App. The screener
+  // reference doors (#7835) are the same shape: registered by the
+  // unified market-data domain app under /api/v2/screener/*.
   if (
     path === "/api/v2/sec" ||
     path.startsWith("/api/v2/sec/") ||
