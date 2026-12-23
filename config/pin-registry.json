@@ -167,6 +167,16 @@
    ]
   },
   {
+   "test": "tests/docsync_pin.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "config/doc-sync-map.json",
+    "scripts/ci/policy_gate.py",
+    "src/supra/",
+    ".github/workflows/"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
