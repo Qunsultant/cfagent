@@ -25,7 +25,7 @@ import { defaultStockScreenProvider } from "../../trading";
 import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { ScheduleWatchdogSweepResult } from "./scheduleWatchdog";
 import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import { workflowStageId } from "../../services/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
