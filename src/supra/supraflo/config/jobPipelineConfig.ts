@@ -25,7 +25,7 @@ import {
   type JobScheduleConfig,
   type ResolvedJobConfig,
 } from "../../../data/jobPipelinePorts";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set/client";
 import { JobPipelineError, type JobPipelineErrorCode } from "./jobPipelineError";
 
 export { JobPipelineError, type JobPipelineErrorCode } from "./jobPipelineError";

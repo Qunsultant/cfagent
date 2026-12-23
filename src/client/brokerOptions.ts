@@ -23,7 +23,7 @@ import {
   type BrokerCredentialKind,
   type BrokerOperation,
   type BrokerPresentation,
-} from "../trading";
+} from "../trading/client";
 
 /** The fields of a catalog entry this list reads. */
 export interface BrokerOptionSource {

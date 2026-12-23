@@ -27,7 +27,7 @@ import {
   type AccountType,
   type BrokerAssetAccountRegistry,
   type BrokerAssetAccountRegistryPatch,
-} from "../trading";
+} from "../trading/client";
 
 type BindingFailureBody = {
   ok?: boolean;

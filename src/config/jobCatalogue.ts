@@ -45,20 +45,19 @@
  * cycle for the modules that import this reader.
  *
  * Environment-free: this module imports the JSON, types, and the
- * broker registry through `src/trading/index.ts` (the sole public
- * surface of src/trading/, #290), so the client bundle may import it
+ * broker registry through `src/trading/client.ts` (the browser-safe
+ * public surface of src/trading/, #290/#8328), so the client bundle may import it
  * (the create-form picker and the kind classifier do) exactly like
  * `src/client/navConfig.ts` imports its JSON. Nothing here touches
  * the Worker, the DOM, or node APIs.
  */
 import raw from "../../config/job-catalogue.json";
 import type { ScheduleListKind } from "./scheduleListModes";
-// Trading boundary (#290): the ONLY public surface of src/trading/ is
-// its index — import the broker registry through it, never a
-// trading-internal path. The client already imports the index
-// (brokerEnvironment.ts, jobDefinitionParamRegistry.ts), so this stays
-// client-safe.
-import { isBrokerId, type BrokerId } from "../trading";
+// Trading boundary (#290/#8328): two public surfaces — index.ts
+// (server) and client.ts (browser). This module is client-reachable,
+// so it imports the broker registry through client.ts; the server
+// barrel drags node:async_hooks into the browser bundle.
+import { isBrokerId, type BrokerId } from "../trading/client";
 
 /** The Schedules home kind family a job belongs to. */
 export type JobCatalogueKind = ScheduleListKind;

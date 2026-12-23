@@ -17,6 +17,11 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
 const SRC = path.resolve(__dirname, "../src");
 const TRADING_DIR = path.join(SRC, "trading");
 const INDEX_FILE = path.join(TRADING_DIR, "index.ts");
+// Issue #8328: the browser-safe surface. Client code imports trading
+// vocabulary from client.ts, never the server barrel (which drags
+// node:async_hooks into the browser bundle). Exactly two public
+// surfaces: index.ts (server) and client.ts (browser).
+const CLIENT_FILE = path.join(TRADING_DIR, "client.ts");
 
 // Type-only imports are erased at runtime: they create no module-graph
 // coupling across the boundary (the SupraTap broker adapter names the
@@ -29,7 +34,7 @@ function isTradingInternal(spec: string, importerFile: string): string | null {
   const resolved = path.normalize(path.join(path.dirname(importerFile), spec));
   if (!resolved.startsWith(TRADING_DIR + path.sep)) return null;
   // The boundary itself is allowed: ../trading -> src/trading/index.ts
-  if (resolved === INDEX_FILE || resolved === TRADING_DIR) return null;
+  if (resolved === INDEX_FILE || resolved === CLIENT_FILE || resolved + ".ts" === CLIENT_FILE || resolved === TRADING_DIR) return null;
   return path.relative(SRC, resolved);
 }
 
