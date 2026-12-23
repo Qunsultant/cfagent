@@ -41,3 +41,5 @@ while summaries implied affected-only.
 Deterministic core over ports, config-externalized thresholds, fail-closed
 full fallback, no DO/agent code, one mechanism consumed uniformly by CI,
 preflight, and daily duty.
+
+- **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list.

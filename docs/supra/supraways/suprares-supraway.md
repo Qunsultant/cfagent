@@ -446,6 +446,10 @@ Options Copilot doors live in the SupraRes doors home, never in an agent folder:
 **Enforcement:** `tests/options_doors_home_8127.test.ts` (new homes exist, old homes absent + archived, zero old-path imports in src/tests).
 
 Options Copilot tools register directly from the capability home (server.registerTool, one operations registry); a platform command class for a capability tool is legacy to remove in the same PR that touches it.
+
+Stock Copilot door and tools follow the same way (#8129, 6d-1): door in `src/supra/suprares/doors/stockCopilotDoor.ts`, schemas in the capability core, five direct doors from one operations registry (catalogue, /mcp/v2, chat turn tools and SupraReg derived), scopes/HITL/synchronous execution preserved, original archived identical apart from header with a SupraOne evidence record. A tool that is not the capability's behaviour (platform remediation under a Stock name) is identify-and-filed under its owning capability program, never moved into the wrong home.
+
+**Enforcement:** `tests/stock_copilot_doors_home_8129.test.ts`, `tests/stock_copilot_mcp_client_activation_3721.test.ts`.
 ## Way: providers read, brokers execute (#8055)
 Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval

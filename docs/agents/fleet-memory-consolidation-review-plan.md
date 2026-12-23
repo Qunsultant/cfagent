@@ -51,13 +51,13 @@
 | 1. Fleet goal (singularity, done-definition, specialization/generalization) | `engineering-process.md`; platform statement cross-checked against `../supra/suprahub.md` | Fold in once; delete any restatement already in `suprahub.md` rather than duplicating counts/ownership |
 | 2. Platform model (hubs, substrate/shared, capability homes, off-DO, doors/MCP, deprecation, model port, defaults/context) | `../supra/suprahub.md` and capability docs for platform facts; `engineering-process.md` for build rules; `deprecation-process.md` for deprecate-then-archive | Platform facts stay in `docs/supra/` (verify live, never restate from memory); only process rules land in `docs/agents/` |
 | 3. Regression first | `regression-discipline.md` | Fold in; RCA/fix-first already owned there if present |
-| 3. Discuss shape, explicit go, audit ≠ go-ahead | `docs/operations/operating-model.md`, `agent-execution-checklist.md` | Fold in once, checklist points to it |
+| 3. Discuss shape, explicit go, audit ≠ go-ahead | `docs/supra/supraone.md`, `agent-execution-checklist.md` | Fold in once, checklist points to it |
 | 3. Small work one issue/one PR, no placeholder, docs ride with code | `gitops.md` | Fold in; title-scope/diff rule stays with Policy Gate |
 | 3. Issues (ask first, no duplicates, native type, lane label) | `gitops.md` | Fold in; verify native-type read-back rule present |
 | 3. Pull requests (draft-then-ready, auto-merge, labels replace, body lines) | `gitops.md` | Fold in; body requirements must match Policy Gate exactly |
 | 3. Pins follow design, fix own change | `gitops.md` §7 pin rule + suprahub-SW-23 in `../supra/supraway.md` | No new authority; confirm gate enforcement (Policy Gate check (n)) is the named mechanism |
 | 3. Verification before claims, stale-tree, read-back | `agent-execution-checklist.md`, `repository-reconnaissance.md` | Fold in; stale-tree overlay warning kept verbatim in substance |
-| 3. Coordination (Slack posts, merge-first, MERGE WINDOW/CLEAR, rebase route) | `docs/operations/operating-model.md` for fleet protocol; `gitops.md` for merge-queue mechanics; suprahub-SW-11/SW-20 already document releasing/coordination | Fold in once; do not restate SW-11/SW-20 |
+| 3. Coordination (Slack posts, merge-first, MERGE WINDOW/CLEAR, rebase route) | `docs/supra/supraone.md` for fleet protocol; `gitops.md` for merge-queue mechanics; suprahub-SW-11/SW-20 already document releasing/coordination | Fold in once; do not restate SW-11/SW-20 |
 | 3. Always latest, no hashes to user | `gitops.md` (rebase) + `agent-execution-checklist.md` (reporting) | Split by domain, defined once each |
 | 3. Honest status (purpose-first, yes/no first, queued ≠ done) | `agent-execution-checklist.md` | Fold in |
 | 3. Scheduled tasks, quota | `governance-checklist.md` | Fold in; pause-only-on-quota rule explicit |

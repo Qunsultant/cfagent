@@ -99,7 +99,7 @@ import {
 } from "./orchestrator/meshDoors";
 import { handleJobStatusRoutes } from "../server/routes/handlers/jobStatus";
 import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinitions";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
 

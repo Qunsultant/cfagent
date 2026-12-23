@@ -130,8 +130,11 @@ jobs:
           # successor — "Superseded by #N" / "Content successor: #N" —
           # or the successor's own Supersedes declaration, checked by
           # the verifier) + successor merged + successor-proof verifier
-          # PASS (same issue, old file set subset of successor's modulo
-          # named allowances). On PASS the watchdog posts the proof
+          # PASS (same issue + named main-absorption evidence —
+          # identical/moved/deleted/obsolete — for every old functional
+          # file; successor file-subset alone never passes, and a
+          # superseded label never bypasses absorption). On PASS the
+          # watchdog posts the proof
           # marker (when not already recorded), deletes the branch, and
           # the PR stays closed. An unmerged successor or a proof
           # mismatch falls through to the classic zero-diff verification,
@@ -288,8 +291,10 @@ jobs:
   close-superseded:
     name: Auto-close superseded PRs on successor merge
     # #8112: on successor merge (or workflow_dispatch replay naming the
-    # merged successor), verify same issue + old changed-file set subset of
-    # successor's (+docs/changelog allowance), post the proof bundle, then
+    # merged successor), verify same issue + successor merged + named
+    # main-absorption evidence (identical/moved/deleted/obsolete) for
+    # every old functional file (+docs/changelog allowance); successor
+    # file-subset alone is not proof. Post the proof bundle, then
     # auto-close the old PR and delete its branch. Mismatch alerts on the
     # old PR and does not close it. No manual per-PR decision in the
     # normal path.
@@ -343,7 +348,7 @@ jobs:
             python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md || true
             if [ $STATUS -ne 0 ]; then
               echo "::warning::Superseded proof mismatch for PR #$OLD (successor #$SUCCESSOR_PR); alerting, not closing."
-              { echo "## ⚠️ Superseded auto-close held (#8112)"; echo; echo "Successor PR #$SUCCESSOR_PR merged declaring \`Supersedes #$OLD\`, but successor-proof verification failed. This PR stays open; harvest the old-only delta or fix the declaration."; echo; cat /tmp/superseded-proof.md; } > /tmp/superseded-alert.md
+              { echo "## ⚠️ Superseded auto-close held (#8112)"; echo; echo "Successor PR #$SUCCESSOR_PR merged declaring \`Supersedes #$OLD\`, but successor-proof verification failed. This PR stays open; harvest the unabsorbed delta or fix the declaration."; echo; cat /tmp/superseded-proof.md; } > /tmp/superseded-alert.md
               gh pr comment "$OLD" --body-file /tmp/superseded-alert.md
               continue
             fi

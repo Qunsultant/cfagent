@@ -321,3 +321,14 @@ is legacy retiring under the generated-census programme.
 ## Login OOM bounding, minimal (#7916)
 
 Settings store port carries single-key `getSetting(scopeId, key)` beside `listSettings` for bounded one-key reads (#7916).
+
+## #8129 6d-1 Stock Copilot config (2026-12-23)
+
+`config/pin-registry.json` repoints its Stock Copilot trigger row from
+the archived agent-folder door to
+`src/supra/suprares/doors/stockCopilotDoor.ts`. The door reads no
+environment configuration directly: chat execution mode resolves
+through the SupraSet per-login settings reader and the autopilot
+envelope, and the legacy `STOCK_COPILOT_CHAT_EXECUTION_MODE` env
+fallback retired with the move. No setting key, default, or limit
+changes.

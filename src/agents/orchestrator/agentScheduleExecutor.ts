@@ -21,10 +21,10 @@ import {
   resolveEffectiveScheduleStartPaused,
 } from "../../services/scheduleControls";
 import type { Env } from "../../types";
-import { createGoalScheduleService } from "../../services/goalScheduleService";
+import { createGoalScheduleService } from "@supra/tik";
 import { getScheduledAgentDoor } from "./meshDoors";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../../server/routes/handlers/schedules";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
 
 type ScheduleActionAudit = (
   type: string,
