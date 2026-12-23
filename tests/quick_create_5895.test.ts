@@ -46,7 +46,7 @@ import {
   setJobCatalogue,
   creatableJobCatalogueEntries,
   type JobCatalogueFile,
-} from "../src/supra/supraflo/core/jobCatalogue";
+} from "@supra/tik/config/catalogue";
 import { cadenceNeedsOptIn } from "../src/client/scheduledOptionsManager/format";
 import { validateScheduleCriteriaClient } from "../src/client/scheduledOptionsManager/payloadBuilders";
 import {

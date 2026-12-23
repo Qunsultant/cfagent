@@ -10,9 +10,9 @@
  * not yet catalogue entries.
  */
 import { describe, expect, it } from "vitest";
-import catalogue from "../config/job-catalogue.json";
-import systemSchedules from "../config/system-schedules.json";
-import builtinGoals from "../config/builtin-scheduled-goals.json";
+import catalogue from "../src/supra/supratik/config/job-catalogue.json";
+import systemSchedules from "../src/supra/supratik/config/system-schedules.json";
+import builtinGoals from "../src/supra/supratik/config/builtin-scheduled-goals.json";
 
 type Job = {
   id: string;

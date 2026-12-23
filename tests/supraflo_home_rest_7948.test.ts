@@ -15,7 +15,7 @@ import { JOB_DEFINITION_SCHEDULE_CALLBACK } from "../src/supra/supraflo/core/job
 
 const MOVED: Array<[string, string]> = [
   ["src/config/asyncJobModes.ts", "src/supra/supraflo/core/asyncJobModes.ts"],
-  ["src/config/jobCatalogue.ts", "src/supra/supraflo/core/jobCatalogue.ts"],
+  ["src/config/jobCatalogue.ts", "src/supra/supratik/config/jobCatalogue.ts"],
   ["src/config/jobDefinitionCatalog.ts", "src/supra/supraflo/core/jobDefinitionCatalog.ts"],
   ["src/config/jobDefinitionParamRegistry.ts", "src/supra/supraflo/core/jobDefinitionParamRegistry.ts"],
   ["src/config/jobDefinitionScheduling.ts", "src/supra/supraflo/core/jobDefinitionScheduling.ts"],

@@ -600,7 +600,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     // the literal lives in the config module now (managed
     // `asyncJob.staleRunningReapMs`, default 2h), and asyncJobs.ts
     // resolves it per call instead of carrying the literal.
-    const reapConfig = read("src/config/staleAsyncJobReap.ts");
+    const reapConfig = read("src/supra/supratik/config/staleAsyncJobReap.ts");
     expect(reapConfig).toContain("2 * 60 * 60 * 1000");
     expect(reapConfig).toContain("DEFAULT_STALE_RUNNING_REAP_MS");
     expect(jobs).toContain("DEFAULT_STALE_RUNNING_REAP_MS");
