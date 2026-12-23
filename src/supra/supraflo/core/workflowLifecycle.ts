@@ -15,7 +15,7 @@
  * done, not a fifth state), and the unknown fallback maps to
  * in-progress with its raw status still shown on the row.
  */
-import type { WorkflowRun, WorkflowRunJobRow } from "../../../services/workflowRuns";
+import type { WorkflowRun, WorkflowRunJobRow } from "./workflowRuns";
 
 export type WorkflowLifecycleState = "scheduled" | "in-progress" | "done" | "cancelled";
 

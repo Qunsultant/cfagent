@@ -19,7 +19,7 @@ import {
 import { MCP_TOOL_SCOPES } from "../src/supra/suprasec/core/authz/mcpPermissionPorts";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 
 describe("BizCopilot account/channel MCP tools (#7466)", () => {
   it("registers manage_accounts and manage_channels exactly once, as SupraSoc doors not platform commands", () => {

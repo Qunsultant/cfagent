@@ -42,7 +42,7 @@ import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
 import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import { AuditEventCard } from "../src/client/components/AuditEventCard";
 import { RunDetailsModal } from "../src/client/components/RunDetailsModal";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import type { TradeRecord } from "../src/types";
 import type { AuditLogEvent } from "../src/client/chat/types";

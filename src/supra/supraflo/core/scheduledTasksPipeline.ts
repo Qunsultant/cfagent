@@ -84,25 +84,25 @@ import {
   type JobStagesRead,
   type JobStatusView,
 } from "./jobPipelineEngine";
-import { JobPipelineError } from "../config/jobPipelineConfig";
+import { JobPipelineError } from "./jobPipelineConfig";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
-} from "../config/jobPipelineConfig";
+} from "./jobPipelineConfig";
 
 import { isJobStageId, jobStageNodePath } from "../ports/stageRunnerPorts";
 
-import { buildJobConfigFromSpec } from "../../../services/jobDefinitionSpecBuilder";
+import { buildJobConfigFromSpec } from "./jobDefinitionSpecBuilder";
 import { buildFeedRunInputDefinition } from "../../../services/runInputCarrier";
 import { buildJobStatusReport, resolveSubJob } from "../core/jobStageStatus";
 
-import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
-import { addressableStages, jobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
+import { resolveWorkflowRunsStageReadLimit } from "./workflowRunsStageRead";
+import { addressableStages, jobDefinitionSpec } from "./jobDefinitionCatalog";
 
 import {
   bindJobDefinitionParams,
   bindStageOverrides,
-} from "../../../services/jobDefinitionParamBinders";
+} from "./jobDefinitionParamBinders";
 import {
   dispatchCompletionSchedules,
   type CompletionFiringResult,
@@ -164,20 +164,20 @@ import {
   ENRICH_PIPELINE_CATALOG,
   type EnrichJobSurfaceView,
   type EnrichStepDeps,
-} from "../../../services/enrichPipelineJobs";
+} from "../adapters/enrichPipelineJobs";
 import {
   buildWorkflowDeliverService,
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
-} from "../../../services/screenerPipelineJobs";
+} from "../adapters/screenerPipelineJobs";
 
 import type { OptionsWorkflowStepDeps } from "../adapters/optionsPipelineJobs";
 import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
-} from "../../../services/optionsChainPipelineJobs";
+} from "../adapters/optionsChainPipelineJobs";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
-import { createDefaultResearchStepDeps } from "../../../services/researchPipelineJobs";
+import { createDefaultResearchStepDeps } from "../adapters/researchPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import {
   buildAnalyzeJobSurfaceView,
@@ -718,7 +718,7 @@ export function deliverStepDepsForScheduledAgent(
  */
 /**
  * The screener-step wiring for the ScheduledAgent host (moved out of
- * `src/services/screenerPipelineJobs.ts` under #6930 so services hold
+ * `src/supra/supraflo/adapters/screenerPipelineJobs.ts` under #6930 so services hold
  * zero DO stub calls).
  */
 export function screenerStepDepsForScheduledAgent(

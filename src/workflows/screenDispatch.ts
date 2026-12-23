@@ -38,7 +38,7 @@ import {
   createScreenCollationTailDeps,
 } from "../supra/supraflo/adapters/jobPipelineWorkflow";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
-import { ensureStableScreenerJob } from "../services/screenerPipelineJobs";
+import { ensureStableScreenerJob } from "../supra/supraflo/adapters/screenerPipelineJobs";
 import { runJobPipelineWorkflowFlow } from "../supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   finalizeScreenerCollation,

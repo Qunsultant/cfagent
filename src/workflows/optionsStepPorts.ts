@@ -92,7 +92,7 @@
 // Leaf import: subclassing at module-evaluation time must not
 // depend on jobPipelineConfig finishing initialization first
 // (its SupraSet-barrel graph cycles back to this module).
-import { JobPipelineError } from "../supra/supraflo/config/jobPipelineError";
+import { JobPipelineError } from "../supra/supraflo/core/jobPipelineError";
 import type { ScanRunStore } from "../data/scanRunPorts";
 import type { Env } from "../types";
 import {

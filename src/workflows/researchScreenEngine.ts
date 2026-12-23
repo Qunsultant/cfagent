@@ -27,7 +27,7 @@ import {
   awaitResearchJobSettlement,
   researchWorkflowResidencyAvailable,
   startResearchJobWorkflow,
-} from "./researchWorkflowHost";
+} from "../supra/supraflo/adapters/researchWorkflowHost";
 import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
 import {
   buildResearchJobDefinition,
@@ -36,7 +36,7 @@ import {
   RESEARCH_PIPELINE_STAGES,
   type ResearchPipelineStage,
   type ResearchStepDeps,
-} from "../services/researchPipelineJobs";
+} from "../supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchReport } from "../services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
