@@ -176,10 +176,10 @@ import {
   type ScheduledReportInput,
 } from "../services/scheduledReports";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import {
   type JobPipelineControl,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySteps";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";

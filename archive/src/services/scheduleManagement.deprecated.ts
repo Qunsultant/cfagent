@@ -40,7 +40,7 @@
  */
 
 import type { Schedule } from "agents";
-import { buildSchedulePayload, SCREENING_SCHEDULE_CALLBACKS } from "../trading";
+import { buildSchedulePayload, SCREENING_SCHEDULE_CALLBACKS } from "../../../src/trading";
 import type {
   PausedScheduleRecord,
   ScheduleDefinitionLike,

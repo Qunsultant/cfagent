@@ -10,11 +10,11 @@ import {
   type AgentGoalScheduleAdapter,
   type AgentScheduleExecutorDeps,
 } from "../../services/agentScheduleCapability";
-import type { JobStatusView } from "../../services/jobPipelineEngine";
+import type { JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
-} from "../../services/workflowStageSchedule";
+} from "../../supra/supraflo/core/workflowStageSchedule";
 import {
   resolveEffectiveScheduleFloor,
   resolveEffectiveSchedulePausedTriggerEnabled,

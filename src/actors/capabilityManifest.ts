@@ -674,9 +674,9 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
       note: "Checkpoints persist per (runId, stage, unit) through the StageCheckpointStore seam (src/supra/supraflo/ports/stageRunnerPorts.ts); the production adapter projects mas_async_jobs stage rows, and the job plane's adapter persists the checkpoint on the job instance record.",
     },
     tasks: {
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "createJobPipelineControl",
-      note: "Jobs are defined by configuration alone and run through the job plane (define / configure / run / pause / resume / cancel / retry); the workflow flow (src/workflows/jobPipelineWorkflowFlow.ts) dispatches through the same control plane.",
+      note: "Jobs are defined by configuration alone and run through the job plane (define / configure / run / pause / resume / cancel / retry); the workflow flow (src/supra/supraflo/adapters/jobPipelineWorkflowFlow.ts) dispatches through the same control plane.",
     },
     dependencies: {
       module: "src/supra/supraflo/ports/stageRunnerPorts.ts",
@@ -684,13 +684,13 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
       note: "A run plan carries its stage order, retry budgets, and pacing (RUNNER_STAGE_ORDER, planRun in src/supra/supraflo/core/stageRunnerPlan.ts); the plan asserts its order and refuses mixed-family plans.",
     },
     approvals: {
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
       member: "pauseJob / resumeJob",
       note: "The job-plane wait seam: a run paused at a boundary waits for the operator's decision and resumes from its checkpoint without re-executing completed steps. Workflow-level approval waits ride the Agents SDK step.waitForEvent substrate (trade/payment/saga flows: await-approval, await-payment-approval, await-journey-decision) — the engine carries the substrate; it does not re-implement the wait.",
     },
     cancellation: {
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
       member: "cancelStage / cancelJob",
       note: "Cancellation is terminal and surfaced: a cancelled stage settles its run cancelled with the stage named, and downstream stages never run.",
@@ -700,13 +700,13 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
     {
       id: "stage-ops",
       door: "run / re-run / stop / resume / cancel / retire / schedule / re-schedule at (runId, stageId)",
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
     },
     {
       id: "job-plane",
       door: "define / configure / run / pause / resume / cancel / retry jobs",
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "createJobPipelineControl",
     },
     {
