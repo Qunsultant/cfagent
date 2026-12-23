@@ -30,6 +30,8 @@ import {
   GENERATED_SCREENER_TOOLS,
   GENERATED_SUPRASOC_TOOLS,
   GENERATED_OPTIONS_COPILOT_TOOLS,
+  GENERATED_STOCK_COPILOT_TOOLS,
+  GENERATED_TRADING_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
@@ -142,6 +144,8 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
       ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
       ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
+      ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
+      ...GENERATED_TRADING_TOOLS.map((t) => t.name),
     ]));
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {

@@ -56,7 +56,7 @@ import {
 import { TradingAgent, settleTradingOrder } from "../src/agents/trading-agent";
 import { getTradingAgentConfig } from "../src/config/tradingAgentConfig";
 import { TradingPlatformRegistry } from "../src/trading";
-import { StartTradeApprovalCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import {
   meshTraceStoreForEnv,
   readTraceHops,
@@ -157,7 +157,8 @@ describe("issue #2730 — traceparent carriage into the trade workflow params", 
 
   it("the door stamps the turn's traceparent into the workflow params", async () => {
     const { captured, context } = makeDoorHarness(true);
-    const result: any = await new StartTradeApprovalCommand().execute(
+    const result: any = await executeTradingTool(
+      "start_trade_approval",
       { orderId: "draft-2730" },
       context,
     );
@@ -174,7 +175,8 @@ describe("issue #2730 — traceparent carriage into the trade workflow params", 
 
   it("a door call with no traceparent carrier produces params with no traceparent field", async () => {
     const { captured, context } = makeDoorHarness(false);
-    const result: any = await new StartTradeApprovalCommand().execute(
+    const result: any = await executeTradingTool(
+      "start_trade_approval",
       { orderId: "draft-2730" },
       context,
     );

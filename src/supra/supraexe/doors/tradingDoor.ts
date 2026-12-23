@@ -12,6 +12,7 @@ import { tradingAgentName } from "../../../agents/trading-agent";
 import { getUserDid } from "../../../agents/did";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
+import { supraexeEnv } from "../adapters/envAdapter";
 
 function resolveStub<T>(
   namespace: DurableObjectNamespace | undefined,
@@ -84,7 +85,7 @@ export interface TradingAgentDoorStub {
 
 export function getTradingAgentDoor(env: Env, actingLogin: string): TradingAgentDoorStub {
   return resolveStub<TradingAgentDoorStub>(
-    env.TRADING_AGENT,
+    supraexeEnv.tradingAgent(env),
     tradingAgentName(actingLogin, getServiceUserLogin(env)),
     "TradingAgent door",
   );
@@ -324,7 +325,7 @@ export async function getTradeApprovalStatusViaDoor(
   input: { workflowId: string },
 ): Promise<TradeApprovalStatusDoorResult> {
   requireActingLogin(actingLogin);
-  const binding = env.TRADE_WORKFLOW as unknown as
+  const binding = supraexeEnv.tradeWorkflow(env) as unknown as
     | {
         get(id: string): {
           status(): Promise<{

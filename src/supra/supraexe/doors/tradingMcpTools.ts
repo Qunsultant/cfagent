@@ -5,8 +5,9 @@
  * registerTool, the SupraSec gate, audit-once, OTEL span.
  * Parity: same names, descriptions, schemas, scopes
  * (mcp:trade proposals/approval, mcp:read reads/status — static
- * SupraSec declarations unchanged), sync execution (trade tools
- * are in SYNCHRONOUS_MCP_TOOLS), identity only from context,
+ * SupraSec declarations unchanged), execution parity
+ * (proposals/approval sync per SYNCHRONOUS_MCP_TOOLS; the four
+ * reads queued via SupraFlo, as before), identity from context,
  * tenant-broker resolution, trace hop, audit payloads.
  * HITL: start/decide declare "approval" (the durable human
  * decision workflow they drive); proposals/reads "none"
@@ -25,6 +26,9 @@ import {
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { resolveTenantBrokerSelection } from "../../../services/tenantProviders";
+import { resolveIaaaTenant } from "@supra/sec";
+import { newAsyncJobId } from "../../../services/executionTreeIds";
+import { submitSupraFloMcpJob } from "../../supraflo/doors/supraFloJobs";
 import {
   DecideTradeApprovalInputSchema,
   GetTradeApprovalStatusInputSchema,
@@ -151,6 +155,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
   }),
   defineDoor({
     ...base,
+    execution: "supraflo" as const,
     operation: "get_trading_accounts",
     apiName: "get_trading_accounts",
     mcpName: "get_trading_accounts",
@@ -177,6 +182,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
   }),
   defineDoor({
     ...base,
+    execution: "supraflo" as const,
     operation: "get_trading_positions",
     apiName: "get_trading_positions",
     mcpName: "get_trading_positions",
@@ -208,6 +214,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
   }),
   defineDoor({
     ...base,
+    execution: "supraflo" as const,
     operation: "get_trading_quote",
     apiName: "get_trading_quote",
     mcpName: "get_trading_quote",
@@ -298,6 +305,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
   }),
   defineDoor({
     ...base,
+    execution: "supraflo" as const,
     operation: "get_trade_approval_status",
     apiName: "get_trade_approval_status",
     mcpName: "get_trade_approval_status",
@@ -328,7 +336,7 @@ export interface TradingOperation {
   name: string;
   description: string;
   scope: "mcp:trade" | "mcp:read";
-  executionMode: "sync";
+  executionMode: "sync" | "supraflo";
   inputSchema: z.ZodType;
   execute: (input: unknown, context: McpToolContext) => Promise<unknown>;
 }
@@ -338,7 +346,7 @@ export const TRADING_OPERATIONS: readonly TradingOperation[] = TRADING_DOORS.map
     name: door.mcpName,
     description: door.description,
     scope: ("scope" in door.auth ? door.auth.scope : "mcp:read") as TradingOperation["scope"],
-    executionMode: "sync" as const,
+    executionMode: door.execution,
     inputSchema: door.inputSchema as unknown as z.ZodType,
     execute: (input: unknown, context: McpToolContext) =>
       door.handler(door.inputSchema.parse(input ?? {}) as never, context),
@@ -366,5 +374,18 @@ export function registerTradingMcpTools(
   env: Env,
   caller: { userLogin: string; principalKind?: string },
 ): void {
-  registerDoors(server, env, caller, TRADING_DOORS);
+  registerDoors(server, env, caller, TRADING_DOORS, {
+    submitQueued: ({ env: jobEnv, ownerLogin, toolName, payload, runner }) =>
+      submitSupraFloMcpJob({
+        env: jobEnv,
+        jobId: newAsyncJobId(),
+        ownerLogin,
+        tenantId: resolveIaaaTenant(jobEnv) || "global",
+        capability: toolName,
+        toolName,
+        payload,
+        traceparent: null,
+        runner,
+      }),
+  });
 }

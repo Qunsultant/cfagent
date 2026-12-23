@@ -51,7 +51,7 @@ import { registerOptionsMcpTools } from "../../supra/suprares/doors/optionsRoute
 import {
   registerTradingMcpTools,
   TRADING_MCP_TOOL_METADATA,
-} from "../../supra/supraexe/doors/tradingMcpTools";
+} from "@supra/exe";
 
 export interface V2McpToolMeta {
   name: string;
