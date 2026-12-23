@@ -29,7 +29,7 @@ import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { workflowStageId } from "../../services/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { enforceBrokerDispatch, enforceServiceDispatch, resolveDispatchCandidate, type DispatchDenialReason } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
