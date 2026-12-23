@@ -35,7 +35,7 @@ import { buildScenario } from "../src/services/goalScenarioEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { SCREENER_COMMAND_ARTIFACT_KEY } from "../src/workflows/screenerCollation";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 const CHAIN_ID = "screener:manual:NASDAQ100:2026-12-10T05:06:17.573Z";
 

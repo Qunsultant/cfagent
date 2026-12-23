@@ -129,12 +129,12 @@ import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
 } from "../src/workflows/screenerCollation";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   workflowIdForJob,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   runPaymentWorkflowFlow,
   type PaymentGate,

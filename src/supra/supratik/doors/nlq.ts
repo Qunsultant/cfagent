@@ -21,7 +21,7 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../../../agents/orchestrator/nlqPorts";
-import { getPipelineJobStatus } from "../../../agents/scheduledTasksPipeline";
+import { getPipelineJobStatus } from "../../supraflo/core/scheduledTasksPipeline";
 import { createSocialBriefStoreFromEnv } from "../../../data/d1SocialAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { makeRunScheduleCallback } from "./schedulesHandler";

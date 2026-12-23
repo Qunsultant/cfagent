@@ -30,8 +30,8 @@ import {
 import {
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
-} from "./workflowInstanceSeam";
-import { workflowIdForJob } from "./workflowPorts";
+} from "../supra/supraflo/adapters/workflowInstanceSeam";
+import { workflowIdForJob } from "../supra/supraflo/ports/workflowPorts";
 
 /** The D1 residency the workflow executes against, or null when unbound. */
 export interface ResearchWorkflowResidency {

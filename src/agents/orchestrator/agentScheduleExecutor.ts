@@ -23,7 +23,7 @@ import {
 import type { Env } from "../../types";
 import { createGoalScheduleService } from "@supra/tik";
 import { getScheduledAgentDoor } from "./meshDoors";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
 
 type ScheduleActionAudit = (

@@ -74,7 +74,7 @@ import {
   assertWorkflowCatalog,
   workflowById,
   workflowByShortId,
-} from "../src/workflows/workflowCatalog";
+} from "../src/supra/supraflo/core/workflowCatalog";
 import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
@@ -171,7 +171,7 @@ describe("chain short ids (#4774)", () => {
     for (const id of ["chain:tradrun", "chain:payrun", "chain:sagarun"]) {
       expect(workflowById(id)?.shortId).not.toBeUndefined();
     }
-    const catalog = src("workflows/workflowCatalog.ts");
+    const catalog = src("supra/supraflo/core/workflowCatalog.ts");
     expect(catalog).toContain('shortId: "tradrun"');
     expect(catalog).toContain('shortId: "payrun"');
     expect(catalog).toContain('shortId: "sagarun"');

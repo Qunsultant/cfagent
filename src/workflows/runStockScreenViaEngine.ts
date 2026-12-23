@@ -68,7 +68,7 @@ import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 import type { ShardJobRow } from "../data/shardJobPorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { readJobHistory } from "../data/createShardJobPorts";
-import { createWorkflowPorts } from "./createWorkflowPorts";
+import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import { buildStockScreenWorkflowCommand } from "./screenExecutionBroker";
 import {
   assertScreenModeGate as assertNdGate,
@@ -87,7 +87,7 @@ import {
   type WorkflowJobCommand,
   type WorkflowPort,
   type WorkflowShard,
-} from "./workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { resolveCanonicalReportBody } from "../services/scheduledReports";
 import { projectedReportHit } from "../services/runLedgerReads";

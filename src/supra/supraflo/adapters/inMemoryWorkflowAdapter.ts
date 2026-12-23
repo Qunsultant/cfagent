@@ -48,25 +48,25 @@ import {
   type WorkflowJobCommand,
   type WorkflowPort,
   type WorkflowStatus,
-} from "./workflowPorts";
-import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
-import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
-import { InMemoryMessagingAdapter } from "../messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../messaging/messagingPorts";
+} from "../ports/workflowPorts";
+import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
+import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { InMemoryMessagingAdapter } from "../../../messaging/inMemoryMessagingAdapter";
+import type { MessagingPorts } from "../../../messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../services/jobPipelineEngine";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
-import type { JobStepContext } from "../services/jobPipelineSteps";
+} from "../../../services/jobPipelineEngine";
+import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../../../services/jobPipelineSteps";
+import type { JobStepContext } from "../../../services/jobPipelineSteps";
 import { FEED_PULL_STEP } from "@supra/tap";
-import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../services/analyzePipelineJobs";
-import { GENERATE_APPLY_STEP } from "../services/generatePipelineJobs";
+import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../../../services/enrichPipelineJobs";
+import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../../../services/analyzePipelineJobs";
+import { GENERATE_APPLY_STEP } from "../../../services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
-import { STORE_APPLY_STEP } from "../supra/supraflo/adapters/storePipelineJobs";
+import { STORE_APPLY_STEP } from "./storePipelineJobs";
 import {
   GOAL_ARTIFACTS_STEP,
   GOAL_ASSEMBLE_STEP,
@@ -83,20 +83,20 @@ import {
   SCREENER_GOAL_STEP,
   SCREENER_SERVE_STEP,
   SCREENER_STORE_STEP,
-} from "../services/screenerPipelineJobs";
+} from "../../../services/screenerPipelineJobs";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import {
   runScreenOnGenericHost,
   type ScreenerEngineStep,
-} from "./screenDispatch";
-import type { JobPipelineDeps } from "../services/jobPipelineEngine";
+} from "../../../workflows/screenDispatch";
+import type { JobPipelineDeps } from "../../../services/jobPipelineEngine";
 import {
   goalShardRequest,
   shardCommandFor,
   shardScreenRequest,
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "./screenerCollation";
+} from "../../../workflows/screenerCollation";
 
 /** Single-attempt policy: a throwing unit fails fast (no retry sleeps in tests). */
 const SINGLE_ATTEMPT_POLICY = {

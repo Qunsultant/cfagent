@@ -7,10 +7,10 @@
  * Only Agent DO entry points (`ScheduledAgent`, `OrchestratorAgent`) and
  * explicitly allowlisted DO-coupled route shims import this module.
  */
-import type { AsyncJobChannel, Env } from "../types";
-import type { OrchestratorAgent } from "./orchestrator";
-import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
+import type { AsyncJobChannel, Env } from "../../../types";
+import type { OrchestratorAgent } from "../../../agents/orchestrator";
+import type { ScreenerRunResult } from "../../suprares/ports/screenerPorts";
+import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { type ScreenerRunOutcome, type DeliveryClaimsDoor } from "@supra/pub/delivery";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
@@ -18,11 +18,11 @@ import {
   buildScreenerMarketOutcome,
   overlayEngineDelivery,
   type ScreenerStepDeps,
-} from "../services/screenerPipelineJobs";
-import { actorGateway } from "../services/cloudflareActorGateway";
-import { createScreenerStageServices } from "../services/screenerStageServices";
+} from "../../../services/screenerPipelineJobs";
+import { actorGateway } from "../../../services/cloudflareActorGateway";
+import { createScreenerStageServices } from "../../../services/screenerStageServices";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
-import type { PipelineDoDoors } from "./scheduledTasksPipeline";
+import type { PipelineDoDoors } from "../core/scheduledTasksPipeline";
 
 type ScreenerStagePort = ReturnType<NonNullable<ScreenerStepDeps["agentFor"]>>;
 

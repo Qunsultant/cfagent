@@ -43,7 +43,7 @@ import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
   type ScreenMode,
-} from "../../../workflows/workflowPorts";
+} from "./workflowPorts";
 
 /** Canonical runner stage order (the StageName vocabulary, in pipeline order). */
 export const RUNNER_STAGE_ORDER: readonly StageName[] = [

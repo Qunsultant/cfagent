@@ -21,7 +21,7 @@
  * The settings-map half of pipelinePolicy does NOT resolve here —
  * S3 wires that; this slice's global default is the env knob.
  */
-import { DEFAULT_SHARD_TIMEOUT_MS } from "../workflows/workflowPorts";
+import { DEFAULT_SHARD_TIMEOUT_MS } from "../supra/supraflo/ports/workflowPorts";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
 
 /**

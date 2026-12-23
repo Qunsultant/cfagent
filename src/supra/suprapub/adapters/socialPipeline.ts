@@ -3,7 +3,7 @@
  *
  * One scheduled goal whose executor runs ordered stages back-to-back
  * in a single firing, reusing the generic pipeline executor
- * (src/agents/pipeline.ts) and the existing social machinery:
+ * (src/supra/supraflo/core/pipeline.ts) and the existing social machinery:
  *
  *   social.feed → social.generate → social.deliver
  *
@@ -67,7 +67,7 @@ import {
   type PipelineRunRecord,
   type PipelineRunResult,
   type PipelineStageFn,
-} from "../../../agents/pipeline";
+} from "../../supraflo/core/pipeline";
 
 export const SOCIAL_DAILY_PIPELINE_ID = "pipeline:social-daily";
 export const SOCIAL_DAILY_PIPELINE_STAGES = ["social.feed", "social.generate", "social.deliver"] as const;

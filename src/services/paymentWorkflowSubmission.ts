@@ -59,8 +59,8 @@
 import type { CommercialAccount } from "../services/cfpayMonetization";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { PaymentWorkflowEventParams } from "../supra/supraflo/adapters/paymentWorkflow";
-import { startManagedWorkflowInstance } from "../workflows/workflowInstanceSeam";
-import type { WorkflowJobCommand } from "../workflows/workflowPorts";
+import { startManagedWorkflowInstance } from "../supra/supraflo/adapters/workflowInstanceSeam";
+import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
 
 export const PAYMENT_WORKFLOW_BINDING = "PAYMENT_WORKFLOW" as const;
 

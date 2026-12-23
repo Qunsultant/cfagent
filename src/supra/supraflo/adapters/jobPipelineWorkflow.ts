@@ -55,7 +55,7 @@ import {
 import { resolveUniverseDepsFromStageInput } from "../../../workflows/universeDepsResidency";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
-import { envStrings as envStringsFromEnv } from "../../../workflows/envStrings";
+import { envStrings as envStringsFromEnv } from "../core/envStrings";
 import { createPipelineStepRegistry } from "../../../services/enrichPipelineJobs";
 import {
   buildWorkflowDeliverService,
@@ -111,7 +111,7 @@ import type { JobPipelineDeps } from "../../../services/jobPipelineEngine";
 import type { JobEventSender } from "../../../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../../../services/jobPipelineEngine";
 import type { JobPipelineRestartRun } from "../../../services/jobPipelineEngine";
-import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "../../../workflows/workflowInstanceSeam";
+import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
 import { JobPipelineError } from "../config/jobPipelineConfig";
 import {
   runJobPipelineWorkflowFlow,

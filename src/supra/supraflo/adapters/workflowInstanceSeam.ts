@@ -43,12 +43,12 @@
  * If createBatch is ever adopted, each returned id must ride the
  * same record field — a future extension, not built here.
  */
-import { WorkflowError } from "./workflowPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { WorkflowError } from "../ports/workflowPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "workflows/workflowInstanceSeam",
+  component: "supra/supraflo/adapters/workflowInstanceSeam",
 });
 
 

@@ -41,7 +41,7 @@ import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompl
 import type {
   PipelineChainSurfaceView,
   PipelineCompletionNote,
-} from "../../../agents/scheduledTasksPipeline";
+} from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { ReconcileReport } from "../core/chainScheduleProjection";
 import type { HaltReader } from "../../../data/governancePorts";
@@ -85,7 +85,7 @@ import type { FeedJobSurfaceView } from "@supra/tap";
 import type { ScheduleStore, UnifiedScheduleRecord } from "./unifiedSchedulePorts";
 import type { GoalScheduleService } from "../core/goalScheduleService";
 import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
-import type { ScheduledTasksPipelineDeps } from "../../../agents/scheduledTasksPipeline";
+import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTasksPipeline";
 import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
 import type { ScheduleMaintenanceDeps } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { ScheduleWatchdogDeps } from "../../../agents/orchestrator/scheduleWatchdog";
