@@ -27,7 +27,7 @@
  */
 
 import type { Env } from "../../types";
-import { agentDbBinding } from "../../config/envBindings";
+import { agentDbBinding, discreteJobWorkflowBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
@@ -473,7 +473,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
       // dispatch discrete jobs; without the binding they cannot run
       // in process and the stub path remains); the tick gate skips
       // before any rider dispatch anyway.
-      tickRiderFetch: userLogin && env.DISCRETE_JOB_WORKFLOW
+      tickRiderFetch: userLogin && discreteJobWorkflowBinding(env)
         ? createWorkerTickFetch(env, userLogin, (request) =>
             agent.fetch(request),
           )
