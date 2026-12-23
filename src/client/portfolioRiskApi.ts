@@ -234,7 +234,7 @@ export function fetchEvaluate(
 // ---------------------------------------------------------------------------
 
 import type { RecommendationBundle } from "../services/recommendationBundle";
-import type { StrategyCandidate } from "../trading";
+import type { StrategyCandidate } from "../trading/client";
 
 export type { RecommendationBundle };
 
