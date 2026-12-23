@@ -20,8 +20,8 @@ import {
   projectStageViews,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { stagesFromEngineViews } from "../src/services/workflowRuns";
-import { analysisCountsFromOutput } from "../src/services/screenerPipelineJobs";
+import { stagesFromEngineViews } from "../src/supra/supraflo/core/workflowRuns";
+import { analysisCountsFromOutput } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 
 const T0 = Date.parse("2026-11-29T12:00:00.000Z");
 

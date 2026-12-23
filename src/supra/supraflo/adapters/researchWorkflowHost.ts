@@ -16,13 +16,13 @@
  * it, then create the managed workflow instance. It adds no workflow class and
  * no second definition builder — it reuses the ones the other jobs use.
  */
-import type { Env } from "../types";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
-import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import type { Env } from "../../../types";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../core/jobPipelineSteps";
+import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import type { JobRunRecorder } from "../core/jobPipelineEngine";
 import {
   attachToInFlightRun,
   jobRunRecorderFromD1,
@@ -30,8 +30,8 @@ import {
 import {
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
-} from "../supra/supraflo/adapters/workflowInstanceSeam";
-import { workflowIdForJob } from "../supra/supraflo/ports/workflowPorts";
+} from "./workflowInstanceSeam";
+import { workflowIdForJob } from "../ports/workflowPorts";
 
 /** The D1 residency the workflow executes against, or null when unbound. */
 export interface ResearchWorkflowResidency {

@@ -29,7 +29,7 @@ import { computeBracketExits, BracketPercentError } from "../src/trading/bracket
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
 import { DEFAULT_TENANT_PROVIDERS_STATE } from "../src/client/tenantProviders";
 import { PROVIDER_UX_LINKS, CREDITS_TOP_UP_HINT, ALPACA_CONNECT_HINT } from "../src/services/providerUxLinks";
-import { runFromOutcome } from "../src/services/workflowRuns";
+import { runFromOutcome } from "../src/supra/supraflo/core/workflowRuns";
 import type { Env } from "../src/types";
 
 const PAPER_ENV = {

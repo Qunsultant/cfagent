@@ -320,3 +320,5 @@ imported from `src/supra/supraflo/adapters/stageQueueTransport`
 only — SupraPub semantics unchanged.
 SupraFlo slice 5 (#7948): deliver pipeline imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraPub semantics unchanged.
 SupraFlo slice 8 (#7948): deliver pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/{core,adapters}/` (capability home; formerly `src/services/`). Import path only — SupraPub semantics unchanged.
+
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.

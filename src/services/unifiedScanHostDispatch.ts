@@ -52,7 +52,7 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 
 /** Issue #4893 — the module's structured logger (the #3515 ratchet pins new files at zero unstructured console.* uses). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

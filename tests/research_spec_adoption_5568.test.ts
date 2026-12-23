@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec, listJobDefinitionSpecs } from "../src/config/jobDefinitionCatalog";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+import { jobDefinitionSpec, listJobDefinitionSpecs } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 
 describe("5568 research spec adoption", () => {
   it("declares the research JobDefinitionSpec in the catalog with its parameters", () => {

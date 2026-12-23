@@ -42,11 +42,11 @@ import {
   resolvePipelinePolicy,
 } from "@supra/set";
 import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenViaEngine";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import type { JobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import type { JobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";

@@ -28,44 +28,44 @@
  * through untouched from feed to deliver (never persisted,
  * never delivered — runScreenInner's dup rule).
  */
-import type { TradingMode } from "../config/modeSwitch";
+import type { TradingMode } from "../../../config/modeSwitch";
 import { screenerOutcomeFromRunResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { createWorkflowScreenDeliverService, createWorkflowScreenStoreService } from "@supra/pub/screen";
-import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../types";
-import type { JobPipelineStores, JobNodeConfig, JobRunInputs } from "../data/jobPipelinePorts";
-import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
-import type { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
+import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../../../types";
+import type { JobPipelineStores, JobNodeConfig, JobRunInputs } from "../../../data/jobPipelinePorts";
+import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobPipelineControl } from "../core/jobPipelineEngine";
 import {
   createBuiltinStepRegistry,
   directStepContextFields,
   JobStepRegistry,
   type JobStepContext,
-} from "../supra/supraflo/core/jobPipelineSteps";
-import type { ScreenerStagePort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+} from "../core/jobPipelineSteps";
+import type { ScreenerStagePort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../../suprares/ports/screenerPorts";
 
-import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../trading";
+import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../../../trading";
 import {
   bindAlpacaQuoteDeps,
   bindEtradeQuoteDeps,
   bindPublicQuoteDeps,
   bindYahooScreenerDeps,
   bindYahooHistoryDeps,
-} from "../trading";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
-import type { CircuitBreaker } from "../breakers/breakerPorts";
+} from "../../../trading";
+import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
+import type { CircuitBreaker } from "../../../breakers/breakerPorts";
 import type { FeedJobDefinition } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
 import type { NasdaqStockListing } from "@supra/tap";
 import type {
   GoalScreenCommand,
   WorkflowJobCommand,
-} from "../supra/supraflo/ports/workflowPorts";
-import type { StockScreenDelivery } from "../workflows/stockScreenRunSpec";
+} from "../ports/workflowPorts";
+import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
 import { screenerDefaultExecutionMode } from "@supra/flo";
-import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../core/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
-import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
+import { DEFAULT_TENANT_PROVIDERS } from "../../../data/commercialPorts";
 import {
   assembleGoalScreenResult,
   buildGoalScreenPlan,
@@ -77,30 +77,30 @@ import {
   type GoalOptionsLegInput,
   type GoalScreenPlan,
   type GoalStockLegInput,
-} from "./goalDrivenScreen";
+} from "../../../services/goalDrivenScreen";
 import {
   evaluateScreenerOutcome,
   ScreenerTaskLedger,
   type ScreenerTask,
-} from "./screenerTaskLedger";
-import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
-import { createScreenerStageServices } from "./screenerStageServices";
-import type { AnalyzedDatasetArtifact } from "../data/analyzedDatasetPorts";
-import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
-import { defaultUniverseId } from "../config/defaultUniverse";
+} from "../../../services/screenerTaskLedger";
+import { createD1ScreenerTaskStore } from "../../../data/d1ScreenerTaskStoreAdapter";
+import { createScreenerStageServices } from "../../../services/screenerStageServices";
+import type { AnalyzedDatasetArtifact } from "../../../data/analyzedDatasetPorts";
+import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
+import { defaultUniverseId } from "../../../config/defaultUniverse";
 import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import { resolveJobDefinition } from "@supra/flo";
-import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import {
   OPTIONS_SCREEN_ROOT_STEP,
   OPTIONS_SCREEN_STEP,
   optionsScreenJobDefinition,
   optionsScreenJobId,
   optionsStageStorageFromArtifacts,
-} from "../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
+} from "../../../workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
 import { OPTIONS_PIPELINE_STAGES } from "@supra/flo";
-import { stampUniverseDepsStageInput } from "../workflows/optionsStepPorts";
+import { stampUniverseDepsStageInput } from "../../../workflows/optionsStepPorts";
 
 /** The step names a screener job's configuration references. */
 export const SCREENER_FEED_STEP = "screener.feed";
@@ -1649,7 +1649,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
  * generic builtin step registry (`createBuiltinStepRegistry` in
  * `src/supra/supraflo/core/jobPipelineSteps.ts:146`) composed with the screener
  * steps directly; production hosts already call `registerScreenerSteps`
- * on their own registry (`src/services/enrichPipelineJobs.ts`).
+ * on their own registry (`src/supra/supraflo/adapters/enrichPipelineJobs.ts`).
  * The function stays, per the no-deletion rule (gitops §22);
  * deletion needs zero consumers plus an owner decision plus a gate
  * amendment, and is never part of a program slice.

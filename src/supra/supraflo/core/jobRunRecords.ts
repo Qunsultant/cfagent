@@ -19,17 +19,17 @@ import {
   type JobRunRecord,
   type JobRunSystem,
   type JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+} from "../../../data/jobRunRecordPorts";
 import {
   isLedgerTrigger,
   isMissingIdLiteral,
   normalizeLedgerLinkage,
   resolveLedgerTrigger,
-} from "./consolidatedScheduling";
-import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON, RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "./heartbeatDueChecks";
-import { SCHEDULE_WATCHDOG_RECORD_ID } from "./sweepWatchdogSchedule";
-import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "./scheduleWatchdog";
-import { DEFAULT_GOAL_RUN_JOB_RUN_RECORD_CAP } from "../config/goalRunRetention";
+} from "../../../services/consolidatedScheduling";
+import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON, RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "../../../services/heartbeatDueChecks";
+import { SCHEDULE_WATCHDOG_RECORD_ID } from "../../../services/sweepWatchdogSchedule";
+import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
+import { DEFAULT_GOAL_RUN_JOB_RUN_RECORD_CAP } from "../../../config/goalRunRetention";
 
 export type {
   JobRunLedgerTrigger,
@@ -37,13 +37,13 @@ export type {
   JobRunRecord,
   JobRunSystem,
   JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+} from "../../../data/jobRunRecordPorts";
 
 // Issue #3650 — the one missing-id-literal definition, re-exported
 // for the ledger cell (the panel's only import surface for it).
-export { isMissingIdLiteral } from "./consolidatedScheduling";
+export { isMissingIdLiteral } from "../../../services/consolidatedScheduling";
 
-export { JOB_RUN_RECORDS_PER_JOB_CAP } from "../data/jobRunRecordPorts";
+export { JOB_RUN_RECORDS_PER_JOB_CAP } from "../../../data/jobRunRecordPorts";
 
 /**
  * Newest-first records kept for the ScheduledAgent's own key.

@@ -44,7 +44,7 @@
  * agent_report_identities (created by their owning flows). Those FKs
  * resolve when their flows create the parent row.
  */
-import { listJobDefinitionSpecs } from "../../../config/jobDefinitionCatalog";
+import { listJobDefinitionSpecs } from "../core/jobDefinitionCatalog";
 import {
   jobPipelineDefinitionInsertSchema,
   jobPipelineDefinitionVersionInsertSchema,
@@ -54,14 +54,14 @@ import {
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { buildJobConfigFromSpec } from "../../../services/jobDefinitionSpecBuilder";
+import { buildJobConfigFromSpec } from "../core/jobDefinitionSpecBuilder";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
   STALE_LEDGER_SWEEP_RECORD_ID,
 } from "../../../services/sweepWatchdogSchedule";
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
-import { resolveJobDefinition } from "../../../supra/supraflo/config/jobPipelineConfig";
-import { buildAllEnrichPipelineJobDefinitions } from "../../../services/enrichPipelineJobs";
+import { resolveJobDefinition } from "../core/jobPipelineConfig";
+import { buildAllEnrichPipelineJobDefinitions } from "../adapters/enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "../adapters/analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "../adapters/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";

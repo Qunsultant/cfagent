@@ -74,7 +74,7 @@ import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsS
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";

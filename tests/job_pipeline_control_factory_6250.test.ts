@@ -274,8 +274,8 @@ describe("no second control construction survives (#6250)", () => {
     "supra/supraflo/core/stageInMemoryExecution.ts",
     "supra/supraflo/adapters/jobPipelineWorkflowFlow.ts",
     "workflows/optionsScreenEngine.ts",
-    "workflows/optionsStageControl.ts",
-    "workflows/optionsWorkflowHost.ts",
+    "supra/supraflo/core/optionsStageControl.ts",
+    "supra/supraflo/adapters/optionsWorkflowHost.ts",
     "workflows/researchScreenEngine.ts",
   ];
 

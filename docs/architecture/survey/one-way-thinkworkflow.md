@@ -61,7 +61,7 @@ So: **ten ways, three of them engine-dispatched-and-real (1, 2, 8), one engine-d
 ## 3. Why is it synchronous?
 
 The job spec is ALREADY async: the research spec sets `delivery: "async"`
-(`src/config/jobDefinitionCatalog.ts:419`, plus `durability: "durable"` from Fix 2).
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:419`, plus `durability: "durable"` from Fix 2).
 The engine's `dispatchResolved` (`src/services/jobPipelineEngine.ts:1111-1145`)
 returns a handle `{jobId, runId, state: "queued", completion}` for async delivery —
 it does NOT await. The sync-ness is in the dispatch seam and the HTTP layer:
@@ -116,7 +116,7 @@ it does NOT await. The sync-ness is in the dispatch seam and the HTTP layer:
 ### What dispatching research through it actually requires
 
 1. A research host start seam — the options pattern (`startOptionsScreenWorkflow`,
-   `src/workflows/optionsWorkflowHost.ts:330-380`, called from
+   `src/supra/supraflo/adapters/optionsWorkflowHost.ts:330-380`, called from
    `src/agents/routes/etradeOptionsScreen.ts:324`): define the job on a host control,
    mirror the definition into D1, `startManagedWorkflowInstance` with the
    deterministic id (`workflowIdForJob(jobId)`, #2989 managed seam), return the

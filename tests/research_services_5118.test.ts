@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   ANALYZE_OODA_STEP,
   EVALUATE_APPLY_STEP,
@@ -7,7 +7,7 @@ import {
   RESEARCH_PIPELINE_CATALOG_ENTRY,
   RESEARCH_PIPELINE_STAGES,
   buildResearchJobDefinition,
-} from "../src/services/researchPipelineJobs";
+} from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 
 describe("Issue #5118 (Sub-issue 2 of #5109) — Research Services", () => {

@@ -93,7 +93,7 @@ import {
 } from "../src/client/OptionsHub";
 import { researchSurfaceForParam } from "../src/client/options/researchSurface";
 import { ResearchRunsPanel } from "../src/client/options/ResearchRunsPanel";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121)", () => {
   it("defaults to list, accepts every view id, and aliases ledger to runs", () => {

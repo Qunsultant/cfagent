@@ -287,7 +287,7 @@ import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 
 import { buildGenerateJobRegistry } from "@supra/doc";

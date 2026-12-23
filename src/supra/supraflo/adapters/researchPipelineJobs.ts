@@ -9,12 +9,12 @@
  *     `reconcileResearchTaskWithRunRecord` with no silent second recorder.
  */
 
-import type { JobStepContext, JobStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
-import type { StepExecutionConfig } from "../supra/supraflo/config/stepExecutionPolicy";
-import type { ResearchEvaluation, ResearchReport } from "./researchPipeline";
-import { codedMessage } from "../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { JobStepContext, JobStepRegistry } from "../core/jobPipelineSteps";
+import type { StepExecutionConfig } from "../core/stepExecutionPolicy";
+import type { ResearchEvaluation, ResearchReport } from "../../../services/researchPipeline";
+import { codedMessage } from "../../../outcomes/outcomeAspects";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
   DEFAULT_RESEARCH_JOB_CONFIG,
   DEFAULT_RESEARCH_STAGE_RETRY_BUCKETS,
@@ -24,7 +24,7 @@ import {
   type ResearchJobConfig,
   type ResearchStageRetryBuckets,
   type ResearchStageTimeouts,
-} from "../config/researchJobConfig";
+} from "../../../config/researchJobConfig";
 import {
   RESEARCH_PIPELINE_STAGES,
   type ResearchPipelineStage,
@@ -33,13 +33,13 @@ import {
   researchArtifactKey,
   researchEngineJobId,
   type ResearchEvaluationStorePort,
-} from "../workflows/researchDataPorts";
-import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
-import { bindJobDefinitionParams } from "./jobDefinitionParamBinders";
-import { buildJobConfigFromSpec, type JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
-import { runWithResearchRunId, type PublishEntry } from "./researchTriggers";
-import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
-import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
+} from "../../../workflows/researchDataPorts";
+import { jobDefinitionSpec } from "../core/jobDefinitionCatalog";
+import { bindJobDefinitionParams } from "../core/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec, type JobDefinitionPerStage } from "../core/jobDefinitionSpecBuilder";
+import { runWithResearchRunId, type PublishEntry } from "../../../services/researchTriggers";
+import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
+import type { ResearchEnrichStageOutput } from "../../../services/researchEnrichHandoff";
 import { oodaPlatformContextFor } from "@supra/res/doors";
 import type { PlatformContext } from "@supra/set";
 
@@ -578,7 +578,7 @@ export interface ResearchJobDefinitionConfig {
   brokerId?: string;
   mode?: string;
   /** Issue #5916 — per-stage execution-mode overrides (config-driven). */
-  stageModes?: import("../config/researchJobConfig").ResearchStageModes;
+  stageModes?: import("../../../config/researchJobConfig").ResearchStageModes;
   /** Issue #5109, Fix 2 — per-stage timeout overrides (config-driven). */
   stageTimeouts?: ResearchStageTimeouts;
   /** Issue #5109, Fix 2 — per-stage retry-bucket overrides (config-driven). */

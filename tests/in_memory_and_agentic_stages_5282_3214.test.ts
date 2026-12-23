@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EPHEMERAL_GUARANTEE_CONTRACT } from "../src/data/jobPipelinePorts";
-import { buildEphemeralGuaranteeNotice, resolveExecutionMode } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { buildEphemeralGuaranteeNotice, resolveExecutionMode } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { runStageInMemory } from "../src/supra/supraflo/core/stageInMemoryExecution";
 import { executeAgenticStageControl, parseStageControlIntent } from "../src/supra/supraflo/core/agenticStageControl";

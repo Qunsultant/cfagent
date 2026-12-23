@@ -21,17 +21,17 @@ import {
   type JobDefinitionParameter,
   type JobDefinitionSpec,
   type JobParameterSettingRef,
-} from "../config/jobDefinitionCatalog";
-import { resolveEnumSource, resolveParamDerivation } from "../config/jobDefinitionParamRegistry";
-import { VOCABULARY_CODES, resolveValue } from "../config/vocabulary";
-import type { JobExecutionMode } from "../data/jobPipelinePorts";
-import type { DataProviderCapability } from "../trading";
-import { assertExecutionModeSupported, resolveExecutionMode } from "../supra/supraflo/config/jobPipelineConfig";
+} from "./jobDefinitionCatalog";
+import { resolveEnumSource, resolveParamDerivation } from "./jobDefinitionParamRegistry";
+import { VOCABULARY_CODES, resolveValue } from "../../../config/vocabulary";
+import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import type { DataProviderCapability } from "../../../trading";
+import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
 import type { JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
-import { dataProviderDeclaredCapabilities } from "./optionsProviderContext";
+import { dataProviderDeclaredCapabilities } from "../../../services/optionsProviderContext";
 import { normalizeSymbolsInput } from "@supra/tap";
 import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
-import type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
+import type { StageRetryBucket } from "../ports/stageRunnerPorts";
 
 export type JobDefinitionParams = Record<string, unknown>;
 export type SettingResolver = (settingKey: string) => unknown;
@@ -44,7 +44,7 @@ type ParamBinder = (
 
 /**
  * @deprecated Issue #5496 — superseded by `bindJobDefinitionParams` and
- * `src/config/jobDefinitionParamRegistry.ts` (`ENUM_SOURCES`, `PARAM_DERIVATIONS`).
+ * `src/supra/supraflo/core/jobDefinitionParamRegistry.ts` (`ENUM_SOURCES`, `PARAM_DERIVATIONS`).
  */
 export const BINDERS: Record<string, ParamBinder> = {};
 

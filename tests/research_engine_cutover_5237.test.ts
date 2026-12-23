@@ -6,8 +6,8 @@ import {
   ANALYZE_OODA_STEP,
   EVALUATE_APPLY_STEP,
   createDefaultResearchStepDeps,
-} from "../src/services/researchPipelineJobs";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/researchPipelineJobs";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,

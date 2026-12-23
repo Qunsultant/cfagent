@@ -22,9 +22,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
+import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
+import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

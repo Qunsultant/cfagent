@@ -17,7 +17,7 @@ import {
 import {
   filterWorkflowRuns,
   runFromJobRunRecord,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { FEED_JOB_SEEDS } from "../src/supra/supratap/seeds/feedJobs";
 
 const read = (p: string) => readFileSync(p, "utf8");

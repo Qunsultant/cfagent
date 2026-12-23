@@ -55,15 +55,15 @@ import {
   scheduleProvenanceForTrigger,
   type WorkflowLifecycleState,
   type WorkflowRunSchedule,
-} from "../supra/supraflo/core/workflowLifecycle";
-import { codedMessage } from "../outcomes/outcomeAspects";
+} from "./workflowLifecycle";
+import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
-import type { DataProviderId } from "../trading";
-import type { ScanRunSummary } from "../trading";
-import type { BindingFilter } from "./bindingFilter";
-import { matchesBindingFilter } from "./bindingFilter";
-import { RESEARCH_JOB_ID_PREFIX } from "../workflows/researchDataPorts";
+import type { DataProviderId } from "../../../trading";
+import type { ScanRunSummary } from "../../../trading";
+import type { BindingFilter } from "../../../services/bindingFilter";
+import { matchesBindingFilter } from "../../../services/bindingFilter";
+import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
 // Issue #3946 (Option B): the engine's D1 run records merge onto the
 // Workflow Runs page through runFromJobRunRecord, beside the DO
 // ledgers — never re-homed, never projected here (that is #4116).
@@ -74,12 +74,12 @@ import type { JobRunRecord } from "./jobRunRecords";
 // Issue #4359 — the run's stages come from the engine's own checkpoint
 // read (getJob's stage views), projected here once; the stage-status
 // roll-up is the chain surface's (one rule, not a second copy).
-import type { JobStageView } from "../supra/supraflo/core/jobPipelineEngine";
-import { aggregateStageStatus } from "../supra/supraflo/adapters/chainPipelineJobs";
+import type { JobStageView } from "./jobPipelineEngine";
+import { aggregateStageStatus } from "../adapters/chainPipelineJobs";
 // Issue #4420 — the inner shard run's identity has ONE home (the engine
 // that defines it); this read derives the id from the shard's payload with
 // the same function the executor dispatches it under.
-import { shardScanJobId } from "../workflows/optionsScreenEngine";
+import { shardScanJobId } from "../../../workflows/optionsScreenEngine";
 
 export type WorkflowRunTrigger = "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "webhook" | "agent" | "unknown";
 

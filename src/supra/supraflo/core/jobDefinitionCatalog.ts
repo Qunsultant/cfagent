@@ -19,10 +19,10 @@
  * vocabulary's own code, and a parameter whose value names an axis binds
  * through the same resolver.
  */
-import type { JobExecutionMode } from "../data/jobPipelinePorts";
-import { assertExecutionModeSupported, resolveExecutionMode } from "../supra/supraflo/config/jobPipelineConfig";
+import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
 import { hasEnumSource, hasParamDerivation } from "./jobDefinitionParamRegistry";
-import { AXES, isAxis, resolveValue, type Axis } from "./vocabulary";
+import { AXES, isAxis, resolveValue, type Axis } from "../../../config/vocabulary";
 
 /** One stage (or sub-stage) of a definition spec. */
 export interface JobStageSpec {

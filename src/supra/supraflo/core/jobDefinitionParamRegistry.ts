@@ -6,9 +6,9 @@
  * Unknown enumSource or derivation names refuse BY NAME at spec
  * load/validation time, never at run time.
  */
-import { researchUniverseIds } from "../trading";
-import { RESEARCH_VENUE_MODES } from "../services/researchVenue";
-import { shardsForUniverse } from "../workflows/screenExecutionBroker";
+import { researchUniverseIds } from "../../../trading";
+import { RESEARCH_VENUE_MODES } from "../../../services/researchVenue";
+import { shardsForUniverse } from "../../../workflows/screenExecutionBroker";
 
 export interface ParamDerivationContext {
   specId: string;

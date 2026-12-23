@@ -138,7 +138,7 @@ Steps in order:
   `cutoverMode: "direct_rollback"` (`:241`).
 - Engine path: `control.defineJob(buildResearchJobDefinition(...))` then
   `control.runJob(engineJobId, ...)` (`:300-315` approx.; definition builder
-  at `src/services/researchPipelineJobs.ts:437`). The job id is
+  at `src/supra/supraflo/adapters/researchPipelineJobs.ts:437`). The job id is
   `research:<runId>` (`src/workflows/researchDataPorts.ts`,
   `researchEngineJobId`).
 - Children execute **sequentially by default, each receiving the previous
@@ -152,8 +152,8 @@ Steps in order:
 The six engine stages and their step ids
 (`src/config/researchJobConfig.ts:15-23`,
 `src/workflows/stageRuntimeIds.ts:148-155`,
-`src/config/jobDefinitionCatalog.ts:323-341`,
-`src/services/researchPipelineJobs.ts:41-46`):
+`src/supra/supraflo/core/jobDefinitionCatalog.ts:323-341`,
+`src/supra/supraflo/adapters/researchPipelineJobs.ts:41-46`):
 
 | # | Stage | Step | Registered behaviour (`researchPipelineJobs.ts:145-360`) |
 |---|-------|------|----------------------------------------------------------|
@@ -268,7 +268,7 @@ parent cannot accept the result.
 
 ### 1.6 The second residency: `JobPipelineWorkflow`
 
-`src/workflows/researchWorkflowStageDeps.ts:54-130` —
+`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts:54-130` —
 `createWorkflowResearchStepDeps` (used from
 `src/workflows/jobPipelineWorkflow.ts:87`) wires the same six stages through
 the Orchestrator door, with `requireStageInputs: true` (`:56`). Its

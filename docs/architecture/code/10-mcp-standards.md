@@ -8,7 +8,7 @@ end-to-end rule for the tool itself.
 **Canonical sources.** ADR 0012 (scopes — `05` E6),
 `docs/architecture/agentic/mcp-server-inventory.md` (current, verified
 against the live registry), `docs/architecture/security/sechub-architecture.md`,
-`src/config/asyncJobModes.ts`.
+`src/supra/supraflo/core/asyncJobModes.ts`.
 
 **The surface at `9925ead8`.** `src/mcps/` holds 23 files: the `openaimp`
 server, the `/mcp/scanner` x402 server, a public server, and a client. The
@@ -41,7 +41,7 @@ Only tools in `SYNCHRONOUS_MCP_TOOLS` return results inline; all others
 return a `{ jobId, status: "queued" }` receipt, and results are retrieved
 via `get_async_job` / `list_async_jobs`. An undeclared tool is a violation.
 **Status.** ENFORCED — the sync set is a named, pinned list
-(`src/config/asyncJobModes.ts`); the queued receipt shape is the factory's
+(`src/supra/supraflo/core/asyncJobModes.ts`); the queued receipt shape is the factory's
 behaviour.
 **Conformance at `9925ead8`.** 7 synchronous, 109 queued, of 118 registered
 tools. (The registry total reconciles as 109 canonical tools + 9 deprecated

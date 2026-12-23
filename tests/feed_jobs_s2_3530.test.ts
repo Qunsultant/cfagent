@@ -92,7 +92,7 @@ import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
   buildEnrichJobSurfaceView,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { ETradeBrokerStatus, ETradeQuote, MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 

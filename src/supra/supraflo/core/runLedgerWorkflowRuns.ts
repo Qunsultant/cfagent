@@ -18,9 +18,9 @@
  * Pure by construction: rows in, rows out. No fetch, no clock. The panel keeps
  * the adapted `WorkflowRun` for the detail view (the row is a projection).
  */
-import type { JobRunOutcome, JobRunRecord } from "../data/jobRunRecordPorts";
-import { isLedgerTrigger } from "./consolidatedScheduling";
-import type { RunLedgerKind } from "../config/runLedgerModes";
+import type { JobRunOutcome, JobRunRecord } from "../../../data/jobRunRecordPorts";
+import { isLedgerTrigger } from "../../../services/consolidatedScheduling";
+import type { RunLedgerKind } from "../../../config/runLedgerModes";
 import type { WorkflowRun } from "./workflowRuns";
 
 /** The system stamp for rows adapted from the workflow-runs read. */

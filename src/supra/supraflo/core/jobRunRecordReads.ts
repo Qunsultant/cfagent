@@ -22,7 +22,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
   ensureJobRunRecordsSchema,
-} from "../data/d1JobRunRecordAdapter";
+} from "../../../data/d1JobRunRecordAdapter";
 import type { JobRunRecord } from "./jobRunRecords";
 
 /** The stable derived identity of a D1 job run record. */

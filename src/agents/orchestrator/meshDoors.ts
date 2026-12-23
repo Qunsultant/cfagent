@@ -127,7 +127,7 @@ import type {
 import type { JobStagesRead, JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
-import { JobPipelineError } from "../../supra/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../../supra/supraflo/core/jobPipelineConfig";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import {
   resolveFeedJobWithUniverse,
@@ -136,7 +136,7 @@ import {
 import {
   resolveEnrichJob,
   type EnrichJobSurfaceView,
-} from "../../services/enrichPipelineJobs";
+} from "../../supra/supraflo/adapters/enrichPipelineJobs";
 import {
   resolveAnalyzeJob,
   type AnalyzeJobSurfaceView,

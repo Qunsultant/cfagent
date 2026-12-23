@@ -88,7 +88,7 @@ describe("3285-P02 the status disagreement cannot recur", () => {
     "src/supra/supraflo/ports/stageRunnerPorts.ts",
     "src/supra/supraflo/core/workflowCatalog.ts",
     "src/supra/supraflo/core/jobPipelineEngine.ts",
-    "src/services/workflowRuns.ts",
+    "src/supra/supraflo/core/workflowRuns.ts",
   ].map((path) => readFileSync(path, "utf8"));
 
   it("no stage surface carries the retired not_implemented stage state", () => {

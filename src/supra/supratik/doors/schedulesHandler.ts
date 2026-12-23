@@ -126,7 +126,7 @@ import {
   type CheckpointedTamperAlertResult,
 } from "@supra/aud";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
-import { pruneJobOutcomes } from "../../../services/jobOutcomes";
+import { pruneJobOutcomes } from "../../../supra/supraflo/core/jobOutcomes";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import {
   applyScheduleChannelToggle,
@@ -229,7 +229,7 @@ import {
   resolveLedgerAttribution,
   type D1JobRunRecordStore,
 } from "../../../data/createJobRunRecordPorts";
-import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../services/jobRunRecords";
+import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../supra/supraflo/core/jobRunRecords";
 import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../../services/heartbeatDueChecks";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import type { DatabaseORM } from "../../../orm";

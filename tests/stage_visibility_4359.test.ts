@@ -35,14 +35,14 @@ import {
   type JobStageView,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   buildWorkflowRunsPage,
   runFromJobRunRecord,
   runFromJobs,
   stagesFromEngineViews,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");

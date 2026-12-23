@@ -59,7 +59,7 @@ import {
   runFromJobs,
   type WorkflowRun,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { shardScanJobId, shardScanRunId } from "../src/workflows/optionsScreenEngine";
 

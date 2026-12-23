@@ -10,7 +10,7 @@
 
 ### 1.1 The feed step, end to end
 
-The engine's `research.feed` step (`src/services/researchPipelineJobs.ts:150-184`) calls
+The engine's `research.feed` step (`src/supra/supraflo/adapters/researchPipelineJobs.ts:150-184`) calls
 `deps.runFeedStage`, which is `ResearchAgent.runFeedStage`
 (`src/agents/research-agent.ts:633-646`) → `runFeedStagePipeline`
 (`src/services/researchPipeline.ts:877-928`, exported as `runFeedStage`). It does three
@@ -269,7 +269,7 @@ provenance on D1 rows, §2.5). Two independent misses produce the empty stage
 list:
 
 **(a) The report-only path never fires for research rows.** `buildWorkflowRunsPage`
-mints report-only runs from `reportDocs` (`src/services/workflowRuns.ts:2691-2706`),
+mints report-only runs from `reportDocs` (`src/supra/supraflo/core/workflowRuns.ts:2691-2706`),
 whose `stages` come from `canonicalBodyStages(body)`
 (`src/agents/routes/workflowRuns.ts:383-432`). But
 `reportDocumentsFromCanonicalHit` returns `null` for any row that is not a Docs
@@ -292,7 +292,7 @@ replay-button 404 (#6398), now on the ledger read. The identity check
 (`read.checkpointRunId === record.workflowId`) never gets a chance to pass.
 
 A third, smaller miss: **even if the join worked, the counts would not show.**
-`stagesFromEngineViews` (`src/services/workflowRuns.ts:1424-1475`) projects
+`stagesFromEngineViews` (`src/supra/supraflo/core/workflowRuns.ts:1424-1475`) projects
 each engine stage with `detail: view.nodePath || null` — the node path, not
 the descriptor. The `(36/100)` lives only in `resultRef`, which the projection
 drops. The ledger's feed row would show a duration and a status, but not what
@@ -363,7 +363,7 @@ hardening follow-up, not the minimal fix.
      the stage batch to the orchestrator-side stage read (reuse
      `readResearchStages` / `readStagesFromPipelineStores` over the
      orchestrator sql) instead of the ScheduledAgent door.
-  2. `src/services/workflowRuns.ts` — `stagesFromEngineViews`: project the
+  2. `src/supra/supraflo/core/workflowRuns.ts` — `stagesFromEngineViews`: project the
      stage `resultRef`/descriptor into `detail` (today: node path only);
      add the research-feed detail synthesis (counts from the descriptor,
      with the report body's `stats`/`symbolEvaluations` as the evidence

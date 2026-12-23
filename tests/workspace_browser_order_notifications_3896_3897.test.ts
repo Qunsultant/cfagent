@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { handleOpenaimpMcpHttpRequest, type OpenaimpMcpHandlerContext } from "../src/mcps/openaimp/handler";
 import { handleWorkspaceRoutes, resolveCanonicalWorkspacePath } from "../src/server/routes/handlers/workspace";
 import { PortThink, createThinkActorPort } from "../src/actors/thinkAdapter";

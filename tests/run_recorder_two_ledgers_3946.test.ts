@@ -36,18 +36,18 @@
  *     storeErrors — there is no DO fallback that renders anything.
  */
 import { describe, it, expect } from "vitest";
-import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   d1JobRunRecordId,
   listD1JobRunRecords,
-} from "../src/services/jobRunRecordReads";
+} from "../src/supra/supraflo/core/jobRunRecordReads";
 import {
   listD1JobRunRecordSummaries,
   mergeRunSummaries,
   runSummaryFromJobRunRecord,
   type RunSummary,
 } from "../src/services/runSummaries";
-import { runFromJobRunRecord } from "../src/services/workflowRuns";
+import { runFromJobRunRecord } from "../src/supra/supraflo/core/workflowRuns";
 import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { MockSqlStorage } from "./mock-sql";

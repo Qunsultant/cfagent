@@ -34,7 +34,7 @@ import {
   resolveFeedJobWithUniverse,
 } from "@supra/tap";
 import { FEED_JOB_SEEDS } from "../src/supra/supratap/seeds/feedJobs";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 
 function makeDeps(): SeedingStepDeps & {

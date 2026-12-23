@@ -64,11 +64,11 @@ New files marked `+`; the rest modified.
   src/security/userRequestQuota.ts
   src/services/feedRunSettledObserverWiring.ts
 + src/services/followupChainServices.ts
-  src/services/optionsChainPipelineJobs.ts
+  src/supra/supraflo/adapters/optionsChainPipelineJobs.ts
   src/services/optionsServeRecord.ts
   src/services/premiumQuota.ts
   src/services/scheduledReports.ts
-  src/services/screenerPipelineJobs.ts
+  src/supra/supraflo/adapters/screenerPipelineJobs.ts
 + src/services/screenerStageServices.ts
   src/services/screeningDelivery.ts
   src/services/stockReportArtifacts.ts
@@ -77,8 +77,8 @@ New files marked `+`; the rest modified.
   src/workflows/jobPipelineWorkflow.ts
   src/workflows/manualOptionsResidency.ts
   src/workflows/optionsCanonicalLeg.ts
-  src/workflows/researchWorkflowHost.ts
-  src/workflows/researchWorkflowStageDeps.ts
+  src/supra/supraflo/adapters/researchWorkflowHost.ts
+  src/supra/supraflo/adapters/researchWorkflowStageDeps.ts
   tests/catalogue_headers_5025.test.ts
   tests/d1_retry_policy_4930.test.ts
   tests/d1_unified_schedule_6503.test.ts
@@ -139,7 +139,7 @@ runtime over D1/R2 ports instead of the ScreenerAgent Durable Object:
 
 ### 3.2 The seam: `stagePortFor` — one resolver, fail-closed, no fallback
 
-In `src/services/screenerPipelineJobs.ts` (#6894 made `agentFor`
+In `src/supra/supraflo/adapters/screenerPipelineJobs.ts` (#6894 made `agentFor`
 optional on `ScreenerStepDeps` and added the optional `stageServices`
 field, same `(userLogin) => ScreenerAgentPort` shape):
 
@@ -176,7 +176,7 @@ builds the workflow's deps once per workflow invocation:
 - The last argument of `createPipelineStepRegistry(...)` is
   `screenerStepDepsForWorkflow(env, feedDeps)` (line 480) — the
   workflow-resident screener deps. That function, in
-  `src/services/screenerPipelineJobs.ts:2239`, is the mirror of
+  `src/supra/supraflo/adapters/screenerPipelineJobs.ts:2239`, is the mirror of
   `feedStepDepsForWorkflow`:
 
 ```ts
@@ -284,7 +284,7 @@ not by itself prove a live production run on R2.
 
 Context (verified on main HEAD `0db6575`): OODA's six stages
 feed→enrich→analyze→generate→deliver→evaluate are registered in
-`src/services/researchPipelineJobs.ts` (`ResearchStepDeps`:
+`src/supra/supraflo/adapters/researchPipelineJobs.ts` (`ResearchStepDeps`:
 `runFeedStage`, `runEnrichStage`, `runOodaAnalysis`, `runGenerateStage`,
 `runDeliverStage`, `runEvaluateStage`). The in-process builder
 `createAgentResearchStepDeps` (same file, #6040) turns the agent's own
@@ -294,7 +294,7 @@ refusing `research_stage_unavailable` when the agent is not configured);
 analyze/generate/deliver all funnel through the one publish entry
 `handles.runResearchAndPublish(trigger, userLogin, { runId, stage })`.
 The workflow-resident deps, `createWorkflowResearchStepDeps` in
-`src/workflows/researchWorkflowStageDeps.ts`, **refuse every stage by
+`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts`, **refuse every stage by
 name** (`RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND`) — that refusal
 is itself #6894's work (before #6894 those deps called the owning
 Orchestrator DO, which bound the seams once: feed/enrich →
@@ -318,7 +318,7 @@ steps in the spec, so the refusal first bites at analyze).
   `createResearchStageServices(env): (userLogin) => <ResearchStepDeps
   surface>` mirroring `createScreenerStageServices` — the six OODA stage
   bodies over D1/R2 ports, implementing the existing `ResearchStepDeps`
-  interface (`src/services/researchPipelineJobs.ts:86`) unchanged, so the
+  interface (`src/supra/supraflo/adapters/researchPipelineJobs.ts:86`) unchanged, so the
   shared registry, the step handlers, and the sync path need no redesign.
   This is the single biggest transferable lesson: the rebind is a new
   *implementation* of an existing deps interface, not a new pipeline.
@@ -378,7 +378,7 @@ steps in the spec, so the refusal first bites at analyze).
 - **Analyze/generate/deliver are one publish leg, not three
   independent stage bodies.** In the sync path all three funnel through
   `runResearchAndPublish(trigger, userLogin, { runId, stage })`
-  (`createAgentResearchStepDeps`, `src/services/researchPipelineJobs.ts`),
+  (`createAgentResearchStepDeps`, `src/supra/supraflo/adapters/researchPipelineJobs.ts`),
   an SDK agent-tool run owned by the ResearchAgent/Orchestrator. The
   screener had six separable port methods to re-implement one by one;
   OODA's analyze→generate→deliver is a single entry with a `stage`

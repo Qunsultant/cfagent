@@ -30,7 +30,7 @@ import {
   STOCK_COPILOT_MCP_STEERING,
 } from "../src/agents/chatPrompt";
 import { extractOrderParameters } from "../src/agents/nlq/orderParams";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";

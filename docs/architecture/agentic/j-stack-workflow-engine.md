@@ -45,7 +45,7 @@ them is the most common source of wrong claims about the engine.
 | Construct | What it is | Where it lives |
 |---|---|---|
 | **Engine** | The execution core: `JobPipelineControl` + stage runner + journal + aspects. Defines and runs jobs; nothing else executes a job. | `src/services/jobPipelineEngine.ts:715` |
-| **Host** | The composition root that wires a control's dependencies (stores, adapters, observers, publisher, policy) and calls define/run. A host is not the engine; it is how one residency reaches it. | `src/agents/scheduledTasksPipeline.ts:511` (ScheduledAgent host), `src/workflows/optionsWorkflowHost.ts` (workflow host), `src/services/researchJobCommands.ts` (research/MCP command hosts) |
+| **Host** | The composition root that wires a control's dependencies (stores, adapters, observers, publisher, policy) and calls define/run. A host is not the engine; it is how one residency reaches it. | `src/agents/scheduledTasksPipeline.ts:511` (ScheduledAgent host), `src/supra/supraflo/adapters/optionsWorkflowHost.ts` (workflow host), `src/services/researchJobCommands.ts` (research/MCP command hosts) |
 | **Door** | Validates and routes a chat/MCP request into the platform, including into the engine. A door never executes a job itself. | `src/agents/orchestrator/meshScreenDoor.ts`, `src/agents/orchestrator/meshDoors.ts` |
 | **Agent** | A durable actor (ThinkAgent behind `PortThink`, `src/actors/thinkAdapter.ts:276`). Agents call doors and hosts; they are not the engine. | `src/actors/` |
 | **Workflow** | A Cloudflare Workflow binding: the durable-steps substrate one journal mode runs on. Since #4924 the five workflow classes extend `PortThinkWorkflow` (`src/workflows/portThinkWorkflow.ts:34`), the sole `@cloudflare/think/workflows` importer in `src/`. | `src/workflows/jobPipelineWorkflow.ts`, `src/workflows/portThinkWorkflow.ts` |
@@ -57,7 +57,7 @@ them is the most common source of wrong claims about the engine.
 There is one composed step registry, not one registry per family.
 `JobStepRegistry` (`src/services/jobPipelineSteps.ts:49`) is a single
 `Map<string, JobStepHandler>` (step name → handler), and
-`createPipelineStepRegistry` (`src/services/enrichPipelineJobs.ts:422`)
+`createPipelineStepRegistry` (`src/supra/supraflo/adapters/enrichPipelineJobs.ts:422`)
 composes every family into it: the five generic families
 (feed/enrich/analyze/generate/deliver) plus screener steps (#4190),
 options steps (#4289), options-chain steps (#4780), and research steps
@@ -74,7 +74,7 @@ families are the five pipeline jobs of the job system — see
 - **feed** acquires external data into the dataset store
   (`feed.pull`, `src/services/feedPipelineJobs.ts:67`);
 - **enrich** joins rows (`enrich.apply`,
-  `src/services/enrichPipelineJobs.ts:87`);
+  `src/supra/supraflo/adapters/enrichPipelineJobs.ts:87`);
 - **analyze** applies rule sets over enriched rows (`analyze.apply`,
   `src/services/analyzePipelineJobs.ts:58`);
 - **generate** shapes reports (`generate.apply`,
@@ -110,7 +110,7 @@ contracts — so every family runs on the generic steps — is the #4437
 decomposition work, not something the registry gives for free. The
 stock screener is redefined onto the generic steps (#5884,
 #4437 slice 6b3, the flip; completed in slice 6, #5827): the
-`screener` spec (v4, `src/config/jobDefinitionCatalog.ts:147`)
+`screener` spec (v4, `src/supra/supraflo/core/jobDefinitionCatalog.ts:147`)
 is ten nodes — five generic producing nodes plus a store node
 after each (`#6833`) — `feed.pull`, `enrich.apply` (with the
 `handOff: true` param), `analyze.apply` (params `ruleSets:
@@ -126,7 +126,7 @@ The screener's feed stage nevertheless reads through the generic feed
 machinery for its quotes (#5823): the step handler binds the quote /
 history deps over the #3941 capture-wired provider
 (`createScreenerFeedDepsFactories`,
-`src/services/screenerPipelineJobs.ts:208`), so a screen run's feed
+`src/supra/supraflo/adapters/screenerPipelineJobs.ts:208`), so a screen run's feed
 stage executes via the same provider construction the feed jobs run
 through (`createCaptureWiredFeedProvider`,
 `src/services/feedProviderWiring.ts`), freshness-gated per #5822
@@ -220,7 +220,7 @@ for every run — a broker substitution, forbidden by #5517), feed job `<provide
 `FEED_PIPELINE_CATALOG` (unknown provider refused by name,
 `SCREENER_FEED_JOB_UNKNOWN`), then derived `<feed>-enrich` →
 `-analyze` → `-generate`, injected into the per-node params by
-`screenerFamilyJobIds` (`src/services/screenerPipelineJobs.ts`).
+`screenerFamilyJobIds` (`src/supra/supraflo/adapters/screenerPipelineJobs.ts`).
 The run's single universe rides the feed node only when every
 shard naming one agrees (`screenerFeedNodeUniverse`); per-shard
 universes govern per unit (6b1), explicit-symbols shards name
@@ -288,7 +288,7 @@ sink at both residencies — the ScheduledAgent host's
 `deliverStepDepsForScheduledAgent` and the workflow host's
 inline deliver deps in `createJobPipelineWorkflowDeps` both set
 `screenerDeliverOutcome: buildDeliverDoor(env)` (the door,
-exported from `src/services/screenerPipelineJobs.ts`); without
+exported from `src/supra/supraflo/adapters/screenerPipelineJobs.ts`); without
 it a `deliver: true` dispatch refuses
 `DELIVER_SCREENER_SINK_NOT_CONFIGURED` and fails the run. The
 engine proof now dispatches with `deliver: true`. The payload
@@ -467,7 +467,7 @@ on the goal definition's analyze node: `goal.quota` →
 `goal.plan` → `goal.ledgerClaim` → `goal.stockLeg` →
 `goal.optionsLeg` → `goal.assemble` → `goal.ledgerComplete` →
 `goal.artifacts` (`GOAL_COMPOSITION_STEPS`,
-`src/services/screenerPipelineJobs.ts`). Each step's output is
+`src/supra/supraflo/adapters/screenerPipelineJobs.ts`). Each step's output is
 the next step's input, threading an accumulated
 `GoalCompositionState` (gather output, plan, ledger task, leg
 outcomes, assembled result) through to the artifacts step, which
@@ -531,7 +531,7 @@ threads through the leg, and the builder gives every step on a
 node the same params) and maps the analyzed artifact's standouts
 to the ScreeningResult the assemble node consumes
 (`goalStockLegResultFromAnalyzed`,
-`src/services/screenerPipelineJobs.ts`). The leg resolves its
+`src/supra/supraflo/adapters/screenerPipelineJobs.ts`). The leg resolves its
 symbols explicit → the ONE shared externalized default (the #5515
 default universe, `defaultUniverseId()`) → named refusal
 (`GOAL_STOCK_LEG_NO_SYMBOLS`) — the owner rule (2026-11-22):
@@ -649,7 +649,7 @@ residencies. Parity is pinned by
 <!-- 5883: screener enrich hand-off -->
 The screener's enrich application likewise runs as a generic step
 (#5883, #4437 slice 6a): `enrich.apply`
-(`src/services/enrichPipelineJobs.ts`) returns the gather-shaped
+(`src/supra/supraflo/adapters/enrichPipelineJobs.ts`) returns the gather-shaped
 hand-off the `analyze.apply` hand-off mode consumes
 (`resolveScreenerHandOff`: an object with `acquired.quotes` plus
 `platformRunId` / `taskId` / `timestamp` lineage) when the run's
@@ -860,14 +860,14 @@ pin the version a run started under (#5278).
 ### 2.1 The spec form: `JobDefinitionSpec`
 
 The hand-declared catalog form of a job is `JobDefinitionSpec`
-(`src/config/jobDefinitionCatalog.ts:73`). A spec declares an id, a
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:73`). A spec declares an id, a
 name, stages (a chain of `kind` + `step` nodes), parameters
 (`JobDefinitionParameter[]`), an execution mode, and schedule defaults.
 It is data: the catalog is validated on load and addressable by id +
-version (`src/config/jobDefinitionCatalog.ts:6-7`).
+version (`src/supra/supraflo/core/jobDefinitionCatalog.ts:6-7`).
 
 Exactly **one** spec exists today: `screener`
-(`src/config/jobDefinitionCatalog.ts:103`), "the six-stage stock screen:
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:103`), "the six-stage stock screen:
 feed → enrich → analyze → store → serve → deliver", with two parameters
 (`universe`, a required select, and `deliver`, a boolean defaulting to
 `false`) and an execution mode of sequential +
@@ -885,25 +885,25 @@ unblocked on that dependency and their builds are owner-sequenced.
 Parameters travel from spec to run in two steps:
 
 1. **Validation + generic binding** — `bindJobDefinitionParams`
-   (`src/services/jobDefinitionParamBinders.ts:89`) validates the
+   (`src/supra/supraflo/core/jobDefinitionParamBinders.ts:89`) validates the
    supplied parameters against the spec's declarations (unknown names
    refuse by name; a required parameter that is absent refuses) and
    then binds them *generically* from the declarations alone: type,
    enum source, default (literal or `{ setting }` reference),
    required-ness, and named derivations. The enum sources and
    derivations live in a small registry,
-   `src/config/jobDefinitionParamRegistry.ts` (`ENUM_SOURCES` at `:25`,
+   `src/supra/supraflo/core/jobDefinitionParamRegistry.ts` (`ENUM_SOURCES` at `:25`,
    `PARAM_DERIVATIONS` at `:33` — today two enum sources (`universes`,
    `tradeModes`, the latter read from the one venue vocabulary, #6036) and
    one derivation (`shardsForUniverse`)). There is no per-family binder code any more:
    the `BINDERS` record is deprecated and empty
-   (`src/services/jobDefinitionParamBinders.ts:28-31`, #5496), and a new
+   (`src/supra/supraflo/core/jobDefinitionParamBinders.ts:28-31`, #5496), and a new
    family is added as data — a spec declaration — not as code. The
    screener declares `universe` (`enumSource: "universes"`,
    `derivation: "shardsForUniverse"`) and `deliver` (`default: false`).
    The binder throws rather than returning a partially bound set.
 2. **Build** — `buildJobConfigFromSpec`
-   (`src/services/jobDefinitionSpecBuilder.ts:73`) turns the spec +
+   (`src/supra/supraflo/core/jobDefinitionSpecBuilder.ts:73`) turns the spec +
    bound parameters into a `RawJobConfig`. Its `withParams` (`:29`)
    spreads the run parameters into *every* step's params, recursively
    through children — a parameter is therefore visible to every step,
@@ -914,7 +914,7 @@ Parameters travel from spec to run in two steps:
 The only production caller of `buildJobConfigFromSpec` is the
 scheduled agent (`src/agents/scheduled-agent.ts:1405`, reached through
 `:1323-1332`). Per-stage overrides reach the builder through
-`bindStageOverrides` (`src/services/jobDefinitionParamBinders.ts:150`,
+`bindStageOverrides` (`src/supra/supraflo/core/jobDefinitionParamBinders.ts:150`,
 called at `src/agents/scheduled-agent.ts:1399`). Spec generation from
 UX or chat does not exist yet — see §5.
 
@@ -1126,7 +1126,7 @@ online (streaming) run". "Online" means streaming item-by-item, not
 delivery sync, which is allowed. The guard is enforced at the door
 (`src/agents/orchestrator/meshScreenDoor.ts:487`), at the scheduled
 agent (`src/agents/scheduled-agent.ts:1348`), at catalog load
-(`src/config/jobDefinitionCatalog.ts:179`), and at dispatch
+(`src/supra/supraflo/core/jobDefinitionCatalog.ts:179`), and at dispatch
 (`src/services/jobPipelineEngine.ts:814`). The full mode matrix,
 including refusal behavior, is in
 `docs/architecture/agentic/job-system.md` §7.
@@ -1141,7 +1141,7 @@ shape). Sharding is a run property, not a method: the engine branches
 on `mode.shape === "sharded"` (`src/services/jobPipelineEngine.ts:2778,
 2866`); a sharded shape with no shard keys refuses by name
 (`:2781`). The screener seam auto-shards when more than one shard id
-is present (`src/services/screenerPipelineJobs.ts:444`); the
+is present (`src/supra/supraflo/adapters/screenerPipelineJobs.ts:444`); the
 options-chain family declares sharded when symbols > 1. The old
 sharded-run method was retired in place in #5828 (renamed
 `runShardedRetired5828`, marked `@deprecated`, recorded in the
@@ -1166,7 +1166,7 @@ identifier in code. The three substrates, named by the invocation type
 
 The workflow residency is the durable path: the workflow host defines
 the per-run job in D1, creates the `JobPipelineWorkflow` instance, and
-polls the durable read-back (`src/workflows/optionsWorkflowHost.ts`).
+polls the durable read-back (`src/supra/supraflo/adapters/optionsWorkflowHost.ts`).
 Journal-as-spec — declaring the substrate in the definition — does not
 exist; see §2.4.
 
@@ -1458,7 +1458,7 @@ a hand-rolled raw-SQL adapter track beside it is drift.
 | Host | Wiring | File |
 |---|---|---|
 | ScheduledAgent | The only host wiring the OTel observers (§4); builds the control with stores, the SQL run recorder, the chained run-settled observers, and the OTel step journal. | `src/agents/scheduledTasksPipeline.ts:511` (`createScheduledAgentPipelineControl`), observers at `:563-580` |
-| Workflow (options / strategy / goal / comparison) | Defines the per-run job in D1 (workflow residency), creates the `JobPipelineWorkflow` instance, polls the durable read-back. Since #5270 the start is idempotent per run id (`attachToInFlightRun` + managed create). Passes `publisher: null` (three sites). | `src/workflows/optionsWorkflowHost.ts` |
+| Workflow (options / strategy / goal / comparison) | Defines the per-run job in D1 (workflow residency), creates the `JobPipelineWorkflow` instance, polls the durable read-back. Since #5270 the start is idempotent per run id (`attachToInFlightRun` + managed create). Passes `publisher: null` (three sites). | `src/supra/supraflo/adapters/optionsWorkflowHost.ts` |
 | Research / MCP command | Defines and runs research and MCP chains over the same control. | `src/services/researchJobCommands.ts` |
 | In-memory (test) | The in-memory adapter as the composition root for test execution. | `src/workflows/inMemoryWorkflowAdapter.ts` |
 
@@ -1563,7 +1563,7 @@ run-settled observer and the step journal in `otelProvider.ts`). But
 they are wired on **one host only** — the ScheduledAgent host
 (`src/agents/scheduledTasksPipeline.ts:563-580`). The workflow,
 options, research, and MCP hosts pass no observers, and several pass
-`publisher: null` (`src/workflows/optionsWorkflowHost.ts:327, 485,
+`publisher: null` (`src/supra/supraflo/adapters/optionsWorkflowHost.ts:327, 485,
 692`). Wiring observability on every host is #5489 (G2). The engine
 itself emits **zero log lines** (no `console` / `structuredLog` call
 in `src/services/jobPipelineEngine.ts`); what is observable about a
@@ -1662,7 +1662,7 @@ actions; the record lives with the callers.
 A new step family is a registration, not an engine change: write the
 step handler, add a `register*Step(registry, deps)` function, and pass
 the deps into `createPipelineStepRegistry`
-(`src/services/enrichPipelineJobs.ts:422-460`) — the screener,
+(`src/supra/supraflo/adapters/enrichPipelineJobs.ts:422-460`) — the screener,
 options, options-chain, and research families each landed exactly
 this way (#4190, #4289, #4780, #5118). A new job family is a
 definition (hand-built) or a spec (catalog opt-in, §2.1). A new host

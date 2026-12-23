@@ -175,7 +175,7 @@ owns the configuration resolution that made the outcome determinate.
 Parts of the platform already follow the data-first pattern:
 
 - job definition specs and parameters are data validated on load
-  (`src/config/jobDefinitionCatalog.ts`);
+  (`src/supra/supraflo/core/jobDefinitionCatalog.ts`);
 - the job catalogue and vocabulary are config JSON read through validating
   readers (`config/job-catalogue.json`, `config/vocabulary.json`);
 - many mode/default families live under `config/` and `src/config/` rather

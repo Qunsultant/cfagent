@@ -52,12 +52,12 @@
  * row (`recordOptionsServeReport`) through the orchestrator's
  * `recordOptionsServeSummary` door (`DatabaseORM` + DO storage).
  */
-import { recordOptionsRun } from "../agents/optionsRuns";
-import type { Env, ShardChainContext } from "../types";
-import type { ForeignKeysEnv } from "../data/d1ForeignKeys";
-import type { JobNodeConfig } from "../data/jobPipelinePorts";
-import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import { DynamicOptionsScreener, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, collateOpportunityScanShards, type OptionChainSource, type OpportunityScanResult } from "../trading";
+import { recordOptionsRun } from "../../../agents/optionsRuns";
+import type { Env, ShardChainContext } from "../../../types";
+import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
+import type { JobNodeConfig } from "../../../data/jobPipelinePorts";
+import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import { DynamicOptionsScreener, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, collateOpportunityScanShards, type OptionChainSource, type OpportunityScanResult } from "../../../trading";
 import { optionsPdfFileName } from "@supra/doc";
 // Issue #7213: the report generators are imported directly, not through the
 // trading barrel — the barrel no longer re-exports them, so a Node-only
@@ -69,43 +69,43 @@ import {
   optionsXlsxFileName,
 } from "@supra/doc";
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
-import { getSymbolEventCalendar } from "./eventCalendar";
+import { getSymbolEventCalendar } from "../../../services/eventCalendar";
 import { resolvePipelinePolicy } from "@supra/set";
-import { SHARD_RETRY_BUCKET } from "../supra/supraflo/core/shardJobs";
-import { withRetry } from "./resilience";
+import { SHARD_RETRY_BUCKET } from "../core/shardJobs";
+import { withRetry } from "../../../services/resilience";
 import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createWorkflowScreenDeliverService } from "@supra/pub/screen";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
-import type { ScheduledReportInput } from "./scheduledReports";
+import type { ScheduledReportInput } from "../../../services/scheduledReports";
 import {
   assembleOptionsResultForServe,
   runReportPipeline,
   serveReportStage,
   type ShardArtifactRow,
 } from "@supra/doc";
-import { consumeTabularGenerate } from "../supra/supraflo/adapters/stageTabularConsumer";
-import { buildShardScanRequest, shardBrokerStageInput } from "./shardExecutors";
+import { consumeTabularGenerate } from "./stageTabularConsumer";
+import { buildShardScanRequest, shardBrokerStageInput } from "../../../services/shardExecutors";
 import {
   memoryStageClaims,
   memoryStageStorage,
-} from "../workflows/optionsScreenWorkflow";
-import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import { createScannerScreenPorts } from "../workflows/strategyScreenPorts";
+} from "../../../workflows/optionsScreenWorkflow";
+import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+import { createScannerScreenPorts } from "../../../workflows/strategyScreenPorts";
 import {
   runStrategyScreenViaEngine,
   type OptionsEngineStores,
-} from "../workflows/optionsScreenEngine";
-import { shardScanRunId } from "./executionTreeIds";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../data/d1JobRunRecordAdapter";
-import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
-import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
-import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
-import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
+} from "../../../workflows/optionsScreenEngine";
+import { shardScanRunId } from "../../../services/executionTreeIds";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
+import type { JobRunRecorder } from "../core/jobPipelineEngine";
+import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
+import { stampBrokerStageInput } from "../../../workflows/optionsStepPorts";
+import { stageQueueSendFromEnv } from "./stageQueueTransport";
 
-import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "../supra/supraflo/core/jobPipelineSteps";
+import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "../core/jobPipelineSteps";
 import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,
   OPTIONS_CHAIN_DELIVER_STEP,
@@ -116,7 +116,7 @@ import {
   OPTIONS_CHAIN_STORE_STEP,
   optionsChainJobId,
   type OptionsChainFormat,
-} from "./optionsChainJobDefinition";
+} from "../../../services/optionsChainJobDefinition";
 
 /* ------------------------------------------------------------------ */
 /* Step dependencies                                                   */

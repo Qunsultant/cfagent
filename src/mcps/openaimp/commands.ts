@@ -244,7 +244,7 @@ import {
   levelsForJobListEnvelope,
   resolveJobListEnvelope,
   type JobListEnvelope,
-} from "../../config/asyncJobModes";
+} from "../../supra/supraflo/core/asyncJobModes";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,

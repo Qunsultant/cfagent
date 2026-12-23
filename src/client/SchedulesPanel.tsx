@@ -82,7 +82,7 @@ import { labelForBroker, useTenantProviders } from "./tenantProviders";
 import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForOperation,
-} from "../config/jobCatalogue";
+} from "../supra/supraflo/core/jobCatalogue";
 import { fetchAdminOverview } from "./iaaaAdminApi";
 import { CadenceModal } from "./scheduledOptionsManager/CadenceModal";
 import { ConfirmModal } from "./scheduledOptionsManager/ConfirmModal";

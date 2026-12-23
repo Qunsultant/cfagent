@@ -277,7 +277,7 @@ describe("4361-P05 the MCP mirror", () => {
     const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
     expect(perms).toContain("get_job_status: \"mcp:read\"");
     expect(perms).toContain("get_job_stage_status: \"mcp:read\"");
-    const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");
+    const modes = readFileSync(join(root, "src/supra/supraflo/core/asyncJobModes.ts"), "utf8");
     expect(modes).toContain("\"get_job_status\"");
     expect(modes).toContain("\"get_job_stage_status\"");
     // get_async_job keeps its verbatim passthrough shape (the issue's regression rule).

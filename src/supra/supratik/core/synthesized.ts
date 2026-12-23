@@ -46,7 +46,7 @@ import {
   systemProvenance,
 } from "../../../services/consolidatedScheduling";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import { reconcileChainSchedulesFromSource } from "../../../services/privacyReconcileService";
 import {
   chainFromRecord,

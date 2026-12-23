@@ -59,7 +59,7 @@ import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
-import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
+import { buildJobRunRecord, type JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,

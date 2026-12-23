@@ -73,7 +73,7 @@ import {
   readOptionsWorkflowRun,
   startComparisonWorkflow,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   DynamicOptionsScreener,

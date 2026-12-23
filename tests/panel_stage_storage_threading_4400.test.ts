@@ -53,7 +53,7 @@ import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 
 const USER = "storage_tester";
 

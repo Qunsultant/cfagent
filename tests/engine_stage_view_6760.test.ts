@@ -33,13 +33,13 @@ import {
   runFromReportDocument,
   stagesFromEngineViews,
   type WorkflowRunDocuments,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { handleWorkflowRunsRoutes, reportDocumentsFromCanonicalHit } from "../src/server/routes/handlers/workflowRuns";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
-import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
+import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/createRunLedgerPorts";
 import {
   createD1AuditReportDb,

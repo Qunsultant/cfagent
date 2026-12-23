@@ -49,7 +49,7 @@ import {
   buildEnrichJobSurfaceView,
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ANALYZE_PIPELINE_CATALOG,

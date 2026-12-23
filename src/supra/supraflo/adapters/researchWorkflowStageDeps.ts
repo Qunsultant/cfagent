@@ -19,15 +19,15 @@
  * feed + enrich outputs (they travel through `ctx.input`), and a missing one is a
  * coded stage-input failure — never a silent re-fetch in the workflow residency.
  */
-import type { Env } from "../types";
+import type { Env } from "../../../types";
 import type {
   ResearchStepDeps,
-} from "../services/researchPipelineJobs";
-import { createResearchStorePortsFromD1 } from "../data/createResearchStoreD1Ports";
-import { createWorkflowResearchStageServices } from "../services/researchWorkflowStageServices";
+} from "./researchPipelineJobs";
+import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
+import { createWorkflowResearchStageServices } from "../../../services/researchWorkflowStageServices";
 import {
   type ResearchDispatchTarget,
-} from "./researchScreenEngine";
+} from "../../../workflows/researchScreenEngine";
 
 function researchD1StoreUnbound(stage: string): Error {
   return new Error(

@@ -89,7 +89,7 @@ import { withSchedulePreserved } from "../../../supraflo/core/jobPipelineEngine"
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../../../supraflo/config/jobPipelineConfig";
+} from "../../../supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,

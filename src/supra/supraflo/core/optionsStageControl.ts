@@ -84,20 +84,20 @@
  *   never consults the factory.
  */
 
-import { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
-import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
-import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
-import type { Env } from "../types";
-import type { OptionsStageStorage } from "./optionsScreenPorts";
-import type { DynamicOptionsScreener, OptionChainSource } from "../trading";
-import type { ScanRunStore } from "../data/scanRunPorts";
+import { JobPipelineControl } from "./jobPipelineEngine";
+import { createJobPipelineControl } from "./jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "./jobPipelineSteps";
+import { JobPipelineError } from "./jobPipelineConfig";
+import type { Env } from "../../../types";
+import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
+import type { DynamicOptionsScreener, OptionChainSource } from "../../../trading";
+import type { ScanRunStore } from "../../../data/scanRunPorts";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
   OPTIONS_PIPELINE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
   type OptionsPipelineStage,
-} from "../supra/supraflo/core/stageRuntimeIds";
+} from "./stageRuntimeIds";
 import {
   comparisonJobId,
   optionsEngineStoresFromEnv,
@@ -106,13 +106,13 @@ import {
   registerOptionsScreenStep,
   strategyScreenJobId,
   type OptionsEngineStores,
-} from "./optionsScreenEngine";
+} from "../../../workflows/optionsScreenEngine";
 import {
   optionsArtifactKey,
-} from "./optionsScreenPorts";
+} from "../../../workflows/optionsScreenPorts";
 import {
   memoryStageStorage,
-} from "./optionsScreenWorkflow";
+} from "../../../workflows/optionsScreenWorkflow";
 import {
   BROKER_STAGE_INPUT_KEY,
   decodeBrokerStageInput,
@@ -120,8 +120,8 @@ import {
   rebuildOptionsStepDeps,
   type OptionsDecodedRequestShape,
   type OptionsRequestShape,
-} from "./optionsStepPorts";
-import { envStrings } from "../supra/supraflo/core/envStrings";
+} from "../../../workflows/optionsStepPorts";
+import { envStrings } from "./envStrings";
 
 export type OptionsStageControlOperation =
   | "run"

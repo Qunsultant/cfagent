@@ -36,7 +36,7 @@ fall into four groups.
 
 ### Catalog specs (12)
 
-From `src/config/jobDefinitionCatalog` — one definition per spec, under
+From `src/supra/supraflo/core/jobDefinitionCatalog` — one definition per spec, under
 both its spec id and its shortId where they differ:
 
 - feed
@@ -256,7 +256,7 @@ Where the 90 runtime rows come from: the SupraFlo job pipeline
 engine saves a definition whenever it defines a job
 (`defineJob` in `src/services/jobPipelineEngine.ts`), and the
 screener saves goal-options leg definitions
-(`src/services/screenerPipelineJobs.ts`). The `pipe:*` sources, the
+(`src/supra/supraflo/adapters/screenerPipelineJobs.ts`). The `pipe:*` sources, the
 extra enrich/analyze/generate/deliver stages, and the run-scoped
 screen ids are all runtime-saved, not seeded.
 

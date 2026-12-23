@@ -57,7 +57,7 @@ import {
   ENRICH_SCREENER_STEP,
   registerEnrichStep,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";

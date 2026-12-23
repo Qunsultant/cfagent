@@ -21,7 +21,7 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";

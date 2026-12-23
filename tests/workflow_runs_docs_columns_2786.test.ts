@@ -39,7 +39,7 @@ import {
   runFromReportDocument,
   type WorkflowRun,
   type WorkflowRunStage,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import {
   canonicalBodyStages,
   docsFamilyForRunSummary,
@@ -49,9 +49,9 @@ import {
 } from "../src/server/routes/handlers/workflowRuns";
 import { documentRunSource } from "../src/client/docsAndReports";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
-import type { JobOutcomeInput, JobOutcomeRow } from "../src/services/jobOutcomes";
-import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobOutcomeInput, JobOutcomeRow } from "../src/supra/supraflo/core/jobOutcomes";
+import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import type { RunSummary } from "../src/services/runSummaries";
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/createRunLedgerPorts";
 import { createAuditReportAdapter } from "../src/data/createAuditReportPorts";

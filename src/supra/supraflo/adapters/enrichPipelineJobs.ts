@@ -27,12 +27,12 @@
  * analyze.apply (#3537) plus generate.apply (#3538)
  * (createPipelineStepRegistry) — no second engine entry.
  */
-import type { DataProviderId, IndexId } from "../trading";
+import type { DataProviderId, IndexId } from "../../../trading";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
 } from "@supra/tap";
-import type { EnrichedDatasetStore } from "../data/enrichedDatasetPorts";
+import type { EnrichedDatasetStore } from "../../../data/enrichedDatasetPorts";
 import {
   buildEnrichJobRegistry,
   buildEnrichStatus,
@@ -44,7 +44,7 @@ import {
   type EnrichJoinSource,
   type EnrichRunResult,
   type EnrichStatusView,
-} from "./enrichJobs";
+} from "../../../services/enrichJobs";
 import {
   createFeedStepRegistry,
   unitPartitionSymbols,
@@ -55,10 +55,10 @@ import {
   registerAnalyzeStep,
   registerScreenerAnalyzeStep,
   type AnalyzeStepDeps,
-} from "../supra/supraflo/adapters/analyzePipelineJobs";
+} from "./analyzePipelineJobs";
 import {
   type GenerateStepDeps,
-} from "../supra/supraflo/adapters/generatePipelineJobs";
+} from "./generatePipelineJobs";
 // SupraDoc #7152 — the ONE generate.apply handler. The composition
 // registers it (not the legacy registerGenerateStep): a step naming
 // a generateJobId runs the generate-job contract through the engine
@@ -68,7 +68,7 @@ import { registerSupraDocGenerateStep } from "@supra/doc";
 import {
   registerStoreStep,
   type StoreStepDeps,
-} from "../supra/supraflo/adapters/storePipelineJobs";
+} from "./storePipelineJobs";
 import { registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   registerScreenerSteps,
@@ -77,7 +77,7 @@ import {
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../supra/supraflo/adapters/optionsPipelineJobs";
+} from "./optionsPipelineJobs";
 import {
   registerResearchSteps,
   type ResearchStepDeps,
@@ -86,13 +86,13 @@ import {
   registerOptionsChainSteps,
   type OptionsChainStepDeps,
 } from "./optionsChainPipelineJobs";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "../supra/supraflo/core/jobPipelineEngine";
-import { withSchedulePreserved } from "../supra/supraflo/core/jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "../supra/supraflo/core/jobPipelineSteps";
+} from "../core/jobPipelineEngine";
+import { withSchedulePreserved } from "../core/jobPipelineEngine";
+import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "../core/jobPipelineSteps";
 import {
   registerSeedingStep,
   type SeedingStepDeps,

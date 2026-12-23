@@ -48,7 +48,7 @@ never carries it.
 ### Why the failure is unconditional for these tools
 
 `stock_copilot_status/control/introspect/learnings/evaluate` are in
-`SYNCHRONOUS_MCP_TOOLS` (`src/config/asyncJobModes.ts:311`, #3624/#3605):
+`SYNCHRONOUS_MCP_TOOLS` (`src/supra/supraflo/core/asyncJobModes.ts:311`, #3624/#3605):
 never wrapped into async jobs, in BOTH the /mcp handler
 (`handler.ts:220`) and the in-turn adapter (`src/agents/mcpAdapter.ts:71`).
 The queued `mcp.tool` path is the ONLY path that supplies storage today —
@@ -113,7 +113,7 @@ in it is an invalid value.
 
 ## Async invocation today (evidence for the async sub-issue)
 
-- `HTTP_DELIVERY_MODE` (`sync`|`queued`, `src/config/asyncJobModes.ts`)
+- `HTTP_DELIVERY_MODE` (`sync`|`queued`, `src/supra/supraflo/core/asyncJobModes.ts`)
   governs /mcp tools/call wrapping, resolved run > session > user > env >
   builtin. But `SYNCHRONOUS_MCP_TOOLS` exempts `stock_copilot_*` in every
   mode — the exclusion "stands in every mode", so even

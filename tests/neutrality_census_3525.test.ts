@@ -1802,7 +1802,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/tokens.css", "etrade", 5],
   ["src/client/tradeExecutionPreviewModel.ts", "etrade", 5],
   ["src/config/agenticPaymentsModes.ts", "etrade", 1],
-  ["src/config/asyncJobModes.ts", "etrade", 5],
+  ["src/supra/supraflo/core/asyncJobModes.ts", "etrade", 5],
   ["src/config/cloudflareBrowserMiscModes.ts", "etrade", 15],
   ["src/config/cloudflareBrowserMiscModes.ts", "yahoo", 2],
   ["src/config/curatedStockUniverse.ts", "yahoo", 1],
@@ -2096,9 +2096,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/discoveryService.ts", "yahoo", 1],
   ["src/services/durableFibers.ts", "etrade", 2],
   ["src/services/enrichJobs.ts", "yahoo", 4],
-  ["src/services/enrichPipelineJobs.ts", "alpaca", 2],
-  ["src/services/enrichPipelineJobs.ts", "nasdaq", 1],
-  ["src/services/enrichPipelineJobs.ts", "yahoo", 2],
+  ["src/supra/supraflo/adapters/enrichPipelineJobs.ts", "alpaca", 2],
+  ["src/supra/supraflo/adapters/enrichPipelineJobs.ts", "nasdaq", 1],
+  ["src/supra/supraflo/adapters/enrichPipelineJobs.ts", "yahoo", 2],
   // #7402 S2: the watchlist methods delegate to the platform, so the
   // file sheds the six duplicated implementation lines — but the
   // delegation narrows the platform row's wider source union back onto
@@ -2197,10 +2197,10 @@ const BASELINE: Array<[string, string, number]> = [
   // quote/history deps over the #3941 capture-wired provider — naming the
   // provider is the registry's job (the per-provider binds + the refusal
   // names + the factory's doc comment).
-  ["src/services/screenerPipelineJobs.ts", "alpaca", 3],
-  ["src/services/screenerPipelineJobs.ts", "etrade", 4],
-  ["src/services/screenerPipelineJobs.ts", "nasdaq", 2],
-  ["src/services/screenerPipelineJobs.ts", "yahoo", 12],
+  ["src/supra/supraflo/adapters/screenerPipelineJobs.ts", "alpaca", 3],
+  ["src/supra/supraflo/adapters/screenerPipelineJobs.ts", "etrade", 4],
+  ["src/supra/supraflo/adapters/screenerPipelineJobs.ts", "nasdaq", 2],
+  ["src/supra/supraflo/adapters/screenerPipelineJobs.ts", "yahoo", 12],
   ["src/supra/suprapub/adapters/screeningDelivery.ts", "etrade", 6],
   ["src/services/screeningRuntime.ts", "etrade", 3],
   ["src/services/screeningRuntime.ts", "yahoo", 13],
@@ -2227,7 +2227,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprapub/adapters/userEmailDestination.ts", "etrade", 1],
   ["src/services/webFetch.ts", "etrade", 2],
   ["src/supra/supraflo/core/workflowLifecycle.ts", "etrade", 1],
-  ["src/services/workflowRuns.ts", "etrade", 1],
+  ["src/supra/supraflo/core/workflowRuns.ts", "etrade", 1],
   ["src/services/x402CheckoutAdapter.ts", "etrade", 1],
   ["src/services/x402PaymentPath.ts", "etrade", 1],
   ["src/telemetry/resourceUsagePorts.ts", "etrade", 1],
@@ -2417,7 +2417,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/workflows/manualOptionsScreen.ts", "etrade", 4],
   ["src/workflows/manualPanelScreen.ts", "etrade", 2],
   ["src/workflows/optionsScreenPorts.ts", "etrade", 3],
-  ["src/workflows/optionsStageControl.ts", "etrade", 5],
+  ["src/supra/supraflo/core/optionsStageControl.ts", "etrade", 5],
   // #4473 INTEGRATION: the universe stage input's descriptor names
   // the nasdaq screen-universe provider — the provider literal the
   // route resolution requires (nasdaqUniverseProviderFromRoute
@@ -2494,7 +2494,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/product/copilot-broker-capability.md", "etrade", 4],
   ["docs/architecture/product/copilot-broker-capability.md", "yahoo", 1],
   ["src/agents/orchestrator.ts", "alpaca", 1],
-  ["src/config/asyncJobModes.ts", "alpaca", 1],
+  ["src/supra/supraflo/core/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----
   ["docs/agents/options-report-inventory.md", "etrade", 4],
   ["docs/agents/options-report-inventory.md", "yahoo", 1],

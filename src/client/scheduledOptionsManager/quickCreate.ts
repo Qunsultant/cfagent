@@ -3,7 +3,7 @@
  *
  * The bulk-create plan for the Schedules home: the jobs the create form
  * offers (the catalogue's form jobs, in catalogue order — see
- * `creatableJobCatalogueEntries` in `src/config/jobCatalogue.ts`), each
+ * `creatableJobCatalogueEntries` in `src/supra/supraflo/core/jobCatalogue.ts`), each
  * with its default schedule / universe / delivery; all creatable jobs
  * ticked by default; one action creates them through the existing
  * POST /api/schedules/create route, via the form's single
@@ -41,7 +41,7 @@
  * form, cadence included) — nothing new is built for it; the created
  * rows are ordinary rows in the one list.
  */
-import { creatableJobCatalogueEntries, type JobCatalogueEntry } from "../../config/jobCatalogue";
+import { creatableJobCatalogueEntries, type JobCatalogueEntry } from "../../supra/supraflo/core/jobCatalogue";
 import { etToUtcCron } from "../options/cronTime";
 import type { CreateScheduleBody } from "../jobsApi";
 import { buildScheduleSubmission } from "./payloadBuilders";

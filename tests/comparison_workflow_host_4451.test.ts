@@ -59,7 +59,7 @@ import {
   awaitOptionsWorkflowRun,
   readOptionsWorkflowRun,
   startComparisonWorkflow,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,

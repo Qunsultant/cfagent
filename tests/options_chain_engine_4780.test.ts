@@ -34,7 +34,7 @@ import {
 import {
   createOptionsChainStepRegistry,
   type OptionsChainStepDeps,
-} from "../src/services/optionsChainPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsChainPipelineJobs";
 import type { ShardChainContext } from "../src/types";
 import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 

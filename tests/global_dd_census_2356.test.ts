@@ -139,7 +139,7 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
 /** The step-4c families: zero above-layer sites remain. */
 const STEP4C_SERVICE_FILES = [
   "src/services/goalScenarioStore.ts",
-  "src/services/jobOutcomes.ts",
+  "src/supra/supraflo/core/jobOutcomes.ts",
   "src/services/strategyReviews.ts",
   "src/services/outcomeTracking.ts",
   "src/services/screeningActivity.ts",
@@ -469,7 +469,7 @@ describe("global D-D census: surface 2 — (x as any).exec above the layer", () 
 
 const PREPARE_ALLOW_LIST: Array<[string, number, string]> = [
   ["src/aspects/transactionAspect.ts", 1, "permanent — the aspect's own D1 leg, in-role"],
-  ["src/services/receiptSurface.ts", 3, "#7530 DO-exit: receipt read-back over D1 prepare() (was storage-exec surface 1); port move still owed"],
+  ["src/server/routes/handlers/maintenance.ts", 2, "#8250 DO-exit: maintenance prepare() sites; port move still owed"],
   ["src/supra/suprares/core/challengerPromotionD1.ts", 4, "#7530 DO-exit: challenger promotion batch over D1 prepare() in core/ — adapter-home move still owed"],
   // Since step 4f (#2362) this is the ONLY above-layer prepare
   // population: the surface is fully regularized.
@@ -589,21 +589,21 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_data_providers: { layer: [] },
   mas_data_provider_routes: { layer: [] },
   mas_data_captures: { layer: [] },
-  mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_opportunity_scans: { layer: [] },
+  mas_discovery_runs: { layer: [] },
+  mas_discovery_setup_runs: { layer: [] },
+  mas_discovery_alerts: { layer: [] },
+  mas_iv_history: { layer: [] },
+  mas_strategy_profiles: { layer: [] },
+  mas_feed_snapshots: { layer: [] },
   paused_schedules: { layer: [] },
   unified_schedules: { layer: [] },
-  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
-  mas_messages: { layer: ["src/data/schemaComponent/dmlEntries.ts", "src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_events: { layer: ["src/data/schemaComponent/dmlEntries.ts", "src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_memory: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_enrichment_runs: { layer: ["src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
+  mas_messages: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_events: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_memory: { layer: [] },
   mas_watchlists: { layer: [] },
-  mas_transactions: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_transactions: { layer: [] },
   mas_trades: { layer: [] },
   mas_categories: { layer: [] },
   mas_external_ads: { layer: [] },
@@ -616,7 +616,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_scenarios: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_outcomes: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_job_outcomes: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
-  mas_job_outcomes_meta: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
+  mas_job_outcomes_meta: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
   mas_strategy_reviews: { layer: ["src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
   mas_outcome_tracking: { layer: ["src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
   mas_comparison_arm_outcomes: { layer: ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
@@ -634,7 +634,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_async_jobs: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
   mas_runs: { layer: ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
   mas_run_aliases: { layer: ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
-  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_autopilot: { layer: [] },
   mas_policy_verdicts: { layer: [] },
   mas_report_confirmations: { layer: [] },
   mas_screener_presets: { layer: ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
@@ -734,9 +734,8 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
     // port (createSettingsPorts) writes mas_settings over D1
     // directly, so only the catalogue registration still names
     // the DO DML codes.
-    expect(codeRefs).toEqual([
-      "src/data/schemaComponent/doDmlEntries.ts",
-    ]);
+    // #8250: doDmlEntries archived; no src file names the DO DML codes.
+    expect(codeRefs).toEqual([]);
   });
 
   it("the only DDL ensurer is the settings port's adapter", () => {

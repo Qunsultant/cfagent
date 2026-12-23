@@ -97,7 +97,7 @@ import {
   type ResolvedSwitch,
   type ScopeLevels,
   type ScopedModes,
-} from "./modeSwitch";
+} from "../../../config/modeSwitch";
 
 /** The two HTTP/MCP delivery variants behind the switch. */
 export type HttpDeliveryMode = "sync" | "queued";

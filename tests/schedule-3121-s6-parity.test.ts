@@ -54,7 +54,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { buildCronDispatchRecord } from "../src/services/consolidatedCronEntries";
 import {
   SCHEDULES_HOME_VIEWS,
@@ -191,7 +191,7 @@ describe("S6-P04 U-08 corrected", () => {
     expect(panel).toContain("?tab=workflow-runs&run=<id>");
     expect(panel).toContain("#2777");
     expect(panel).toContain("#3163");
-    const runs = source("src/services/workflowRuns.ts");
+    const runs = source("src/supra/supraflo/core/workflowRuns.ts");
     expect(runs).toContain("schedule_id?: string | null");
     expect(runs).toContain("#3810");
   });
@@ -288,7 +288,7 @@ describe("S6-P06 worker-cron admitted to the ledger builder (S5 decision 9)", ()
   });
 
   it("the SYSTEMS allowlist names worker-cron (S5 decision 9 follow-up)", () => {
-    const builder = source("src/services/jobRunRecords.ts");
+    const builder = source("src/supra/supraflo/core/jobRunRecords.ts");
     expect(builder).toContain('"worker-cron"');
   });
 

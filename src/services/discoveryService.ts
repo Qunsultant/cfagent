@@ -120,7 +120,7 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import { panelResultToPipelineResult } from "../workflows/strategyScreenPorts";
 import type { PanelDiscoveryResult } from "./recommendationKernel";
 

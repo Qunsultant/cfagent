@@ -47,7 +47,7 @@ Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architect
 
 ### Job catalogue
 
-`config/job-catalogue.json`, read by `src/config/jobCatalogue.ts`, is the one
+`config/job-catalogue.json`, read by `src/supra/supraflo/core/jobCatalogue.ts`, is the one
 externalized list of schedulable jobs for the surfaces it covers. Each job is
 listed once with a stable unique id, kind, operation/callback address,
 default cadence where applicable, and broker/mode/account requirements. The
@@ -61,7 +61,7 @@ this document.
 
 ### Job definition specs
 
-`src/config/jobDefinitionCatalog.ts` carries versioned `JobDefinitionSpec`
+`src/supra/supraflo/core/jobDefinitionCatalog.ts` carries versioned `JobDefinitionSpec`
 records: stages, steps, parameters, execution mode, axes, and schedule
 defaults as data. Specs are validated on load and addressable by id +
 version. An unknown stage/step/mode or undeclared parameter refuses by name
@@ -73,7 +73,7 @@ as one already-seeded editing surface.
 
 ### Parameter registry
 
-`src/config/jobDefinitionParamRegistry.ts` owns named enum sources and named
+`src/supra/supraflo/core/jobDefinitionParamRegistry.ts` owns named enum sources and named
 parameter derivations for job specs. A spec parameter that names an unknown
 `enumSource` or `derivation` refuses at load/validation time. This keeps
 family binders data-driven: the spec names the source/derivation, the
@@ -119,7 +119,7 @@ replace the job catalogue.
 
 `JobStepRegistry` (`src/services/jobPipelineSteps.ts`) is the engine's step
 registry. `createPipelineStepRegistry`
-(`src/services/enrichPipelineJobs.ts`) composes the full registry every
+(`src/supra/supraflo/adapters/enrichPipelineJobs.ts`) composes the full registry every
 residency builds: generic feed/enrich/analyze/generate/store/deliver steps and
 registered family steps. A spec names a step; the registry resolves it; an
 unregistered step is a definition/registry failure, not a reason for a host to
@@ -298,9 +298,9 @@ that reader's validation, not copied into this document as a second list.
 
 | Product | Complete features | Evidence |
 |---|---|---|
-| Job catalogue | One externalized schedulable-job list; stable unique job id; kind; operation/callback address; default cadence where applicable; broker/mode/account requirements; uniqueness/address validation on read; planner/picker/system-job/schedule-kind readers | `config/job-catalogue.json`, `src/config/jobCatalogue.ts`, #5880 open |
-| Job definition specs | Versioned `JobDefinitionSpec`; stages; steps; parameters; execution mode; axes; schedule defaults; id+version addressing; load-time refusal for unknown stage/step/mode and undeclared parameter | `src/config/jobDefinitionCatalog.ts` |
-| Parameter registry | Named enum sources; named derivations; unknown `enumSource`/`derivation` refusal at load/validation | `src/config/jobDefinitionParamRegistry.ts` |
+| Job catalogue | One externalized schedulable-job list; stable unique job id; kind; operation/callback address; default cadence where applicable; broker/mode/account requirements; uniqueness/address validation on read; planner/picker/system-job/schedule-kind readers | `config/job-catalogue.json`, `src/supra/supraflo/core/jobCatalogue.ts`, #5880 open |
+| Job definition specs | Versioned `JobDefinitionSpec`; stages; steps; parameters; execution mode; axes; schedule defaults; id+version addressing; load-time refusal for unknown stage/step/mode and undeclared parameter | `src/supra/supraflo/core/jobDefinitionCatalog.ts` |
+| Parameter registry | Named enum sources; named derivations; unknown `enumSource`/`derivation` refusal at load/validation | `src/supra/supraflo/core/jobDefinitionParamRegistry.ts` |
 | Vocabulary/picker registry | Axes `provider`, `dataset`, `universe`, `sector`, `exchange`, `broker`, `asset`, `mode`; ids/aliases; defaults; conflations; provider×dataset matrix; wrong-axis refusal; picker returns canonical ids | `config/vocabulary.json`, `src/config/vocabulary.ts`, #6448/#6683 open |
 | Capability registry | `CapabilityEntry` id, stage, capability statement, source, inputs, outputs, provenance, owner, status, verification test; `shipped` requires passing verification; contract-only stays planned | `src/agentic/capabilityRegistry.ts` |
 | Step registry | One composed `JobStepRegistry`; generic feed/enrich/analyze/generate/store/deliver steps; registered family steps; unregistered step refusal; bespoke screener family still registered until #5828 | `src/services/jobPipelineSteps.ts`, `createPipelineStepRegistry` |

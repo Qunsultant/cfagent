@@ -51,13 +51,13 @@
  * `src/client/navConfig.ts` imports its JSON. Nothing here touches
  * the Worker, the DOM, or node APIs.
  */
-import raw from "../../config/job-catalogue.json";
-import type { ScheduleListKind } from "./scheduleListModes";
+import raw from "../../../../config/job-catalogue.json";
+import type { ScheduleListKind } from "../../../config/scheduleListModes";
 // Trading boundary (#290/#8328): two public surfaces — index.ts
 // (server) and client.ts (browser). This module is client-reachable,
 // so it imports the broker registry through client.ts; the server
 // barrel drags node:async_hooks into the browser bundle.
-import { isBrokerId, type BrokerId } from "../trading/client";
+import { isBrokerId, type BrokerId } from "../../../trading/client";
 
 /** The Schedules home kind family a job belongs to. */
 export type JobCatalogueKind = ScheduleListKind;
