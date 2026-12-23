@@ -141,7 +141,7 @@ export async function runScheduledScreeningSteps(
                 overallWinRate: track.winRate,
                 now,
               });
-              recordReselectionProposal(orm, userLogin, proposal);
+              await recordReselectionProposal(orm, userLogin, proposal, env as { AGENT_DB?: D1Database });
               proposals++;
             }
             if (proposals > 0) {

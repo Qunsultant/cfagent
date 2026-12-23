@@ -47,9 +47,9 @@ Criteria panels generated from the one filter definition
 primitives with dark/light/system themes consistent across all elements.
 CTO owns the definition and generated doors/client; CPO generates the UI
 from it. The vocabulary the panels render is the one catalogue definition
-(see [`cto-vocabulary-duplicates.md`](cto-vocabulary-duplicates.md));
+(see [`cto-vocabulary-duplicates.md`](../deprecations/cto-vocabulary-duplicates.md));
 presets saved from the panels land in the one D1 ledger (see
-[`cto-preset-adapters.md`](cto-preset-adapters.md)).
+[`cto-preset-adapters.md`](../deprecations/cto-preset-adapters.md)).
 
 ## Zero-caller proof
 

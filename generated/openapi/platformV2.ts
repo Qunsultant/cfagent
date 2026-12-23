@@ -1535,6 +1535,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/options/screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen option contracts by query
+         * @description Screen option contracts by query
+         */
+        get: operations["api_options_screen_read"];
+        put?: never;
+        /**
+         * Run an options contract screen
+         * @description Run an options contract screen
+         */
+        post: operations["api_options_screen_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market-data/quotes": {
         parameters: {
             query?: never;
@@ -45977,6 +46001,280 @@ export interface operations {
                         window?: string | null;
                         resetAt?: string | null;
                         resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_options_screen_read: {
+        parameters: {
+            query?: {
+                sector?: string;
+                contractType?: string;
+                minDelta?: string;
+                maxDelta?: string;
+                minGamma?: string;
+                maxGamma?: string;
+                minTheta?: string;
+                maxTheta?: string;
+                minIv?: string;
+                maxIv?: string;
+                minVolume?: string;
+                minOi?: string;
+                maxSpreadPct?: string;
+                maxQuoteAgeSeconds?: string;
+                minDte?: string;
+                maxDte?: string;
+                moneyness?: string;
+                symbols?: string;
+                maxUnderlyings?: string;
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Screen option contracts by query response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        totalUnderlyingsScanned: number;
+                        totalContractsEvaluated: number;
+                        matchedCount: number;
+                        totalMatches?: number;
+                        rejectionCount?: number;
+                        filterApplied: {
+                            [key: string]: unknown;
+                        };
+                        filterSummary: string;
+                        contracts: {
+                            [key: string]: unknown;
+                        }[];
+                        scannedAt: string;
+                        /** @enum {string} */
+                        dataSource?: "live" | "calibrated-demo";
+                        quoteQuality?: {
+                            [key: string]: unknown;
+                        };
+                        /** @enum {string} */
+                        status: "matches_found" | "no_matches" | "error";
+                        validationError?: string;
+                        fetchErrors?: ({
+                            symbol: string;
+                            reason: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        warnings?: string[];
+                        rejections?: {
+                            [key: string]: unknown;
+                        }[];
+                        putCallRatios?: {
+                            [key: string]: {
+                                putCallRatio: number;
+                                signal: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                        pdfKey?: string;
+                        reportUrl?: string;
+                        xlsxKey?: string;
+                        xlsxUrl?: string;
+                        csvKey?: string;
+                        csvUrl?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unknown operation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_options_screen_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    underlyingSymbols?: string[];
+                    maxUnderlyings?: number;
+                    sector?: string;
+                    /** @description CALL | PUT | BOTH */
+                    contractType?: string;
+                    minVolume?: number;
+                    minOpenInterest?: number;
+                    maxSpreadPct?: number;
+                    maxQuoteAgeSeconds?: number;
+                    minDelta?: number;
+                    maxDelta?: number;
+                    minGamma?: number;
+                    maxGamma?: number;
+                    minTheta?: number;
+                    maxTheta?: number;
+                    minVega?: number;
+                    maxVega?: number;
+                    minRho?: number;
+                    maxRho?: number;
+                    minPrice?: number;
+                    maxPrice?: number;
+                    minImpliedVolatility?: number;
+                    maxImpliedVolatility?: number;
+                    minDte?: number;
+                    maxDte?: number;
+                    expirationDteBands?: {
+                        minDte: number;
+                        maxDte: number;
+                        maxExpirations?: number;
+                    }[];
+                    /** @description ITM | OTM | ATM | ALL */
+                    moneyness?: string;
+                    maxStrikeDistancePct?: number;
+                    limit?: number;
+                    /** @description volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance */
+                    sortBy?: string;
+                    pushToSlack?: boolean;
+                    slackChannel?: string;
+                    universe?: string;
+                    emailTo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Run an options contract screen response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        totalUnderlyingsScanned: number;
+                        totalContractsEvaluated: number;
+                        matchedCount: number;
+                        totalMatches?: number;
+                        rejectionCount?: number;
+                        filterApplied: {
+                            [key: string]: unknown;
+                        };
+                        filterSummary: string;
+                        contracts: {
+                            [key: string]: unknown;
+                        }[];
+                        scannedAt: string;
+                        /** @enum {string} */
+                        dataSource?: "live" | "calibrated-demo";
+                        quoteQuality?: {
+                            [key: string]: unknown;
+                        };
+                        /** @enum {string} */
+                        status: "matches_found" | "no_matches" | "error";
+                        validationError?: string;
+                        fetchErrors?: ({
+                            symbol: string;
+                            reason: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        warnings?: string[];
+                        rejections?: {
+                            [key: string]: unknown;
+                        }[];
+                        putCallRatios?: {
+                            [key: string]: {
+                                putCallRatio: number;
+                                signal: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                        pdfKey?: string;
+                        reportUrl?: string;
+                        xlsxKey?: string;
+                        xlsxUrl?: string;
+                        csvKey?: string;
+                        csvUrl?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Unknown operation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
                     };
                 };
             };
