@@ -35,9 +35,9 @@ import type { ProjectedAsyncJobRow } from "../data/runLedgerPorts";
 import { resolveCanonicalReportBody } from "./scheduledReports";
 import type { ScheduledReportHit } from "./scheduledReports";
 import { runSummaryFromReport, type RunSummary } from "./runSummaries";
-import type { WorkflowRunJobRow, WorkflowRunOutcomeRow } from "./workflowRuns";
-import { listD1JobRunRecords } from "./jobRunRecordReads";
-import type { JobRunRecord } from "./jobRunRecords";
+import type { WorkflowRunJobRow, WorkflowRunOutcomeRow } from "../supra/supraflo/core/workflowRuns";
+import { listD1JobRunRecords } from "../supra/supraflo/core/jobRunRecordReads";
+import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import type { Env } from "../types";
 
 /** A projected D1 report row as the DO read's hit shape. */

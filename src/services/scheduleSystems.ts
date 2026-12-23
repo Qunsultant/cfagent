@@ -107,7 +107,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "Three execution systems — Orchestrator durable schedules, ScheduledAgent goals, and Worker cron triggers — behind ONE logical schedule store (issue #3121 Phase 2, #3123): the unified ScheduleStore port (`unified_schedules`, one record model, one management service), physically placed by ownership — OrchestratorAgent instances host screen/followup/worker-duty records, the ScheduledAgent hosts goal records — with the Agents SDK scheduler staying the alarm substrate.",
     evidence:
-      "SCHEDULE_SYSTEMS in this module; src/data/unifiedSchedulePorts.ts; src/services/unifiedScheduleManagement.ts; src/agents/scheduled-agent.ts goals in the unified store; OrchestratorAgent this.schedule API arms the alarm.",
+      "SCHEDULE_SYSTEMS in this module; src/supra/supratik/ports/unifiedSchedulePorts.ts; src/services/unifiedScheduleManagement.ts; src/agents/scheduled-agent.ts goals in the unified store; OrchestratorAgent this.schedule API arms the alarm.",
   },
   {
     question: "Which component manages durable schedules?",
@@ -121,7 +121,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "No. One logical store now holds both (the unified `unified_schedules` table behind the ScheduleStore port), but different creation surfaces (/api/schedule/goals vs /api/schedules/create) and different execution (tick-evaluated, budget-checked job creation vs direct callback wake). Treating a goal id as a schedule id, or vice versa, is a category error.",
     evidence:
-      "src/supra/supratik/config/builtin-scheduled-goals.json (built-in goals) vs src/agents/orchestrator.ts CREATABLE_SCHEDULE_CALLBACKS; src/server.ts scheduled() */30 dispatch; src/data/unifiedSchedulePorts.ts (one record model, kind=goal vs kind=screen).",
+      "src/supra/supratik/config/builtin-scheduled-goals.json (built-in goals) vs src/agents/orchestrator.ts CREATABLE_SCHEDULE_CALLBACKS; src/server.ts scheduled() */30 dispatch; src/supra/supratik/ports/unifiedSchedulePorts.ts (one record model, kind=goal vs kind=screen).",
   },
   {
     question: "What, if anything, unifies the two user-facing systems today?",
@@ -148,7 +148,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "System, job/goal id, operation/callback, started/finished, a three-valued outcome (success/failure/skipped — skipped is its own value because executors genuinely skip), triggeredBy (manual/scheduled/triggered/copilot/autopilot — the five dispatch modes, #5028), the §4 consolidated-ledger linkage (trigger — the eight-valued ledger vocabulary sitting alongside triggeredBy per the O4 decision — plus scheduleId, asyncJobId, and workflowId, each an explicit null when the run has none), error text on failure, the skip reason on skipped, and a descriptor plus artifact references on success. A failure without error text and a skip without a reason cannot be constructed.",
     evidence:
-      "src/data/jobRunRecordPorts.ts; src/services/jobRunRecords.ts buildJobRunRecord; src/services/consolidatedScheduling.ts resolveLedgerTrigger; tests/job-run-records-2964.test.ts.",
+      "src/data/jobRunRecordPorts.ts; src/supra/supraflo/core/jobRunRecords.ts buildJobRunRecord; src/services/consolidatedScheduling.ts resolveLedgerTrigger; tests/job-run-records-2964.test.ts.",
   },
   {
     question: "Which firings leave a per-run record?",

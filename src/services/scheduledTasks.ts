@@ -63,9 +63,9 @@ import {
 } from "../trading";
 import { ETradeService } from "./etrade";
 import { generationId, newRunId } from "./executionTreeIds";
-import { hasActiveChain } from "./asyncJobGate";
+import { hasActiveChain } from "../supra/supraflo/core/asyncJobGate";
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import {
   isPortfolioContextEnabled,
   settingReadFromEnv,
@@ -125,10 +125,10 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import { panelResultToPipelineResult } from "../workflows/strategyScreenPorts";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import type { PanelDiscoveryResult } from "./recommendationKernel";
 import type { PipelineResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";

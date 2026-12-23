@@ -30,6 +30,7 @@ import {
   resolveFeedDispatchJobId,
 } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
+import { createD1UnifiedSchedulePortsFromEnv } from "@supra/tik/data-ports";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveUniversalContext } from "../../../config/environment";
@@ -43,7 +44,7 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type { AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
@@ -88,11 +89,11 @@ import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipeli
 import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
+import { createJobPipelineControl } from "./jobPipelineControlFactory";
 import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
-} from "../../../services/jobPipelineEngine";
+} from "./jobPipelineEngine";
 import {
   createAsyncCapabilityStepRegistry,
   type AsyncCapability,
@@ -103,7 +104,6 @@ import {
 import { inferTenantFromDeliveryId, resolveAndVerifySlackRecipientAtDelivery, resolveAndVerifyWebhookRecipientAtDelivery, resolveEnvChannelRecipientBinding, verifyEmailRecipientAtDelivery, recordKeylessOptionsServeWith, runFollowupDeliver, runFollowupNotify, runFollowupReport, type FollowupChainPorts } from "@supra/pub/delivery";
 import { followupChannelLabel, formatLifecycleNotification, formatUndeliverableNotification, isEmailAllowed, planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveHttpJobChain, resolveScreenerFollowupConfig, screenerKindForPath, screenerKindLabel, screenerOutcomeFromHttpJob, type FollowupLifecycleEvent, type FollowupReportResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";

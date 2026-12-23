@@ -47,9 +47,9 @@ import type {
   OpportunityScanResult,
   ScanMatrixRow,
   ScanMode,
-} from "../../../trading";
+} from "../../../trading/client";
 import type { DiscoveryConstraintSet, StoredDiscoveryRun } from "../../../client/discoveryApi";
-import { NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT } from "../../../trading";
+import { NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT } from "../../../trading/client";
 import type { ETradeOptionChainContract } from "../../../types";
 import { apiFetch as fetch } from "../../../client/apiFetch";
 import { downloadBytesFile, downloadTextFile } from "../../../shared/downloadFile";

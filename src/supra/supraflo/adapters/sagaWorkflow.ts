@@ -66,7 +66,7 @@
  */
 
 import { PortThinkWorkflow } from "./portThinkWorkflow";
-import type { PlatformStepContext } from "../config/stepExecutionPolicy";
+import type { PlatformStepContext } from "../core/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../../../types";
@@ -81,8 +81,11 @@ import {
   ensureRefundSchema,
 } from "../../../data/createRefundPorts";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { WorkflowBindingLike } from "./cfWorkflowAdapter";
+
 import { sagaLegPort, type SagaLegBinding } from "../../../workflows/sagaLegPort";
+
+import type { WorkflowBindingLike } from "../adapters/cfWorkflowAdapter";
+
 import {
   editSlackJourneyPrompt,
   postSlackJourneyPrompt,
@@ -105,7 +108,6 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/sagaWorkflow",
 });
-
 
 /** Wrangler binding name for the saga workflow (wrangler.jsonc). */
 export const SAGA_WORKFLOW_BINDING = "SAGA_WORKFLOW";
