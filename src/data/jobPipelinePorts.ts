@@ -515,6 +515,8 @@ export interface JobDefinitionStore {
    */
   getDefinitionVersion(jobId: string, version: number): Promise<JobDefinition | null>;
   listDefinitions(): Promise<JobDefinition[]>;
+  /** Bounded count (#7916): COUNT(*) where the adapter supports it. */
+  countDefinitions?(): Promise<number>;
 }
 
 /** Live instance state and checkpoints. */

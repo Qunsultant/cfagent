@@ -1,7 +1,7 @@
 # ExpHub — Experience platform (CPO lane)
 
 Owner lane: CPO-dhmp (`lane:cpo-dhmp`). Companion to the fleet operating plan
-(`docs/agents/operating-plan.md`); this doc holds the CPO lane's substance so the
+(`docs/plans/agentic-fleet-operating-plan.md`); this doc holds the CPO lane's substance so the
 overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns

@@ -1,13 +1,13 @@
 // @vitest-environment node
 /**
- * SupraVia Phase B batch 1, non-soc split (#7388, programme #7677):
- * 120 of the commercial family's 144 operations live in their
- * existing capability doors (SupraSku/Sub/Pay/Mkt/Rev/Sec),
- * categorized by owning capability, projection enforced at the door.
- * The SupraSoc slice (24) stays in the remainder route module until
- * CLO #8008 direct soc doors land — a second soc door definition
- * would duplicate that lane. Archive of the remainder rides the soc
- * slice with zero-importer proof. No bridges/fallbacks/aliases.
+ * SupraVia Phase B batch 1 (#7388, programme #7677): all 144 of the
+ * commercial family's operations live in their existing capability
+ * doors (SupraSku/Sub/Pay/Soc/Mkt/Rev/Sec), categorized by owning
+ * capability, projection enforced at the door. The non-soc 120 landed
+ * in PR #8242; the SupraSoc 24 are reconformed here from PR #7813
+ * (CLO #8008 covers biz/tenant doors, not these referral/lifecycle
+ * operations). The emptied remainder module is archived lossless.
+ * No bridges/fallbacks/aliases.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -36,21 +36,18 @@ const DOORS = [
   ["SupraSku", "src/supra/suprasku/doors/commercialRoutes.ts"],
   ["SupraSub", "src/supra/suprasub/doors/commercialRoutes.ts"],
   ["SupraPay", "src/supra/suprapay/doors/commercialRoutes.ts"],
+  ["SupraSoc", "src/supra/suprasoc/doors/commercialRoutes.ts"],
   ["SupraMkt", "src/supra/supramkt/doors/commercialRoutes.ts"],
   ["SupraRev", "src/supra/suprarev/doors/commercialRoutes.ts"],
   ["SupraSec", "src/supra/suprasec/doors/commercialRoutes.ts"],
 ] as const;
 
 describe("SupraVia Phase B batch 1 (#7388)", () => {
-  it("remainder route module registers ONLY the SupraSoc slice pending #8008", () => {
-    const remainder = read("src/api/v2/routes/commercialRoutes.ts");
-    expect(remainder).toContain("SOC_ROUTE_IDS");
-    expect(remainder).toContain("#8008");
-    // No moved slice's extra routes remain in the remainder.
-    for (const gone of ["/api/categories", "/api/ads", "/api/revenue", "/api/payments/webhook", "/api/products/catalog"]) {
-      expect(remainder, gone).not.toContain(`path: "${gone}"`);
-    }
-    expect(existsSync(path.join(ROOT, "src/supra/suprasoc/doors/commercialRoutes.ts"))).toBe(false);
+  it("old commercial route module is archived lossless, gone from src", () => {
+    expect(existsSync(path.join(ROOT, "src/api/v2/routes/commercialRoutes.ts"))).toBe(false);
+    const archived = read("archive/src/api/v2/routes/commercialRoutes.deprecated.ts");
+    expect(archived).toContain("registerCommercialRoutes");
+    expect(archived.toLowerCase()).toContain("superseded");
   });
 
   it("each owning capability has its door file behind its barrel", () => {
@@ -61,7 +58,7 @@ describe("SupraVia Phase B batch 1 (#7388)", () => {
     }
   });
 
-  it("catalogue categorizes the 120 moved batch-1 operations by owning capability; soc 24 remain", () => {
+  it("catalogue categorizes all 144 batch-1 operations by owning capability", () => {
     const doc: any = getPlatformOpenApiDocument();
     const byTag = new Map<string, number>();
     let total = 0;
@@ -73,12 +70,12 @@ describe("SupraVia Phase B batch 1 (#7388)", () => {
         byTag.set(tag, (byTag.get(tag) ?? 0) + 1);
       }
     }
-    expect(byTag.get("Commercial, billing & payments") ?? 0).toBe(24); // SupraSoc remainder pending #8008
+    expect(byTag.get("Commercial, billing & payments") ?? 0).toBe(0);
     // Exact catalogue counts per owning capability. SupraSec also
     // carries its 5 pre-existing security-settings operations
     // (batch 4), so its tag total is 37 batch-1 + 5 = 42.
     const expected: Record<string, number> = {
-      SupraSku: 27, SupraSub: 21, SupraPay: 24,
+      SupraSku: 27, SupraSub: 21, SupraPay: 24, SupraSoc: 24,
       SupraMkt: 10, SupraRev: 1, SupraSec: 42,
     };
     let batch1 = 0;
@@ -86,7 +83,7 @@ describe("SupraVia Phase B batch 1 (#7388)", () => {
       expect(byTag.get(cap) ?? 0, cap).toBe(expected[cap]);
       batch1 += expected[cap];
     }
-    expect(batch1 - 5).toBe(120);
+    expect(batch1 - 5).toBe(144);
   });
 
   it("projection strips undeclared fields, keeps declared ones", () => {

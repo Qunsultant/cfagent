@@ -1,3 +1,9 @@
+# @deprecated — superseded by `docs/plans/agentic-fleet-operating-plan.md`
+#
+# Deprecated 2026-12-23 (#8297, parent SupraOne #8287): consolidated
+# into `docs/plans/agentic-fleet-operating-plan.md`, archived path-mirrored here. Do not edit;
+# successor above is live. Archived original below.
+
 # Agentic Fleet Operating Plan
 
 Status: living document. Owner: AgentX. Author lane: COO-spr9 (`lane:coo-spr9`).

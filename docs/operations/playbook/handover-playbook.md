@@ -15,7 +15,7 @@ a stranger can follow.
 ## Why
 
 Handover used to live in pieces: the handoff template in
-`docs/collaboration/operating-model.md` §8, the handover record in
+`docs/operations/operating-model.md` §8, the handover record in
 gitops.md §15, status-update policy in
 `docs/documentation/impact-and-synchronization.md`. A new collaborator had to find
 all three and guess how they fit. This playbook is the fit.
@@ -65,7 +65,7 @@ agent can find it.
    state, branch/PR state with numbers, and where the evidence
    lives.
 2. Post the handoff as a HANDOFF message on the issue, using the
-   template in `docs/collaboration/operating-model.md` §8 (linked, not
+   template in `docs/operations/operating-model.md` §8 (linked, not
    copied here, so the template has one home): From/To role, Task,
    Candidate, Commit/artifact version, Completed, Evidence,
    Requested action, Acceptance condition, Constraints, Respond by,

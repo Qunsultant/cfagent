@@ -158,7 +158,7 @@ const SLICE_1_FILES = [
 const SLICE_2_FILES = ["marketDataRoutes.ts"];
 
 /** Slice 3 (privacy + commercial): the privacyUser + commercial routes files. */
-const SLICE_3_FILES = ["privacyUserRoutes.ts", "../../../supra/suprasku/doors/commercialRoutes.ts", "../../../supra/suprasub/doors/commercialRoutes.ts", "../../../supra/suprapay/doors/commercialRoutes.ts", "commercialRoutes.ts", "../../../supra/supramkt/doors/commercialRoutes.ts", "../../../supra/suprarev/doors/commercialRoutes.ts", "../../../supra/suprasec/doors/commercialRoutes.ts"]; // Phase B batch 1: commercial doors in capability homes
+const SLICE_3_FILES = ["privacyUserRoutes.ts", "../../../supra/suprasku/doors/commercialRoutes.ts", "../../../supra/suprasub/doors/commercialRoutes.ts", "../../../supra/suprapay/doors/commercialRoutes.ts", "../../../supra/suprasoc/doors/commercialRoutes.ts", "../../../supra/supramkt/doors/commercialRoutes.ts", "../../../supra/suprarev/doors/commercialRoutes.ts", "../../../supra/suprasec/doors/commercialRoutes.ts"]; // Phase B batch 1: commercial doors in capability homes
 /** Slice 4 (agentsChat): the agentsChat routes file. */
 const SLICE_4_FILES = ["agentsChatRoutes.ts"];
 /** Slice 5 (ops + trading): the ops + trading routes files. */
@@ -176,7 +176,7 @@ const ALL_BRIDGED_FILES = [
   "../../../supra/suprasku/doors/commercialRoutes.ts",
   "../../../supra/suprasub/doors/commercialRoutes.ts",
   "../../../supra/suprapay/doors/commercialRoutes.ts",
-  "commercialRoutes.ts", // SupraSoc remainder pending CLO #8008
+  "../../../supra/suprasoc/doors/commercialRoutes.ts", // Phase B batch 1 soc slice (#7813 residue)
   "../../../supra/supramkt/doors/commercialRoutes.ts",
   "../../../supra/suprarev/doors/commercialRoutes.ts",
   "../../../supra/suprasec/doors/commercialRoutes.ts",

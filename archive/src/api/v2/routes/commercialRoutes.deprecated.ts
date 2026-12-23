@@ -1,3 +1,10 @@
+/*
+ * ARCHIVED (superseded): SupraSoc remainder of the commercial family,
+ * archived lossless path-mirrored when its 24 operations moved to
+ * src/supra/suprasoc/doors/commercialRoutes.ts (Phase B batch 1
+ * completion, #7388; reconformed from PR #7813). Zero importers in src.
+ * Superseded by: registerSupraSocCommercialRoutes (@supra/soc).
+ */
 /**
  * SupraSoc remainder of the commercial family (Phase B batch 1 split,
  * #7388): every non-soc slice moved to its capability door
