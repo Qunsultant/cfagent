@@ -48,7 +48,7 @@ import {
 } from "../src/server/routes/handlers/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
 
 function fakeResult(overrides: Record<string, unknown> = {}): any {
   return {

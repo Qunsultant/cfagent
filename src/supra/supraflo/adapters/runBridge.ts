@@ -36,8 +36,8 @@
  *   (pruneTerminalToCap, 500 terminal rows per session): the
  *   bridge adds no retention machinery of its own.
  */
-import { createAsyncJobPorts, type AsyncJobPorts } from "../../data/createAsyncJobPorts";
-import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
+import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 
 /** Compose the async-job ports over a storage handle. */
 export function createRunBridgePorts(

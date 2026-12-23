@@ -287,3 +287,5 @@ Options strategy/stage-control doors import the mesh door identity
 gate (`requireActingLogin`/`MeshDoorError`) from its SupraVia core
 home (`@supra/via/door-identity`) instead of the Orchestrator folder.
 Import repoint only: no tool, schema, auth, or behaviour change.
+
+SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraRes semantics unchanged.

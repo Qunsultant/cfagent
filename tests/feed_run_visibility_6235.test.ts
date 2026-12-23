@@ -28,7 +28,7 @@ import {
   createScheduledAgentPipelineControl,
   ensureScheduledAgentPipelineJobs,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

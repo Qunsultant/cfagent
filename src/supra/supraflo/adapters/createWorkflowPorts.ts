@@ -27,15 +27,15 @@ import { CfWorkflowAdapter, type WorkflowBindingLike } from "./cfWorkflowAdapter
 import {
   prepareScreenDispatch,
   screenDispatchDepsForEnv,
-} from "./screenDispatch";
+} from "../../../workflows/screenDispatch";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
-import type { Env } from "../types";
-import type { WorkflowPort } from "./workflowPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { Env } from "../../../types";
+import type { WorkflowPort } from "../ports/workflowPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "workflows/createWorkflowPorts",
+  component: "supra/supraflo/adapters/createWorkflowPorts",
 });
 
 

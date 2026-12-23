@@ -187,3 +187,5 @@ Feed job commands import the mesh door identity gate
 (`@supra/via/door-identity`) instead of the Orchestrator folder.
 Import repoint only: no provider, tool, schema, auth, or behaviour
 change; SupraTap remains the one data door.
+
+SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraTap semantics unchanged.

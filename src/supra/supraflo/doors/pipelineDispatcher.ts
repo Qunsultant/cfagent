@@ -7,7 +7,7 @@
  * (getScheduledAgentDoor / SCHEDULED_AGENT binding): the
  * dispatcher builds a Worker-side pipeline context from env
  * alone (no agentCtx, no DO storage) and calls the ctx-taking
- * module operations in src/agents/scheduledTasksPipeline.ts —
+ * module operations in src/supra/supraflo/core/scheduledTasksPipeline.ts —
  * the same verbs the DO methods delegate to, over the same D1
  * stores. Dispatch and control plane run without the
  * ScheduledAgent DO.
@@ -69,21 +69,21 @@ import {
   type PipelineCompletionNote,
   type PipelineRunOutcome,
   type ScheduledTasksPipelineDeps,
-} from "./scheduledTasksPipeline";
-import type { JobPipelineControl } from "../services/jobPipelineEngine";
-import type { JobDefinition, JobInstanceRecord } from "../data/jobPipelinePorts";
-import type { JobStatusView } from "../services/jobPipelineEngine";
-import type { JobStagesRead } from "../services/jobPipelineEngine";
-import type { JobStageEventRecord } from "../data/jobStageEventPorts";
+} from "../core/scheduledTasksPipeline";
+import type { JobPipelineControl } from "../../../services/jobPipelineEngine";
+import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
+import type { JobStatusView } from "../../../services/jobPipelineEngine";
+import type { JobStagesRead } from "../../../services/jobPipelineEngine";
+import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 import type { FeedJobSurfaceView } from "@supra/tap";
-import type { EnrichJobSurfaceView } from "../services/enrichPipelineJobs";
-import type { AnalyzeJobSurfaceView } from "../services/analyzePipelineJobs";
-import type { GenerateJobSurfaceView } from "../services/generatePipelineJobs";
+import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
+import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
+import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { PipelineChainSurfaceView } from "../services/chainPipelineJobs";
-import type { CompletionEvent } from "../services/completionTrigger";
-import type { CompletionFiringResult } from "./scheduledTasksCompletion";
-import type { Env } from "../types";
+import type { PipelineChainSurfaceView } from "../../../services/chainPipelineJobs";
+import type { CompletionEvent } from "../../../services/completionTrigger";
+import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
+import type { Env } from "../../../types";
 import {
   loadFeedJobConfigSnapshotOrDefaults,
   type ResolvedFeedJobConfig,
@@ -91,7 +91,7 @@ import {
 import type {
   PipelineDispatchStart,
   PipelineWorkflowDispatchOutcome,
-} from "./scheduledTasksPipeline";
+} from "../core/scheduledTasksPipeline";
 
 /** The test-only seams, carried on env (never set in production). */
 export interface PipelineDispatcherSeams {

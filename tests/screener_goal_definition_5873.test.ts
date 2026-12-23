@@ -31,7 +31,7 @@ import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPort
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchQuote,

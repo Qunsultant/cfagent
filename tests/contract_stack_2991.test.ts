@@ -13,7 +13,7 @@ import {
   CONTRACT_STACK,
   validateContractStack,
   type ContractLayer,
-} from "../src/workflows/blocks/contractStack";
+} from "../src/supra/supraflo/core/blocks/contractStack";
 
 const LAYERS: ContractLayer[] = [
   "intent",

@@ -2,7 +2,7 @@
  * Discrete-job dispatch (#6798, SupraFlo R2 parity slice A3).
  *
  * The dispatch trio for discrete scheduled jobs, mirroring the A1 feed /
- * pipeline trio shape (`src/agents/scheduledTasksPipeline.ts`):
+ * pipeline trio shape (`src/supra/supraflo/core/scheduledTasksPipeline.ts`):
  * `startDiscreteJob` (create without awaiting), `awaitDiscreteJobOutcome`
  * (poll one started instance to settlement), `dispatchDiscreteJob` (resolve
  * `DISCRETE_JOB_RESIDENCY` and run in that residency, awaiting the outcome).
@@ -39,7 +39,7 @@ import {
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
   type ManagedWorkflowStatus,
-} from "../workflows/workflowInstanceSeam";
+} from "../supra/supraflo/adapters/workflowInstanceSeam";
 
 /** Default await bound (ms): the #4848 manual-route bound. */
 export const DEFAULT_DISCRETE_JOB_AWAIT_TIMEOUT_MS = 300_000;

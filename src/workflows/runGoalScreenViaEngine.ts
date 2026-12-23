@@ -37,7 +37,7 @@
 import type { Env } from "../types";
 import type { ShardJobRow } from "../data/shardJobPorts";
 import { readJobHistory } from "../data/createShardJobPorts";
-import { createWorkflowPorts } from "./createWorkflowPorts";
+import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import {
   buildGoalScreenCommand,
   startGoalScreenWorkflow,
@@ -58,7 +58,7 @@ import {
   type WorkflowCollation,
   type WorkflowHandle,
   type WorkflowPort,
-} from "./workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import { resolveChatAwaitPollMs } from "../agents/orchestrator/chatAwaitBudget";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
