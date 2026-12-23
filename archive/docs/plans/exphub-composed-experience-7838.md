@@ -1,3 +1,4 @@
+<!-- superseded-by: docs/plans/supraexp-plan.md — combined into the one SupraExp plan 2026-12-23, owner direction. Preserved identical below; prior plan continues to exist as record. -->
 # ExpHub Composed Experience — Slice 1: measured inventory + foundation design (#7838)
 
 Status 2026-12-17: Slice 2 built on fresh main (9237dcb0) at owner

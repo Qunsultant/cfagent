@@ -1,3 +1,4 @@
+<!-- superseded-by: docs/plans/supraexp-plan.md — combined into the one SupraExp plan 2026-12-23, owner direction. Preserved identical below; prior plan continues to exist as record. -->
 # SupraExp platform plan
 
 Programme: #3695 (UX as product/platform). Capability: SupraExp

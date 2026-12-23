@@ -96,7 +96,7 @@ way file, and the catalogue count must match the file. A slice PR
 that changes a way, design, or plan updates that document in the
 same PR. Reference example: `supraways/supraexp-supraway.md` with
 `docs/architecture/design/supraexp-design.md` and
-`docs/plans/supraexp-platform-plan.md`.
+`docs/plans/supraexp-plan.md`.
 
 ### Per-capability way files
 
