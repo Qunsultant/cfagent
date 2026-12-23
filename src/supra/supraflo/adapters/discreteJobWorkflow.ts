@@ -15,12 +15,12 @@
 import { PortThinkWorkflow } from "./portThinkWorkflow";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
-import type { Env } from "../types";
+import type { Env } from "../../../types";
 import {
   runDiscreteJobExecutor,
   type DiscreteJobOutcome,
   type DiscreteJobParams,
-} from "../services/discreteJobExecutors";
+} from "../../../services/discreteJobExecutors";
 
 /** The workflow's params: the job id plus the dispatch params (JSON). */
 export interface DiscreteJobWorkflowPayload extends DiscreteJobParams {

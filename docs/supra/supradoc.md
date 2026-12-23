@@ -347,3 +347,10 @@ audit-report family (`agent_chain_audit` + `agent_reports` projection
 in `src/data/auditReport*`) and the scheduled-report fanout seam
 (`src/services/scheduledReports.ts`) are not storage modules and remain
 named follow-on extractions, not silently claimed here.
+
+## Workflow-class consumer path (#7948 slice 4)
+
+The `generateJobs`/`canonicalReportLeg` live-consumer notes name
+`src/supra/supraflo/adapters/jobPipelineWorkflow.ts` (SupraFlo
+capability home; formerly `src/workflows/`). Comment path only —
+SupraDoc semantics unchanged.

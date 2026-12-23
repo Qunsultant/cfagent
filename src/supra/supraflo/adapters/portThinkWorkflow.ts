@@ -37,7 +37,7 @@
  */
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
-import type { Think } from "../actors/thinkAdapter";
+import type { Think } from "../../../actors/thinkAdapter";
 
 export class PortThinkWorkflow<
   AgentType extends Think = Think,

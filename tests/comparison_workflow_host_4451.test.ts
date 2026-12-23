@@ -63,7 +63,7 @@ import {
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";

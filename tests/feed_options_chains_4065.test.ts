@@ -57,7 +57,7 @@ import {
 } from "@supra/tap";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
-import { feedStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
+import { feedStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { feedStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
 import {

@@ -17,7 +17,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import * as XLSX from "@e965/xlsx";
-import { JobPipelineWorkflow } from "../src/workflows/jobPipelineWorkflow";
+import { JobPipelineWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {

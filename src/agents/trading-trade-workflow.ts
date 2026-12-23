@@ -21,7 +21,7 @@
  * to runTradeApprovalFlow, which is unit-testable with a fake step.
  */
 
-import { PortThinkWorkflow } from "../workflows/portThinkWorkflow";
+import { PortThinkWorkflow } from "../supra/supraflo/adapters/portThinkWorkflow";
 import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";

@@ -38,7 +38,7 @@ import { createBuiltinStepRegistry, JobStepRegistry } from "../src/services/jobP
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { registerOptionsWorkflowSteps } from "../src/services/optionsPipelineJobs";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
