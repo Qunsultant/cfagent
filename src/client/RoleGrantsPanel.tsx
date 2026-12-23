@@ -56,7 +56,7 @@ export function RoleGrantsPanel() {
   }, [load]);
 
   return (
-    // #6164 (A3) — retired roleGrantsPanel.deprecated.css: layout and text
+    // #6164 (A3) — retired roleGrantsPanel.css (archived: archive/src/client/roleGrantsPanel.deprecated.css): layout and text
     // come from the ui primitives only (Stack/Flex/Card + ui-meta), the
     // ApiKeysPanel pattern. No bespoke class remains in this file.
     <Stack gap="3">

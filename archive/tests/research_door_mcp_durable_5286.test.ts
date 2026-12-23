@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
-import { runDeterministicResearchViaDoor } from "../src/agents/orchestrator/meshResearchDoor.deprecated";
 import { RunResearchJobCommand } from "../src/mcps/openaimp/researchJobCommands";
 import {
   dispatchResearchEngineRun,
@@ -22,15 +21,19 @@ describe("Issue #5286 — Door + MCP research dispatch/control on durable stores
     const runStore = new InMemoryJobRunRecordStore();
     const runRecorder = jobRunRecorderFromStore(runStore);
 
-    const doorRes = await runDeterministicResearchViaDoor({
-      actingLogin: "alice",
+    // Deprecated-archive-all (domain C): the retired mesh door is
+    // archived; the whole-run dispatch successor is exercised
+    // directly with the same durable-store threading.
+    const doorRes = await dispatchResearchEngineRun({
+      userLogin: "alice",
       trigger: "manual",
       runId: "door-durable-1",
       stores,
       runRecorder,
+      execute: async () => ({ mode: "deterministic" }),
     });
 
-    expect(doorRes.skipped).toBe(false);
+    expect(doorRes.engineJobId).toBe("research:door-durable-1");
     expect(doorRes.storageMode).toBe("durable");
     expect(doorRes.ephemeralFallback).toBe(false);
 

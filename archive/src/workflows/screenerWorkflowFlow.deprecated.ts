@@ -1,3 +1,4 @@
+/** @deprecated Archived path-mirrored per gitops §22 (deprecated-archive-all, domain C). Superseded by src/workflows/screenDispatch.ts + the one workflow engine (src/services/screenerPipelineJobs.ts). Zero live consumers; frozen record, do not import. */
 /**
  * DEPRECATED — frozen 2026-11-12 (#4192, #3550 S2 cutover).
  *

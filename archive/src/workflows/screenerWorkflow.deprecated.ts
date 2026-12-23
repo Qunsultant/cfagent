@@ -1,3 +1,4 @@
+/** @deprecated Archived path-mirrored per gitops §22 (deprecated-archive-all, domain C). Superseded by src/workflows/jobPipelineWorkflow.ts (job:screener on the one engine). Zero live consumers; frozen record, do not import. */
 /**
  * DEPRECATED — retired 2026-11-29 (#6836); renamed to
  * screenerWorkflow.deprecated.ts 2026-12-03 (#7131) so the

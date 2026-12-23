@@ -1,0 +1,12 @@
+/** @deprecated superseded; archived #CDO-mha7 */
+/**
+ * DEPRECATED — S-U7 (#5178): renamed to docsAndReports.deprecated.css per gitops §22.
+ * This sheet is retired in place (no rules remain). Superseded by src/client/components/ui/primitives.css (ui-*
+ * utilities, incl. the new `ui-page-frame`, plus `ui-link`, `ui-mono`,
+ * `ui-meta-sm`, `ui-meta`, `ui-cell-nowrap`, `ui-scroll-frame`) and
+ * src/client/tokens.css (design tokens). No consumers remain; the sole
+ * importer (src/client/DocsAndReportsPanel.tsx) no longer imports it.
+ * Deletion needs zero consumers plus an owner decision plus a gate
+ * amendment; deletion is never part of a program slice (gitops §22).
+ * See docs/architecture/transition/deprecations.md.
+ */

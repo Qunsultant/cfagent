@@ -191,8 +191,8 @@ rotting silently until #6439 scope item 4 fixes the pin — so the pin proves
 the catalogue's derivation, not that the pin's lists are current.
 
 Forbidden alternatives: a hand-written tool list beside the factory
-(`src/client/mcpEndpointsData.deprecated.ts` is frozen; deletion only at zero
-consumers plus an owner decision); a tool outside the factory. One limit on
+(`archive/src/client/mcpEndpointsData.deprecated.ts` is the archived
+hand-written list; the served catalogue is the one source); a tool outside the factory. One limit on
 what "registered" covers today: each tool's schema is hand-written twice —
 a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
 (`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as

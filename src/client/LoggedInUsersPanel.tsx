@@ -145,7 +145,7 @@ export function LoggedInUsersPanel() {
   );
 
   return (
-    // #6164 (A3) — retired loggedInUsersPanel.deprecated.css: layout and
+    // #6164 (A3) — retired loggedInUsersPanel.css (archived: archive/src/client/loggedInUsersPanel.deprecated.css): layout and
     // text come from the ui primitives only (Stack/Flex/Card + ui-meta),
     // the ApiKeysPanel pattern. No bespoke class remains in this file.
     <Stack gap="3">

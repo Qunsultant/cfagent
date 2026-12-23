@@ -73,12 +73,11 @@ import { LoggedInUsersPanel } from "./LoggedInUsersPanel";
 import { fetchRoleGrants } from "./roleGrantsApi";
 import { fetchLoggedInUsers } from "./loggedInUsersApi";
 
-// #6164 (A3): iaaaAdminPanel.deprecated.css is retired — its last
+// #6164 (A3): iaaaAdminPanel.css is retired (archived: archive/src/client/iaaaAdminPanel.deprecated.css) — its last
 // consumers (ServiceUserSection, AdminQueueWipePanel,
 // PolicyProposalsPanel) now use the ui primitives only, as do the
-// other three sheets' consumers. The .deprecated.css files stay on
-// disk (gitops §22: deletion needs zero consumers + an owner decision
-// + a gate amendment); no file imports them anymore.
+// other three sheets' consumers. The deprecated sheets are archived
+// path-mirrored under archive/src/client/; no file imports them.
 
 type IaaaAdminTab = "overview" | "members" | "api" | "mcp" | "iaaa" | "correlations";
 

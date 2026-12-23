@@ -19,7 +19,6 @@ import {
 } from "../src/services/researchPipelineJobs";
 import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
-import { executeAgentComposedResearchViaDoor } from "../src/agents/orchestrator/meshResearchDoor.deprecated";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
@@ -70,7 +69,7 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
     ).rejects.toThrow("FAILURE_RESEARCH_DEPS_MISSING");
   });
 
-  it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeAgentComposedResearchViaDoor", async () => {
+  it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeResearchStageControl", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-5287" }));
     const composedStores = createInMemoryJobPipelineStores();
     const control = new JobPipelineControl({
@@ -121,15 +120,20 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
       }),
     );
     const oodaSpy = vi.fn(async () => ({ success: true, doorRealDeps: true }));
-    const composed = await executeAgentComposedResearchViaDoor({
-      actingLogin: "alice",
+    // Deprecated-archive-all (domain C): the retired mesh door is
+    // archived; the per-stage control successor is exercised
+    // directly with the same real researchDeps threading.
+    const composed = await executeResearchStageControl({
+      userLogin: "alice",
       runId: "door-comp-5287",
-      stages: ["analyze"],
+      stageId: "analyze",
+      op: "run",
       stores: doorStores,
       runRecorder: doorRunRecorder,
       researchDeps: { runOodaAnalysis: oodaSpy },
     });
-    expect(composed.mode).toBe("agent_composed");
+    expect(composed.engineJobId).toBe("research:door-comp-5287");
+    expect(composed.stage?.kind).toBe("analyze");
     expect(oodaSpy).toHaveBeenCalledTimes(1);
   });
 });

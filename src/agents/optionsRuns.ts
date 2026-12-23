@@ -12,6 +12,8 @@
 
 /** DO storage key holding the run history (issue #223). */
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import { agentDbBinding } from "../config/envBindings";
+import { createSettingsPort } from "../data/createSettingsPorts";
 
 export const OPTIONS_RUNS_KEY = "options:last_runs";
 
@@ -74,4 +76,37 @@ export async function readOptionsRuns(storage: unknown): Promise<OptionsRunRecor
   if (!hasStorage(storage)) return [];
   const runs = await storage.get<OptionsRunRecord[]>(OPTIONS_RUNS_KEY);
   return Array.isArray(runs) ? runs : [];
+}
+
+/**
+ * Archive-all (domain C) — the Durable Object KV leg is
+ * superseded by the D1 home for the run history: a get/put
+ * storage adapter over the D1 settings port
+ * (`mas_settings`, key `options:last_runs`), so the writer
+ * (scheduled options analysis, wherever it fires) and the reader
+ * (`GET /api/options/latest`) share one store with no Durable
+ * Object KV leg. Returns undefined when AGENT_DB is unbound —
+ * callers fall back to their host storage exactly as before.
+ * History restarts in D1 (no row migration, per programme ruling).
+ */
+export function optionsRunsStorageFromEnv(
+  env: unknown,
+): OptionsRunStorage | undefined {
+  const db = agentDbBinding(env);
+  if (!db) return undefined;
+  const settings = createSettingsPort(db);
+  return {
+    async get<T>(key: string): Promise<T | undefined> {
+      const raw = await settings.get(key);
+      if (raw === null) return undefined;
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        return undefined;
+      }
+    },
+    async put(key: string, value: unknown): Promise<void> {
+      await settings.set(key, JSON.stringify(value));
+    },
+  };
 }

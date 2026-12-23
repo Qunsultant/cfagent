@@ -34,7 +34,7 @@
  *     theme maps (semantic roles live only there).
  *  C5 brand-use — var(--brand-<network>) may appear only in
  *     primitives.css (the brand-button rules) and in the frozen
- *     styles.deprecated.css (5 grandfathered uses, baselined as
+ *     styles.css (5 grandfathered uses, baselined as
  *     inventory, never gated). A use anywhere else is a tier violation:
  *     brand constants must never be used for UI chrome (tokens.css
  *     :root brand block, #471).
@@ -72,7 +72,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const CLIENT = join(ROOT, "src", "client");
 const TOKENS_CSS = join(CLIENT, "tokens.css");
 const PRIMITIVES_CSS = join(CLIENT, "components", "ui", "primitives.css");
-const DEPRECATED_CSS = join(CLIENT, "styles.deprecated.css");
+const STYLES_CSS = join(CLIENT, "styles.css");
 
 /** Check ids. The gate test extracts this list and fails if it diverges. */
 const CHECKS = [
@@ -234,14 +234,14 @@ function audit() {
   for (const file of walk(CLIENT)) {
     const src = stripComments(readFileSync(file, "utf8"));
     const isPrims = rel(file) === "src/client/components/ui/primitives.css";
-    const isDeprecated = rel(file) === "src/client/styles.deprecated.css";
+    const isStylesSheet = rel(file) === "src/client/styles.css";
     for (const m of src.matchAll(VAR_RE)) {
       const name = m[1];
       const entry = { file: rel(file), line: lineOf(src, m.index), token: name };
-      if (isBrandNetwork(name) && !isPrims && !isDeprecated) {
+      if (isBrandNetwork(name) && !isPrims && !isStylesSheet) {
         violations.push({ check: "brand-use", key: `brand-use:${entry.file}:${entry.line}:${name}`, ...entry });
       }
-      if (isBrandNetwork(name) && isDeprecated) {
+      if (isBrandNetwork(name) && isStylesSheet) {
         brandUsesOutsidePrimitives.push(entry);
       }
       if (isBrandAlias(name) && !isPrims) {

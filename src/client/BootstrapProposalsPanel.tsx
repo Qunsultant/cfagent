@@ -120,7 +120,7 @@ export function BootstrapProposalsPanel() {
   };
 
   return (
-    // #6164 (A3) — retired loggedInUsersPanel.deprecated.css (shared with
+    // #6164 (A3) — retired loggedInUsersPanel.css (archived: archive/src/client/loggedInUsersPanel.deprecated.css) (shared with
     // LoggedInUsersPanel): layout and text come from the ui primitives
     // only (Stack/Flex/Card + ui-meta), the ApiKeysPanel pattern.
     <Stack gap="3">
