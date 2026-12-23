@@ -239,6 +239,36 @@ rule depended on it. If per-lane GitHub identities ever exist,
 CODEOWNERS returns as a real gate under #4078 (gitops defers
 lane-mapped CODEOWNERS there).
 
+## CI and release operating model (owner ruling 2026-12-23)
+
+This section records the ruled model; the CI optimization slice lands the
+machinery in the existing workflows (no new workflow), sequenced before
+the pending SupraTap and documentation slices merge.
+
+- **Pull requests and merge queue:** related tests only. The selector
+  takes tests directly importing a changed file, with one barrel
+  pass-through; it does not expand through hub-barrel importers. One
+  cached job runs typecheck, lint, build, and those related tests, so
+  dependencies and build output are installed and built once. No
+  parallel test shards on pull requests: a small related set does not
+  justify repeated checkout and install overhead.
+- **Nightly:** the full test suite runs on schedule, partitioned
+  disjointly across parallel shards (each test exactly once), with the
+  browser journey. Only a green nightly full suite produces the nightly
+  release tag and notes for the exact tested commit. A manual hotfix
+  release exception still requires green checks for the exact commit;
+  it skips waiting for nightly, never tests.
+- **Parameters:** timeouts, shard counts, fetch depths, retention, and
+  release settings live in `config/quality-gates.json` under `ci.*`.
+  No repository variables mirror them. Bootstrap fields the platform
+  evaluates before checkout are the only literals.
+- **Deployment:** not enabled anywhere. Runtime is Docker only; the
+  release step tags and publishes notes, it does not deploy.
+- **Documentation:** every code change updates its owning documentation
+  in the same pull request, enforced by Policy Gate check (o) against
+  `config/doc-sync-map.json`, or declares
+  `Process documentation impact: none — <reason>`.
+
 ## Rollback procedures
 
 - **Merge method:** flip settings + config values back (see Merge method +
@@ -281,3 +311,12 @@ Evidence (verified 2026-12-13):
   `!scripts/**`, so `config/watchdogs.json` and the parameterized scripts
   enter the build context with no ignore-file change. Layer caching keys
   on `package-lock.json`, method-independent.
+
+## CI optimization implementation (#8168)
+
+Pull requests run related tests only in one cached job using the direct
+selector in `scripts/ci/select-affected-tests.mjs` (direct importers plus one
+barrel pass-through). The full suite runs sharded on the nightly schedule;
+the nightly release follows only a green scheduled run. Parameters and
+defaults live in `config/quality-gates.json` under `ci.*`; repository
+variables are not used. Deployment remains disabled and Docker only.

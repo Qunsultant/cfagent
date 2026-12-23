@@ -1772,7 +1772,26 @@ implement.
 
 Moved to [`process-decisions.md`](process-decisions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
+**Doc-sync (owner direction 2026-12-20):** every code change updates its
+relevant documentation in the same PR. Policy Gate check (o) enforces
+`config/doc-sync-map.json` (code patterns → owning docs; supra capability
+rule derived by `{cap}` template): mapped code without a mapped doc in the
+diff fails named, unless the PR body declares
+`Process documentation impact: none — <reason>`. The map is read from the
+base tree so a PR cannot weaken its own gate.
+CI and release changes are mapped code: workflow, CI script, and CI
+configuration changes update the CI/CD machinery document or this
+rulebook in the same pull request. The ruled sequence is CI
+optimization (related tests on pull requests, full suite and release
+nightly, deployment disabled, Docker only), then this doc-sync gate,
+then the pending capability and documentation slices.
+
 ## 24. Anti-work-loss policy: diff-before-close and single-lease claiming (#3437)
 
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
+
+CI optimization (#8168) implements the ruled sequence: related tests on pull
+requests, full suite sharded nightly, nightly release only after green
+nightly checks, parameters in `config/quality-gates.json`, deployment
+disabled and Docker only. The doc-sync gate (#8255) is already merged.
