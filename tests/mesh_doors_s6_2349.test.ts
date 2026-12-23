@@ -43,22 +43,24 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  listReportAssetsViaDoor,
+  getReportAssetViaDoor,
+} from "../src/agents/orchestrator/meshDoors";
+import {
   proposeStockTradeViaDoor,
   proposeOptionsTradeViaDoor,
   getTradingAccountsViaDoor,
   getTradingPositionsViaDoor,
   getTradingQuoteViaDoor,
-  listReportAssetsViaDoor,
-  getReportAssetViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/supraexe/doors/tradingDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
-import {
-  ProposeStockTradeCommand,
-  ProposeOptionsTradeCommand,
-  GetTradingAccountsCommand,
-  GetTradingPositionsCommand,
-  GetTradingQuoteCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
+const tradingOp = (name: string) => TRADING_OPERATIONS.find((o) => o.name === name)!;
+const ProposeStockTradeCommand = class { name = tradingOp("propose_stock_trade").name; execute = (i: any, c: any) => tradingOp("propose_stock_trade").execute(i, c); };
+const ProposeOptionsTradeCommand = class { name = tradingOp("propose_options_trade").name; execute = (i: any, c: any) => tradingOp("propose_options_trade").execute(i, c); };
+const GetTradingAccountsCommand = class { name = tradingOp("get_trading_accounts").name; execute = (i: any, c: any) => tradingOp("get_trading_accounts").execute(i, c); };
+const GetTradingPositionsCommand = class { name = tradingOp("get_trading_positions").name; execute = (i: any, c: any) => tradingOp("get_trading_positions").execute(i, c); };
+const GetTradingQuoteCommand = class { name = tradingOp("get_trading_quote").name; execute = (i: any, c: any) => tradingOp("get_trading_quote").execute(i, c); };
 import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
 import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 const RunOptionsStrategyScreenCommand = class {
@@ -497,19 +499,19 @@ describe("mesh doors batch B: identity fails closed before dispatch (#2349)", ()
 
 describe("mesh doors batch B: the approval-door boundary, as re-scoped by S9 (#2349, #2375)", () => {
   it("no door module source calls the synchronous settle — the workflow's step is its only caller", () => {
-    for (const file of ["src/agents/orchestrator/meshDoors.ts", "src/mcps/openaimp/meshDoorCommands.ts"]) {
+    for (const file of ["src/supra/supraexe/doors/tradingDoor.ts", "src/supra/supraexe/doors/tradingMcpTools.ts"]) {
       const text = readFileSync(join(__dirname, "..", file), "utf8");
       expect(text, file).not.toMatch(/\.executeApprovedOrder\s*\(/);
     }
     // #2375: start/decide ARE door-called by design now — the door
     // crosses the approval boundary through the door itself.
-    const doors = readFileSync(join(__dirname, "../src/agents/orchestrator/meshDoors.ts"), "utf8");
+    const doors = readFileSync(join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"), "utf8");
     expect(doors).toMatch(/\.startTradeApproval\s*\(/);
     expect(doors).toMatch(/\.decideTradeApproval\s*\(/);
   });
 
   it("the TradingAgent door stub types the workflow operations but never the synchronous settle", () => {
-    const text = readFileSync(join(__dirname, "../src/agents/orchestrator/meshDoors.ts"), "utf8");
+    const text = readFileSync(join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"), "utf8");
     const start = text.indexOf("interface TradingAgentDoorStub");
     const end = text.indexOf("export function getTradingAgentDoor", start);
     const block = text.slice(start, end);
@@ -635,7 +637,11 @@ describe("mesh door commands batch B (#2349)", () => {
       get_report_asset: "mcp:read",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      // Trading tools are Declared Doors, never factory commands.
+      if (name.startsWith("propose_") || name.startsWith("get_trading_")) {
+        expect(McpToolFactory.getTool(name), name).toBeUndefined();
+        expect(tradingOp(name).scope, name).toBe(scope);
+      }
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });

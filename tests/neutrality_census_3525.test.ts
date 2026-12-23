@@ -1565,7 +1565,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
-  ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
+  ["src/agents/orchestrator/meshDoors.ts", "etrade", 24],
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
   ["src/agents/orchestrator/meshDoors.ts", "yahoo", 12],
   // Issue #6983 INTEGRATION (raise 8 -> 9): the ports batch retires
@@ -1600,7 +1600,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the copilot must check verbatim — same disposition; its prose comment was
   // neutralized instead, so the row is the rule line alone.
   ["src/agents/prompts/stockCopilotPrompt.ts", "yahoo", 2],
-  ["src/agents/registry.ts", "etrade", 30],
+  ["src/agents/registry.ts", "etrade", 24],
   ["src/agents/registry.ts", "public.com", 5],
   ["src/server/routes/handlers/agenticPayments.ts", "etrade", 4],
   // Issue #6983 INTEGRATION (raise 41 -> 42): the scoped-mode batch
@@ -1988,7 +1988,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/chainJobCommands.ts", "yahoo", 3],
   ["src/mcps/openaimp/cloudflareAgentCommands.ts", "etrade", 32],
   ["src/mcps/openaimp/commands.ts", "alpaca", 3],
-  ["src/mcps/openaimp/commands.ts", "etrade", 28],
+  ["src/mcps/openaimp/commands.ts", "etrade", 25],
   ["src/mcps/openaimp/deliverJobCommands.ts", "alpaca", 3],
   ["src/mcps/openaimp/deliverJobCommands.ts", "etrade", 3],
   ["src/mcps/openaimp/deliverJobCommands.ts", "nasdaq", 2],
@@ -2019,8 +2019,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/marketDataCommands.ts", "yahoo", 4],
   ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "alpaca", 6],
   ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "etrade", 11],
-  ["src/mcps/openaimp/meshDoorCommands.ts", "alpaca", 6],
-  ["src/mcps/openaimp/meshDoorCommands.ts", "etrade", 17],
+  ["src/mcps/openaimp/meshDoorCommands.ts", "etrade", 11],
   ["src/mcps/public/publicMcp.ts", "public.com", 6],
   ["src/observability/alertingList.ts", "yahoo", 3],
   ["src/observability/resourceEventGuard.ts", "etrade", 1],
@@ -2802,7 +2801,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/enrichedDatasetPorts.ts", "nasdaq", 1],
   ["src/data/providerConfigPorts.ts", "nasdaq", 3],
   ["src/mcps/openaimp/etradeCommands.ts", "nasdaq", 4],
-  ["src/mcps/openaimp/meshDoorCommands.ts", "nasdaq", 2],
   ["src/orchestrate.ts", "nasdaq", 1],
   ["src/services/etrade.ts", "nasdaq", 1],
   ["src/services/marketDataResearch.ts", "nasdaq", 2],
@@ -3866,6 +3864,13 @@ const BASELINE: Array<[string, string, number]> = [
   // (provider vs broker distinguished by source; credential references
   // only). providers.ts raises etrade 6->7, alpaca 4->5, yahoo 2->3,
   // nasdaq 2->3 are the completed nine-row list naming its rows.
+  // #8340 trading doors extraction: identifier-substring rows
+  // (decideTrade*/ETradeOrderDraft) moved verbatim from
+  // meshDoors/meshDoorCommands — INTEGRATION disposition,
+  // false-positive brand match, not new brand coupling.
+  ["src/supra/supraexe/core/tradingDoorSchemas.ts", "etrade", 1],
+  ["src/supra/supraexe/doors/tradingDoor.ts", "etrade", 6],
+  ["src/supra/supraexe/doors/tradingMcpTools.ts", "etrade", 4],
   ["docs/supra/supraexe.md", "etrade", 1],
   ["docs/supra/supraexe.md", "alpaca", 1],
   ["docs/supra/supraexe.md", "interactive brokers / ibkr", 1],
