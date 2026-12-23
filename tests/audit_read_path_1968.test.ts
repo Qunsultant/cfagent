@@ -20,12 +20,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
 import {
   handleAuditRoutes,
   type AuditRouteDeps,
 } from "../src/server/routes/handlers/audit";
-import { MockD1Database } from "./mock-d1";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -35,45 +34,11 @@ import type { AuditEvent } from "../src/types";
 const req = (method: string, path: string) =>
   new Request(`https://agent.internal${path}`, { method });
 
-function seed(orm: DatabaseORM) {
-  const ev = (id: string, sessionId: string, type: string, createdAt: string, payload: Record<string, unknown>) =>
-    orm.events.create({
-      id,
-      sessionId,
-      type,
-      agent: "orchestrator",
-      payload: JSON.stringify(payload),
-      createdAt,
-    } as never);
-  // The known non-async-job event, OLDER than the async_job flood.
-  ev("auth-1", "s1", "etrade.auth_blocked", "2026-10-27T09:00:00Z", {
-    userLogin: "OpenAIMP",
-    kind: "options",
-    alerted: false,
-  });
-  ev("fallback-1", "s1", "screener.run_fallback", "2026-10-27T09:30:00Z", {
-    from: "etrade",
-    reason: "etrade-auth-dead",
-  });
-  for (let i = 0; i < 60; i++) {
-    const mm = String(i).padStart(2, "0");
-    ev(`async-${i}`, "s1", "async_job.queued", `2026-10-27T10:${mm}:00Z`, { job: i });
-  }
-  // Cross-session row: must never leak into session s1 reads.
-  ev("other-session-1", "s2", "etrade.auth_blocked", "2026-10-27T11:00:00Z", {
-    userLogin: "someone-else",
-    kind: "options",
-    alerted: false,
-  });
-}
-
 function ctxFor(
   orm: DatabaseORM,
-  sql: MockSqlStorage,
-  env: { AGENT_DB: MockD1Database },
+  env: { AGENT_DB: FakeD1Database },
 ): AuditRouteDeps {
   return {
-    ensureTables: () => sql,
     getOrm: () => orm,
     audit: vi.fn(),
     recordAudit: vi.fn(),
@@ -82,13 +47,11 @@ function ctxFor(
 }
 
 /**
- * #6102: the same rows in D1, through the real chained store — the
- * route reads D1 now, so the read-path tests seed D1. The DO seed
- * above stays for the getTableData assertions (the table browser
- * still reads the DO table).
+ * #6102/#7530: rows in D1 through the real chained store — the
+ * route and the table browser both read D1 now.
  */
-async function seedD1(): Promise<{ AGENT_DB: MockD1Database }> {
-  const mock = new MockD1Database();
+async function seedD1(): Promise<{ AGENT_DB: FakeD1Database }> {
+  const mock = new FakeD1Database();
   const store = new D1AuditEventStore(createD1AuditEventDb(mock as never));
   const ev = (
     id: string,
@@ -131,19 +94,15 @@ async function seedD1(): Promise<{ AGENT_DB: MockD1Database }> {
 
 describe("audit read path (#1968)", () => {
   let orm: DatabaseORM;
-  let sql: MockSqlStorage;
-  let env: { AGENT_DB: MockD1Database };
+  let env: { AGENT_DB: FakeD1Database };
 
   beforeEach(async () => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
-    seed(orm);
     env = await seedD1();
+    orm = new DatabaseORM(env.AGENT_DB as never);
   });
 
   it("type filter surfaces an older matching event past the async_job flood", async () => {
-    const ctx = ctxFor(orm, sql, env);
+    const ctx = ctxFor(orm, env);
     const res = await handleAuditRoutes(
       undefined,
       undefined,
@@ -163,7 +122,7 @@ describe("audit read path (#1968)", () => {
   });
 
   it("event_type alias behaves like type", async () => {
-    const ctx = ctxFor(orm, sql, env);
+    const ctx = ctxFor(orm, env);
     const res = await handleAuditRoutes(
       undefined,
       undefined,
@@ -179,7 +138,7 @@ describe("audit read path (#1968)", () => {
   });
 
   it("before filter returns only events in the window, limit applied after", async () => {
-    const ctx = ctxFor(orm, sql, env);
+    const ctx = ctxFor(orm, env);
     const res = await handleAuditRoutes(
       undefined,
       undefined,
@@ -195,7 +154,7 @@ describe("audit read path (#1968)", () => {
   });
 
   it("after filter excludes older events and counts the full window", async () => {
-    const ctx = ctxFor(orm, sql, env);
+    const ctx = ctxFor(orm, env);
     const res = await handleAuditRoutes(
       undefined,
       undefined,
@@ -213,7 +172,7 @@ describe("audit read path (#1968)", () => {
   });
 
   it("detail endpoint returns the single event with its full payload", async () => {
-    const ctx = ctxFor(orm, sql, env);
+    const ctx = ctxFor(orm, env);
     const res = await handleAuditRoutes(
       undefined,
       undefined,
@@ -232,7 +191,7 @@ describe("audit read path (#1968)", () => {
   });
 
   it("detail endpoint 404s unknown ids and cross-session ids alike", async () => {
-    const ctx = ctxFor(orm, sql, env);
+    const ctx = ctxFor(orm, env);
     const missing = await handleAuditRoutes(
       undefined,
       undefined,
@@ -257,12 +216,12 @@ describe("audit read path (#1968)", () => {
     expect(cross!.status).toBe(404);
   });
 
-  it("table read returns newest-first so payload search surfaces recent rows", () => {
-    const newest = orm.getTableData("mas_events", { limit: 2 });
+  it("table read returns newest-first so payload search surfaces recent rows", async () => {
+    const newest = await orm.getTableData("mas_events", { limit: 2 });
     // getTableData is unscoped (all sessions): the 11:00 cross-session
     // row is genuinely newest, then the 10:59 async_job row.
     expect(newest.rows.map((r: any) => r.id)).toEqual(["other-session-1", "async-59"]);
-    const found = orm.getTableData("mas_events", { search: "userLogin" });
+    const found = await orm.getTableData("mas_events", { search: "userLogin" });
     expect(found.rows.some((r: any) => r.id === "auth-1")).toBe(true);
   });
 });

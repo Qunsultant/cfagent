@@ -396,6 +396,8 @@ function countConsoleUses(src: string): number {
 }
 
 /** Batch-1 migrated files: zero unstructured `console.*` allowed. */
+// #7530: deleted DO adapters (canonical report, enrichment, job
+// outcome, screening activity) removed from MIGRATED_ZERO.
 const MIGRATED_ZERO: readonly string[] = [
   "src/actors/thinkAdapter.ts",
   "src/agents/chatErrorFallback.ts",
@@ -466,10 +468,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/data/createScreenRunLockPorts.ts",
   "src/data/d1GovernanceAdapter.ts",
   "src/data/d1ResourceUsageAdapter.ts",
-  "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
-  "src/data/doSqliteEnrichmentAdapter.ts",
-  "src/data/doSqliteJobOutcomeAdapter.ts",
-  "src/data/doSqliteScreeningActivityAdapter.ts",
   "src/data/inMemoryGovernanceAdapter.ts",
   "src/data/inMemoryJobOutcomeAdapter.ts",
   "src/data/inMemoryScreeningActivityAdapter.ts",

@@ -19,7 +19,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeDurableFiberService } from "../src/services/durableFibers";
 import { DurableTWAPOrderCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
 import { ETradeService } from "../src/services/etrade";
@@ -32,8 +32,7 @@ import { ETradeService } from "../src/services/etrade";
 // default) — where a MARKET preview for a curated-only symbol now fails
 // explicit instead of drafting off a static price.
 const stubContext = (auditLog: any[]) => {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test-session");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     env: { ETRADE_ENVIRONMENT: "sandbox" },
     orm,

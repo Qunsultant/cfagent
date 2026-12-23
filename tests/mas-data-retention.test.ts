@@ -20,7 +20,6 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
 import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, runStorageRetention, type StorageRetentionOptions } from "@supra/sec/audit/storageRetention";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -52,29 +51,27 @@ async function runPass(
   });
 }
 
-function makeOrm(): DatabaseORM {
-  const sql = new MockSqlStorage();
-  const o = new DatabaseORM(sql);
-  o.initializeSchema("sess_data_retention_test");
-  return o;
+function makeOrm(db: MockD1Database): DatabaseORM {
+  // #7530: ORM over the same D1 database as the audit store.
+  return new DatabaseORM(db as never);
 }
 
-function seedEvent(daysAgo: number): string {
+async function seedEvent(daysAgo: number): Promise<string> {
   const id = `ev_${seq++}`;
-  orm.events.create({
+  await d1.store.create({
     id,
     sessionId: "sess_data_retention_test",
     type: "TEST_EVENT",
     agent: "orchestrator",
     payload: { seeded: true },
     createdAt: isoDaysAgo(daysAgo),
-  });
+  } as unknown as AuditEvent);
   return id;
 }
 
-function seedMemory(daysAgo: number): string {
+async function seedMemory(daysAgo: number): Promise<string> {
   const key = `mem_${seq++}`;
-  orm.memory.create({
+  await orm.memory.create({
     key,
     value: `value ${daysAgo}d old`,
     updatedAt: isoDaysAgo(daysAgo),
@@ -84,10 +81,10 @@ function seedMemory(daysAgo: number): string {
 
 beforeEach(() => {
   seq = 0;
-  orm = makeOrm();
   infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
   const mock = new MockD1Database();
   d1 = { mock, store: new D1AuditEventStore(createD1AuditEventDb(mock as never)) };
+  orm = makeOrm(mock);
   writer = async (record: AuditEvent) => {
     await d1.store.create(record);
   };
@@ -104,9 +101,9 @@ describe("mas_events retention (issue #786)", () => {
   });
 
   it("prunes events older than the default 365d window and keeps fresh ones", async () => {
-    const aged = seedEvent(366);
-    const boundary = seedEvent(365); // created_at == cutoff: NOT pruned (strict <)
-    const fresh = seedEvent(10);
+    const aged = await seedEvent(366);
+    const boundary = await seedEvent(365); // created_at == cutoff: NOT pruned (strict <)
+    const fresh = await seedEvent(10);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
@@ -114,14 +111,14 @@ describe("mas_events retention (issue #786)", () => {
     expect(res.eventsCutoffIso).toBe(isoDaysAgo(365));
     expect(res.eventsPruned).toBe(1);
     expect(res.eventsSkipped).toBe(false);
-    expect(orm.events.findById(aged)).toBeNull();
-    expect(orm.events.findById(boundary)).not.toBeNull();
-    expect(orm.events.findById(fresh)).not.toBeNull();
+    expect(await orm.events.findById(aged)).toBeNull();
+    expect(await orm.events.findById(boundary)).not.toBeNull();
+    expect(await orm.events.findById(fresh)).not.toBeNull();
   });
 
   it("honors a custom MAS_EVENTS window", async () => {
-    const aged = seedEvent(40);
-    const fresh = seedEvent(20);
+    const aged = await seedEvent(40);
+    const fresh = await seedEvent(20);
 
     const res = await runPass(orm, {
       eventsRetentionDays: "30",
@@ -130,8 +127,8 @@ describe("mas_events retention (issue #786)", () => {
 
     expect(res.eventsWindowDays).toBe(30);
     expect(res.eventsPruned).toBe(1);
-    expect(orm.events.findById(aged)).toBeNull();
-    expect(orm.events.findById(fresh)).not.toBeNull();
+    expect(await orm.events.findById(aged)).toBeNull();
+    expect(await orm.events.findById(fresh)).not.toBeNull();
   });
 
   it("prunes the live D1 mas_events table under the same window (#6102)", async () => {
@@ -165,13 +162,13 @@ describe("mas_events retention (issue #786)", () => {
       runStorageRetention(orm, { now: () => FIXED_NOW } as never),
     ).rejects.toThrowError("writeAuditEvent");
     expect(
-      orm.events.findMany({ where: { type: "STORAGE_RETENTION" } })
+      await orm.events.findMany({ where: { type: "STORAGE_RETENTION" } })
     ).toHaveLength(0);
   });
 
   it("an events window <= 0 disables only the events prune", async () => {
-    const agedEvent = seedEvent(400);
-    const agedMemory = seedMemory(400);
+    const agedEvent = await seedEvent(400);
+    const agedMemory = await seedMemory(400);
 
     const res = await runPass(orm, {
       eventsRetentionDays: 0,
@@ -180,15 +177,15 @@ describe("mas_events retention (issue #786)", () => {
 
     expect(res.eventsSkipped).toBe(true);
     expect(res.eventsPruned).toBe(0);
-    expect(orm.events.findById(agedEvent)).not.toBeNull();
+    expect(await orm.events.findById(agedEvent)).not.toBeNull();
     // Memory pruning is independent and still runs.
     expect(res.memoryPruned).toBe(1);
-    expect(orm.memory.findById(agedMemory)).toBeNull();
+    expect(await orm.memory.findById(agedMemory)).toBeNull();
   });
 
   it("prunes events oldest-first across batches and respects the per-run cap", async () => {
-    for (const d of [500, 480, 460, 440, 420]) seedEvent(d);
-    const fresh = seedEvent(3);
+    for (const d of [500, 480, 460, 440, 420]) await seedEvent(d);
+    const fresh = await seedEvent(3);
 
     const first = await runPass(orm, {
       now: () => FIXED_NOW,
@@ -205,10 +202,10 @@ describe("mas_events retention (issue #786)", () => {
     });
     expect(second.eventsPruned).toBe(2);
     expect(second.eventsCapped).toBe(false);
-    expect(orm.events.findById(fresh)).not.toBeNull();
-    // Remaining in the DO table: only the fresh seeded event — the two
-    // runs' own audit rows land in D1 now (#6102).
-    expect(orm.events.count()).toBe(1);
+    expect(await orm.events.findById(fresh)).not.toBeNull();
+    // #7530: one D1 table — remaining rows are the fresh seeded
+    // event plus the two runs' own STORAGE_RETENTION audit rows.
+    expect(await orm.events.count()).toBe(3);
     expect(
       await d1.store.findMany({ where: { type: "STORAGE_RETENTION" } })
     ).toHaveLength(2);
@@ -217,9 +214,9 @@ describe("mas_events retention (issue #786)", () => {
 
 describe("mas_memory retention (issue #786)", () => {
   it("prunes memory rows whose updated_at is older than the default 365d window", async () => {
-    const aged = seedMemory(366);
-    const boundary = seedMemory(365); // updated_at == cutoff: NOT pruned
-    const fresh = seedMemory(1);
+    const aged = await seedMemory(366);
+    const boundary = await seedMemory(365); // updated_at == cutoff: NOT pruned
+    const fresh = await seedMemory(1);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
@@ -227,14 +224,14 @@ describe("mas_memory retention (issue #786)", () => {
     expect(res.memoryCutoffIso).toBe(isoDaysAgo(365));
     expect(res.memoryPruned).toBe(1);
     expect(res.memorySkipped).toBe(false);
-    expect(orm.memory.findById(aged)).toBeNull();
-    expect(orm.memory.findById(boundary)).not.toBeNull();
-    expect(orm.memory.findById(fresh)).not.toBeNull();
+    expect(await orm.memory.findById(aged)).toBeNull();
+    expect(await orm.memory.findById(boundary)).not.toBeNull();
+    expect(await orm.memory.findById(fresh)).not.toBeNull();
   });
 
   it("honors a custom MAS_MEMORY window and a disabling window", async () => {
-    const aged = seedMemory(90);
-    const fresh = seedMemory(10);
+    const aged = await seedMemory(90);
+    const fresh = await seedMemory(10);
 
     const res = await runPass(orm, {
       memoryRetentionDays: 30,
@@ -242,39 +239,39 @@ describe("mas_memory retention (issue #786)", () => {
     });
     expect(res.memoryWindowDays).toBe(30);
     expect(res.memoryPruned).toBe(1);
-    expect(orm.memory.findById(aged)).toBeNull();
-    expect(orm.memory.findById(fresh)).not.toBeNull();
+    expect(await orm.memory.findById(aged)).toBeNull();
+    expect(await orm.memory.findById(fresh)).not.toBeNull();
 
-    const stillAged = seedMemory(500);
+    const stillAged = await seedMemory(500);
     const disabled = await runPass(orm, {
       memoryRetentionDays: 0,
       now: () => FIXED_NOW,
     });
     expect(disabled.memorySkipped).toBe(true);
     expect(disabled.memoryPruned).toBe(0);
-    expect(orm.memory.findById(stillAged)).not.toBeNull();
+    expect(await orm.memory.findById(stillAged)).not.toBeNull();
   });
 
   it("a recently-updated memory row survives even when first written long ago", async () => {
     // mas_memory ages by updated_at, not by first write: an entry the
     // agent keeps touching is live state, not residue.
     const key = "mem_live";
-    orm.memory.create({ key, value: "v1", updatedAt: isoDaysAgo(700) });
-    orm.memory.update(key, { value: "v2", updatedAt: isoDaysAgo(2) });
+    await orm.memory.create({ key, value: "v1", updatedAt: isoDaysAgo(700) });
+    await orm.memory.update(key, { value: "v2", updatedAt: isoDaysAgo(2) });
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
     expect(res.memoryPruned).toBe(0);
-    expect(orm.memory.findById(key)).not.toBeNull();
-    expect(orm.memory.findById(key)?.value).toBe("v2");
+    expect(await orm.memory.findById(key)).not.toBeNull();
+    expect((await orm.memory.findById(key))?.value).toBe("v2");
   });
 });
 
 describe("pass-level behaviour (issue #786)", () => {
   it("records the per-table counts in the run's STORAGE_RETENTION audit row", async () => {
-    seedEvent(400);
-    seedEvent(401);
-    seedMemory(400);
+    await seedEvent(400);
+    await seedEvent(401);
+    await seedMemory(400);
 
     const res = await runPass(orm, { now: () => FIXED_NOW });
 
@@ -294,8 +291,8 @@ describe("pass-level behaviour (issue #786)", () => {
   });
 
   it("logs the per-table counts (never prunes silently)", async () => {
-    seedEvent(400);
-    seedMemory(400);
+    await seedEvent(400);
+    await seedMemory(400);
 
     await runPass(orm, { now: () => FIXED_NOW });
 
@@ -307,8 +304,8 @@ describe("pass-level behaviour (issue #786)", () => {
   });
 
   it("the messages window <= 0 still disables the whole pass, events and memory included", async () => {
-    const agedEvent = seedEvent(400);
-    const agedMemory = seedMemory(400);
+    const agedEvent = await seedEvent(400);
+    const agedMemory = await seedMemory(400);
 
     const res = await runPass(orm, {
       retentionDays: 0,
@@ -318,16 +315,16 @@ describe("pass-level behaviour (issue #786)", () => {
     expect(res.skipped).toBe(true);
     expect(res.eventsPruned).toBe(0);
     expect(res.memoryPruned).toBe(0);
-    expect(orm.events.findById(agedEvent)).not.toBeNull();
-    expect(orm.memory.findById(agedMemory)).not.toBeNull();
+    expect(await orm.events.findById(agedEvent)).not.toBeNull();
+    expect(await orm.memory.findById(agedMemory)).not.toBeNull();
     expect(
       await d1.store.findMany({ where: { type: "STORAGE_RETENTION" } })
     ).toHaveLength(0);
   });
 
   it("an unparseable events window falls back to the 365d default", async () => {
-    const aged = seedEvent(366);
-    const fresh = seedEvent(300);
+    const aged = await seedEvent(366);
+    const fresh = await seedEvent(300);
 
     const res = await runPass(orm, {
       eventsRetentionDays: "not-a-number",
@@ -336,7 +333,7 @@ describe("pass-level behaviour (issue #786)", () => {
 
     expect(res.eventsWindowDays).toBe(365);
     expect(res.eventsPruned).toBe(1);
-    expect(orm.events.findById(aged)).toBeNull();
-    expect(orm.events.findById(fresh)).not.toBeNull();
+    expect(await orm.events.findById(aged)).toBeNull();
+    expect(await orm.events.findById(fresh)).not.toBeNull();
   });
 });

@@ -5,8 +5,7 @@
  * The step-0 shared-suite shape (tests/substrate_families_2288
  * .test.ts): ONE suite per port, run against every adapter —
  * the D1 adapter (over a MockD1Database on node:sqlite), the
- * in-memory adapter, and the DO-SQLite class adapter (over
- * MockSqlStorage) — so the port contract, not an adapter, is
+ * in-memory adapter (DO-SQLite leg retired, #7530) — so the port contract, not an adapter, is
  * what callers depend on. On top of the suites:
  *
  *  - write-set ATOMICITY pins for the two adapters whose unit
@@ -34,7 +33,6 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import { MockSqlStorage } from "./mock-sql";
 import {
   DRIZZLE_MIGRATIONS,
 } from "../src/data/migrationRunner.deprecated";
@@ -54,7 +52,6 @@ import {
   ensureProviderConfigSchema,
 } from "../src/data/d1ProviderConfigAdapter";
 import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
-import { DoSqliteProviderConfigAdapter } from "../src/data/doSqliteProviderConfigAdapter.deprecated";
 import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
 import {
   createD1ProviderCaptureDb,
@@ -62,7 +59,6 @@ import {
   ensureProviderCaptureSchema,
 } from "../src/data/d1ProviderCaptureAdapter";
 import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
-import { DoSqliteProviderCaptureAdapter } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
 import { transitionProviderViaPort } from "../src/trading/dataProviders/lifecycle";
 import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
 
@@ -336,10 +332,6 @@ providerConfigSuite("D1 adapter", makeD1ConfigStore);
 providerConfigSuite("in-memory adapter", async () =>
   new InMemoryProviderConfigAdapter()
 );
-providerConfigSuite(
-  "DO-SQLite class adapter",
-  async () => new DoSqliteProviderConfigAdapter(new MockSqlStorage() as never)
-);
 
 /* ------------------------------------------------------------------ */
 /* Write-set atomicity (transactional adapters only)                   */
@@ -480,10 +472,6 @@ function lifecycleParitySuite(
 lifecycleParitySuite("D1 adapter", makeD1ConfigStore);
 lifecycleParitySuite("in-memory adapter", async () =>
   new InMemoryProviderConfigAdapter()
-);
-lifecycleParitySuite(
-  "DO-SQLite class adapter",
-  async () => new DoSqliteProviderConfigAdapter(new MockSqlStorage() as never)
 );
 
 /* ------------------------------------------------------------------ */
@@ -654,10 +642,6 @@ providerCaptureSuite("D1 adapter", makeD1CaptureStore);
 providerCaptureSuite("in-memory adapter", async () =>
   new InMemoryProviderCaptureAdapter()
 );
-providerCaptureSuite(
-  "DO-SQLite class adapter",
-  async () => new DoSqliteProviderCaptureAdapter(new MockSqlStorage() as never)
-);
 
 /* ------------------------------------------------------------------ */
 /* Structural pins                                                     */
@@ -713,7 +697,7 @@ describe("#2303 structural pins", () => {
     );
     expect(configShim).toContain('from "../../data/providerConfigPorts"');
     expect(configShim).toContain(
-      'from "../../data/doSqliteProviderConfigAdapter.deprecated"'
+      'from "../../data/d1ProviderConfigAdapter"'
     );
     const captureShim = readFileSync(
       "src/trading/dataProviders/captureStore.ts",
@@ -721,7 +705,7 @@ describe("#2303 structural pins", () => {
     );
     expect(captureShim).toContain('from "../../data/providerCapturePorts"');
     expect(captureShim).toContain(
-      'from "../../data/doSqliteProviderCaptureAdapter.deprecated"'
+      'from "../../data/d1ProviderCaptureAdapter"'
     );
   });
 });

@@ -32,7 +32,7 @@ import {
 import { extractOrderParameters } from "../src/agents/nlq/orderParams";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
@@ -49,8 +49,7 @@ const COMBOS = [
 ] as const;
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("broker_3839");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -266,7 +265,7 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
         stopLossStopPrice: 98,
       }),
     );
-    expect(orm.trades.findById(draft.orderId)?.status).toBe("executed");
+    expect((await orm.trades.findById(draft.orderId))?.status).toBe("executed");
   });
 });
 

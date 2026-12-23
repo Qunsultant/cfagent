@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeService } from "../src/services/etrade";
 import { AGENT_DIDS } from "../src/agents/did";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
@@ -16,7 +18,7 @@ import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import type { Env } from "../src/types";
 
 describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let etrade: ETradeService;
   const sessionId = "trader_session_001";
@@ -35,9 +37,9 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
   beforeEach(() => {
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
     DynamicMarketScreener.setTestListingsFixture(null);
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    (mockEnv as any).AGENT_DB = sql;
+    orm = new DatabaseORM(sql as never);
     etrade = new ETradeService(orm, mockEnv, "test-user");
   });
 
@@ -156,7 +158,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(draft.proofSignature).toMatch(/^sig_0x/);
 
       // Verify persisted in mas_trades ORM repository
-      const saved = orm.trades.findById(draft.orderId);
+      const saved = await orm.trades.findById(draft.orderId);
       expect(saved).toBeDefined();
       expect(saved?.symbol).toBe("NVDA");
       expect(saved?.action).toBe("BUY");
@@ -190,7 +192,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(execResult.executionId).toBe("");
 
       // Verify no database update claimed an execution
-      const updated = orm.trades.findById(draft.orderId);
+      const updated = await orm.trades.findById(draft.orderId);
       expect(updated?.status).toBe("previewed");
       expect(updated?.orderRef ?? "").not.toMatch(/^et_ref_/);
     });
@@ -208,7 +210,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(execResult.success).toBe(false);
       expect(execResult.status).toBe("rejected");
 
-      const updated = orm.trades.findById(draft.orderId);
+      const updated = await orm.trades.findById(draft.orderId);
       expect(updated?.status).toBe("rejected");
     });
 
@@ -224,7 +226,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // from executed records, and that derivation is this test's
       // subject).
       const draft = await etrade.previewOrder({ sessionId, symbol: "NVDA", orderAction: "BUY", quantity: 15 });
-      orm.trades.update(draft.orderId, {
+      await orm.trades.update(draft.orderId, {
         status: "executed",
         orderRef: "et_order_2389_pos",
         authorizerDid: userDid,
@@ -336,7 +338,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(executed.success).toBe(false);
       expect(executed.status).toBe("failed");
       expect(executed.orderId).toBe(draft.orderId);
-      expect(orm.trades.findById(draft.orderId)?.status).toBe("previewed");
+      expect((await orm.trades.findById(draft.orderId))?.status).toBe("previewed");
     });
 
     it("etrade_get_positions: returns broker account holdings", async () => {
@@ -392,7 +394,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(result.rows[0].proposerDid).toBe(AGENT_DIDS.TRADING);
 
       // Verify draft exists in database
-      const draft = orm.trades.findById(result.rows[0].orderId as string);
+      const draft = await orm.trades.findById(result.rows[0].orderId as string);
       expect(draft).toBeDefined();
       expect(draft?.symbol).toBe("NVDA");
       expect(draft?.quantity).toBe(10);
@@ -405,7 +407,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // it after a real placement; the NLQ positions read is the
       // subject under test).
       const draft = await etrade.previewOrder({ sessionId, symbol: "MSFT", orderAction: "BUY", quantity: 10 });
-      orm.trades.update(draft.orderId, {
+      await orm.trades.update(draft.orderId, {
         status: "executed",
         orderRef: "et_order_2389_nlq",
         authorizerDid: userDid,

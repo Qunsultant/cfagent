@@ -128,7 +128,7 @@ import { compileGoal } from "../src/orchestrate";
 import { VectorMemory } from "../src/memory/vector-memory";
 import { recordPlanOutcome } from "../src/agentic/compositionMemory";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 import type { ChainRow, ScheduleRow } from "../src/data/chainSchedulePorts";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
@@ -183,8 +183,7 @@ function auditRecorder() {
 
 function compileCtx(env: Partial<Env> = {}, extra: Record<string, unknown> = {}) {
   const rec = auditRecorder();
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_user");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     rec,
     context: {
@@ -321,8 +320,7 @@ describe("goal.compile GOAL_COMPILE_MODE wiring (#1729, G01)", () => {
     const fake = new FakeVectorize();
     await seedMemory(fake);
     const rec = auditRecorder();
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("test_session_user");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const ctx: any = {
       env: memoryEnv(fake) as Env,
       orm,

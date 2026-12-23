@@ -29,7 +29,7 @@ import { BudgetGuard } from "../src/payments/budget-guard";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { PaymentsAgent } from "../src/agents/payments-agent";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
@@ -82,14 +82,13 @@ function makeCtx() {
 // lives in the PaymentsAgent ctx.storage blob — it is derived from
 // mas_transactions, owned by the OrchestratorAgent. The harness
 // therefore gives each test a real ledger owner: a DatabaseORM over
-// MockSqlStorage served through the REAL agentic-payments route
+// FakeD1Database served through the REAL agentic-payments route
 // handler (the exact surface PaymentsAgent now calls), bound as
 // ORCHESTRATOR_AGENT. Assertions below are unchanged; only the state home
 // behind them moved.
 function makeLedgerEnv(): any {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("default_trader");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const routeCtx = {
     env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
     getOrm: () => orm,

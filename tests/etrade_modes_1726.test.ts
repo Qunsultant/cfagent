@@ -11,8 +11,10 @@
  * `etrade.config_error` audit). The gate itself is NEVER switchable.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -39,9 +41,9 @@ const mockEnv: Env = {
 } as any;
 
 function setup() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("1726-test-session");
+  const sql = new FakeD1Database();
+  (mockEnv as any).AGENT_DB = sql;
+  const orm = new DatabaseORM(sql as never);
   const auditMock = vi.fn();
   const mcpContext: any = {
     env: mockEnv,
@@ -179,7 +181,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
     const execCmd = McpToolFactory.getTool("etrade_execute_order");
     const result = await execCmd.execute({ orderId: draft.orderId, decision: "rejected" }, ctx.mcpContext);
     expect(result.status).toBe("rejected");
-    expect(ctx.orm.trades?.findById(draft.orderId)?.status).toBe("rejected");
+    expect((await ctx.orm.trades?.findById(draft.orderId))?.status).toBe("rejected");
     expect(ctx.auditMock).toHaveBeenCalledWith("etrade.order_rejected", "trading", expect.any(Object));
   });
 
@@ -195,7 +197,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
       const executed = await execCmd.execute({ orderId: draft.orderId, decision: "approved" }, keyedCtx);
       expect(remoteSpy).toHaveBeenCalled();
       expect(executed.executionId).toBe("remote-1");
-      expect(ctx.orm.trades?.findById(draft.orderId)?.status).toBe("executed");
+      expect((await ctx.orm.trades?.findById(draft.orderId))?.status).toBe("executed");
       expect(snapSpy).toHaveBeenCalledWith(expect.objectContaining({ status: "EXECUTED", humanApproved: true }));
     } finally {
       remoteSpy.mockRestore();
@@ -378,9 +380,9 @@ describe("#1726 REST screen listings branch", () => {
       lastPrice: 50, change: 1, changePercent: 2, marketCap: 1_000_000_000,
     }]);
     try {
-      const sql = new MockSqlStorage();
-      const orm = new DatabaseORM(sql);
-      orm.initializeSchema("1726-rest-screen");
+      const sql = new FakeD1Database();
+  (mockEnv as any).AGENT_DB = sql;
+      const orm = new DatabaseORM(sql as never);
       const audit = vi.fn();
       const routeCtx: any = {
         env: mockEnv,

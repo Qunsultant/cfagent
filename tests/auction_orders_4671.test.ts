@@ -33,7 +33,7 @@ import {
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const PAPER_ENV = {
@@ -293,8 +293,7 @@ describe("#4957 — E*TRADE carries the auction as its documented PRICE TYPE", (
   }
 
   function platform(): ETradeTradingPlatform {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("sess_4671");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     return new ETradeTradingPlatform(SANDBOX_ENV, orm, "boss");
   }
 

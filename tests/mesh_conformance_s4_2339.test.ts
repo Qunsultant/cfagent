@@ -385,7 +385,7 @@ const MATRIX: MatrixRow[] = [
         "S13 (#2412) retired the synthetic fallback this cell cited: sessionKey() throws when ctx.id is absent instead of returning the retired master literal, and getSlackService no longer re-asserts it (absence pinned below; behavioral pin in tests/mesh_channels_s13_2412.test.ts). S16 (#2426) closed the G14 remainder: the class holds a registry identity record (MESH_IDENTITIES in src/agents/registry.ts — DID did:agent:openaimp:slack, identity source, attribution shape) and its A2A surface carries a per-agent mesh credential (A2A_TOKEN_SLACK, verified timing-safely at the edge; the shared token is its transitional fallback). Channel ingress keeps its own gate — the app-level Slack signing secret — which is the channel's credential, recorded as such in the registry's channel and identity records. Pins: tests/mesh_identity_s16_2426.test.ts.",
       ),
       state: IMPL(
-        "SQLite via getOrm() over this.ctx.storage.sql — schema ensured by the store's designated initializer classes, not this class (the #2345 R-7 composition pin: this file deliberately carries no initializeSchema); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress. The class is instantiated in production via its A2A door and the G1 chat door (see routing).",
+        "D1 via getOrm() over env.AGENT_DB (#7530 DO exit; schema pre-deploy, no runtime initializer in this class); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress. The class is instantiated in production via its A2A door and the G1 chat door (see routing).",
       ),
       connections: NA(
         "No connection surface of its own: its signature-gated onRequest ingress delegates Slack payloads to the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — since S13 (#2412) it is the same implementation the production server.ts forwarders terminate in on OrchestratorAgent instances named slack_<teamId>, not a parallel one (registry channel posture FORWARDER).",
@@ -781,12 +781,14 @@ describe("identity pins — round 1 (#2339)", () => {
 // ---------------------------------------------------------------------------
 
 describe("state pins — round 1 (#2339)", () => {
-  it("agents whose state cell is IMPLEMENTED actually use ctx.storage; agents whose cell is NOT-APPLICABLE do not", () => {
+  it("agents whose state cell is IMPLEMENTED actually use ctx.storage or D1 AGENT_DB; agents whose cell is NOT-APPLICABLE do not", () => {
     for (const row of MATRIX) {
       const uses =
         agentSource(row.className).includes("ctx.storage") ||
         // #7606: ScheduledAgent state arrives through the host port.
-        agentSource(row.className).includes("agent.ctx?.storage");
+        agentSource(row.className).includes("agent.ctx?.storage") ||
+        // #7530: DO-exit state lives in D1 via env.AGENT_DB.
+        agentSource(row.className).includes("env.AGENT_DB");
       if (row.cells.state.state === "IMPLEMENTED") {
         expect(uses, row.className).toBe(true);
       } else if (row.cells.state.state === "NOT-APPLICABLE") {

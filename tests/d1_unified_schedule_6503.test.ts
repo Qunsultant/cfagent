@@ -26,10 +26,8 @@ import {
   ensureUnifiedScheduleSchema,
 } from "../src/data/d1UnifiedScheduleAdapter";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import {
-  createD1UnifiedSchedulePorts,
-  createUnifiedSchedulePorts,
-} from "../src/data/createUnifiedSchedulePorts";
+import * as unifiedSchedulePortsModule from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import {
   applyMigrations,
   type MigrationDb,
@@ -322,14 +320,10 @@ describe("createD1UnifiedSchedulePorts (fail-closed)", () => {
     expect((await unifiedSchedules.get("a"))?.id).toBe("a");
   });
 
-  it("the DO factory is unchanged (legacy retained-unused surface)", async () => {
-    // The DO factory still builds — it is the retained DO adapter,
-    // not a live-store fallback (#6503 NO-COPY: no row migration;
-    // no live call site reads or writes the DO tables).
-    const ports = createUnifiedSchedulePorts({
-      sql: { exec: () => [] } as never,
-    });
-    expect(ports.unifiedSchedules).toBeDefined();
-    expect(ports.unifiedSchedulesSync).toBeDefined();
+  it("the DO factory is gone (#7530 DO-exit)", () => {
+    expect(
+      (unifiedSchedulePortsModule as Record<string, unknown>)
+        .createUnifiedSchedulePorts,
+    ).toBeUndefined();
   });
 });

@@ -120,8 +120,6 @@ import {
   storeReportAtGenerationWithR2,
 } from "../src/services/scheduledReports";
 import { runCanonicalIndexBackfillPage } from "@supra/doc/storage";
-import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
-import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
 import { MockD1Database } from "./mock-d1";
 import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
@@ -186,8 +184,9 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     agent.ensureTables();
     agent.ensureTables();
     const names = tableNames(sql);
-    expect(names).toContain("mas_settings");
-    for (const t of ["mas_autopilot", "mas_report_confirmations", "mas_screener_presets", "mas_policy_verdicts", "mas_ads", "mas_referrals"]) {
+    // #7530: mas_settings is D1 pre-deploy; ensureTables creates
+    // no DO settings table either.
+    for (const t of ["mas_settings", "mas_autopilot", "mas_report_confirmations", "mas_screener_presets", "mas_policy_verdicts", "mas_ads", "mas_referrals"]) {
       expect(names, t).not.toContain(t);
     }
   });
@@ -225,19 +224,16 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
   });
 
   it("configureContext resolves the newest 8 memory facts, newest first; null when empty", async () => {
-    const { agent, sql } = makeAgent();
+    const { agent, d1Mock } = makeAgent();
     agent.ensureTables();
     const blocks = agent.configureContext();
     expect(blocks.map((b: any) => b.label)).toContain("session-memory");
     const resolve = blocks[0].resolve as () => Promise<string | null>;
     expect(await resolve()).toBeNull();
     for (let i = 0; i < 10; i++) {
-      sql.exec(
-        "INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)",
-        `k${i}`,
-        `v${i}`,
-        `2026-10-29T10:00:${String(i).padStart(2, "0")}.000Z`
-      );
+      d1Mock.sqlite
+        .prepare("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)")
+        .run(`k${i}`, `v${i}`, `2026-10-29T10:00:${String(i).padStart(2, "0")}.000Z`);
     }
     const text = await resolve();
     const lines = String(text).split("\n");
@@ -253,19 +249,33 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     expect(tableNames(sql)).not.toContain("mas_ads");
   });
 
-  it("ensureTables purges the two fabricated seed transactions and keeps real rows", () => {
-    const { agent, sql } = makeAgent();
-    agent.ensureTables();
-    const cols = Array.from(sql.exec("PRAGMA table_info(mas_transactions)")).map((c: any) => String(c.name));
+  it("ensureTables purges the two fabricated seed transactions from D1 and keeps real rows", async () => {
+    const { agent, d1Mock } = makeAgent();
+    const cols = (
+      d1Mock.sqlite.prepare("PRAGMA table_info(mas_transactions)").all() as Array<{ name: string }>
+    ).map((c) => String(c.name));
     const insert = (id: string) => {
-      const values = cols.map((c) => (c === "id" ? id : c.endsWith("_at") ? "2026-10-29T10:00:00.000Z" : ""));
-      sql.exec(`INSERT INTO mas_transactions (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...values);
+      const values = cols.map((c) =>
+        c === "id" ? id : c === "amount" ? 0 : c.endsWith("_at") ? "2026-10-29T10:00:00.000Z" : "",
+      );
+      d1Mock.sqlite
+        .prepare(`INSERT INTO mas_transactions (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`)
+        .run(...(values as never[]));
     };
     insert("pay_init_stripe");
     insert("pay_init_paypal");
     insert("pay_real_1");
     agent.ensureTables();
-    const ids = Array.from(sql.exec("SELECT id FROM mas_transactions")).map((r: any) => String(r.id));
+    // The D1 purge is fire-and-forget; poll briefly.
+    const readIds = () =>
+      (d1Mock.sqlite.prepare("SELECT id FROM mas_transactions").all() as Array<{ id: string }>).map(
+        (r) => String(r.id),
+      );
+    let ids = readIds();
+    for (let i = 0; i < 50 && ids.length > 1; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      ids = readIds();
+    }
     expect(ids).toEqual(["pay_real_1"]);
   });
 });

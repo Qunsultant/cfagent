@@ -13,7 +13,7 @@
  * confirm_payment_draft via executeMCPTool.
  *
  * Harness mirrors tests/payment_create_gateway_validation.test.ts
- * (#156): agent-SDK module mocks, MockSqlStorage, OrchestratorAgent
+ * (#156): agent-SDK module mocks, FakeD1Database, OrchestratorAgent
  * onRequest. The fetch stub THROWS on any call: after unification no
  * gateway checkout happens at create time, so a create must succeed
  * without any network call at all. Confirm pins use the explicit
@@ -66,7 +66,7 @@ vi.mock("agents/x402", () => {
 });
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -112,7 +112,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const makeAgent = (env: Env) => {
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
+    // #7530: one D1 store — the agent ledger and AGENT_DB are the same fake.
+    (env as any).AGENT_DB = sql;
     const ctx = {
       id: { toString: () => "payments-unify-1690" },
       storage: { sql },
@@ -135,8 +137,8 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
       })
     );
 
-  const allTx = (sql: MockSqlStorage) =>
-    Array.from(sql.exec("SELECT * FROM mas_transactions")) as any[];
+  const allTx = (sql: FakeD1Database) =>
+    sql.sqlite.prepare("SELECT * FROM mas_transactions").all() as any[];
   // #6102: audit rows land in D1 now (the DO mas_events table is
   // frozen history). The orchestrator's audit() is sync
   // fire-and-forget, so poll briefly until the row lands.
@@ -154,14 +156,14 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
   // The agent lazily seeds two ledger rows on its first request
   // (pay_init_stripe / pay_init_paypal); diff against the baseline.
   const SEED_IDS = new Set(["pay_init_stripe", "pay_init_paypal"]);
-  const baseline = async (d1Store: D1AuditEventStore, sql: MockSqlStorage) => ({
+  const baseline = async (d1Store: D1AuditEventStore, sql: FakeD1Database) => ({
     txIds: new Set(allTx(sql).map((r) => r.id as string)),
     awaiting: (await auditsOf(d1Store, "payment.awaiting_confirmation")).length,
     created: (await auditsOf(d1Store, "payment.created")).length,
     confirmed: (await auditsOf(d1Store, "payment.confirmed")).length,
     rejected: (await auditsOf(d1Store, "payment.rejected")).length,
   });
-  const newTx = (sql: MockSqlStorage, base: { txIds: Set<string> }) =>
+  const newTx = (sql: FakeD1Database, base: { txIds: Set<string> }) =>
     allTx(sql).filter((r) => !base.txIds.has(r.id) && !SEED_IDS.has(r.id));
 
   it("stripe create stores awaiting_confirmation with NO checkoutUrl/gatewayRef and NO gateway call", async () => {
@@ -280,7 +282,7 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     });
     const draftId = ((await created.json()) as any).transaction.id as string;
     // Simulate an in-flight row from the old immediate-checkout flow.
-    sql.exec("UPDATE mas_transactions SET checkout_url = ?, gateway_ref = ? WHERE id = ?",
+    sql.sqlite.prepare("UPDATE mas_transactions SET checkout_url = ?, gateway_ref = ? WHERE id = ?").run(
       "https://old.example/checkout", "old_ref_123", draftId);
     const confirmed = await post(agent, "/payments/confirm", { draftId, decision: "approved" });
     expect(confirmed.status).toBe(200);
@@ -325,9 +327,8 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
 
 describe("DraftPaymentCommand description handling (#514, #1690)", () => {
   const makeCtx = () => {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("unify-pin-user");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     const auditMock = vi.fn();
     const context = {
       env: makeEnv(), orm, sessionId: "session_unify_pin", audit: auditMock as any,
@@ -359,9 +360,8 @@ describe("DraftPaymentCommand description handling (#514, #1690)", () => {
 
 describe("ConfirmPaymentDraftCommand contract (#1690)", () => {
   const makeCtx = (facade: any) => {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("unify-confirm-user");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     const auditMock = vi.fn();
     const context = {
       env: makeEnv(), orm, sessionId: "session_unify_confirm", audit: auditMock as any, facade,
@@ -435,7 +435,7 @@ describe("Confirm-time gateway payload (#514 intent, moved with the checkout to 
   afterEach(() => vi.unstubAllGlobals());
 
   it("stripe: create makes no gateway call; confirm sends the caller's description as the Stripe product name", async () => {
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
     const agent = new OrchestratorAgent(
       { id: { toString: () => "payments-unify-1690-stripe" }, storage: { sql }, waitUntil: vi.fn() } as any,
       makeEnv(),

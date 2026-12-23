@@ -2,12 +2,11 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_SERVER_INFO, MCP_TOOLS, MCP_RESOURCES, MCP_PROMPTS } from "../src/mcps/openaimp";
 import { DatabaseORM } from "../src/orm";
-import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 describe("Model Context Protocol (MCP) Server", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let mockEnv: Env;
   const auditLogs: any[] = [];
@@ -15,16 +14,17 @@ describe("Model Context Protocol (MCP) Server", () => {
     auditLogs.push({ type, agent, payload });
   };
 
-  beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+  beforeEach(async () => {
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
+    // #7530: marketplace seed is pre-deploy/ensureD1Marketplace, not initializeSchema.
+    await orm.marketplacePorts();
     mockEnv = {
       AI: {} as any,
       AI_SEARCH_ENDPOINT: "https://mock.search",
       ORCHESTRATOR_AGENT: {} as any,
       AGENT_SESSIONS: {} as any,
-      AGENT_DB: new MockD1Database() as any,
+      AGENT_DB: sql as any,
     };
   });
 
@@ -92,7 +92,7 @@ describe("Model Context Protocol (MCP) Server", () => {
       expect(resp.result?.isError).toBe(false);
       const parsed = JSON.parse(resp.result.content[0].text);
       expect(parsed.count).toBe(11); // 11 after mas_reports (#278)
-      expect(parsed.tables.some((t: any) => t.name === "mas_categories")).toBe(true);
+      expect(parsed.tables.some((t: any) => t.name === "agent_categories")).toBe(true);
       expect(parsed.tables.some((t: any) => t.name === "mas_trades")).toBe(true);
     });
 
@@ -238,6 +238,7 @@ describe("Model Context Protocol (MCP) Server", () => {
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
       );
 
+      expect(resp.error, JSON.stringify(resp.error)).toBeUndefined();
       const summary = JSON.parse(resp.result.content[0].text);
       expect(summary.grossRevenue).toBeGreaterThan(0);
       expect(summary.adNetworkRevenue).toBeGreaterThan(0);
