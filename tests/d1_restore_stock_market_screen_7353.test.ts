@@ -52,7 +52,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
-} from "../src/data/d1UnifiedScheduleAdapter";
+} from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
 import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 
 /** #7654 seeding leg for schedules: empty table -> insert rows. */

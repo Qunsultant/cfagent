@@ -9,7 +9,7 @@
  */
 export {
   createD1UnifiedSchedulePorts,
-} from "../../../data/createUnifiedSchedulePorts";
+} from "./createUnifiedSchedulePorts";
 export { createD1ScanRunDb } from "../../../data/d1ScanRunAdapter";
 export { createD1DiscoveryRunDb } from "../../../data/d1DiscoveryRunAdapter";
 export { createD1IvHistoryDb } from "../../../data/d1IvHistoryAdapter";

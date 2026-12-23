@@ -33,9 +33,9 @@ import {
 import { D1JobOutcomeStore } from "../src/supra/suprarec/adapters/d1JobOutcomeAdapter";
 import { InMemoryJobOutcomeStore } from "../src/data/inMemoryJobOutcomeAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics).
  *  Write results carry rowsWritten, mirroring the DO cursor. */
