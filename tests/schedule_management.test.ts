@@ -15,9 +15,9 @@ import {
   unifiedRecordToListItem,
   resolveScheduleUpdate,
 } from "../src/services/unifiedScheduleManagement";
-import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
-import { MockSqlStorage } from "./mock-sql";
 
 const cronSchedule: any = {
   id: "sched-cron-1",
@@ -70,9 +70,11 @@ describe("screenScheduleToRecord / unifiedRecordToListItem (#273, #3123)", () =>
   });
 });
 
-describe("SqlUnifiedScheduleStore (#273, #3123)", () => {
-  it("round-trips save → get → list → remove", () => {
-    const store = new SqlUnifiedScheduleStore(new MockSqlStorage() as any);
+describe("D1UnifiedScheduleAdapter (#273, #3123, #7530)", () => {
+  it("round-trips save → get → list → remove", async () => {
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
     const rec: UnifiedScheduleRecord = {
       id: "p1",
       kind: "screen",
@@ -90,17 +92,19 @@ describe("SqlUnifiedScheduleStore (#273, #3123)", () => {
       createdAt: "2026-10-20T16:00:00.000Z",
       updatedAt: "2026-10-20T16:00:00.000Z",
     };
-    store.save(rec);
-    expect(store.get("p1")).toEqual(rec);
-    expect(store.list()).toEqual([rec]);
-    expect(store.remove("p1")).toBe(true);
-    expect(store.get("p1")).toBeUndefined();
-    expect(store.remove("p1")).toBe(false);
-    expect(store.list()).toEqual([]);
+    await store.save(rec);
+    expect(await store.get("p1")).toEqual(rec);
+    expect(await store.list()).toEqual([rec]);
+    expect(await store.remove("p1")).toBe(true);
+    expect(await store.get("p1")).toBeUndefined();
+    expect(await store.remove("p1")).toBe(false);
+    expect(await store.list()).toEqual([]);
   });
 
-  it("save is an upsert keyed by id (re-pause / update-in-place)", () => {
-    const store = new SqlUnifiedScheduleStore(new MockSqlStorage() as any);
+  it("save is an upsert keyed by id (re-pause / update-in-place)", async () => {
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
     const base: UnifiedScheduleRecord = {
       id: "p2",
       kind: "screen",
@@ -112,10 +116,10 @@ describe("SqlUnifiedScheduleStore (#273, #3123)", () => {
       createdAt: "t0",
       updatedAt: "t0",
     };
-    store.save(base);
-    store.save({ ...base, definition: { ...base.definition, cron: "30 9 * * *" } });
-    expect(store.list()).toHaveLength(1);
-    expect((store.get("p2")?.definition as any).cron).toBe("30 9 * * *");
+    await store.save(base);
+    await store.save({ ...base, definition: { ...base.definition, cron: "30 9 * * *" } });
+    expect(await store.list()).toHaveLength(1);
+    expect(((await store.get("p2"))?.definition as any).cron).toBe("30 9 * * *");
   });
 });
 

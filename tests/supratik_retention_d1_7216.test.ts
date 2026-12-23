@@ -12,12 +12,12 @@
  * D1 legs and vice versa — each leg prunes only its own home.
  *
  * Harness: MockD1Database (tests/mock-d1.ts) for the D1 side,
- * MockSqlStorage + DatabaseORM for the DO side (the
+ * FakeD1Database + DatabaseORM for the DO side (the
  * tests/storage-retention.test.ts shape).
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -116,9 +116,8 @@ async function seedD1Report(bodyR2Key: string | null): Promise<string> {
 }
 
 function makeOrm(): DatabaseORM {
-  const sql = new MockSqlStorage();
-  const o = new DatabaseORM(sql);
-  o.initializeSchema("sess_retention_d1_7216");
+  const sql = new FakeD1Database();
+  const o = new DatabaseORM(sql as never);
   return o;
 }
 
@@ -208,7 +207,7 @@ describe("runStorageRetention with D1 legs (#7216)", () => {
     const d1FreshMem = await seedD1Memory(10);
     // DO-side rows, same ages: the DO legs prune these, the D1 legs must not count them.
     const doOldMsgId = `domsg_${seq++}`;
-    orm.messages.create({
+    await orm.messages.create({
       id: doOldMsgId,
       sessionId: "sess_retention_d1_7216",
       role: "user",
@@ -216,7 +215,7 @@ describe("runStorageRetention with D1 legs (#7216)", () => {
       agent: "chat",
       createdAt: isoDaysAgo(91),
     });
-    orm.memory.create({
+    await orm.memory.create({
       key: `domem_${seq++}`,
       value: "do memory 91d old",
       updatedAt: isoDaysAgo(91),
@@ -245,7 +244,7 @@ describe("runStorageRetention with D1 legs (#7216)", () => {
     expect((await db.select().from(masMemory)).map((r) => r.key)).toEqual([
       d1FreshMem,
     ]);
-    expect(orm.messages.findById(doOldMsgId)).toBeNull();
+    expect(await orm.messages.findById(doOldMsgId)).toBeNull();
   });
 
   it("skips the D1 legs (flagged) when no D1 ports are passed", async () => {

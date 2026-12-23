@@ -36,7 +36,7 @@
  * executable index count is 8 — and the filing never counted the 2
  * audit-chain ALTERs that ensureAuditChainColumns executes. The 2
  * guarded mas_trades ALTERs (broker, price_source) stay inline in
- * ormFacade.initializeSchema until P3's reconciliation catalogue;
+ * the ORM facade until P3's reconciliation catalogue;
  * they are asserted as the only remaining inline DDL in the
  * delegated files.
  */
@@ -47,6 +47,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   SHARED_MAS_TABLES,
   ensureSharedTable,
@@ -237,77 +238,40 @@ describe("ORM + index-schema catalogue — delegates to externalized SQL (#7279,
     ]);
   });
 
-  it("DatabaseORM.initializeSchema executes exactly the catalogue CREATEs for its 13 tables", () => {
-    const rec = new RecordingSqlStorage();
-    const orm = new DatabaseORM(rec);
-    orm.initializeSchema("orm-catalogue-pin");
-    const creates = rec.queries.filter((q) =>
-      q.trim().startsWith("CREATE TABLE"),
+  it("DatabaseORM carries no runtime initializer; its 13 tables are pre-deployed in D1", () => {
+    const d1 = new FakeD1Database();
+    let ddl = 0;
+    const origPrepare = d1.prepare.bind(d1);
+    d1.prepare = ((query: string) => {
+      if (/^\s*(CREATE|ALTER)\b/i.test(query)) ddl += 1;
+      return origPrepare(query);
+    }) as typeof d1.prepare;
+    const orm = new DatabaseORM(d1 as never);
+    expect(
+      (orm as unknown as Record<string, unknown>).initializeSchema,
+    ).toBeUndefined();
+    expect(ddl).toBe(0);
+    const tables = new Set(
+      (
+        d1.sqlite
+          .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+          .all() as Array<{ name: string }>
+      ).map((r) => r.name),
     );
-    // 8 shared + 5 ORM-only from the catalogue; mas_reports stays in
-    // its service (issue #389) and is the only other CREATE here.
-    const catalogueCreates = creates.filter((q) => !q.includes("mas_reports"));
-    expect(catalogueCreates).toHaveLength(13);
-    expect(new Set(catalogueCreates).size).toBe(13);
-    const tableCreates = new Set(
-      [
-        ...SHARED_MAS_TABLES,
-        "mas_categories",
-        "mas_external_ads",
-        "mas_ads",
-        "mas_referrals",
-        "webhook_replay_nonces",
-        "mas_options_chain_cache",
-        "mas_trades",
-      ].map((t) => ormTableSql(t)),
-    );
-    for (const sql of catalogueCreates) {
-      expect(
-        ORM_CATALOGUE_ENTRIES.some((e) => e.statement === sql) ||
-          D1_CATALOGUE_ENTRIES.some((e) => e.statement === sql) ||
-          tableCreates.has(sql),
-        sql.slice(0, 60),
-      ).toBe(true);
+    const expected13 = [
+      ...SHARED_MAS_TABLES,
+      "mas_categories",
+      "mas_external_ads",
+      "webhook_replay_nonces",
+      "mas_options_chain_cache",
+      "mas_trades",
+    ];
+    expect(new Set(expected13).size).toBe(13);
+    for (const table of expected13) {
+      expect(tables.has(table), table).toBe(true);
+      // Catalogue DDL for the table still resolves from externalized SQL.
+      expect(ormTableSql(table)).toContain(table);
     }
-    // #4282 P3: the 3 guarded mas_trades reconciliations moved to the
-    // remainder catalogue (they are no longer inline — they resolve
-    // through remainderAlterSql). The only ALTERs initializeSchema
-    // still executes inline are the 11 mas_reports reconciliation
-    // ALTERs that ensureScheduledReportsTable owns (issue #389 — the
-    // service is mas_reports' single source). Asserted here so a third
-    // inline ALTER cannot creep in unnoticed.
-    const alters = rec.queries.filter((q) =>
-      q.trim().startsWith("ALTER TABLE"),
-    );
-    const masTradesCatalogue = alters.filter((q) =>
-      q.includes("ALTER TABLE mas_trades"),
-    );
-    const inlineAlters = alters.filter(
-      (q) =>
-        !ORM_CATALOGUE_ENTRIES.some((e) => e.statement === q) &&
-        !REMAINDER_CATALOGUE_ENTRIES.some((e) => e.statement === q) &&
-        !q.includes("ALTER TABLE mas_trades") &&
-        !q.includes("ALTER TABLE mas_events"),
-    );
-    const masReportsInline = inlineAlters.filter((q) =>
-      q.includes("ALTER TABLE mas_reports"),
-    );
-    expect(masTradesCatalogue).toEqual([
-      "ALTER TABLE mas_trades ADD COLUMN broker TEXT",
-      "ALTER TABLE mas_trades ADD COLUMN price_source TEXT",
-      "ALTER TABLE mas_trades ADD COLUMN mode TEXT",
-      "ALTER TABLE mas_trades ADD COLUMN stop_price REAL",
-      "ALTER TABLE mas_trades ADD COLUMN time_in_force TEXT",
-      // Issue #5100 (F3 of #5094): the binding columns, reconciled by the
-      // remainder catalogue's literal ALTERs.
-      "ALTER TABLE mas_trades ADD COLUMN account_id TEXT",
-      "ALTER TABLE mas_trades ADD COLUMN account_type TEXT",
-      "ALTER TABLE mas_trades ADD COLUMN binding_scope TEXT",
-      "ALTER TABLE mas_trades ADD COLUMN binding_source TEXT",
-    ]);
-    // #7893: DO mas_reports ensure removed from initializeSchema.
-    expect(masReportsInline).toHaveLength(0);
-    expect(inlineAlters).toHaveLength(0);
   });
 
   it("the four index-schema modules execute the externalized CREATE INDEX statements", () => {

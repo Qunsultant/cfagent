@@ -81,7 +81,8 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   isTokenExpiredEt: vi.fn(() => false),
 }));
 
-import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -495,20 +496,15 @@ describe("3124-P05 one ledger read path (census)", () => {
 });
 
 describe("3124-P06 index coverage (#2280 pattern)", () => {
-  function seedSchedules(db: DatabaseSync, n: number): void {
-    const store = new SqlUnifiedScheduleStore(
-      {
-        exec: (query: string, ...params: unknown[]) => {
-          const stmt = db.prepare(query);
-          if (/^\s*(SELECT|PRAGMA)/i.test(query)) return stmt.all(...(params as never[])) as unknown[];
-          stmt.run(...(params as never[]));
-          return [];
-        },
-      } as never,
-    );
+  async function seedSchedules(n: number): Promise<FakeD1Database> {
+    // #7530: seed through the D1 adapter over the pre-deployed
+    // schema (indexes included); plan against its SQLite.
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
     const nowIso = "2026-11-03T06:00:00.000Z";
     for (let i = 0; i < n; i++) {
-      store.save({
+      await store.save({
         id: `goal-${i}`,
         kind: "goal",
         state: "active",
@@ -518,6 +514,7 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
         updatedAt: nowIso,
       });
     }
+    return db;
   }
 
   async function seedLedger(d1: MockD1Database, n: number): Promise<void> {
@@ -543,10 +540,9 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
     }
   }
 
-  it("list() walks the created-ordering index, not the table", () => {
-    const db = new DatabaseSync(":memory:");
-    seedSchedules(db, 50);
-    const p = plan(db, "SELECT * FROM unified_schedules ORDER BY created_at ASC, id ASC");
+  it("list() walks the created-ordering index, not the table", async () => {
+    const db = await seedSchedules(50);
+    const p = plan(db.sqlite, "SELECT * FROM unified_schedules ORDER BY created_at ASC, id ASC");
     // An index walk in stored order: SQLite reports it as
     // "SCAN ... USING INDEX" (never a bare table scan) with no
     // temp b-tree for the ORDER BY. Before #3124 the same statement
@@ -555,11 +551,10 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
     expect(p).not.toContain("USE TEMP B-TREE FOR ORDER BY");
   });
 
-  it("listByKind still walks kind_idx (regression guard)", () => {
-    const db = new DatabaseSync(":memory:");
-    seedSchedules(db, 50);
+  it("listByKind still walks kind_idx (regression guard)", async () => {
+    const db = await seedSchedules(50);
     const p = plan(
-      db,
+      db.sqlite,
       "SELECT * FROM unified_schedules WHERE kind = ? ORDER BY created_at ASC, id ASC",
       "goal",
     );

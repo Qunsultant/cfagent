@@ -72,7 +72,7 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
 
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -107,7 +107,7 @@ class MockKVNamespace {
 }
 
 describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   let mockKv: MockKVNamespace;
   let lastScreenerRequest: any;
@@ -137,9 +137,8 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
     vi.restoreAllMocks();
     lastScreenerRequest = undefined;
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     mockKv = new MockKVNamespace();
     const d1Mock = new MockD1Database();
     auditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
@@ -425,7 +424,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
 
     it("automatically expires a stale order draft after 15m HITL window", async () => {
       const orderId = "ord_test_stale_101";
-      orm.trades.create({
+      await orm.trades.create({
         id: orderId,
         sessionId,
         symbol: "NVDA",
@@ -452,7 +451,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       expect(res.data?.previousStatus).toBe("previewed");
 
       // Verify updated status in SQLite
-      const updatedTrade = orm.trades.findById(orderId);
+      const updatedTrade = await orm.trades.findById(orderId);
       expect(updatedTrade?.status).toBe("expired");
       expect(updatedTrade?.previewNotes).toContain("Auto-expired");
 
@@ -463,7 +462,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
 
     it("HITL Safety Boundary: blocks execution of an expired order draft", async () => {
       const orderId = "ord_test_expired_block";
-      orm.trades.create({
+      await orm.trades.create({
         id: orderId,
         sessionId,
         symbol: "MSFT",
@@ -491,7 +490,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
 
     it("does not overwrite already executed or rejected orders upon expiration timer firing", async () => {
       const orderId = "ord_test_already_executed";
-      orm.trades.create({
+      await orm.trades.create({
         id: orderId,
         sessionId,
         symbol: "AAPL",
@@ -516,7 +515,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       expect(res.data?.expired).toBe(false);
       expect(res.data?.previousStatus).toBe("executed");
 
-      const trade = orm.trades.findById(orderId);
+      const trade = await orm.trades.findById(orderId);
       expect(trade?.status).toBe("executed");
     });
 
@@ -533,7 +532,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       expect(auditEvents.length).toBe(1);
 
       // Verify message in ORM
-      const messages = orm.messages.findMany({ where: { sessionId } });
+      const messages = await orm.messages.findMany({ where: { sessionId } });
       expect(messages.some(m => m.content.includes("Review AAPL quarterly earnings"))).toBe(true);
     });
 
@@ -563,7 +562,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       expect(await auditStore.findMany({ where: { type: "options.scheduled_analysis_completed" } })).toHaveLength(0);
 
       // The failure remains visible to the user.
-      const messages = orm.messages.findMany({ where: { sessionId } });
+      const messages = await orm.messages.findMany({ where: { sessionId } });
       expect(messages.some(m => m.content.includes("Scheduled Options Intelligence failed"))).toBe(true);
     });
 
@@ -755,8 +754,8 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       expect(cancelResult.summary).not.toContain("cancelled successfully");
 
       // No phantom audit writes from the sync path.
-      expect(orm.events.findMany({ where: { type: "schedule.created" } }).length).toBe(0);
-      expect(orm.events.findMany({ where: { type: "schedule.cancelled" } }).length).toBe(0);
+      expect((await orm.events.findMany({ where: { type: "schedule.created" } })).length).toBe(0);
+      expect((await orm.events.findMany({ where: { type: "schedule.cancelled" } })).length).toBe(0);
     });
   });
 });

@@ -87,7 +87,8 @@ import {
   type UnifiedScheduleKind,
   type UnifiedScheduleRecord,
 } from "../src/data/unifiedSchedulePorts";
-import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
 import {
   recordLedgerRun,
@@ -260,7 +261,7 @@ describe("3123-P01 one ScheduleStore port (kinds/states census)", () => {
   });
 });
 
-describe("3123-P02 store round-trip (in-memory + DO SQLite)", () => {
+describe("3123-P02 store round-trip (in-memory + D1)", () => {
   it("round-trips every kind through both adapters with kind/state reads", async () => {
     for (const makeStore of [
       () => new InMemoryUnifiedScheduleStore(),
@@ -283,15 +284,16 @@ describe("3123-P02 store round-trip (in-memory + DO SQLite)", () => {
       expect(await store.remove("sched-2")).toBe(true);
       expect(await store.remove("sched-2")).toBe(false);
     }
-    const sql = new SqliteTestStorage();
-    const store = new SqlUnifiedScheduleStore(sql as never);
-    store.save(screenRecord());
-    store.save(goalRecord());
-    store.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
-    expect(store.get("sched-1")?.state).toBe("active");
-    expect(store.listByKind("goal").map((r) => r.id)).toEqual(["goal-1"]);
-    expect(store.listByState("paused").map((r) => r.id)).toEqual(["sched-2"]);
-    expect(store.list().map((r) => r.id).sort()).toEqual(["goal-1", "sched-1", "sched-2"]);
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await store.save(screenRecord());
+    await store.save(goalRecord());
+    await store.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
+    expect((await store.get("sched-1"))?.state).toBe("active");
+    expect((await store.listByKind("goal")).map((r) => r.id)).toEqual(["goal-1"]);
+    expect((await store.listByState("paused")).map((r) => r.id)).toEqual(["sched-2"]);
+    expect((await store.list()).map((r) => r.id).sort()).toEqual(["goal-1", "sched-1", "sched-2"]);
   });
 
   it("clearPaused deletes paused rows only — live definitions survive", async () => {
@@ -301,12 +303,13 @@ describe("3123-P02 store round-trip (in-memory + DO SQLite)", () => {
     await store.save(goalRecord());
     expect(await store.clearPaused()).toBe(1);
     expect((await store.list()).map((r) => r.id).sort()).toEqual(["goal-1", "sched-1"]);
-    const sql = new SqliteTestStorage();
-    const sqlStore = new SqlUnifiedScheduleStore(sql as never);
-    sqlStore.save(screenRecord());
-    sqlStore.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
-    expect(sqlStore.clearPaused()).toBe(1);
-    expect(sqlStore.list().map((r) => r.id)).toEqual(["sched-1"]);
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const sqlStore = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await sqlStore.save(screenRecord());
+    await sqlStore.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
+    expect(await sqlStore.clearPaused()).toBe(1);
+    expect((await sqlStore.list()).map((r) => r.id)).toEqual(["sched-1"]);
   });
 });
 
@@ -683,7 +686,7 @@ describe("3123-P10 before/after counts", () => {
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
     ]);
-    expect(source("src/data/doSqliteUnifiedScheduleAdapter.ts")).toContain(
+    expect(source("src/data/unifiedSchedulePorts.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",
     );
     // Zero live paused_schedules references outside the retention
@@ -740,7 +743,7 @@ describe("3123-P12 scoping preserved", () => {
       "src/services/unifiedLedger.ts",
       "src/services/unifiedScheduleManagement.ts",
       "src/data/unifiedSchedulePorts.ts",
-      "src/data/doSqliteUnifiedScheduleAdapter.ts",
+      "src/data/d1UnifiedScheduleAdapter.ts",
     ]) {
       const body = source(file);
       for (const table of ["mas_async_jobs", "mas_job_outcomes"]) {

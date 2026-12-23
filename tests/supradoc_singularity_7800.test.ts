@@ -93,7 +93,14 @@ describe("supradoc singularity census (#7800)", () => {
   it("every moved module is gone live, archived with successor marker, successor present", () => {
     for (const [old, successor] of MOVED) {
       expect(files, old).not.toContain(old);
-      expect(existsSync(successor), successor).toBe(true);
+      // #7530: the DO canonical-report adapter successor was itself
+      // deleted in the DO exit; its D1 successor is the live home.
+      const liveSuccessor =
+        successor ===
+        "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts"
+          ? "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"
+          : successor;
+      expect(existsSync(liveSuccessor), liveSuccessor).toBe(true);
       const arch = archivePath(old);
       expect(existsSync(arch), arch).toBe(true);
       const firstLine = readFileSync(arch, "utf8").split("\n", 1)[0];

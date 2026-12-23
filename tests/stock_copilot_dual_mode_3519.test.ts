@@ -35,11 +35,10 @@ import type {
   StockCopilotMemoryPort,
 } from "../src/data/stockCopilotStorePorts";
 import {
-  DoSqliteStockCopilotActivityStore,
-} from "../src/data/doSqliteStockCopilotSurfaceAdapter";
-import {
-  DoSqliteStockCopilotMemoryStore,
-} from "../src/data/doSqliteStockCopilotSurfaceAdapter";
+  D1StockCopilotActivityStore,
+  D1StockCopilotMemoryStore,
+} from "../src/supra/suprakno/adapters/d1StockCopilotSurfaceAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   runStockCopilotCycle,
   type StockCopilotDeps,
@@ -155,11 +154,11 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
   });
 
   describe("2. Activity Store Mode & Critic Verdict Persistence", () => {
-    it("persists mode and critic verdict in InMemoryStockCopilotActivityStore", () => {
+    it("persists mode and critic verdict in InMemoryStockCopilotActivityStore", async () => {
       const store = createInMemoryStockCopilotActivityPort();
-      store.ensureSchema();
+      await store.ensureSchema();
 
-      store.appendActivity({
+      await store.appendActivity({
         id: "act-1",
         userLogin: "trader1",
         cycleAt: "2026-11-06T12:00:00Z",
@@ -174,18 +173,18 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         },
       });
 
-      const list = store.listActivity("trader1", 10);
+      const list = await store.listActivity("trader1", 10);
       expect(list).toHaveLength(1);
       expect(list[0].mode).toBe("agentic");
       expect(list[0].criticVerdict?.verdict).toBe("accept");
     });
 
-    it("persists mode and critic verdict in DoSqliteStockCopilotActivityStore", () => {
-      const db = new SqliteTestStorage();
-      const store = new DoSqliteStockCopilotActivityStore(db as any);
-      store.ensureSchema();
+    it("persists mode and critic verdict in D1StockCopilotActivityStore", async () => {
+      const db = new FakeD1Database();
+      const store = new D1StockCopilotActivityStore(db as any);
+      await store.ensureSchema();
 
-      store.appendActivity({
+      await store.appendActivity({
         id: "act-sqlite-1",
         userLogin: "trader1",
         cycleAt: "2026-11-06T12:00:00Z",
@@ -201,7 +200,7 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         },
       });
 
-      const list = store.listActivity("trader1", 10);
+      const list = await store.listActivity("trader1", 10);
       expect(list).toHaveLength(1);
       expect(list[0].mode).toBe("agentic");
       expect(list[0].criticVerdict?.verdict).toBe("accept");
@@ -210,11 +209,11 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
   });
 
   describe("3. Copilot Learning Memory Store", () => {
-    it("records and lists learnings in InMemory memory port", () => {
+    it("records and lists learnings in InMemory memory port", async () => {
       const memory = createInMemoryStockCopilotMemoryPort();
-      memory.ensureSchema();
+      await memory.ensureSchema();
 
-      memory.recordLearning({
+      await memory.recordLearning({
         id: "learn-1",
         userLogin: "trader1",
         timestamp: "2026-11-06T12:00:00Z",
@@ -224,19 +223,19 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         suggestedAction: "Enforce LIMIT order type in pre-market.",
       });
 
-      const learnings = memory.listLearnings("trader1");
+      const learnings = await memory.listLearnings("trader1");
       expect(learnings).toHaveLength(1);
       expect(learnings[0].category).toBe("session");
       expect(learnings[0].insight).toContain("Extended hours orders must be LIMIT");
     });
 
-    it("records and prunes learnings in SQLite memory store", () => {
-      const db = new SqliteTestStorage();
-      const memory = new DoSqliteStockCopilotMemoryStore(db as any);
-      memory.ensureSchema();
+    it("records and prunes learnings in D1 memory store", async () => {
+      const db = new FakeD1Database();
+      const memory = new D1StockCopilotMemoryStore(db as any);
+      await memory.ensureSchema();
 
       for (let i = 0; i < 60; i++) {
-        memory.recordLearning({
+        await memory.recordLearning({
           id: `learn-sql-${i}`,
           userLogin: "trader1",
           timestamp: new Date(Date.now() + i * 1000).toISOString(),
@@ -245,7 +244,7 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         });
       }
 
-      const list = memory.listLearnings("trader1", 100);
+      const list = await memory.listLearnings("trader1", 100);
       // Retention bound keeps newest 50
       expect(list.length).toBeLessThanOrEqual(50);
       expect(list[0].insight).toBe("Insight 59");
@@ -358,12 +357,12 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
       expect(placed).toHaveLength(1);
 
       // Verify activity record carries mode and critic verdict
-      const activities = activity.listActivity("trader1", 1);
+      const activities = await activity.listActivity("trader1", 1);
       expect(activities[0].mode).toBe("agentic");
       expect(activities[0].criticVerdict?.verdict).toBe("accept");
 
       // Verify learning was distilled and stored
-      const learnings = memory.listLearnings("trader1");
+      const learnings = await memory.listLearnings("trader1");
       expect(learnings.length).toBeGreaterThan(0);
       expect(learnings[0].category).toBeDefined();
 
@@ -405,10 +404,10 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
 
   describe("6. Mesh Door Queries & Mode Control", () => {
     it("queries learnings via getLearningsViaDoor", async () => {
-      const db = new SqliteTestStorage();
-      const memory = new DoSqliteStockCopilotMemoryStore(db as any);
-      memory.ensureSchema();
-      memory.recordLearning({
+      const db = new FakeD1Database();
+      const memory = new D1StockCopilotMemoryStore(db as any);
+      await memory.ensureSchema();
+      await memory.recordLearning({
         id: "l-1",
         userLogin: "trader1",
         timestamp: new Date().toISOString(),
@@ -417,9 +416,8 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
       });
 
       const ctx: StockCopilotDoorDeps = {
-        env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as any,
-        sql: db as any,
-        readSettingRaw: () => null,
+        env: { STOCK_COPILOT_PAPER_ENABLED: "1", AGENT_DB: db } as any,
+        readSettingRaw: async () => null,
       };
 
       const res = await getLearningsViaDoor(undefined, undefined, ctx, "trader1");
@@ -428,14 +426,13 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
     });
 
     it("controls executionMode via controlStockCopilotViaDoor", async () => {
-      const db = new SqliteTestStorage();
+      const db = new FakeD1Database();
       const settings = new Map<string, string>();
 
       const ctx: StockCopilotDoorDeps = {
-        env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as any,
-        sql: db as any,
-        readSettingRaw: (k) => settings.get(k) ?? null,
-        writeSetting: (k, v) => settings.set(k, v),
+        env: { STOCK_COPILOT_PAPER_ENABLED: "1", AGENT_DB: db } as any,
+        readSettingRaw: async (k) => settings.get(k) ?? null,
+        writeSetting: async (k, v) => { settings.set(k, v); },
       };
 
       const res = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {

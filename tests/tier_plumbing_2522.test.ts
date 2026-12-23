@@ -50,7 +50,7 @@ import type {
 } from "@supra/doc/storage";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 // #6102: the tier-decision audit writes to D1 now. The shared
 // mock is imported under an alias — this file already defines a
 // local MockD1Database (used by the email-route harness below).
@@ -153,9 +153,8 @@ class CapturingMeter implements UsageEventPort {
 }
 
 function makeService(claimVerifier: X402ClaimVerifier = verifyingClaim, agentDb?: unknown) {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("trader_session_1");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   // #6102: the tier-decision audit resolves from env.AGENT_DB — a
   // fresh mock per service (the port is memoized per env object).
   // A caller may pass a throwing stub DB instead, to prove an
@@ -569,9 +568,8 @@ describe("gate tier-decision audit, MPP branch (#2522)", () => {
   const def = { ...TRADING_PAID_SERVICES.OPTIONS_SCREENER, priceUSD: OPTIONS_SCAN_PRICE };
 
   function mppService() {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("mpp_payer_test");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     // #6102: the tier-decision audit resolves from env.AGENT_DB —
     // a fresh mock per service (the port is memoized per env object).
     const d1Mock = new SharedMockD1Database();

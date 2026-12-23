@@ -3,7 +3,7 @@
  *
  * The seven shared mas_* tables (mas_messages, mas_events, mas_memory,
  * mas_referrals, mas_ads, mas_watchlists, mas_transactions) used to be
- * defined TWICE with byte-identical DDL: DatabaseORM.initializeSchema()
+ * defined TWICE with byte-identical DDL: the ORM runtime initializer
  * in src/orm/index.ts and OrchestratorAgent.ensureTables() in
  * src/agents/orchestrator.ts. With CREATE TABLE IF NOT EXISTS semantics
  * the first definition to run wins per instance, so any future edit to
@@ -24,7 +24,7 @@
  *    capture is the faithful equivalent of sqlite_master introspection.)
  *  - Per-DO coverage stays explicit: the ORM path additionally creates
  *    the five ORM-only tables; the orchestrator's ensureTables does not
- *    (it relies on getOrm() → initializeSchema for those).
+ *    (those are pre-deployed in D1).
  *
  * Red/green note: the source pins and the canonical-module pins fail on
  * pre-change code (two DDL copies, no src/orm/schema.ts). The
@@ -84,6 +84,9 @@ vi.mock("agents/x402", () => {
 
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { ensureSharedTables } from "../src/data/ormSchema";
+import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue.deprecated";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import type { Env } from "../src/types";
 
@@ -190,9 +193,14 @@ function normalizedDdlFor(queries: string[], table: string): string | null {
 }
 
 function ormPathQueries(): string[] {
+  // #7530: DatabaseORM no longer initializes schema at runtime;
+  // the ORM plane's tables are pre-deployed in D1 from the same
+  // canonical/externalized DDL. This captures that canonical DDL
+  // (shared tables + ORM-only tables) for comparison with the
+  // orchestrator ensure path.
   const rec = new RecordingSqlStorage();
-  const orm = new DatabaseORM(rec);
-  orm.initializeSchema("schema_pin_session");
+  ensureSharedTables(rec as never);
+  for (const table of ORM_ONLY_TABLES) rec.exec(ormTableSql(table));
   return rec.queries;
 }
 
@@ -208,6 +216,7 @@ function orchestratorPathQueries(): string[] {
     AI_SEARCH_ENDPOINT: "https://mock.search",
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,
+    AGENT_DB: new FakeD1Database() as any,
   } as Env;
   const agent = new OrchestratorAgent(ctx as any, env);
   (agent as any).ensureTables();
@@ -253,7 +262,7 @@ describe("issue #782: single-source shared mas_* schema", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("source pin: both initialization paths consume the canonical module", () => {
+  it("source pin: orchestrator consumes the canonical module; ORM facade carries no initializer", () => {
     const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
     // #2345 retarget (disclosed §7 pin update): the ORM path is the
     // data-layer facade importing ./ormSchema directly; the
@@ -266,8 +275,8 @@ describe("issue #782: single-source shared mas_* schema", () => {
       path.join(srcRoot, "agents/orchestrator/tableSchema.ts"),
       "utf-8"
     );
-    expect(ormFacade).toMatch(/from\s+["']\.\/ormSchema["']/);
-    expect(ormFacade).toContain("ensureSharedTable");
+    expect(ormFacade).not.toMatch(/\.initializeSchema\s*\(/);
+    expect(ormFacade).not.toContain("ensureSharedTable");
     expect(orchestrator).toMatch(/from\s+["']\.\.\/\.\.\/orm\/schema["']/);
     expect(orchestrator).toContain("ensureSharedTable");
   });
@@ -323,18 +332,33 @@ describe("issue #782: single-source shared mas_* schema", () => {
     // The orchestrator still creates its own private tables.
     // mas_async_jobs left with the D1 ledger cutover (#7505).
     expect(orchSchema.has("mas_async_jobs")).toBe(false);
-    expect(orchSchema.has("mas_settings"), "orchestrator should create mas_settings").toBe(true);
+    // #7530: mas_settings is pre-deployed in D1; no DO ensure creates it.
+    expect(orchSchema.has("mas_settings"), "orchestrator should not create mas_settings").toBe(false);
     // #7893: autopilot/verdicts are D1-only; no DO ensures remain.
     for (const table of ["mas_autopilot", "mas_policy_verdicts", "mas_report_confirmations", "mas_screener_presets"]) {
       expect(orchSchema.has(table), `orchestrator should not create ${table}`).toBe(false);
     }
   });
 
-  it("idempotency: running both paths against one store keeps a single stable schema", () => {
+  it("idempotency: canonical DDL is stable and pre-deployed in D1; ORM construction runs no DDL", () => {
+    const d1 = new FakeD1Database();
+    const orm = new DatabaseORM(d1 as never);
+    expect(
+      (orm as unknown as Record<string, unknown>).initializeSchema,
+    ).toBeUndefined();
+    const d1Tables = new Set(
+      (
+        d1.sqlite
+          .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+          .all() as Array<{ name: string }>
+      ).map((r) => r.name),
+    );
+    for (const table of [...SHARED_TABLES, ...ORM_ONLY_TABLES]) {
+      expect(d1Tables.has(table), `D1 ${table}`).toBe(true);
+    }
     const rec = new RecordingSqlStorage();
-    const orm = new DatabaseORM(rec);
-    orm.initializeSchema("schema_pin_session");
-    orm.initializeSchema("schema_pin_session");
+    ensureSharedTables(rec as never);
+    ensureSharedTables(rec as never);
     const schema = introspectCreateTables(rec.queries);
     for (const table of SHARED_TABLES) {
       expect(schema.get(table)?.length, table).toBeGreaterThan(0);
