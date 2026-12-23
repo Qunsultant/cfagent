@@ -20,14 +20,23 @@ universe it scans, and what a research artifact claims. SupraFlo executes the
 screen run; SupraTik decides when it fires; SupraSim evaluates strategies
 before capital is risked; SupraAud judges live performance.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Screens, strategies, opportunities, collation, latest/history | Provider/broker adapters (consumes SupraTap), order placement |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Screening contract
 
 1. **One screen, one definition.** A screen names its universe, its filters,
    and its output shape as data. The same screen definition runs on every
    residency; a surface must not carry a private copy of the screen.
-2. **Universes resolve through SupraTap.** Index lists and universes come
-   from the feed-job universe-hydration step (`mas_index_lists`), never from
-   a live fetch inside a screen. A read never fetches.
+2. **Data resolves through SupraTap.** Index lists, universes, and market
+   data come through SupraTap's one door — batch by default, micro-batch or
+   real-time when the screen asks — never from a source fetch inside a
+   screen. SupraRes carries no provider/broker adapters.
 3. **Selection is SupraReg's.** Screen/universe identities are registered
    identities; an unknown universe or screen name refuses by name.
 4. **Research artifacts are hypotheses with evidence.** A research artifact
@@ -51,8 +60,8 @@ live).
 ### Options screens
 
 Options screens run through `optionsPipelineJobs` (PRD-OPTSCR, live) and the
-options-screener tab; options chains pull per broker through
-`optionsChainPipelineJobs` (PRD-OPTCHN, live). Strategy discovery is
+options-screener tab; options chains pull per broker through SupraTap's
+broker adapters via `optionsChainPipelineJobs` (PRD-OPTCHN, live). Strategy discovery is
 `discoveryService` (PRD-DISC, live).
 
 ### OODA and opportunity hunt
@@ -110,6 +119,17 @@ as `screener`.
   (`screenerRoutes.ts` + `screenerSchemas.ts`, #7835), the SupraVia
   reference implementation (supravia-SW-3): route, MCP tool schema,
   OpenAPI and catalogue generated from that one definition.
+- Options-screener operations defined once in
+  `src/supra/suprares/doors/` (`optionsNames.ts` +
+  `optionsSchemas.ts` + `optionsRoutes.ts`, #8031):
+  `api_options_screen_run`/`mcp_options_screen_run` and
+  `api_options_screen_read`/`mcp_options_screen_read` generate
+  route, MCP tool, OpenAPI and catalogue; execution delegates to
+  the existing options engine handler. Legacy
+  `/trading/options/screen` keeps serving existing consumers
+  until cutover (archive only with zero-caller proof).
+  Standard layout complete: core/ ports/ adapters/ doors/
+  seeds/ index.ts.
 
 **Open:**
 
@@ -136,7 +156,7 @@ that reader's validation, not copied into this document as a second list.
 | Product | Complete features | Evidence |
 |---|---|---|
 | Stock screens | Engine screen runs; Stock Hub, screeners tab; goal-screen tab with quota/plan/ledger legs | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
-| Options screens | Strategy screens; options reports; premium path; per-broker chain pulls | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live |
+| Options screens | Strategy screens; options reports; premium path; per-broker chain pulls through SupraTap | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live |
 | OODA research | `analyze.ooda` + evaluate stage; ooda view | Job `research`/`oodares`, PRD-OODA live |
 | Opportunity hunt | Feed → evaluate → generate → deliver | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live |
 | Discovery | Setup/strategy discovery runs | `discoveryService`, PRD-DISC live |
@@ -214,3 +234,47 @@ monetization on, a sync run refuses coded 402 by name.
 **Options Copilot doors home (#8127, 6b of #7466):** the options strategy screen door and options stage-control door live in `src/supra/suprares/doors/optionsStrategyDoor.ts` and `src/supra/suprares/doors/optionsStageControlDoor.ts` — moved verbatim out of the Orchestrator folder (thin-wrapper rule: the agent owns no copilot doors). The existing MCP tools (`run_options_strategy_screen`, `options_copilot_stage_control`) consume them unchanged: same names, schemas, acting-identity gate, HITL and audit. Server-only doors, direct import (screenerDoors precedent), not barrel-exported. Originals archived path-mirrored under `archive/src/agents/orchestrator/*.deprecated.ts`; zero old-path consumers pinned by `tests/options_doors_home_8127.test.ts`.
 
 Both tools are direct MCP doors (`optionsCopilotMcpTools.ts`, server.registerTool on the one MCP server, catalogue derived from the SupraRes operations registry) — no platform command, no registry besides SupraReg (#8127 fix round, Mars 2026-12-21).
+## Providers vs brokers (owner decision 2026-12-22, supersedes #8055)
+
+SupraRes carries neither folder. Providers live only in
+`supratap/adapters/providers/` and brokers only in
+`supratap/adapters/brokers/`; research consumes both through SupraTap in
+batch, micro-batch, and real-time modes, mostly batch. The
+`adapters/providers/` and `adapters/brokers/` folders created under
+SupraRes by #8191 predate this correction; removing them is code work
+outside the document change that recorded the decision.
+
+## Filter/preset parity (#8015, 2026-12-20)
+
+One filter definition, generated form: the server vocabulary
+(`stockScreenerFilterFields` / `optionScreenerFilterFields`, 29 + 29
+fields) is mirrored client-side by the one generated-form schema in
+`src/supra/suprares/components/screenerFilterFields.ts` — one
+descriptor per field (label, hint, control kind, enum options,
+neutral value, display-unit scale). The stock and options criteria
+panels are generated from it by the one `ScreenerCriteriaPanel`
+component; no hand-defined rows, no invisible carry, no dropped
+preset keys. Parity is pin-enforced
+(`tests/screener_filter_parity_8015.test.ts`: descriptor keys ==
+server zod field keys, count and names, both asset classes; full
+29-field preset round-trip). Vocabulary lists (sectors, universes,
+providers) stay SupraReg-owned (#7954) and are validated server-side,
+never redefined in the form schema. Preset criteria are the same
+filter definition, validated by the run path's strict parsers.
+## OODA + Opportunity Hunt on one PlatformContext (#7743, 2026-12-20)
+
+OODA (`oodares`) and Opportunity Hunt (`opphunt`) consume the one
+shared SupraSet resolver and SupraReg catalogue through
+`src/supra/suprares/doors/researchPlatformContext.ts` (barrel
+`@supra/res/doors`), after feed + screener. Universe/sector
+selections are catalogue pickers (#6448); unknown
+universe/sector/provider refuses named
+(`FAILURE_OODA_PROVIDER_MISMATCH` /
+`FAILURE_OPPHUNT_PROVIDER_MISMATCH`), never substituted. Routes
+and job executors delegate only; deterministic code lives in
+the SupraRes home, nothing built for agents or Durable Objects.
+Standard structure complete for SupraRes/SupraSet/SupraReg
+(`{core,ports,adapters,doors,seeds,index.ts}`, pinned by
+`tests/suprares_structure_7743.test.ts`); non-standard folders
+dispositioned there, remainder move-in filed under #7743.
+Census: context types 96 → 95 (`HuntAppContext` retired).

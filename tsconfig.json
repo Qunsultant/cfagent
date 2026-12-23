@@ -34,6 +34,9 @@
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
       ],
+      "@supra/tap/providers/alpaca": [
+        "./src/supra/supratap/adapters/providers/alpaca/index.ts"
+      ],
       "@supra/tap/seeds": [
         "./src/supra/supratap/seeds/index.ts"
       ],
@@ -50,6 +53,7 @@
         "./src/supra/supraexp/index.ts"
       ],
       "@supra/res/taxonomy": ["./src/supra/suprares/taxonomy/index.ts"],
+      "@supra/res/doors": ["./src/supra/suprares/doors/index.ts"],
       "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
       "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],

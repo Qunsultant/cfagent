@@ -55,7 +55,7 @@
  *
  * platformId is caller-supplied and passed through, validated
  * by the contract when present. No platform registry is
- * invented in this slice: docs/agentic-org/platforms.md
+ * invented in this slice: docs/supra/hubs/README.md
  * defines the federated platforms but no id registry exists
  * in code, and inventing one would be a second system. A
  * registry, if wanted, is a follow-up — slices 2–3 stamp the

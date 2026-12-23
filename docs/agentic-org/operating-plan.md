@@ -47,15 +47,18 @@ Regression analysis before any task. No DOs for deterministic work. Always name 
 
 **Codebase shape:** `platforms/<capability>/` — own codebase, own Worker, own deploy — plus `shared/` for the common capabilities. Each platform is consumed through its port contract. The directory move is deferred hub-by-hub (owner ruling 2026-12-02); the end-state direction stands, the move does not start now.
 
-## 7. Per-lane platform docs — this plan holds no lane's work
+## 7. Per-lane hub docs — this plan holds no lane's work
 
-The overall plan states the shape. Each lane's substance — its platform, capabilities, runtime, products, areas, gaps, prioritized plan, One-Way sub-issues — lives in its own doc in `docs/agentic-org/`: `platforms-<lane>.md`.
+The overall plan states the shape. Each lane's substance — its hub, capabilities, runtime, products, areas, gaps, prioritized plan, One-Way sub-issues — lives in its own hub document in `docs/supra/hubs/` (overview: `docs/supra/hubs/README.md`).
 
-- COO lane: [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md) — the Operations platform (owns SupraTik; see that doc).
-- CTO lane: [`docs/agentic-org/platforms-cto.md`](docs/agentic-org/platforms-cto.md) — the Technology platform (owns SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc; see that doc).
-- CBO lane: [`docs/agentic-org/platforms-cbo.md`](docs/agentic-org/platforms-cbo.md) — the Commercial platform (owns SupraSoc, SupraMkt; see that doc).
-- CISO lane: [`docs/supra/hubs/sechub.md`](docs/supra/hubs/sechub.md) — the Security & trust platform (owns SupraSec; see that doc).
-- Every other lane is asked to create its own `platforms-<lane>.md` following `platforms-coo.md` as the template, and to reference it from this plan. The ask goes to #agentic-org with this PR.
+- CEO lane: [`docs/supra/hubs/orghub.md`](docs/supra/hubs/orghub.md) — OrgHub, organization and strategy (see that doc).
+- COO lane: [`docs/supra/hubs/opshub.md`](docs/supra/hubs/opshub.md) — OpsHub, operations and service-delivery (owns SupraTik; see that doc).
+- CTO lane: [`docs/supra/hubs/tekhub.md`](docs/supra/hubs/tekhub.md) — TekHub, technology and engineering (owns SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc; see that doc).
+- CBO lane: [`docs/supra/hubs/bizhub.md`](docs/supra/hubs/bizhub.md) — BizHub, business architecture and commercial (owns SupraSoc, SupraMkt; see that doc).
+- CPO lane: [`docs/supra/hubs/exphub.md`](docs/supra/hubs/exphub.md) — ExpHub, product and experience (see that doc).
+- CIO lane: [`docs/supra/hubs/invhub.md`](docs/supra/hubs/invhub.md) — InvHub, investment and portfolio (see that doc).
+- CISO lane: [`docs/supra/hubs/sechub.md`](docs/supra/hubs/sechub.md) — SecHub, security and trust (owns SupraSec; see that doc).
+- Every other lane is asked to create its own hub document in `docs/supra/hubs/` following `docs/documentation/templates/hub.md`, and to reference it from this plan.
 
 No lane's work is included in this overall plan.
 
@@ -68,7 +71,7 @@ No lane's work is included in this overall plan.
 - **Code** — per `gitops.md` (`docs/agents/gitops.md`), `standards.md`, GoF/SOLID/GRASP, 15-factor, AOP, OTEL; full stack (UX, Chat, Service, API, MCP, Data layers); `docs/architecture/code/`.
 - **SupraStack updates** — `docs/supra/` (35 files on current main, was 33 on 2026-12-02).
 - **Tech stack** — `docs/technology/tech-stack.md` (libraries first, before custom code).
-- **Investment platform** — `docs/agentic-org/platforms.md` (exists; per-lane docs sit beside it as `platforms-<lane>.md`).
+- **Hubs overview** — `docs/supra/hubs/README.md` (exists; per-lane hub documents sit beside it in `docs/supra/hubs/`).
 - **Platform plan** — `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (exists; per-lane platform plans to add there).
 
 ## 9. What every plan must include
@@ -79,13 +82,13 @@ No lane's work is included in this overall plan.
 
 - **Gate chain:** pre-flight (Policy Gate + merge-tree + catalog + migration checks) before any filing; full local verification replicating CI before filing (merge-on-first-attempt bar); auto-merge + merge queue — let the process work, never remove the label, never dequeue.
 - **Machine checks:** One-Way register + census test (#7048); pins for schema, exec-site counts, required check names, SupraHub conformance (`tests/suprahub_conformance_7111.test.ts`), title governance (`tests/gitops_title_governance_7017.test.ts`).
-- **Daily conformance:** Daily AGENTS.md review (07:08) and the 15-minute #agentic-org merge-window read — the only two user tasks. No other scheduled tasks.
+- **Daily conformance:** Daily AGENTS.md review (07:08) and the 15-minute #agentic-org merge-window read — the only two user tasks. No other scheduled tasks. Communication cadence (continuous monitoring, daily summary and plan) is governed by [`docs/communication/operating-cadence.md`](../communication/operating-cadence.md).
 - **Issue discipline:** every issue names the five runtime answers (rule 18), the SupraHub title fields (rule 19), and carries the SupraHub title format (#7017); every PR body carries the SupraHub fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, Live verification; §15 cannot PASS while any out-of-scope item lacks a filed sub-issue link.
 - **One RCA per set of related changes; one of everything; reuse first; never duplicate.**
 
 ## 11. Next steps
 
-1. **This PR (one PR for all documentation):** this plan as `docs/agentic-org/operating-plan.md` + `docs/agentic-org/platforms-coo.md` + the `AGENTS.md` pointer line below — one branch, one PR, pre-flight green, auto-merge. The `AGENTS.md` update is part of this PR, not a follow-up.
-2. File the six #7048 sub-issues proposed in `platforms-coo.md` (parent #7048, `lane:coo-spr9`).
-3. Other lanes create their `platforms-<lane>.md` docs (ask posted to #agentic-org with this PR).
+1. **This PR (one PR for all documentation):** this plan as `docs/agentic-org/operating-plan.md` + the OpsHub document + the `AGENTS.md` pointer line below — one branch, one PR, pre-flight green, auto-merge. The `AGENTS.md` update is part of this PR, not a follow-up.
+2. File the six #7048 sub-issues proposed in `docs/supra/hubs/opshub.md` (parent #7048, `lane:coo-spr9`).
+3. Other lanes create their hub documents in `docs/supra/hubs/` (ask posted to #agentic-org with this PR).
 4. Bring the plan to the discussion: decisions 1–12 in the discussion brief ride on it.

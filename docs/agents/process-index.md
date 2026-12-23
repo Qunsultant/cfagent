@@ -16,12 +16,13 @@
 - [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
 - [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
-- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions.
+- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../collaboration/index.md), communication cadence in [`../communication/`](../communication/index.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
-- [`engineering-process.md`](engineering-process.md) — engineering process.
+- [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, derived invariants and generated census over hand-maintained lists (legacy pins being retired, issue 8168), framework vs product vs capability.
 - [`fleet-memory-consolidation-review-plan.md`](fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.
 - [`governance-checklist.md`](governance-checklist.md) — governance checklist.
+- [`../architecture/cicd/github-platform-policies.md`](../architecture/cicd/github-platform-policies.md) — GitHub platform policies register: every GitHub-side policy the repo depends on, verified daily (governance row 13).
 - [`process-decisions.md`](process-decisions.md) — process decisions.
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.
 - [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.

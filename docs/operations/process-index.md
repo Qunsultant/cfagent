@@ -72,7 +72,7 @@ guide.
 
 | Process | Category | Owner | Guide | Status | Last verified |
 | --- | --- | --- | --- | --- | --- |
-| RSI improvement loop | RSI | COO-spr9 | Governing doc: [platforms.md](../agentic-org/platforms.md) §5, §7. Operational guide: not yet documented — #3466 | Partial | 2026-11-07 (governing doc only) |
+| RSI improvement loop | RSI | COO-spr9 | Governing doc: [hubs/README.md](../supra/hubs/README.md) §5, §7. Operational guide: not yet documented — #3466 | Partial | 2026-11-07 (governing doc only) |
 
 ## Non-deterministic — autopilot
 

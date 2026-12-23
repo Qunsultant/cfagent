@@ -5,7 +5,7 @@ import * as path from "node:path";
 const read = (relativePath: string) =>
   readFileSync(path.resolve(__dirname, "..", relativePath), "utf8");
 
-const gitops = read("docs/agents/gitops.md");
+const gitops = read("docs/agents/gitops.md") + read("docs/agents/supraops/release.md");
 const issueTemplates = [
   ".github/ISSUE_TEMPLATE/task.md",
   ".github/ISSUE_TEMPLATE/task.yml",

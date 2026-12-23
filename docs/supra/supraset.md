@@ -17,6 +17,14 @@ configuration consolidation is programme #6899, and the pipeline-policy
 resolver still carries recorded code defaults today. This document states the
 boundary and the current state without claiming the programme is complete.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Configuration and the one platform context composition | Catalogue definitions, adapters, data |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 **Foundation home landed (#7627, sub-issue of #7313):**
 `src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
 `@supra/set` barrel; pipeline-policy and quota-policy resolvers moved

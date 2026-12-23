@@ -8,8 +8,10 @@ standards: [TOGAF-10, C4, ArchiMate-3.2, ISO-27001]
 links:
   document-index: agents/document-index.md
   documentation: documentation/index.md
+  collaboration: collaboration/index.md
+  communication: communication/index.md
   adr: architecture/adr/index.md
-issue: "#8121"
+issue: "#8187"
 ---
 
 # Documentation — Master Entry
@@ -28,11 +30,53 @@ sets are added here, in the same PR that creates them.
 | Index | Covers | Link |
 |---|---|---|
 | Document index (rules) | Hierarchy, naming, homes, PR update matrix, consolidation mandate, metadata | [agents/document-index.md](agents/document-index.md) |
-| Documentation | Process, standards, and templates for writing documentation | [documentation/index.md](documentation/index.md) |
+| Documentation | Process, standards, templates, and impact/synchronization/completion for writing documentation | [documentation/index.md](documentation/index.md) |
+| Collaboration | Structured identity, handoffs, event routes, canonical state, autonomy envelopes | [collaboration/index.md](collaboration/index.md) |
+| Communication | Channels, continuous monitoring, daily summary and plan, merge-window convention | [communication/index.md](communication/index.md) |
 | Architecture Decision Records | Per-domain ADR index — never flat | [architecture/adr/index.md](architecture/adr/index.md) |
 | Architecture standards | Platform architecture standards (extended by documentation standards) | [architecture/standards/standards.md](architecture/standards/standards.md) |
 | Supra model | `docs/supra/` — platform model, SupraWays, capability catalogue | [supra/](supra/) |
 | Archive | Consolidated sources, path-mirrored, after consolidation | [../archive/](../archive/) |
+
+## Standards by aspect
+
+The aspect catalogue is the one listing of platform standards by system
+aspect; each aspect has one normative document, one owner capability,
+named enforcement, and named evidence.
+
+| Aspect | Normative document |
+|---|---|
+| Catalogue (all aspects) | [architecture/standards/standards.md](architecture/standards/standards.md) |
+| Enterprise architecture and strategy | [architecture/standards/enterprise-architecture-standard.md](architecture/standards/enterprise-architecture-standard.md) |
+| Business and requirements | [architecture/standards/business-requirements-standard.md](architecture/standards/business-requirements-standard.md) |
+| Application and integration | [architecture/standards/application-integration-standard.md](architecture/standards/application-integration-standard.md) |
+| Data | [architecture/standards/data-standard.md](architecture/standards/data-standard.md) |
+| Identity and security | [architecture/standards/identity-security-standard.md](architecture/standards/identity-security-standard.md) |
+| Quality assurance / IV&V | [architecture/standards/quality-assurance-standard.md](architecture/standards/quality-assurance-standard.md) |
+| Agentic AI | [architecture/standards/agentic-ai-standard.md](architecture/standards/agentic-ai-standard.md) |
+| UX and accessibility | [architecture/standards/ux-accessibility-standard.md](architecture/standards/ux-accessibility-standard.md) |
+| Observability | [architecture/standards/observability-standard.md](architecture/standards/observability-standard.md) |
+| Operations and release | [architecture/standards/operations-release-standard.md](architecture/standards/operations-release-standard.md) |
+| Privacy and regulatory | [architecture/standards/privacy-regulatory-standard.md](architecture/standards/privacy-regulatory-standard.md) |
+| Documentation | [architecture/standards/documentation-standard.md](architecture/standards/documentation-standard.md) |
+| Supply chain | [architecture/standards/supply-chain-standard.md](architecture/standards/supply-chain-standard.md) |
+
+## Architecture and design by type
+
+Architecture is structure — components, planes, relationships, and
+flow. A standard is enforceable rules. Design documents live in
+`architecture/design/`, never as sections of an architecture
+document. Agentic structure lives in the agentic architecture, not in
+the agentic standard.
+
+| Kind | Document |
+|---|---|
+| Overall architecture | [architecture/enterprise/ADD.md](architecture/enterprise/ADD.md) (§16 consolidated target architecture; §10.1 fifteen-factor numbering authority) |
+| Agentic architecture | [architecture/agentic/agentic-architecture.md](architecture/agentic/agentic-architecture.md) (§11 consolidated agentic structure) |
+| Agentic product design | [architecture/design/agentic-product-design.md](architecture/design/agentic-product-design.md) |
+| UX design | [architecture/design/ux-design.md](architecture/design/ux-design.md) |
+| UX architecture | [architecture/UX/ux-architecture.md](architecture/UX/ux-architecture.md) |
+| Enforceable rules | [architecture/standards/standards.md](architecture/standards/standards.md) catalogue, one standard per aspect |
 
 ## Architecture taxonomy
 
@@ -69,14 +113,15 @@ SecHub is the first instance of this pattern; every other hub follows it.
 | Hub | Owner lane | Plans | Architecture | Design | Hub | Fleet memory | Status |
 |---|---|---|---|---|---|---|---|
 | SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/design/sechub-design.md](architecture/design/sechub-design.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
-| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/design/tekhub-design.md` | — | — | Follows SecHub pattern |
+| OrgHub | CEO-aimp | `plans/orghub-plans.md` | `architecture/strategy/orghub-architecture.md` | `architecture/design/orghub-design.md` | [supra/hubs/orghub.md](supra/hubs/orghub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/design/tekhub-design.md` | [supra/hubs/tekhub.md](supra/hubs/tekhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
 | FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/design/finhub-design.md` | — | — | Follows SecHub pattern |
-| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/design/opshub-design.md` | — | — | Follows SecHub pattern |
-| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/design/exphub-design.md` | — | — | Follows SecHub pattern |
+| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/design/opshub-design.md` | [supra/hubs/opshub.md](supra/hubs/opshub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/design/exphub-design.md` | [supra/hubs/exphub.md](supra/hubs/exphub.md) | — | Follows SecHub pattern |
 | WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/design/wishub-design.md` | — | — | Follows SecHub pattern |
-| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/design/invhub-design.md` | — | — | Follows SecHub pattern |
+| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/design/invhub-design.md` | [supra/hubs/invhub.md](supra/hubs/invhub.md) | — | Follows SecHub pattern |
 | GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/design/grchub-design.md` | — | — | Follows SecHub pattern |
-| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/design/bizhub-design.md` | — | — | Follows SecHub pattern |
+| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/design/bizhub-design.md` | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
 | RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/design/rsihub-design.md` | — | — | Follows SecHub pattern |
 
 A hub row is added (or its status changed from "follows" to linked) in the

@@ -18,6 +18,14 @@ SupraWho carries identity and scope. It does not decide trust policy
 register identities (SupraReg), or keep the run record (SupraRec stamps the
 context facts a run used).
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Who executes: actor, tenant, selected account and mode | Permission decisions, adapters, data, configuration values |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. The carrier contract
 
 `ExecutionContext` (`src/security/executionContext.ts`) is the single

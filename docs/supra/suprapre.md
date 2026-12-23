@@ -13,6 +13,14 @@ is never silent and never bypassable from the UX.
 SupraPre is not a policy engine for trading decisions. Guards refuse only on
 safety invariants; trading judgment belongs elsewhere.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Pre-execution risk limits, circuit breakers, kill switches, refusal by name | Sizing, data adapters, order placement |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Guard contract
 
 1. **Refusals are by name.** A refusal names the invariant that failed.

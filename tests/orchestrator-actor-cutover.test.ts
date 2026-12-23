@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 // The agents SDK module graph pulls `cloudflare:` imports the node
 // loader cannot resolve — mock it with a plain base class, the
@@ -571,7 +572,7 @@ const GOLDEN = (
 ).entries;
 
 describe("#686 R2/R3/R4 — the production turn, through runAgenticChatTurn", () => {
-  it("route parity across the golden corpus, now on the real class", async () => {
+  it("route parity across the golden corpus, now on the real class", { timeout: TEST_TIMEOUTS.orchestratorActorCutoverRouteParityMs }, async () => {
     const failures: string[] = [];
     for (const entry of GOLDEN) {
       const recent = (entry.recentMessages ?? []) as Array<{ role?: string; content: string }>;

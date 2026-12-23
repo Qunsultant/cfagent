@@ -184,7 +184,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
   - KPI: **engine capability matrix 100% implemented or explicitly decided-not-to**; **0 duplicate execution substrates**.
   - Ops: **anomaly MTTR < 1 day**; **0 unexplained stuck runs**; trace completeness **≥ 99%** (one trace per run).
   - Portability: **engine runs on a second substrate in CI** (dockerised proof).
-- **Artefacts / standards.** ADRs for each capability decision (transactional semantics, convergence, portability); surveys for the evaluation tracks (#5757, #6338, #5769); `docs/architecture/code/` conformance (GoF/SOLID/GRASP/15-factor/AOP/OTEL) reviewed per PR; `docs/architecture/platform/platforms.md` updated for every promoted capability.
+- **Artefacts / standards.** ADRs for each capability decision (transactional semantics, convergence, portability); surveys for the evaluation tracks (#5757, #6338, #5769); `docs/architecture/code/` conformance (GoF/SOLID/GRASP/15-factor/AOP/OTEL) reviewed per PR; `docs/architecture/platform/hubs/README.md` updated for every promoted capability.
 
 ### I9 — Commercialisation & ecosystem
 
@@ -208,12 +208,12 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
 |---|---|---|
 | **Standards & practices** | Design by contract at every stage/step boundary; design thinking for journeys; systems thinking for cross-surface effects; documented trade-offs | `docs/architecture/standards/standards.md`, design docs, ADRs |
 | **Tech stack (libraries first)** | Prefer an existing library/port over custom code; justify any new dependency; no parallel implementations | `docs/technology/`, ADR for every new dependency |
-| **Architecture layers** | Platform-first (capability on the platform, not in a family); agentic-first (agents own decisions, engine owns durability); workflow-first; UX-first; ADD.md boundaries; multi-tenant by construction | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/platform/platforms.md` |
+| **Architecture layers** | Platform-first (capability on the platform, not in a family); agentic-first (agents own decisions, engine owns durability); workflow-first; UX-first; ADD.md boundaries; multi-tenant by construction | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/platform/hubs/README.md` |
 | **Design surfaces** | One component, one service, one API, one MCP tool, one UX surface, one chat path per capability — no second control system | `docs/architecture/design/`, `docs/architecture/UX/` |
 | **Security (IAAA, RBAC, TBAC)** | Identify → authenticate → authorize → audit on every op; role- and attribute-based gates; no anonymous control | `docs/architecture/security/`, tests per route |
 | **Performance** | Sub-second interactive acknowledgements in **both** modes: sync start p95 < 800 ms, async enqueue p95 < 300 ms, status/read p95 < 300 ms | `docs/architecture/performance/` |
 | **Operational excellence** | Every anomaly found becomes a tracked issue **and** a pin; consistency between DO, D1, ledger and page is tested, not assumed | issue + test in the same PR |
-| **Platform consolidation** | One of everything: no second replay path, control plane, status view or metering; consolidation is a deliverable, not a cleanup | `platforms.md`, deprecation ledger |
+| **Platform consolidation** | One of everything: no second replay path, control plane, status view or metering; consolidation is a deliverable, not a cleanup | `hubs/README.md`, deprecation ledger |
 | **Design home** | Multi-agent design, everything externalized, configurable, UX/Chat-manageable with full lifecycle | `docs/architecture/design/` |
 | **Change records** | Any architecture change gets an ADR **before** the build | `docs/architecture/adr/` |
 | **Research** | Market, vendor, engine and data decisions get a survey, not an opinion | `docs/architecture/survey/` |
@@ -279,7 +279,7 @@ graph LR
 | H2 | Two parallel tracks (dispatch consolidation; scale/cost) with a shared pins budget | Each door converts only after the canonical seam is pinned |
 | H3 | Platform track + commercial track, each with its own ADR/survey trail | No engine swap without the evaluation evidence (#5757/#6338/#5769) |
 
-**Operating rules.** One issue → one PR (gitops §5); every anomaly becomes an issue and a pin in the same PR; every architecture change gets an ADR; every market/vendor decision gets a survey; every capability is externalized, UX/Chat-manageable, and registered in `platforms.md`; no second mechanism is ever introduced to avoid an existing one.
+**Operating rules.** One issue → one PR (gitops §5); every anomaly becomes an issue and a pin in the same PR; every architecture change gets an ADR; every market/vendor decision gets a survey; every capability is externalized, UX/Chat-manageable, and registered in `hubs/README.md`; no second mechanism is ever introduced to avoid an existing one.
 
 ---
 

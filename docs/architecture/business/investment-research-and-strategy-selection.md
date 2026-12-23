@@ -84,12 +84,14 @@ and auditable (§9).
 ## 2. The research and selection pipeline
 
 Research and selection run as one pipeline, the same for every asset class. Market
-data enters from stored copies (never live-fetched at read time); each
-stage adds judgment; the final stage is a human decision.
+data enters through SupraTap, the one data door — batch stored copies by
+default, micro-batch (a batch of one) or real-time when the run asks; a
+consumer never fetches a source directly. Each stage adds judgment; the
+final stage is a human decision.
 
 ```mermaid
 flowchart LR
-    DATA["Market data<br/>(SupraTap stored copies)"]
+    DATA["Market data<br/>(SupraTap: batch / micro-batch / real-time)"]
     IND["1 · Indicators<br/>compute numbers"]
     SIG["2 · Signals<br/>classify states"]
     PAT["3 · Patterns &amp; equity strategies<br/>identify setups"]
@@ -707,6 +709,19 @@ land.
 | Behavioral | Strategy (intent, data-driven) | Strategies interchangeable at selection time via the picker; selection by directional class, structure, risk |
 | Behavioral | State | A strategy runs its pattern rule against position state in simulation |
 | Behavioral | Chain / pipeline | Selection flows catalog → picker → gates → human review; OODA stages run as a SupraFlo pipeline |
+
+**Data-access pattern (owner decision 2026-12-22).** SupraTap is the one
+data door: providers only in `supratap/adapters/providers/` (Yahoo, Nasdaq,
+iShares, Wikipedia), brokers only in `supratap/adapters/brokers/` (Alpaca,
+E*TRADE, Tastytrade, IBKR, Public), no broker under providers and no
+provider under brokers, and no provider/broker adapters in SupraRes or
+SupraExe. Research consumes SupraTap in batch, micro-batch (a batch of
+one), and real-time modes, mostly batch; execution consumes SupraTap
+real-time. The consumer chooses the mode, never the adapter. Homes, modes,
+and flow are defined in
+[`../design/supratap-design.md`](../design/supratap-design.md); ownership
+is recorded in
+[`../enterprise/capability-flow.md`](../enterprise/capability-flow.md).
 
 Deliberately not used: per-strategy classes, Abstract Factory and
 Prototype hierarchies, and alias maps. A class per strategy would
