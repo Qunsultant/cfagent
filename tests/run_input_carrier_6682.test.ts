@@ -35,71 +35,71 @@ import { RunFeedJobCommand } from "@supra/tap/commands";
 const FIVE = ["AAPL", "MSFT", "NVDA", "SPY", "QQQ"];
 
 describe("6682-P01 feed spec symbols parameter", () => {
-  it("declares symbols and binds it normalized", () => {
+  it("declares symbols and binds it normalized", async () => {
     const spec = jobDefinitionSpec("feed");
     expect(spec.parameters?.map((p) => p.name)).toContain("symbols");
     const bound = bindJobDefinitionParams(
       spec,
-      { feedJobId: "alpaca-nasdaq100-quotes", symbols: ["aapl", " msft ", "AAPL", "nvda", "spy", "qqq"] },
+      { feedJobId: "alpaca-quotes", symbols: ["aapl", " msft ", "AAPL", "nvda", "spy", "qqq"] },
       "owner@example.com",
     );
     expect(bound.symbols).toEqual(FIVE);
   });
 
-  it("refuses an empty symbols list, an undeclared input, and an unknown universe by name", () => {
+  it("refuses an empty symbols list, an undeclared input, and an unknown universe by name", async () => {
     const spec = jobDefinitionSpec("feed");
     expect(() =>
-      bindJobDefinitionParams(spec, { feedJobId: "alpaca-nasdaq100-quotes", symbols: [] }, undefined),
+      bindJobDefinitionParams(spec, { feedJobId: "alpaca-quotes", symbols: [] }, undefined),
     ).toThrow(/symbols/);
     expect(() =>
-      bindJobDefinitionParams(spec, { feedJobId: "alpaca-nasdaq100-quotes", bogus: 1 }, undefined),
+      bindJobDefinitionParams(spec, { feedJobId: "alpaca-quotes", bogus: 1 }, undefined),
     ).toThrow(/bogus/);
     expect(() =>
-      bindJobDefinitionParams(spec, { feedJobId: "alpaca-nasdaq100-quotes", universe: "nope" }, undefined),
+      bindJobDefinitionParams(spec, { feedJobId: "alpaca-quotes", universe: "nope" }, undefined),
     ).toThrow(/universe/);
   });
 });
 
 describe("6682-P02 dispatch carrier", () => {
-  it("binds explicit symbols into the feed.pull step params", () => {
-    const built = buildFeedRunInputDefinition("alpaca-nasdaq100-quotes", { symbols: FIVE }, "owner@example.com");
+  it("binds explicit symbols into the feed.pull step params", async () => {
+    const built = buildFeedRunInputDefinition("alpaca-quotes", { symbols: FIVE }, "owner@example.com");
     expect(built).not.toBeNull();
-    expect(built?.targetJobId).toBe("alpaca-nasdaq100-quotes");
+    expect(built?.targetJobId).toBe("alpaca-quotes");
     const step = (built?.config.root.steps as Array<Record<string, unknown>>)[0];
     const params = step.params as Record<string, unknown>;
-    expect(params.feedJobId).toBe("alpaca-nasdaq100-quotes");
+    expect(params.feedJobId).toBe("alpaca-quotes");
     expect(params.symbols).toEqual(FIVE);
   });
 
-  it("resolves a sources input to the registered job for that provider", () => {
+  it("resolves a sources input to the registered job for that provider", async () => {
     const built = buildFeedRunInputDefinition(
-      "alpaca-nasdaq100-quotes",
+      "alpaca-quotes",
       { sources: ["yahoo"], symbols: FIVE },
       "owner@example.com",
     );
-    expect(built?.targetJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(built?.targetJobId).toBe("yahoo-quotes");
     const step = (built?.config.root.steps as Array<Record<string, unknown>>)[0];
-    expect((step.params as Record<string, unknown>).feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect((step.params as Record<string, unknown>).feedJobId).toBe("yahoo-quotes");
   });
 
-  it("refuses an unservable source by name and returns null for absent inputs", () => {
+  it("refuses an unservable source by name and returns null for absent inputs", async () => {
     expect(() =>
-      buildFeedRunInputDefinition("alpaca-nasdaq100-quotes", { sources: ["nasdaq"] }, undefined),
+      buildFeedRunInputDefinition("alpaca-quotes", { sources: ["nasdaq"] }, undefined),
     ).toThrow(/nasdaq/);
-    expect(buildFeedRunInputDefinition("alpaca-nasdaq100-quotes", {}, undefined)).toBeNull();
-    expect(buildFeedRunInputDefinition("alpaca-nasdaq100-quotes", undefined, undefined)).toBeNull();
+    expect(buildFeedRunInputDefinition("alpaca-quotes", {}, undefined)).toBeNull();
+    expect(buildFeedRunInputDefinition("alpaca-quotes", undefined, undefined)).toBeNull();
   });
 });
 
 describe("6682-P03 manual screen tickers reach the shard table", () => {
-  it("parses a symbols envelope and builds a symbols shard", () => {
+  it("parses a symbols envelope and builds a symbols shard", async () => {
     const parsed = parseStockScreenRequest({ symbols: FIVE });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.symbols).toEqual(FIVE);
     expect(parsed.value.filters).not.toHaveProperty("symbols");
 
-    const built = buildStockScreenRunSpec({
+    const built = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { symbols: FIVE },
@@ -118,7 +118,7 @@ describe("6682-P03 manual screen tickers reach the shard table", () => {
 });
 
 describe("6682-P04 run_feed_job declares the carrier inputs", () => {
-  it("schema carries universe and symbols", () => {
+  it("schema carries universe and symbols", async () => {
     const cmd = new RunFeedJobCommand();
     const props = ((zodSchemaToJsonSchema(cmd.zodSchema) as any) as { properties: Record<string, unknown> }).properties;
     expect(props).toHaveProperty("universe");

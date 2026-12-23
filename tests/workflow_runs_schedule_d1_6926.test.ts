@@ -85,6 +85,11 @@ describe("readScheduleItemsFromD1 (#6926)", () => {
         "resource-cap-alert",
         "resource-daily-rollup",
         "resource-dashboard-comparison",
+        "nightly-research",
+        "retention",
+        "schedule-watchdog",
+        "sweep-stale-async-jobs",
+        "token-renewal",
       ].sort(),
     );
     for (const item of items) {

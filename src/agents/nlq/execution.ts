@@ -36,6 +36,7 @@ import {
 } from "../../workflows/optionsStageControl";
 import type { DatabaseORM } from "../../orm";
 import { auditEventPort } from "../../data/createAuditEventPorts";
+import { listMessagesBySessionD1, requireMessageDb } from "../../data/d1MessageAdapter";
 import { createTradePorts } from "../../data/createTradePorts";
 import { sessionScopeWhere } from "../../data/tradePorts";
 import type { ScanRunStore, StrategyProfileStore } from "../../trading";
@@ -55,7 +56,7 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
 import { NLQExecutionDeps, NLQQueryResult, NLQSchedulingPort, type NLQSocialBriefPort, type NLQStockScreenPort, type NLQStockScreenRunResult } from "./types";
-import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "../social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "@supra/pub/brief";
 import { getUserDid } from "../did";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -207,7 +208,7 @@ async function persistNlqStockScreenReport(
         allStocks: run.allStocks,
         pdfKey: run.pdfKey,
         reportUrl: run.pdfKey
-          ? `/api/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`
+          ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`
           : undefined,
         error: run.error,
       },
@@ -1252,11 +1253,13 @@ async function executeNLQQueryCore(
   }
 
   // 5. Default: Query Conversation History
-  const messages = orm.messages.findMany({
-    where: { sessionId },
-    orderBy: "created_at DESC",
-    limit: 100,
-  });
+  // #7977: conversation history lives in D1 mas_messages,
+  // session-scoped, fail-closed when AGENT_DB is unbound.
+  const messages = await listMessagesBySessionD1(
+    requireMessageDb(env ?? {}),
+    sessionId,
+    100,
+  );
 
   const cleanTerms = (plan.terms || "").replace(STOP_WORDS_REGEX, " ").trim().toLowerCase();
   const keywords = cleanTerms

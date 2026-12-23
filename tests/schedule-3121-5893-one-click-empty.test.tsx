@@ -4,7 +4,7 @@
  * instance, confirmation, audit).
  *
  * The Schedules home gains one "Empty the list" action, reusing the
- * wipe machinery already built: POST /api/schedules/cancel-all and
+ * wipe machinery already built: POST /api/v2/tik/api_tik_schedule_cancel_all and
  * POST /api/maintenance/clear-table (preview + confirm each), and
  * the AdminQueueWipePanel preview → confirm → verify flow. Own
  * instance only — KV is never touched, nothing platform-wide.
@@ -101,7 +101,7 @@ function installFetch(schedules: any[]) {
       const method = String(init.method || "GET").toUpperCase();
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       recorded.push({ url, method, body });
-      if (url === "/api/iaaa/overview" && method === "GET") {
+      if (url === "/api/v2/sec/iaaa/overview" && method === "GET") {
         if (overviewMode === "denied") {
           return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
         }
@@ -110,10 +110,10 @@ function installFetch(schedules: any[]) {
         }
         return Response.json(VALID_OVERVIEW);
       }
-      if (url === "/api/schedules" && method === "GET") {
+      if (url.includes("api_tik_schedule_list") && method === "GET") {
         return Response.json({ count: live.length, schedules: live });
       }
-      if (url === "/api/schedules/cancel-all" && method === "POST") {
+      if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && method === "POST") {
         const alarms = live.filter((s) => !s.paused);
         if (body?.confirm !== true) {
           return Response.json({
@@ -270,7 +270,7 @@ describe("5893 the gate: platform admins see the action, others see it said", ()
     await renderPanel([screenItem, systemItem]);
     await waitForText("platform-admin");
     expect(buttonNamed("Empty the list")).toBeNull();
-    expect(recorded.filter((r) => r.url === "/api/schedules/cancel-all")).toHaveLength(0);
+    expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_cancel_all")).toHaveLength(0);
     expect(recorded.filter((r) => r.url === "/api/maintenance/clear-table")).toHaveLength(0);
   });
 
@@ -299,7 +299,7 @@ describe("5893 preview → confirm → verify", () => {
     expect(dialog.textContent).toContain("goal-1");
     expect(dialog.textContent).toContain("Own instance only");
     expect(dialog.textContent).toContain("KV is never touched");
-    expect(recorded.filter((r) => r.url === "/api/schedules/cancel-all" && r.body?.confirm !== true)).toHaveLength(1);
+    expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_cancel_all" && r.body?.confirm !== true)).toHaveLength(1);
     expect(recorded.filter((r) => r.url === "/api/maintenance/clear-table" && r.body?.confirm !== true)).toHaveLength(1);
     // Preview cancels nothing.
     expect(recorded.filter((r) => r.body?.confirm === true)).toHaveLength(0);
@@ -314,7 +314,7 @@ describe("5893 preview → confirm → verify", () => {
     await waitFor(() => dialog.textContent?.includes("will be cancelled") ?? false, "preview copy");
     await click(buttonIn(dialog, "Empty the list"));
     await waitFor(
-      () => recorded.some((r) => r.url === "/api/schedules/cancel-all" && r.body?.confirm === true),
+      () => recorded.some((r) => r.url === "/api/v2/tik/api_tik_schedule_cancel_all" && r.body?.confirm === true),
       "cancel-all confirm",
     );
     await waitFor(

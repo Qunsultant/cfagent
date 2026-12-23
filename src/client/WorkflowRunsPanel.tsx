@@ -41,7 +41,7 @@ import {
   type OptionsRunDetail,
 } from "./runLedgerOptionsRuns";
 import type { OptionsRunSummary } from "./scheduledOptionsManager/types";
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClientArchived } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, Disclosure, SmallHeader, EmptyState, Grid, Modal, Notice, PageSection, PageShell, PillGroup, Stack, Table, type TableColumn, TextInput } from "./components/ui";
 import type {
   ShardStrategyEvidence,
@@ -572,8 +572,7 @@ export function WorkflowRunsPanel() {
         if (familyFilter !== "all") query.family = familyFilter;
         if (jobFilter) query.jobId = jobFilter;
         if (scheduleIdFilter) query.scheduleId = scheduleIdFilter;
-        const { data: rawData, error, response } = await platformApiClient.GET(
-          "/api/workflow-runs",
+        const { data: rawData, error, response } = await platformApiClientArchived("GET", "/api/workflow-runs",
           { params: { query } },
         );
         // The local response shape is the panel's own view of the

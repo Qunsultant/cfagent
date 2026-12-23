@@ -158,7 +158,7 @@ describe("sector Yahoo quotes feed jobs (#4216)", () => {
     it(`the fixed-universe ${s.label} job is retired; parameterized Yahoo job serves it (#7523)`, () => {
       const registry = buildFeedJobRegistry({});
       expect(registry.get(s.constant)).toBeUndefined();
-      const job = registry.get("yahoo-nasdaq100-quotes");
+      const job = registry.get("yahoo-quotes");
       expect(job?.parameterizedUniverse).toBe(true);
       expect(registry.list().map((j) => j.id)).not.toContain(s.jobId);
     });
@@ -174,7 +174,7 @@ describe("sector Yahoo quotes feed jobs (#4216)", () => {
 
   it("surface resolution: sector names resolve to the new jobs; existing resolutions are unchanged", () => {
     for (const s of SECTORS) {
-      expect(resolveFeedJobWithUniverse(s.slug)?.entry.jobId).toBe("yahoo-nasdaq100-quotes");
+      expect(resolveFeedJobWithUniverse(s.slug)?.entry.jobId).toBe("yahoo-quotes");
       expect(resolveFeedJobWithUniverse(s.slug)?.universe).toBe(s.index);
       expect(resolveFeedJobWithUniverse(s.index)?.universe).toBe(s.index);
       expect(resolveFeedJobWithUniverse(`yahoo sector ${s.slug}`)?.universe).toBe(s.index);
@@ -182,9 +182,9 @@ describe("sector Yahoo quotes feed jobs (#4216)", () => {
     expect(resolveFeedJobWithUniverse("sp400")?.universe).toBe("sp400");
     expect(resolveFeedJobWithUniverse("dow")?.universe).toBe("dow");
     expect(resolveFeedJobWithUniverse("sp500")?.universe).toBe("sp500");
-    expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-quotes");
     expect(resolveFeedJob("yahoo quotes")?.jobId).toBe(
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
     );
   });
 });
@@ -207,7 +207,7 @@ describe("runFeedJob sector Yahoo quotes jobs (#4216)", () => {
           universeStore: await sectorUniverseStore(s.index, s.label),
           datasetStore,
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: `feed-run-${s.slug}-happy`, now: () => new Date(T0), universe: s.index as never },
       );
       expect(result.status).toBe("completed");
@@ -217,7 +217,7 @@ describe("runFeedJob sector Yahoo quotes jobs (#4216)", () => {
       expect(calls).toHaveLength(1);
       expect(calls[0].symbols).toEqual(SYMBOLS);
       const artifact = await datasetStore.latest("yahoo", "quotes");
-      expect(artifact?.jobId).toBe("yahoo-nasdaq100-quotes");
+      expect(artifact?.jobId).toBe("yahoo-quotes");
       expect(
         artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
       ).toEqual(SYMBOLS);
@@ -242,7 +242,7 @@ describe("runFeedJob sector Yahoo quotes jobs (#4216)", () => {
           universeStore: new InMemoryIndexListStore(),
           datasetStore,
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: `feed-run-${s.slug}-nouniverse`, now: () => new Date(T0), universe: s.index as never },
       );
       expect(result.status).toBe("failed");

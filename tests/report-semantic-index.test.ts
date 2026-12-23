@@ -3,7 +3,7 @@ import {
   indexReport,
   semanticSearchReports,
   mergeSearchHits,
-} from "../src/services/reportSemanticIndex";
+} from "@supra/doc/storage";
 
 /**
  * #337: semantic report indexing + hybrid search.

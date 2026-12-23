@@ -89,3 +89,43 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+### The portable data-layer way (suprarec-SW-6)
+
+The platform is completely off Durable Objects for application data and
+logic: nothing is stored in a DO and no logic belongs to a DO (framework
+substrate carve-outs per ADR 0035 excepted). Every capability has its
+folder defined under `src/supra/<capability>/` (adapters/core/doors/ports,
+one barrel) before its build; adapters land in the owning capability in
+the same pass that ports them (port+place once). All SQL is pure portable
+ANSI/ISO SQL per `docs/architecture/standards/portable-sql-standard.md` —
+no dialect lock-in; a SQLite/D1 → Postgres move is a schema-layer
+regeneration, never a rewrite. Standards live in one place
+(`docs/architecture/standards/`); issues reference documents, documents
+carry the information. Capability builds wait until the DO-exit completes.
+
+**Intent:** technology-agnostic data layer, defined once, portable across
+platforms. **Determinism:** deterministic — census-verified adapter homes,
+pin-checked absence. **Dispatch:** DO-exit programme #7530–#7533.
+**Residency:** D1 `AGENT_DB` system of record. **Exec mode:** adapter
+batches by capability, merge-first. **Attendance:** owner-gated sequencing.
+**Evidence:** the adapter census, merged structure PRs (#7769, #7778), the
+#7533 pins.
+
+**Enforcement:** #7533 pin tests — zero DO application data/logic and zero
+SQLite-specific SQL in the data layer, residuals allowlisted by name and
+only shrinking. Added 2026-12-15 by owner directive (structure for all
+capabilities; SupraIVV OrgHub-owned; SupraSrv GRCHub/CLO; SupraWay is not
+a capability and has no folder).
+
+## Delivery-outcome way (#7890)
+
+Outcome shapes are Rec-owned; capabilities record through the port
+into the one event log, never a capability-local ledger or table.
+Enforcement: `tests/suprapub_wiring_c_7890.test.ts`.
+
+### The DO-exit adapter way (suprarec-SW-DOEXIT)
+
+SupraRec persistence adapters live in `src/supra/suprarec/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts`, `src/supra/suprarec/adapters/d1RunRegistryAdapter.ts`, `src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts`, `src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.

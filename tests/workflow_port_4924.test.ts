@@ -1,13 +1,13 @@
 /**
  * Issue #4924 — workflow-side port conformance.
  *
- * The five workflow classes extend the PortThinkWorkflow port base
- * (src/workflows/portThinkWorkflow.ts), never the SDK's ThinkWorkflow
+ * The six workflow classes extend the PortThinkWorkflow port base
+ * (src/workflows/portThinkWorkflow.ts), never the platform host
  * directly — the workflow-side mirror of the PortThink discipline on
- * the agent side. The port module is the sole
- * "@cloudflare/think/workflows" import site in src/: an SDK upgrade
- * touches one module, and a new workflow class extends the port
- * instead of importing the SDK base.
+ * the agent side. Since the SupraFlo host decoupling the port base
+ * extends plain WorkflowEntrypoint from "cloudflare:workers" and NO
+ * src/ module imports "@cloudflare/think/workflows": a new workflow
+ * class extends the port instead of importing a host base.
  *
  * Source-evidence style (repo precedent: tests/agent-conformance):
  * the workflow module graph pulls `cloudflare:` imports the node
@@ -66,15 +66,21 @@ const WORKFLOW_CLASSES: Array<{ className: string; file: string; params: string 
 ];
 
 describe("Workflow-side port (issue #4924)", () => {
-  it("the port module is the sole @cloudflare/think/workflows import site in src/", () => {
+  it("no src/ module imports @cloudflare/think/workflows (plain WorkflowEntrypoint host)", () => {
     const importers = listTsFiles(path.join(ROOT, "src"))
       .filter((f) => read(path.relative(ROOT, f)).includes('from "@cloudflare/think/workflows"'))
       .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"))
       .sort();
-    expect(importers).toEqual([PORT_MODULE]);
+    expect(importers).toEqual([]);
+    // The port module is the sole WorkflowEntrypoint import site.
+    const hostImporters = listTsFiles(path.join(ROOT, "src"))
+      .filter((f) => /import\s*\{[^}]*\bWorkflowEntrypoint\b[^}]*\}\s*from\s*"cloudflare:workers"/.test(read(path.relative(ROOT, f))))
+      .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"))
+      .sort();
+    expect(hostImporters).toEqual([PORT_MODULE]);
   });
 
-  it("all five workflow classes extend the port base", () => {
+  it("all six workflow classes extend the port base", () => {
     const found = new Map<string, string>();
     for (const f of listTsFiles(path.join(ROOT, "src"))) {
       const src = fs.readFileSync(f, "utf8");
@@ -103,17 +109,15 @@ describe("Workflow-side port (issue #4924)", () => {
     }
   });
 
-  it("the port base extends ThinkWorkflow and no other class in src/ does", () => {
+  it("the port base extends WorkflowEntrypoint and no class in src/ extends ThinkWorkflow", () => {
     const portSrc = read(PORT_MODULE);
-    expect(portSrc).toMatch(/export\s+class\s+PortThinkWorkflow[\s\S]*?extends\s+ThinkWorkflow</);
+    expect(portSrc).toMatch(/export\s+class\s+PortThinkWorkflow[\s\S]*?extends\s+WorkflowEntrypoint</);
     const direct = listTsFiles(path.join(ROOT, "src"))
-      .filter((f) => {
-        const rel = path.relative(ROOT, f).replace(/\\/g, "/");
-        if (rel === PORT_MODULE) return false;
-        return /export\s+class\s+\w+\s+extends\s+ThinkWorkflow\b/.test(
+      .filter((f) =>
+        /export\s+class\s+\w+\s+extends\s+(ThinkWorkflow|WorkflowEntrypoint)\b/.test(
           fs.readFileSync(f, "utf8"),
-        );
-      })
+        ) && path.relative(ROOT, f).replace(/\\/g, "/") !== PORT_MODULE,
+      )
       .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"));
     expect(direct).toEqual([]);
   });

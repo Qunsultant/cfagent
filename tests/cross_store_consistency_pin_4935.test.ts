@@ -294,12 +294,12 @@ export const PROJECTION_CALLEES = [
  * table is a new dual-write path without contract review.
  */
 export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
-  "src/agents/scheduled-agent.ts": ["projectAfterTransition"],
+  "src/supra/supratik/core/synthesized.ts": ["projectAfterTransition"],
   // Issue #6935 (slice 6, D7): the chain/schedule reconcile call moved
   // here from scheduled-agent.ts — the agent method now delegates to
   // this Worker-side service, which owns the audit write.
   "src/services/privacyReconcileService.ts": ["recordAuditEventBestEffort"],
-  "src/agents/orchestrator/shardJobReconcile.ts": ["recordAuditEventBestEffort"],
+  "src/supra/supralin/core/shardJobReconcile.ts": ["recordAuditEventBestEffort"],
   "src/data/createChainSchedulePorts.ts": [
     "projectTransition",
     "recordAuditEventBestEffort",
@@ -460,19 +460,19 @@ export interface DoFirstEntry {
  */
 export const DO_FIRST_ENTRIES: DoFirstEntry[] = [
   {
-    file: "src/agents/scheduled-agent.ts",
+    file: "src/supra/supratik/core/synthesized.ts",
     functionName: "synthesizeSchedule",
     persist: /saveSynthesized\s*\(/,
     projection: /projectSynthesized\s*\(/,
   },
   {
-    file: "src/agents/scheduled-agent.ts",
+    file: "src/supra/supratik/core/synthesized.ts",
     functionName: "approveSynthesizedSchedule",
     persist: /saveSynthesized\s*\(/,
     projection: /projectSynthesized\s*\(/,
   },
   {
-    file: "src/agents/scheduled-agent.ts",
+    file: "src/supra/supratik/core/synthesized.ts",
     functionName: "killSynthesizedSchedule",
     persist: /saveSynthesized\s*\(/,
     projection: /projectSynthesized\s*\(/,
@@ -590,7 +590,7 @@ export const RECONCILE_NAMES = [
 export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
   reconcileShardJobProjection: [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/shardJobReconcile.ts",
+    "src/supra/supralin/core/shardJobReconcile.ts",
     "src/server/routes/privacy.ts",
   ],
   reconcileChainSchedules: [
@@ -598,11 +598,12 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
     "src/services/privacyReconcileService.ts",
   ],
   reconcileShardJobs: [
-    "src/agents/orchestrator/shardJobReconcile.ts",
+    "src/supra/supralin/core/shardJobReconcile.ts",
     "src/data/shardJobProjection.ts",
   ],
   reconcileChainScheduleProjection: [
-    "src/agents/scheduled-agent.ts",
+    "src/supra/supratik/core/synthesized.ts",
+    "src/supra/supratik/ports/host.ts",
     "src/data/chainScheduleProjection.ts",
     "src/services/privacyReconcileService.ts",
   ],
@@ -922,7 +923,7 @@ describe("cross-store pin scanners (#4935)", () => {
     ]);
     const result = checkDoFirst(
       {
-        file: "src/agents/orchestrator/reportDispatch.ts",
+        file: "src/supra/suprapub/adapters/reportDispatch.ts",
         functionName: "persistScreenerReportCanonical",
         persist: /storeReportAtGenerationWithR2\s*\(/,
         projection: /projectCanonicalReportBestEffort\s*\(/,
@@ -941,7 +942,7 @@ describe("cross-store pin scanners (#4935)", () => {
     ]);
     const result = checkDoFirst(
       {
-        file: "src/agents/orchestrator/reportDispatch.ts",
+        file: "src/supra/suprapub/adapters/reportDispatch.ts",
         functionName: "persistScreenerReportCanonical",
         persist: /storeReportAtGenerationWithR2\s*\(/,
         projection: /projectCanonicalReportBestEffort\s*\(/,

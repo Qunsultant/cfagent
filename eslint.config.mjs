@@ -261,6 +261,78 @@ const PUB_BOUNDARY_PATTERNS = [
       "Delivery boundary (#7579): no deep imports through the @supra/pub alias — use the @supra/pub barrel.",
   },
 ];
+/**
+ * #7631 (+ #7188) — barrel boundary for the capability homes whose
+ * structure landed in #7631 (plus SupraDoc, which gained its alias
+ * there): outside code imports each capability only through its
+ * @supra/<alias> barrel, never deep by path or alias.
+ */
+const STRUCTURE_BOUNDARY_PATTERNS = [
+  {
+    group: [
+      "**/supra/suprarec", "**/supra/suprarec/**",
+      "**/supra/suprawho", "**/supra/suprawho/**",
+      "**/supra/suprapay", "**/supra/suprapay/**",
+      "**/supra/suprasku", "**/supra/suprasku/**",
+      "**/supra/supraque", "**/supra/supraque/**",
+      "**/supra/supracap", "**/supra/supracap/**",
+      "**/supra/suprasim", "**/supra/suprasim/**",
+      "**/supra/suprabox", "**/supra/suprabox/**",
+      "**/supra/suprakno", "**/supra/suprakno/**",
+      "**/supra/supralin", "**/supra/supralin/**",
+      "**/supra/suprarev", "**/supra/suprarev/**",
+      "**/supra/suprasub", "**/supra/suprasub/**",
+      "**/supra/suprasoc", "**/supra/suprasoc/**",
+      "**/supra/supramkt", "**/supra/supramkt/**",
+      "**/supra/supraexe", "**/supra/supraexe/**",
+      "**/supra/suprasyn", "**/supra/suprasyn/**",
+      "**/supra/suprapre", "**/supra/suprapre/**",
+      "**/supra/supraaud", "**/supra/supraaud/**",
+      "**/supra/supradoc", "**/supra/supradoc/**",
+    ],
+    message:
+      "Capability boundary (#7631): import a capability only through its @supra/<alias> barrel; no deep imports into src/supra/<capability>/.",
+  },
+  {
+    group: [
+      // @supra/rec/ports is a named light entry (#7890,
+      // @supra/pub/doors precedent): the outcome-record port
+      // without the adapter graph. Deep paths stay banned.
+      "@supra/rec/core/*",
+      "@supra/rec/ports/*",
+      "@supra/rec/adapters/*",
+      "@supra/rec/doors/*",
+      "@supra/who/*",
+      "@supra/pay/*",
+      "@supra/sku/*",
+      "@supra/que/*",
+      "@supra/cap/*",
+      "@supra/sim/*",
+      "@supra/box/*",
+      "@supra/kno/*",
+      "@supra/lin/*",
+      "@supra/rev/*",
+      "@supra/sub/*",
+      "@supra/soc/*",
+      "@supra/mkt/*",
+      "@supra/exe/*",
+      "@supra/syn/*",
+      "@supra/pre/*",
+      "@supra/aud/*",
+      // @supra/doc/client is a named light entry (#7800): browser
+      // export helpers without the server graph.
+      // @supra/doc/publish is a named composition entry (#7579
+      // slice 5, @supra/pub/edge precedent), not a deep import.
+      "@supra/doc/core/*",
+      "@supra/doc/ports/*",
+      "@supra/doc/adapters/*",
+      "@supra/doc/doors/*",
+      "@supra/doc/config/*",
+    ],
+    message:
+      "Capability boundary (#7631): no deep imports through a @supra/<alias> alias — use the barrel.",
+  },
+];
 const PUB_BOUNDARY_FILES = ["src/**/*.ts", "src/**/*.tsx"];
 /**
  * #7627 (+ #7188, configuration boundary) — the SupraSet barrel
@@ -381,7 +453,7 @@ export default [
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [...FEED_BOUNDARY_PATTERNS, ...SUPRAEXP_BOUNDARY_PATTERNS] },
+        { patterns: [...FEED_BOUNDARY_PATTERNS, ...SUPRAEXP_BOUNDARY_PATTERNS, ...STRUCTURE_BOUNDARY_PATTERNS] },
       ],
     },
   },
@@ -399,6 +471,7 @@ export default [
           ...SUPRAEXP_BOUNDARY_PATTERNS,
           ...PUB_BOUNDARY_PATTERNS,
           ...SET_BOUNDARY_PATTERNS,
+          ...STRUCTURE_BOUNDARY_PATTERNS,
         ] },
       ],
     },

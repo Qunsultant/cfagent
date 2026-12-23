@@ -1,5 +1,8 @@
 /**
  * Issue #5515 — the whole set a job may select, as one validated reader.
+ * Issue #8016 — the axes are defined ONCE in the SupraReg catalogue
+ * (src/supra/suprareg/catalogue/*) and derived here; this module is
+ * the one reader/validator, never a second definition.
  *
  * The engine had no single vocabulary for what a job can select: provider,
  * broker, universe, sector, exchange, asset and dataset values lived in
@@ -8,14 +11,15 @@
  * "universe" but is a sector, and a job could not declare an arbitrary
  * subset of anything.
  *
- * `config/vocabulary.json` is now the one list per axis, and this module is
- * its one reader. Follows the #5880 precedent (`src/config/jobCatalogue.ts`):
- * the list lives in config, this module validates it on every read, and a new
- * value is one entry — no engine code change. The override seam
- * (`setVocabulary`) exists so a test can prove a data-only addition reaches
- * every consumer; an invalid definition throws and the previous values stay.
+ * The catalogue derivation (catalogue/vocabulary.ts) is the one list per
+ * axis, and this module is its one reader. A new value is one catalogue
+ * entry — no engine code change. The override seam (`setVocabulary`)
+ * exists so a test can prove a data-only addition reaches every
+ * consumer; an invalid definition throws and the previous values stay.
+ * `config/vocabulary.json` keeps only the externalized `defaults`
+ * block (operator configuration); it no longer defines any axis.
  *
- * Two rules the JSON encodes and this module enforces:
+ * Two rules the catalogue encodes and this module enforces:
  *
  *   - Sectors are the single home for the sector axis AND for the
  *     sector-as-list universes: `universeValues()` derives one `sector-*`
@@ -26,10 +30,15 @@
  *     universe) is refused by name with a pointer to the axis it belongs
  *     to — never silently resolved.
  *
- * Environment-free: JSON, types and pure functions only, so a client picker
- * and a Worker handler read the same registry.
+ * Environment-free: catalogue data, types and pure functions only, so a
+ * client picker and a Worker handler read the same registry.
  */
 import raw from "../../config/vocabulary.json";
+import {
+  CATALOGUE_AXES,
+  CATALOGUE_CONFLATIONS,
+  PROVIDER_DATASETS,
+} from "../supra/suprareg/catalogue/vocabulary";
 
 /** The axes a job spec may declare. */
 export const AXES = [
@@ -60,6 +69,14 @@ export interface VocabularyEntry {
    * mapping, so the provider × dataset matrix never restates it.
    */
   capability?: string;
+  /**
+   * universe entries only (#7654): true when the entry is one of
+   * the 22 stored index lists (IndexId, sectors included) — the
+   * ONE universe list the picker and feed run inputs read.
+   */
+  indexList?: boolean;
+  /** universe index-list entries: refresh source (wikipedia/holdings/listings). */
+  source?: string;
 }
 
 export interface VocabularyPointer {
@@ -132,7 +149,18 @@ export type VocabularyCode = (typeof VOCABULARY_CODES)[keyof typeof VOCABULARY_C
 
 export type Resolved<T> = { ok: true; value: T } | { ok: false; code: VocabularyCode; message: string };
 
-const SOURCE = raw as unknown as Vocabulary;
+/**
+ * The derived registry: axes, conflations and the provider x dataset
+ * matrix from the SupraReg catalogue (#8016); only the externalized
+ * defaults still come from config/vocabulary.json.
+ */
+const SOURCE = {
+  version: 1,
+  defaults: (raw as { defaults?: Partial<Record<DefaultedAxis, string>> }).defaults ?? {},
+  axes: CATALOGUE_AXES,
+  conflations: CATALOGUE_CONFLATIONS,
+  providerDatasets: PROVIDER_DATASETS,
+} as unknown as Vocabulary;
 
 /** Canonical key for lookup: ids and aliases are case-insensitive. */
 function canon(value: string): string {
@@ -258,7 +286,10 @@ export function validateVocabulary(candidate: Vocabulary): Vocabulary {
   }
   const conflicts = candidate.conflations ?? [];
   for (const c of conflicts) {
-    if (!axes[c.axis].some((e) => canon(e.id) === canon(c.value))) continue;
+    // #7654: exact-id shadow only — the screener spelling "TECH"
+    // is a conflation while the index-list id "tech" is a real
+    // universe (22 IndexId one list); case distinguishes them.
+    if (!axes[c.axis].some((e) => e.id === c.value)) continue;
     throw new Error(
       `[vocabulary] conflation "${c.axis}=${c.value}" shadows a real value — a conflation names a value that is NOT on that axis`,
     );
@@ -353,6 +384,8 @@ export function universeValues(): VocabularyEntry[] {
     label: `${s.label} (sector list)`,
     kind: "sector-list",
     aliases: [],
+    indexList: true,
+    source: "wikipedia",
   }));
   return [...vocab.axes.universe.map((e) => ({ ...e })), ...sectors];
 }
@@ -374,7 +407,7 @@ export function vocabularyDefaults(): Record<DefaultedAxis, string> {
 
 /**
  * Issue #5516 — the one resolver a surface calls for a default it does not
- * hold: the value is read from `config/vocabulary.json`'s `defaults` block on
+ * hold: the value is read from the externalized `defaults` block on
  * every call, so a seam change (`setVocabulary`) moves it and no surface can
  * snapshot it. `validateVocabulary` guarantees the value exists on its axis;
  * the canonical id is returned (an alias spelling in the file still resolves
@@ -497,7 +530,7 @@ export function requireAxis(
  * Issue #5494 — the ONE capability lookup: does `provider` serve `dataset`,
  * and what does that pair deliver?
  *
- * The answer is the `providerDatasets` matrix in `config/vocabulary.json`,
+ * The answer is the `providerDatasets` matrix derived from the catalogue,
  * read here and nowhere else. Consumers (the feed path first, every later
  * capability consumer after it) ask this function instead of switching on a
  * provider id or duck-typing a method.

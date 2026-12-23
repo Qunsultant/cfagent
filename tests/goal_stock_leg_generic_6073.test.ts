@@ -44,13 +44,12 @@ import { buildScenario } from "../src/services/goalScenarioEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type {
   MarketDataResearchHistoricalBar,
@@ -406,10 +405,10 @@ describe("goal definition builder (#6073)", () => {
       node = node.children?.[0];
     }
     const analyze = paramsByKind.get("analyze")!;
-    expect(analyze.feedJobId).toBe("yahoo-nasdaq100-quotes");
-    expect(analyze.enrichJobId).toBe("yahoo-nasdaq100-quotes-enrich");
-    expect(analyze.analyzeJobId).toBe("yahoo-nasdaq100-quotes-enrich-analyze");
-    expect(analyze.generateJobId).toBe("yahoo-nasdaq100-quotes-enrich-analyze-generate");
+    expect(analyze.feedJobId).toBe("yahoo-quotes");
+    expect(analyze.enrichJobId).toBe("yahoo-quotes-enrich");
+    expect(analyze.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
+    expect(analyze.generateJobId).toBe("yahoo-quotes-enrich-analyze-generate");
     // The market spec's analyze/generate stage params, read at build
     // time — single home, no duplicated literal.
     expect(analyze.stockLegAnalyzeParams).toEqual({
@@ -465,9 +464,9 @@ describe("goal definition builder (#6073)", () => {
       node = node.children?.[0];
     }
     expect(paramsByKind.get("feed")!.universe).toBe("nasdaq100");
-    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     // The leg's working copy of the resolved universe, frozen at
     // build time on the analyze node (the leg runs there, not on
@@ -505,9 +504,9 @@ describe("goal definition builder (#6073)", () => {
       paramsByKind.set(node.kind, node.steps?.[0]?.params ?? {});
       node = node.children?.[0];
     }
-    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     // A market run never carries a goal param.
     expect(paramsByKind.get("feed")!.goalScreen).toBeUndefined();
@@ -540,10 +539,10 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     const feed = await h.datasetStore.latestUsable("yahoo", "quotes");
     expect(feed).toBeTruthy();
     expect(feed!.quotes.map((q) => q.symbol).sort()).toEqual(["AAPL", "MSFT"]);
-    const enriched = await h.enrichedStore.latestUsable("yahoo-nasdaq100-quotes-enrich");
+    const enriched = await h.enrichedStore.latestUsable("yahoo-quotes-enrich");
     expect(enriched).toBeTruthy();
     const analyzed = await h.analyzedStore.latestUsable(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     expect(analyzed).toBeTruthy();
     expect(analyzed!.rows.map((r) => r.symbol).sort()).toEqual(["AAPL", "MSFT"]);
@@ -551,7 +550,7 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     // MSFT not (momentum -2).
     expect(analyzed!.summary.standouts.map((s) => s.symbol)).toEqual(["AAPL"]);
     const generated = await h.generatedStore.latestUsable(
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     );
     expect(generated).toBeTruthy();
     expect(generated!.reports.map((r) => r.kind)).toContain("screener-report");
@@ -592,7 +591,7 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     // The feed pulled the default universe's stored list.
     expect([...new Set(h.quoteCalls)].sort()).toEqual(["AAPL", "MSFT"]);
     const analyzed = await h.analyzedStore.latestUsable(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     expect(analyzed!.summary.standouts.map((s) => s.symbol)).toEqual(["AAPL"]);
     const envelope = h.stored[0] as { result: Record<string, unknown> };

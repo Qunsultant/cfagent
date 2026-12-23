@@ -24,7 +24,7 @@
  *      stock screen reads the RAW stored price (see F3 below); the
  *      options chat paid price is the APPROVED "options-scan" row
  *      (#5609).
- *   5. Chat door commands (meshScreenDoor #2488, meshOptionsStrategyDoor
+ *   5. Chat doors (generated mcp_screener_screen_run #7838, meshOptionsStrategyDoor
  *      #2581, agenticPaymentCommands paid_options_screener, G1 doors
  *      #2341/#2349/#2351) and panel surfaces (WorkflowsHub,
  *      ScreenersHub, AsyncJobsPanel/WorkflowRunsPanel).
@@ -87,9 +87,9 @@ export interface ChatRoute {
 
 export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   stock: {
-    command: "run_stock_screen",
+    command: "mcp_screener_screen_run",
     doorService:
-      "runStockScreenViaDoor (src/agents/orchestrator/meshScreenDoor.ts, #2488)",
+      "executeScreenerOperation (src/supra/suprares/doors/screenerRoutes.ts, #7838)",
     servingAgent: "screener",
     workflow: "JobPipelineWorkflow",
     workflowBinding: "JOB_PIPELINE_WORKFLOW",
@@ -116,7 +116,7 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
     freeForm: {
       command: "run_options_strategy_screen",
       doorService:
-        "runOptionsStrategyScreenViaDoor (src/agents/orchestrator/meshOptionsStrategyDoor.ts, #2581)",
+        "runOptionsStrategyScreenViaDoor (src/supra/suprares/doors/optionsStrategyDoor.ts, #2581)",
       durable: false,
       note: "inline scan via the runOptionsStrategyAction seam; no workflow/job",
     },
@@ -253,7 +253,7 @@ export function resolveStockScreeningPrimary(): {
     alternateKind:
       "provider market scan via platform.screenMarkets (read-only, no workflow/report/receipt)",
     routingRule:
-      "route by operation (run_screen / run_stock_screen), never by capability string",
+      "route by operation (run_screen / mcp_screener_screen_run), never by capability string",
     meshFollowUp:
       "disambiguate the duplicated capability string upstream (mesh lane); AGENT_CARDS untouched here",
   };

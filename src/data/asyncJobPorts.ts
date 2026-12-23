@@ -12,7 +12,7 @@
  * the record types and the port interfaces ONLY (ADR 0002
  * R1/R2). Adapters: d1AsyncJobAdapter.ts (production, D1 only since #7505),
  * inMemoryAsyncJobAdapter.ts (test double). The legacy modules
- * (src/supra/supraflo/asyncJobs.ts, src/services/
+ * (src/supra/supraflo/core/asyncJobs.ts, src/services/
  * asyncJobGate.ts, src/services/shardJobs.ts' chain reader,
  * src/server/routes/handlers/workflowRuns.ts, src/server/routes/handlers/
  * maintenance.ts) serve through these ports; their pure domain

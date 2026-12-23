@@ -23,7 +23,7 @@ export const NEUTRAL_STATUS_ENDPOINT = "/api/broker/status";
 export const LEGACY_QUOTE_ENDPOINT = "/api/etrade/quote";
 export const NEUTRAL_QUOTE_ENDPOINT = "/api/broker/quote";
 export const LEGACY_POSITIONS_ENDPOINT = "/api/etrade/positions";
-export const NEUTRAL_POSITIONS_ENDPOINT = "/api/broker/positions";
+export const NEUTRAL_POSITIONS_ENDPOINT = "/api/v2/broker/positions";
 export const LEGACY_ACCOUNTS_ENDPOINT = "/api/etrade/accounts";
 export const NEUTRAL_ACCOUNTS_ENDPOINT = "/api/broker/accounts";
 export const LEGACY_ALERTS_ENDPOINT = "/api/etrade/alerts?count=50";
@@ -181,7 +181,7 @@ export function diagnosticsEndpoint(brokerId: string = readTenantProvidersState(
  * staring at a permanent "Connect your E*TRADE account" notice.
  */
 export function connectStatusEndpoint(brokerId: string = readTenantProvidersState().brokerId): string | null {
-  if (brokerId === "etrade") return "/api/etrade/oauth/status";
+  if (brokerId === "etrade") return "/api/v2/sec/etrade/oauth/status";
   if (brokerId === "alpaca") return "/api/broker/connect/alpaca";
   if (brokerId === "public") return "/api/broker/connect/public";
   return null;
@@ -194,12 +194,12 @@ export function connectStatusEndpoint(brokerId: string = readTenantProvidersStat
  * connect endpoint.
  */
 export function tokenConnectEndpoint(brokerId: string = readTenantProvidersState().brokerId): string | null {
-  if (brokerId === "public") return "/api/public/connect";
+  if (brokerId === "public") return "/api/v2/sec/public/connect";
   return null;
 }
 
 export function tokenDisconnectEndpoint(brokerId: string = readTenantProvidersState().brokerId): string | null {
-  if (brokerId === "public") return "/api/public/disconnect";
+  if (brokerId === "public") return "/api/v2/sec/public/disconnect";
   return null;
 }
 

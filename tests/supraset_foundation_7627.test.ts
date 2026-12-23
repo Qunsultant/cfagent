@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
+  PERSONA_SETTING_KEYS,
   PIPELINE_POLICY_SETTING_KEYS,
   QUOTA_POLICY_SETTING_KEYS,
   SUPRASET_SETTING_FAMILIES,
@@ -84,9 +85,11 @@ describe("SupraSet foundation (#7627)", () => {
   });
 
   it("families declare the one key lists", () => {
-    expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual(["pipeline", "quota"]);
+    expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual(["pipeline", "pub", "startupGate", "quota", "persona"]);
     expect(resolveSettingFamily("pipeline").keys).toBe(PIPELINE_POLICY_SETTING_KEYS);
     expect(resolveSettingFamily("quota").keys).toBe(QUOTA_POLICY_SETTING_KEYS);
+    expect(resolveSettingFamily("persona").keys).toBe(PERSONA_SETTING_KEYS);
+    expect(resolveSettingFamily("persona").owner).toBe("SupraExp");
     expect(() => resolveSettingFamily("nope")).toThrow(
       "unknown SupraSet settings family: nope",
     );

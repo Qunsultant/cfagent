@@ -23,7 +23,9 @@
 import { describe, it, expect } from "vitest";
 import {
   resolveAgentConfig,
+  resolveAgentConfigAsync,
   writeAgentConfigValue,
+  writeAgentConfigValueAsync,
   listAgentConfigEntries,
   AGENT_CONFIG_PINNED,
   AGENT_CONFIG_UNKNOWN_ENTRY,
@@ -90,7 +92,7 @@ const ORCHESTRATOR: AgentConfigIdentity = { className: "OrchestratorAgent" };
 const SCREENER: AgentConfigIdentity = { className: "ScreenerAgent" };
 
 describe("#3741 one resolver — registry and identity", () => {
-  it("registers every family: channels, voice backend, the two choices, and all capabilities", () => {
+  it("registers every family: channels, voice backend, the two choices, and all capabilities", async () => {
     const entries = listAgentConfigEntries();
     for (const channel of ["chat", "webhooks", "email", "slack", "voice"]) {
       expect(entries).toContain(`channel:${channel}`);
@@ -108,7 +110,7 @@ describe("#3741 one resolver — registry and identity", () => {
     }
   });
 
-  it("(a) two agents resolve the same choice differently from externalized config alone", () => {
+  it("(a) two agents resolve the same choice differently from externalized config alone", async () => {
     const store = makeStore({ "chat_nlq_mode:ScreenerAgent": "on" });
     const deps = { readSettingRaw: store.readSettingRaw, env: {} };
     const screener = resolveAgentConfig("chatNlqMode", SCREENER, deps);
@@ -121,7 +123,7 @@ describe("#3741 one resolver — registry and identity", () => {
     expect(orchestrator.source).toBe("file");
   });
 
-  it("(a) two registrations resolve the same channel differently from env alone", () => {
+  it("(a) two registrations resolve the same channel differently from env alone", async () => {
     const stock = resolveAgentConfig("channel:voice", { registrationId: "stock" }, { env: PRODUCTION_ENV });
     const general = resolveAgentConfig("channel:voice", { registrationId: "general" }, { env: PRODUCTION_ENV });
     expect(stock.value).toBe(true);
@@ -130,20 +132,20 @@ describe("#3741 one resolver — registry and identity", () => {
     expect(general.source).toBe("builtin");
   });
 
-  it("(b) changing externalized config changes the resolution with no code change", () => {
+  it("(b) changing externalized config changes the resolution with no code change", async () => {
     const store = makeStore();
-    const deps = { readSettingRaw: store.readSettingRaw, env: {} };
+    const deps = { readSettingRawAsync: async (key: string) => store.readSettingRaw(key), env: {} };
     const identity: AgentConfigIdentity = { surfaceId: "stock" };
-    expect(resolveAgentConfig("voiceBackend", identity, deps).value).toBe("webspeech");
+    expect((await resolveAgentConfigAsync("voiceBackend", identity, deps)).value).toBe("webspeech");
     store.map.set("copilot_voice_backend:stock", "model");
-    const after = resolveAgentConfig("voiceBackend", identity, deps);
+    const after = await resolveAgentConfigAsync("voiceBackend", identity, deps);
     expect(after.value).toBe("model");
     expect(after.source).toBe("stored");
   });
 });
 
 describe("#3741 production preservation — the defaults register holds (c)", () => {
-  it("channels under production env, nothing stored", () => {
+  it("channels under production env, nothing stored", async () => {
     const deps = { env: PRODUCTION_ENV };
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
       const chat = resolveAgentConfig("channel:chat", { registrationId }, deps);
@@ -164,7 +166,7 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     }
     // The delegating family resolver agrees, pair by pair.
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
-      const viaFamily = resolveCopilotChannels({ registrationId, env: PRODUCTION_ENV });
+      const viaFamily = await resolveCopilotChannels({ registrationId, env: PRODUCTION_ENV });
       for (const channel of ["chat", "webhooks", "email", "slack", "voice"] as const) {
         const viaResolver = resolveAgentConfig(`channel:${channel}`, { registrationId }, deps);
         expect(viaFamily[channel].enabled).toBe(viaResolver.value);
@@ -173,20 +175,20 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     }
   });
 
-  it("voice backend is webspeech on every surface (default), family resolvers agree", () => {
+  it("voice backend is webspeech on every surface (default), family resolvers agree", async () => {
     for (const surfaceId of ["general", "options", "stock", "biz", "trading-desk"] as const) {
       const r = resolveAgentConfig("voiceBackend", { surfaceId }, { env: PRODUCTION_ENV });
       expect(r.value).toBe("webspeech");
       expect(r.source).toBe("builtin");
-      const viaFamily = resolveVoiceBackend({ surfaceId, env: PRODUCTION_ENV });
+      const viaFamily = await resolveVoiceBackend({ surfaceId, env: PRODUCTION_ENV });
       expect(viaFamily.backend).toBe("webspeech");
       expect(viaFamily.source).toBe("builtin");
     }
-    const viaRegistration = resolveCopilotVoiceBackend({ registrationId: "stock", env: PRODUCTION_ENV });
+    const viaRegistration = await resolveCopilotVoiceBackend({ registrationId: "stock", env: PRODUCTION_ENV });
     expect(viaRegistration.backend).toBe("webspeech");
   });
 
-  it("chat/NLQ resolves off from the production env; the turn resolver agrees", () => {
+  it("chat/NLQ resolves off from the production env; the turn resolver agrees", async () => {
     const r = resolveAgentConfig("chatNlqMode", ORCHESTRATOR, { env: PRODUCTION_ENV });
     expect(r.value).toBe("off");
     expect(r.source).toBe("env");
@@ -204,7 +206,7 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     expect(resolveChatNlqMode({}).source).toBe("file");
   });
 
-  it("screener ND resolves on from the production env; the gate resolver agrees", () => {
+  it("screener ND resolves on from the production env; the gate resolver agrees", async () => {
     const r = resolveAgentConfig("screenerNdMode", SCREENER, { env: PRODUCTION_ENV });
     expect(r.value).toBe("on");
     expect(r.source).toBe("env");
@@ -218,7 +220,7 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     expect(resolveAgentConfig("screenerNdMode", SCREENER, { env: {} }).value).toBe("on");
   });
 
-  it("capabilities are config-enabled for every class under the production env", () => {
+  it("capabilities are config-enabled for every class under the production env", async () => {
     for (const className of ["OrchestratorAgent", "ScreenerAgent", "PaymentsAgent", "BrowserAgent"]) {
       for (const capability of ["state", "scheduler", "payments", "mcpClient", "workspace"] as const) {
         const r = resolveAgentConfig(capability, { className }, { env: PRODUCTION_ENV });
@@ -230,7 +232,7 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
 });
 
 describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", () => {
-  it("the per-user carrier beats the stored layer; the stored layer beats env", () => {
+  it("the per-user carrier beats the stored layer; the stored layer beats env", async () => {
     const store = makeStore({ "chat_nlq_mode:stock": "on" });
     const withUser = resolveChatNlqTurnMode({
       env: { CHAT_NLQ_MODE: "off" },
@@ -250,7 +252,7 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
     expect(storedOnly.source).toBe("stored");
   });
 
-  it("an invalid carrier still fails closed — the stored layer never rescues it", () => {
+  it("an invalid carrier still fails closed — the stored layer never rescues it", async () => {
     const store = makeStore({ "chat_nlq_mode:stock": "on" });
     const r = resolveChatNlqTurnMode({
       env: { CHAT_NLQ_MODE: "on" },
@@ -263,7 +265,7 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
     expect(r.source).toBe("user");
   });
 
-  it("the class-scoped stored key serves a class identity; the bare key is the tenant fallback", () => {
+  it("the class-scoped stored key serves a class identity; the bare key is the tenant fallback", async () => {
     const store = makeStore({ "chat_nlq_mode": "on" });
     const deps = { readSettingRaw: store.readSettingRaw, env: {} };
     const r = resolveAgentConfig("chatNlqMode", ORCHESTRATOR, deps);
@@ -277,9 +279,9 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
 });
 
 describe("#3741 screener ND composition (migration 2)", () => {
-  it("the stored layer serves hosts that supply a reader; env-only hosts are unchanged", () => {
+  it("the stored layer serves hosts that supply a reader; env-only hosts are unchanged", async () => {
     const store = makeStore({ "screener_nd_mode:ScreenerAgent": "off" });
-    const resolved = resolveScreenerNdGateResolved({
+    const resolved = await resolveScreenerNdGateResolved({
       env: PRODUCTION_ENV,
       readSettingRaw: store.readSettingRaw,
     });
@@ -289,12 +291,12 @@ describe("#3741 screener ND composition (migration 2)", () => {
     expect(resolveScreenerNdGate(PRODUCTION_ENV[SCREENER_ND_MODE_SWITCH]).enabled).toBe(true);
   });
 
-  it("an invalid env value still fails closed with the raw preserved", () => {
+  it("an invalid env value still fails closed with the raw preserved", async () => {
     const gate = resolveScreenerNdGate("bogus");
     expect(gate.enabled).toBe(false);
     expect(gate.invalid).toBe(true);
     expect(gate.raw).toBe("bogus");
-    const resolved = resolveScreenerNdGateResolved({ env: { SCREENER_ND_MODE: "bogus" } });
+    const resolved = await resolveScreenerNdGateResolved({ env: { SCREENER_ND_MODE: "bogus" } });
     expect(resolved.value).toBe("off");
     expect(resolved.invalid).toBe(true);
     expect(resolved.source).toBe("env");
@@ -302,7 +304,7 @@ describe("#3741 screener ND composition (migration 2)", () => {
 });
 
 describe("#3741 operator pins (d, e)", () => {
-  it("(d) a pin is named as the effective source and freezes the operator-layer value", () => {
+  it("(d) a pin is named as the effective source and freezes the operator-layer value", async () => {
     const store = makeStore({ "copilot_voice_backend:stock": "model" });
     const env = { COPILOT_VOICE_BACKEND: "", AGENT_CONFIG_PINS: "*:voiceBackend" };
     const r = resolveAgentConfig("voiceBackend", { surfaceId: "stock" }, { readSettingRaw: store.readSettingRaw, env });
@@ -311,12 +313,12 @@ describe("#3741 operator pins (d, e)", () => {
     // The stored "model" flip does NOT take effect under the pin;
     // the frozen value is the operator layer's (env absent → default).
     expect(r.value).toBe("webspeech");
-    const viaFamily = resolveVoiceBackend({ surfaceId: "stock", readSettingRaw: store.readSettingRaw, env });
+    const viaFamily = await resolveVoiceBackend({ surfaceId: "stock", readSettingRaw: store.readSettingRaw, env });
     expect(viaFamily.backend).toBe("webspeech");
     expect(viaFamily.source).toBe("pin");
   });
 
-  it("(d) a pinned capability cannot be disabled below the operator layer — the pin beats the disable list", () => {
+  it("(d) a pinned capability cannot be disabled below the operator layer — the pin beats the disable list", async () => {
     const env = {
       AGENT_CAPABILITIES_DISABLED: "*:payments",
       AGENT_CONFIG_PINS: "*:payments",
@@ -327,7 +329,7 @@ describe("#3741 operator pins (d, e)", () => {
     expect(r.pinned).toBe(true);
   });
 
-  it("(e) a lower-layer write against a pinned entry refuses by name and changes nothing", () => {
+  it("(e) a lower-layer write against a pinned entry refuses by name and changes nothing", async () => {
     const store = makeStore();
     const audit = makeAudit();
     const env = { AGENT_CONFIG_PINS: "*:voiceBackend" };
@@ -355,7 +357,7 @@ describe("#3741 operator pins (d, e)", () => {
     expect(refusals[0].payload.actor).toBe("alice");
   });
 
-  it("a scoped pin binds only its scope: another class's write proceeds", () => {
+  it("a scoped pin binds only its scope: another class's write proceeds", async () => {
     const store = makeStore();
     const env = { AGENT_CONFIG_PINS: "ScreenerAgent:screenerNdMode" };
     const refused = writeAgentConfigValue(
@@ -377,13 +379,13 @@ describe("#3741 operator pins (d, e)", () => {
 });
 
 describe("#3741 the write door — stored-layer writes, audit, last-writer-wins (f)", () => {
-  it("writes the voice-backend surface keys (#3796's stored layer gains its door)", () => {
+  it("writes the voice-backend surface keys (#3796's stored layer gains its door)", async () => {
     const store = makeStore();
     const audit = makeAudit();
-    const result = writeAgentConfigValue(
+    const result = await writeAgentConfigValueAsync(
       {
-        readSettingRaw: store.readSettingRaw,
-        writeSetting: store.writeSetting,
+        readSettingRawAsync: async (key: string) => store.readSettingRaw(key),
+        writeSettingAsync: async (key: string, value: string) => store.writeSetting(key, value),
         audit: audit.audit,
         env: {},
         actor: "alice",
@@ -395,7 +397,7 @@ describe("#3741 the write door — stored-layer writes, audit, last-writer-wins 
     expect(result.ok).toBe(true);
     expect(store.map.get("copilot_voice_backend:trading-desk")).toBe("model");
     // The flip is live at resolve time — no redeploy, no cache.
-    const r = resolveAgentConfig("voiceBackend", { surfaceId: "trading-desk" }, { readSettingRaw: store.readSettingRaw, env: {} });
+    const r = await resolveAgentConfigAsync("voiceBackend", { surfaceId: "trading-desk" }, { readSettingRawAsync: async (key: string) => store.readSettingRaw(key), env: {} });
     expect(r.value).toBe("model");
     expect(r.source).toBe("stored");
     const writes = audit.events.filter((e) => e.type === "agent_config.write");
@@ -410,12 +412,15 @@ describe("#3741 the write door — stored-layer writes, audit, last-writer-wins 
     });
   });
 
-  it("(f) same-layer last-writer-wins, with an audit entry for BOTH flips", () => {
+  it("(f) same-layer last-writer-wins, with an audit entry for BOTH flips", async () => {
     const store = makeStore();
     const audit = makeAudit();
     const deps = {
       readSettingRaw: store.readSettingRaw,
       writeSetting: store.writeSetting,
+      // #7577: channel/voice entries are D1-backed.
+      readSettingRawAsync: async (key: string) => store.readSettingRaw(key),
+      writeSettingAsync: async (key: string, value: string) => store.writeSetting(key, value),
       audit: audit.audit,
       env: {},
     };
@@ -433,22 +438,22 @@ describe("#3741 the write door — stored-layer writes, audit, last-writer-wins 
     expect(r.source).toBe("stored");
   });
 
-  it("a channel write merges into the stored map — unnamed decisions survive", () => {
+  it("a channel write merges into the stored map — unnamed decisions survive", async () => {
     const store = makeStore({ "copilot_channels:stock": "voice=off" });
-    const result = writeAgentConfigValue(
-      { readSettingRaw: store.readSettingRaw, writeSetting: store.writeSetting, env: {}, actor: "alice" },
+    const result = await writeAgentConfigValueAsync(
+      { readSettingRawAsync: async (key: string) => store.readSettingRaw(key), writeSettingAsync: async (key: string, value: string) => store.writeSetting(key, value), env: {}, actor: "alice" },
       "channel:slack",
       { registrationId: "stock" },
       "on",
     );
     expect(result.ok).toBe(true);
     expect(store.map.get("copilot_channels:stock")).toBe("slack=on,voice=off");
-    const voice = resolveCopilotChannel({ registrationId: "stock", channel: "voice", readSettingRaw: store.readSettingRaw, env: {} });
+    const voice = await resolveCopilotChannel({ registrationId: "stock", channel: "voice", readSettingRaw: store.readSettingRaw, env: {} });
     expect(voice.enabled).toBe(false);
     expect(voice.source).toBe("stored");
   });
 
-  it("unknown entries, invalid values, and stored-less entries refuse by name", () => {
+  it("unknown entries, invalid values, and stored-less entries refuse by name", async () => {
     const store = makeStore();
     const deps = { readSettingRaw: store.readSettingRaw, writeSetting: store.writeSetting, env: {}, actor: "alice" };
     const unknown = writeAgentConfigValue(deps, "nope", ORCHESTRATOR, "on");
@@ -487,7 +492,7 @@ describe("#3741 capability entries agree with the manifest's config layer", () =
     { env: { AGENT_CAPABILITIES_DISABLED: "ScreenerAgent:scheduler" }, className: "ScreenerAgent", capability: "scheduler", disabled: true },
   ];
 
-  it("the resolver's config decision matches the manifest's disabled-by-config outcome on enabled postures", () => {
+  it("the resolver's config decision matches the manifest's disabled-by-config outcome on enabled postures", async () => {
     for (const row of rows) {
       const r = resolveAgentConfig(row.capability, { className: row.className, scopes: row.scopes }, { env: row.env });
       expect(r.value, `${row.className}:${row.capability}`).toBe(!row.disabled);
@@ -502,7 +507,7 @@ describe("#3741 capability entries agree with the manifest's config layer", () =
     }
   });
 
-  it("malformed disable entries surface as issues in both resolutions", () => {
+  it("malformed disable entries surface as issues in both resolutions", async () => {
     const env = { AGENT_CAPABILITIES_DISABLED: "nonsense" };
     const r = resolveAgentConfig("state", ORCHESTRATOR, { env });
     expect(r.value).toBe(true);
@@ -513,7 +518,7 @@ describe("#3741 capability entries agree with the manifest's config layer", () =
 });
 
 describe("#3741 state OFF = ephemeral — requires-edges refuse by name", () => {
-  it("disabling state names every enabled capability that requires it (OrchestratorAgent)", () => {
+  it("disabling state names every enabled capability that requires it (OrchestratorAgent)", async () => {
     const env = { AGENT_CAPABILITIES_DISABLED: "*:state" };
     const manifest = resolveAgentCapabilityManifest("OrchestratorAgent", { env });
     expect(manifest.capabilities.state.state).toBe("disabled-by-config");
@@ -526,7 +531,7 @@ describe("#3741 state OFF = ephemeral — requires-edges refuse by name", () => 
     expect(r.refusals).toEqual(manifest.refusals);
   });
 
-  it("a requirer that is not enabled does not refuse (ScreenerAgent payments is not-implemented)", () => {
+  it("a requirer that is not enabled does not refuse (ScreenerAgent payments is not-implemented)", async () => {
     const env = { AGENT_CAPABILITIES_DISABLED: "*:state" };
     const manifest = resolveAgentCapabilityManifest("ScreenerAgent", { env });
     expect(manifest.refusals).toContain("capability_requires_state:workspace");
@@ -534,7 +539,7 @@ describe("#3741 state OFF = ephemeral — requires-edges refuse by name", () => 
     expect(manifest.refusals).not.toContain("capability_requires_state:payments");
   });
 
-  it("no refusals while state serves", () => {
+  it("no refusals while state serves", async () => {
     const manifest = resolveAgentCapabilityManifest("OrchestratorAgent", { env: PRODUCTION_ENV as unknown as Record<string, unknown> });
     expect(manifest.refusals).toEqual([]);
     const r = resolveAgentConfig("state", ORCHESTRATOR, { env: PRODUCTION_ENV });
@@ -549,6 +554,9 @@ describe("#3741 the write door over HTTP (routes/copilotChannels family)", () =>
       getScreenerExecutionContext: async () => ({ userLogin: "alice" }),
       readSettingRaw: store.readSettingRaw,
       writeSetting: store.writeSetting,
+      // #7577: channel/voice entries are D1-backed.
+      readSettingRawAsync: async (key: string) => store.readSettingRaw(key),
+      writeSettingAsync: async (key: string, value: string) => store.writeSetting(key, value),
       audit: (type: string, _agent: "orchestrator", payload: Record<string, unknown>) => audit.audit(type, payload),
     };
   }
@@ -631,12 +639,12 @@ describe("#3741 the write door over HTTP (routes/copilotChannels family)", () =>
     expect(store.map.size).toBe(0);
   });
 
-  it("a host without a settings writer fails closed (500, named) rather than reporting success", async () => {
+  it("a host without a settings writer fails closed (503, named) rather than reporting success", async () => {
     const store = makeStore();
     const audit = makeAudit();
-    const ctx = { ...doorCtx(store, audit), writeSetting: undefined };
+    const ctx = { ...doorCtx(store, audit), writeSetting: undefined, writeSettingAsync: undefined, readSettingRawAsync: undefined };
     const res = await call(ctx, "https://x/api/copilot-channels/config", { entry: "voiceBackend", surface: "stock", value: "model" });
-    expect(res?.status).toBe(500);
+    expect(res?.status).toBe(503);
     expect(((await res!.json()) as { error: string }).error).toBe("AGENT_CONFIG_WRITE_UNAVAILABLE");
   });
 });

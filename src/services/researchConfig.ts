@@ -459,3 +459,70 @@ export async function loadResearchConfig(
   }
   return config;
 }
+
+/**
+ * #7577 (Thin Orchestrator slice 3, #7456) — the async twin of
+ * `ResearchConfigService.save()` over the D1 settings port: same
+ * atomic refusal (unknown key, rules change without a version bump,
+ * invalid merged config — nothing is written), same per-field
+ * serialization, same fail-closed load. The sync save stays for the
+ * DO store's remaining readers; this is the D1 write path the
+ * SupraSet research door and the ResearchAgent use.
+ */
+export async function saveResearchConfig(
+  settings: import("../data/researchStoreD1Ports").ResearchSettingsPortAsync,
+  patch: Partial<ResearchConfig>,
+): Promise<{ config: ResearchConfig; errors: string[] }> {
+  const current = await loadResearchConfig(settings);
+  // Issue #6029 (b) — every key must name a declared research setting.
+  const unknown = Object.keys(patch).filter(
+    (key) => !(key in RESEARCH_CONFIG_DEFAULTS),
+  );
+  if (unknown.length > 0) {
+    return {
+      config: current,
+      errors: unknown.map(
+        (key) =>
+          RESEARCH_CONFIG_RETIRED_KEYS[key] ??
+          `${key} is not a research setting; the accepted settings are ${Object.keys(RESEARCH_CONFIG_DEFAULTS).join(", ")}.`,
+      ),
+    };
+  }
+  // Issue #6037 (a) — a stored-rules change must arrive with a new version.
+  if (patch.rules !== undefined) {
+    const nextRules = validateResearchRules({
+      ...current.rules,
+      ...(patch.rules as Record<string, unknown>),
+    }).rules;
+    const currentRules = validateResearchRules(current.rules).rules;
+    const changed = JSON.stringify(nextRules) !== JSON.stringify(currentRules);
+    const versionBumped =
+      patch.rulesVersion !== undefined && patch.rulesVersion !== current.rulesVersion;
+    if (changed && !versionBumped) {
+      return {
+        config: current,
+        errors: [
+          "rules changed without rulesVersion: bump rulesVersion in the same save so a report names the rules it ran under.",
+        ],
+      };
+    }
+  }
+  const next: ResearchConfig = { ...current, ...patch };
+  const errors = validateResearchConfig(next);
+  if (errors.length > 0) return { config: current, errors };
+  for (const key of Object.keys(patch) as ResearchConfigKey[]) {
+    const value = patch[key];
+    const raw =
+      value === null || value === undefined
+        ? ""
+        : typeof value === "boolean"
+          ? value
+            ? "1"
+            : "0"
+          : typeof value === "object"
+            ? JSON.stringify(value)
+            : String(value);
+    await settings.set(`${RESEARCH_SETTING_PREFIX}${key}`, raw);
+  }
+  return { config: next, errors: [] };
+}

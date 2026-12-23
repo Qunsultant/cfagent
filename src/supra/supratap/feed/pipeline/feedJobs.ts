@@ -50,7 +50,7 @@ import {
   type QuoteResult,
   type YahooDailyBar,
 } from "../../../../trading";
-import { SECTOR_IDS } from "../../../../data/sectorIds";
+import { SECTOR_IDS } from "../../../suprareg/catalogue/sectors";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
@@ -74,7 +74,8 @@ import {
   normalizeJobRunKind,
   normalizeJobRunTrigger,
 } from "../../../../data/jobRunRecordPorts";
-import { executeIndexListRefreshJob } from "../../../../services/indexListJob";
+import { executeIndexListRefreshJob } from "../../core/indexListJob";
+import { withVerificationAspect } from "../../../supraflo/core/verificationAspect";
 import {
   artifactToMembership,
   defaultMaxAgeDaysFor,
@@ -91,7 +92,7 @@ import {
 // imports the leaf directly so the engine never pulls in this module.
 import { FEED_JOB_CODES, type FeedJobCode } from "../catalog/feedJobCodes";
 export { FEED_JOB_CODES, type FeedJobCode };
-import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { IndexListFetchService } from "../../core/indexListProducer";
 import type { BrokerOptionChain, Env } from "../../../../types";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
@@ -383,10 +384,10 @@ export function resolveFeedJobCount(
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-export const YAHOO_NASDAQ100_QUOTES_JOB_ID = "yahoo-nasdaq100-quotes";
-export const YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID = "yahoo-nasdaq100-fundamentals";
-export const YAHOO_NASDAQ100_TECHNICALS_JOB_ID = "yahoo-nasdaq100-technicals";
-export const YAHOO_NASDAQ100_SENTIMENT_JOB_ID = "yahoo-nasdaq100-sentiment";
+export const YAHOO_QUOTES_JOB_ID = "yahoo-quotes";
+export const YAHOO_FUNDAMENTALS_JOB_ID = "yahoo-fundamentals";
+export const YAHOO_TECHNICALS_JOB_ID = "yahoo-technicals";
+export const YAHOO_SENTIMENT_JOB_ID = "yahoo-sentiment";
 export const YAHOO_SP100_QUOTES_JOB_ID = "yahoo-sp100-quotes";
 export const YAHOO_SP500_QUOTES_JOB_ID = "yahoo-sp500-quotes";
 export const YAHOO_DOW_QUOTES_JOB_ID = "yahoo-dow-quotes";
@@ -413,9 +414,9 @@ export const YAHOO_SECTOR_UTILITIES_QUOTES_JOB_ID =
   "yahoo-sector-utilities-quotes";
 export const YAHOO_SECTOR_REAL_ESTATE_QUOTES_JOB_ID =
   "yahoo-sector-real-estate-quotes";
-export const ALPACA_NASDAQ100_QUOTES_JOB_ID = "alpaca-nasdaq100-quotes";
-export const ETRADE_NASDAQ100_QUOTES_JOB_ID = "etrade-nasdaq100-quotes";
-export const PUBLIC_NASDAQ100_QUOTES_JOB_ID = "public-nasdaq100-quotes";
+export const ALPACA_QUOTES_JOB_ID = "alpaca-quotes";
+export const ETRADE_QUOTES_JOB_ID = "etrade-quotes";
+export const PUBLIC_QUOTES_JOB_ID = "public-quotes";
 export const ETRADE_OPTIONS_CHAINS_JOB_ID = "etrade-options-chains";
 export const ALPACA_OPTIONS_CHAINS_JOB_ID = "alpaca-options-chains";
 export const PUBLIC_OPTIONS_CHAINS_JOB_ID = "public-options-chains";
@@ -443,12 +444,12 @@ export const FEED_JOB_DEFAULTS = {
   optionsChainsContractLimit: 10000,
   optionsChainsSnapshotSymbolLimit: 100,
   /**
-   * #7422 — the definitions switch file default: OFF. Feed runs
-   * resolve from the file catalogue; the stored D1 definitions
-   * registry is never read or written. Configurable (env >
-   * D1 row > this default).
+   * #7654 — stored definitions are mandatory (retires #7422 OFF):
+   * files are the seed source, seeding writes pristine D1 rows,
+   * and the instance composite FK requires the definition-version
+   * parent row. File-only definitions broke seeding Run Now.
    */
-  useStoredDefinitions: false,
+  useStoredDefinitions: true,
 } as const;
 
 /**
@@ -524,10 +525,10 @@ export function buildFeedJobRegistry(
 ): FeedJobRegistry {
   const registry = new FeedJobRegistry();
   registry.register(
-    nasdaq100QuotesJob(env, YAHOO_NASDAQ100_QUOTES_JOB_ID, "yahoo"),
+    nasdaq100QuotesJob(env, YAHOO_QUOTES_JOB_ID, "yahoo"),
   );
   registry.register({
-    id: YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID,
+    id: YAHOO_FUNDAMENTALS_JOB_ID,
     sourceId: "yahoo",
     dataset: "fundamentals",
     elements: ["fundamentals"],
@@ -542,17 +543,17 @@ export function buildFeedJobRegistry(
     parameterizedUniverse: true,
     cadenceMinutes: resolveFeedJobCadenceMinutes(
       env,
-      YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID,
+      YAHOO_FUNDAMENTALS_JOB_ID,
       FEED_JOB_DEFAULTS.cadenceMinutes,
     ),
     staleAfterMinutes: resolveFeedJobStaleMinutes(
       env,
-      YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID,
+      YAHOO_FUNDAMENTALS_JOB_ID,
       FEED_JOB_DEFAULTS.staleAfterMinutes,
     ),
   });
   registry.register({
-    id: YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+    id: YAHOO_TECHNICALS_JOB_ID,
     sourceId: "yahoo",
     dataset: "technicals",
     elements: ["historicalBars"],
@@ -571,17 +572,17 @@ export function buildFeedJobRegistry(
     parameterizedUniverse: true,
     cadenceMinutes: resolveFeedJobCadenceMinutes(
       env,
-      YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+      YAHOO_TECHNICALS_JOB_ID,
       FEED_JOB_DEFAULTS.cadenceMinutes,
     ),
     staleAfterMinutes: resolveFeedJobStaleMinutes(
       env,
-      YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+      YAHOO_TECHNICALS_JOB_ID,
       FEED_JOB_DEFAULTS.staleAfterMinutes,
     ),
   });
   registry.register({
-    id: YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+    id: YAHOO_SENTIMENT_JOB_ID,
     sourceId: "yahoo",
     dataset: "sentiment",
     elements: ["news"],
@@ -601,32 +602,32 @@ export function buildFeedJobRegistry(
     parameterizedUniverse: true,
     cadenceMinutes: resolveFeedJobCadenceMinutes(
       env,
-      YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+      YAHOO_SENTIMENT_JOB_ID,
       FEED_JOB_DEFAULTS.cadenceMinutes,
     ),
     staleAfterMinutes: resolveFeedJobStaleMinutes(
       env,
-      YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+      YAHOO_SENTIMENT_JOB_ID,
       FEED_JOB_DEFAULTS.staleAfterMinutes,
     ),
   });
   // Issue #7523 — the 15 fixed-universe Yahoo quotes jobs are
   // retired: sp100, sp500, dow, sp400, and the 11 GICS sector
   // quotes jobs. The ONE parameterized Yahoo quotes job above
-  // (`yahoo-nasdaq100-quotes`, parameterizedUniverse) serves every
+  // (`yahoo-quotes`, parameterizedUniverse) serves every
   // universe through a run's `universe` input; a retired name still
   // resolves through `RETIRED_FEED_JOB_ALIASES` (see
   // `resolveFeedJobWithUniverse`) so an old caller naming `sp500`
   // pulls the S&P 500 list. The constants stay exported above for
   // lineage; no registry definition uses them.
   registry.register(
-    nasdaq100QuotesJob(env, ALPACA_NASDAQ100_QUOTES_JOB_ID, "alpaca"),
+    nasdaq100QuotesJob(env, ALPACA_QUOTES_JOB_ID, "alpaca"),
   );
   registry.register(
-    nasdaq100QuotesJob(env, ETRADE_NASDAQ100_QUOTES_JOB_ID, "etrade"),
+    nasdaq100QuotesJob(env, ETRADE_QUOTES_JOB_ID, "etrade"),
   );
   registry.register(
-    nasdaq100QuotesJob(env, PUBLIC_NASDAQ100_QUOTES_JOB_ID, "public"),
+    nasdaq100QuotesJob(env, PUBLIC_QUOTES_JOB_ID, "public"),
   );
   // #4065 — ONE options-chains job per source that serves the
   // optionsChains capability (the three optionsChains-serving
@@ -943,15 +944,29 @@ async function resolveUniverseListWithHydration(
   const list = await deps.universeStore.latest(universeIndex);
   const usable = !!list && symbolsOfList(list).length > 0;
   const refresh = deps.indexRefresh ?? null;
+  // #7146 — the configured member floor is a usability condition,
+  // not only a refresh-parse guard: a FRESH list below the floor
+  // (a partial store that landed before the floor existed, or a
+  // truncated write) refreshes inline exactly like a stale one,
+  // and a refresh that cannot lift it above the floor fails
+  // named below — it never scans silently at partial universe.
+  const floor = refresh?.minMembersByIndex?.[universeIndex] ?? 0;
+  const belowFloor = (candidate: StoredIndexList): boolean =>
+    floor > 0 &&
+    !!candidate &&
+    symbolsOfList(candidate).length < floor;
+  const belowFloorNote = belowFloor(list)
+    ? `the stored ${universeIndex} index list is below the configured member floor (${symbolsOfList(list).length} members, floor ${floor})`
+    : null;
   // #7358 — a fresh usable list returns as-is; a stale one
   // refreshes inline exactly like a missing one, and a stale
   // list with no refresh wired fails named, never silently.
-  if (usable && isFreshStoredList(deps, list)) return { list };
+  if (usable && !belowFloor(list) && isFreshStoredList(deps, list)) return { list };
   if (!refresh) {
     return usable
       ? {
           list,
-          refreshError: `the stored ${universeIndex} index list is stale (snapshot ${list.snapshotDate}) and no index refresh is wired for this host — refusing to scan a stale universe`,
+          refreshError: `${belowFloorNote ?? `the stored ${universeIndex} index list is stale (snapshot ${list.snapshotDate})`} and no index refresh is wired for this host — refusing to scan a stale or below-floor universe`,
         }
       : { list };
   }
@@ -974,23 +989,27 @@ async function resolveUniverseListWithHydration(
     }
     return {
       list,
-      refreshError: scrubFailureMessage(
-        err instanceof Error ? err.message : String(err),
-      ),
+      refreshError: belowFloorNote
+        ? `${belowFloorNote}; the index-list refresh failed: ${scrubFailureMessage(err instanceof Error ? err.message : String(err))} — refusing to scan a below-floor universe`
+        : scrubFailureMessage(
+            err instanceof Error ? err.message : String(err),
+          ),
     };
   }
   const refreshed = await deps.universeStore.latest(universeIndex);
   if (
     refreshed &&
     symbolsOfList(refreshed).length > 0 &&
+    !belowFloor(refreshed) &&
     isFreshStoredList(deps, refreshed)
   ) {
     return { list: refreshed };
   }
   return {
     list: refreshed ?? list,
-    refreshError:
-      "the index-list refresh completed but produced no usable list for this index",
+    refreshError: belowFloor(refreshed ?? list)
+      ? `the index-list refresh completed but the ${universeIndex} list is still below the configured member floor (${symbolsOfList(refreshed ?? list).length} members, floor ${floor}) — refusing to scan a below-floor universe`
+      : "the index-list refresh completed but produced no usable list for this index",
   };
 }
 
@@ -1023,10 +1042,33 @@ async function storeRunArtifact(
   captureMs: number,
 ): Promise<StoreRunArtifactOutcome> {
   try {
-    const artifact = await withFeedDeadline(
-      store.store(input),
-      captureMs,
-      FEED_JOB_CODES.captureTimeout,
+    // Issue #7654 — dataset write verified success only: the
+    // persisted row count (mas_feed_datasets) must equal the
+    // received count before the run may report success. The
+    // verification aspect (AOP/OTel) reads the artifact back.
+    const expected =
+      (input as FeedDatasetArtifact).run?.received ??
+      feedDatasetRowCount(input as FeedDatasetArtifact);
+    let storedId = "";
+    const artifact = await withVerificationAspect(
+      {
+        operation: `feed.persist:${input.jobId}`,
+        expected,
+        readPersistedCount: async () => {
+          const runs = await store.listRuns(input.sourceId, input.dataset, 50);
+          const persisted = runs.find((r) => r.id === storedId);
+          return persisted ? feedDatasetRowCount(persisted) : 0;
+        },
+      },
+      async () => {
+        const stored = await withFeedDeadline(
+          store.store(input),
+          captureMs,
+          FEED_JOB_CODES.captureTimeout,
+        );
+        storedId = stored.id;
+        return stored;
+      },
     );
     return { ok: true, artifact };
   } catch (err) {

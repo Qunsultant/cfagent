@@ -20,7 +20,7 @@ import {
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter, type JobRunRecord } from "../src/data/createJobRunRecordPorts";
-import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
 type Row = Record<string, unknown>;
 

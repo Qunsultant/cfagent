@@ -20,16 +20,23 @@ import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2C
 import { COOKIE_NAME } from "@supra/sec/sessions/session";
 import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
-import { attachV2CallerMiddleware, type V2HonoEnv } from "./authMiddleware";
+import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./openApiFactory";
-import { registerV2IdentityRoutes } from "./routes/identityRoutes";
+import { registerV2IdentityRoutes } from "@supra/sec/doors/identityRoutes";
 import { registerV2JobRoutes } from "./routes/jobsRoutes";
-import { registerV2OAuthRoutes } from "./routes/oauthRoutes";
+import { registerV2OAuthRoutes } from "@supra/sec/doors/oauthRoutes";
 import { registerV2SystemRoutes } from "./routes/systemRoutes";
 import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
 import { registerV2SupraFloRoutes } from "./routes/suprafloRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
+import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
+import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
+import { registerV2SupraDocRoutes } from "./routes/supradocRoutes";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
+import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
+import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
+import { registerV2SupraLinRoutes } from "./routes/supralinRoutes";
+import { registerV2PlatformRoutes } from "./routes/platformRoutes";
 import { V2ErrorSchema } from "./schemas";
 
 export function createV2App(): OpenAPIHono<V2HonoEnv> {
@@ -67,7 +74,14 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraViaRoutes(app);
   registerV2SupraFloRoutes(app);
   registerV2SupraPubRoutes(app);
+  registerV2SupraTikRoutes(app);
+  registerV2SupraTapRoutes(app);
+  registerV2SupraDocRoutes(app);
   registerV2SupraSetRoutes(app);
+  registerV2SupraSetSettingsRoutes(app);
+  registerV2SupraSecRoutes(app);
+  registerV2SupraLinRoutes(app);
+  registerV2PlatformRoutes(app);
   registerV2IdentityRoutes(app);
   registerV2OAuthRoutes(app);
   registerV2JobRoutes(app);
@@ -296,6 +310,27 @@ export async function handleV2HttpRequest(
   ctx?: ExecutionContext,
 ): Promise<Response | null> {
   const cfg = getV2FoundationConfig();
+  // #7780: SupraSec JSON doors live under /api/v2/sec/* and are
+  // registered by the unified domain apps (doors/iaaaRoutes,
+  // doors/authPublicRoutes), not the v2 foundation app — route the
+  // sec prefix there first or it would 404 in v2App.
+  // #7838: the SupraRes screener doors are the same shape —
+  // /api/v2/screener/* is registered by the market-data domain app
+  // (registerScreenerRoutes), not v2App; without this prefix route
+  // every screener door 404s behind the /api/v2/* claim below.
+  if (
+    path === "/api/v2/sec" ||
+    path.startsWith("/api/v2/sec/") ||
+    path === "/api/v2/screener" ||
+    path.startsWith("/api/v2/screener/")
+  ) {
+    try {
+      const { handleUnifiedDomainRoutes } = await import("./platformApp");
+      return await handleUnifiedDomainRoutes(request, env, path, ctx);
+    } catch {
+      return null;
+    }
+  }
   if (
     path.startsWith(`${cfg.apiPrefix}/`) ||
     path === cfg.apiPrefix ||

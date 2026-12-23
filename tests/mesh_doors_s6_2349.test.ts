@@ -54,16 +54,23 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import {
   ProposeStockTradeCommand,
-  RunStockScreenCommand,
   ProposeOptionsTradeCommand,
   GetTradingAccountsCommand,
   GetTradingPositionsCommand,
   GetTradingQuoteCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
+import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
+import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
+const RunOptionsStrategyScreenCommand = class {
+  name = OPTIONS_COPILOT_OPERATIONS[0].name;
+  description = OPTIONS_COPILOT_OPERATIONS[0].description;
+  zodSchema = OPTIONS_COPILOT_OPERATIONS[0].inputSchema;
+  execute = (i: any, c: any) => OPTIONS_COPILOT_OPERATIONS[0].execute(i, c);
+};
+const ListReportAssetsCommand = class { name="list_report_assets"; execute=(i:any,c:any)=>supraDocMcpTools[0].execute(i,c); };
+const GetReportAssetCommand = class { name="get_report_asset"; execute=(i:any,c:any)=>supraDocMcpTools[1].execute(i,c); };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 import {
   submitAsyncJob,
@@ -578,7 +585,7 @@ describe("mesh door commands batch B (#2349)", () => {
     const { env, reports } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
     const err = await new ListReportAssetsCommand().execute({}, ctx).catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
+    // #7800 direct tool: coded identity refusal, no command layer.
     expect(err.code).toBe("identity_required");
     expect(reports.calls).toEqual([]);
   });
@@ -653,8 +660,10 @@ describe("mesh door identity carriage for batch B (#2349)", () => {
     } as McpToolContext;
     // Issue #3839: propose_stock_trade is synchronous (a money path is
     // never queued). The adapter's queue-identity contract is covered by
-    // an async screen tool, which still travels through the job payload.
-    const tool = McpAgentToolAdapter.adapt(new RunStockScreenCommand(), ctx);
+    // an async screen tool, which still travels through the job payload
+    // (#7838: the stock screen itself is the generated door, queued
+    // by the handler — pinned in mesh_mcp_client_2496).
+    const tool = McpAgentToolAdapter.adapt(new RunOptionsStrategyScreenCommand(), ctx);
     await (tool as any).execute(
       { universe: "SP500" },
       { toolCallId: "t-1", messages: [] },
@@ -662,7 +671,7 @@ describe("mesh door identity carriage for batch B (#2349)", () => {
     expect(submitJob).toHaveBeenCalledTimes(1);
     const job = submitJob.mock.calls[0][0];
     expect(job.capability).toBe("mcp.tool");
-    expect(job.payload.toolName).toBe("run_stock_screen");
+    expect(job.payload.toolName).toBe("run_options_strategy_screen");
     expect(job.payload.actingLogin).toBe("alice");
   });
 });

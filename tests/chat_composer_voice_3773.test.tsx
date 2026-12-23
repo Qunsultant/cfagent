@@ -450,7 +450,7 @@ const assistantMsg = (id: string, text: string) => ({
 });
 
 describe("issue #3773 â€” the gate helper reads the projection, nothing else", () => {
-  it("copilotVoiceEffective is true exactly when voice.effective is true", () => {
+  it("copilotVoiceEffective is true exactly when voice.effective is true", async () => {
     expect(copilotVoiceEffective(projectionFor("stock", true) as never)).toBe(true);
     expect(copilotVoiceEffective(projectionFor("stock", false) as never)).toBe(false);
     expect(copilotVoiceEffective(null)).toBe(false);
@@ -800,30 +800,30 @@ describe("issue #3773 â€” the voice backend switch resolves stored > env > 
   const readFrom = (settings: Map<string, string>) => (key: string) =>
     settings.get(key) ?? null;
 
-  it("code default is webspeech for every registration", () => {
+  it("code default is webspeech for every registration", async () => {
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
-      const resolved = resolveCopilotVoiceBackend({ registrationId });
+      const resolved = await resolveCopilotVoiceBackend({ registrationId });
       expect(resolved.backend).toBe("webspeech");
       expect(resolved.source).toBe("builtin");
       expect(resolved.issues).toEqual([]);
     }
   });
 
-  it("the env layer decides per registration (COPILOT_VOICE_BACKEND entries)", () => {
+  it("the env layer decides per registration (COPILOT_VOICE_BACKEND entries)", async () => {
     const env = { [COPILOT_VOICE_BACKEND_ENV]: "stock=model" };
-    expect(resolveCopilotVoiceBackend({ registrationId: "stock", env })).toMatchObject({
+    expect(await resolveCopilotVoiceBackend({ registrationId: "stock", env })).toMatchObject({
       backend: "model",
       source: "env",
     });
-    expect(resolveCopilotVoiceBackend({ registrationId: "general", env })).toMatchObject({
+    expect(await resolveCopilotVoiceBackend({ registrationId: "general", env })).toMatchObject({
       backend: "webspeech",
       source: "builtin",
     });
   });
 
-  it("the stored layer wins over the env layer", () => {
+  it("the stored layer wins over the env layer", async () => {
     const settings = new Map([[copilotVoiceBackendSettingKey("stock"), "webspeech"]]);
-    const resolved = resolveCopilotVoiceBackend({
+    const resolved = await resolveCopilotVoiceBackend({
       registrationId: "stock",
       readSettingRaw: readFrom(settings),
       env: { [COPILOT_VOICE_BACKEND_ENV]: "stock=model" },
@@ -831,9 +831,9 @@ describe("issue #3773 â€” the voice backend switch resolves stored > env > 
     expect(resolved).toMatchObject({ backend: "webspeech", source: "stored" });
   });
 
-  it("malformed entries decide nothing and surface as issues", () => {
+  it("malformed entries decide nothing and surface as issues", async () => {
     const settings = new Map([[copilotVoiceBackendSettingKey("stock"), "banana"]]);
-    const fromStored = resolveCopilotVoiceBackend({
+    const fromStored = await resolveCopilotVoiceBackend({
       registrationId: "stock",
       readSettingRaw: readFrom(settings),
     });
@@ -841,7 +841,7 @@ describe("issue #3773 â€” the voice backend switch resolves stored > env > 
     expect(fromStored.source).toBe("builtin");
     expect(fromStored.issues).toHaveLength(1);
 
-    const fromEnv = resolveCopilotVoiceBackend({
+    const fromEnv = await resolveCopilotVoiceBackend({
       registrationId: "stock",
       env: { [COPILOT_VOICE_BACKEND_ENV]: "stock=banana" },
     });

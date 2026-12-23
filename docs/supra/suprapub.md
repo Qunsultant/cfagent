@@ -36,7 +36,7 @@ risk, or render the product UX (SupraExp).
 ### Delivery resolution
 
 Manual/panel delivery resolves through `resolveManualDelivery`
-(`src/services/pipelinePolicy.ts`):
+(`src/supra/supraset/core/pipelinePolicy.ts`):
 
 ```text
 request envelope > settings > env > default
@@ -63,7 +63,7 @@ delivery defaults.
 ### Deliver stage and dataset
 
 The generic deliver step is `deliver.apply`
-(`src/services/deliverPipelineJobs.ts`). A deliver job consumes the generate
+(`src/supra/suprapub/adapters/deliverPipelineJobs.ts`). A deliver job consumes the generate
 job's persisted generated dataset; it does not fetch live data and does not
 re-render reports. It delivers each persisted report over configured channels
 and persists per-channel outcomes through the delivery-dataset port
@@ -164,6 +164,57 @@ display synthesis or a channel log scrape.
   Door: `pub_email_channel` (REST `/api/v2/pub/email` + MCP, one
   Zod schema; short capability slug standard, owner 2026-12-12).
   Social, agent-resident remainder, and config/UX convergence follow.
+- #7579 slice 4 — social channel: per-platform publishers (X,
+  Threads, Facebook, Instagram, LinkedIn), live fetch transport,
+  social config/draft, Slack approval-card delivery, and token
+  health moved from `src/agents/social/` into the SupraPub home
+  behind the one transport port (`createSocialTransport`, channel
+  `social` in the registry) and the `@supra/pub` barrel; old homes
+  deleted, zero old-path imports pinned. `pub_social_channel` door
+  (REST `GET /api/v2/pub/social` + MCP, one Zod schema, booleans
+  only). Draft/approval/brief stores and goal/pipeline
+  orchestration moved in slice 5; config/UX
+  convergence (SupraSet) is slice 6.
+- #7579 slice 5 — agent/service-resident remainder: research
+  publish/dispatch, deliver jobs + pipeline jobs, screening /
+  followup / workflow delivery, screener publishers, recipient
+  verification, tenant channel gate, delivery identity/claims door,
+  order notifications, saga outcome notices, and the social
+  approval/ledger/brief/goal/pipeline remainder moved into
+  `src/supra/suprapub/{core,ports,adapters,doors}/`; document
+  publish/index legs moved to SupraDoc
+  (`src/supra/supradoc/adapters/`). Consumers import only
+  `@supra/pub`, `@supra/pub/{delivery,jobs,research,screen}`
+  (heavy composition entries, edge precedent), or `@supra/doc`; old homes archived
+  path-mirrored, zero old-path imports pinned
+  (`tests/suprapub_remainder_7579.test.ts`). Left with reason:
+  cfpay A2A boundary, native/schedule webhook inbound, trading
+  email/Slack inbound agents, canonical report store
+  (`scheduledReports`, SupraDoc/SupraRec loose end), client
+  panels (slice 6 UX). No behaviour change; deploy held.
+
+Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
+door operation is ONE entry in the operations registry
+(`src/supra/suprapub/doors/operations.ts`) carrying one strict
+field-level Zod input schema and one strict output schema. The REST
+route + OpenAPI and the MCP tool registration + inputSchema are both
+generated from that entry (`registerSupraPubMcpTools`); the door
+catalogue is derived from the registry. No hand-registered `pub_*`
+tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
+by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) adds the
+real delivery-send door `pub_send` (`POST /api/v2/pub/send`, MCP
+`mcp:write`): authenticated caller identity threaded from both
+surfaces, Slack tenant gate + SupraSec email recipient validation,
+`deliverOnce` D1 claim before send, SupraSet pipeline-family operator
+defaults; webhook/social return explicit `not_configured` (arbitrary
+URLs never dispatched, social approval-gated). Dedicated SupraPub
+panel in Platform Admin reads the doors and send-tests through the
+same door. Wiring audit slice 6: Reg #7628, Que #7859, Tik #7860,
+Rec #7861 own the unwired seams; Who identity home remains marker. The tekhub worker serving
+`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
 
 **Open:**
 
@@ -218,3 +269,45 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Slice C real wiring (#7890, refs #7861/#7859/#7860)
+
+- **SupraRec:** `deliverOnce`/`pub_send` outcomes are recorded in the
+  Rec-owned `DeliveryOutcomeRecord` shape (`@supra/rec/ports`) through
+  the event-log adapter (`suprapub.delivery_outcome`, mas_events) —
+  no Pub-local record shape, no new table. Panel evidence surface is
+  a named loose end (client slice owns the panel).
+- **SupraWho:** the REST door threads the validated `ExecutionContext`
+  (`@supra/sec/doors/executionContext`, carried by
+  `requestExecutionContext`) through `suprapubRoutes` into the send
+  door; tenant/principal come from the context and the gated Slack
+  gate resolves by tenant (`resolveTenantChannelGateForTenant`) —
+  no login re-resolution when a tenant is carried. MCP caller and
+  legacy sessions carry no validated context yet: login path remains,
+  named loose end. SupraSec is consumed through its doors only.
+- **SupraQue:** a failed send publishes a claim-check envelope
+  (`suprapub.delivery_retry`, record reference only — no message text
+  on the bus) through the existing `MessageProducer`; the
+  screener-events consumer re-invokes the send door/`deliverOnce`
+  idempotently under the same claim; exhausted attempts dead-letter
+  by name into `screener-events-dlq`. Retry policy is the SupraSet
+  `pub.retry.*` family (sequence: B1 #7885 deliver-job keys union
+  into the same `pub` family, whichever merges second).
+- **SupraTik/Flo:** scheduled delivery already fires registered
+  deliver pipeline job definitions (schedule config on the
+  definition, in the Flo catalogue) — adapters run inside the job
+  step, never called by the scheduler directly. Verified + pinned,
+  no new registration invented.
+- **SupraVia/Reg:** the Via door-catalogue entry
+  (`SUPRAPUB_REGISTRY_ENTRY`) already exists; the capability-registry
+  move into the SupraReg home remains #7628 — no fake entry.
+- **SupraPay/SupraSku:** not wired; named loose end (no payment/sku
+  fact in a send).
+
+## Research schedule run (#7798)
+
+`executeResearchScheduleRun` lives in `src/supra/suprapub/adapters/researchScheduleRun.ts`, consumed via `@supra/pub/research` beside research publish/report dispatch (#7579). SupraTik fires it; scheduling ownership stays SupraTik. The report-confirmation TTL default is SupraSet's managed setting (`report_confirmation_ttl_ms`, default `REPORT_CONFIRMATION_TTL_MS_DEFAULT`) — no agent-owned constant remains.
+
+## Delivery claims D1-only (#7893)
+
+Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLazySupraPubSuppressor`, fail-closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.

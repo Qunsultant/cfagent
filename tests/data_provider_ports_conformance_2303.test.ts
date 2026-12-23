@@ -165,6 +165,7 @@ function providerConfigSuite(
     it("bootstrap seeds the five providers and the default routes", async () => {
       const store = await makeStore();
       const first = await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       expect(first).toHaveLength(5);
       // Five default routes (providerConfigPorts
       // DEFAULT_CAPABILITY_ROUTES).
@@ -203,11 +204,13 @@ function providerConfigSuite(
     it("bootstrap is idempotent and never clobbers an operator route", async () => {
       const store = await makeStore();
       await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       const quotes = await store.getCapabilityRoute("quotes");
       await store.applyConfigWrites([
         { kind: "upsertRoute", record: { ...quotes!, minTier: "premium" } },
       ]);
       const second = await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       expect(second).toHaveLength(5);
       expect((await store.getCapabilityRoute("quotes"))?.minTier).toBe(
         "premium"
@@ -217,6 +220,7 @@ function providerConfigSuite(
     it("reads miss honestly: unknown provider and route are null", async () => {
       const store = await makeStore();
       await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       expect(await store.getProviderConfig("nope" as never)).toBeNull();
       expect(await store.getCapabilityRoute("optionsChains")).not.toBeNull();
     });
@@ -224,6 +228,7 @@ function providerConfigSuite(
     it("applyConfigWrites lands a provider row and a route row together", async () => {
       const store = await makeStore();
       await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       const before = await store.getProviderConfig("etrade");
       const now = new Date().toISOString();
       await store.applyConfigWrites([
@@ -254,6 +259,7 @@ function providerConfigSuite(
     it("deleteCapabilityRoutesForProvider deletes primary routes and nulls gap-fill slots", async () => {
       const store = await makeStore();
       await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       // yahoo is primary on historicalBars + fundamentals and
       // gap-fill nowhere in the default routes (#2144).
       const result = await store.deleteCapabilityRoutesForProvider("yahoo");
@@ -286,6 +292,7 @@ function providerConfigSuite(
     it("upsert merge rules: omitted fields preserved; credential cleared only via the dedicated op", async () => {
       const store = await makeStore();
       await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       const seeded = await store.getProviderConfig("yahoo");
       expect(seeded?.credentialRef).toBeNull();
       const withRef = await store.upsertProviderConfig({
@@ -342,6 +349,7 @@ describe("provider config port — write-set atomicity", () => {
   it("D1: a failing statement in the unit rolls back the whole write set", async () => {
     const store = await makeD1ConfigStore();
     await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
     const before = await store.getProviderConfig("etrade");
     const now = new Date().toISOString();
     const writes: ProviderConfigWrite[] = [
@@ -372,6 +380,7 @@ describe("provider config port — write-set atomicity", () => {
   it("in-memory: a failing write rolls back the whole write set", async () => {
     const store = new InMemoryProviderConfigAdapter();
     await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
     const before = await store.getProviderConfig("etrade");
     const writes = [
       {
@@ -401,6 +410,7 @@ function lifecycleParitySuite(
     it("walks register → configure → verify → enable → deprovision", async () => {
       const store = await makeStore();
       await store.bootstrapDataProviders();
+      await store.seedCapabilityRoutes();
       await transitionProviderViaPort(store, "newfeed", "register", "op", {
         register: { adapterKind: "builtin", displayName: "New Feed" },
       });

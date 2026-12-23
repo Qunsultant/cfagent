@@ -9,4 +9,4 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { SUPRASIM_IDENTITY } from "./core/identity";

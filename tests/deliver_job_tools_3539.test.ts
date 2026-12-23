@@ -50,22 +50,17 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import {
-  DELIVER_PIPELINE_CATALOG,
-  buildDeliverJobSurfaceView,
-  ensureDeliverPipelineJobs,
-} from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
@@ -235,7 +230,7 @@ async function makeContext(withIdentity = true) {
 }
 
 async function runChainToGenerate(stub: { runPipelineJob: (jobId: string) => Promise<unknown> }) {
-  await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+  await stub.runPipelineJob("yahoo-quotes");
   await stub.runPipelineJob(ENRICH_ID);
   await stub.runPipelineJob(ANALYZE_ID);
   await stub.runPipelineJob(GENERATE_ID);

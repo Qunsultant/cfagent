@@ -54,6 +54,27 @@ export {
   validateUserRequestQuotaSetting,
   type QuotaSettingsStore,
 } from "./core/quotaPolicy";
+// SupraPub failed-send retry policy values (#7890).
+export {
+  PUB_RETRY_POLICY_DEFAULT,
+  PUB_RETRY_SETTING_DEFAULTS,
+  PUB_RETRY_SETTING_KEYS,
+  readPubRetrySettings,
+  resolvePubRetryPolicy,
+  validatePubRetrySetting,
+  type PubRetryPolicy,
+} from "./core/pubRetrySettings";
+// Persona surface compositions (SupraExp values, SupraSet family).
+export {
+  DEFAULT_PERSONA_COMPOSITIONS,
+  KNOWN_PERSONA_SURFACE_IDS,
+  PERSONA_IDS,
+  PERSONA_SETTING_DEFAULTS,
+  PERSONA_SETTING_KEYS,
+  readPersonaSettings,
+  validatePersonaSetting,
+  type PersonaId,
+} from "./core/personaSettings";
 // The settings-family contract + door schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,
@@ -67,6 +88,7 @@ export {
   type SupraSetSettingsRead,
   type SupraSetSettingsWrite,
 } from "./core/settingsContract";
+export { parseStartupGateEnabled } from "./core/startupGateSettings";
 // Port, adapter, door service.
 export type { SupraSetSettingsStore } from "./ports/settingsStore";
 export { createSupraSetSettingsStore } from "./adapters/d1SettingsStore";
@@ -81,3 +103,111 @@ export * from "./core/seedingConfig";
 
 // One PlatformContext (#7743).
 export * from "./core/platformContext";
+// Settings estate (#7577): managed settings, report HITL/TTL,
+// stock-copilot keys, research config, change subscriber —
+// composed on the one SupraSet home/barrel above.
+export {
+  ManagedSettingKeySchema,
+  ManagedSettingSchema,
+  ManagedSettingScopeSchema,
+  ManagedSettingWriteSchema,
+  ManagedSettingKeyParamsSchema,
+  LoginParamsSchema,
+  SettingReadSchema,
+  SettingWriteResponseSchema,
+  LoginIdSchema,
+  scopedSettingsKey,
+  isLoginScopedKey,
+  LOGIN_SCOPE_PREFIX,
+  type ManagedSetting,
+  type ManagedSettingWrite,
+} from "./config/settingsSchemas";
+export {
+  REPORT_DISPATCH_HITL_KEY,
+  REPORT_CONFIRMATION_TTL_KEY,
+  REPORT_CONFIRMATION_TTL_MS_DEFAULT,
+  ReportDispatchHitlSchema,
+  ReportConfirmationTtlSchema,
+  ReportConfirmationTtlWriteSchema,
+  type ReportDispatchHitl,
+  type ReportConfirmationTtl,
+} from "./config/reportSchemas";
+export {
+  STOCK_COPILOT_SETTING_KEYS,
+  StockCopilotSettingKeySchema,
+  StockCopilotSettingWriteSchema,
+  StockCopilotSettingReadSchema,
+  CopilotSettingParamsSchema,
+  CopilotSettingWriteBodySchema,
+  CopilotChatExecutionModeSchema,
+  CopilotExecutionModeSchema,
+  CopilotRsiModeSchema,
+  CopilotSessionIdSchema,
+  BrokerEnvironmentSchema,
+  CopilotAroundTheClockSchema,
+  type StockCopilotSettingKey,
+  type StockCopilotSettingWrite,
+  type StockCopilotSettingRead,
+} from "./config/stockCopilotSchemas";
+export {
+  SettingsChangeNotificationSchema,
+  SettingsChangedAcceptedSchema,
+  HeldCopilotSelectionSchema,
+  HELD_COPILOT_SELECTION_KEY,
+  type SettingsChangeNotification,
+  type HeldCopilotSelection,
+} from "./config/notificationSchemas";
+export {
+  ResearchConfigSchema,
+  ResearchConfigPatchSchema,
+  type ResearchConfigShape,
+  type ResearchConfigPatch,
+} from "./config/researchSchemas";
+export {
+  resolveSupraSetSettings,
+  loginSettingsPort,
+  readManagedSetting,
+  readLoginSetting,
+  writeManagedSetting,
+  writeLoginSetting,
+  assertWritableSettingKey,
+  assertLoginId,
+  type AsyncSettingsPort,
+} from "./core/settings/settingsPort";
+export {
+  getReportDispatchHitlD1,
+  setReportDispatchHitlD1,
+} from "./core/settings/hitl";
+export {
+  getReportConfirmationTtlMsD1,
+  setReportConfirmationTtlMsD1,
+} from "./core/settings/confirmationTtl";
+export {
+  readResearchConfigD1,
+  writeResearchConfigD1,
+} from "./core/researchConfig/researchConfigDoor";
+export {
+  handleSettingsChangeNotification,
+  readHeldCopilotSelectionD1,
+  writeHeldCopilotSelectionD1,
+  type SettingsChangeSubscriberDeps,
+} from "./core/webhook/settingsWebhook";
+export {
+  createDirectSettingsChangeNotifier,
+  readActingLoginSetting,
+  writeActingLoginSetting,
+  resolveSupraSet,
+  resolveSupraSetResearchPorts,
+  type SupraSetServices,
+  type EnvWithAgentDb,
+} from "./service/settingsService";
+export { registerSupraSetMcpTools } from "./mcp/settingsTools";
+export {
+  SUPRASET_DOOR_OPERATIONS,
+  SUPRASET_API_ENDPOINTS,
+  SUPRASET_MCP_TOOLS,
+  SupraSetDoorCatalogueSchema,
+  supraSetDoorCatalogue,
+  SUPRASET_REGISTRY_ENTRY,
+  type SupraSetDoorCatalogue,
+} from "./doorCatalogue";

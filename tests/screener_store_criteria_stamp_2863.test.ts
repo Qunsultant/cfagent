@@ -46,13 +46,12 @@ import {
 } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import {
   buildScreenerJobDefinition,
   type ScreenerStepDeps,
@@ -179,7 +178,7 @@ function marketCommand(over: Partial<WorkflowJobCommand> = {}): WorkflowJobComma
   };
 }
 
-const GENERATE_JOB_ID = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+const GENERATE_JOB_ID = "yahoo-quotes-enrich-analyze-generate";
 
 interface Harness {
   control: JobPipelineControl;

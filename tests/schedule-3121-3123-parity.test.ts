@@ -452,7 +452,9 @@ describe("3123-P04 goals KV migrated", () => {
   });
 
   it("ScheduledAgent never writes the goals KV key (D1-only)", () => {
-    const body = source("src/agents/scheduled-agent.ts");
+    const body =
+      source("src/agents/scheduled-agent.ts") +
+      source("src/supra/supratik/core/stores.ts");
     // Issue #6503 step 6(f) — the retired behavior was exactly
     // three `put("goals"` writes (getGoals seed + #6293
     // reconciliation re-write + saveGoals persistence), each inside
@@ -564,7 +566,7 @@ describe("3123-P07 one management path", () => {
     expect(source("src/server/routes/handlers/schedules.ts")).toContain("unifiedScheduleManagement");
     expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedStore()");
     expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedRecordToListItem");
-    expect(source("src/agents/scheduled-agent.ts")).toContain("unifiedScheduleManagement");
+    expect(source("src/supra/supratik/core/serviceTriggers.ts")).toContain("unifiedScheduleManagement");
   });
 
   it("the panels make no direct schedule fetches", () => {
@@ -626,12 +628,13 @@ describe("3123-P09 worker duties as records", () => {
     // it when missing or stale — and the half-hourly tick (#6796,
     // SupraFlo R2 parity, owner directive 2026-11-29), whose pipeline
     // leg fires due pipeline schedules from the Worker.
+    // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
     expect(
       uncommented.filter((line) => line.includes('"0 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(
       uncommented.filter((line) => line.includes('"*/30 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     // The two remaining duty crons stay OFF per #4112: no uncommented
     // line names one.
     for (const cron of ["0 3 * * *", "0 4 * * *"]) {
@@ -678,6 +681,7 @@ describe("3123-P10 before/after counts", () => {
       "src/data/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
+      "src/supra/suprareg/core/seedRows.ts",
     ]);
     expect(source("src/data/doSqliteUnifiedScheduleAdapter.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",

@@ -5,12 +5,12 @@
  *
  * The bug it fixes (audit F1): PatternsPanel passed a filter to
  * ScreenersHub, ScreenersHub dropped it and only navigated, and
- * StockHub started from default criteria — Apply landed on a
+ * EquityHub started from default criteria — Apply landed on a
  * blank form with a success notice. The handoff is now URL
  * params, the URL being the router's source of truth: the
  * Patterns hub encodes the pattern (id, pinned version, the
  * filter fields stockFilterToCriteria understands, and the
- * unmapped guardrails with their values), and StockHub decodes
+ * unmapped guardrails with their values), and EquityHub decodes
  * them on navigation and sets its criteria from them — fully,
  * never merged silently with draft state.
  *

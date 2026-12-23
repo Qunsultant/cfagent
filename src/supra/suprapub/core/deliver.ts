@@ -26,6 +26,11 @@ import {
   scopedDeliveryClaimRunId,
 } from "./destinations";
 import type { AsyncDeliverySuppressor } from "../ports/claimStorePorts";
+import {
+  deliveryOutcomeRecordId,
+  type DeliveryOutcomeRecorder,
+  type DeliveryRetryPayload,
+} from "@supra/rec/ports";
 
 export type { SupraPubChannel } from "./channels";
 
@@ -41,7 +46,7 @@ export interface SupraPubDeliverRequest {
    * The stable per-run delivery identity, shared by every path that
    * delivers this run (the scheduled identity
    * `<trigger>:<tenant>:<universe>:<minute>` or the manual identity
-   * `manual:<timestamp>:<universe>` — src/services/deliveryIdentity.ts).
+   * `manual:<timestamp>:<universe>` — src/supra/suprapub/core/deliveryIdentity.ts).
    * Two paths delivering the same run MUST pass the same key; that is
    * what makes the second invocation a no-op instead of a duplicate.
    */
@@ -55,6 +60,26 @@ export interface SupraPubDeliverRequest {
   destination?: string;
   /** The run's tenant, when known — scopes the claim (see #4608). */
   tenantId?: string | null;
+  /**
+   * SupraRec outcome recorder (#7890, #7861): when supplied,
+   * every terminal outcome (delivered / already_delivered /
+   * failed) is recorded in the Rec-owned shape. Recording is
+   * evidence, not delivery: a recorder failure never flips
+   * the delivery result (the claim already decided), it is
+   * swallowed here and the adapter owns its own logging.
+   */
+  outcomeRecorder?: DeliveryOutcomeRecorder;
+  /** Executing principal for the outcome record, when known. */
+  principalId?: string | null;
+  correlationId?: string | null;
+  /** Attempt number for the outcome record (1 = original). */
+  attempt?: number;
+  /**
+   * Retry payload stored on a FAILED outcome record so the
+   * SupraQue consumer can re-invoke from the claim-check
+   * reference (#7859). Absent = this delivery does not retry.
+   */
+  retryPayload?: DeliveryRetryPayload;
   /**
    * The actual transport send. Called at most once per
    * (deliveryKey, channel, destination) — the claim decides.
@@ -76,6 +101,43 @@ export interface SupraPubDeliverResult {
  * core/suppression.ts).
  */
 export async function deliverOnce(
+  suppressor: AsyncDeliverySuppressor,
+  request: SupraPubDeliverRequest,
+): Promise<SupraPubDeliverResult> {
+  const result = await deliverOnceClaimed(suppressor, request);
+  if (request.outcomeRecorder) {
+    const attempt = request.attempt ?? 1;
+    try {
+      await request.outcomeRecorder.recordOutcome({
+        recordId: deliveryOutcomeRecordId({
+          deliveryKey: request.deliveryKey,
+          channel: request.channel,
+          attempt,
+          status: result.status,
+        }),
+        deliveryKey: request.deliveryKey,
+        channel: request.channel,
+        status: result.status,
+        tenantId: request.tenantId ?? null,
+        principalId: request.principalId ?? null,
+        correlationId: request.correlationId ?? null,
+        destination: request.destination ?? null,
+        ...(result.error ? { error: result.error.slice(0, 500) } : {}),
+        attempt,
+        recordedAt: new Date().toISOString(),
+        ...(result.status === "failed" && request.retryPayload
+          ? { retryPayload: request.retryPayload }
+          : {}),
+      });
+    } catch {
+      // Evidence failure never flips a decided delivery (see
+      // outcomeRecorder doc); the claim store is the arbiter.
+    }
+  }
+  return result;
+}
+
+async function deliverOnceClaimed(
   suppressor: AsyncDeliverySuppressor,
   request: SupraPubDeliverRequest,
 ): Promise<SupraPubDeliverResult> {

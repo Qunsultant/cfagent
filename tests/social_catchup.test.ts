@@ -18,15 +18,11 @@
  *   not-fired (noBrief / noDrafts), so the goal stays due.
  */
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import { MemoryPendingApprovalStore } from "../src/agents/social/approvals";
+import { MemorySocialLedger, MemoryPendingApprovalStore, executeSocialGoal, priorDates, SOCIAL_CATCH_UP_LOOKBACK_DAYS } from "@supra/pub/delivery";
 import {
-  executeSocialGoal,
-  priorDates,
-  SOCIAL_CATCH_UP_LOOKBACK_DAYS,
-} from "../src/agents/social/goalExecutor";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+  createMemoryDryRunSink,
+  type SocialDraft,
+} from "@supra/pub";
 
 const DAY = "2026-10-26"; // Monday
 const DAY_MS = Date.parse("2026-10-26T13:00:00Z"); // 09:00 EDT

@@ -12,22 +12,13 @@
  */
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
-import {
-  formatHeldNotification,
-  planLifecycleNotifications,
-  resolveScreenerFollowupConfig,
-  screenerOutcomeFromEvent,
-  screenerOutcomeFromHttpJob,
-  screenerOutcomeFromRunResult,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { formatHeldNotification, planLifecycleNotifications, resolveScreenerFollowupConfig, screenerOutcomeFromEvent, screenerOutcomeFromHttpJob, screenerOutcomeFromRunResult, type ScreenerRunOutcome, createFollowupDeliveryPort } from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
 import { MockD1Database } from "./mock-d1";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import type { ScreenerEvent } from "../src/events/screenerEvents";

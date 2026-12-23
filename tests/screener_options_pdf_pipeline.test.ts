@@ -1,10 +1,25 @@
 import { describe, it, expect, vi } from "vitest";
-import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
-import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
+import { generateOptionsPdf, optionsPdfFileName } from "@supra/doc";
+import { generateScreenerPdf, screenerPdfFileName } from "@supra/doc";
 import { fetchSupraDocArtifact } from "../src/supra/supradoc/adapters/fetch";
-import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { deliverScreenerToSlackA2A } from "@supra/pub";
-import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
+import { handleScreenerResearchRoutes as handleScreenerResearchRoutesOnly } from "../src/server/routes/handlers/screenerResearch";
+import { createScreenerService } from "../src/supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+
+/** #7838: screener latest/report paths serve through the service. */
+async function handleScreenerResearchRoutes(
+  execution: never, universal: never, ctx: any, request: Request, url: URL, path: string, sessionId: string,
+) {
+  if (path.includes("/screener/latest") || path.includes("/screener/report")) {
+    return handleLegacyScreenerServicePath(
+      createScreenerService(ctx.env ?? {}, { audit: () => {} }),
+      request, path, request.headers.get("x-user-login") || sessionId, 20,
+    );
+  }
+  return handleScreenerResearchRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+}
 import type { OptionScreenResult, ScreenerRunResult } from "../src/types";
 
 vi.mock("agents", () => ({

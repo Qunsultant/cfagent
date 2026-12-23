@@ -27,7 +27,7 @@ import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
-import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
+import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP, registerStoreStep } from "../src/services/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
@@ -136,11 +136,11 @@ describe("screener spec store stages (#6833)", () => {
       "generate",
       "deliver",
     ]);
-    expect(stores[0].params.feedJobId).toBe("yahoo-nasdaq100-quotes");
-    expect(stores[1].params.enrichJobId).toBe("yahoo-nasdaq100-quotes-enrich");
-    expect(stores[2].params.analyzeJobId).toBe("yahoo-nasdaq100-quotes-enrich-analyze");
+    expect(stores[0].params.feedJobId).toBe("yahoo-quotes");
+    expect(stores[1].params.enrichJobId).toBe("yahoo-quotes-enrich");
+    expect(stores[2].params.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
     expect(stores[3].params.generateJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     );
     // No goal param rides any market node.
     for (const node of nodes) expect(node.params).not.toHaveProperty("goalScreen");
@@ -191,7 +191,7 @@ describe("store.apply step (#6833)", () => {
   it("records feed counts/refs and passes the hand-off through verbatim", async () => {
     const registry = storeRegistry({ feedStore: readableStore });
     const prior = {
-      feedJobId: "yahoo-nasdaq100-quotes",
+      feedJobId: "yahoo-quotes",
       sourceId: "yahoo",
       dataset: "quotes",
       artifactId: "art-feed",
@@ -201,7 +201,7 @@ describe("store.apply step (#6833)", () => {
     };
     const result = await registry.resolve(STORE_APPLY_STEP)(
       stepCtx({
-        params: { storeOf: "feed", feedJobId: "yahoo-nasdaq100-quotes" },
+        params: { storeOf: "feed", feedJobId: "yahoo-quotes" },
         input: prior,
       }),
     );
@@ -215,7 +215,7 @@ describe("store.apply step (#6833)", () => {
   it("generate → store records the canonical row + format-key linkage as refs", async () => {
     const registry = storeRegistry({ generatedStore: readableStore });
     const prior = {
-      generateJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      generateJobId: "yahoo-quotes-enrich-analyze-generate",
       artifactId: "art-gen",
       requested: 3,
       received: 3,
@@ -232,7 +232,7 @@ describe("store.apply step (#6833)", () => {
       stepCtx({
         params: {
           storeOf: "generate",
-          generateJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+          generateJobId: "yahoo-quotes-enrich-analyze-generate",
         },
         input: prior,
       }),
@@ -256,7 +256,7 @@ describe("store.apply step (#6833)", () => {
     await expect(
       registry.resolve(STORE_APPLY_STEP)(
         stepCtx({
-          params: { storeOf: "feed", feedJobId: "yahoo-nasdaq100-quotes" },
+          params: { storeOf: "feed", feedJobId: "yahoo-quotes" },
           input: {
             artifactId: "art-feed",
             sourceId: "yahoo",
@@ -292,7 +292,7 @@ describe("store.apply step (#6833)", () => {
     await expect(
       registry.resolve(STORE_APPLY_STEP)(
         stepCtx({
-          params: { storeOf: "feed", feedJobId: "yahoo-nasdaq100-quotes" },
+          params: { storeOf: "feed", feedJobId: "yahoo-quotes" },
           input: { artifactId: "art-feed", requested: 1, received: 1, failed: 0 },
         }),
       ),

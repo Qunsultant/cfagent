@@ -29,7 +29,7 @@ import {
   GetFeedJobScheduleCommand,
   SetFeedJobScheduleCommand,
 } from "@supra/tap/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {
   JobPipelineControl,
@@ -150,7 +150,7 @@ async function makeOutcomeHarness(args: {
 describe("feed outcomes at settle (#3530 slice B)", () => {
   it("a settled manual feed run writes exactly one keys/codes-only feed row", async () => {
     const { control, outcomeStore } = await makeOutcomeHarness({});
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
     const rows = outcomeStore.list(10).filter((r) => r.kind === "feed");
@@ -173,7 +173,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
 
   it("a settled scheduled feed run records the scheduled trigger", async () => {
     const { control, outcomeStore } = await makeOutcomeHarness({});
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "scheduled" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "scheduled" });
     await dispatch.completion!;
     const rows = outcomeStore.list(10).filter((r) => r.kind === "feed");
     expect(rows).toHaveLength(1);
@@ -183,7 +183,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
 
   it("a partial pull renders partial — never success", async () => {
     const { control, outcomeStore } = await makeOutcomeHarness({ quotesBack: 1 });
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
     const rows = outcomeStore.list(10).filter((r) => r.kind === "feed");
@@ -195,7 +195,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
 
   it("an unattended firing refused by provider wiring renders failed with its typed code", async () => {
     const { control, outcomeStore } = await makeOutcomeHarness({});
-    const dispatch = await control.runJob("etrade-nasdaq100-quotes", { trigger: "scheduled" });
+    const dispatch = await control.runJob("etrade-quotes", { trigger: "scheduled" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
     const rows = outcomeStore.list(10).filter((r) => r.kind === "feed");
@@ -223,7 +223,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
   it("a re-delivered settle converges to one row (id = run id)", async () => {
     const { observer, outcomeStore } = await makeOutcomeHarness({});
     const info = {
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       runId: "run-dup",
       trigger: "manual" as const,
       state: "failed" as const,
@@ -240,14 +240,14 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
         throw new Error("sink unavailable");
       },
     });
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
     const view = await buildFeedJobSurfaceView({
-      entry: FEED_PIPELINE_CATALOG.find((e) => e.jobId === "yahoo-nasdaq100-quotes")!,
+      entry: FEED_PIPELINE_CATALOG.find((e) => e.jobId === "yahoo-quotes")!,
       datasetStore,
       registry: buildFeedJobRegistry({}),
-      pipeline: await control.getJob("yahoo-nasdaq100-quotes"),
+      pipeline: await control.getJob("yahoo-quotes"),
       nowMs: T0,
     });
     expect(view.feed?.state).toBe("ready");
@@ -266,7 +266,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
         await ledger!.foldJobOutcome(input as never, resolveIaaaTenant(env as never), Date.now());
       },
     });
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     await dispatch.completion!;
     const stored = (await listD1JobOutcomes(env as never, { limit: 10 })).filter((r) => r.kind === "feed");
     expect(stored).toHaveLength(1);
@@ -289,7 +289,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
 });
 
 describe("feed outcome projection (honest status mapping)", () => {
-  const base = { jobId: "yahoo-nasdaq100-quotes", runId: "r1", trigger: "manual" as const };
+  const base = { jobId: "yahoo-quotes", runId: "r1", trigger: "manual" as const };
 
   it("a cancelled run renders failed with the job_cancelled code", () => {
     const input = buildFeedJobOutcomeInput({ ...base, state: "cancelled" }, null);
@@ -319,7 +319,7 @@ describe("feed outcome projection (honest status mapping)", () => {
         ...base,
         state: "failed",
         error:
-          'stage "feed" unit "feed.pull" failed after 3 attempt(s): last error code: FEED_JOB_NOT_CONFIGURED: feed job "etrade-nasdaq100-quotes" cannot run on this host',
+          'stage "feed" unit "feed.pull" failed after 3 attempt(s): last error code: FEED_JOB_NOT_CONFIGURED: feed job "etrade-quotes" cannot run on this host',
       },
       null,
     );
@@ -332,7 +332,7 @@ describe("feed outcome projection (honest status mapping)", () => {
         ...base,
         state: "failed",
         error:
-          'Step "feed.pull" of node "root" (kind "feed") failed: FEED_JOB_NOT_CONFIGURED: feed job "etrade-nasdaq100-quotes" cannot run on this host — a capture-wired provider is not wired.',
+          'Step "feed.pull" of node "root" (kind "feed") failed: FEED_JOB_NOT_CONFIGURED: feed job "etrade-quotes" cannot run on this host — a capture-wired provider is not wired.',
       },
       null,
     );
@@ -468,7 +468,7 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
       { source: "yahoo" },
       context,
     )) as any;
-    expect(result.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(result.jobId).toBe("yahoo-quotes");
     expect(result.schedule).toEqual({
       enabled: true,
       interval: "every 43200 minutes",
@@ -489,7 +489,7 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
       context,
     )) as any;
     expect(got.schedule.interval).toBe("every 25 minutes");
-    const view = await control.getJob("yahoo-nasdaq100-quotes");
+    const view = await control.getJob("yahoo-quotes");
     expect(view.definition.config.schedule?.interval).toBe("every 25 minutes");
   });
 
@@ -515,7 +515,7 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
 
   it("invalid patches refuse typed, before any write (stored schedule untouched)", async () => {
     const { context, control } = await makeScheduleContext();
-    const before = (await control.getJob("yahoo-nasdaq100-quotes")).definition.config
+    const before = (await control.getJob("yahoo-quotes")).definition.config
       .schedule;
     await expect(
       new SetFeedJobScheduleCommand().execute({ source: "yahoo" }, context),
@@ -544,7 +544,7 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
         context,
       ),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
-    const after = (await control.getJob("yahoo-nasdaq100-quotes")).definition.config
+    const after = (await control.getJob("yahoo-quotes")).definition.config
       .schedule;
     expect(after).toEqual(before);
   });

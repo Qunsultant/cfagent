@@ -49,7 +49,7 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_PIPELINE_CATALOG,
   buildGenerateJobSurfaceView,
@@ -60,7 +60,7 @@ import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 
@@ -212,7 +212,7 @@ async function makeContext(withIdentity = true) {
 }
 
 async function runChainToAnalyze(stub: { runPipelineJob: (jobId: string) => Promise<unknown> }) {
-  await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+  await stub.runPipelineJob("yahoo-quotes");
   await stub.runPipelineJob(ENRICH_ID);
   await stub.runPipelineJob(ANALYZE_ID);
 }

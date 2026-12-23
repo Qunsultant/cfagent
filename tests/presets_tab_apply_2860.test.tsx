@@ -3,7 +3,7 @@
  * navigate-only.
  *
  * The audit found the presets tab Apply navigate-only:
- * StockHub wired the presets tab's onApplyPreset to a
+ * EquityHub wired the presets tab's onApplyPreset to a
  * bare tab change, dropping the criteria the panel
  * passes up — Apply landed on New Screen with whatever
  * draft criteria were there, the same shape as the old
@@ -17,7 +17,7 @@
  * Pins (same source-pin style as the #2896 pin in
  * screener_preset_manager.test.tsx):
  *  - no navigate-only onApplyPreset remains anywhere in
- *    StockHub;
+ *    EquityHub;
  *  - the presets tabpanel region applies through
  *    handlePresetApply (which sets the criteria and
  *    clears any applied pattern, so a preset-applied run
@@ -36,13 +36,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("presets tab Apply (#2860 F3)", () => {
-  it("StockHub has no navigate-only onApplyPreset", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+  it("EquityHub has no navigate-only onApplyPreset", () => {
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(src).not.toContain('onApplyPreset={() => handleTabChange("new-screen")}');
   });
 
   it("the presets tabpanel applies criteria through handlePresetApply, then navigates", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     const start = src.indexOf('tabId="presets"');
     expect(start).toBeGreaterThan(-1);
     // The presets tabpanel is the last tabpanel after the #3051

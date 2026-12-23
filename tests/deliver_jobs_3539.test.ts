@@ -35,19 +35,9 @@ import { describe, expect, it } from "vitest";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
-import {
-  buildDeliverJobRegistry,
-  buildDeliverStatus,
-  createDeliverChannelSenders,
-  DeliverJobError,
-  DELIVER_GAP_CODES,
-  DELIVER_JOB_CODES,
-  runDeliverJob,
-  validateDeliverChannels,
-  type DeliverChannelSenders,
-} from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, buildDeliverStatus, createDeliverChannelSenders, DeliverJobError, DELIVER_GAP_CODES, DELIVER_JOB_CODES, runDeliverJob, validateDeliverChannels, type DeliverChannelSenders } from "@supra/pub/jobs";
 
-const GENERATE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;
 const T0 = Date.parse("2026-11-07T13:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -60,9 +50,9 @@ function generatedInput(
 ): GeneratedDatasetStoreInput {
   return {
     jobId: GENERATE_JOB,
-    analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    analyzeJobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {
@@ -181,9 +171,9 @@ function spySenders(
 }
 
 const EMAIL_ENV = {
-  DELIVER_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
+  DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
     "ops@example.com",
-  DELIVER_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
+  DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
     "#reports",
 };
 

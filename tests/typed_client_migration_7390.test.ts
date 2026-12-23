@@ -16,11 +16,11 @@
  *   `api<T>` wrapper calls in `src/client/jobsApi.ts`: 23 (one file)
  *   TOTAL: 284 call sites across 92 files (66 + 26, disjoint)
  *   (Not in the census: direct `globalThis.fetch` callers such as
- *   `BrokerDynamicMenu.tsx` `/api/me` — migrated in slice 1 and named
+ *   `BrokerDynamicMenu.tsx` `/api/v2/me` — migrated in slice 1 and named
  *   in the PR body, but never counted here.)
  *
  * Slice 1 removes 2 census sites (the 2 wrapper hunt calls; the
- * `/api/me` migration is a direct `globalThis.fetch` call outside the
+ * `/api/v2/me` migration is a direct `globalThis.fetch` call outside the
  * census), so the ceilings below are the post-slice-1 numbers:
  * 149 / 112 / 21 / 282. Three further slice-1 candidates were verified
  * OUT during per-caller checks and are named in the PR body, not
@@ -38,7 +38,7 @@
  * sites plus `replayReport`, which is outside the census), the
  * slice-1 areas' remaining callers (saga 2, authPublic 6,
  * messagingSocial 2), and one extra aliased site
- * (`ProviderConnectivityDashboard` `/api/etrade/oauth/status` — it
+ * (`ProviderConnectivityDashboard` `/api/v2/sec/etrade/oauth/status` — it
  * imports `apiFetch as fetch`, so the census counts it as aliased).
  * The direct/aliased split corrects the Dec 8 hand-count: the two
  * `ScheduleRunLedgerPanel` runs sites import `apiFetch` directly,
@@ -181,7 +181,7 @@
  * 4 aliased + 19 wrapper): the direct `ScheduleRunLedgerPanel`
  * `/api/workflow-runs?limit=100` and `adminQueueApi`
  * `/api/schedules` list; the aliased `jobsApi` `listSchedules` +
- * `getSchedule`, `StockHub` `/api/schedules/create`, and
+ * `getSchedule`, `EquityHub` `/api/schedules/create`, and
  * `StrategyDiscoveryPanel` `/api/schedules/create`; and 19 of the
  * 21 `api<T>` wrapper sites in `jobsApi` (listGoals,
  * getTickHistory, addGoal, listOperations, listBuiltinGoals,
@@ -248,9 +248,9 @@
  * `/api/trading/slack/test` (trading area, routes not strict yet);
  * the not-in-spec market-data routes (`/api/market-data/providers`,
  * `/research`, `/quote`, `/fundamentals`, `/bars`, `/snapshot`,
- * `/compare`, `/api/market-data/alpaca/*`, `/api/screener/latest`)
+ * `/compare`, `/api/market-data/alpaca/*`, `/api/screener/runs/latest`)
  * and their callers (`MarketDataResearchHub`, `StrategyDiscoveryPanel`,
- * `TradeHub`, `StockHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
+ * `TradeHub`, `EquityHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
  * URL comes from `connectStatusEndpoint`, dynamic, not a literal
  * spec path); `ScheduleRunLedgerPanel` `/api/workflow-runs`,
  * `/api/options/latest`, `/api/autopilot/jobs` (other areas' routes).
@@ -286,7 +286,7 @@
  * roleGrantsApi 3, serviceUserApi 1, serviceTokensApi 1,
  * idpProfileAdminApi 3). Five literal global-fetch sites outside
  * the census migrate in the same slice (SecurityHubHome
- * /api/iaaa/access-request; serviceUserApi etrade start/verifier/
+ * /api/v2/sec/iaaa/access-request; serviceUserApi etrade start/verifier/
  * revoke + provision). Ceilings after slice 7: 76 / 76 / 2 / 154.
  *
  * The 202 question was checked, not assumed: three slice-7 handlers
@@ -442,9 +442,9 @@ describe("typed-client migration #7390 — untyped call-site ceilings", () => {
     expect(jobsApi).toContain("platformApiClient");
   });
 
-  it("slice 1: the /api/me call no longer uses globalThis.fetch", () => {
+  it("slice 1: the /api/v2/me call no longer uses globalThis.fetch", () => {
     const menu = readFileSync(join(clientDir, "BrokerDynamicMenu.tsx"), "utf8");
-    expect(menu).not.toContain('fetch("/api/me")');
+    expect(menu).not.toContain('fetch("/api/v2/me")');
     expect(menu).not.toContain("globalThis.fetch");
     expect(menu).toContain("platformApiClient");
   });
@@ -528,17 +528,17 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
 
   it("slice 2: MarketDataResearchHub screen call goes through the typed client", () => {
     const src = read("MarketDataResearchHub.tsx");
-    expect(src).not.toContain("fetch(`/api/market-data/screen?");
+    expect(src).not.toContain("fetch(`/api/screener/screens?");
     expect(src).toContain("platformApiClient");
   });
 
   it("slice 2: TradeHub etrade-oauth calls go through the typed client (slack interactions stays: form-encoded, no requestBody declared)", () => {
     const src = read("TradeHub.tsx");
-    expect(src).not.toContain('fetch("/api/etrade/oauth/status"');
-    expect(src).not.toContain('fetch("/api/etrade/oauth/start"');
-    expect(src).not.toContain('fetch("/api/etrade/oauth/verifier"');
-    expect(src).not.toContain('fetch("/api/etrade/oauth/renew"');
-    expect(src).not.toContain('fetch("/api/etrade/oauth/revoke"');
+    expect(src).not.toContain('fetch("/api/v2/sec/etrade/oauth/status"');
+    expect(src).not.toContain('fetch("/api/v2/sec/etrade/oauth/start"');
+    expect(src).not.toContain('fetch("/api/v2/sec/etrade/oauth/verifier"');
+    expect(src).not.toContain('fetch("/api/v2/sec/etrade/oauth/renew"');
+    expect(src).not.toContain('fetch("/api/v2/sec/etrade/oauth/revoke"');
     // POST /slack/interactions stays on apiFetch: form-encoded body,
     // the route declares no requestBody, the typed client cannot
     // express it. The pin's aliased ceiling (91) counts this site.
@@ -567,7 +567,7 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
 
   it("slice 2: ProviderConnectivityDashboard etrade-status call goes through the typed client (outside the census)", () => {
     const src = read("ProviderConnectivityDashboard.tsx");
-    expect(src).not.toContain('fetch("/api/etrade/oauth/status")');
+    expect(src).not.toContain('fetch("/api/v2/sec/etrade/oauth/status")');
     expect(src).toContain("platformApiClient");
   });
 });
@@ -838,8 +838,8 @@ describe("typed-client migration #7390 — slice 5 ops + trading", () => {
     const apiKeys = read("apiKeysApi.ts");
     // fetchApiKeys GET + mintApiKey POST no longer go through the
     // send() helper; revokeApiKey DELETE stays on it (path not declared).
-    expect(apiKeys).not.toMatch(/send<[^;]*"\/api\/api-keys"/);
-    expect(apiKeys).toContain('`/api/api-keys/${encodeURIComponent(id)}`');
+    expect(apiKeys).not.toMatch(/send<[^;]*"\/api\/v2\/sec\/api-keys"/);
+    expect(apiKeys).toContain('`/api/v2/sec/api-keys/${encodeURIComponent(id)}`');
     expect(apiKeys).toContain("platformApiClient");
     const adminQueue = read("adminQueueApi.ts");
     expect(adminQueue).not.toContain('postJson("/api/maintenance/kv-wipe"');
@@ -879,12 +879,12 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(jobsApi).toContain("/api/ledger/runs");
     for (const path of [
       "/api/schedule/goals",
-      "/api/schedule/operations",
-      "/api/schedule/builtin-goals",
+      "/api/v2/tik/api_tik_schedule_operation_list",
+      "/api/v2/tik/api_tik_goal_builtin_list",
       "/api/schedule/systems",
       "/api/schedules",
       "/api/schedules/callbacks",
-      "/api/schedules/cancel",
+      "/api/v2/tik/api_tik_schedule_cancel",
       "/api/schedules/create",
       "/api/schedules/workflow-stages",
     ]) {
@@ -895,25 +895,25 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
 
   it("slice 6: jobsApi decide calls branch on decision to literal approve/reject typed POSTs", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/approve"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/reject"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/approve"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_reject"');
     expect(jobsApi).not.toContain("approvals/${encodeURIComponent(id)}/${decision}");
   });
 
-  it("slice 6: jobsApi bulk action uses explicit pause/resume/trigger typed POSTs (no dynamic verb path)", () => {
+  it("slice 6: jobsApi bulk action uses bulk action door typed POST", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/pause"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/resume"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/trigger"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action"');
     expect(jobsApi).not.toContain("`/api/schedules/${verb}`");
   });
 
   it("slice 6: jobsApi list/get schedules go through the typed client (aliased fetch sites gone)", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules/{id}"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_list"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_get"');
     expect(jobsApi).not.toContain('fetch("/api/schedules"');
     expect(jobsApi).not.toContain("fetch(`/api/schedules/${encodeURIComponent(id)}`");
   });
@@ -929,14 +929,14 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
 
   it("slice 6: adminQueueApi cancel-all + create go through the local postTyped helper (postJson stays for maintenance sites)", () => {
     const queue = read("adminQueueApi.ts");
-    expect(queue).not.toContain('postJson("/api/schedules/cancel-all"');
+    expect(queue).not.toContain('postJson("/api/v2/tik/api_tik_schedule_cancel-all"');
     expect(queue).not.toContain('postJson("/api/schedules/create"');
     expect(queue).toContain("postTyped");
     expect(queue).toContain("platformApiClient");
   });
 
-  it("slice 6: StockHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
-    const stockHub = read("StockHub.tsx");
+  it("slice 6: EquityHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
+    const stockHub = read("EquityHub.tsx");
     expect(stockHub).not.toContain('fetch("/api/schedules/create"');
     expect(stockHub).toContain("platformApiClient");
     const discovery = read(join("options", "StrategyDiscoveryPanel.tsx"));
@@ -1004,99 +1004,99 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
 
   it("slice 7: iaaaAdminApi calls the typed client for its routes", () => {
     const src = read("iaaaAdminApi.ts");
-    expect(src).toContain('platformApiClient.GET("/api/iaaa/overview"');
-    expect(src).toContain('platformApiClient.GET("/api/iaaa/access-requests"');
-    expect(src).toContain('platformApiClient.GET("/api/iaaa/memberships"');
-    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/grant"');
-    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/revoke"');
-    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/edit"');
-    expect(src).toContain('platformApiClient.POST("/api/iaaa/deactivate"');
-    expect(src).toContain('platformApiClient.POST("/api/iaaa/offboard"');
-    expect(src).toContain('platformApiClient.POST("/api/iaaa/access-request/decision"');
+    expect(src).toContain('platformApiClient.GET("/api/v2/sec/iaaa/overview"');
+    expect(src).toContain('platformApiClient.GET("/api/v2/sec/iaaa/access-requests"');
+    expect(src).toContain('platformApiClient.GET("/api/v2/sec/iaaa/memberships"');
+    expect(src).toContain('platformApiClient.POST("/api/v2/sec/iaaa/membership/grant"');
+    expect(src).toContain('platformApiClient.POST("/api/v2/sec/iaaa/membership/revoke"');
+    expect(src).toContain('platformApiClient.POST("/api/v2/sec/iaaa/membership/edit"');
+    expect(src).toContain('platformApiClient.POST("/api/v2/sec/iaaa/deactivate"');
+    expect(src).toContain('platformApiClient.POST("/api/v2/sec/iaaa/offboard"');
+    expect(src).toContain('platformApiClient.POST("/api/v2/sec/iaaa/access-request/decision"');
   });
 
   it("slice 7: proposal + grants + quota callers go through the typed client", () => {
     expect(read("bootstrapProposalsApi.ts")).toContain(
-      'platformApiClient.GET("/api/iaaa/bootstrap-proposals"',
+      'platformApiClient.GET("/api/v2/sec/iaaa/bootstrap-proposals"',
     );
     expect(read("bootstrapProposalsApi.ts")).toContain(
-      'platformApiClient.POST("/api/iaaa/bootstrap-proposals/propose"',
+      'platformApiClient.POST("/api/v2/sec/iaaa/bootstrap-proposals/propose"',
     );
     expect(read("policyProposalsApi.ts")).toContain(
-      'platformApiClient.GET("/api/iaaa/policy-proposals"',
+      'platformApiClient.GET("/api/v2/sec/iaaa/policy-proposals"',
     );
     expect(read("policyProposalsApi.ts")).toContain(
-      'platformApiClient.POST("/api/iaaa/policy-proposals/propose"',
+      'platformApiClient.POST("/api/v2/sec/iaaa/policy-proposals/propose"',
     );
     expect(read("roleGrantsApi.ts")).toContain(
-      'platformApiClient.GET("/api/iaaa/role-grants"',
+      'platformApiClient.GET("/api/v2/sec/iaaa/role-grants"',
     );
     expect(read("roleGrantsApi.ts")).toContain(
-      'platformApiClient.POST("/api/iaaa/role-grants/grant"',
+      'platformApiClient.POST("/api/v2/sec/iaaa/role-grants/grant"',
     );
     expect(read("loggedInUsersApi.ts")).toContain(
-      'platformApiClient.GET("/api/iaaa/logged-in-users"',
+      'platformApiClient.GET("/api/v2/sec/iaaa/logged-in-users"',
     );
     expect(read("loggedInUsersApi.ts")).toContain(
-      'platformApiClient.GET("/api/iaaa/quota-usage"',
+      'platformApiClient.GET("/api/v2/sec/iaaa/quota-usage"',
     );
     expect(read("loggedInUsersApi.ts")).toContain(
-      'platformApiClient.POST("/api/iaaa/quota-usage/override"',
+      'platformApiClient.POST("/api/v2/sec/iaaa/quota-usage/override"',
     );
   });
 
   it("slice 7: security + identity callers go through the typed client", () => {
-    expect(read("pdpApi.ts")).toContain('platformApiClient.GET("/api/security/pdp"');
-    expect(read("pepApi.ts")).toContain('platformApiClient.GET("/api/security/pep"');
-    expect(read("pipApi.ts")).toContain('platformApiClient.GET("/api/security/pip"');
+    expect(read("pdpApi.ts")).toContain('platformApiClient.GET("/api/v2/sec/pdp"');
+    expect(read("pepApi.ts")).toContain('platformApiClient.GET("/api/v2/sec/pep"');
+    expect(read("pipApi.ts")).toContain('platformApiClient.GET("/api/v2/sec/pip"');
     // The config GET spans two lines (path on its own line), so the
     // pin checks the call and the path separately.
     expect(read("idpProfileAdminApi.ts")).toContain("platformApiClient.GET(");
     expect(read("idpProfileAdminApi.ts")).toContain(
-      '"/api/iaaa/identity-profile/config"',
+      '"/api/v2/sec/iaaa/identity-profile/config"',
     );
     expect(read("idpProfileAdminApi.ts")).toContain(
-      'platformApiClient.GET("/api/iaaa/identity/lookup"',
+      'platformApiClient.GET("/api/v2/sec/iaaa/identity/lookup"',
     );
   });
 
   it("slice 7: service-user + tokens callers go through the typed client", () => {
     expect(read("serviceUserApi.ts")).toContain(
-      'platformApiClient.GET("/api/admin/service-user/status"',
+      'platformApiClient.GET("/api/v2/sec/admin/service-user/status"',
     );
     expect(read("serviceUserApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/etrade/start"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/etrade/start"',
     );
     expect(read("serviceUserApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/etrade/verifier"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/etrade/verifier"',
     );
     expect(read("serviceUserApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/etrade/revoke"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/etrade/revoke"',
     );
     expect(read("serviceUserApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/provision"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/provision"',
     );
     expect(read("serviceTokensApi.ts")).toContain(
-      'platformApiClient.GET("/api/admin/service-user/tokens"',
+      'platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"',
     );
     expect(read("serviceTokensApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/tokens"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens"',
     );
     expect(read("serviceTokensApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/tokens/rotate"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate"',
     );
     expect(read("serviceTokensApi.ts")).toContain(
-      'platformApiClient.POST("/api/admin/service-user/tokens/revoke"',
+      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke"',
     );
   });
 
   it("slice 7: SecurityHubHome access-request goes through the typed client (outside the census)", () => {
     const src = read("SecurityHubHome.tsx");
-    expect(src).not.toContain('globalThis.fetch("/api/iaaa/access-request"');
+    expect(src).not.toContain('globalThis.fetch("/api/v2/sec/iaaa/access-request"');
     // The POST spans two lines (path on its own line), so the pin
     // checks the call and the path separately.
     expect(src).toContain("platformApiClient.POST(");
-    expect(src).toContain('"/api/iaaa/access-request"');
+    expect(src).toContain('"/api/v2/sec/iaaa/access-request"');
     expect(src).toContain("platformApiClient");
   });
 

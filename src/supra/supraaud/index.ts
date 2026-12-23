@@ -10,4 +10,4 @@
  * PolicyVerdict, ReportConfirmation. Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { SUPRAAUD_IDENTITY } from "./core/identity";

@@ -13,6 +13,8 @@ import {
   SagaStartResponseSchema,
   SagaStatusParamsSchema,
   SagaStatusResponseSchema,
+  JourneyDecisionBodySchema, JourneyDecisionResponseSchema,
+  MeterEventBodySchema, MeterEventResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -44,10 +46,15 @@ export function registerSagaRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     responseSchema: z.ZodTypeAny;
   }> = [
     { method: "get", path: "/api/saga/journey-gates", summary: "Read saga journey payment/readiness gates", handler: wrapSaga, responseSchema: JourneyGatesResponseSchema },
-    { method: "get", path: "/api/saga/journey-decision", summary: "Evaluate saga journey gate decision", handler: wrapSaga, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/api/saga/start", summary: "Start paid screener-to-trade saga", handler: wrapSaga, responseSchema: PassthroughResponseSchema },
     { method: "post", path: "/api/saga/start", summary: "Start paid screener-to-trade saga", handler: wrapSaga, requestBody: SagaEntryBodySchema, responseSchema: SagaStartResponseSchema },
     { method: "get", path: "/api/saga/{id}/status", summary: "Read saga run status", handler: wrapSaga, requestParams: SagaStatusParamsSchema, responseSchema: SagaStatusResponseSchema },
+    // #7706: POST journey-decision registered; the dead GET spelling
+    // retired. Meter event is DO-internal only — declared with a
+    // null handler (unmatched falls through to legacy 401/404);
+    // wiring a forwarding wrap would expose trusted-body metering.
+    { method: "post", path: "/api/saga/journey-decision", summary: "Answer a saga journey gate decision", handler: wrapSaga, requestBody: JourneyDecisionBodySchema.partial(), responseSchema: JourneyDecisionResponseSchema },
+    { method: "post", path: "/api/meter/event", summary: "Record a saga meter usage event (internal)", handler: async () => null, requestBody: MeterEventBodySchema.partial(), responseSchema: MeterEventResponseSchema },
   ];
 
   for (const r of routes) {

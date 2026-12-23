@@ -6,7 +6,7 @@
  */
 /**
  * Issue #6604 (P0, #6593) — catalog routes: the seeding surface's
- * backing API. The Stock Hub Patterns view's create-entry form
+ * backing API. The Equity Hub Patterns view's create-entry form
  * writes through these routes into CatalogService; nothing here
  * writes D1 directly, and there is no seed script anywhere.
  *

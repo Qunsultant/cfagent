@@ -118,7 +118,7 @@ import {
   VOICE_TTS_MODEL_FAILED,
   type VoiceSurfaceId,
 } from "../../../services/copilotVoiceBackend";
-import { base64ToBytes } from "../../../services/reportBlobStore";
+import { base64ToBytes } from "@supra/doc/storage";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveAiModelName } from "../../../agents/model";
 import {
@@ -186,9 +186,9 @@ async function voiceSurfaceGate(
   deps: CopilotChannelsRouteDeps,
 ): Promise<Response | null> {
   if (isCopilotRegistrationId(surfaceId)) {
-    const channels = projectCopilotChannelStatuses({
+    const channels = await projectCopilotChannelStatuses({
       registrationId: surfaceId,
-      readSettingRaw: deps.readSettingRaw,
+      readSettingRaw: deps.readSettingRawAsync ?? deps.readSettingRaw,
       env: deps.env,
     });
     if (!channels.voice.effective) {
@@ -479,14 +479,14 @@ export async function handleCopilotChannelsRoutes(
     if (isChannelsRead) {
       return Response.json({
         registration,
-        channels: projectCopilotChannelStatuses({
+        channels: await projectCopilotChannelStatuses({
           registrationId: registration,
-          readSettingRaw: deps.readSettingRaw,
+          readSettingRaw: deps.readSettingRawAsync ?? deps.readSettingRaw,
           env: deps.env,
         }),
-        voiceBackend: projectCopilotVoiceBackend({
+        voiceBackend: await projectCopilotVoiceBackend({
           registrationId: registration,
-          readSettingRaw: deps.readSettingRaw,
+          readSettingRaw: deps.readSettingRawAsync ?? deps.readSettingRaw,
           env: deps.env,
         }),
       });
@@ -507,9 +507,9 @@ export async function handleCopilotChannelsRoutes(
     if (isSurfaceBackendRead) {
       return Response.json({
         surface,
-        voiceBackend: projectVoiceBackend({
+        voiceBackend: await projectVoiceBackend({
           surfaceId: surface,
-          readSettingRaw: deps.readSettingRaw,
+          readSettingRaw: deps.readSettingRawAsync ?? deps.readSettingRaw,
           env: deps.env,
         }),
       });
@@ -522,9 +522,9 @@ export async function handleCopilotChannelsRoutes(
   // named — never a silent fallback to webspeech).
   const gateRefusal = await voiceSurfaceGate(surfaceId, deps);
   if (gateRefusal) return gateRefusal;
-  const backend = resolveVoiceBackend({
+  const backend = await resolveVoiceBackend({
     surfaceId,
-    readSettingRaw: deps.readSettingRaw,
+    readSettingRaw: deps.readSettingRawAsync ?? deps.readSettingRaw,
     env: deps.env,
   });
   if (backend.backend !== "model" || !deps.env.AI) {

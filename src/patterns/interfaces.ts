@@ -77,31 +77,21 @@ export interface McpToolContext {
    * instance's mas_settings read, the readSettingRaw idiom),
    * populated by the execution-context owners on the
    * Orchestrator instance (chat turn, async-job executor, /mcp
-   * route). The mesh screen door forwards it so the screener
+   * route). The generated screener door forwards it so the screener
    * ND gate's stored layer (#3741) resolves at the door;
    * unset → that gate stays env-only, exactly as before.
    */
   readSettingRaw?: (key: string) => string | null;
-  /**
-   * #2488: binding-seam overrides for the mesh screen door
-   * (run_stock_screen), populated ONLY by test harnesses through
-   * the executor-shaped context. Production contexts (turn,
-   * async-job executor, /mcp) never set it: the door then
-   * derives every seam from `env` (see
-   * src/agents/orchestrator/meshScreenDoor.ts,
-   * MeshScreenDoorSeams).
-   */
-  meshScreenDoorSeams?: import("../agents/orchestrator/meshScreenDoor").MeshScreenDoorSeams;
   /**
    * #2581: binding-seam overrides for the mesh options-strategy
    * door (run_options_strategy_screen), populated ONLY by test
    * harnesses through the executor-shaped context. Production
    * contexts (turn, async-job executor, /mcp) never set it: the
    * door then composes every seam from env/orm (see
-   * src/agents/orchestrator/meshOptionsStrategyDoor.ts,
+   * src/supra/suprares/doors/optionsStrategyDoor.ts,
    * MeshOptionsStrategyDoorSeams).
    */
-  meshOptionsStrategyDoorSeams?: import("../agents/orchestrator/meshOptionsStrategyDoor").MeshOptionsStrategyDoorSeams;
+  meshOptionsStrategyDoorSeams?: import("../supra/suprares/doors/optionsStrategyDoor").MeshOptionsStrategyDoorSeams;
   /**
    * #1723: optional session/user carriers for the KNOWLEDGE_MODE switch
    * (run comes from the per-call `mode` input, global env from
@@ -176,8 +166,8 @@ export interface McpToolContext {
    * (mcpChatNlq) always sets `principal` from the forwarded
    * identity headers; agent turns set kind agent-turn.
    */
-  principal?: import("../mcps/openaimp/mcpPermissionPorts").McpPrincipal;
-  permissionPort?: import("../mcps/openaimp/mcpPermissionPorts").ToolPermissionPort;
+  principal?: import("@supra/sec/authz/mcpPermissionPorts").McpPrincipal;
+  permissionPort?: import("@supra/sec/authz/mcpPermissionPorts").ToolPermissionPort;
   /**
    * #2171: agent-grant enforcement for the MCP gate, populated
    * ONLY by a server-side context owner that resolved the mode
@@ -185,7 +175,7 @@ export interface McpToolContext {
    * store. Unset → the gate is unchanged (scope check only).
    * Never populated from tool arguments or caller headers.
    */
-  agentAccess?: import("../mcps/openaimp/mcpPermissionPorts").McpAgentAccessOptions;
+  agentAccess?: import("@supra/sec/authz/mcpPermissionPorts").McpAgentAccessOptions;
   permissionDecisionSink?: import("../observability/observabilityPorts").ObservabilitySink;
   /**
    * #6173: the call's validated ExecutionContext, resolved once
@@ -241,8 +231,7 @@ export interface McpToolContext {
    * then resolves the orchestrator door from `env`. A host that can supply
    * neither refuses with `research_dispatch_unavailable` — a dispatch that
    * cannot execute never answers success. Test harnesses set it to drive the
-   * command without a Durable Object binding (the `meshScreenDoorSeams`
-   * discipline).
+   * command without a Durable Object binding (the executor-shaped test-seam discipline).
    */
   researchDispatch?: import("../workflows/researchScreenEngine").ResearchDispatchTarget;
   audit: (type: string, agent: any, payload: Record<string, unknown>) => void;

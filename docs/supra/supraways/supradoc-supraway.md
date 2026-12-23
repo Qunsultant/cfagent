@@ -160,3 +160,10 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+**Storage residency evidence (#7800):** supradoc-SW-5's "never calls an
+R2 key directly" is enforced by `tests/supradoc_singularity_7800.test.ts`:
+storage symbols are defined only inside `src/supra/supradoc/`, moved
+storage/index/config modules are gone live and archived path-mirrored
+with successor markers, and outside consumers import only through
+`@supra/doc/storage` / `@supra/doc/client`.

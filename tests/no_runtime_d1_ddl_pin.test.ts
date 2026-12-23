@@ -37,6 +37,7 @@ const MIGRATION_ONLY_MODULES = new Set([
   "src/data/migrationRunner.deprecated.ts", // S4 (#6118) renamed migrationRunner.ts → migrationRunner.deprecated.ts (gitops §22); same file, same role.
   "src/data/migrationReconciler.ts",
   "src/data/externalDdl.ts",
+  "src/supra/suprapod/core/migrationJob.ts", // #7654 startup-gate migration job (DDL-only, before seeding/serve)
 ]);
 
 describe("zero runtime D1 DDL pin (#7331)", () => {

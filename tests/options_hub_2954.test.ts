@@ -1,5 +1,5 @@
 /**
- * Issue #2954: StockHub / Options copy / Assets Hub tab re-org.
+ * Issue #2954: EquityHub / Options copy / Assets Hub tab re-org.
  *
  * Pins the three-page end state: the Options copy hub's 10 tabs (one
  * row, no options container tab), the Assets Hub's 9 leftover tabs,
@@ -13,7 +13,7 @@ import {
   type OptionsHubTab,
 } from "../src/client/OptionsHub";
 import { SCREENER_HUB_TABS } from "../src/client/ScreenersHub";
-import { STOCK_HUB_TABS } from "../src/client/StockHub";
+import { EQUITYHUB_TABS } from "../src/client/EquityHub";
 import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
 import { deepLinkHrefForNavNode } from "../src/client/deepLinks";
 
@@ -54,7 +54,7 @@ describe("options copy hub tabs (#2954)", () => {
 });
 
 describe("assets hub tabs (#2954)", () => {
-  it("keeps only the tabs on neither the copy nor StockHub (#2971: the 5 own pages leave the hub)", () => {
+  it("keeps only the tabs on neither the copy nor EquityHub (#2971: the 5 own pages leave the hub)", () => {
     // #6248: registry + binding are removed (binding lives in Settings
     // only) — the hub keeps its four asset tabs.
     expect(SCREENER_HUB_TABS).toEqual([
@@ -65,14 +65,14 @@ describe("assets hub tabs (#2954)", () => {
     ]);
     for (const tab of SCREENER_HUB_TABS) {
       expect(OPTIONS_HUB_TABS).not.toContain(tab);
-      expect(STOCK_HUB_TABS).not.toContain(tab);
+      expect(EQUITYHUB_TABS).not.toContain(tab);
     }
   });
 });
 
 describe("stock hub tabs (#2954)", () => {
   it("gains patterns + presets and keeps the run-screen alias", () => {
-    expect(STOCK_HUB_TABS).toEqual([
+    expect(EQUITYHUB_TABS).toEqual([
       "stocks",
       "new-screen",
       "run-screen",
@@ -174,12 +174,12 @@ describe("deep links (#2954)", () => {
     );
   });
 
-  it("points stock-hub and assets-hub subs at their pages", () => {
-    expect(deepLinkHrefForNavNode("stock-hub", "patterns")).toBe(
-      "?tab=stock-hub&view=patterns",
+  it("points stock-screener-v2 and assets-hub subs at their pages", () => {
+    expect(deepLinkHrefForNavNode("stock-screener-v2", "patterns")).toBe(
+      "?tab=stock-screener-v2&view=patterns",
     );
-    expect(deepLinkHrefForNavNode("stock-hub", "presets")).toBe(
-      "?tab=stock-hub&view=presets",
+    expect(deepLinkHrefForNavNode("stock-screener-v2", "presets")).toBe(
+      "?tab=stock-screener-v2&view=presets",
     );
     expect(deepLinkHrefForNavNode("assets-hub", "forex")).toBe(
       "?tab=assets-hub&view=forex",

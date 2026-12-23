@@ -185,18 +185,19 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(leaf).toContain("export function newAsyncJobId");
   });
 
-  it("P01 run: reassembly adapters only (2)", () => {
+  it("P01 run: reassembly adapters only (3)", () => {
     // Both are reassembly, not minting: the registry read path rebuilds
     // `run:${parsed.runBody}` from a stored canonical id.
     // - src/data/doSqliteRunRegistryAdapter.ts:176
     // - src/data/inMemoryRunRegistryAdapter.ts:121
+    // - src/supra/suprarec/adapters/d1RunRegistryAdapter.ts (#7530 D1 twin, same reassembly)
     // NOT counted: the `run: ${report.runId}` log line in
     // src/observability/otelAlerting.ts:362 (a log format, not an id —
     // the `${` anchor excludes it by construction).
     expect(
       countAll(/`run:\$\{/g),
       "run: templates: a new one is a new run-id mint outside the leaf",
-    ).toBe(2);
+    ).toBe(3);
   });
 
   it("P02 job: goal-run descriptors + stage addresses only (10)", () => {
@@ -247,11 +248,11 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(0);
   });
 
-  it("P05 screener: family is exactly 30", () => {
+  it("P05 screener: family is exactly 29", () => {
     // Deferred deterministic family, slice 3 (14) — `screener:${timestamp}`
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
-    // - src/agents/orchestrator/reportDispatch.ts:344
+    // - src/supra/suprapub/adapters/reportDispatch.ts:344
     // - src/agents/orchestrator/scheduledCallbacks.ts:516, 517, 543
     // - src/agents/screener-agent.ts:4003
     // - src/services/runSummaries.ts:519
@@ -271,10 +272,10 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Storage / client keys (9):
     // - src/agents/screener-agent.ts:857, 864, 867, 873 — `screener:${key}`
     // - src/agents/screenerAgentName.ts:19 — `screener:${userLogin}` (DO name)
-    // - src/client/StockHub.tsx:459, 1207 — client replay / confirm fetch
+    // - src/client/EquityHub.tsx:459, 1207 — client replay / confirm fetch
     // - src/services/shardExecutors.ts:1122 — report key
     //   `screener:${chain.chainId}:${format}`
-    // - src/services/generateJobs.ts — format-asset key (#6087)
+    // - src/supra/supradoc/core/generateJobs.ts — format-asset key (#6087)
     //   `screener:${record.format}:${runId}${suffix}`
     // (Issue #6935 S1 removed the tenth: the publisher's per-owner
     // agent name `screener:${userLogin}` — fetchScreenerPdf reads R2
@@ -283,10 +284,9 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // `screener:scheduled:last-slot:${universe}` from the
     // OrchestratorAgent dedup guard, and added one delivery-key
     // template `screener:${timestamp}:${universe}` in
-    // src/events/screenerPublishers.ts — the family stays 30.)
-    // KNOWN UNMIGRATED chat job ids (2) — the mesh / NLQ chat screen
-    // job id, minted with a fresh uuid8 suffix:
-    // - src/agents/orchestrator/meshScreenDoor.ts:549
+    // src/supra/suprapub/adapters/screenerPublishers.ts — the family stays 30.)
+    // KNOWN UNMIGRATED chat job ids (1) — the NLQ chat screen
+    // job id, minted with a fresh uuid8 suffix (#7838: mesh door retired):
     // - src/agents/orchestrator/nlqPorts.ts:351
     // One prose mention (1) — a backtick inside a `"..."` OpenAPI
     // description string, not a template and not a mint:
@@ -296,13 +296,13 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(27); // #5828: doors latest keys + deprecated copy
+    ).toBe(26); // #7838: mesh-door mint retired with the door
   });
 
   it("P06 goal-screen: family is exactly 14", () => {
     // Deferred taskId forms, slice 3 (10) — `goal-screen:${taskId}` run /
     // generation / delivery ids, derived from the task id:
-    // - src/agents/orchestrator/goalScreenDispatch.ts:110, 111, 153
+    // - src/supra/suprapub/doors/goalScreenDispatch.ts:110, 111, 153
     // - src/agents/screener-agent.ts:3089
     // - src/services/goalDrivenScreen.ts:173, 174, 390
     // - src/services/screeningRuntime.ts:392, 393, 424
@@ -412,7 +412,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/a2a/resolution.ts:86 — `research:${login}` (DO namespace)
     // - src/agents/orchestrator.ts:948 — `research:${login}` (DO stub)
     // - src/server/routes/platform.ts:205 — `research:${userLogin}`
-    // - src/agents/orchestrator/researchPublish.ts:196 — idempotency key
+    // - src/supra/suprapub/adapters/researchPublish.ts:196 — idempotency key
     // - src/services/recommendationKernel.ts:369 — baseId
     // - src/agents/orchestrator.ts:1102 — `research:${login}` (#3185
     //   bridge: mirror provenance label for the reconcile's research
@@ -423,7 +423,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   the facet hosting the turn has throwaway storage, so the
     //   pipeline must run where getLatest() reads it. Count moves
     //   7 -> 9 with these two sites.)
-    // - src/agents/orchestrator/researchPublish.ts:199 — `research:${report.runId}`
+    // - src/supra/suprapub/adapters/researchPublish.ts:199 — `research:${report.runId}`
     //   (SupraDoc #7152: the publish leg names the research engine job
     //   as the SupraDoc step's job id — the SAME job id the run was
     //   dispatched under, not a new mint; the step needs ctx.jobId and
@@ -495,7 +495,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Deferred, slice 3 — derived from the report date / the definition:
     // - src/services/scheduledTasks.ts:5614, 5615 —
     //   `iv_collection:${report.date}` (run + generation)
-    // - src/services/generateJobs.ts — generationIdForGenerateJob,
+    // - src/supra/supradoc/core/generateJobs.ts — generationIdForGenerateJob,
     //   the ONE `pipeline-generate:` mint (#7174): the legacy
     //   canonical leg and the SupraDoc engine both call it, so the
     //   idempotency idiom has one home and no second mint site.
@@ -523,7 +523,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Not run ids — a storage key and export-file keys, derived:
     // - src/agents/orchestrator/scheduledCallbacks.ts:802 —
     //   `discovery:scheduled:last-slot:${hash36}`
-    // - src/services/discoveryReportPublish.ts:68, 86, 112 —
+    // - src/supra/supradoc/adapters/discoveryReportPublish.ts:68, 86, 112 —
     //   `discovery:pdf/xlsx/csv:${id}`
     expect(
       countAll(/`discovery:/g),
@@ -538,9 +538,9 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/supra/supratap/feed/pipeline/feedJobs.ts:946, 1240, 1531, 1872, 2309 —
     //   `feed-${crypto.randomUUID()}`
     // - src/services/analyzeJobs.ts:689 — `analyze-run-${uuid}`
-    // - src/services/deliverJobs.ts:692 — `deliver-run-${uuid}`
+    // - src/supra/suprapub/adapters/deliverJobs.ts:692 — `deliver-run-${uuid}`
     // - src/services/enrichJobs.ts:1143 — `enrich-run-${uuid}`
-    // - src/services/generateJobs.ts:869 — `generate-run-${uuid}`
+    // - src/supra/supradoc/core/generateJobs.ts:869 — `generate-run-${uuid}`
     expect(
       countAll(/`(?:feed|analyze-run|deliver-run|enrich-run|generate-run)-\$\{/g),
       "stage-leg run ids: a new one is a new stage-leg run mint outside the leaf",
@@ -571,11 +571,11 @@ describe("5175 slice 4 — no minting elsewhere", () => {
   it("P19 bare-UUID run / job / chain ids are exactly 29", () => {
     // Line-based (no backtick — template lines belong to P01-P18).
     // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (6):
-    // - src/supra/supraflo/asyncJobs.ts:472 (`httpChainId`),
+    // - src/supra/supraflo/core/asyncJobs.ts:472 (`httpChainId`),
     //   1642 (`chainId` fallback)
     // - src/server/routes/handlers/schedules.ts:2334 (`chainId`)
     // - src/services/scheduledTasks.ts:1399, 3209 (`chainId`)
-    // - src/services/workflowScreenDelivery.ts:291 (`chainId` fallback,
+    // - src/supra/suprapub/adapters/workflowScreenDelivery.ts:291 (`chainId` fallback,
     //   #6699 — the workflow-resident mirror of the asyncJobs fallback)
     // Correlation ids, NOT run identities (12) — one screen run mints
     // several, one per dep-resolution call, so the value cannot be the

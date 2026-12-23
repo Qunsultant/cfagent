@@ -248,7 +248,7 @@ const req = (
   });
 
 const mcpCall = (opts: Parameters<typeof req>[1] = {}) =>
-  req("/api/mcp", {
+  req("/mcp/v2", {
     method: "POST",
     body: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
     ...opts,
@@ -294,7 +294,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
     const { env, forwarded } = await seededWorker();
     const { secret } = await mintApiKey(env, BOB, "bare path");
     const res = await worker.fetch(
-      req("/mcp", {
+      req("/mcp/v2", {
         method: "POST",
         headers: { Authorization: `Bearer ${secret}` },
         body: { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
@@ -350,8 +350,8 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
 
   it("OPTIONS preflight still answers, and no longer advertises x-user-id", async () => {
     const { env } = await seededWorker();
-    const res = await worker.fetch(req("/api/mcp", { method: "OPTIONS" }), env);
-    expect(res.status).toBe(200);
+    const res = await worker.fetch(req("/mcp/v2", { method: "OPTIONS" }), env);
+    expect(res.status).toBe(204);
     expect(res.headers.get("Access-Control-Allow-Headers")).not.toContain("x-user-id");
   });
 });
@@ -360,23 +360,23 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
 // Key-management routes
 // ---------------------------------------------------------------------------
 
-describe("worker /api/api-keys routes — session's own keys only (#180)", () => {
+describe("worker /api/v2/sec/api-keys routes — session's own keys only (#180)", () => {
   it("unauthenticated list/mint/revoke → 401", async () => {
     const { env } = await seededWorker();
-    expect((await worker.fetch(req("/api/api-keys"), env)).status).toBe(401);
+    expect((await worker.fetch(req("/api/v2/sec/api-keys"), env)).status).toBe(401);
     expect(
-      (await worker.fetch(req("/api/api-keys", { method: "POST", body: { label: "x" } }), env))
+      (await worker.fetch(req("/api/v2/sec/api-keys", { method: "POST", body: { label: "x" } }), env))
         .status
     ).toBe(401);
     expect(
-      (await worker.fetch(req("/api/api-keys/key_whatever", { method: "DELETE" }), env)).status
+      (await worker.fetch(req("/api/v2/sec/api-keys/key_whatever", { method: "DELETE" }), env)).status
     ).toBe(401);
   });
 
   it("mint returns the secret exactly once; list shows metadata for the owner only", async () => {
     const { env } = await seededWorker();
     const mintRes = await worker.fetch(
-      req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "laptop" } }),
+      req("/api/v2/sec/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "laptop" } }),
       env
     );
     expect(mintRes.status).toBe(201);
@@ -386,13 +386,13 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
     expect(JSON.stringify(minted.key)).not.toContain("hash");
 
     const aliceList = (await (
-      await worker.fetch(req("/api/api-keys", { cookie: ALICE_SESSION }), env)
+      await worker.fetch(req("/api/v2/sec/api-keys", { cookie: ALICE_SESSION }), env)
     ).json()) as any;
     expect(aliceList.keys).toHaveLength(1);
     expect(JSON.stringify(aliceList)).not.toContain(minted.secret);
 
     const bobList = (await (
-      await worker.fetch(req("/api/api-keys", { cookie: BOB_SESSION }), env)
+      await worker.fetch(req("/api/v2/sec/api-keys", { cookie: BOB_SESSION }), env)
     ).json()) as any;
     expect(bobList.keys).toHaveLength(0);
   });
@@ -400,7 +400,7 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   it("mint without a label falls back to a default label", async () => {
     const { env } = await seededWorker();
     const mintRes = await worker.fetch(
-      req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: {} }),
+      req("/api/v2/sec/api-keys", { method: "POST", cookie: ALICE_SESSION, body: {} }),
       env
     );
     expect(mintRes.status).toBe(201);
@@ -411,13 +411,13 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   it("cross-user revoke → 404 and the victim's key keeps working", async () => {
     const { env } = await seededWorker();
     const mintRes = await worker.fetch(
-      req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "mine" } }),
+      req("/api/v2/sec/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "mine" } }),
       env
     );
     const minted = (await mintRes.json()) as any;
 
     const bobDelete = await worker.fetch(
-      req(`/api/api-keys/${minted.key.id}`, { method: "DELETE", cookie: BOB_SESSION }),
+      req(`/api/v2/sec/api-keys/${minted.key.id}`, { method: "DELETE", cookie: BOB_SESSION }),
       env
     );
     expect(bobDelete.status).toBe(404);
@@ -434,19 +434,19 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   it("owner revoke → 200, key disappears from the list and stops authenticating", async () => {
     const { env, forwarded } = await seededWorker();
     const mintRes = await worker.fetch(
-      req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "mine" } }),
+      req("/api/v2/sec/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "mine" } }),
       env
     );
     const minted = (await mintRes.json()) as any;
 
     const del = await worker.fetch(
-      req(`/api/api-keys/${minted.key.id}`, { method: "DELETE", cookie: ALICE_SESSION }),
+      req(`/api/v2/sec/api-keys/${minted.key.id}`, { method: "DELETE", cookie: ALICE_SESSION }),
       env
     );
     expect(del.status).toBe(200);
 
     const list = (await (
-      await worker.fetch(req("/api/api-keys", { cookie: ALICE_SESSION }), env)
+      await worker.fetch(req("/api/v2/sec/api-keys", { cookie: ALICE_SESSION }), env)
     ).json()) as any;
     expect(list.keys).toHaveLength(0);
 
@@ -469,9 +469,9 @@ describe("source pins (#180)", () => {
     // moved from src/server.ts to src/server/routes/platform.ts; the
     // entry surface is server.ts + routes/*.ts, so the pin reads the
     // moved block there (assertions unchanged).
-    const server = readFileSync("src/server/routes/platform.ts", "utf8");
-    const start = server.indexOf("Model Context Protocol (MCP)");
-    const end = server.indexOf("Cloudflare Wallets / x402 Pay-Per-Use Options Scanner");
+    const server = readFileSync("src/supra/suprasec/doors/callerMiddleware.ts", "utf8");
+    const start = server.indexOf("cfk_ API keys resolve");
+    const end = server.indexOf("const secret = getV2SigningSecret");
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
     const block = server.slice(start, end);

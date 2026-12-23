@@ -152,8 +152,8 @@ describe("Deep-link catalog (issue #2776)", () => {
       href: "/checkout/sandbox",
       newTab: true,
     });
-    // #2896: the screeners menu became the Stock Hub menu, so the
-    // stocks specials resolve under the stock-hub parent now.
+    // #2896: the screeners menu became the Equity Hub menu, so the
+    // stocks specials resolve under the stock-screener-v2 parent now.
     expect(deepLinkForNavNode("stock-hub", "new-screen")).toEqual({
       tab: "stock-hub",
       view: "new-screen",

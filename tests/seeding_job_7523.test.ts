@@ -69,14 +69,16 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     expect(first.providersTotal).toBe(5);
     expect(first.routesAdded).toBe(5);
     expect(first.routesTotal).toBe(5);
-    expect(first.definitionsWritten).toBe(13);
-    expect(first.definitionsTotal).toBe(13);
+    // #7654: the whole catalogue seeds — 52 catalogue definitions
+    // (specs + families + maintenance) + migration.
+    expect(first.definitionsWritten).toBe(53);
+    expect(first.definitionsTotal).toBe(53);
     expect(first.retiredDisabled).toBe(0);
+    // Drift report stays feed-scoped (13); catalogue insert is 35.
     expect(first.driftBefore.missing).toHaveLength(13);
 
     const stored = await deps.definitionsStore.listDefinitions();
-    // 13 feed definitions + the seeding job's own self-seed.
-    expect(stored).toHaveLength(14);
+    expect(stored).toHaveLength(53);
     expect(stored.map((d) => d.jobId)).toContain(SEEDING_JOB_ID);
     const versionsBefore = new Map(stored.map((d) => [d.jobId, d.version]));
 
@@ -94,7 +96,7 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
   it("disables a retired fixed-universe definition instead of deleting or firing it", async () => {
     const deps = makeDeps();
     await runSeedingJob(deps);
-    const kept = (await deps.definitionsStore.getDefinition("yahoo-nasdaq100-quotes"))!;
+    const kept = (await deps.definitionsStore.getDefinition("yahoo-quotes"))!;
     const retiredRaw = {
       ...(kept.rawConfig as Record<string, unknown>),
       jobId: "yahoo-sp500-quotes",
@@ -123,8 +125,8 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     const layered = createLayeredJobDefinitionStore(primary, fallback);
 
     expect(await primary.listDefinitions()).toEqual([]);
-    expect((await layered.getDefinition("yahoo-nasdaq100-quotes"))?.jobId).toBe(
-      "yahoo-nasdaq100-quotes",
+    expect((await layered.getDefinition("yahoo-quotes"))?.jobId).toBe(
+      "yahoo-quotes",
     );
     expect((await layered.getDefinition(SEEDING_JOB_ID))?.jobId).toBe(SEEDING_JOB_ID);
     expect(await layered.listDefinitions()).toHaveLength(14);
@@ -132,9 +134,9 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     expect(await primary.listDefinitions()).toEqual([]);
 
     // A primary row wins on conflict (DB-first).
-    const fileRow = (await fallback.getDefinition("yahoo-nasdaq100-quotes"))!;
+    const fileRow = (await fallback.getDefinition("yahoo-quotes"))!;
     await primary.saveDefinition({ ...fileRow, version: 7, name: "stored row" });
-    const merged = await layered.getDefinition("yahoo-nasdaq100-quotes");
+    const merged = await layered.getDefinition("yahoo-quotes");
     expect(merged?.version).toBe(7);
     expect(merged?.name).toBe("stored row");
     expect(await layered.listDefinitions()).toHaveLength(14);
@@ -142,10 +144,10 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
 
   it("a retired id resolves to the parameterized job with its universe, never the default", () => {
     const byId = resolveFeedJobWithUniverse("yahoo-sp500-quotes");
-    expect(byId?.entry.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(byId?.entry.jobId).toBe("yahoo-quotes");
     expect(byId?.universe).toBe("sp500");
-    const kept = resolveFeedJobWithUniverse("yahoo-nasdaq100-quotes");
-    expect(kept?.entry.jobId).toBe("yahoo-nasdaq100-quotes");
+    const kept = resolveFeedJobWithUniverse("yahoo-quotes");
+    expect(kept?.entry.jobId).toBe("yahoo-quotes");
     expect(kept?.universe).toBeUndefined();
   });
 

@@ -76,7 +76,7 @@ export function getScreeningProviders(assetClass: ScreeningAssetClass): Screenin
 }
 
 /**
- * Issue #3525 S3 — the Stock Hub's initial screening-provider selection
+ * Issue #3525 S3 — the Equity Hub's initial screening-provider selection
  * follows the tenant's configured data provider instead of assuming one
  * brand. Tenant data-provider ids are registry ids (`yahoo`), while the
  * hub's selector variants carry their own ids (`yahoo-finance`); this

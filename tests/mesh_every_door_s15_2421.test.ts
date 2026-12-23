@@ -174,7 +174,7 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
   it("every A2A-exposed class implements handleA2A; every not-exposed class does not (the #2178 pin)", () => {
     for (const agent of MESH_AGENTS) {
       const entry = capabilityDoor(agent.className, "a2a")!;
-      const src = read(agent.sourceFile);
+      const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
         expect(src, `${agent.className} must wire handleA2A`).toContain(
           "async handleA2A",
@@ -624,7 +624,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "decide_trade_approval",
       "get_trade_approval_status",
     ],
-    SupraDoc: ["list_report_assets", "get_report_asset"],
+    SupraDoc: ["generate_report_asset", "list_report_assets", "get_report_asset"],
     BrowserAgent: [
       "browser_snap_transaction",
       "browser_capture_page",
@@ -644,7 +644,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     const union = Object.keys(EXPECTED_CHAT_OPS).flatMap(
       (className) => capabilityDoor(className, "chat-turn")!.operations,
     );
-    // #2488: ScreenerAgent joined the door classes (run_stock_screen,
+    // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
     // chat cell also records the NLQ surface's nlq.execute
     // capability, which is not a mesh-door command. #2581 added
@@ -652,14 +652,13 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #3513: Stock Copilot chat door added stock_copilot_status and
     // stock_copilot_control to the mesh-door family. #3588 added stock_copilot_introspect.
     // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
+    // #7838: mcp_screener_screen_run is a generated SupraRes door now,
+    // no longer a mesh-door command — out of this family.
+    // #8127: run_options_strategy_screen + options_copilot_stage_control
+    // are direct SupraRes doors now, no longer mesh-door commands —
+    // out of this family, exactly like the screener door (#7838).
     expect([
       ...union,
-      "run_stock_screen",
-      "run_options_strategy_screen",
-      // #4066: Options Copilot stage-control door — the new command
-      // joins the mesh-door family as a standalone (no census door
-      // class of its own; it routes on the OrchestratorAgent).
-      "options_copilot_stage_control",
       // #5976: the OODA config door — one command on the OrchestratorAgent
       // (researchConfigForMcp), no census door class of its own, so it joins
       // this family as a standalone exactly like #4066's stage-control door.
@@ -684,7 +683,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // reaches exactly. #2581 added the options-strategy door
     // command to the same cell.
     expect(capabilityDoor("ScreenerAgent", "chat-turn")!.operations).toEqual([
-      "run_stock_screen",
+      "mcp_screener_screen_run",
       "run_options_strategy_screen",
       "nlq.execute",
     ]);
@@ -719,17 +718,17 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
 describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () => {
   it("exactly one class is exposed: ResearchAgent, through the one facet call site in src/", () => {
-    const srcFiles = readdirSync(resolve(root, "src/agents"), { recursive: true })
+    const srcFiles = readdirSync(resolve(root, "src"), { recursive: true })
       .map(String)
       .filter((f) => f.endsWith(".ts"));
     const callSites: string[] = [];
     for (const rel of srcFiles) {
-      const src = read(`src/agents/${rel}`);
+      const src = read(`src/${rel}`);
       for (const match of src.matchAll(/runAgentTool\(\s*([A-Z]\w*)/g)) {
         callSites.push(`${rel.replace(/\\/g, "/")}:${match[1]}`);
       }
     }
-    expect(callSites).toEqual(["orchestrator/researchPublish.ts:ResearchAgent"]);
+    expect(callSites).toEqual(["supra/suprapub/adapters/researchPublish.ts:ResearchAgent"]);
     const entry = capabilityDoor("ResearchAgent", "agent-as-a-tool")!;
     expect(entry.status).toBe("exposed");
     expect(entry.operations).toEqual(["runAgentTool"]);

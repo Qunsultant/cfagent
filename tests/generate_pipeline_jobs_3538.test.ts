@@ -44,7 +44,7 @@ import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdap
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   type FeedJobDefinition,
@@ -84,7 +84,7 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 
@@ -242,8 +242,8 @@ async function runOk(h: Harness, jobId: string) {
 }
 
 async function runChain(h: Harness) {
-  const feedDispatch = await runOk(h, "yahoo-nasdaq100-quotes");
-  await runOk(h, "yahoo-nasdaq100-fundamentals");
+  const feedDispatch = await runOk(h, "yahoo-quotes");
+  await runOk(h, "yahoo-fundamentals");
   const enrichDispatch = await runOk(h, ENRICH_ID);
   const analyzeDispatch = await runOk(h, ANALYZE_ID);
   return { feedDispatch, enrichDispatch, analyzeDispatch };
@@ -255,17 +255,17 @@ describe("generate pipeline catalog + resolution (#3538)", () => {
     // dataset); the retired lineages run through the parameterized
     // job with the universe riding the analyze input artifact.
     expect(GENERATE_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate",
-      "etrade-nasdaq100-quotes-enrich-analyze-generate",
-      "public-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
+      "alpaca-quotes-enrich-analyze-generate",
+      "etrade-quotes-enrich-analyze-generate",
+      "public-quotes-enrich-analyze-generate",
     ]);
     expect(resolveGenerateJob("yahoo nasdaq100 generate")?.jobId).toBe(GENERATE_ID);
     expect(resolveGenerateJob("yahoo generate")?.jobId).toBe(GENERATE_ID);
     // #7523 — a retired lineage name refuses (see the enrich note).
     expect(resolveGenerateJob("sp100 generate")).toBeNull();
     expect(resolveGenerateJob("generate alpaca")?.jobId).toBe(
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate",
+      "alpaca-quotes-enrich-analyze-generate",
     );
     expect(resolveGenerateJob(GENERATE_ID)?.jobId).toBe(GENERATE_ID);
     expect(resolveGenerateJob("generate")).toBeNull(); // ambiguous — refuses

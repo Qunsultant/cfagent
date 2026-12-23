@@ -3,7 +3,7 @@
  * #2358 (#1976 step 4a) — async-job family CHARACTERIZATION.
  *
  * Written against the UNMODIFIED implementation (the legacy
- * modules src/supra/supraflo/asyncJobs.ts, src/services/
+ * modules src/supra/supraflo/core/asyncJobs.ts, src/services/
  * asyncJobGate.ts, src/services/shardJobs.ts, src/agents/
  * routes/workflowRuns.ts and src/server/routes/handlers/maintenance.ts,
  * before any of them served through the ports) and passing

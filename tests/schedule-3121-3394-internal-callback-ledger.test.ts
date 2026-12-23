@@ -134,12 +134,12 @@ describe("internal-callback SDK firings record a ledger row (#3394)", () => {
     // methods are thin forwarding shims now. The pin reads the new
     // home (same re-pointing as the #4242 pins in item 3).
     const source = readFileSync(
-      new URL("../src/agents/scheduled-agent.ts", import.meta.url),
+      new URL("../src/supra/supratik/core/callbackExecution.ts", import.meta.url),
       "utf-8",
     );
     for (const callback of INTERNAL_CALLBACKS) {
       const at = source.indexOf(`async ${callback}(`);
-      expect(at, `${callback} wrapper not found in scheduled-agent.ts`).toBeGreaterThan(-1);
+      expect(at, `${callback} wrapper not found in callbackExecution.ts`).toBeGreaterThan(-1);
       const body = source.slice(at, at + 2500);
       expect(body).toContain("recordScheduleCallbackRun(");
     }

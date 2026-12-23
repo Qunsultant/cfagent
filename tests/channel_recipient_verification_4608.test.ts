@@ -21,26 +21,8 @@ import {
   scopedDeliveryClaimRunId,
 } from "@supra/pub";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  verifyChannelRecipient,
-  resolveEnvChannelRecipientBinding,
-  inferTenantFromDeliveryId,
-  type ChannelRecipientBinding,
-} from "../src/services/channelRecipientVerification";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
-import {
-  deliverScreeningContent,
-  deliverDiscoveryDirect,
-  type ScreeningDeliveryTransport,
-} from "../src/services/screeningDelivery";
-import {
-  publishScreenerCompleted,
-  publishScreenerFailed,
-} from "../src/events/screenerPublishers";
-import {
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { verifyChannelRecipient, resolveEnvChannelRecipientBinding, inferTenantFromDeliveryId, type ChannelRecipientBinding, publishScreenerCompleted, publishScreenerFailed } from "@supra/pub/delivery";
+import { createFollowupDeliveryPort, deliverScreeningContent, deliverDiscoveryDirect, type ScreeningDeliveryTransport, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 
 const TENANT_A_BINDING: ChannelRecipientBinding = {
   tenantId: "tenant-a",

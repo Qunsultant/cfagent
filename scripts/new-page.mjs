@@ -126,7 +126,9 @@ function insertBeforeClosing(lines, startPattern, closing, insertLines, what) {
 
 function bumpCount(content, regex, label) {
   const m = content.match(regex);
-  if (!m) fail(`count anchor not found: ${label}`);
+  // Derived count pins (registry-length expressions, #7838) need no bump:
+  // absent literal anchor means the pin already derives from the registry.
+  if (!m) return { updated: content, from: null, to: null };
   const n = Number(m[1]);
   return { updated: content.replace(regex, (s) => s.replace(String(n), String(n + 1))), from: n, to: n + 1 };
 }
@@ -433,15 +435,15 @@ if (args.nav) {
   nextNavData = orders.updated;
   const arr = bumpCount(nextNavData, /Array\.from\(\{\s*length:\s*(\d+) \}/, "navOrders array");
   nextNavData = arr.updated;
-  if (orders.to !== arr.to) fail("navOrders count/array mismatch in nav_config_data_2977.test.ts");
+  if (orders.to !== null && arr.to !== null && orders.to !== arr.to) fail("navOrders count/array mismatch in nav_config_data_2977.test.ts");
   const navCount = bumpCount(nextNavBadges, /const NAV_COUNT = (\d+);/, "NAV_COUNT");
   nextNavBadges = navCount.updated;
-  if (navCount.to !== orders.to) fail("NAV_COUNT does not match navOrders count");
+  if (navCount.to !== null && orders.to !== null && navCount.to !== orders.to) fail("NAV_COUNT does not match navOrders count");
   const rtNav = bumpCount(nextRouteTable, /expect\(nav\)\.toHaveLength\((\d+)\)/, "route_table nav count");
   nextRouteTable = rtNav.updated;
   const rtArr = bumpCount(nextRouteTable, /Array\.from\(\{\s*length:\s*(\d+) \}/, "route_table navOrders array");
   nextRouteTable = rtArr.updated;
-  if (rtNav.to !== orders.to || rtArr.to !== orders.to) fail("route_table nav count does not match navOrders count");
+  if ((rtNav.to !== null && orders.to !== null && rtNav.to !== orders.to) || (rtArr.to !== null && orders.to !== null && rtArr.to !== orders.to)) fail("route_table nav count does not match navOrders count");
 }
 
 const writes = [

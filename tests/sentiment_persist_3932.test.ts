@@ -22,7 +22,7 @@
  * indicators, UX column); `sentiment` means the sourced value.
  *
  * Pinned here (TDD Red first, on pristine main):
- * - The same `yahoo-nasdaq100-sentiment` job serves two
+ * - The same `yahoo-sentiment` job serves two
  *   universes: the run input names the list; the artifact
  *   records the universe actually run; the default (no input)
  *   stays nasdaq100. An unknown universe refuses by name
@@ -80,7 +80,7 @@ import {
   readPersistedSentiment,
   runFeedSentimentJob,
   SENTIMENT_CLASSIFY_BATCH_SIZE,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
   type FeedJobDefinition,
 } from "@supra/tap";
 import {
@@ -138,7 +138,7 @@ import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const SENT_ID = YAHOO_NASDAQ100_SENTIMENT_JOB_ID;
+const SENT_ID = YAHOO_SENTIMENT_JOB_ID;
 const NASDAQ_SYMBOLS = ["AAPL", "MSFT"];
 const SP100_SYMBOLS = ["AAPL", "XOM"];
 
@@ -243,7 +243,7 @@ function feedArtifact(
   return {
     sourceId: "yahoo",
     dataset: "quotes",
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     universe: {
       kind: "index",
       index,
@@ -324,7 +324,7 @@ function fundamentalsArtifact(
   return {
     sourceId: "yahoo",
     dataset: "fundamentals",
-    jobId: "yahoo-nasdaq100-fundamentals",
+    jobId: "yahoo-fundamentals",
     elements: ["fundamentals"],
     universe: {
       kind: "index",
@@ -778,9 +778,9 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
 
   it("the sentiment join knob opts one job out of the sentiment element", () => {
     const off = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_SENTIMENT_JOIN: "off",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_SENTIMENT_JOIN: "off",
     });
-    const alpaca = off.get("alpaca-nasdaq100-quotes-enrich")!;
+    const alpaca = off.get("alpaca-quotes-enrich")!;
     expect(alpaca.enrichFrom.map((s) => s.dataset)).toEqual([
       "fundamentals",
       "technicals",
@@ -789,11 +789,11 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       expect(alpaca.elements).not.toContain(element);
     }
     // The knob is per job: the other broker jobs keep the join.
-    expect(off.get("etrade-nasdaq100-quotes-enrich")!.enrichFrom).toHaveLength(3);
+    expect(off.get("etrade-quotes-enrich")!.enrichFrom).toHaveLength(3);
     const bogus = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_SENTIMENT_JOIN: "bogus",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_SENTIMENT_JOIN: "bogus",
     });
-    expect(bogus.get("alpaca-nasdaq100-quotes-enrich")!.enrichFrom).toHaveLength(3);
+    expect(bogus.get("alpaca-quotes-enrich")!.enrichFrom).toHaveLength(3);
     expect(resolveSentimentJoinMode({}, "x-enrich")).toBe("auto");
   });
 
@@ -803,7 +803,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       feedArtifact("feed-alpaca", T0, {
         index: "nasdaq100",
         sourceId: "alpaca",
-        jobId: "alpaca-nasdaq100-quotes",
+        jobId: "alpaca-quotes",
         quotes: [quoteRow("AAPL"), quoteRow("MSFT", { price: 210, lastPrice: 210 })],
       }),
     );
@@ -824,13 +824,13 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     const result = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "alpaca-nasdaq100-quotes-enrich",
+      "alpaca-quotes-enrich",
       { runId: "enrich-alpaca-sent-1", nowMs: T0 },
     );
     // No technicals copy is stored here, so the run is partial
     // on the history elements — sentiment itself is complete.
     expect(result.status).toBe("partial");
-    const artifact = await enrichedStore.latestUsable("alpaca-nasdaq100-quotes-enrich");
+    const artifact = await enrichedStore.latestUsable("alpaca-quotes-enrich");
     const aapl = artifact?.rows.find((r) => r.symbol === "AAPL")!;
     expect(aapl.features.sentiment).toBe("bullish");
     expect(aapl.features.sentimentScore).toBe(1);
@@ -853,7 +853,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       feedArtifact("feed-alpaca", T0, {
         index: "nasdaq100",
         sourceId: "alpaca",
-        jobId: "alpaca-nasdaq100-quotes",
+        jobId: "alpaca-quotes",
         quotes: [quoteRow("AAPL"), quoteRow("MSFT", { price: 210, lastPrice: 210 })],
       }),
     );
@@ -871,11 +871,11 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     const result = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "alpaca-nasdaq100-quotes-enrich",
+      "alpaca-quotes-enrich",
       { runId: "enrich-alpaca-sent-2", nowMs: T0 },
     );
     expect(result.status).toBe("partial");
-    const artifact = await enrichedStore.latestUsable("alpaca-nasdaq100-quotes-enrich");
+    const artifact = await enrichedStore.latestUsable("alpaca-quotes-enrich");
     const msft = artifact?.rows.find((r) => r.symbol === "MSFT")!;
     expect(msft.unavailable).toContain("sentiment");
     expect(msft.features.sentiment).toBeUndefined();
@@ -892,7 +892,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       feedArtifact("feed-alpaca", T0, {
         index: "nasdaq100",
         sourceId: "alpaca",
-        jobId: "alpaca-nasdaq100-quotes",
+        jobId: "alpaca-quotes",
         quotes: [quoteRow("AAPL")],
       }),
     );
@@ -916,10 +916,10 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "alpaca-nasdaq100-quotes-enrich",
+      "alpaca-quotes-enrich",
       { runId: "enrich-alpaca-sent-3", nowMs: T0 },
     );
-    const artifact = await enrichedStore.latestUsable("alpaca-nasdaq100-quotes-enrich");
+    const artifact = await enrichedStore.latestUsable("alpaca-quotes-enrich");
     const aapl = artifact?.rows.find((r) => r.symbol === "AAPL")!;
     expect(aapl.unavailable).toContain("sentiment");
     expect(aapl.features.sentiment).toBeUndefined();
@@ -936,7 +936,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       feedArtifact("feed-alpaca", T0, {
         index: "nasdaq100",
         sourceId: "alpaca",
-        jobId: "alpaca-nasdaq100-quotes",
+        jobId: "alpaca-quotes",
         quotes: [quoteRow("AAPL"), quoteRow("MSFT", { price: 210, lastPrice: 210 })],
       }),
     );
@@ -951,11 +951,11 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     const result = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "alpaca-nasdaq100-quotes-enrich",
+      "alpaca-quotes-enrich",
       { runId: "enrich-alpaca-sent-4", nowMs: T0 },
     );
     expect(result.status).toBe("partial");
-    const artifact = await enrichedStore.latestUsable("alpaca-nasdaq100-quotes-enrich");
+    const artifact = await enrichedStore.latestUsable("alpaca-quotes-enrich");
     expect(artifact?.gaps).toContainEqual({
       element: "sentiment",
       reason: "requires_sentiment_dataset",
@@ -998,11 +998,11 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     const sp100 = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "yahoo-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
       { runId: "enrich-sp100-sent-1", nowMs: T0 },
     );
     expect(sp100.status).toBe("partial");
-    const spArtifact = await enrichedStore.latestUsable("yahoo-nasdaq100-quotes-enrich");
+    const spArtifact = await enrichedStore.latestUsable("yahoo-quotes-enrich");
     expect(spArtifact?.rows.find((r) => r.symbol === "AAPL")?.features.sentiment).toBe(
       "bearish",
     );
@@ -1020,8 +1020,8 @@ describe("every chain folds the sentiment node in (#3932)", () => {
       const ids = chain.nodes.map((n) => n.jobId);
       expect(ids).toEqual([
         chain.feedJobId,
-        "yahoo-nasdaq100-fundamentals",
-        "yahoo-nasdaq100-technicals",
+        "yahoo-fundamentals",
+        "yahoo-technicals",
         SENT_ID,
         chain.enrichJobId,
         chain.analyzeJobId,
@@ -1062,7 +1062,7 @@ describe("every chain folds the sentiment node in (#3932)", () => {
     }
     const byId = new Map(raws.map((r) => [r.jobId, r]));
     expect(
-      walk(byId.get("pipe:alpaca-nasdaq100-quotes")!).find(
+      walk(byId.get("pipe:alpaca-quotes")!).find(
         (n) => n.params?.feedJobId === SENT_ID,
       )?.params,
     ).toMatchObject({ feedJobId: SENT_ID, universe: "nasdaq100" });
@@ -1070,14 +1070,14 @@ describe("every chain folds the sentiment node in (#3932)", () => {
     // parameterized Yahoo chain carries the default universe and
     // takes the run's universe as input.
     expect(
-      walk(byId.get("pipe:yahoo-nasdaq100-quotes")!).find(
+      walk(byId.get("pipe:yahoo-quotes")!).find(
         (n) => n.params?.feedJobId === SENT_ID,
       )?.params,
     ).toMatchObject({ feedJobId: SENT_ID, universe: "nasdaq100" });
     // The alpaca chain now carries eight nodes (fundamentals +
     // technicals + sentiment fold in).
-    expect(walk(byId.get("pipe:alpaca-nasdaq100-quotes")!)).toHaveLength(8);
-    expect(walk(byId.get("pipe:yahoo-nasdaq100-quotes")!)).toHaveLength(8);
+    expect(walk(byId.get("pipe:alpaca-quotes")!)).toHaveLength(8);
+    expect(walk(byId.get("pipe:yahoo-quotes")!)).toHaveLength(8);
   });
 });
 

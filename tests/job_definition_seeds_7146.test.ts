@@ -24,7 +24,7 @@ import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineCo
 import {
   buildJobDefinitionSeedRows,
   jobDefinitionSeedJobIds,
-} from "../scripts/ci/jobDefinitionSeedRows";
+} from "../src/supra/supraflo/core/catalogueDefinitions";
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as {
@@ -74,7 +74,7 @@ describe("job-definition seeds (#7146)", () => {
   it("seeds the screener family derivatives for every nasdaq100-quotes feed job", () => {
     const ids = new Set(jobDefinitionSeedJobIds());
     const nasdaqQuotes = FEED_PIPELINE_CATALOG.filter(
-      (e) => e.dataset === "quotes" && e.jobId.endsWith("-nasdaq100-quotes"),
+      (e) => e.dataset === "quotes" && e.jobId.endsWith("-quotes"),
     );
     expect(nasdaqQuotes.length).toBeGreaterThan(0);
     for (const entry of nasdaqQuotes) {
@@ -108,19 +108,12 @@ describe("job-definition seeds (#7146)", () => {
     }
   });
 
-  it("the checked-in seed SQL inserts every seeded id into both definition tables", () => {
-    const sql = readSeedSql();
-    for (const jobId of jobDefinitionSeedJobIds()) {
-      expect(sql).toContain(
-        `INSERT OR IGNORE INTO job_pipeline_definitions (job_id, name, definition_json, version, updated_at) VALUES ('${jobId}',`,
-      );
-      expect(sql).toContain(
-        `INSERT OR IGNORE INTO job_pipeline_definition_versions (job_id, version, definition_json, updated_at) VALUES ('${jobId}', 1,`,
-      );
-    }
+  it("migration 0007 is DDL-only — no seed SQL inserts definitions (#7654)", () => {
+    const sql = readSeedSql().replace(/--.*$/gm, "");
+    expect(sql).not.toMatch(/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/im);
   });
 
-  it("the seed SQL applies and satisfies the definition FKs", () => {
+  it("catalogue rows inserted by seeding satisfy the definition FKs", () => {
     const sqlite = new DatabaseSync(":memory:");
     sqlite.exec("PRAGMA foreign_keys = ON;");
     sqlite.exec(
@@ -140,20 +133,16 @@ describe("job-definition seeds (#7146)", () => {
     sqlite.exec(
       "CREATE TABLE job_run_records (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL REFERENCES job_pipeline_definitions(job_id));",
     );
-    const sql = readSeedSql();
-    // Strip the generated-file header comment lines, then split on
-    // the statement breakpoints. (Dropping a chunk that starts with
-    // a comment would drop its INSERT too.)
-    const body = sql
-      .split("\n")
-      .filter((line) => !line.trim().startsWith("--") || line.trim().startsWith("-->"))
-      .join("\n");
-    const statements = body
-      .split("--> statement-breakpoint")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-    for (const statement of statements) {
-      sqlite.exec(statement);
+    const insertDef = sqlite.prepare(
+      "INSERT INTO job_pipeline_definitions (job_id, name, definition_json, version, updated_at) VALUES (?, ?, ?, ?, ?)",
+    );
+    const insertVer = sqlite.prepare(
+      "INSERT INTO job_pipeline_definition_versions (job_id, version, definition_json, updated_at) VALUES (?, ?, ?, ?)",
+    );
+    for (const { definition } of buildJobDefinitionSeedRows()) {
+      const json = JSON.stringify(definition);
+      insertDef.run(definition.jobId, definition.name, json, definition.version, definition.updatedAt);
+      insertVer.run(definition.jobId, definition.version, json, definition.updatedAt);
     }
     const defCount = (
       sqlite
@@ -172,10 +161,6 @@ describe("job-definition seeds (#7146)", () => {
     sqlite
       .prepare("INSERT INTO job_run_records (job_id) VALUES (?)")
       .run("sweep-stale-async-jobs");
-    // And the seed is idempotent: re-applying changes nothing.
-    for (const statement of statements) {
-      sqlite.exec(statement);
-    }
     expect(
       (
         sqlite

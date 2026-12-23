@@ -122,7 +122,9 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       if (cut >= 0) p = p.slice(0, cut);
       p = p.split(/[?#\s`$]/)[0];
       if (p.endsWith("/")) p = p.slice(0, -1);
-      if (!/^\/api\/[A-Za-z0-9/_.-]+$/.test(p)) return null;
+      // Colon custom methods (supravia-SW-10, e.g.
+      // "/api/screener/report:regenerate") are grammar-conforming.
+      if (!/^\/api\/[A-Za-z0-9/_.:-]+$/.test(p)) return null;
       return p;
     };
     // Paths the pin deliberately does not probe over HTTP:
@@ -311,10 +313,9 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       "/api/market-data/snapshot",
       // Report detail.
       "/api/reports/test-id",
-      // Screener preset by id (the /api/screener prefix is claimed,
-      // but the presets handler serves list/create on the collection
-      // and DELETE by id only — GET by id is not a route).
-      "/api/screener/presets/test-id",
+      // Screener preset by id (#7838 v2 door: DELETE by id only —
+      // GET/POST by id are not routes; the client DELETE is claimed).
+      "/api/v2/screener/presets/test-id",
       // Screening family (goal screen, controls, outcomes; handler
       // branches exist in screenerResearch.ts, unmounted).
       "/api/screening/activity",
@@ -331,6 +332,10 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       // Trading settings/setup catalog.
       "/api/trading/settings/report-dispatch-hitl",
       "/api/trading/setup-catalog",
+    // Legacy schedule/workflow-run routes archived (#7865); client paths are now unmounted.
+        "/api/schedules/create",
+    "/api/workflow-runs/control",
+    "/api/workflow-runs/run",
     ];
     expect(unmounted).toEqual([...KNOWN_UNMOUNTED].sort());
   }, TEST_TIMEOUTS.apiZeroDoBoundaryClaimedPathsMs);

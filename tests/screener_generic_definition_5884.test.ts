@@ -20,7 +20,7 @@
  *   `command.provider ?? DEFAULT_TENANT_PROVIDERS.dataProviderId`
  *   (the #5517 default — since #5516 the externalized
  *   vocabulary block, currently alpaca); feed
- *   job `<provider>-nasdaq100-quotes`, validated against
+ *   job `<provider>-quotes`, validated against
  *   FEED_PIPELINE_CATALOG (an unknown provider refuses by
  *   name, never a guessed job); derived ids
  *   `<feed>-enrich` → `<feed>-enrich-analyze` →
@@ -41,7 +41,7 @@ import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
-import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
+import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
@@ -147,24 +147,24 @@ describe("generic definition builder (#5884)", () => {
       buildScreenerJobDefinition(marketCommand({ provider: undefined })),
     );
     const byKind = new Map(nodes.map((n) => [n.kind, n.params]));
-    expect(byKind.get("feed")).toEqual(expect.objectContaining({ feedJobId: "alpaca-nasdaq100-quotes" }));
+    expect(byKind.get("feed")).toEqual(expect.objectContaining({ feedJobId: "alpaca-quotes" }));
     // Issue #5827 (slice 6): the enrich node carries the
     // spec's `handOff: true` param — the generic step returns
     // the gather-shaped hand-off the analyze hand-off mode
     // consumes, exactly as the bespoke step did.
     expect(byKind.get("enrich")).toEqual(
-      expect.objectContaining({ enrichJobId: "alpaca-nasdaq100-quotes-enrich", handOff: true }),
+      expect.objectContaining({ enrichJobId: "alpaca-quotes-enrich", handOff: true }),
     );
     expect(byKind.get("analyze")).toEqual(
       expect.objectContaining({
-        analyzeJobId: "alpaca-nasdaq100-quotes-enrich-analyze",
+        analyzeJobId: "alpaca-quotes-enrich-analyze",
         ruleSets: ["screen", "factors"],
         inputMode: "handOff",
       }),
     );
     expect(byKind.get("generate")).toEqual(
       expect.objectContaining({
-        generateJobId: "alpaca-nasdaq100-quotes-enrich-analyze-generate",
+        generateJobId: "alpaca-quotes-enrich-analyze-generate",
         reports: ["screener-report"],
       }),
     );
@@ -177,9 +177,9 @@ describe("generic definition builder (#5884)", () => {
   });
 
   it.each([
-    ["yahoo", "yahoo-nasdaq100-quotes"],
-    ["etrade", "etrade-nasdaq100-quotes"],
-    ["public", "public-nasdaq100-quotes"],
+    ["yahoo", "yahoo-quotes"],
+    ["etrade", "etrade-quotes"],
+    ["public", "public-quotes"],
   ])("resolves the %s lineage from the command provider", (provider, feedJobId) => {
     const nodes = nodesOf(buildScreenerJobDefinition(marketCommand({ provider })));
     const byKind = new Map(nodes.map((n) => [n.kind, n.params]));
@@ -196,7 +196,7 @@ describe("generic definition builder (#5884)", () => {
   it("refuses an unknown provider by name, never a guessed job id", () => {
     expect(() =>
       buildScreenerJobDefinition(marketCommand({ provider: "nasdaq" })),
-    ).toThrow(/SCREENER_FEED_JOB_UNKNOWN.*nasdaq-nasdaq100-quotes/);
+    ).toThrow(/SCREENER_FEED_JOB_UNKNOWN.*nasdaq-quotes/);
   });
 
   it("carries the command shard ids as processing.shards on every node", () => {
@@ -282,20 +282,20 @@ describe("generic definition builder (#5884)", () => {
     // nodes' params gained the ids. Symbols mode needs no
     // universe anywhere.
     const paramsByKind = new Map(nodes.map((n) => [n.kind, n.params]));
-    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("feed")!.universe).toBeUndefined();
     expect(paramsByKind.get("enrich")!.enrichJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
     );
-    expect(paramsByKind.get("analyze")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("analyze")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("analyze")!.enrichJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
     );
     expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     expect(paramsByKind.get("analyze")!.generateJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     );
     expect(paramsByKind.get("analyze")!.stockLegAnalyzeParams).toEqual({
       ruleSets: ["screen", "factors"],

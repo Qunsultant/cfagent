@@ -10,12 +10,7 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import {
-  planDeliveryFollowups,
-  resolveScreenerFollowupConfig,
-  screenerOutcomeFromEvent,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { planDeliveryFollowups, resolveScreenerFollowupConfig, screenerOutcomeFromEvent, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { ScreenerEvent } from "../src/events/screenerEvents";

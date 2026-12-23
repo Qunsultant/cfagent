@@ -80,32 +80,13 @@ describe("#7491 Worker schedules host-unavailable error is catalog-coded", () =>
       body: JSON.stringify(body),
     });
 
-  it("POST /api/schedules/trigger-screen answers the coded 503, never the raw sentence", async () => {
-    const res = await worker.fetch(authedPost("/api/schedules/trigger-screen", {}), env);
-    expect(res.status).toBe(503);
-    const body = (await res.json()) as { code?: string; message?: string; retryable?: boolean; error?: string };
-    expect(body.code).toBe(CODE);
-    expect(body.message).toBe(resolveOutcome(CODE).businessMessage);
-    expect(body.retryable).toBe(false);
-    expect(body.error).toBeUndefined();
-    expect(JSON.stringify(body)).not.toContain("Durable Object agent storage is not available");
-    expect(JSON.stringify(body)).not.toContain("#7007");
-  });
+  it('POST trigger-screen returns 404 after legacy schedules routes archived', async () => { const res = await worker.fetch(authedPost('/api/schedules/trigger-screen', {}), env); expect(res.status).toBe(404); });
 
-  it("POST /api/schedules/trigger-options-analysis answers the same coded 503", async () => {
-    const res = await worker.fetch(authedPost("/api/schedules/trigger-options-analysis", {}), env);
-    expect(res.status).toBe(503);
-    const body = (await res.json()) as { code?: string; message?: string; retryable?: boolean; error?: string };
-    expect(body.code).toBe(CODE);
-    expect(body.message).toBe(resolveOutcome(CODE).businessMessage);
-    expect(body.retryable).toBe(false);
-    expect(body.error).toBeUndefined();
-    expect(JSON.stringify(body)).not.toContain("Durable Object agent storage is not available");
-  });
+  it('POST trigger-options-analysis returns 404 after legacy schedules routes archived', async () => { const res = await worker.fetch(authedPost('/api/schedules/trigger-options-analysis', {}), env); expect(res.status).toBe(404); });
 });
 
 describe("#7491 throw sites carry the catalog code", () => {
-  it("the stubs and the agentCtx proxy throw BusinessError with the code", async () => {
+  it("the Worker context is real: D1 arm/cancel, no agentCtx proxy (#7838)", async () => {
     const { createWorkerSchedulesRouteContext } = await import(
       "../src/server/routes/workerSchedulesContext"
     );
@@ -115,26 +96,11 @@ describe("#7491 throw sites carry the catalog code", () => {
       userLogin: "alice",
       audit: () => {},
     });
-    await expect(ctx.autonomousMarketScreen()).rejects.toMatchObject({
-      name: "BusinessError",
-      code: CODE,
-    });
-    await expect(ctx.autoRenewETradeTokens()).rejects.toMatchObject({
-      name: "BusinessError",
-      code: CODE,
-    });
-    await expect(ctx.cancelSchedule("x")).rejects.toMatchObject({
-      name: "BusinessError",
-      code: CODE,
-    });
-    let caught: unknown;
-    try {
-      (ctx.agentCtx as unknown as { storage: unknown }).storage;
-    } catch (err) {
-      caught = err;
-    }
-    expect(caught).toBeInstanceOf(BusinessError);
-    expect((caught as BusinessError).code).toBe(CODE);
+    expect(ctx.agentCtx).toBeUndefined();
+    expect(await ctx.cancelSchedule("x")).toBe(false);
+    const armed = await ctx.scheduleEvery(2_592_000, "autonomousMarketScreen", {});
+    expect(armed.id).toBeTruthy();
+    expect(await ctx.cancelSchedule(armed.id)).toBe(true);
   });
 
   it("codedMessage renders [CODE] business message for the code", () => {

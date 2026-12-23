@@ -48,9 +48,10 @@ import {
   OptionsStageControlError,
 } from "../src/workflows/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { runOptionsStrategyScreenViaDoor } from "../src/agents/orchestrator/meshOptionsStrategyDoor";
+import { runOptionsStrategyScreenViaDoor } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { isOptionsCopilotTool } from "../src/mcps/openaimp";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
@@ -837,8 +838,9 @@ describe("options copilot stage control (#4066)", () => {
     }
   });
 
-  it("the stage-control command is registered with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("options_copilot_stage_control")).toBeDefined();
+  it("the stage-control tool is a direct SupraRes door with the mcp:write scope", () => {
+    expect(McpToolFactory.getTool("options_copilot_stage_control")).toBeUndefined();
+    expect(isOptionsCopilotTool("options_copilot_stage_control")).toBe(true);
     expect(MCP_TOOL_SCOPES.options_copilot_stage_control).toBe("mcp:write");
   });
 });

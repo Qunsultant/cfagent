@@ -7,7 +7,7 @@
  * 403. Creation is PDP-checked through Slice 3 (the delegator
  * must hold every delegated permission in the tenant).
  *
- * RED FIRST: written against src/server/routes/handlers/delegations.ts
+ * RED FIRST: written against src/supra/suprasec/doors/delegations.ts
  * before that module exists. Mirrors the serviceUser route test
  * harness (memory membership store + alias KV seed).
  */
@@ -15,16 +15,16 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handleDelegationRoutes,
   type DelegationRouteDeps,
-} from "../src/server/routes/handlers/delegations";
+} from "@supra/sec/doors/delegations";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
-import { createMemoryDelegationStore, type DelegationStore } from "@supra/sec/authz/delegation";
+import { createDelegation, createMemoryDelegationStore, type DelegationStore } from "@supra/sec/authz/delegation";
 import { createMemoryAgentGrantStore, type AgentGrantStore } from "@supra/sec/authz/agentAccess";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 
-const CREATE = "/api/iaaa/delegations/create";
-const LIST = "/api/iaaa/delegations";
-const REVOKE = "/api/iaaa/delegations/revoke";
+const CREATE = "/api/v2/sec/iaaa/delegations/create";
+const LIST = "/api/v2/sec/iaaa/delegations";
+const REVOKE = "/api/v2/sec/iaaa/delegations/revoke";
 
 const CALLER_LOGIN = "caller-user";
 const CALLER_ID = "caller-id-1";
@@ -133,7 +133,7 @@ const CREATE_BODY = {
 describe("delegation routes (#3153)", () => {
   it("returns null for an unrelated path", async () => {
     const { ctx } = makeCtx({ aliasLogin: CALLER_LOGIN });
-    expect(await call(ctx, "/api/iaaa/other", "GET", undefined, callerHeaders())).toBeNull();
+    expect(await call(ctx, "/api/v2/sec/iaaa/other", "GET", undefined, callerHeaders())).toBeNull();
   });
 
   it("requires a signed-in session: no login header is 401", async () => {
@@ -239,7 +239,6 @@ describe("delegation routes (#3153)", () => {
     const bundle = makeCtx({ aliasLogin: CALLER_LOGIN });
     await seedCaller(bundle, "tenant-admin");
     // Seed a delegation owned by someone else directly in the store.
-    const { createDelegation } = await import("@supra/sec");
     await bundle.memberships.put(membership(OTHER_ID, "tenant-admin"));
     const created = await createDelegation(bundle.memberships, bundle.delegations, {
       delegatorInternalUserId: OTHER_ID,

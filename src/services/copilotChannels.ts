@@ -57,7 +57,7 @@ import {
 } from "../actors/capabilityManifest";
 import {
   registerAgentConfigEntry,
-  resolveAgentConfig,
+  resolveAgentConfigAsync,
   type AgentConfigSource,
 } from "./agentConfigResolver";
 import type { Env } from "../types";
@@ -256,6 +256,7 @@ export function serializeStoredCopilotChannelEntries(
 for (const channel of CAPABILITY_CHANNELS) {
   registerAgentConfigEntry<boolean>({
     id: `channel:${channel}`,
+    storedBackend: "d1",
     layers: ["stored", "env"],
     storedKeys: (identity) =>
       isCopilotRegistrationId(identity.registrationId)
@@ -317,19 +318,19 @@ for (const channel of CAPABILITY_CHANNELS) {
  * (#3741: delegated to the one resolver — the `channel:<id>`
  * entry above; this function's result shape is unchanged.)
  */
-export function resolveCopilotChannel(deps: {
+export async function resolveCopilotChannel(deps: {
   registrationId: CopilotRegistrationId;
   channel: CapabilityChannelId;
   /** The hosting instance's settings reader (absent ⇒ no stored layer). */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** The deployment env (absent ⇒ no env layer). */
   env?: Env | Record<string, unknown> | null;
-}): CopilotChannelResolution {
+}): Promise<CopilotChannelResolution> {
   const { registrationId, channel } = deps;
-  const resolved = resolveAgentConfig(
+  const resolved = await resolveAgentConfigAsync(
     `channel:${channel}`,
     { registrationId },
-    { readSettingRaw: deps.readSettingRaw, env: deps.env },
+    { readSettingRawAsync: async (key) => (await deps.readSettingRaw?.(key)) ?? null, env: deps.env },
   );
   return {
     registrationId,
@@ -341,14 +342,14 @@ export function resolveCopilotChannel(deps: {
 }
 
 /** Resolve every channel switch for one registration. */
-export function resolveCopilotChannels(deps: {
+export async function resolveCopilotChannels(deps: {
   registrationId: CopilotRegistrationId;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   env?: Env | Record<string, unknown> | null;
-}): Record<CapabilityChannelId, CopilotChannelResolution> {
+}): Promise<Record<CapabilityChannelId, CopilotChannelResolution>> {
   const out = {} as Record<CapabilityChannelId, CopilotChannelResolution>;
   for (const channel of CAPABILITY_CHANNELS) {
-    out[channel] = resolveCopilotChannel({ ...deps, channel });
+    out[channel] = await resolveCopilotChannel({ ...deps, channel });
   }
   return out;
 }

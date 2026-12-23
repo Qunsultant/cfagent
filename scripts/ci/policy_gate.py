@@ -43,6 +43,13 @@ messages are not fallback context.
     the §9 "Out of scope:" line — presence only, never a judgment of
     whether the [Out-of-Scope] sub-issues it names are the right ones.
     "None" is a valid value.
+(n) Pin discipline (suprahub-SW-23, gitops §7 pin corollary): added
+    lines in pin/census suites must not assert a literal count (>=2) or
+    a hand-maintained expected list; derive the expected set from the
+    one source (catalogue/registry/home) and assert the invariant
+    (0/1 allowed), or name the source with a 'pin-source:' marker.
+    A new census suite must derive (filesystem/registry/catalogue
+    read), never enumerate by hand.
 (l) Reuse class + dependencies lines (gitops §5/§9, issue #5124): PR body
     must carry the §9 "Reuse class:" line naming one of reuse /
     enhancement / new, and the §9 "Dependencies:" line — presence only,
@@ -247,7 +254,7 @@ def evaluate_policy(
                 "(see gitops §9, issue #4099)"
             )
 
-        # (l) Reuse class + dependencies lines (gitops §5/§9, issue #5124).
+        # (l) Reuse class + dependencies lines (gitops §5/§9, issue #5124):
         # Presence only: the gate checks that the §9 "Reuse class:" line
         # exists and names one of reuse / enhancement / new, and that the
         # §9 "Dependencies:" line exists. "None" is a valid Dependencies
@@ -664,6 +671,38 @@ def evaluate_policy(
                         if old_path == deleted and new_path in added_all:
                             excused_with = new_path
                             break
+                if excused_with is None:
+                    # Identical-duplicate allowance (2026-12-22, #8051
+                    # slice 5): deleting a file whose identical blob
+                    # already lives at another path on head removes a
+                    # duplicate, not content — e.g. a loose root copy
+                    # byte-identical to the copy in its home folder.
+                    _blob = subprocess.run(
+                        ["git", "rev-parse", f"{merge_base}:{deleted}"],
+                        capture_output=True, text=True,
+                    )
+                    if _blob.returncode == 0:
+                        _sha = _blob.stdout.strip()
+                        _tree = subprocess.run(
+                            ["git", "ls-tree", "-r", head],
+                            capture_output=True, text=True, check=True,
+                        ).stdout.splitlines()
+                        for _entry in _tree:
+                            _meta, _, _path = _entry.partition("\t")
+                            _parts = _meta.split()
+                            if len(_parts) == 3 and _parts[2] == _sha and _path != deleted:
+                                excused_with = _path
+                                break
+                if excused_with is None:
+                    # Already-archived allowance (2026-12-22, #8051
+                    # slice 5): the path-mirrored archive copy already
+                    # exists on head (archived in an earlier PR), so
+                    # deleting the remaining live stub completes the
+                    # archive move; content lives in archive/.
+                    for _candidate in _archive_candidates:
+                        if _show(head, _candidate) is not None:
+                            excused_with = _candidate
+                            break
                 if _is_test_file(deleted):
                     old_content = _show(merge_base, deleted)
                     old_names = _test_names(old_content) if old_content is not None else []
@@ -690,10 +729,63 @@ def evaluate_policy(
             deleted_all = remaining
         # Batched-rename guard (2026-12-14): per-file delete commits on a
         # stale branch fire one workflow run (and failure email) each.
+        # Paired archive moves (2026-12-16, owner): a delete-only commit
+        # whose path reappears with identical content at the mirrored
+        # archive/ path in the same PR is a rename, not a deletion —
+        # snapshot publishing cannot batch the rename, so the guard
+        # recognizes the pair. A deprecation header prepended to the
+        # otherwise-identical copy also pairs (gitops §22 header
+        # standard; #7847 proved identical-only pairing steals the
+        # rename pairing from the live successor and trips AOP).
+        # Body-edited archive copies do not pair.
+        def _paired_archive_move(deleted: str) -> bool:
+            _stem, _dot, _ext = deleted.rpartition(".")
+            _candidates = {
+                f"archive/{deleted}",
+                f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+            }
+            _old = _show(merge_base, deleted)
+            if _old is None:
+                return False
+            # Not gated on added_all: git rename detection (-M) pairs
+            # identical copies itself, so they never appear as adds.
+            def _pairs(content):
+                if content is None:
+                    return False
+                if content == _old:
+                    return True
+                if not content.endswith(_old):
+                    return False
+                prefix = content[: -len(_old)] if _old else content
+                # Header-only: comment lines/block + whitespace, and it
+                # must carry the deprecation marker.
+                if "@" + "deprecated" not in prefix:
+                    return False
+                stripped = re.sub(r"/\*.*?\*/", "", prefix, flags=re.S)
+                stripped = re.sub(r"(?m)^\s*(//|#|<!--|-->).*$", "", stripped)
+                return stripped.strip() == ""
+            return any(_pairs(_show(head, candidate)) for candidate in _candidates)
+
         _commits = subprocess.run(
             ["git", "rev-list", "--no-merges", f"{merge_base}..{head}"],
             capture_output=True, text=True, check=True,
         ).stdout.split()
+        # Paired live-successor moves (2026-12-22, #8051): snapshot
+        # publishing cannot batch a rename, so a move lands as one
+        # snapshot commit adding the successor plus one delete-only
+        # commit per old path. When git pairs old and new paths as a
+        # rename in the overall diff (20% threshold, same pairing the
+        # live-successor allowance above uses), the delete-only commit
+        # is part of that rename, not a per-file deletion. Unpaired
+        # deletions still count toward the guard.
+        _rename_paired_old = set()
+        for _line in subprocess.run(
+            ["git", "diff", "--name-status", "--find-renames=20%", f"{merge_base}...{head}"],
+            capture_output=True, text=True, check=True,
+        ).stdout.splitlines():
+            _parts = _line.split("\t")
+            if len(_parts) == 3 and _parts[0].startswith("R"):
+                _rename_paired_old.add(_parts[1])
         _delete_only = 0
         for _c in _commits:
             _st = subprocess.run(
@@ -701,13 +793,17 @@ def evaluate_policy(
                 capture_output=True, text=True, check=True,
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
-                _delete_only += 1
+                _deleted_path = _st[0].split("\t", 1)[1]
+                if _deleted_path not in _rename_paired_old and not _paired_archive_move(_deleted_path):
+                    _delete_only += 1
         if _delete_only > 5:
             failures.append(
                 f"(i) batched-rename guard: PR contains {_delete_only} single-file "
-                "delete-only commits. Moves land as one batched rename commit "
-                "(deprecate in place, archive path-mirrored, or rename to the "
-                "live successor) — never per-file deletions."
+                "delete-only commits not paired with a rename successor or an "
+                "identical mirrored archive/ copy. Moves land as one batched rename commit "
+                "(deprecate in place, archive path-mirrored with identical "
+                "content, or rename to the live successor) — never per-file "
+                "deletions."
             )
         if deleted_all:
             sample = ", ".join(sorted(deleted_all)[:5])
@@ -854,6 +950,115 @@ def evaluate_policy(
                 )
     except Exception as e:
         failures.append(f"(m) AOP verification error: {e}")
+
+    # (n) Pin discipline (suprahub-SW-23): diff-scoped, fail-closed.
+    # Scope: added lines in pin/census suites (filename pin|census or
+    # registered in config/pin-registry.json at head). Literal counts
+    # >=2 and hand-maintained expected lists are change detectors every
+    # additive PR must edit (gitops §7 corollary); derive from the one
+    # source and assert the invariant instead. 0/1 are invariants
+    # (zero outside the home / exactly one home) and pass. A file whose
+    # added lines carry a 'pin-source:' marker names its source and is
+    # exempt — the marker is reviewable, silence is not. A NEW census
+    # suite must show derivation (filesystem/registry/catalogue read);
+    # existing suites ratchet on touch via the added-line rules above.
+    try:
+        registered_pins = set()
+        try:
+            registry_text = subprocess.run(
+                ["git", "show", f"{head}:config/pin-registry.json"],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", check=True,
+            ).stdout
+            for entry in json.loads(registry_text).get("entries", []):
+                if isinstance(entry, dict) and entry.get("test"):
+                    registered_pins.add(entry["test"])
+        except Exception:
+            pass
+        diff_text = subprocess.run(
+            ["git", "diff", f"{merge_base}...{head}"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout
+        added_files = set(subprocess.run(
+            ["git", "diff", "--name-only", "--diff-filter=A",
+             f"{merge_base}...{head}"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout.splitlines())
+        literal_count_res = [
+            re.compile(r"\.toHaveLength\(\s*(\d+)\s*\)"),
+            re.compile(r"\.(?:length|size)\)\s*\.to(?:Be|Equal)\(\s*(\d+)\s*\)"),
+            re.compile(r"expect\([^)]*\.(?:length|size)[^)]*\)\s*\.to(?:Be|Equal)\(\s*(\d+)\s*\)"),
+        ]
+        hand_list_res = [
+            re.compile(r"\bconst\s+(?:EXPECTED|ALLOWLIST|KNOWN|REGISTERED)[A-Z0-9_]*\s*(?::[^=]+)?=\s*\["),
+            re.compile(r"\.toEqual\(\s*\[(?:\s*[\"'][^\"']*[\"']\s*,){2,}"),
+        ]
+        derivation_re = re.compile(
+            r"readdirSync|readFileSync|glob|pin-registry|catalogue|registry|readdir|walk|scan"
+        )
+        current_path = None
+        current_added: List[str] = []
+        pin_chunks = []
+
+        def flush_pin():
+            if current_path is not None:
+                pin_chunks.append((current_path, list(current_added)))
+
+        for line in diff_text.splitlines():
+            if line.startswith("diff --git "):
+                flush_pin()
+                current_path = None
+                current_added = []
+                continue
+            if line.startswith("+++ "):
+                target = line[4:].strip()
+                current_path = target[2:] if target.startswith("b/") else target
+                continue
+            if current_path is not None and line.startswith("+") and not line.startswith("+++"):
+                current_added.append(line[1:])
+        flush_pin()
+        for path, added in pin_chunks:
+            is_pin_suite = (
+                path.startswith("tests/")
+                and path.endswith(".test.ts")
+                and (re.search(r"(pin|census)", path) or path in registered_pins)
+            )
+            if not is_pin_suite:
+                continue
+            if any("pin-source:" in line for line in added):
+                continue
+            for line in added:
+                for pattern in literal_count_res:
+                    match = pattern.search(line)
+                    if match and int(match.group(1)) >= 2:
+                        failures.append(
+                            f"(n) pin discipline: {path} adds a literal-count pin "
+                            f"({line.strip()[:100]}) — derive the size from the "
+                            "catalogue/registry/home it describes or assert the "
+                            "invariant (suprahub-SW-23, gitops §7); name a fixed "
+                            "source with a 'pin-source:' marker if one truly applies"
+                        )
+                        break
+                if any(pattern.search(line) for pattern in hand_list_res):
+                    failures.append(
+                        f"(n) pin discipline: {path} adds a hand-maintained "
+                        f"expected list ({line.strip()[:100]}) — generate the "
+                        "expected set from the one source at test time "
+                        "(suprahub-SW-23); name a fixed source with a "
+                        "'pin-source:' marker if one truly applies"
+                    )
+            if "census" in path and path in added_files:
+                if not any(derivation_re.search(line) for line in added):
+                    failures.append(
+                        f"(n) pin discipline: new census suite {path} shows no "
+                        "derivation (filesystem/registry/catalogue read) — a "
+                        "census generates its expected set from the one source, "
+                        "never enumerates by hand (suprahub-SW-23)"
+                    )
+    except Exception as e:
+        failures.append(f"(n) pin discipline verification error: {e}")
 
     return failures
 
@@ -1047,7 +1252,7 @@ def main() -> int:
         "Policy gate passed: linked issue, lane label, agent hashtag, "
         "CHANGELOG [Unreleased] entry or changelog.d fragment, docs scope, "
         "non-regression guards, no uncovered deletions, deprecation completeness, "
-        "and process documentation line verified."
+        "pin discipline, and process documentation line verified."
     )
     return 0
 

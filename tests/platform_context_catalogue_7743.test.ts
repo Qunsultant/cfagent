@@ -6,7 +6,7 @@ import {
   createPlatformContext, PlatformContextError,
 } from "../src/supra/supraset/core/platformContext";
 import { DEFAULT_PROVIDER_SEEDS } from "../src/supra/supratap/seeds/providers";
-import { DEFAULT_CAPABILITY_ROUTES } from "../src/supra/supratap/seeds/capabilityRoutes";
+import { DEFAULT_CAPABILITY_ROUTES } from "../src/supra/suprareg/core/capabilityRoutes";
 
 describe("#7743 one catalogue + one PlatformContext", () => {
   it("every broker is also a provider; provider-only sources present", () => {
@@ -78,9 +78,7 @@ describe("#7743 one catalogue + one PlatformContext", () => {
         { brokerId: "etrade", mode: "live", assetType: "stock", accountType: "cash", accountId: "a2" },
       ],
       providers: [{ providerId: "alpaca" }, { providerId: "yahoo" }],
-      execution: { runId: "r1" },
       delivery: { channels: [{ channelId: "email", target: "x@y.z" }, { channelId: "slack" }] },
-      observability: { traceId: "tr1" },
     });
     expect(ctx.version).toBe(1);
     expect(ctx.brokers).toHaveLength(2);
@@ -88,7 +86,6 @@ describe("#7743 one catalogue + one PlatformContext", () => {
       identity: { tenantId: "t", principalId: "p", principalType: "user" },
       environment: { name: "paper" },
       brokers: [{ brokerId: "nope", mode: "paper", assetType: "stock", accountType: "cash", accountId: "a" }],
-      execution: {}, observability: {},
     })).toThrow(PlatformContextError);
   });
 });

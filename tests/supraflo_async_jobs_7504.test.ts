@@ -12,7 +12,7 @@ import {
   SUPRAREC_REGISTRY_ENTRY,
   SupraFloAsyncJobsCatalogueSchema,
   supraFloAsyncJobsCatalogue,
-} from "../src/supra/supraflo/asyncJobCatalogue";
+} from "@supra/flo";
 
 describe("supraflo async jobs (#7504)", () => {
   it("catalogue parses against the one schema, both surfaces", () => {

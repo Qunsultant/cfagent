@@ -1,2 +1,2 @@
 /** SupraKno doors — landing home per DO-exit census 2026-12-15 (#7530). */
-export {};
+export const SUPRAKNO_DOORS = [] as const;

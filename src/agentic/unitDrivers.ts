@@ -87,7 +87,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "feed-screener-pipeline",
     kind: "handler",
     entryPoint:
-      "src/agents/orchestrator/meshScreenDoor.ts#runStockScreenViaDoor",
+      "src/supra/suprares/doors/screenerRoutes.ts#executeScreenerOperation",
   },
   {
     capabilityId: "feed-provider-yahoo",
@@ -116,7 +116,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "feed-index-refresh",
     kind: "scheduled-executor",
-    entryPoint: "src/services/indexListJob.ts#executeIndexListRefreshJob",
+    entryPoint: "src/supra/supratap/core/indexListJob.ts#executeIndexListRefreshJob",
   },
   // ---- Enrich ----
   {
@@ -134,32 +134,32 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "generate-screener-pdf",
     kind: "handler",
-    entryPoint: "src/trading/screenerReportPdf.ts#generateScreenerPdf",
+    entryPoint: "src/supra/supradoc/core/renderers/screenerReportPdf.ts#generateScreenerPdf",
   },
   {
     capabilityId: "generate-screener-xlsx",
     kind: "handler",
-    entryPoint: "src/trading/screenerReportXlsx.ts#generateScreenerXlsx",
+    entryPoint: "src/supra/supradoc/core/renderers/screenerReportXlsx.ts#generateScreenerXlsx",
   },
   {
     capabilityId: "generate-screener-csv",
     kind: "handler",
-    entryPoint: "src/trading/screenerReportCsv.ts#generateScreenerCsv",
+    entryPoint: "src/supra/supradoc/core/renderers/screenerReportCsv.ts#generateScreenerCsv",
   },
   {
     capabilityId: "generate-options-pdf",
     kind: "handler",
-    entryPoint: "src/trading/optionsReportPdf.ts#generateOptionsPdf",
+    entryPoint: "src/supra/supradoc/core/renderers/optionsReportPdf.ts#generateOptionsPdf",
   },
   {
     capabilityId: "generate-options-xlsx",
     kind: "handler",
-    entryPoint: "src/trading/optionsReportXlsx.ts#generateOptionsXlsx",
+    entryPoint: "src/supra/supradoc/core/renderers/optionsReportXlsx.ts#generateOptionsXlsx",
   },
   {
     capabilityId: "generate-research-pdf",
     kind: "handler",
-    entryPoint: "src/trading/researchReportPdf.ts#generateResearchPdf",
+    entryPoint: "src/supra/supradoc/core/renderers/researchReportPdf.ts#generateResearchPdf",
   },
   // ---- Store ----
   {
@@ -238,13 +238,13 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "deliver-slack",
     kind: "handler",
     entryPoint:
-      "src/events/screenerPublishers.ts#publishScreenerCompleted",
+      "src/supra/suprapub/adapters/screenerPublishers.ts#publishScreenerCompleted",
   },
   {
     capabilityId: "deliver-email",
     kind: "handler",
     entryPoint:
-      "src/agents/orchestrator/reportDispatch.ts#sendReportEmail",
+      "src/supra/suprapub/adapters/reportDispatch.ts#sendReportEmail",
   },
   {
     capabilityId: "deliver-channel",
@@ -255,7 +255,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "deliver-social",
     kind: "scheduled-executor",
-    entryPoint: "src/agents/social/goalExecutor.ts#executeSocialGoal",
+    entryPoint: "src/supra/suprapub/adapters/socialGoalExecutor.ts#executeSocialGoal",
   },
   {
     capabilityId: "deliver-resource-cap-alert",

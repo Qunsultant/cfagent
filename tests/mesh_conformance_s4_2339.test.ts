@@ -541,6 +541,19 @@ const byClass = new Map(MATRIX.map((r) => [r.className, r]));
 const agentSource = (className: string): string => {
   const entry = MESH_AGENTS.find((a) => a.className === className);
   if (!entry) throw new Error(`no registry entry for ${className}`);
+  if (className === "ScheduledAgent") {
+    // #7606: the agent file is a thin wrapper; its implementation
+    // lives in the SupraTik folders. Source facts are pinned
+    // against wrapper + extracted homes together.
+    return [
+      read(entry.sourceFile),
+      read("src/supra/supratik/config/host.ts"),
+      read("src/supra/supratik/core/serviceTriggers.ts"),
+      read("src/supra/supratik/core/goalExecution.ts"),
+      read("src/supra/supratik/core/synthesized.ts"),
+      read("src/supra/supratik/adapters/doHost.ts"),
+    ].join("\n");
+  }
   return read(entry.sourceFile);
 };
 const PORT_THINK_CLASSES = MESH_AGENTS.filter((a) => a.base === "PortThink").map(
@@ -770,7 +783,10 @@ describe("identity pins — round 1 (#2339)", () => {
 describe("state pins — round 1 (#2339)", () => {
   it("agents whose state cell is IMPLEMENTED actually use ctx.storage; agents whose cell is NOT-APPLICABLE do not", () => {
     for (const row of MATRIX) {
-      const uses = agentSource(row.className).includes("ctx.storage");
+      const uses =
+        agentSource(row.className).includes("ctx.storage") ||
+        // #7606: ScheduledAgent state arrives through the host port.
+        agentSource(row.className).includes("agent.ctx?.storage");
       if (row.cells.state.state === "IMPLEMENTED") {
         expect(uses, row.className).toBe(true);
       } else if (row.cells.state.state === "NOT-APPLICABLE") {
@@ -867,11 +883,10 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent, ScheduledAgent, ScreenerAgent and TickerAgent", () => {
+  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent, ScreenerAgent and TickerAgent", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
       "ResearchAgent",
-      "ScheduledAgent",
       "ScreenerAgent",
       "TickerAgent",
     ]);
@@ -879,7 +894,7 @@ describe("fleet fact pins (#2339)", () => {
 
   it("SDK scheduler calls appear exactly in the agents whose sdk-scheduling cell is IMPLEMENTED", () => {
     const withCalls = MATRIX.filter((r) =>
-      /this\.schedule\(|this\.scheduleEvery\(/.test(agentSource(r.className)),
+      /this\.(host\.)?schedule\(|this\.(host\.)?scheduleEvery\(/.test(agentSource(r.className)),
     ).map((r) => r.className);
     const classified = MATRIX.filter(
       (r) => r.cells["sdk-scheduling"].state === "IMPLEMENTED",

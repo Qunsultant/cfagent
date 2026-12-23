@@ -66,7 +66,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real
 // `@cloudflare/think` Think class sits between PortThink and the
-// SDK Agent, so `super.onStart` in ScheduledAgent.onStart has
+// SDK Agent, so `super.onStart` in ScheduledAgent.runServiceTriggers has
 // nothing to resolve to under the mocks. Stand in for the SDK
 // lifecycle hook on the parent prototype (production resolves it
 // through the real Agent).
@@ -112,6 +112,7 @@ function makeScheduledHarness(opts: { context?: Record<string, unknown> } = {}) 
   const forwarded: Request[] = [];
   const rpcCalls: Array<{ callback: string; payload: unknown }> = [];
   const d1 = new MockD1Database();
+  d1.sqlite.prepare("UPDATE unified_schedules SET state = 'active' WHERE kind = 'internal'").run(); // #7654 seeded paused
   const env = {
     AGENT_DB: d1,
     ORCHESTRATOR_AGENT: {
@@ -191,7 +192,7 @@ afterEach(() => {
 
 describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121)", () => {
   it("feed-snapshot mints a feed job on this host and arms its execution here", async () => {
-    const { agent, d1, forwarded, scheduleCalls } = makeScheduledHarness({
+    const { agent, d1, forwarded } = makeScheduledHarness({
       context: { userLogin: "owner", environment: "TEST" },
     });
     const res = await agent.onRequest(
@@ -218,14 +219,16 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
       status: "queued",
       session_id: "scheduled-default",
     });
-    // The executeAsyncJob alarm was armed here (the arming moved).
-    expect(
-      scheduleCalls.filter((c) => c.callback === "executeAsyncJob"),
-    ).toHaveLength(1);
-    expect(
-      (scheduleCalls.find((c) => c.callback === "executeAsyncJob")?.payload as { jobId?: unknown })
-        ?.jobId,
-    ).toBe(body.jobId);
+    // The executeAsyncJob alarm was armed here — D1 alarm record
+    // (#7838 DO-free arming), payload carrying this job id.
+    const alarmRows = d1.sqlite
+      .prepare("SELECT definition_json AS definition FROM unified_schedules WHERE state = 'active'")
+      .all() as Array<{ definition: string }>;
+    const armed = alarmRows
+      .map((r) => JSON.parse(r.definition))
+      .filter((d) => d.callback === "executeAsyncJob");
+    expect(armed).toHaveLength(1);
+    expect(armed[0].payload?.jobId).toBe(body.jobId);
     // No feed-snapshot fetch to the orchestrator: the delegation is gone.
     expect(forwarded.map((r) => r.url)).not.toContain(
       expect.stringContaining("feed-snapshot"),
@@ -249,7 +252,7 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
     const rows = listJobs(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("failed");
-    expect(String(rows[0].error)).toContain("routeRequest is not wired on ScheduledAgent");
+    expect(String(rows[0].error)).toContain("FAILURE_ASYNC_JOB_PORT_UNWIRED");
     // The callback ledger row records the dispatch (which completed);
     // the job's failure lives on the job row, not the callback row.
     // No schedule id is stamped, so the row id is the
@@ -291,23 +294,26 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
   });
 
   it("onStart re-arms this host's queued jobs", async () => {
-    const { agent, scheduleCalls } = makeScheduledHarness({
+    const { agent, d1 } = makeScheduledHarness({
       context: { userLogin: "owner", environment: "TEST" },
     });
     const submitted = await (agent as any).submitAsyncJob({
       capability: "feed.snapshot",
       payload: { userLogin: "owner", symbols: [{ symbol: "AAPL" }] },
     });
-    const armsBefore = scheduleCalls.filter((c) => c.callback === "executeAsyncJob").length;
-    await agent.onStart();
-    // The recovery re-armed the queued job (one more executeAsyncJob
-    // arm for the same job id), plus the sweep one-shot ran.
-    const rearms = scheduleCalls.filter(
-      (c) =>
-        c.callback === "executeAsyncJob" &&
-        (c.payload as { jobId?: unknown })?.jobId === submitted.jobId,
-    );
-    expect(rearms.length).toBeGreaterThanOrEqual(armsBefore + 1);
+    const armedFor = () =>
+      (d1.sqlite
+        .prepare("SELECT definition_json AS definition FROM unified_schedules WHERE state = 'active'")
+        .all() as Array<{ definition: string }>)
+        .map((r) => JSON.parse(r.definition))
+        .filter(
+          (d) => d.callback === "executeAsyncJob" && d.payload?.jobId === submitted.jobId,
+        );
+    const armsBefore = armedFor().length;
+    await agent.runServiceTriggers();
+    // The recovery re-armed the queued job in D1 (#7838): at least
+    // one active executeAsyncJob alarm for the same job id.
+    expect(armedFor().length).toBeGreaterThanOrEqual(Math.max(armsBefore, 1));
   });
 
   it("scheduleScreenerFollowups stays unwired on the routes context", async () => {

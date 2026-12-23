@@ -28,8 +28,8 @@ const COMPLETED_LEDGER = [
 
 function genericDeepest(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    generateJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-    analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
+    generateJobId: "yahoo-quotes-enrich-analyze-generate",
+    analyzeJobId: "yahoo-quotes-enrich-analyze",
     sourceId: "yahoo",
     dataset: "quotes",
     generateRunId: "generate-run-1",

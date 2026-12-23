@@ -9,4 +9,5 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { SUPRAEXE_IDENTITY } from "./core/identity";
+export { createD1LadderStateStore } from "./adapters/d1LadderStateAdapter";

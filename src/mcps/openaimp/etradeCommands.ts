@@ -34,7 +34,7 @@ import {
   checkEtradeExecuteGate,
   resolveEtradeAuthorizerDid,
 } from "../../services/etradeExecutionGate";
-import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import { orderPayloadHash, parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
 import { createTradePorts } from "../../data/createTradePorts";
 import { BrowserService } from "../../services/browserAgent";
@@ -349,7 +349,7 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
     // #7221: the gate reads the draft through the D1 trades port
     // (async now); in MCP the session id IS the login, so the
     // session scope is the login's identity set.
-    const existingRecord = await checkEtradeExecuteGate(createTradePorts(context.env, context.orm), { orderId, authorizerDid, sessionId: context.sessionId });
+    const existingRecord = await checkEtradeExecuteGate(await createTradePorts(context.env, context.orm), { orderId, authorizerDid, sessionId: context.sessionId });
 
     if (decision === "rejected") {
       const result = await etrade.executeOrder(orderId, authorizerDid, decision);
@@ -388,7 +388,7 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
       });
       if (result.success) {
         // #7221: the executed-status update moves to the D1 port.
-        const trades = createTradePorts(context.env, context.orm);
+        const trades = await createTradePorts(context.env, context.orm);
         await trades?.update(orderId, {
           status: "executed",
           orderRef: result.executionId,

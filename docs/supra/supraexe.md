@@ -6,13 +6,22 @@
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
-SupraExe owns broker order execution: orders and fills. It performs the
-broker-order side effect as an authorized step within a SupraFlo run — not as
-a second engine. Execution is paper-first today; institutional routing
-algorithms are incomplete.
+SupraExe owns order placement, order lifecycle, and fills for every asset
+type. It consumes real-time data through SupraTap and performs the order
+side effect as an authorized step within a SupraFlo run — not as a second
+engine, and with no broker/provider adapters of its own. Execution is
+paper-first today; institutional routing algorithms are incomplete.
 
 SupraExe does not size positions or set risk limits. SupraCap sizes;
 SupraPre sets the limits that gate execution.
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Order placement, order lifecycle, fills, asset-type execution rules | Broker/provider adapters (consumes SupraTap real-time), sizing, risk limits |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
 
 ## 1. Execution contract
 
@@ -30,10 +39,10 @@ SupraPre sets the limits that gate execution.
 
 ## 2. Execution on main
 
-Broker execution exists (paper-first) in Workers broker adapters, with
-`TRADE_WORKFLOW` for approval/lifecycle coordination, D1 orders/fills/
-reconciliation, and the `TradingAgent` DO where agent-backed. Institutional
-routing algorithms are incomplete.
+Broker execution exists (paper-first), with `TRADE_WORKFLOW` for
+approval/lifecycle coordination, orders/fills/reconciliation records, and
+real-time data consumed through SupraTap. Institutional routing
+algorithms are incomplete.
 
 ## 3. Boundaries
 
@@ -76,10 +85,23 @@ that reader's validation, not copied into this document as a second list.
 
 | Product | Complete features | Evidence |
 |---|---|---|
-| Broker execution | Orders and fills; paper-first; approval/lifecycle coordination; D1 orders/fills/reconciliation | Workers broker adapters; `TRADE_WORKFLOW`; `TradingAgent`, supralab.md §3 |
+| Broker execution | Orders, lifecycle, and fills; paper-first; approval/lifecycle coordination; orders/fills/reconciliation records | SupraTap real-time data; `TRADE_WORKFLOW`, supralab.md §3 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+**DO-exit D1 adapters (#7530):** `src/supra/supraexe/adapters/d1LadderStateAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+- #8059 broker seed rows still sit in `src/supra/supraexe/seeds/brokers.ts`,
+  predating the 2026-12-22 decision; broker definitions belong with the
+  SupraTap broker adapters and SupraReg catalogue metadata. Correcting the
+  seed home is code work outside the document change.
+## Providers vs brokers (owner decision 2026-12-22, supersedes #8055)
+
+SupraExe holds no broker or provider adapters. Brokers live only in
+`supratap/adapters/brokers/` and providers only in
+`supratap/adapters/providers/`. SupraExe consumes SupraTap real-time data
+and places orders only after SupraCap sizing, SupraPre risk clearance, and
+human approval.

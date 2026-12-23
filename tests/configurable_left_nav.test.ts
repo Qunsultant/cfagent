@@ -35,10 +35,10 @@ describe("navConfig - externalized navigation and sub-menu configuration", () =>
     }
   });
 
-  it("configures Stock Hub with sub-menu options for stocks and research (#2896)", () => {
+  it("configures Equity Hub with sub-menu options for stocks and research (#2896)", () => {
     const screenersItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-hub");
     expect(screenersItem).toBeDefined();
-    expect(screenersItem?.label).toBe("Stock Hub");
+    expect(screenersItem?.label).toBe("Equity Hub");
     expect(screenersItem?.subItems).toBeDefined();
     expect(screenersItem!.subItems!.length).toBeGreaterThanOrEqual(2);
 

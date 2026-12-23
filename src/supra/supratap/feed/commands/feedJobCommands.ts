@@ -33,7 +33,7 @@ import { createRunBridgePorts } from "../../../../agents/orchestrator/runBridge"
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The feed job's source or name: a provider (yahoo, alpaca, etrade, public), a universe (nasdaq100, sp100), \"fundamentals\" for the Yahoo fundamentals job, \"technicals\" for the Yahoo technicals job (persisted daily bars), \"sentiment\" for the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX), or an exact feed job id (e.g. yahoo-nasdaq100-quotes).",
+    "The feed job's source or name: a provider (yahoo, alpaca, etrade, public), a universe (nasdaq100, sp100), \"fundamentals\" for the Yahoo fundamentals job, \"technicals\" for the Yahoo technicals job (persisted daily bars), \"sentiment\" for the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX), or an exact feed job id (e.g. yahoo-quotes).",
 } as const;
 
 /**

@@ -57,22 +57,22 @@ function installFetch() {
   failIds = new Map();
   (globalThis as any).fetch = vi.fn(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (path === "/api/schedule/goals" && method === "GET") {
+    if (path === "/api/v2/tik/api_tik_goal_list" && method === "GET") {
       return jsonResponse({ ok: true, goals: existingGoals });
     }
-    if (path.startsWith("/api/schedule/ticks")) {
-      return jsonResponse({ ok: true, ticks: [] });
+    if (path.startsWith("/api/v2/tik/api_tik_schedule_tick_list")) {
+      return jsonResponse({ data: { ok: true, ticks: [] } });
     }
     if (path.startsWith("/api/schedule/runs")) {
       return jsonResponse({ ok: true, runs: [] });
     }
-    if (path === "/api/schedule/operations" && method === "GET") {
-      return jsonResponse({ ok: true, operations: OPERATIONS });
+    if (path === "/api/v2/tik/api_tik_schedule_operation_list" && method === "GET") {
+      return jsonResponse({ data: { ok: true, operations: OPERATIONS } });
     }
-    if (path === "/api/schedule/builtin-goals" && method === "GET") {
-      return jsonResponse({ ok: true, goals: BUILTINS });
+    if (path === "/api/v2/tik/api_tik_goal_builtin_list" && method === "GET") {
+      return jsonResponse({ data: { ok: true, goals: BUILTINS, removedBuiltinGoalIds: [] } });
     }
-    if (path === "/api/schedule/goals" && method === "POST") {
+    if (path === "/api/v2/tik/api_tik_goal_create" && method === "POST") {
       const body = JSON.parse(String(init?.body ?? "{}"));
       posted.push({ path, body });
       const failure = failIds.get(body.id);
@@ -193,7 +193,7 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
     });
     await act(async () => {});
     expect(posted).toHaveLength(1);
-    expect(posted[0].body).toMatchObject({ id: "daily-social-post", enabled: false, timeZone: "America/New_York" });
+    expect(posted[0].body).toMatchObject({ id: "daily-social-post", enabled: false, timezone: "America/New_York" });
   });
 
   it("selecting a built-in without a timeZone leaves the form default", async () => {
@@ -209,7 +209,7 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
 
   it("an already-present goal is marked in the dropdown and selecting it surfaces that it exists", async () => {
     existingGoals = [
-      { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
+      { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timezone: "UTC" },
     ];
     await renderPanel();
     const options = Array.from(builtinSelect().options).map((o) => o.textContent ?? "");
@@ -225,7 +225,7 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
 
   it("seed-all adds only the missing goals in order, skips existing ones, and reports per-goal results", async () => {
     existingGoals = [
-      { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
+      { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timezone: "UTC" },
     ];
     await renderPanel();
     await act(async () => {

@@ -17,6 +17,14 @@ configuration consolidation is programme #6899, and the pipeline-policy
 resolver still carries recorded code defaults today. This document states the
 boundary and the current state without claiming the programme is complete.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Configuration and the one platform context composition | Catalogue definitions, adapters, data |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 **Foundation home landed (#7627, sub-issue of #7313):**
 `src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
 `@supra/set` barrel; pipeline-policy and quota-policy resolvers moved
@@ -114,6 +122,39 @@ ScreenerAgent, the IAAA usage view) all resolve the same way, so one
 stored value governs every entry point; the D1 counter port and the
 audited admin override are reused untouched.
 
+### Persona surface compositions
+
+Each persona's surface composition — the ordered availability ids
+(surface ids, `surface:view` for sub-surfaces) that persona may see —
+is a SupraSet settings family (`persona`, owner SupraExp,
+`src/supra/supraset/core/personaSettings.ts`, #7838) on the same
+pattern:
+
+```text
+settings (persona.*) > recorded default
+```
+
+`PERSONA_SETTING_KEYS` is the single list of `persona.*` keys
+(`persona.consumer.surfaces`, `persona.tenant.surfaces`,
+`persona.platform.surfaces`, `persona.admin.surfaces`). The recorded
+defaults are derived from `personaCompositions` in SupraExp's
+navigation registry (`src/supra/supraexp/config/nav-config.json`, read
+through the `@supra/exp` barrel) and stored as JSON-stringified
+surface-id arrays — the registry is the one home, never a second
+literal copy. `validatePersonaSetting` refuses unknown keys, empty
+values, non-JSON values, values that are not arrays of strings, and
+surface ids outside the union of the default compositions, each by
+name. `readPersonaSettings` falls back to a persona's recorded
+default when its stored value is missing or invalid, so a corrupt
+stored value never blanks a persona's surfaces.
+
+Compositions are platform-global configuration; stored values
+currently scope per-caller via the existing settings door
+(`GET/POST /api/v2/set/settings/persona` + MCP
+`set_settings_read`/`set_settings_write`). The scope/write-gate
+extension that makes a stored composition govern platform-wide is
+Slice 3 enforcement; until then the recorded defaults govern.
+
 ### Manual delivery resolution
 
 `resolveManualDelivery` composes the pipeline policy for a manual/panel run:
@@ -209,6 +250,12 @@ finished.
   resolve before the SupraSec quota gate charges a run; the D1
   counter port and the audited admin override are SupraSec's, reused
   untouched.
+- **SupraSet → SupraExp:** per-persona surface compositions
+  (`persona.consumer.surfaces`, `persona.tenant.surfaces`,
+  `persona.platform.surfaces`, `persona.admin.surfaces`) with
+  defaults derived from the navigation registry's
+  `personaCompositions`; SupraExp owns the surfaces and the
+  registry, SupraSet owns the stored-setting family.
 - **SupraSet → SupraRec:** resolved defaults/provenance are stamped into run
   records so a later reader can prove which values governed the run.
 - **SupraReg → SupraSet:** registered parameter declarations name which
@@ -239,6 +286,10 @@ that reader's validation, not copied into this document as a second list.
 | Quota settings keys | All 4 keys: `quota.enabled`, `quota.daily`, `quota.weekly`, `quota.monthly` | `QUOTA_POLICY_SETTING_KEYS` |
 | Quota settings validation | Unknown-key refusal; empty-value refusal; limits whole-number >= 1, no upper bound; enabled true/false; missing key refuses by name (`Missing quota config: quota.<key>`) | `validateUserRequestQuotaSetting` |
 | Quota settings surface | `GET /api/trading/settings/quota-policy`, `POST /api/trading/settings/quota-policy`, Quota Policy panel enumerating the same key list, mounted in the Data Hub pipeline-policy view | `src/server/routes/quotaPolicyWorkerApi.ts`, `src/client/QuotaPolicyPanel.tsx` |
+| Persona surface compositions | `consumer`, `tenant`, `platform`, `admin` compositions as ordered availability-id lists; defaults derived from the navigation registry's `personaCompositions` (one home, no second literal); invalid stored value falls back to the recorded default | `readPersonaSettings`, `src/supra/supraset/core/personaSettings.ts`, #7838 |
+| Persona settings keys | All 4 keys: `persona.consumer.surfaces`, `persona.tenant.surfaces`, `persona.platform.surfaces`, `persona.admin.surfaces` | `PERSONA_SETTING_KEYS` |
+| Persona settings validation | Unknown-key refusal; empty-value refusal; non-JSON refusal; non-string-array refusal; unknown surface id refused by name (known ids are the union of the default compositions) | `validatePersonaSetting` |
+| Persona settings surface | `GET/POST /api/v2/set/settings/persona` + MCP `set_settings_read`/`set_settings_write` through the settings-family contract; stored values scope per-caller until the Slice 3 scope/write-gate enforcement, recorded defaults govern until then | `SUPRASET_SETTING_FAMILIES` (`persona`, owner SupraExp) |
 | Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
 | Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
 | Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 closed (shard keys settable from the Define view); quota policy externalized (#7322, settings > env > recorded default, UX panel); census pin + duplicated-default removal still open | #6899, #6755, #7322 |
@@ -248,3 +299,13 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## `pub` family — failed-send retry policy (#7890)
+
+`pub.retry.enabled` (default `true`) and `pub.retry.maxAttempts`
+(default `3`, total attempts including the original send) are the
+SupraPub failed-send retry policy on the one settings contract
+(`pubRetrySettings.ts`), readable/writable through the existing
+settings door (family enum derived). B1 (#7885) adds the deliver-job
+keys to this same `pub` family; the second slice to merge unions
+keys/defaults/validators into the one entry.

@@ -9,3 +9,7 @@ Capability doc: [`../suprasoc.md`](../suprasoc.md). Catalogue index: [`../supraw
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
 SupraSoc owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraSoc way joins this file as `suprasoc-SW-1` with pattern and enforcement defined, approved on entry.
+
+BizCopilot administration follows the governing ways above: one executor
+per activity, consumed through its MCP tool (issue 7466); no
+deterministic branch or parser in the agent turn.

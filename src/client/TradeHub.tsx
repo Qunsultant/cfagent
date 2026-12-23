@@ -74,7 +74,8 @@ import { LedgerPanel } from "./LedgerPanel";
 import { OmnichannelPanel } from "./OmnichannelPanel";
 import { VoicePanel } from "./VoicePanel";
 import { OptionsHub, type OptionsHubTab } from "./OptionsHub";
-import { StockHub } from "./StockHub";
+import { EquityHub } from "./EquityHub";
+import { StockScreenerV2FluentSurface } from "@supra/exp";
 import { BrokerDynamicMenu, type BrokerDynamicMenuProps } from "./BrokerDynamicMenu";
 import {
   fetchBrokerEnvironment,
@@ -117,6 +118,7 @@ export type TradingSubTab =
   | "autopilot"
   | "scanner"
   | "stock-hub"
+  | "stock-screener-v2"
   | "reports"
   | "goal-screen"
   | "ooda"
@@ -260,7 +262,7 @@ export function TradeHub({
   // here. No initialTab is passed: the hub reads the tab from the
   // URL through the shared hook (issue 4627 — a hardcoded
   // initialTab won at mount and a fresh load of
-  // ?tab=stock-hub&view=research landed on stocks instead); the
+  // ?tab=stock-screener-v2&view=research landed on stocks instead); the
   // hook's defaultTab covers the bare URL.
   const renderScreenersHub = () => (
     // #6248: the hub's registry + binding panels are removed (binding
@@ -282,11 +284,14 @@ export function TradeHub({
     />
   );
 
-  // Issue 4627: no initialTab — StockHub reads its tab from the
+  // Issue 4627: no initialTab — EquityHub reads its tab from the
   // URL through the shared hook; the hook's defaultTab ("stocks")
   // covers the bare URL.
-  const renderStockHub = () => (
-    <StockHub
+  // #7838 owner correction: original EquityHub/StockHub untouched at
+  // its own ?tab=stock-hub entry; Stock Screener v2 is its own
+  // sub-menu entry + sub-tab rendering the Fluent page only.
+  const renderEquityHub = () => (
+    <EquityHub
       activeEnv={activeEnv}
       userLogin={user?.login}
       user={user}
@@ -296,6 +301,8 @@ export function TradeHub({
       onJobStateChange={setOptionsJob}
     />
   );
+
+  const renderStockScreenerV2 = () => <StockScreenerV2FluentSurface />;
 
   useEffect(() => {
     if (activeSubTab && activeSubTab !== subTab) {
@@ -950,7 +957,7 @@ export function TradeHub({
     const envToUse = override || activeEnv;
     setOauthLoading(true);
     try {
-      const { data, response } = await platformApiClient.GET("/api/etrade/oauth/status", {
+      const { data, response } = await platformApiClient.GET("/api/v2/sec/etrade/oauth/status", {
         headers: { "x-environment": envToUse },
       });
       if (response.ok) {
@@ -994,7 +1001,7 @@ export function TradeHub({
       ? window.setTimeout(() => controller.abort(), 30000)
       : undefined;
     try {
-      const { data, error, response } = await platformApiClient.GET("/api/etrade/oauth/start", {
+      const { data, error, response } = await platformApiClient.GET("/api/v2/sec/etrade/oauth/start", {
         headers: { "x-environment": envToUse },
         signal: controller?.signal,
       });
@@ -1036,7 +1043,7 @@ export function TradeHub({
     setOauthSubmitting(true);
     setOauthMsg("");
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/verifier", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/verifier", {
         headers: { "x-environment": activeEnv },
         body: {
           verifier: oauthPin.trim(),
@@ -1067,7 +1074,7 @@ export function TradeHub({
     setOauthLoading(true);
     setOauthMsg("");
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/renew", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/renew", {
         headers: { "x-environment": activeEnv },
       });
       const body = (response.ok ? data : error) as { success?: unknown; error?: unknown } | undefined;
@@ -1097,7 +1104,7 @@ export function TradeHub({
       // confirmed revoke. A failed revoke leaves the panel exactly
       // as the server reports it — no optimistic flip, no blind
       // refetch snap-back.
-      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/revoke", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/revoke", {
         headers: { "x-environment": activeEnv },
       });
       const body = (response.ok ? data : error) as { success?: unknown; error?: unknown; message?: unknown } | undefined;
@@ -1870,7 +1877,8 @@ export function TradeHub({
     const tabLabels: Record<typeof effectiveSubTab, string> = {
       autopilot: "Autopilot Control Center",
       scanner: "Strategy/Symbol Scanner",
-      "stock-hub": "Stock Hub",
+      "stock-hub": "Equity Hub",
+      "stock-screener-v2": "Stock Screener v2",
       reports: "Reports",
       "goal-screen": "Goal Screen",
       ooda: "OODA Research",
@@ -2304,7 +2312,8 @@ export function TradeHub({
       {effectiveSubTab === "iv-history" && renderOptionsHub("iv-history")}
 
       {effectiveSubTab === "assets-hub" && renderScreenersHub()}
-      {effectiveSubTab === "stock-hub" && renderStockHub()}
+      {effectiveSubTab === "stock-hub" && renderEquityHub()}
+      {effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()}
 
       {/* Issue #2970: reports, schedules, goal-screen, review, and
           track-record render their panels directly — the same props

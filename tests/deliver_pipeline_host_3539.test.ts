@@ -64,7 +64,7 @@ function makeHostContext(env: Partial<Env> = {}) {
   return { ctx, sql, d1 };
 }
 
-const GENERATE_ID = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+const GENERATE_ID = "yahoo-quotes-enrich-analyze-generate";
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
 
 function note(overrides: Partial<PipelineCompletionNote> = {}): PipelineCompletionNote {
@@ -95,10 +95,10 @@ describe("the generate → deliver host hand-off (#3539)", () => {
   it("the host manages the nineteen deliver jobs", () => {
     // #7523 — 19 → 4 (see deliver_pipeline_jobs).
     expect(pipelineDeliverJobIds()).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "etrade-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "public-nasdaq100-quotes-enrich-analyze-generate-deliver",
+      "yahoo-quotes-enrich-analyze-generate-deliver",
+      "alpaca-quotes-enrich-analyze-generate-deliver",
+      "etrade-quotes-enrich-analyze-generate-deliver",
+      "public-quotes-enrich-analyze-generate-deliver",
     ]);
   });
 
@@ -130,7 +130,7 @@ describe("the generate → deliver host hand-off (#3539)", () => {
     const { ctx, d1 } = makeHostContext();
     await dispatchDeliverAfterGenerateCompletion(
       undefined, undefined, ctx,
-      note({ jobId: "yahoo-nasdaq100-quotes" }),
+      note({ jobId: "yahoo-quotes" }),
     );
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));
@@ -141,7 +141,7 @@ describe("the generate → deliver host hand-off (#3539)", () => {
     const { ctx, d1 } = makeHostContext();
     await dispatchDeliverAfterGenerateCompletion(
       undefined, undefined, ctx,
-      note({ jobId: "yahoo-nasdaq100-quotes-enrich" }),
+      note({ jobId: "yahoo-quotes-enrich" }),
     );
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));
@@ -152,7 +152,7 @@ describe("the generate → deliver host hand-off (#3539)", () => {
     const { ctx, d1 } = makeHostContext();
     await dispatchDeliverAfterGenerateCompletion(
       undefined, undefined, ctx,
-      note({ jobId: "yahoo-nasdaq100-quotes-enrich-analyze" }),
+      note({ jobId: "yahoo-quotes-enrich-analyze" }),
     );
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));

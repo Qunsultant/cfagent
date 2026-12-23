@@ -63,7 +63,7 @@ function makeHostContext(env: Partial<Env> = {}) {
   return { ctx, sql, d1 };
 }
 
-const ANALYZE_ID = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_ID = "yahoo-quotes-enrich-analyze";
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 
 function note(overrides: Partial<PipelineCompletionNote> = {}): PipelineCompletionNote {
@@ -94,10 +94,10 @@ describe("the analyze → generate host hand-off (#3538)", () => {
   it("the host manages the nineteen generate jobs", () => {
     // #7523 — 19 → 4 (see generate_pipeline_jobs).
     expect(pipelineGenerateJobIds()).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate",
-      "etrade-nasdaq100-quotes-enrich-analyze-generate",
-      "public-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
+      "alpaca-quotes-enrich-analyze-generate",
+      "etrade-quotes-enrich-analyze-generate",
+      "public-quotes-enrich-analyze-generate",
     ]);
   });
 
@@ -129,7 +129,7 @@ describe("the analyze → generate host hand-off (#3538)", () => {
     const { ctx, d1 } = makeHostContext();
     await dispatchGenerateAfterAnalyzeCompletion(
       undefined, undefined, ctx,
-      note({ jobId: "yahoo-nasdaq100-quotes" }),
+      note({ jobId: "yahoo-quotes" }),
     );
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));
@@ -140,7 +140,7 @@ describe("the analyze → generate host hand-off (#3538)", () => {
     const { ctx, d1 } = makeHostContext();
     await dispatchGenerateAfterAnalyzeCompletion(
       undefined, undefined, ctx,
-      note({ jobId: "yahoo-nasdaq100-quotes-enrich" }),
+      note({ jobId: "yahoo-quotes-enrich" }),
     );
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));

@@ -128,7 +128,7 @@ describe("brand manifest (issue #6709)", () => {
     expect(manifest.supraStackLabel).toBe("SupraStack");
   });
 
-  it("pins the SupraStack mapping (proposed, platforms.md §§1–2) and the unmapped features", () => {
+  it("pins the SupraStack mapping (proposed, hubs/README.md §§1–2) and the unmapped features", () => {
     const manifest = getBrandManifest();
     const byKey = new Map(manifest.capabilities.map((capability) => [capability.key, capability]));
     expect(byKey.get("supraflo")?.supraStack).toEqual({
@@ -178,7 +178,7 @@ describe("brand manifest (issue #6709)", () => {
       platform: "Experience platform",
       owner: "CPO",
     });
-    // Unmapped features: 14 with no capability + Stock Hub partial.
+    // Unmapped features: 14 with no capability + Stock Hub partial (#7838: Equity Hub renamed).
     // SecurityHub is NOT listed — SupraSec claims it (see consistency
     // pin below), so the 15-item draft list loses exactly that one.
     expect(manifest.unmappedFeatures.map((feature) => feature.label)).toEqual([
@@ -200,7 +200,7 @@ describe("brand manifest (issue #6709)", () => {
     ]);
     expect(manifest.unmappedFeatures.find((feature) => feature.label === "Stock Hub")).toEqual({
       label: "Stock Hub",
-      tab: "stock-hub",
+      tab: "stock-screener-v2",
       note: "Partial — only its Research view is mapped (SupraBox); Stock Screener, Patterns, Opportunity Hunt, Presets are not.",
     });
     // Consistency: fully-unmapped tabs are claimed by no capability
@@ -228,7 +228,7 @@ describe("brand manifest (issue #6709)", () => {
       "Workflow execution — the only executor in the platform.",
     );
     expect(byKey.get("supraflo")?.route).toEqual({ tab: "workflow-runs" });
-    expect(byKey.get("suprabox")?.route).toEqual({ tab: "stock-hub", view: "research" });
+    expect(byKey.get("suprabox")?.route).toEqual({ tab: "stock-screener-v2", view: "research" });
     expect(byKey.get("suprakno")?.surfaces).toEqual([
       { label: "Docs & Reports", tab: "docs" },
       { label: "Search", tab: "search" },
@@ -432,7 +432,7 @@ describe("capability map renders SupraStack + unmapped (issue #6709)", () => {
       expect(text).toContain("SupraExp");
       expect(text).toContain("SupraSec");
       expect(text).toContain("15 capabilities");
-      // Unmapped section: features with no capability + Stock Hub partial.
+      // Unmapped section: features with no capability + Equity Hub partial.
       expect(text).toContain("Agents");
       expect(text).toContain("Voice Trading Desk");
       expect(text).toContain("Stock Hub");

@@ -29,6 +29,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { isAdaptationHalted, ADAPTATION_KILL_SWITCH_KEY, listAdaptationAudit } from "../src/services/adaptationAudit";
 import { runWeightsV2Adjustment, getStrategyWeightsV2 } from "../src/services/strategyWeightsV2";
+import { assertWritableSettingKey, writeManagedSetting, writeLoginSetting } from "@supra/set";
 import type { WeightsV2Slice } from "../src/services/strategyWeightsV2";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
@@ -116,6 +117,22 @@ describe("entry-point enumeration (#756)", () => {
     }
   });
 
+  it("generic SupraSet settings port refuses the kill-switch key (#7577)", async () => {
+    expect(() => assertWritableSettingKey(ADAPTATION_KILL_SWITCH_KEY)).toThrow(
+      /settings_key_forbidden|generic settings door/,
+    );
+    const rows = new Map<string, string>();
+    const port = {
+      get: async (key: string) => rows.get(key) ?? null,
+      set: async (key: string, value: string) => { rows.set(key, value); },
+      has: async (key: string) => rows.has(key),
+      delete: async (key: string) => rows.delete(key),
+    };
+    await expect(writeManagedSetting(port, ADAPTATION_KILL_SWITCH_KEY, "off")).rejects.toThrow(/settings_key_forbidden|generic settings door/);
+    await expect(writeLoginSetting(port, "alice", ADAPTATION_KILL_SWITCH_KEY, "off")).rejects.toThrow(/settings_key_forbidden|generic settings door/);
+    expect(rows.size).toBe(0);
+  });
+
   it("nothing writes mas_strategy_weights outside the weights service", () => {
     // Deliberately declared weights service (#1096 Phase 5, #1257
     // retirement): the v2 service only (strategyWeightsV2.ts —
@@ -136,6 +153,9 @@ describe("entry-point enumeration (#756)", () => {
     const weightsServices = new Set([
       "services/strategyWeightsV2.ts",
       "data/doSqliteStrategyWeightsAdapter.ts",
+      // #7530 DO-exit: D1 successor writer behind the same port;
+      // DO adapter retires under #7531 once consumers move.
+      "supra/suprares/adapters/d1StrategyWeightsAdapter.ts",
     ]);
     const writers = prodFiles
       .filter((f) => !weightsServices.has(f.rel))

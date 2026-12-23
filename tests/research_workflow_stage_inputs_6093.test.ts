@@ -116,7 +116,7 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
       userLogin: "owner@example.com",
       trigger: "manual",
     });
-    expect(feedOut.universeSize).toBe(0);
+    expect(feedOut.universeSize).toBeGreaterThan(0); // #7838 labeled curated catalogue, never silent-empty
     expect(door.runResearchStage).not.toHaveBeenCalled();
 
     const deps = createDoorResearchStepDeps(env);

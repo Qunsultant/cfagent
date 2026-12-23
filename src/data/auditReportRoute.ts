@@ -32,7 +32,7 @@ import type {
   AuditEventRow,
   CanonicalReportRow,
 } from "./auditReportPorts";
-import type { ReconcileUsageEventsResult } from "../agents/orchestrator/usageEventsReconcile";
+import type { ReconcileUsageEventsResult } from "@supra/lin";
 
 export interface AuditHistoryRouteSession {
   internalUserId?: string;

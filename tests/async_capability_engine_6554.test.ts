@@ -287,7 +287,7 @@ describe("the async mode's own refusals + concurrency (#6554)", () => {
 describe("the executor's leg dispatch is retired (#6554)", () => {
   it("executeAsyncJob carries no capability if/else chain — dispatch is the engine's runAsyncUnit", async () => {
     const text = fs.readFileSync(
-      path.resolve(__dirname, "../src/supra/supraflo/asyncJobs.ts"),
+      path.resolve(__dirname, "../src/supra/supraflo/core/asyncJobs.ts"),
       "utf8",
     );
     // The dispatch span: from the deadline creation to the result

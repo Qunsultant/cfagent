@@ -25,9 +25,9 @@ import type {
   AssetRequest,
   AssetType,
   ReportAssetA2AExecutor,
-} from "../supra/supradoc/core/reportAssets";
+} from "@supra/doc";
 
-export type { ReportAssetA2AExecutor } from "../supra/supradoc/core/reportAssets";
+export type { ReportAssetA2AExecutor } from "@supra/doc";
 
 /**
  * The operations this dispatch serves. This constant is the

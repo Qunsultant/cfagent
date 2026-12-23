@@ -67,7 +67,7 @@ const SEED_SAMPLE_CODE =
   D1_CATALOGUE_ENTRIES.find((e) => e.kind === "seed")!.code;
 const MAS_SETTINGS_SEED_CODE =
   D1_CATALOGUE_ENTRIES.find(
-    (e) => e.kind === "seed" && e.statement.includes("agent_free_run_allowances"),
+    (e) => e.kind === "seed" && e.statement.includes("strategies"),
   )!.code;
 const SEED_FORM_CODE = "seed.route.orchestrator_migration.insert_or_replace";
 
@@ -442,11 +442,11 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     const actual = JSON.parse(
       JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
-    delete actual.tables["agent_free_run_allowances"];
+    delete actual.tables["strategies"];
     const selected = selectSteps(legPlan, actual, []);
     expect(codesOf(selected.seeds)).toContain(MAS_SETTINGS_SEED_CODE);
     expect(codesOf(selected.schema)).toContain(
-      "schema.d1.agent_free_run_allowances.create_table",
+      "schema.d1.strategies.create_table",
     );
   });
 

@@ -154,13 +154,13 @@ describe("Agent conformance (issue #1738)", () => {
       "src/actors/thinkAdapter.ts",
       "src/actors/thinkPortMapping.ts",
     ]);
-    // The workflows subpath is a different specifier and stays:
-    // issue #4924 supersedes ADR 0004 W13's per-class "foundation
-    // adapter" shape — the six workflow classes now extend the
-    // PortThinkWorkflow port base, and the port module is the sole
-    // workflows-specifier import site in src/. Any other importer
-    // fails; a new workflow class extends the port, it does not
-    // import the SDK base.
+    // The workflows subpath is a different specifier: issue #4924
+    // superseded ADR 0004 W13's per-class "foundation adapter" shape
+    // with the PortThinkWorkflow port base, and the SupraFlo host
+    // decoupling rebased that port onto plain WorkflowEntrypoint —
+    // NO src/ module imports the workflows specifier anymore. Any
+    // importer fails; a new workflow class extends the port, it does
+    // not import an SDK host base.
     const workflowFiles = listTsFiles(path.join(ROOT, "src")).filter((f) =>
       read(path.relative(ROOT, f)).includes('from "@cloudflare/think/workflows"')
     );
@@ -168,7 +168,7 @@ describe("Agent conformance (issue #1738)", () => {
       workflowFiles
         .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"))
         .sort(),
-    ).toEqual(["src/workflows/portThinkWorkflow.ts"]);
+    ).toEqual([]);
   });
 
   it("the Worker exports ResearchAgent as a Durable Object class", () => {
@@ -438,7 +438,7 @@ describe("Agent conformance (issue #1738)", () => {
     const orchestrator = read("src/agents/orchestrator.ts");
     // The dispatch call itself lives in the extracted researchPublish
     // module (#992 subset 2); the class wires that module in.
-    const researchPublish = read("src/agents/orchestrator/researchPublish.ts");
+    const researchPublish = read("src/supra/suprapub/adapters/researchPublish.ts");
     // Per-tenant instance resolution off the DO binding…
     expect(orchestrator).toContain("this.env.RESEARCH_AGENT");
     expect(orchestrator).toContain("research:${login}");

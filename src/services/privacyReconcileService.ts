@@ -47,16 +47,12 @@ import {
   type DoScheduleRecord,
   type ReconcileReport,
 } from "../data/chainScheduleProjection";
-import { createUsageEventMirrorAdapter } from "../data/createUsageEventMirrorPorts";
 import {
-  toUsageEventDetailRow,
-  type D1UsageEventMirrorAdapter,
-} from "../data/d1UsageEventMirrorAdapter";
-import {
-  reconcileUsageEventsProjection,
+  createD1UsageEventsSource,
+  reconcileUsageEventsFromD1Source,
+  D1_USAGE_EVENTS_SOURCE_INSTANCE,
   type ReconcileUsageEventsResult,
-  type UsageEventsReconcileSource,
-} from "../agents/orchestrator/usageEventsReconcile";
+} from "@supra/lin";
 import { DEPLOYMENT_DEFAULT_WORKSPACE_ID } from "../config/tenantDefaults";
 
 /** Actor recorded when no operator login is threaded in. */
@@ -254,64 +250,14 @@ export async function reconcileChainSchedulesFromSource(
   return report;
 }
 
-/** Provenance label the D1-source usage-events sweep stamps on rows it projects. */
-export const D1_USAGE_EVENTS_SOURCE_INSTANCE = "d1:agent_usage_events";
-
 /**
- * Issue #6935 (slice 6, D9) — the D1 source for the usage-events
- * sweep: the primary store's rows, oldest first, plus its retention
- * prune. The mirror prune is the same table, so the sweep passes
- * pruneMirror:false and the source prune is the only prune.
+ * #7790: the D1-source usage-events reconcile leg lives in
+ * SupraLin core; re-exported here so existing callers keep one
+ * import site while ownership sits with the capability.
  */
-export function createD1UsageEventsSource(
-  adapter: D1UsageEventMirrorAdapter,
-): UsageEventsReconcileSource {
-  return {
-    listAllWithDetail: async () =>
-      (await adapter.listAllOldestFirst()).map(toUsageEventDetailRow),
-    pruneBefore: async (cutoffIso: string) => adapter.pruneBefore(cutoffIso),
-  };
-}
-
-/**
- * Issue #6935 (slice 6, D9) — reconcile usage events Worker-side
- * over the D1 primary store. The shared sweep runs over the D1
- * source with no transaction lookup: no D1 transaction record
- * exists (the D1 journal keys by runRequestId/checkoutRequestId,
- * never receiptId), so the ladder's deterministic leg is skipped
- * and NULL-tenant rows resolve through the approximate leg
- * (login → current account tenant) or stay unattributed. Unbound
- * AGENT_DB is a named refusal, never a silent zero-row pass.
- */
-export async function reconcileUsageEventsFromD1Source(
-  env: any,
-  args?: { limit?: number; nowMs?: number },
-): Promise<ReconcileUsageEventsResult> {
-  const adapter = createUsageEventMirrorAdapter(env);
-  if (!adapter) {
-    return {
-      checked: 0,
-      reconciled: 0,
-      alreadyCurrent: 0,
-      tenantDeterministic: 0,
-      tenantApproximate: 0,
-      tenantUnattributed: 0,
-      prunedDo: 0,
-      prunedMirror: -1,
-      errors: [],
-      refused:
-        "AGENT_DB unbound: no D1 usage-events store to reconcile; D1 rows untouched.",
-    };
-  }
-  return reconcileUsageEventsProjection({
-    env,
-    source: createD1UsageEventsSource(adapter),
-    sourceInstance: D1_USAGE_EVENTS_SOURCE_INSTANCE,
-    limit: args?.limit,
-    pruneMirror: false,
-    // nowMs is a test seam only: the route never passes it, so
-    // production always uses Date.now(). It pins the 365d prune
-    // window in tests instead of letting it drift with real time.
-    nowMs: args?.nowMs,
-  });
-}
+export {
+  createD1UsageEventsSource,
+  reconcileUsageEventsFromD1Source,
+  D1_USAGE_EVENTS_SOURCE_INSTANCE,
+};
+export type { ReconcileUsageEventsResult };

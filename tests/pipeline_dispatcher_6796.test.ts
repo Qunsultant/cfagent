@@ -29,8 +29,8 @@ import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const CHAIN_ID = "pipe:yahoo-quotes";
+const ENRICH_ID = "yahoo-quotes-enrich";
 
 function workerEnv(env: Record<string, unknown> = {}): Env {
   const d1 = new MockD1Database();
@@ -39,7 +39,7 @@ function workerEnv(env: Record<string, unknown> = {}): Env {
 
 function feedCompletion(): PipelineCompletionNote {
   return {
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     runId: "feed-run-1",
     state: "completed",
     artifactKeys: ["feed-datasets/yahoo/quotes/a"],
@@ -94,7 +94,7 @@ describe("the Worker-side pipeline dispatcher (#6796)", () => {
     const dispatcher = getPipelineDispatcher(workerEnv());
     const views = await dispatcher.listFeedJobSurfaceStatuses();
     expect(views).toHaveLength(13); // #7523: 13 parameterized jobs (15 fixed-universe retired)
-    expect(views[0]!.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(views[0]!.jobId).toBe("yahoo-quotes");
   });
 
   it("runs a chain stage to workflow residency by default", async () => {

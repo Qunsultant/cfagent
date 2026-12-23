@@ -26,16 +26,17 @@
  * fails the run closed with a coded error — there is no
  * in-memory fallback in production wiring.
  *
- * Base class note: ThinkWorkflow, NOT WorkflowEntrypoint (the
- * repo's real runtime base). The agent
- * type is intentionally `any`: no single Think agent owns
- * pipeline jobs — the control plane is host-agnostic.
+ * Base class note: plain WorkflowEntrypoint via the
+ * PortThinkWorkflow port (SupraFlo host decoupling; ADR 0004 W13
+ * superseded). The agent type argument stays `any` as an inert
+ * signature carrier: no single Think agent owns pipeline jobs —
+ * the control plane is host-agnostic.
  */
 import { PortThinkWorkflow } from "./portThinkWorkflow";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
-import { createFormatAssetStore } from "../services/reportBlobStore";
+import { createFormatAssetStore } from "@supra/doc/storage";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobPipelineStoresFromD1,
@@ -66,11 +67,11 @@ import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-} from "../services/generateJobs";
+} from "@supra/doc";
 import type { GenerateStepDeps } from "../services/generatePipelineJobs";
-import { buildDeliverJobRegistry, createDeliverChannelSenders } from "../services/deliverJobs";
-import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
-import { recordPipelineGenerateReportFromEnv } from "../agents/orchestrator/reportDispatch";
+import { buildDeliverJobRegistry, createDeliverChannelSenders } from "@supra/pub/jobs";
+import { createD1DeliverySuppressor } from "@supra/pub/screen";
+import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import type { AsyncDeliverySuppressor } from "@supra/pub";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
@@ -96,10 +97,8 @@ import { fetchAllUsStockListings } from "../services/nasdaqListings";
 import type { OptionsWorkflowStepDeps } from "../services/optionsPipelineJobs";
 import { optionsChainStepDepsForWorkflow } from "../services/optionsChainPipelineJobs";
 import { createWorkflowResearchStepDeps } from "./researchWorkflowStageDeps";
-import {
-  createHoldingsCsvFetcher,
-  fetchWikipediaIndexHtml,
-} from "../services/indexListJob";
+import { createHoldingsCsvFetcher } from "@supra/tap";
+import { fetchWikipediaIndexHtml } from "../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { feedFirstPipelineStores, createFileFeedDefinitionsStore } from "@supra/tap";
@@ -122,7 +121,7 @@ import type { JobRunOutcome } from "../services/jobPipelineEngine";
 import { createShardJobAdapter } from "../data/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
-import { storeParentScreenReportCanonical } from "../services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerCollationTailDeps } from "./screenerCollation";
 import { screenCommandFromArtifact } from "./screenerCollation";
 
@@ -235,7 +234,7 @@ export function feedStepDepsForWorkflow(
           feedJobConfig?.wikipediaLayouts,
         ),
         // #6799 — the holdings fetcher is bound for real (iShares CSV,
-        // indexListJob.createHoldingsCsvFetcher): a Russell hydration
+        // @supra/tap createHoldingsCsvFetcher): a Russell hydration
         // fetches through it. The URL template, product map, and
         // user agent come from the resolved feed-job config when
         // the caller resolved it; the fetcher's verified file

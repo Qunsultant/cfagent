@@ -31,7 +31,7 @@ import { createFeedDatasetAdapter } from "@supra/tap";
 import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
 } from "@supra/tap";
 import type {
   JobRunRecord,
@@ -282,7 +282,7 @@ export async function loadHuntCloses(
     if (typeof value === "string") envStrings[key] = value;
   }
   const technicalsDef = buildFeedJobRegistry(envStrings).get(
-    YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+    YAHOO_TECHNICALS_JOB_ID,
   );
   const store = createFeedDatasetAdapter(env as { AGENT_DB?: unknown });
   if (!store) {

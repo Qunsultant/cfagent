@@ -1,0 +1,114 @@
+/**
+ * #7790 — SupraLin doors: catalogue, barrel/alias, API + MCP
+ * surfaces share one field-level strict zod schema per operation;
+ * audit door fails closed unbound; moved modules deprecated with
+ * zero consumers.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync, existsSync } from "node:fs";
+import {
+  SUPRALIN_API_ENDPOINTS,
+  SUPRALIN_MCP_TOOLS,
+  SUPRALIN_REGISTRY_ENTRY,
+  SupraLinAuditEventWriteSchema,
+  SupraLinDoorCatalogueSchema,
+  SupraLinShardReconcileWriteSchema,
+  SupraLinUsageReconcileWriteSchema,
+  recordSupraLinAudit,
+  reconcileUsageEventsFromD1Source,
+  supraLinDoorCatalogue,
+} from "@supra/lin";
+import type { Env } from "../src/types";
+
+describe("supralin door (#7790)", () => {
+  it("catalogue parses against the one schema, both surfaces", () => {
+    const cat = supraLinDoorCatalogue();
+    expect(SupraLinDoorCatalogueSchema.parse(cat)).toEqual(cat);
+    expect(cat.surfaces).toEqual(["api", "mcp"]);
+    expect(cat.apiEndpoints).toEqual([...SUPRALIN_API_ENDPOINTS]);
+    expect(cat.mcpTools).toEqual([...SUPRALIN_MCP_TOOLS]);
+    expect(cat.apiEndpoints).toHaveLength(4);
+    expect(cat.mcpTools).toHaveLength(4);
+  });
+
+  it("registry entry names alias + barrel module", () => {
+    expect(SUPRALIN_REGISTRY_ENTRY.alias).toBe("@supra/lin");
+    expect(SUPRALIN_REGISTRY_ENTRY.module).toBe("src/supra/supralin/index.ts");
+    expect(readFileSync("tsconfig.json", "utf8")).toContain('"@supra/lin"');
+    expect(readFileSync("vite.config.ts", "utf8")).toContain('"@supra/lin"');
+  });
+
+  it("both surfaces registered", () => {
+    expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain(
+      "registerV2SupraLinRoutes(app)",
+    );
+    const server = readFileSync("src/mcps/v2/server.ts", "utf8");
+    for (const tool of SUPRALIN_MCP_TOOLS) expect(server).toContain(`"${tool}"`);
+    expect(server).toContain("registerSupraLinMcpTools(server, env, caller)");
+  });
+
+  it("operation schemas are field-level strict", () => {
+    expect(
+      SupraLinAuditEventWriteSchema.safeParse({
+        type: "x",
+        agent: "orchestrator",
+        payload: {},
+        bogus: 1,
+      }).success,
+    ).toBe(false);
+    expect(
+      SupraLinUsageReconcileWriteSchema.safeParse({ limit: 0 }).success,
+    ).toBe(false);
+    expect(
+      SupraLinUsageReconcileWriteSchema.safeParse({ limit: 10 }).success,
+    ).toBe(true);
+    expect(
+      SupraLinShardReconcileWriteSchema.safeParse({
+        tenantId: "t1",
+        railsJobs: [
+          {
+            jobId: "j1",
+            status: "completed",
+            capability: "screen",
+            createdAt: "2026-12-15T00:00:00.000Z",
+            updatedAt: "2026-12-15T00:00:00.000Z",
+            bogus: true,
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("audit door fails closed when AGENT_DB is unbound", async () => {
+    await expect(
+      recordSupraLinAudit(
+        {} as Env,
+        { sessionId: "s1" },
+        "test.event",
+        "orchestrator",
+        {},
+      ),
+    ).rejects.toThrow(/audit store is unavailable/);
+  });
+
+  it("usage reconcile from D1 is a named refusal when unbound", async () => {
+    const result = await reconcileUsageEventsFromD1Source({});
+    expect(result.refused).toMatch(/AGENT_DB unbound/);
+    expect(result.checked).toBe(0);
+  });
+
+  it("moved modules deprecated by rename, originals gone", () => {
+    for (const name of [
+      "usageEventsReconcile",
+      "usageEventsDoors",
+      "shardJobReconcile",
+    ]) {
+      expect(existsSync(`src/agents/orchestrator/${name}.ts`)).toBe(false);
+      expect(existsSync(`archive/src/agents/orchestrator/${name}.deprecated.ts`)).toBe(true);
+      expect(existsSync(`src/supra/supralin/core/${name}.ts`)).toBe(true);
+    }
+    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    expect(orch).not.toContain("private async recordAudit");
+    expect(orch).toContain('from "@supra/lin"');
+  });
+});

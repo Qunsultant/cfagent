@@ -56,12 +56,14 @@ import {
   type FeedJobTimeouts,
 } from "./feedJobTimeouts";
 import {
-  ETF_EXCLUDE_SYMBOLS,
-  INDEX_REFRESH_INDICES,
   ISHARES_HOLDINGS_PRODUCTS,
   ISHARES_HOLDINGS_URL_TEMPLATE,
+} from "../../adapters/providers/ishares/holdingsCsvFetcher";
+import { INDEX_REFRESH_INDICES } from "../../core/indexListJob";
+import {
+  ETF_EXCLUDE_SYMBOLS,
   WIKIPEDIA_INDEX_USER_AGENT,
-} from "../../../../services/indexListJob";
+} from "../../adapters/providers/wikipedia/indexHtmlFetcher";
 
 export type FeedJobConfigSource = "env" | "d1" | "file";
 
@@ -289,17 +291,17 @@ export function resolveFeedJobConfig(
     [...ETF_EXCLUDE_SYMBOLS]
   ).map((symbol) => symbol.toUpperCase());
 
-  // #7422 — the definitions switch: env knob > D1 row > file
-  // default (false). An invalid env knob fails closed above; an
-  // invalid D1 row already failed closed in the row loop.
-  const useStoredDefinitions =
-    env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] !== undefined
-      ? parseUseStoredDefinitionsEnv(
-          env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] as string,
-        )
-      : ((byKey.get(FEED_JOB_CONFIG_KEYS.useStoredDefinitions) as
-          | boolean
-          | undefined) ?? FEED_JOB_DEFAULTS.useStoredDefinitions);
+  // #7654 — the #7422 file-only switch is retired: stored D1
+  // definitions are mandatory for FK integrity (instance rows
+  // reference definition-version parents). Env/D1 OFF values are
+  // parsed for validation above but can no longer select the
+  // file-only composition that broke seeding/feed runs.
+  if (env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] !== undefined) {
+    parseUseStoredDefinitionsEnv(
+      env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] as string,
+    );
+  }
+  const useStoredDefinitions = true;
 
   // #7416 — the options-chains caps: env knob > D1 row > file
   // default (5 / 10000 / 100). An invalid env knob reads the

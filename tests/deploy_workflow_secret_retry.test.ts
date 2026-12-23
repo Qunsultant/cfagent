@@ -114,7 +114,7 @@ describe("deploy.yml — secret sync (#590)", () => {
 
 describe("deploy.yml — Threads secret sync", () => {
   it("pushes the Threads token the social publisher reads", () => {
-    // src/agents/social/publisher.ts resolves threads' credential from
+    // src/supra/suprapub/adapters/socialPublisher.ts resolves threads' credential from
     // THREADS_ACCESS_TOKEN. A token the Worker reads but CI never pushes is a
     // channel that can never publish, so the push is pinned beside the read.
     expect(workflow).toMatch(
@@ -232,7 +232,7 @@ describe("deploy.yml — Slack credentials (#3952)", () => {
     // list deliberately; the doc records that they configure nothing until
     // a reader lands, so the deployment never claims a channel it lacks.
     const doc = readFileSync(
-      new URL("../docs/architecture/security/api-security.md", import.meta.url),
+      new URL("../docs/architecture/security/sechub-architecture.md", import.meta.url),
       "utf-8",
     );
     expect(doc).toContain("Staged: deployed, no reader yet");

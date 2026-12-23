@@ -59,15 +59,15 @@ import {
   buildFeedJobRegistry,
   readPersistedSentiment,
   readPersistedTechnicalsBars,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
   type PersistedSentimentRead,
 } from "@supra/tap";
 import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedger";
 import { applyPortfolioContextToOpportunities } from "./portfolioContextRanking";
-import { generateStockReportArtifacts } from "./stockReportArtifacts";
-import { generateAndStoreGoalScreenArtifacts } from "./goalScreenReports";
-import { getReportPdf } from "./reportBlobStore";
+import { generateStockReportArtifacts } from "@supra/doc";
+import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
+import { getReportPdf } from "@supra/doc/storage";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
 import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
@@ -363,7 +363,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       try {
         const datasetStore = createFeedDatasetAdapter(env);
         if (datasetStore) {
-          const technicalsDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_NASDAQ100_TECHNICALS_JOB_ID);
+          const technicalsDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_TECHNICALS_JOB_ID);
           const persisted = await readPersistedTechnicalsBars(datasetStore, {
             ...(technicalsDef ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 } : {}),
             nowMs: Date.now(),
@@ -379,7 +379,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       try {
         const datasetStore = createFeedDatasetAdapter(env);
         if (datasetStore) {
-          const sentimentDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_NASDAQ100_SENTIMENT_JOB_ID);
+          const sentimentDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_SENTIMENT_JOB_ID);
           const read = await readPersistedSentiment(datasetStore, {
             ...(sentimentDef ? { maxAgeSeconds: sentimentDef.staleAfterMinutes * 60 } : {}),
             nowMs: Date.now(),

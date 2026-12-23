@@ -47,7 +47,9 @@ export function splitSqlBreakpoints(rawSql: string): string[] {
   return rawSql
     .split("--> statement-breakpoint")
     .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+    // #7654: DDL-only migrations may be comment-only (seed rows
+    // moved to the seeding job) — a comment chunk is no statement.
+    .filter((s) => s.replace(/--.*$/gm, "").trim().length > 0);
 }
 
 const SQL_BY_TAG: Record<string, string> = {

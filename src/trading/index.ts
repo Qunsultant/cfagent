@@ -91,7 +91,7 @@ export * from "./public/platform";
 export * from "./tastytrade/platform";
 export * from "./tastytrade/credentials";
 export * from "./alpaca/fillLots";
-export * from "./alpaca/occSymbol";
+export { formatOccSymbol, parseOccSymbol, type OccContract } from "@supra/tap/providers/alpaca"; // #8043 SupraTap home
 // Issue #3351: the sign-in surface. Exported through the boundary so route
 // handlers never import a trading-internal path (issue #290).
 export * from "./alpaca/credentials";
@@ -131,24 +131,16 @@ export {
 } from "./factorGrades";
 export * from "./indexMembership";
 export * from "./screeningSchemas";
-export * from "./screenerReportPdf";
-export * from "./screenerReportTemplate";
-export * from "./screenerReportXlsx";
-export * from "./optionsReportPdf";
-export * from "./strategyReport";
 // Issue #2583: the options report scope resolver joins the trading surface.
 export * from "./optionsReportScope";
+// Issue #7800: the options report matrix builders join the boundary
+// surface — the SupraDoc renderers read them through this index,
+// never a trading-internal path (issue #290).
+export * from "./optionsReportMatrix";
 export * from "./setupCatalog";
-export * from "./researchReportPdf";
 export * from "./researchReportData";
-export * from "./researchReportXlsx";
-export * from "./researchReportCsv";
 export * from "./discoveryReportData";
-export * from "./discoveryReportPdf";
-export * from "./discoveryReportXlsx";
-export * from "./discoveryReportCsv";
 // Issue 6403: the Opportunity Hunt report PDF (same output as the panel).
-export * from "./opportunityHuntReportPdf";
 export * from "./options";
 export * from "./options/flows";
 export * from "./options/flows/types";

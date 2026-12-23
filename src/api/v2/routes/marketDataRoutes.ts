@@ -1,5 +1,5 @@
 /**
- * Unified OpenAPIHono Market Data, Screens, Reports & Retrieval routes
+ * Unified OpenAPIHono Market Data, Reports & Retrieval routes (stock-screener operations: SupraRes doors, #7835)
  * (Domain #1 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
@@ -19,12 +19,22 @@ import {
   handleTradingQuotesRoutes,
 } from "../../../server/routes/trading";
 import {
+  MarketDataBarsQuerySchema,
+  MarketDataBarsResponseSchema,
+  MarketDataCompareBodySchema,
+  MarketDataCompareQuerySchema,
+  MarketDataCompareResponseSchema,
+  MarketDataFundamentalsQuerySchema,
+  MarketDataFundamentalsResponseSchema,
+  MarketDataProvidersResponseSchema,
+  MarketDataQuoteQuerySchema,
+  MarketDataQuoteResponseSchema,
+  MarketDataResearchQuerySchema,
+  MarketDataResearchResponseSchema,
   MarketQuotesQuerySchema,
   MarketQuotesResponseSchema,
-  MarketScreenQuerySchema,
   PassthroughResponseSchema,
   PopulateMarketGraphResponseSchema,
-  PresetIdParamsSchema,
   QuoteSourceBodySchema,
   QuoteSourceResponseSchema,
   ReportDownloadQuerySchema,
@@ -57,7 +67,6 @@ import {
   RunsListResponseSchema,
   SeedCanonicalTombstoneResponseSchema,
   SemanticSearchQuerySchema,
-  ScreenerDoorResponseSchema,
   SemanticSearchResponseSchema,
 } from "../domainSchemas";
 import {
@@ -68,38 +77,15 @@ import {
   type DomainHonoEnv,
 } from "./domainBridge";
 import type { Env } from "../../../types";
-import { createScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-
-/**
- * #5828 — screener latest/history/tasks V2 doors: one Zod schema
- * per operation (strict envelope response), delegating to SupraRes
- * doors over D1 run records. The same operations are the A2A/MCP
- * surface; anything the thin agent can do is doable here without it.
- */
-const screenerDoorHandler =
-  (op: "latest" | "history" | "tasks"): DomainHandlerFn =>
-  async (req, env, url) => {
-    const userLogin =
-      req.headers.get("x-user-login") ?? getServiceUserLogin(env as never) ?? undefined;
-    const doors = createScreenerDoors(env as never, { userLogin });
-    const limitParam = url.searchParams.get("limit");
-    const limit = limitParam ? Number(limitParam) : undefined;
-    const result =
-      op === "latest"
-        ? await doors.getLatest(userLogin)
-        : op === "history"
-          ? await doors.getHistory(userLogin, limit)
-          : await doors.listScreenerTasks(userLogin, limit);
-    return Response.json({ ok: true, result });
-  };
+import { registerScreenerRoutes } from "../../../supra/suprares/doors/screenerRoutes";
+import { registerOptionsRoutes } from "../../../supra/suprares/doors/optionsRoutes";
 
 const TAG = "Market data & screens";
 
 const wrapWorkerReports: DomainHandlerFn = (req, env, url, path) =>
   handleCopilotSchedulesWorkerRoutes(req, env, url, path);
 
-const wrapBrokerScreener: DomainHandlerFn = (req, env, url, path) =>
+const wrapBrokerResearchRoutes: DomainHandlerFn = (req, env, url, path) =>
   handleBrokerScreenerWorkerRoutes(req, env, url, path);
 
 export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
@@ -113,22 +99,6 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     requestBody?: z.ZodTypeAny;
     responseSchema: z.ZodTypeAny;
   }> = [
-    {
-      method: "post",
-      path: "/api/market-data/screen",
-      summary: "Run a stock screener scan",
-      handler: wrapBrokerScreener,
-      requestBody: ROUTE_SCHEMAS.StockScreenRequest as unknown as z.ZodTypeAny,
-      responseSchema: ROUTE_SCHEMAS.StockScreenResponse as unknown as z.ZodTypeAny,
-    },
-    {
-      method: "get",
-      path: "/api/market-data/screen",
-      summary: "Run or read latest stock screener scan",
-      handler: wrapBrokerScreener,
-      requestQuery: MarketScreenQuerySchema,
-      responseSchema: ROUTE_SCHEMAS.StockScreenResponse as unknown as z.ZodTypeAny,
-    },
     {
       method: "get",
       path: "/api/market-data/quotes",
@@ -167,6 +137,76 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       handler: (req, env, url, path) => handleTradingQuotesRoutes(req, env, url, path),
       requestBody: QuoteSourceBodySchema,
       responseSchema: QuoteSourceResponseSchema,
+    },
+    // #7706: live legacy market-data research routes registered in
+    // the platform document (handlers marketDataResearch.ts via
+    // wrapBrokerResearchRoutes; auth-first, fields optional).
+    {
+      method: "get",
+      path: "/api/market-data/quote",
+      summary: "Read a single-symbol market quote",
+      handler: wrapBrokerResearchRoutes,
+      requestQuery: MarketDataQuoteQuerySchema,
+      responseSchema: MarketDataQuoteResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/fundamentals",
+      summary: "Read company fundamentals and valuation metrics",
+      handler: wrapBrokerResearchRoutes,
+      requestQuery: MarketDataFundamentalsQuerySchema,
+      responseSchema: MarketDataFundamentalsResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/bars",
+      summary: "Read historical OHLCV bars",
+      handler: wrapBrokerResearchRoutes,
+      requestQuery: MarketDataBarsQuerySchema,
+      responseSchema: MarketDataBarsResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/research",
+      summary: "Generate a single-symbol equity research report",
+      handler: wrapBrokerResearchRoutes,
+      requestQuery: MarketDataResearchQuerySchema,
+      responseSchema: MarketDataResearchResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/compare",
+      summary: "Compare valuation across tickers",
+      handler: wrapBrokerResearchRoutes,
+      requestQuery: MarketDataCompareQuerySchema,
+      responseSchema: MarketDataCompareResponseSchema,
+    },
+    {
+      method: "post",
+      path: "/api/market-data/compare",
+      summary: "Compare valuation across tickers",
+      handler: wrapBrokerResearchRoutes,
+      requestBody: MarketDataCompareBodySchema,
+      responseSchema: MarketDataCompareResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/providers",
+      summary: "Read market-data provider statuses",
+      handler: wrapBrokerResearchRoutes,
+      responseSchema: MarketDataProvidersResponseSchema,
+    },
+    // GET /api/market-data/snapshot is a dead route (#7706 census):
+    // the snapshot handler exists but no Worker router
+    // reaches it, so it answers 404 today. Declared passthrough so
+    // the spec keeps the path; resurrection is a behavior change
+    // flagged for the owner, not this slice.
+    {
+      method: "get",
+      path: "/api/market-data/snapshot",
+      summary: "Read market snapshot and NBBO spread",
+      handler: wrapBrokerResearchRoutes,
+      responseSchema: PassthroughResponseSchema,
     },
     {
       method: "get",
@@ -247,41 +287,6 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       requestQuery: RunDetailsQuerySchema,
       responseSchema: RunDetailResponseSchema,
     },
-    {
-      method: "get",
-      path: "/api/screener/presets",
-      summary: "List saved screener presets",
-      handler: wrapBrokerScreener,
-      responseSchema: ROUTE_SCHEMAS.PresetsListResponse as unknown as z.ZodTypeAny,
-    },
-    // PresetCreateRequest is used with all fields optional (#7388
-    // slice 1 auth-first rule): the preset handler authenticates
-    // first (401) and enforces name/assetClass/criteria presence with
-    // its own 400s. A required route field would newly 400 an
-    // unauthenticated call.
-    {
-      method: "post",
-      path: "/api/screener/presets",
-      summary: "Create a screener preset",
-      handler: wrapBrokerScreener,
-      requestBody: (ROUTE_SCHEMAS.PresetCreateRequest as unknown as { partial: () => z.ZodTypeAny }).partial(),
-      responseSchema: ROUTE_SCHEMAS.PresetCreateResponse as unknown as z.ZodTypeAny,
-    },
-    {
-      method: "delete",
-      path: "/api/screener/presets/{id}",
-      summary: "Delete a screener preset",
-      handler: wrapBrokerScreener,
-      requestParams: PresetIdParamsSchema,
-      responseSchema: ROUTE_SCHEMAS.PresetDeleteResponse as unknown as z.ZodTypeAny,
-    },
-    {
-      method: "post",
-      path: "/api/screener/report/regenerate",
-      summary: "Regenerate screener PDF/XLSX report",
-      handler: wrapBrokerScreener,
-      responseSchema: ROUTE_SCHEMAS.RegenerateReportResponse as unknown as z.ZodTypeAny,
-    },
     // GET /api/research is a dead route: no handler branch serves it
     // anywhere in src/server, so it answers 404. It declares the
     // passthrough response (slice-1 pattern — no GenericDomain
@@ -293,14 +298,14 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research",
       summary: "List research history",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       responseSchema: PassthroughResponseSchema,
     },
     {
       method: "post",
       path: "/api/research/run",
       summary: "Trigger an OODA nightly research run",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestBody: ResearchRunBodySchema,
       responseSchema: ResearchRunResponseSchema,
     },
@@ -308,21 +313,21 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/latest",
       summary: "Read latest OODA research run",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       responseSchema: ResearchLatestResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/history",
       summary: "List OODA research run history",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       responseSchema: ResearchHistoryResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/runs/{runId}/stages",
       summary: "Read OODA research run pipeline stages",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestParams: ResearchRunStagesParamsSchema,
       requestQuery: ResearchStagesQuerySchema,
       responseSchema: ResearchStagesResponseSchema,
@@ -331,7 +336,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "post",
       path: "/api/research/runs/{runId}/stages/{stageId}",
       summary: "Control a single OODA research stage",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestParams: ResearchStageControlParamsSchema,
       requestBody: ResearchStageControlBodySchema,
       responseSchema: ResearchStageControlResponseSchema,
@@ -340,7 +345,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/settings",
       summary: "Read canonical OODA research settings",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       responseSchema: ResearchSettingsResponseSchema,
     },
     // ResearchConfigSchema is used with all fields optional (#7388
@@ -351,7 +356,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "post",
       path: "/api/research/settings",
       summary: "Update canonical OODA research settings",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestBody: ResearchConfigSchema.partial(),
       responseSchema: ResearchSettingsResponseSchema,
     },
@@ -362,7 +367,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "post",
       path: "/api/research/evaluate",
       summary: "Evaluate OODA research candidates and outcomes",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestBody: ResearchEvaluateBodySchema.partial(),
       responseSchema: ResearchEvaluateResponseSchema,
     },
@@ -370,14 +375,14 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/track-record",
       summary: "Read OODA research track record",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       responseSchema: ResearchTrackRecordResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/track-record/calibration",
       summary: "Read OODA research calibration metrics",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       responseSchema: ResearchCalibrationResponseSchema,
     },
     // The three research report downloads answer binary (PDF, XLSX,
@@ -389,7 +394,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/report.pdf",
       summary: "Download OODA research PDF report",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestQuery: ReportDownloadQuerySchema,
       responseSchema: PassthroughResponseSchema,
     },
@@ -397,7 +402,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/report.xlsx",
       summary: "Download OODA research XLSX report",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestQuery: ReportDownloadQuerySchema,
       responseSchema: PassthroughResponseSchema,
     },
@@ -405,30 +410,9 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/report.csv",
       summary: "Download OODA research CSV report",
-      handler: wrapBrokerScreener,
+      handler: wrapBrokerResearchRoutes,
       requestQuery: ReportDownloadQuerySchema,
       responseSchema: PassthroughResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/screener/latest",
-      summary: "Read latest screener run (SupraRes door, D1 run record)",
-      handler: screenerDoorHandler("latest"),
-      responseSchema: ScreenerDoorResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/screener/history",
-      summary: "Read screener run history (SupraRes door, D1 run records)",
-      handler: screenerDoorHandler("history"),
-      responseSchema: ScreenerDoorResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/screener/tasks",
-      summary: "List screener tasks (SupraRes door, D1 task ledger)",
-      handler: screenerDoorHandler("tasks"),
-      responseSchema: ScreenerDoorResponseSchema,
     },
     // POST /api/retrieval/populate-market-graph reads no body, so no
     // requestBody is declared — platform-admin gating runs first
@@ -442,6 +426,12 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     },
   ];
 
+  // #7835: the 12 stock-screener operations are defined once in
+  // SupraRes doors and registered from that definition — no
+  // bridged wrapper or prefix dispatch serves them here.
+  registerScreenerRoutes(app);
+  // #8031: options operations defined once in SupraRes doors.
+  registerOptionsRoutes(app);
   for (const r of routes) {
     registerBridgedDomainRoute(app, { ...r, tag: TAG });
   }

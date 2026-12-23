@@ -159,7 +159,7 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
     // The requestedEnv binding stays inline for the still-inline options block.
     // Issue #2482: it now resolves from the persisted selection, never
     // from the request header.
-    expect(dispatchSrc).toContain("resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env)");
+    expect(dispatchSrc).toContain("readBrokerEnvironmentStored(deps)");
   });
 });
 

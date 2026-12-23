@@ -80,7 +80,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/agents/scheduled-agent.ts",
+    file: "src/supra/supratik/core/serviceTriggers.ts",
     kind: "framework-queue-index",
     what: "ensureFrameworkQueueIndexes on onStart: creates the #2280 seek indexes on this host's framework queue (issue #3121 SupraTik phase 1, item 3).",
     documentedGap:

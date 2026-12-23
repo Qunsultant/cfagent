@@ -52,6 +52,17 @@ import type { GoalScreenSubmissionInput } from "../../../services/goalScreenWork
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 import type { ScreenerTask } from "../../../services/screenerTaskLedger";
 import { createScreenerDoors } from "../doors/screenerDoors";
+import type { PlatformContext } from "../../supraset/core/platformContext";
+import { screenerPlatformContextFor } from "./screenerPlatformContext";
+import { pickerEntry } from "../../suprareg/catalogue/index";
+import {
+  audienceRefusalBody,
+  classifyScreenerCaller,
+  minimumPersonaForSurface,
+  personaMeetsAudience,
+  type ScreenerCaller,
+} from "./screenerPersona";
+import type { PersonaId } from "../../supraset/core/personaSettings";
 import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
 
 /**
@@ -78,6 +89,7 @@ export type ScreenerA2AOperation = (typeof SCREENER_A2A_OPERATIONS)[number];
 export const GOAL_TASK_READBACK_LIMIT = 200;
 
 type ScreenerA2AErrorToken =
+  | "forbidden"
   | "missing_operation"
   | "unknown_operation"
   | "invalid_input"
@@ -91,6 +103,7 @@ type ScreenerA2AErrorToken =
  * ERR_TOOL_EXECUTION_FAILED. No catalog keys are invented here.
  */
 const SCREENER_A2A_CATALOG_CODES: Record<ScreenerA2AErrorToken, AgentErrorCode> = {
+  forbidden: AgentErrorCode.UNKNOWN_AGENT_ERROR,
   missing_operation: AgentErrorCode.UNKNOWN_AGENT_ERROR,
   unknown_operation: AgentErrorCode.UNKNOWN_AGENT_ERROR,
   invalid_input: AgentErrorCode.UNKNOWN_AGENT_ERROR,
@@ -114,6 +127,8 @@ export interface ScreenerA2ADataResult {
   /** Stable AGENT_ERROR_CATALOG token when ok is false. */
   errorToken?: AgentErrorCode;
   correlationId: string;
+  /** #7743: the one PlatformContext this dispatch resolved. */
+  platformContext?: PlatformContext;
   result?: unknown;
   error?: string;
 }
@@ -130,7 +145,24 @@ export interface ScreenerA2ADoors {
   listScreenerTasks(userLogin: string, limit?: number): Promise<ScreenerTask[]>;
 }
 
+/**
+ * Persona enforcement (#7838/#7946): each A2A operation's nav
+ * surface; its audience is derived from personaCompositions
+ * (run/latest/history consumer research/execution; list_tasks
+ * is the job ledger — schedules:list, tenant minimum). The A2A
+ * caller is the service principal (tenant), never an end user.
+ */
+export const SCREENER_A2A_OPERATION_SURFACES: Record<ScreenerA2AOperation, string> = {
+  "screener.run_screen": "stock-screener-v2:screener",
+  "screener.run_goal_screen": "goal-screen",
+  "screener.latest": "stock-screener-v2:runs",
+  "screener.history": "stock-screener-v2:runs",
+  "screener.list_tasks": "schedules:list",
+};
+
 export interface ScreenerA2ADeps {
+  /** Test seam: persona classification (production: service principal). */
+  classifyCaller?: (env: Env, caller: ScreenerCaller) => Promise<PersonaId | null>;
   /**
    * The SupraRes read doors. Optional: absent, the dispatch builds
    * the real doors from env (createScreenerDoors); tests inject a
@@ -295,8 +327,13 @@ async function executeOperation(
       const environment = environmentArg(args, operation);
       if (environment !== undefined) req.environment = environment;
       if (args.provider !== undefined) {
+        // #7743: provider selection validated against the SupraReg
+        // catalogue; the stock engine seam's provider set is unchanged.
+        if (typeof args.provider !== "string" || !pickerEntry("provider", args.provider)) {
+          throw new ScreenerA2AInputError(`Operation "${operation}" requires "provider" to be a SupraReg catalogue provider when present.`);
+        }
         if (args.provider !== "etrade" && args.provider !== "yahoo") {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "provider" to be "etrade" or "yahoo" when present.`);
+          throw new ScreenerA2AInputError(`Operation "${operation}" provider "${args.provider}" is in the catalogue but not a stock-screen engine provider.`);
         }
         req.provider = args.provider;
       }
@@ -488,7 +525,33 @@ export async function dispatchScreenerA2A(
     };
   }
   const op = operation as ScreenerA2AOperation;
+  // #7743: resolve once per dispatch; service identity only, a
+  // caller-supplied login is never trusted (identity discipline).
+  const platformContext = screenerPlatformContextFor({
+    serviceId: op === "screener.run_goal_screen" ? "goalscr" : "stockscr",
+    userLogin: getServiceUserLogin(env) ?? undefined,
+    trigger: typeof args.trigger === "string" ? args.trigger : undefined,
+  });
   try {
+    const surface = SCREENER_A2A_OPERATION_SURFACES[op];
+    const audience = minimumPersonaForSurface(surface) ?? "admin";
+    const persona = await (deps.classifyCaller ?? classifyScreenerCaller)(env, {
+      userLogin: getServiceUserLogin(env) ?? "",
+      principalKind: "service-token",
+    });
+    if (!personaMeetsAudience(persona, audience)) {
+      const refusal = audienceRefusalBody(op, audience, persona);
+      return {
+        ok: false,
+        operation,
+        code: "forbidden",
+        errorToken: screenerErrorCatalogCode("forbidden"),
+        correlationId,
+        platformContext,
+        result: refusal,
+        error: refusal.error,
+      };
+    }
     const { result, failureError } = await executeOperation(op, args, env, deps);
     if (failureError !== undefined) {
       return {
@@ -497,11 +560,12 @@ export async function dispatchScreenerA2A(
         code: "internal_error",
         errorToken: screenerErrorCatalogCode("internal_error"),
         correlationId,
+        platformContext,
         result,
         error: failureError,
       };
     }
-    return { ok: true, operation, correlationId, result };
+    return { ok: true, operation, correlationId, platformContext, result };
   } catch (err) {
     if (err instanceof ScreenerA2AInputError) {
       return {

@@ -21,6 +21,7 @@ export type PlatformAdminSectionId =
   | "api-keys"
   | "tenants"
   | "channels"
+  | "suprapub"
   | "accounts"
   | "engine-tuning"
   | "nav-config";

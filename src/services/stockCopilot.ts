@@ -97,7 +97,7 @@ import {
   type CopilotPositionRecord,
 } from "./stockCopilotStore";
 import { runStockCopilotAgenticCycle } from "./stockCopilotAgenticLoop";
-import { notifyOrderExecution } from "./orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import {
   copilotSessionAt,
   isAroundTheClock,
@@ -764,12 +764,12 @@ export async function runStockCopilotCycle(
   // The enabled set is the user's externalized choice (host-resolved
   // from the settings; env-only resolution when no host composed it).
   const enabledSessions =
-    deps.enabledSessions ?? resolveCopilotSessions({ env: deps.env });
+    deps.enabledSessions ?? (await resolveCopilotSessions({ env: deps.env }));
   const aroundTheClock =
     deps.aroundTheClock ??
-    isAroundTheClock({
+    (await isAroundTheClock({
       env: deps.env,
-    });
+    }));
   const session = copilotSessionAt(now, aroundTheClock);
   result.session = session;
   result.enabledSessions = [...enabledSessions];

@@ -44,12 +44,12 @@ import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
   MCP_PERMISSION_DENIED_CODE,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { withRequestObservability } from "../src/observability/aspects";
 import { sessionRefFor } from "../src/observability/observabilityPorts";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { Membership, Role } from "@supra/sec/authz/authorization";
-import type { McpPrincipal } from "../src/mcps/openaimp/mcpPermissionPorts";
+import type { McpPrincipal } from "@supra/sec/authz/mcpPermissionPorts";
 import type { Env } from "../src/types";
 import {
   resolveUniversalContext,
@@ -358,7 +358,7 @@ describe("role-derived scopes at the MCP gate (#6173)", () => {
       principal.login === "venus" ? (["member"] as const) : null;
     const port = createProductionMcpPermissionPort({ resolveRoles });
     expect(await port.scopesFor(SESSION_PRINCIPAL)).toEqual(["mcp:read", "mcp:write"]);
-    const allowed = await port.authorize(SESSION_PRINCIPAL, "run_stock_screen");
+    const allowed = await port.authorize(SESSION_PRINCIPAL, "mcp_screener_screen_run");
     expect(allowed).toEqual({ allowed: true, scope: "mcp:write" });
     const denied = await port.authorize(SESSION_PRINCIPAL, "alpaca_place_order");
     expect(denied.allowed).toBe(false);

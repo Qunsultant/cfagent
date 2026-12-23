@@ -9,7 +9,7 @@
  * learns "is admin" from the context — admin-ness is a server-side
  * computation, not a client-side flag (#1078 has no roles field).
  *
- * Permission gap (named, not invented): /api/me authorizes with
+ * Permission gap (named, not invented): /api/v2/me authorizes with
  * requireAuth only — there is NO session/profile-read permission in
  * PERMISSIONS, and no single PDP permission covers all personas
  * (platform-admin holds only role:assign/audit:read/audit:export at
@@ -97,10 +97,11 @@ import {
 } from "../../data/commercialPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { authenticateRequest } from "../auth";
+import { authenticateRequest } from "@supra/sec/doors/auth";
 import { resolvePlatformContext } from "@supra/sec/doors/platformContext";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
-import { holdsPlatformAdmin } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { classifyNavPersona } from "@supra/sec/identity";
+export { classifyNavPersona };
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import {
   builtinPresetKeys,
@@ -208,39 +209,6 @@ export function applyProductMenuGating(
         : visible === true && [...gate].some((p) => activeProductIds.has(p));
   }
   return out;
-}
-
-/**
- * Classify the caller's persona from the resolved tenant +
- * memberships. Platform-admin via holdsPlatformAdmin (reused);
- * tenant-admin via a live, non-revoked, tenant-scope binding in
- * the resolved tenant (the dataLifecycle inline pattern); else
- * paid/non-paid by the resolved tier fact.
- */
-export async function classifyNavPersona(
-  membershipStore: MembershipStore,
-  internalUserId: string,
-  tenantId: string,
-  tier: StoreTier,
-  nowMs: number,
-): Promise<NavPersona> {
-  if (await holdsPlatformAdmin(membershipStore, internalUserId, nowMs)) {
-    return "platform-admin";
-  }
-  const memberships = await membershipStore.getMembershipsByUser(internalUserId);
-  const isTenantAdmin = memberships.some(
-    (m) =>
-      m.tenantId === tenantId &&
-      m.revokedAtMs === undefined &&
-      m.roleBindings.some(
-        (b) =>
-          b.role === "tenant-admin" &&
-          b.scope === "tenant" &&
-          (b.expiresAtMs === undefined || b.expiresAtMs > nowMs),
-      ),
-  );
-  if (isTenantAdmin) return "tenant-admin";
-  return tier === "Subscribed" ? "paid" : "non-paid";
 }
 
 // ---------------------------------------------------------------------------

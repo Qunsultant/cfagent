@@ -80,11 +80,11 @@ function parentCommand(overrides: Partial<WorkflowJobCommand> = {}): WorkflowJob
 /* ------------------------------------------------------------------ */
 
 describe("SCREENER_ND_MODE gate (#2530)", () => {
-  it("is named SCREENER_ND_MODE", () => {
+  it("is named SCREENER_ND_MODE", async () => {
     expect(SCREENER_ND_MODE_SWITCH).toBe("SCREENER_ND_MODE");
   });
 
-  it("unset resolves the file value; null or blank stays OFF", () => {
+  it("unset resolves the file value; null or blank stays OFF", async () => {
     // Phase 3 (#6550): SCREENER_ND_MODE lives in
     // environment.config.json (defaults.screenerNdMode, "on" in
     // production), so an UNSET value resolves the file and the gate
@@ -99,14 +99,14 @@ describe("SCREENER_ND_MODE gate (#2530)", () => {
     expect(resolveScreenerNdGate("   ")).toEqual({ enabled: false, invalid: false, source: "builtin" });
   });
 
-  it("enables only on an explicit on (case-insensitive, padded)", () => {
+  it("enables only on an explicit on (case-insensitive, padded)", async () => {
     expect(resolveScreenerNdGate("on")).toEqual({ enabled: true, invalid: false, raw: "on", source: "env" });
     expect(resolveScreenerNdGate("ON")).toEqual({ enabled: true, invalid: false, raw: "ON", source: "env" });
     expect(resolveScreenerNdGate(" on ")).toEqual({ enabled: true, invalid: false, raw: " on ", source: "env" });
     expect(resolveScreenerNdGate("off")).toEqual({ enabled: false, invalid: false, raw: "off", source: "env" });
   });
 
-  it("fails closed to OFF on an unrecognized value (invalid, never on)", () => {
+  it("fails closed to OFF on an unrecognized value (invalid, never on)", async () => {
     const resolved = resolveScreenerNdGate("banana");
     expect(resolved.enabled).toBe(false);
     expect(resolved.invalid).toBe(true);
@@ -121,14 +121,14 @@ describe("SCREENER_ND_MODE gate (#2530)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("workflow command mode contract (#2530)", () => {
-  it("accepts a command with no mode (deterministic by default)", () => {
+  it("accepts a command with no mode (deterministic by default)", async () => {
     expect(assertWorkflowJobCommand(parentCommand()).screenMode).toBeUndefined();
     expect(
       assertWorkflowJobCommand(parentCommand({ screenMode: "deterministic" })).screenMode,
     ).toBe("deterministic");
   });
 
-  it("accepts a non-deterministic command with a non-blank intent", () => {
+  it("accepts a non-deterministic command with a non-blank intent", async () => {
     const cmd = assertWorkflowJobCommand(
       parentCommand({
         screenMode: "non-deterministic",
@@ -138,7 +138,7 @@ describe("workflow command mode contract (#2530)", () => {
     expect(cmd.screenMode).toBe("non-deterministic");
   });
 
-  it("refuses ND mode without an intent, or with a blank intent", () => {
+  it("refuses ND mode without an intent, or with a blank intent", async () => {
     expect(() =>
       assertWorkflowJobCommand(parentCommand({ screenMode: "non-deterministic" })),
     ).toThrow(WorkflowError);
@@ -149,7 +149,7 @@ describe("workflow command mode contract (#2530)", () => {
     ).toThrow(/screenIntent/);
   });
 
-  it("refuses an intent without ND mode (never silently ignored)", () => {
+  it("refuses an intent without ND mode (never silently ignored)", async () => {
     expect(() =>
       assertWorkflowJobCommand(parentCommand({ screenIntent: "momentum please" })),
     ).toThrow(/screenIntent/);
@@ -160,7 +160,7 @@ describe("workflow command mode contract (#2530)", () => {
     ).toThrow(/screenIntent/);
   });
 
-  it("refuses an unrecognized mode and an over-long intent", () => {
+  it("refuses an unrecognized mode and an over-long intent", async () => {
     expect(() =>
       assertWorkflowJobCommand(
         parentCommand({ screenMode: "hybrid" as WorkflowJobCommand["screenMode"] }),
@@ -176,7 +176,7 @@ describe("workflow command mode contract (#2530)", () => {
     ).toThrow(/screenIntent/);
   });
 
-  it("refuses ND mode on a goal-screen command (goal runs interpret via their scenario)", () => {
+  it("refuses ND mode on a goal-screen command (goal runs interpret via their scenario)", async () => {
     expect(() =>
       assertWorkflowJobCommand(
         parentCommand({
@@ -197,7 +197,7 @@ describe("workflow command mode contract (#2530)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("validateScreenCriteriaArtifact (#2530)", () => {
-  it("accepts a schema-valid filters artifact and returns the parsed filters", () => {
+  it("accepts a schema-valid filters artifact and returns the parsed filters", async () => {
     const verdict = validateScreenCriteriaArtifact({
       filters: { sector: "Technology", minPrice: 10, gainersOnly: true },
       rationale: "tech momentum",
@@ -209,7 +209,7 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     }
   });
 
-  it("refuses non-object artifacts (strings, arrays, null) — data only, never code", () => {
+  it("refuses non-object artifacts (strings, arrays, null) — data only, never code", async () => {
     for (const raw of ["minPrice > 10", ["filters"], null, 42, undefined]) {
       const verdict = validateScreenCriteriaArtifact(raw);
       expect(verdict.ok).toBe(false);
@@ -217,13 +217,13 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     }
   });
 
-  it("refuses an artifact without a filters object", () => {
+  it("refuses an artifact without a filters object", async () => {
     expect(validateScreenCriteriaArtifact({}).ok).toBe(false);
     expect(validateScreenCriteriaArtifact({ rationale: "no criteria" }).ok).toBe(false);
     expect(validateScreenCriteriaArtifact({ filters: "minPrice>10" }).ok).toBe(false);
   });
 
-  it("refuses filter keys outside the existing screen contract (no invented vocabulary)", () => {
+  it("refuses filter keys outside the existing screen contract (no invented vocabulary)", async () => {
     const verdict = validateScreenCriteriaArtifact({
       filters: { minPrice: 10, dropTable: true },
     });
@@ -231,7 +231,7 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     if (!verdict.ok) expect(verdict.reasons.join(" ")).toMatch(/filter/i);
   });
 
-  it("refuses incoherent paired bounds", () => {
+  it("refuses incoherent paired bounds", async () => {
     for (const filters of [
       { minPrice: 50, maxPrice: 10 },
       { minRsi: 80, maxRsi: 20 },
@@ -244,7 +244,7 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     }
   });
 
-  it("refuses a non-string or over-long rationale (rationale is data, never executed)", () => {
+  it("refuses a non-string or over-long rationale (rationale is data, never executed)", async () => {
     expect(validateScreenCriteriaArtifact({ filters: {}, rationale: 42 }).ok).toBe(false);
     expect(
       validateScreenCriteriaArtifact({ filters: {}, rationale: "x".repeat(501) }).ok,
@@ -508,176 +508,34 @@ describe("adapter: runParentFlow dual-mode (#2530)", () => {
   });
 });
 
-/* ------------------------------------------------------------------ */
-/* The mesh screen door: mode selection at the seam                    */
-/* ------------------------------------------------------------------ */
-
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import {
-  runStockScreenViaDoor,
-  type MeshScreenDoorDeps,
-} from "../src/agents/orchestrator/meshScreenDoor";
-import type { WorkflowPort } from "../src/workflows/workflowPorts";
-import { MockSqlStorage } from "./mock-sql";
-import { MockD1Database } from "./mock-d1";
-
-interface DoorHarness {
-  started: WorkflowJobCommand[];
-  ctx: MeshScreenDoorDeps;
-}
-
-function makeDoorHarness(env: Record<string, unknown>): DoorHarness {
-  const started: WorkflowJobCommand[] = [];
-  const port: WorkflowPort = {
-    start: async (command) => {
-      started.push(command);
-      return {
-        workflowId: `screen-${command.jobId}`,
-        jobId: command.jobId,
-        status: "running",
-        existing: false,
-        statusUrl: `/api/jobs/history?chainId=${encodeURIComponent(command.jobId)}`,
-      };
-    },
-    status: async () => ({ status: "complete" }),
-  };
-  const sql = new MockSqlStorage();
-  const ctx: MeshScreenDoorDeps = {
-    env: env as MeshScreenDoorDeps["env"],
-    ensureTables: () => sql as never,
-    workflowPort: port,
-    readWorkflowJobHistory: async (_tenantId, chainId) => [
-      {
-        jobKey: chainId,
-        resultJson: JSON.stringify({
-          jobId: chainId,
-          workflowId: `screen-${chainId}`,
-          lifecycle: "Failed",
-          qualified: false,
-          coverage: { evaluated: 0, considered: 0, ratio: null },
-          shards: [],
-          lifecycleTransitions: [],
-          stageTransitions: [],
-          reportKeys: [],
-          storedShards: [],
-          deliveredShards: [],
-          error: "test collation",
-        }),
-      } as never,
-    ],
-    workflowPollIntervalMs: 1,
-    workflowAwaitDeadlineMs: 5_000,
-    sleep: async () => {},
-    nowMs: () => Date.now(),
-  };
-  return { started, ctx };
-}
-
-describe("mesh screen door mode selection (#2530)", () => {
-  it("refuses an ND request while the flag is off — before any workflow start, never a silent downgrade", async () => {
-    // Phase 3 (#6550): the flag lives in environment.config.json
-    // ("on" in production), so a bare env no longer means off.
-    const h = makeDoorHarness({ SCREENER_ND_MODE: "off" });
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
-        screenMode: "non-deterministic",
-        screenIntent: ND_INTENT,
-      }),
-    ).rejects.toMatchObject({ code: "nd_mode_unavailable" });
-    expect(h.started).toHaveLength(0);
-  });
-
-  it("fails closed on an invalid flag value (still nd_mode_unavailable)", async () => {
-    const h = makeDoorHarness({ SCREENER_ND_MODE: "banana" });
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
-        screenMode: "non-deterministic",
-        screenIntent: ND_INTENT,
-      }),
-    ).rejects.toMatchObject({ code: "nd_mode_unavailable" });
-    expect(h.started).toHaveLength(0);
-  });
-
-  it("refuses ND mode without an intent (flag on)", async () => {
-    const h = makeDoorHarness({ SCREENER_ND_MODE: "on" });
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", { screenMode: "non-deterministic" }),
-    ).rejects.toMatchObject({ code: "screen_intent_required" });
-    expect(h.started).toHaveLength(0);
-  });
-
-  it("refuses an intent supplied without ND mode (never silently ignored)", async () => {
-    const h = makeDoorHarness({ SCREENER_ND_MODE: "on" });
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", { screenIntent: ND_INTENT }),
-    ).rejects.toMatchObject({ code: "screen_intent_required" });
-    expect(h.started).toHaveLength(0);
-  });
-
-  it("starts an ND run with the mode + intent on the command when the flag is on", async () => {
-    // Phase 3 (#6550): monetization is ON via
-    // environment.config.json, so the door would fail closed on the
-    // paid gate; this test pins ND mode selection, not payment.
-    const h = makeDoorHarness({ SCREENER_ND_MODE: "on", MONETIZATION_ENABLED: "false" });
-    await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
-      screenMode: "non-deterministic",
-      screenIntent: ND_INTENT,
-    });
-    expect(h.started).toHaveLength(1);
-    expect(h.started[0].screenMode).toBe("non-deterministic");
-    expect(h.started[0].screenIntent).toBe(ND_INTENT);
-    expect((h.started[0].filters as { universe?: string }).universe).toBe("NASDAQ100");
-  });
-
-  it("deterministic requests are unaffected by the flag (off) and carry no mode", async () => {
-    // Phase 3 (#6550): explicit flag-off (a bare env now resolves
-    // the file's "on") and monetization off (the paid gate is
-    // orthogonal to mode selection).
-    const h = makeDoorHarness({ SCREENER_ND_MODE: "off", MONETIZATION_ENABLED: "false" });
-    await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {});
-    expect(h.started).toHaveLength(1);
-    expect(h.started[0].screenMode).toBeUndefined();
-    expect(h.started[0].screenIntent).toBeUndefined();
-  });
-
-  it("door refusals are MeshDoorError instances (the door's coded contract)", async () => {
-    const h = makeDoorHarness({});
-    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
-      screenMode: "non-deterministic",
-      screenIntent: ND_INTENT,
-    }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/* The API selection helper + the tryStart backstop                    */
-/* ------------------------------------------------------------------ */
-
 import {
   screenModeSelectionFromFields,
   tryStartScreenerWorkflow,
 } from "../src/workflows/screenerWorkflowRoutes";
 
+/* #7838: mesh-door mode-selection block retired with the door; ND
+   admission is pinned at the spec builder / REST admission and the
+   generated-door envelope in tests/screener_direct_doors_7838.test.ts. */
+
 describe("screenModeSelectionFromFields (#2530)", () => {
-  it("no mode fields → deterministic default (no command fields)", () => {
-    expect(screenModeSelectionFromFields({}, {})).toEqual({ ok: true });
-    expect(screenModeSelectionFromFields({}, { screenMode: "deterministic" })).toEqual({ ok: true });
+  it("no mode fields → deterministic default (no command fields)", async () => {
+    expect(await screenModeSelectionFromFields({}, {})).toEqual({ ok: true });
+    expect(await screenModeSelectionFromFields({}, { screenMode: "deterministic" })).toEqual({ ok: true });
   });
 
-  it("ND + intent + flag on → the selection the command carries", () => {
+  it("ND + intent + flag on → the selection the command carries", async () => {
     expect(
-      screenModeSelectionFromFields(
+      await screenModeSelectionFromFields(
         { SCREENER_ND_MODE: "on" },
         { screenMode: "non-deterministic", screenIntent: "momentum names" },
       ),
     ).toEqual({ ok: true, screenMode: "non-deterministic", screenIntent: "momentum names" });
   });
 
-  it("ND while the flag is off → a refusal naming the switch", () => {
+  it("ND while the flag is off → a refusal naming the switch", async () => {
     // Phase 3 (#6550): explicit flag-off; a bare env now resolves
     // the file's "on".
-    const sel = screenModeSelectionFromFields(
+    const sel = await screenModeSelectionFromFields(
       { SCREENER_ND_MODE: "off" },
       { screenMode: "non-deterministic", screenIntent: "momentum names" },
     );
@@ -685,11 +543,11 @@ describe("screenModeSelectionFromFields (#2530)", () => {
     if (!sel.ok) expect(sel.error).toMatch(/SCREENER_ND_MODE/);
   });
 
-  it("ND without an intent, an intent without ND, and an unknown mode all refuse", () => {
+  it("ND without an intent, an intent without ND, and an unknown mode all refuse", async () => {
     const env = { SCREENER_ND_MODE: "on" };
-    expect(screenModeSelectionFromFields(env, { screenMode: "non-deterministic" }).ok).toBe(false);
-    expect(screenModeSelectionFromFields(env, { screenIntent: "momentum names" }).ok).toBe(false);
-    expect(screenModeSelectionFromFields(env, { screenMode: "hybrid" }).ok).toBe(false);
+    expect((await screenModeSelectionFromFields(env, { screenMode: "non-deterministic" })).ok).toBe(false);
+    expect((await screenModeSelectionFromFields(env, { screenIntent: "momentum names" })).ok).toBe(false);
+    expect((await screenModeSelectionFromFields(env, { screenMode: "hybrid" })).ok).toBe(false);
   });
 });
 
@@ -719,203 +577,6 @@ describe("tryStartScreenerWorkflow ND backstop (#2530)", () => {
   });
 });
 
-/* ------------------------------------------------------------------ */
-/* The golden-task pair: the same request through both modes           */
-/*                                                                     */
-/* The drives run the REAL door path into the REAL flows               */
-/* (InMemoryWorkflowAdapter over engine deps), with fakes only at      */
-/* binding seams — the S18 acceptance rule. The fake interpreter       */
-/* sits at the adapter-deps seam, exactly where production wires      */
-/* the gateway-backed one.                                             */
-/* ------------------------------------------------------------------ */
-
-import {
-  goldenTask,
-  executeGoldenTasks,
-  type GoldenTaskExecution,
-} from "../src/services/meshGoldenTasks";
-import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
-import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
-import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
-
-function goldenScreenFullResult(universe: string) {
-  return {
-    timestamp: new Date().toISOString(),
-    trigger: "manual",
-    provider: "etrade",
-    universe,
-    sector: "Technology",
-    success: true,
-    totalScanned: 100,
-    matchedCount: 2,
-    opportunities: [
-      { symbol: "NVDA", companyName: "NVIDIA", lastPrice: 190, changePercent: 2.1 },
-      { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
-    ],
-    allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, changePercent: 2.1, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, changePercent: 1.2, source: "etrade" },
-    ],
-    discoveryMessage: `Discovered listings for ${universe}`,
-    filterSummary: "minPrice >= 10",
-    rejections: [{ symbol: "XYZ", reason: "below min price" }],
-    pdfKey: `screener/${universe}/report.pdf`,
-    userLogin: "alice",
-  };
-}
-
-interface GoldenHarness {
-  ctx: MeshScreenDoorDeps;
-  started: WorkflowJobCommand[];
-  interpretCalls: number;
-  audits: ScreenInterpretationAuditRecord[];
-}
-
-function makeGoldenHarness(ndGateOn: boolean): GoldenHarness {
-  const sql = new MockSqlStorage();
-  const shardStore = new InMemoryShardJobAdapter();
-  const traceStore = new InMemoryMeshTraceStore();
-  const started: WorkflowJobCommand[] = [];
-  const audits: ScreenInterpretationAuditRecord[] = [];
-  const harness: GoldenHarness = {
-    ctx: undefined as never,
-    started,
-    interpretCalls: 0,
-    audits,
-  };
-  // #6101: the screen run's canonical row lands in D1 — the
-  // write env and the door env share one binding.
-  const d1 = new MockD1Database();
-  const reportCtx = {
-    env: { AGENT_DB: d1 },
-    ensureTables: () => sql,
-  } as unknown as ReportDispatchDeps;
-  const deps: ScreenerWorkflowDeps = {
-    screenRunner: {
-      runScreen: async (req) => {
-        const full = goldenScreenFullResult(req.universe ?? "NASDAQ100");
-        const summary: ShardScreenResult = {
-          success: full.success,
-          timestamp: full.timestamp,
-          universe: full.universe,
-          totalScanned: full.totalScanned,
-          expectedCount: full.totalScanned,
-          matchedCount: full.matchedCount,
-          pdfKey: full.pdfKey,
-          trigger: "manual",
-          full,
-        };
-        return summary;
-      },
-    },
-    shardStore,
-    storeReport: async (payload) => {
-      await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[3],
-      );
-    },
-    deliverOutcome: async () => {},
-    nowMs: () => Date.now(),
-    traceHop: (command, event) => recordWorkflowTraceHop(traceStore, command, event),
-    // Production shape: the interpreter and audit sink are
-    // wired whenever their seams exist; the GATE decides
-    // admissibility, and deterministic runs never consult
-    // either.
-    ndModeEnabled: ndGateOn,
-    intentInterpreter: {
-      interpret: async () => {
-        harness.interpretCalls += 1;
-        return { filters: { minPrice: 10 }, rationale: "golden pair interpretation" };
-      },
-    },
-    auditInterpretation: async (record) => {
-      audits.push(record);
-    },
-  };
-  const adapter = new InMemoryWorkflowAdapter(deps);
-  const recordingPort: WorkflowPort = {
-    start: async (command) => {
-      started.push(command);
-      return adapter.start(command);
-    },
-    status: (workflowId) => adapter.status(workflowId),
-  };
-  harness.ctx = {
-    // Phase 3 (#6550): monetization is ON via
-    // environment.config.json; the golden pair pins mode selection,
-    // not payment, so the paid gate stays off in both branches.
-    env: (ndGateOn
-      ? { SCREENER_ND_MODE: "on", MONETIZATION_ENABLED: "false", AGENT_DB: d1 }
-      : { MONETIZATION_ENABLED: "false", AGENT_DB: d1 }) as MeshScreenDoorDeps["env"],
-    ensureTables: () => sql as never,
-    workflowPort: recordingPort,
-    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
-    workflowPollIntervalMs: 1,
-    workflowAwaitDeadlineMs: 60_000,
-    sleep: async () => {},
-    nowMs: () => Date.now(),
-    traceStore,
-  };
-  return harness;
-}
-
-describe("golden pair: the same screen request through both modes (#2530)", () => {
-  it("both golden tasks pass, differing only in mode — interpretation runs exactly once, in ND only", async () => {
-    const det = makeGoldenHarness(false);
-    const nd = makeGoldenHarness(true);
-    const executions: GoldenTaskExecution[] = [
-      {
-        task: goldenTask("door-chat-screen-run-deterministic")!,
-        drive: async () => {
-          const result = await runStockScreenViaDoor(undefined, undefined, det.ctx, "alice", { universe: "NASDAQ100" });
-          return {
-            outcome: result.success ? ("completed" as const) : ("error" as const),
-            detail: result.error,
-            facts: {
-              workflowStarts: det.started.length,
-              screenMode: det.started[0]?.screenMode ?? "deterministic",
-              matchedCount: result.matchedCount,
-            },
-          };
-        },
-      },
-      {
-        task: goldenTask("door-chat-screen-run-non-deterministic")!,
-        drive: async () => {
-          const result = await runStockScreenViaDoor(undefined, undefined, nd.ctx, "alice", {
-            universe: "NASDAQ100",
-            screenMode: "non-deterministic",
-            screenIntent: ND_INTENT,
-          });
-          return {
-            outcome: result.success ? ("completed" as const) : ("error" as const),
-            detail: result.error,
-            facts: {
-              workflowStarts: nd.started.length,
-              screenMode: nd.started[0]?.screenMode ?? "deterministic",
-              matchedCount: result.matchedCount,
-            },
-          };
-        },
-      },
-    ];
-    const store = new InMemoryMeshEvalStore();
-    const results = await executeGoldenTasks(executions, { store, runId: "mesh-eval:2530-pair" });
-    expect(results).toHaveLength(2);
-    for (const r of results) {
-      expect(r.passed, `${r.taskId}: ${r.failures.join("; ")}`).toBe(true);
-    }
-    // The measured difference: interpretation + audit happen
-    // exactly once in ND mode and never in deterministic mode.
-    expect(det.interpretCalls).toBe(0);
-    expect(det.audits).toHaveLength(0);
-    expect(nd.interpretCalls).toBe(1);
-    expect(nd.audits).toHaveLength(1);
-    expect(nd.audits[0].validation.ok).toBe(true);
-  });
-});
+/* #7838: golden-pair drives retired with the mesh door; the golden
+   tasks themselves are repointed to mcp_screener_screen_run in
+   src/services/meshGoldenTasks.ts. */

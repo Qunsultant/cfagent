@@ -1,7 +1,7 @@
 /**
  * Issue #7056 (G2) — the REST explorer catalogue generator.
  *
- * Joins the served OpenAPI spec (buildOpenApiSpec) with the
+ * Joins the platform OpenAPI document (getPlatformOpenApiDocument, #7706) with the
  * presentation overlay (src/client/restEndpointOverlay.ts) into the
  * explorer catalogue. The overlay is the ONLY hand-written input:
  * which routes the explorer shows, in which order, with what
@@ -27,7 +27,7 @@
  * explorer. The pin test (tests/rest_catalog_generated_7056.test.ts)
  * asserts the checked-in output equals this generator's output.
  */
-import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
+import { getPlatformOpenApiDocument } from "../api/v2/platformApp";
 import {
   API_ENDPOINT_CATALOG,
   type ApiEndpointEntry,
@@ -83,7 +83,7 @@ function authRequiredFor(auth: ApiEndpointEntry["auth"]): boolean {
 
 /** The generated explorer catalogue, in overlay order. */
 export function generateRestCatalog(): RestEndpointMeta[] {
-  const spec = buildOpenApiSpec() as unknown as { paths: SpecPaths };
+  const spec = getPlatformOpenApiDocument() as unknown as { paths: SpecPaths };
   return REST_ENDPOINT_OVERLAY.map((overlay) => {
     const [method, path] = overlay.route.split(" ");
     if (!method || !path) {
@@ -114,7 +114,7 @@ const GENERATED_HEADER = `/**
  * REST endpoint catalogue for the API explorer and the Tools tab.
  *
  * GENERATED — do not edit by hand. Generated from the served OpenAPI
- * spec (buildOpenApiSpec) joined with the presentation overlay
+ * platform document joined with the presentation overlay
  * (src/client/restEndpointOverlay.ts) by
  * src/client/restCatalogGenerator.ts (issue #7056, G2).
  * Regenerate with: npm run rest-catalog:gen

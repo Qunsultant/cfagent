@@ -28,7 +28,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ResolveIdCommand } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { createRunRegistryPorts } from "../src/data/createRunRegistryPorts";
 import {
@@ -340,6 +340,6 @@ describe("5175-S5-P05 resolve_id is in every pinned tool registry", () => {
   });
 
   it("is named in the tool-attribution audit doc", () => {
-    expect(read("docs/architecture/security/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
+    expect(read("docs/architecture/security/todo/records/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
   });
 });

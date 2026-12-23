@@ -1,0 +1,3 @@
+### Changed
+
+- **One API spec surface; bridge generator archived (Qunsultant/cfagent#7706):** the platform document (`getPlatformOpenApiDocument()`, `/api/v2/openapi.json` + Scalar `/api/v2/docs`) is the only OpenAPI specification. The bridge generator (`src/supra/suprasec/doors/openapiSpec.ts`) and the legacy docs app (`src/api/platformDocsApp.ts`) are archived losslessly to repo-root `archive/`; legacy surfaces `/openapi.json`, `/api/docs`, and `/api/opportunity-hunt/docs` are retired outright (no redirects, no aliases). Every live legacy-only operation is registered in the v2 route modules with strict schemas; the REST explorer catalogue regenerates from the platform document. Rule: supravia-SW-8; pin: `tests/spec_completeness_7706.test.ts`.

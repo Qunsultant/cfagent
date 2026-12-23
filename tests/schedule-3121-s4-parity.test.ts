@@ -59,14 +59,7 @@ import {
   restampLedgerLinkageAsyncJobId,
   stampLedgerLinkageIntoResult,
 } from "../src/services/consolidatedScheduling";
-import {
-  planDeliveryFollowups,
-  planInitialFollowups,
-  planLifecycleNotifications,
-  resolveScreenerFollowupConfig,
-  type ScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, resolveScreenerFollowupConfig, type ScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { MockD1Database } from "./mock-d1";
 
@@ -638,7 +631,7 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
 
 describe("S4-P08 the recordJobOutcome sink check — trigger only, no chain path (#3121)", () => {
   it("the bridged-run path stamps trigger and the sink contract carries no linkage fields", async () => {
-    const asyncJobsSrc = readFileSync("src/supra/supraflo/asyncJobs.ts", "utf8");
+    const asyncJobsSrc = readFileSync("src/supra/supraflo/core/asyncJobs.ts", "utf8");
     // #6101 retired recordJobOutcome from the chain module: the bridge
     // folds the outcome directly onto D1 (ledgerStore.foldJobOutcome)
     // and stamps the run's trigger the same way.
@@ -743,7 +736,7 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     expect(alters).not.toMatch(/ADD COLUMN workflow_id/);
     // The S1 planners already stamp the payload (not a column); S4
     // restamps at submit.
-    expect(readFileSync("src/services/screenerFollowups.ts", "utf8")).toContain("followupLedgerLinkage");
+    expect(readFileSync("src/supra/suprapub/core/screenerFollowups.ts", "utf8")).toContain("followupLedgerLinkage");
   });
 
   it("planDeliveryFollowups still stamps the same linkage (S1-P13 preserved)", async () => {

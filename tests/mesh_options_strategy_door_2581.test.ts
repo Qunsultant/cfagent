@@ -20,14 +20,14 @@
  * composition) — the programme's acceptance rule.
  */
 import { describe, expect, it } from "vitest";
-import { executeMCPTool } from "../src/mcps/openaimp";
+import { executeMCPTool, isOptionsCopilotTool } from "../src/mcps/openaimp";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runOptionsStrategyScreenViaDoor,
   type MeshOptionsStrategyDoorSeams,
-} from "../src/agents/orchestrator/meshOptionsStrategyDoor";
+} from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import {
   goldenTask,
@@ -122,8 +122,9 @@ async function runDoorTool(h: Harness, args: Record<string, unknown>) {
 /* ------------------------------------------------------------------ */
 
 describe("issue #2581 — run_options_strategy_screen catalog registration", () => {
-  it("is registered in the factory with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("run_options_strategy_screen")).toBeDefined();
+  it("is a direct SupraRes door (not a factory command) with the mcp:write scope", () => {
+    expect(McpToolFactory.getTool("run_options_strategy_screen")).toBeUndefined();
+    expect(isOptionsCopilotTool("run_options_strategy_screen")).toBe(true);
     expect(MCP_TOOL_SCOPES.run_options_strategy_screen).toBe("mcp:write");
     // 83 through #2581; 84 since #2731 (web_search); 85 since #2760 (web_fetch);
     // 87 since #3513; 88 since #3588 (stock_copilot_introspect); 90 since #3514

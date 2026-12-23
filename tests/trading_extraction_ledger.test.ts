@@ -40,6 +40,8 @@ function* tsFiles(dir: string): Generator<string> {
 }
 
 /** The pinned boundary surface of src/trading/index.ts, in file order. */
+// #7800 SupraDoc singularity: report renderers moved to SupraDoc home;
+// trading barrel no longer re-exports them.
 const PINNED_STAR_REEXPORTS = [
   "./interfaces",
   "./registry",
@@ -88,7 +90,6 @@ const PINNED_STAR_REEXPORTS = [
   "./tastytrade/platform",
   "./tastytrade/credentials",
   "./alpaca/fillLots",
-  "./alpaca/occSymbol",
   // Issue #3351: the Alpaca sign-in surface, exported through the boundary so
   // route handlers never import a trading-internal path (issue #290).
   "./alpaca/credentials",
@@ -105,37 +106,29 @@ const PINNED_STAR_REEXPORTS = [
   // surface so stored-list code imports it through the barrel (#290).
   "./indexMembership",
   "./screeningSchemas",
-  "./screenerReportPdf",
   // Issue #2088: the PDF template module joins the trading surface.
-  "./screenerReportTemplate",
-  "./screenerReportXlsx",
   // Issue #7213: "./screenerReportCsv" removed from the boundary surface —
   // it imports the Node-only csv-stringify (via tabular.ts), which the
   // barrel dragged into the client bundle and blanked the whole app
   // (`Buffer is not defined` at import time). Server importers use the
   // direct module path now; the module itself is unchanged.
-  "./optionsReportPdf",
   // Issue #2162: the strategy report generator joins the trading surface.
-  "./strategyReport",
   // Issue #7213: "./optionsReportXlsx" removed from the boundary surface —
   // same reason as "./screenerReportCsv" above (Node-only csv-stringify
   // via tabular.ts blanked the app). Server importers use the direct
   // module path now; the module itself is unchanged.
   // Issue #2583: the options report scope resolver joins the trading surface.
   "./optionsReportScope",
+  // Issue #7800: the options report matrix builders join the boundary
+  // surface — the SupraDoc renderers read them through this index,
+  // never a trading-internal path (issue #290).
+  "./optionsReportMatrix",
   "./setupCatalog",
-  "./researchReportPdf",
   // Issue #2167: the research workbook/CSV renderers join the trading surface.
   "./researchReportData",
-  "./researchReportXlsx",
-  "./researchReportCsv",
   // Issue #2180: the discovery run-report renderers join the trading surface.
   "./discoveryReportData",
-  "./discoveryReportPdf",
-  "./discoveryReportXlsx",
-  "./discoveryReportCsv",
   // Issue #6403: the opportunity hunt report renderer joins the trading surface.
-  "./opportunityHuntReportPdf",
   "./options",
   "./options/flows",
   "./options/flows/types",
@@ -177,6 +170,7 @@ const PINNED_STAR_REEXPORTS = [
 
 /** Pinned named re-exports (the #290 MAX_SCAN_SYMBOLS disambiguation; #4270 adds toLeg — a star export of legs would make contractKey ambiguous). */
 const PINNED_NAMED_REEXPORTS = [
+  "formatOccSymbol, parseOccSymbol, type OccContract from @supra/tap/providers/alpaca", // #8043
   "MAX_SCAN_SYMBOLS from ./options/opportunityScanner",
   "toLeg from ./options/strategies/legs",
 ];
@@ -204,15 +198,18 @@ const PINNED_NAMED_REEXPORTS = [
  * #4066 — the mesh options stage-control door constructs its own
  * ETradeService for the acting login, mirroring the mesh options-strategy
  * door (#2581): +1 in a new file.
+ * #8127 — both options doors moved verbatim to their SupraRes home
+ * (src/supra/suprares/doors/); ledger keys follow the move, counts
+ * unchanged (1 + 1), no new construction site.
  * #6699 — the workflow-resident screener stage services construct
  * their ETradeService for the portfolio book, mirroring
  * ScreenerAgent's construction: +1 in a new file.
  */
 const CONSTRUCTION_LEDGER: Record<string, number> = {
   "agents/nlq/execution.ts": 2,
-  "supra/supraflo/asyncJobs.ts": 2,
-  "agents/orchestrator/meshOptionsStageControlDoor.ts": 1,
-  "agents/orchestrator/meshOptionsStrategyDoor.ts": 1,
+  "supra/supraflo/core/asyncJobs.ts": 2,
+  "supra/suprares/doors/optionsStageControlDoor.ts": 1,
+  "supra/suprares/doors/optionsStrategyDoor.ts": 1,
   "server/routes/handlers/etradeBroker.ts": 21,
   "server/routes/handlers/etradeOptions.ts": 6,
   "server/routes/handlers/etradeOptionsNoView.ts": 1,

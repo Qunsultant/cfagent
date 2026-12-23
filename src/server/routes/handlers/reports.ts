@@ -31,14 +31,16 @@ import {
   canonicalResearchWebhookBody,
   type ScheduledReportHit,
 } from "../../../services/scheduledReports";
-import type { SettingsChangeNotifier } from "@supra/pub";
-import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
-import { REPORT_CONFIRMATION_TTL_MS } from "../../../agents/orchestrator/reportConfirmationTtl";
+import {
+  type SettingsChangeNotifier,
+  type SlackDeliveryEnv,
+} from "@supra/pub";
+import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import {
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,
   REPORTS_BACKFILL_FAILED_CODE,
-} from "../../../services/reportSemanticIndex";
+} from "@supra/doc/storage";
 // Issue #3527 S5 — the reports canonical-index sweep is a
 // registered scheduled job now: its outcomes record into the same
 // #2037 sink + #1333 run store as the other tick jobs. Helpers
@@ -60,7 +62,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 import type { Env } from "../../../types";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
@@ -139,14 +140,14 @@ export interface ReportsRouteDeps {
   getScreenerDoors?(userLogin?: string): ScreenerDoors;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext). */
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
-  getReportDispatchHitl?(): boolean;
-  setReportDispatchHitl?(enabled: boolean): void;
-  getReportConfirmation?(id: string): any | null;
+  getReportDispatchHitl?(): Promise<boolean>;
+  setReportDispatchHitl?(enabled: boolean): Promise<void>;
+  getReportConfirmation?(id: string): Promise<any | null>;
   decideReportConfirmation?(
     id: string,
     status: "approved" | "rejected" | "expired",
     decidedBy: string | null
-  ): void;
+  ): Promise<void>;
   createReportConfirmation?(
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
@@ -158,7 +159,7 @@ export interface ReportsRouteDeps {
    *  approval (the resubmitted job carries the approval marker). */
   submitFollowupDelivery?: (
     delivery: {
-      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
       userLogin: string;
       channel: import("../../../types").AsyncJobChannel;
       artifacts: Array<{ key: string; fileName: string }>;
@@ -202,8 +203,8 @@ export interface ReportsRouteDeps {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  /** REPORT_CONFIRMATION_TTL_MS (src/agents/orchestrator/reportConfirmationTtl.ts) */
-  reportConfirmationTtlMs?(): number;
+  /** #7577: the D1-backed report-confirmation TTL (managed setting, default 24h) */
+  reportConfirmationTtlMs?(): Promise<number>;
   /**
    * Issue #7146 (Gap 4b) — the D1 report-confirmation store
    * (migration 0110). D1 is the single store: every confirmation
@@ -402,7 +403,7 @@ function runConfirmationToItem(row: {
       // same TTL expiry, same audit rows as the DO path below; the
       // TTL dep is optional here (the 24h constant is the default)
       // because the Worker dispatcher does not compose it.
-      const ttlMs = deps.reportConfirmationTtlMs?.() ?? REPORT_CONFIRMATION_TTL_MS;
+      const ttlMs = (await deps.reportConfirmationTtlMs?.()) ?? REPORT_CONFIRMATION_TTL_MS;
       if (deps.reportConfirmationStore) {
         const store = deps.reportConfirmationStore;
         const rows = await store.listPending();
@@ -421,36 +422,11 @@ function runConfirmationToItem(row: {
           pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
         });
       }
-      // Issue #7131 — the confirmations store (mas_report_confirmations)
-      // lives in the DO SQLite; the Worker dispatcher passes no
-      // ensureTables. Answering 503 with a named reason (the client
-      // renders error + Retry) instead of a TypeError 500 and instead
-      // of a false empty list (held items may exist in the DO store).
-      if (!deps.ensureTables || !deps.reportConfirmationTtlMs || !deps.decideReportConfirmation) {
-        return Response.json(
-          { error: "Held items unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
-          { status: 503 },
-        );
-      }
-      // Narrowed for the filter closure below (narrowing does not
-      // persist into closures).
-      const decideReportConfirmation = deps.decideReportConfirmation;
-      // Issue #2359 (#1976 step 4d): the read serves through
-      // the report-confirmation port (same projection, same
-      // newest-first order) instead of raw SQL.
-      const rows = createOrchestratorTablePorts((deps.ensureTables?.() as any) as never)
-        .confirmations.listPending() as any[];
-      const nowMs = Date.now();
-      const live = rows.filter((row) => {
-        const ageMs = nowMs - new Date(String(row.created_at)).getTime();
-        if (Number.isFinite(ageMs) && ageMs <= ttlMs) return true;
-        decideReportConfirmation(String(row.id), "expired", null);
-        deps.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
-        return false;
-      });
-      return Response.json({
-        pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
-      });
+      // #7893: D1 only — unbound store fails closed, no DO list.
+      return Response.json(
+        { error: "Held items unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." },
+        { status: 503 },
+      );
     } catch (err) {
       return Response.json({ error: "Failed to list pending confirmations." }, { status: 500 });
     }
@@ -468,7 +444,6 @@ function runConfirmationToItem(row: {
       if (!runId) {
         return Response.json({ error: "runId is required." }, { status: 400 });
       }
-      const sql = (deps.ensureTables?.() as any);
       // Issue #2359 (#1976 step 4d): both halves of the join
       // serve through their ports — the canonical-report read
       // for the run's row id, the confirmation port for
@@ -496,20 +471,11 @@ function runConfirmationToItem(row: {
           confirmations: rows.map((row) => runConfirmationToItem(row)),
         });
       }
-      // Issue #7131 — the confirmations half of this join is the DO
-      // store (mas_report_confirmations has no D1 home); without
-      // ensureTables the route answers 503 instead of a TypeError.
-      if (!deps.ensureTables) {
-        return Response.json(
-          { error: "Confirmations unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
-          { status: 503 },
-        );
-      }
-      const rows = createOrchestratorTablePorts(sql as never)
-        .confirmations.listByReportId(reportId) as any[];
-      return Response.json({
-        confirmations: rows.map((row) => runConfirmationToItem(row)),
-      });
+      // #7893: D1 only.
+      return Response.json(
+        { error: "Confirmations unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." },
+        { status: 503 },
+      );
     } catch (err) {
       return Response.json({ error: "Failed to list run confirmations." }, { status: 500 });
     }
@@ -522,7 +488,7 @@ function runConfirmationToItem(row: {
     if (!deps.getReportDispatchHitl) {
       return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
     }
-    return Response.json({ enabled: deps.getReportDispatchHitl() });
+    return Response.json({ enabled: await deps.getReportDispatchHitl() });
   }
 
   if (path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "POST") {
@@ -533,7 +499,7 @@ function runConfirmationToItem(row: {
     if (!deps.setReportDispatchHitl) {
       return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
     }
-    deps.setReportDispatchHitl(body.enabled);
+    await deps.setReportDispatchHitl(body.enabled);
     deps.audit("report_dispatch_hitl.changed", "orchestrator", { enabled: body.enabled });
     return Response.json({ enabled: body.enabled });
   }
@@ -736,9 +702,7 @@ function runConfirmationToItem(row: {
     // confirm read/decide must use the same store or the row is
     // "not found" (the DO table is frozen and unread).
     const confirmationStore = deps.reportConfirmationStore ?? null;
-    const hasConfirmationPorts =
-      (!!deps.getReportConfirmation && !!deps.decideReportConfirmation) ||
-      !!confirmationStore;
+    const hasConfirmationPorts = !!confirmationStore; // #7893 D1 only
     if (
       !hasConfirmationPorts ||
       !deps.confirmationDeliveryMeta ||
@@ -753,14 +717,9 @@ function runConfirmationToItem(row: {
         { status: 503 },
       );
     }
-    const getConfirmationRow = confirmationStore
-      ? (id: string) => confirmationStore.getById(id)
-      : (id: string) => Promise.resolve(deps.getReportConfirmation!(id));
-    const decideConfirmation = confirmationStore
-      ? (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          confirmationStore.decide(id, status, new Date().toISOString(), by)
-      : (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          Promise.resolve(deps.decideReportConfirmation!(id, status, by));
+    const getConfirmationRow = (id: string) => confirmationStore!.getById(id);
+    const decideConfirmation = (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
+      confirmationStore!.decide(id, status, new Date().toISOString(), by);
     const row = await getConfirmationRow(confirmationId);
     if (!row) {
       return Response.json({ error: "Report confirmation not found." }, { status: 404 });
@@ -803,7 +762,7 @@ function runConfirmationToItem(row: {
       );
     }
     const ageMs = Date.now() - new Date(String(row.created_at)).getTime();
-    if (!Number.isFinite(ageMs) || ageMs > deps.reportConfirmationTtlMs()) {
+    if (!Number.isFinite(ageMs) || ageMs > (await deps.reportConfirmationTtlMs())) {
       await decideConfirmation(confirmationId, "expired", null);
       deps.audit("research_report.confirmation_expired", "trading", { confirmationId });
       return Response.json({ error: "Report confirmation expired.", confirmationId }, { status: 410 });
@@ -976,7 +935,7 @@ function runConfirmationToItem(row: {
     if (!stored) {
       return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
     }
-    if (deps.getReportDispatchHitl()) {
+    if (await deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of sending.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
@@ -1038,7 +997,7 @@ function runConfirmationToItem(row: {
     if (!stored) {
       return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
     }
-    if (deps.getReportDispatchHitl()) {
+    if (await deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of dispatching.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
@@ -1374,13 +1333,12 @@ function runConfirmationToItem(row: {
           { status: 503 },
         );
       }
-      const sql = (deps.ensureTables?.() as any);
       const { listScheduledReports } = await import("../../../services/scheduledReports");
       const { replayOptionsReport } = await import("../../../services/optionsReportReplay");
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await replayOptionsReport(
         {
-          sql,
+          sql: deps.ensureTables(),
           orm: (deps.getOrm?.() ?? null) as any,
           env: ((deps as any).env ?? {}) as Record<string, unknown>,
           findSourceReport: async (wanted, owner) => {
@@ -1639,7 +1597,7 @@ function runConfirmationToItem(row: {
   // Supports ?q=search query and ?source=screener|options_scanner|iv_collection
   if ((path.endsWith("/reports") || path === "/reports" || path === "/api/reports") && request.method === "GET") {
     try {
-      const { searchScheduledReports, listScheduledReports, ensureScheduledReportsTable, scheduledReportPdfUrl } = await import("../../../services/scheduledReports");
+      const { searchScheduledReports, listScheduledReports, scheduledReportPdfUrl } = await import("../../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       const sourceFilter = url.searchParams.get("source") || undefined;
       const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10), 100));
@@ -1656,7 +1614,7 @@ function runConfirmationToItem(row: {
       } else {
         // List all (user-scoped), newest first
         // Note: agent_reports has no report_url column (see #307 R2 discussion).
-        // The PDF URL is constructed from the runId via /api/screener/report.pdf
+        // The PDF URL is constructed from the runId via /api/v2/screener/report.pdf
         reports = await listScheduledReports(deps.env ?? {}, { userLogin, sourceFilter, limit });
       }
 
@@ -1819,7 +1777,7 @@ function runConfirmationToItem(row: {
   // keeps lexical-only when the bindings are absent.
   if (path.endsWith("/reports/semantic-search") && request.method === "GET") {
     try {
-      const { semanticSearchReports, mergeSearchHits } = await import("../../../services/reportSemanticIndex");
+      const { semanticSearchReports, mergeSearchHits } = await import("@supra/doc/storage");
       const { searchScheduledReports } = await import("../../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       if (!query.trim()) {

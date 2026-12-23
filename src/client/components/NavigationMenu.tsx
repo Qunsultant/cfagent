@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { ThemeMode } from "../theme";
 import { StockSearchBar } from "./StockSearchBar";
+import { PersonaSelector } from "./PersonaSelector";
 import { Badge, Button, Flex, Menu, Notice, Stack, type BadgeTone, type MenuItem } from "./ui";
 import { ROUTES, DEFAULT_VISIBLE_NAV_TABS, getNavGroup, getRoute, hasNavEntry, type RouteId, type NavEntryMeta, type RouteCategory } from "../routes";
 import {
@@ -256,6 +257,12 @@ export const NavIcons = {
       <line x1="18" y1="20" x2="18" y2="10" />
       <line x1="12" y1="20" x2="12" y2="4" />
       <line x1="6" y1="20" x2="6" y2="14" />
+    </svg>
+  ),
+  FluentScreener: ({ active }: { active?: boolean; className?: string }) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+      <path d="M17 15l4 4M21 15l-4 4" />
     </svg>
   ),
   Research: ({ active }: { active?: boolean; className?: string }) => (
@@ -640,6 +647,7 @@ export const NAV_ICON_MAP: Record<string, NavItemDef["icon"]> = {
   Options: NavIcons.Options,
   Screeners: NavIcons.Screeners,
   Scanner: NavIcons.Scanner,
+  FluentScreener: NavIcons.FluentScreener,
   Research: NavIcons.Research,
   Copilot: NavIcons.Copilot,
   Voice: NavIcons.Voice,
@@ -854,6 +862,7 @@ export function NavigationMenu({
         {/* Right Controls: Stock Search, Universal Top Refresh, Quick Trade, Settings Menu */}
         <div className="top-nav-right-controls">
           {/* Global Stock Search Bar */}
+          <PersonaSelector />
           <StockSearchBar onSelectTab={onSelectTab} onAskAgent={onAskAgent} />
 
           {/* Universal Top Bar Refresh Button */}

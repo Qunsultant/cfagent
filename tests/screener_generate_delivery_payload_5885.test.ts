@@ -31,7 +31,7 @@ import {
   type CanonicalReportStoreSeam,
   type GenerateJobDefinition,
   type GenerateReportDocument,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { buildScreenerMarketOutcome } from "../src/services/screenerPipelineJobs";
 import {
   GENERATE_APPLY_STEP,
@@ -46,15 +46,15 @@ import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelin
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ANALYZE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 
 function def(overrides: Partial<GenerateJobDefinition> = {}): GenerateJobDefinition {
   return {
     id: JOB,
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -73,8 +73,8 @@ function analyzedInput(
 ): AnalyzedDatasetStoreInput {
   return {
     jobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: {
@@ -175,8 +175,8 @@ function documentFixture(): GenerateReportDocument {
     inputRunId: "analyze-1",
     inputAsOf: iso(T0),
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     ruleSets: ["screen", "factors"],
     inputSummary: {
       symbols: 4,

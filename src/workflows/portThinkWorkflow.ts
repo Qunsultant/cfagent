@@ -1,34 +1,41 @@
 /**
  * Issue #4924 — the workflow-side port: the single seam between the
- * repo's workflow classes and the SDK's ThinkWorkflow base.
+ * repo's workflow classes and the platform workflow host.
  *
- * The five workflow classes (TradingTradeWorkflow,
+ * The six workflow classes (TradingTradeWorkflow,
  * JobPipelineWorkflow, PaymentWorkflow, CrossDomainSagaWorkflow,
- * DiscreteJobWorkflow) extend
- * this base, never ThinkWorkflow directly — the workflow-side mirror of
- * the PortThink discipline on the agent side (src/actors/thinkAdapter.ts).
- * This module is the SOLE "@cloudflare/think/workflows" import site in
- * src/ (pinned by tests/workflow_port_4924.test.ts and the
- * agent-conformance import-site pin): an SDK upgrade touches one module.
+ * DiscreteJobWorkflow) extend this base, never the platform host
+ * directly — the workflow-side mirror of the PortThink discipline on
+ * the agent side (src/actors/thinkAdapter.ts).
  *
- * The base carries no behavior by design (#4924 scope): it forwards the
- * SDK base's generic parameters unchanged, so each subclass keeps its
- * exact type arguments (agent type `any` per ADR 0004 W13, its params,
- * DefaultProgress, Env). Shared behavior, if any is ever identified,
- * gets its own sub-issue with grounds — it is not smuggled in here.
+ * SupraFlo host decoupling (audit, #7838 slice): the base is now the
+ * plain platform `WorkflowEntrypoint` from "cloudflare:workers", not
+ * the SDK's ThinkWorkflow/AgentWorkflow. No workflow class uses agent
+ * tracking (`this.agent`): runs are tracked via D1 projection rows +
+ * instance status, and every class only reads `this.env` and the
+ * `step` API. The AgentWorkflow host DO therefore bought nothing and
+ * cost the `__agentName`/`__agentBinding`/`__workflowName` param
+ * stamp every start had to carry (#4140/#5776) — that stamp is
+ * deleted; params pass through startManagedWorkflowInstance verbatim.
+ * This supersedes ADR 0004 W13's ThinkWorkflow prescription (see the
+ * W13 supersession note in docs/architecture/adr/application/0004-screener-workflows.md);
+ * W13's thin-adapter shape and `any` agent-type argument stand.
  *
- * Supersession: ADR 0004 W13's per-class "foundation adapter" shape is
- * superseded by this single seam (see the W13 supersession note in
- * docs/architecture/adr/0004-screener-workflows.md). W13's `any`
- * agent-type prescription and the thin-adapter shape of each class
- * stand unchanged.
+ * The exported name and generic signature are unchanged so the six
+ * subclasses keep their exact type arguments (agent type `any` per
+ * ADR 0004 W13, its params, DefaultProgress, Env); the first and
+ * third parameters are now inert carriers — only Params and Env
+ * reach the platform base. Shared behavior, if any is ever
+ * identified, gets its own sub-issue with grounds — it is not
+ * smuggled in here.
  *
- * Under tests the "@cloudflare/think/workflows" specifier resolves to
- * the stub (tests/stubs/cloudflareThinkWorkflows.ts, aliased in
- * vite.config.ts), so the `instanceof ThinkWorkflow` assertions keep
- * passing through this base.
+ * Under tests the "cloudflare:workers" specifier resolves to the stub
+ * (tests/stubs/cloudflareWorkers.ts, aliased in vite.config.ts), so
+ * the `instanceof WorkflowEntrypoint` assertions pass through this
+ * base. No src/ module imports "@cloudflare/think/workflows" anymore
+ * (pinned by tests/workflow_port_4924.test.ts).
  */
-import { ThinkWorkflow } from "@cloudflare/think/workflows";
+import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Think } from "../actors/thinkAdapter";
 
@@ -37,6 +44,7 @@ export class PortThinkWorkflow<
   Params = unknown,
   ProgressType = DefaultProgress,
   Env extends Cloudflare.Env = Cloudflare.Env
-> extends ThinkWorkflow<AgentType, Params, ProgressType, Env> {
-  // No behavior: the seam only. See the header.
+> extends WorkflowEntrypoint<Env, Params> {
+  // No behavior: the seam only. See the header. AgentType and
+  // ProgressType are retained signature carriers (see header).
 }

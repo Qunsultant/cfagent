@@ -18,3 +18,43 @@ Seed data lives in seed FILES, one per seed area, under the owning capability; o
 The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
 
 **Enforcement:** the seeding job is the only writer of seed rows (runtime seeding writes are removed and pinned absent); the drift pin proves seeded rows match the deploy-time DDL rows; one SupraRec ledger row per run carries per-area counts. Added 2026-12-10 by #7523; renumbered from the former global SW-59 under the per-capability catalogue (owner direction 2026-12-11).
+
+## Way: D1 adapter families bind one generic engine (issue 7980)
+
+A data family moving off DO does not copy a per-family adapter: it
+binds its drizzle table + id field to the one generic async D1
+repository engine (`src/data/d1RepositoryAdapter.ts`), declares an
+async port mirroring its sync vocabulary, and composes fail-closed
+from `AGENT_DB`. Column maps derive from the drizzle schema (single
+source); conformance censuses derive from the composition root's
+port set (invariants, not hand counts). Adapter build and consumer
+cutover are separate slices when consumers live in another PR's
+files: partial wiring is dual residency and is refused. The events
+family is reader-only by composition — no unchained writer may exist
+beside the tamper-evidence audit chain.
+
+- #8032: provider adapters live under `adapters/providers/<provider>/`, consumers barrel-only via `@supra/tap`; extraction method by method from outside locations, remainder archived with proof.
+### The DO-exit adapter way (supratap-SW-DOEXIT)
+
+SupraTap persistence adapters live in `src/supra/supratap/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+## Index-list refresh way (#8045)
+
+Provider is seed data: add a provider by seed row (adapterKind,
+indices, freshnessDays) + one strategy adapter in
+`adapters/providers/<provider>/`; the job skeleton never changes.
+Working outside code moves in as-is whole-file; consumers use the
+@supra/tap barrel (door via @supra/tap/doors, server-only).
+- #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+## Way: provider code moves in as-is (issue 8043)
+
+Working provider code moves whole into `adapters/providers/<provider>/`,
+imports/barrel only, no rewrite in the move PR; existing tests prove
+behaviour unchanged; superseded location archived mirrored with marker.

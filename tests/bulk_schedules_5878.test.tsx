@@ -78,16 +78,16 @@ function installFetch(schedules: any[]) {
     const method = String(init.method || "GET").toUpperCase();
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     recorded.push({ url, method, body });
-    if (url === "/api/schedules" && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return { ok: true, status: 200, json: async () => ({ count: schedules.length, schedules }) };
     }
-    const bulk = url.match(/^\/api\/schedules\/(pause|resume|trigger)$/);
+    const bulk = url === "/api/v2/tik/api_tik_schedule_bulk_action" ? [url, body?.verb] : null;
     if (bulk && method === "POST") {
-      return { ok: true, status: 200, json: async () => bulkSummary(bulk[1], body?.scope) };
+      return { ok: true, status: 200, json: async () => ({ data: bulkSummary(bulk[1], body?.scope) }) };
     }
     // Issue #7494: the trigger-now surface fires each schedule through
     // its own trigger call — no bulk `{ scope }` call for trigger.
-    const single = url.match(/^\/api\/schedules\/([^/]+)\/trigger$/);
+    const single = url.includes("api_tik_schedule_run_now") ? [null, body?.id] : null;
     if (single && method === "POST") {
       return {
         ok: true,
@@ -212,14 +212,14 @@ describe("bulk schedule toolbar (#5878)", () => {
     expect(dialog.textContent).toContain("Pause all schedules?");
     expect(dialog.textContent).toContain("Pause all schedules (2 schedules in scope)");
     // Nothing posted yet — the confirm gates the call.
-    expect(recorded.filter((r) => r.url === "/api/schedules/pause")).toHaveLength(0);
+    expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_bulk_action" && r.body?.verb === "pause")).toHaveLength(0);
     await click(buttonIn(dialog, "Pause all schedules"));
     // Issue #7320 — the Notice title is the service's sentence,
     // rendered verbatim (not the old client-composed "Paused 1 schedule").
     await waitForText("Paused 1 of 2 schedules · 1 refused.");
-    const pauseCalls = recorded.filter((r) => r.url === "/api/schedules/pause" && r.method === "POST");
+    const pauseCalls = recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_bulk_action" && r.body?.verb === "pause" && r.method === "POST");
     expect(pauseCalls).toHaveLength(1);
-    expect(pauseCalls[0].body).toEqual({ scope: "all" });
+    expect(pauseCalls[0].body).toEqual({ verb: "pause", scope: "all" });
     // The summary names the refused row and its reason.
     expect(document.body.textContent).toContain("1 refused");
     expect(document.body.textContent).toContain("token-renewal");
@@ -241,9 +241,9 @@ describe("bulk schedule toolbar (#5878)", () => {
     // Issue #7320 — the Notice title is the service's sentence,
     // rendered verbatim.
     await waitForText("Paused 1 of 2 schedules · 1 refused.");
-    const pauseCalls = recorded.filter((r) => r.url === "/api/schedules/pause" && r.method === "POST");
+    const pauseCalls = recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_bulk_action" && r.body?.verb === "pause" && r.method === "POST");
     expect(pauseCalls).toHaveLength(1);
-    expect(pauseCalls[0].body).toEqual({ scope: "options" });
+    expect(pauseCalls[0].body).toEqual({ verb: "pause", scope: "options" });
   });
 
   it("runs all now over the whole list through the trigger route", async () => {
@@ -274,11 +274,11 @@ describe("bulk schedule toolbar (#5878)", () => {
     await waitForText("Triggered opt-1.");
     await waitForText("Triggered screen-1.");
     const triggerCalls = recorded.filter(
-      (r) => /\/api\/schedules\/[^/]+\/trigger$/.test(r.url) && r.method === "POST",
+      (r) => r.url.includes("api_tik_schedule_run_now") && r.method === "POST",
     );
     expect(triggerCalls.map((r) => r.url).sort()).toEqual([
-      "/api/schedules/opt-1/trigger",
-      "/api/schedules/screen-1/trigger",
+      "/api/v2/tik/api_tik_schedule_run_now",
+      "/api/v2/tik/api_tik_schedule_run_now",
     ]);
   });
 });

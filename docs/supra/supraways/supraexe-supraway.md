@@ -9,3 +9,15 @@ Capability doc: [`../supraexe.md`](../supraexe.md). Catalogue index: [`../supraw
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
 SupraExe owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraExe way joins this file as `supraexe-SW-1` with pattern and enforcement defined, approved on entry.
+
+### The DO-exit adapter way (supraexe-SW-DOEXIT)
+
+SupraExe persistence adapters live in `src/supra/supraexe/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supraexe/adapters/d1LadderStateAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+- #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.

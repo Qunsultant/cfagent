@@ -353,8 +353,12 @@ describe("6503 list route reads the store only (no synthesis)", () => {
   let ctx: SchedulesRouteDeps;
 
   function baseCtx(): SchedulesRouteDeps {
+    const d1 = new MockD1Database();
+    // #7654: system schedules are seeded rows; this suite pins the
+    // no-synthesis contract, so it starts from no stored row.
+    d1.sqlite.prepare("DELETE FROM unified_schedules WHERE kind = 'internal'").run();
     return {
-      env: { AGENT_DB: new MockD1Database() },
+      env: { AGENT_DB: d1 },
       agentCtx: { storage: { sql: sql.sql as never } } as never,
       audit: vi.fn(),
       listSchedules: vi.fn(async () => []),

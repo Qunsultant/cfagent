@@ -15,6 +15,7 @@ import { HORIZONS } from "./horizons";
 import { INDEXES } from "./indexes";
 import { JOBS } from "./jobs";
 import { MODES } from "./modes";
+import { NAV_SURFACES } from "./navSurfaces.generated";
 import { PATTERNS } from "./patterns";
 import { PROVIDERS } from "./providers";
 import { REPORT_FORMATS } from "./reportFormats";
@@ -27,8 +28,20 @@ import type { PickerEntry, PickerKind } from "./types";
 import { UNIVERSES } from "./universes";
 
 export * from "./types";
+export * from "./operations"; // #7793 operation declaration shape (pure; aggregator is server-only)
+export * from "./capabilities";
+export * from "./vocabulary";
+export { BROKER_MODES_BY_ID, type BrokerSlug } from "./brokers";
+export {
+  BROKER_MODES, SCREENER_DATA_MODES, SCREEN_MODES,
+  type BrokerModeId, type ModeEntry, type ScreenerDataModeId, type ScreenModeId,
+} from "./modes";
+export { STOCK_SCREEN_PROVIDER_IDS, type ProviderSlug, type StockScreenProviderId } from "./providers";
+export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId, type SectorSlug } from "./sectors";
+export type { UniverseSlug } from "./universes";
 export * from "./routes";
 export * from "./serviceDefaults";
+export { NAV_SURFACES, type NavSurfaceEntry } from "./navSurfaces.generated";
 export {
   ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,
   MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,
@@ -39,7 +52,7 @@ export const PLATFORM_CATALOGUE: readonly PickerEntry[] = [
   ...BROKERS, ...PROVIDERS, ...CHANNELS, ...MODES, ...UNIVERSES, ...INDEXES,
   ...SECTORS, ...JOBS, ...PATTERNS, ...STRATEGIES, ...RESEARCH_SERVICES,
   ...ASSET_TYPES, ...ACCOUNT_TYPES, ...SESSIONS, ...HORIZONS,
-  ...REPORT_FORMATS, ...TIER_PLANS,
+  ...REPORT_FORMATS, ...TIER_PLANS, ...NAV_SURFACES,
 ];
 
 export function pickerEntries(kind: PickerKind): PickerEntry[] {

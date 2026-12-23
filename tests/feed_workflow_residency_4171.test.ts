@@ -228,25 +228,25 @@ describe("feed workflow residency (#4171)", () => {
         expect(instanceId).toBe("wf-feed-1");
         return {
           status: "complete",
-          output: { jobId: "alpaca-nasdaq100-quotes", runId: "run-wf-1", state: "completed" },
+          output: { jobId: "alpaca-quotes", runId: "run-wf-1", state: "completed" },
         };
       },
     } as unknown as ScheduledTasksPipelineDeps;
 
     await expect(
-      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-nasdaq100-quotes", {
+      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-quotes", {
         trigger: "manual",
         userLogin: "operator@example.com",
         scheduleId: "schedule-1",
       }),
     ).resolves.toEqual({
-      jobId: "alpaca-nasdaq100-quotes",
+      jobId: "alpaca-quotes",
       runId: "run-wf-1",
       state: "completed",
     });
     expect(starts).toEqual([
       {
-        jobId: "alpaca-nasdaq100-quotes",
+        jobId: "alpaca-quotes",
         opts: {
           trigger: "manual",
           scheduleId: "schedule-1",
@@ -264,11 +264,11 @@ describe("feed workflow residency (#4171)", () => {
       startWorkflow: async () => ({ instanceId: "wf-feed-2" }),
       workflowStatus: async () => ({
         status: "errored",
-        error: { message: 'Job "alpaca-nasdaq100-quotes" is running (run run-1)' },
+        error: { message: 'Job "alpaca-quotes" is running (run run-1)' },
       }),
     } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/is running/);
   });
 
@@ -285,10 +285,10 @@ describe("feed workflow residency (#4171)", () => {
       },
     } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJob(undefined, undefined, ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
-    ).resolves.toMatchObject({ jobId: "yahoo-nasdaq100-quotes", state: "completed" });
+      dispatchFeedJob(undefined, undefined, ctx, "yahoo-quotes", { trigger: "manual" }),
+    ).resolves.toMatchObject({ jobId: "yahoo-quotes", state: "completed" });
     expect(workflowStarts).toBe(0);
-    expect(h.runStore.listByJob("yahoo-nasdaq100-quotes")).toHaveLength(1);
+    expect(h.runStore.listByJob("yahoo-quotes")).toHaveLength(1);
   });
 
   it("in-memory residency runs only on an explicitly composed control and otherwise refuses by name", async () => {
@@ -299,7 +299,7 @@ describe("feed workflow residency (#4171)", () => {
       control: new JobPipelineControl(h.deps),
     } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJob(undefined, undefined, composed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJob(undefined, undefined, composed, "yahoo-quotes", { trigger: "manual" }),
     ).resolves.toMatchObject({ state: "completed" });
 
     const uncomposed = {
@@ -307,14 +307,14 @@ describe("feed workflow residency (#4171)", () => {
       agentCtx: { storage: {} },
     } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJob(undefined, undefined, uncomposed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJob(undefined, undefined, uncomposed, "yahoo-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/feed_job_in_memory_residency_unavailable/);
   });
 
   it("host and workflow residencies produce parity dataset, run, surface, and outcome records", async () => {
     const host = await makeParityHarness("sync");
     const hostDispatch = await new JobPipelineControl(host.deps).runJob(
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { trigger: "manual" },
     );
     const hostOutcome = await hostDispatch.completion!;
@@ -324,7 +324,7 @@ describe("feed workflow residency (#4171)", () => {
     const workflowOutcome = await runJobPipelineWorkflowFlow(
       workflow.deps,
       { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
-      { jobId: "yahoo-nasdaq100-quotes", trigger: "manual" },
+      { jobId: "yahoo-quotes", trigger: "manual" },
       { workflowInstanceId: "wf-parity-1" },
     );
     expect(workflowOutcome.state).toBe("completed");
@@ -336,8 +336,8 @@ describe("feed workflow residency (#4171)", () => {
     expect(workflowArtifact?.run.requested).toBe(hostArtifact?.run.requested);
     expect(workflowArtifact?.run.received).toBe(hostArtifact?.run.received);
 
-    expect(normalizedRunRecord(workflow.runStore.listByJob("yahoo-nasdaq100-quotes")[0])).toEqual(
-      normalizedRunRecord(host.runStore.listByJob("yahoo-nasdaq100-quotes")[0]),
+    expect(normalizedRunRecord(workflow.runStore.listByJob("yahoo-quotes")[0])).toEqual(
+      normalizedRunRecord(host.runStore.listByJob("yahoo-quotes")[0]),
     );
 
     const entry = resolveFeedJob("yahoo")!;
@@ -345,14 +345,14 @@ describe("feed workflow residency (#4171)", () => {
       entry,
       datasetStore: host.datasetStore,
       registry: buildFeedJobRegistry({}),
-      pipeline: await new JobPipelineControl(host.deps).getJob("yahoo-nasdaq100-quotes"),
+      pipeline: await new JobPipelineControl(host.deps).getJob("yahoo-quotes"),
       nowMs: T0,
     });
     const workflowView = await buildFeedJobSurfaceView({
       entry,
       datasetStore: workflow.datasetStore,
       registry: buildFeedJobRegistry({}),
-      pipeline: await new JobPipelineControl(workflow.deps).getJob("yahoo-nasdaq100-quotes"),
+      pipeline: await new JobPipelineControl(workflow.deps).getJob("yahoo-quotes"),
       nowMs: T0,
     });
     expect(workflowView.feed?.state).toBe(hostView.feed?.state);
@@ -376,7 +376,7 @@ describe("feed workflow residency (#4171)", () => {
   it("host orphan settlement leaves workflow-resident running runs to their workflow executor", async () => {
     const h = await makeParityHarness("sync");
     const control = new JobPipelineControl(h.deps);
-    const instance = await h.stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const instance = await h.stores.instances.getInstance("yahoo-quotes");
     if (!instance) throw new Error("feed instance missing");
     await h.stores.instances.saveInstance({
       ...instance,
@@ -387,7 +387,7 @@ describe("feed workflow residency (#4171)", () => {
       runWorkflowInstanceId: "wf-live-1",
     });
     await expect(control.settleOrphanedRuns()).resolves.toEqual({ settled: [] });
-    expect((await h.stores.instances.getInstance("yahoo-nasdaq100-quotes"))?.state).toBe(
+    expect((await h.stores.instances.getInstance("yahoo-quotes"))?.state).toBe(
       "running",
     );
   });

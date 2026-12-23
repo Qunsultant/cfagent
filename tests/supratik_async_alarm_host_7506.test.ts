@@ -91,7 +91,7 @@ describe("#7506 async-job alarm retirement", () => {
   it("source pins: Orchestrator async arming is remote, retirement is a SupraTik service call, shims stay until proven", () => {
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
     const ctx = orch.slice(orch.indexOf("private asyncJobsContext()"));
-    const body = ctx.slice(0, ctx.indexOf("private autopilotContext()"));
+    const body = ctx.slice(0, ctx.indexOf("reportDispatchContext()"));
     expect(body).toContain("this.scheduledAgentSchedule().schedule(when, callback, payload, options)");
     expect(body).not.toContain("this.schedule(when");
     // Retirement runs on onStart, as one SupraTik service call — the
@@ -104,20 +104,20 @@ describe("#7506 async-job alarm retirement", () => {
     expect(orch).toContain("async sweepStaleAsyncJobs(payload?: unknown)");
     expect(orch).toContain("this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule)");
     // The retirement code lives in the SupraTik service home only.
-    const floJobs = readFileSync("src/supra/supraflo/asyncJobs.ts", "utf8");
+    const floJobs = readFileSync("src/supra/supraflo/core/asyncJobs.ts", "utf8");
     expect(floJobs).not.toContain("retireAsyncJobAlarms");
     expect(floJobs).not.toContain("ASYNC_JOB_ALARM_CALLBACKS");
     const floBarrel = readFileSync("src/supra/supraflo/index.ts", "utf8");
     expect(floBarrel).not.toContain("retireAsyncJobAlarms");
-    const floCatalogue = readFileSync("src/supra/supraflo/asyncJobCatalogue.ts", "utf8");
+    const floCatalogue = readFileSync("src/supra/supraflo/core/asyncJobCatalogue.ts", "utf8");
     expect(floCatalogue).not.toContain("retireAsyncJobAlarms");
     // The lazy ScheduledAgent door proxy is SupraTik service code (SRP),
     // not Orchestrator class logic.
     expect(orch).toContain("createLazyScheduledAgentStub<T>(this.env.SCHEDULED_AGENT)");
     expect(orch).not.toContain("new Proxy(");
-    const door = readFileSync("src/supra/supratik/scheduledAgentDoor.ts", "utf8");
+    const door = readFileSync("src/supra/supratik/doors/scheduledAgentDoor.ts", "utf8");
     expect(door).toContain("export function createLazyScheduledAgentStub");
-    const tik = readFileSync("src/supra/supratik/asyncJobAlarmRetirement.ts", "utf8");
+    const tik = readFileSync("src/supra/supratik/core/asyncJobAlarmRetirement.ts", "utf8");
     expect(tik).toContain("export async function retireAsyncJobAlarms(");
     expect(tik).toContain("export async function retireAsyncJobAlarmsOnStart(");
   });

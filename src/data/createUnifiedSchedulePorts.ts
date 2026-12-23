@@ -87,3 +87,11 @@ export function createD1UnifiedSchedulePorts(
     ),
   };
 }
+
+/** #7654 config-port seam: AGENT_DB binding read lives in src/data
+ *  (registered port home), never in capability core code. */
+export function createD1UnifiedSchedulePortsFromEnv(
+  env: { AGENT_DB?: D1Database | null },
+): D1UnifiedSchedulePorts {
+  return createD1UnifiedSchedulePorts({ d1: env.AGENT_DB });
+}

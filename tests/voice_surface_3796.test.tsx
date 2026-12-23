@@ -83,7 +83,7 @@ describe("issue #3796 â€” the voice backend switch resolves per SURFACE", (
   const readFrom = (settings: Map<string, string>) => (key: string) =>
     settings.get(key) ?? null;
 
-  it("the desk is a first-class surface key in the same stored namespace", () => {
+  it("the desk is a first-class surface key in the same stored namespace", async () => {
     expect(TRADING_DESK_VOICE_SURFACE_ID).toBe("trading-desk");
     expect(voiceBackendSettingKey(TRADING_DESK_VOICE_SURFACE_ID)).toBe(
       "copilot_voice_backend:trading-desk",
@@ -100,8 +100,8 @@ describe("issue #3796 â€” the voice backend switch resolves per SURFACE", (
     expect(isVoiceSurfaceId(undefined)).toBe(false);
   });
 
-  it("code default is webspeech for the desk surface (source named)", () => {
-    const resolved = resolveVoiceBackend({
+  it("code default is webspeech for the desk surface (source named)", async () => {
+    const resolved = await resolveVoiceBackend({
       surfaceId: TRADING_DESK_VOICE_SURFACE_ID,
     });
     expect(resolved).toMatchObject({
@@ -112,18 +112,18 @@ describe("issue #3796 â€” the voice backend switch resolves per SURFACE", (
     });
   });
 
-  it("the env layer decides for the desk surface (same var, surface entries)", () => {
+  it("the env layer decides for the desk surface (same var, surface entries)", async () => {
     const env = { [COPILOT_VOICE_BACKEND_ENV]: "trading-desk=model" };
     expect(
-      resolveVoiceBackend({ surfaceId: TRADING_DESK_VOICE_SURFACE_ID, env }),
+      await resolveVoiceBackend({ surfaceId: TRADING_DESK_VOICE_SURFACE_ID, env }),
     ).toMatchObject({ backend: "model", source: "env" });
   });
 
-  it("the desk's stored layer wins over the env layer", () => {
+  it("the desk's stored layer wins over the env layer", async () => {
     const settings = new Map([
       [voiceBackendSettingKey(TRADING_DESK_VOICE_SURFACE_ID), "webspeech"],
     ]);
-    const resolved = resolveVoiceBackend({
+    const resolved = await resolveVoiceBackend({
       surfaceId: TRADING_DESK_VOICE_SURFACE_ID,
       readSettingRaw: readFrom(settings),
       env: { [COPILOT_VOICE_BACKEND_ENV]: "trading-desk=model" },
@@ -131,33 +131,33 @@ describe("issue #3796 â€” the voice backend switch resolves per SURFACE", (
     expect(resolved).toMatchObject({ backend: "webspeech", source: "stored" });
   });
 
-  it("surfaces resolve independently â€” one surface's decision never moves another's", () => {
+  it("surfaces resolve independently â€” one surface's decision never moves another's", async () => {
     const settings = new Map([
       [voiceBackendSettingKey(TRADING_DESK_VOICE_SURFACE_ID), "model"],
     ]);
     const readSettingRaw = readFrom(settings);
     expect(
-      resolveVoiceBackend({
+      await resolveVoiceBackend({
         surfaceId: TRADING_DESK_VOICE_SURFACE_ID,
         readSettingRaw,
       }),
     ).toMatchObject({ backend: "model", source: "stored" });
     expect(
-      resolveVoiceBackend({ surfaceId: "stock", readSettingRaw }),
+      await resolveVoiceBackend({ surfaceId: "stock", readSettingRaw }),
     ).toMatchObject({ backend: "webspeech", source: "builtin" });
 
     const env = { [COPILOT_VOICE_BACKEND_ENV]: "stock=model" };
-    expect(resolveVoiceBackend({ surfaceId: "stock", env })).toMatchObject({
+    expect(await resolveVoiceBackend({ surfaceId: "stock", env })).toMatchObject({
       backend: "model",
       source: "env",
     });
     expect(
-      resolveVoiceBackend({ surfaceId: TRADING_DESK_VOICE_SURFACE_ID, env }),
+      await resolveVoiceBackend({ surfaceId: TRADING_DESK_VOICE_SURFACE_ID, env }),
     ).toMatchObject({ backend: "webspeech", source: "builtin" });
   });
 
-  it("malformed desk entries decide nothing and surface as issues", () => {
-    const fromEnv = resolveVoiceBackend({
+  it("malformed desk entries decide nothing and surface as issues", async () => {
+    const fromEnv = await resolveVoiceBackend({
       surfaceId: TRADING_DESK_VOICE_SURFACE_ID,
       env: { [COPILOT_VOICE_BACKEND_ENV]: "trading-desk=banana" },
     });
@@ -168,7 +168,7 @@ describe("issue #3796 â€” the voice backend switch resolves per SURFACE", (
     const settings = new Map([
       [voiceBackendSettingKey(TRADING_DESK_VOICE_SURFACE_ID), "banana"],
     ]);
-    const fromStored = resolveVoiceBackend({
+    const fromStored = await resolveVoiceBackend({
       surfaceId: TRADING_DESK_VOICE_SURFACE_ID,
       readSettingRaw: readFrom(settings),
     });
@@ -177,9 +177,9 @@ describe("issue #3796 â€” the voice backend switch resolves per SURFACE", (
     expect(fromStored.issues).toHaveLength(1);
   });
 
-  it("the copilot resolver keeps its #3773 shape and answers (delegation, no drift)", () => {
+  it("the copilot resolver keeps its #3773 shape and answers (delegation, no drift)", async () => {
     const settings = new Map([[copilotVoiceBackendSettingKey("stock"), "model"]]);
-    const resolved = resolveCopilotVoiceBackend({
+    const resolved = await resolveCopilotVoiceBackend({
       registrationId: "stock",
       readSettingRaw: readFrom(settings),
     });

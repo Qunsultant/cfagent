@@ -207,6 +207,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 type Kind =
   | "execution-identity"
@@ -332,7 +333,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
   ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextReResolutionEvent", "security", "§0 event type, not listed in the services/security rows (recount §1.3)"],
   ["src/services/cfpayLedger.ts", "RecordCfpayLedgerRowContextDeps", "security", "§0 deps object, not listed in the services/security rows (recount §1.3)"],
-  ["src/services/optionsRunAlertFormat.ts", "OptionsRunAlertContext", "security", "domain-internal parameter object (options run alerts), not a counted context (recount §1.3)"],
+  ["src/supra/suprapub/core/optionsRunAlertFormat.ts", "OptionsRunAlertContext", "security", "domain-internal parameter object (options run alerts), not a counted context (recount §1.3)"],
   ["src/services/portfolioContextRanking.ts", "PortfolioContextFlag", "security", "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)"],
   ["src/services/portfolioContextRanking.ts", "PortfolioContextFlagKind", "security", "domain-internal union (portfolio ranking), not a counted context (recount §1.3)"],
   ["src/services/portfolioContextRanking.ts", "PortfolioContextMarker", "security", "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)"],
@@ -341,7 +342,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/services/recommendationKernel.ts", "KernelGateContext", "security", "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)"],
   ["src/services/recommendationKernel.ts", "RankingContext", "security", "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)"],
   ["src/services/researchGates.ts", "GateContext", "security", "domain-internal parameter object (research gates), not a counted context (recount §1.3)"],
-  ["src/services/screenerFollowups.ts", "StageChainPlanContext", "security", "domain-internal parameter object (screener followups), not a counted context (recount §1.3)"],
+  ["src/supra/suprapub/core/screenerFollowups.ts", "StageChainPlanContext", "security", "domain-internal parameter object (screener followups), not a counted context (recount §1.3)"],
   ["src/services/upgradeOffers.ts", "OfferContext", "client-data", "DECISION (see header): server-side mint-route payload input ({ trigger, shownAtMs? }); §0 counts inputs only where listed in the services/security rows, so this second OfferContext is excluded and the total stays 211. The counted OfferContext is the client one (src/client/commercialApi.ts:572). Counting this one would make the total 212."],
   ["src/trading/dataProviders/contract.ts", "DataRunContext", "security", "domain-internal parameter object (data-provider contract), not a counted context (recount §1.3)"],
   ["src/trading/options/llmIdeas.ts", "ContextLimitedRawOptionsIdeasInput", "security", "§0 input type, not listed in the services/security rows (recount §1.3)"],
@@ -398,7 +399,7 @@ const MODES_FILES: string[] = [
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",
-  "src/config/reportGeneratorModes.ts",
+  "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
   "src/config/runLedgerModes.ts",
   "src/config/scheduleListModes.ts",
@@ -424,13 +425,16 @@ const CONFIG_JSON_FILES: string[] = [
   "config/otel.json",
   "config/pin-registry.json", // #7748 pin registry
   "config/platform-context.json",
+  "config/platform-workers.json", // #7631 platform-worker registry
   "config/profile-limits.json",
   "config/public-data.json",
   "config/quality-gates.json",
   "config/session-limits.json",
   "config/genesis.json", // #7385: sessionstore.json deleted with the agent
+  "config/hub-image.json", // #7879 per-hub Docker image budgets
   "config/shard-pacing.json",
   "config/social-rewards.json",
+  "config/stock-screener-delivery.json", // #8018 v2 delivery defaults
   "config/system-schedules.json",
   "config/vocabulary.json",
   "config/watchdogs.json",
@@ -702,7 +706,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     ).toBeLessThanOrEqual(RECORDED_APP_CREATED_TOTAL);
   });
 
-  it("no test-only *Context definition exists", () => {
+  it("no test-only *Context definition exists", { timeout: TEST_TIMEOUTS.universalContextCensusMs }, () => {
     const testMeasured = measure("tests");
     const offenders = [...testMeasured.keys()].map((key) => {
       const [file, name] = key.split("\0");
@@ -739,9 +743,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(25) // #7748 +pin-registry.json;
+    expect(CONFIG_JSON_FILES.length).toBe(28) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json, #8018 +stock-screener-delivery.json;
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(25);
+    expect(jsonOnDisk.length).toBe(28);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

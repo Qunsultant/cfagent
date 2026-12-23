@@ -36,10 +36,14 @@ import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations"
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
-import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentForLogin,
+  resolveBrokerEnvironmentFromSettings,
+} from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
 import { createWorkerAuditFn } from "./workerApiDispatch";
-import { requireAuth } from "../auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
@@ -119,7 +123,7 @@ async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: stri
  * handleFetch falls through to the next delegation exactly as the inline
  * chain did.
  */
-export async function handleTradingScheduleRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
+export async function handleTradingLedgerRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
     // Issue #3121 Phase 2 (#3123) — the one merged ledger read
     // (readMergedLedgerRuns above). Session-gated like every
     // /api/schedule/* route below: unauthenticated → 401, before
@@ -136,244 +140,6 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
     // dashboard; no admin gate is invented here. The gate sits before
     // the DO stub so an unauthenticated call never reaches the
     // ScheduledAgent.
-    if (path.startsWith("/api/schedule/")) {
-      const session = await requireAuth(request, env);
-      if (!session) return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
-      // Issue #6935 slice 5 — the goal lifecycle (list/add/remove/enable +
-      // builtin-goals read) runs through the Worker-side goal service
-      // over D1 (`createGoalScheduleService`), not the ScheduledAgent
-      // stub. The service is built lazily: the staying branches below
-      // (ticks, approvals, trigger) must keep working on a host whose
-      // AGENT_DB is unbound, and the service factory throws
-      // fail-closed there.
-      let goalService: GoalScheduleService | undefined;
-      const goals = (): GoalScheduleService =>
-        (goalService ??= createGoalScheduleService({ env }));
-      // The stub serves ONLY the staying branches: triggerGoal (firing,
-      // not CRUD — §6.3) and the pending-approval queue (the agent
-      // methods are D1-backed since #7320 slice 2 — §6.4 done).
-      // Tick history reads D1 directly below, not through the stub.
-      // The goal-lifecycle methods left this stub in slice 5.
-      // It is built lazily, like the service above, so the moving
-      // branches never touch the binding at all — not even its
-      // construction (an unbound namespace throws at stub time).
-      type StayingScheduleStub = {
-        triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<unknown>;
-        // Issue #3122 — pending goal-approval decisions (the DO
-        // methods enforce the state machine and arm under the
-        // original requester's principal).
-        listPendingGoalApprovals(): Promise<unknown[]>;
-        approvePendingGoalApproval(id: string, decidedBy: string): Promise<unknown>;
-        rejectPendingGoalApproval(id: string, decidedBy: string): Promise<unknown>;
-      };
-      let schedStub: StayingScheduleStub | undefined;
-      const sched = (): StayingScheduleStub =>
-        (schedStub ??= actorGateway.stub<StayingScheduleStub>(
-          (env as any).SCHEDULED_AGENT,
-          "default",
-        ));
-
-      // Issue #3121 S3 (#3312) — goal lifecycle audit: the four
-      // `schedule.goal.*` events are emitted by the goal service
-      // itself, straight to the D1 `mas_events` port (slice 5 — the
-      // DO-side sink through the Orchestrator stub is retired for
-      // the CRUD mutations; triggerGoal's event still rides the
-      // agent's sink until §6.3 is settled). This route threads the
-      // session actor into the service methods instead, so each
-      // mutation still emits exactly one event — same event, same
-      // payload, same actor. Best-effort inside the service: an
-      // audit failure never fails the mutation (the `this.audit`
-      // swallow rule).
-
-      if (path === "/api/schedule/goals" && request.method === "GET") {
-        return Response.json({ ok: true, goals: await goals().listGoals() });
-      }
-      // Issue #1922 — operation catalog for the goals UI dropdown.
-      // Session-gated like every other /api/schedule/* route above
-      // (unauthenticated → 401); the list is derived from the server
-      // catalog at request time, never hardcoded in the client, so
-      // the dropdown tracks OPERATION_CATALOG exactly.
-      if (path === "/api/schedule/operations" && request.method === "GET") {
-        const operations = OPERATION_CATALOG.flatMap((entry) =>
-          entry.operations.map((operation) => ({
-            operation,
-            agent: entry.agent,
-            blurb: entry.blurb,
-          })),
-        );
-        return Response.json({ ok: true, operations });
-      }
-      // Issue #3996 — built-in goals for the goals UI dropdown +
-      // seed-all button. Session-gated like every other
-      // /api/schedule/* route above (unauthenticated → 401); the
-      // list is read from the built-in goals config at request
-      // time, never hardcoded in the client, so the UI tracks
-      // config/builtin-scheduled-goals.json exactly. Issue #4253 —
-      // goals the owner removed are subtracted here (from the D1
-      // `deleted` tombstone record, via the goal service — slice 5;
-      // issue #7320 slice 2 removed the legacy pre-cutover KV list,
-      // so the D1 tombstone is the only removal record), so
-      // Seed-all can never re-add them; the removed ids ride along
-      // so the UI can say what was skipped.
-      if (path === "/api/schedule/builtin-goals" && request.method === "GET") {
-        const removed = await goals().listRemovedBuiltinGoalIds();
-        const removedSet = new Set(removed);
-        return Response.json({
-          ok: true,
-          goals: getBuiltinScheduledGoals().filter((goal) => !removedSet.has(goal.id)),
-          removedBuiltinGoalIds: removed,
-        });
-      }
-      if (path === "/api/schedule/goals" && request.method === "POST") {
-        const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-        if (!body) return Response.json({ error: "JSON body required." }, { status: 400 });
-        try {
-          const goal = (await goals().addGoal({
-            // The request body carries the goal fields (id, name,
-            // cron, operation, budgetCents, timeZone, executionMode);
-            // the cast is type-only — the service validates every
-            // field at runtime, exactly as the agent method did.
-            ...(body as unknown as Omit<AddGoalInput, "provenance" | "actor">),
-            // Issue #3121 S1 — creation provenance travels with the
-            // goal: origin user, the session login, creation time.
-            // The server stamp wins over any caller-supplied value.
-            provenance: buildScheduleProvenance({
-              origin: "user",
-              createdBy: session.githubLogin,
-            }),
-            // Issue #3121 S3 (#3312) — the session login is the
-            // lifecycle-audit actor; the goal service emits the
-            // `schedule.goal.added` event with it.
-            actor: session.githubLogin,
-          })) as { id?: unknown; operation?: unknown };
-          return Response.json({ ok: true, goal });
-        } catch (err) {
-          return Response.json(
-            { error: err instanceof Error ? err.message : "Could not add goal." },
-            { status: 400 }
-          );
-        }
-      }
-      if (path === "/api/schedule/ticks" && request.method === "GET") {
-        const limit = Number(new URL(request.url).searchParams.get("limit") || 20);
-        try {
-          // Issue #7320 slice 2 — tick history lives in D1
-          // (`schedule_tick_history`, migration 0002); the route reads
-          // it directly, never through the DO stub. Fail-closed: a D1
-          // failure is a 500, never an empty list (SW-21).
-          const ticks = await createD1ScheduleTickHistoryAdapter({ d1: env.AGENT_DB }).listRecent(limit);
-          return Response.json({ ok: true, ticks });
-        } catch (err) {
-          return Response.json(
-            { error: err instanceof Error ? err.message : "Could not load tick history." },
-            { status: 500 },
-          );
-        }
-      }
-      // Issue #2964 — per-run result records for ScheduledAgent goals
-      // (newest first; jobId filters to one goal). The aggregate tick
-      // history above stays as the aggregate view; this is the
-      // per-run view the unified Jobs UI reads.
-      // Issue #4203 — redirect, not retire: this route is an alias of
-      // the merged read `GET /api/ledger/runs` (same handler, same
-      // 200 JSON envelope with the `partial` flag), not a second
-      // parallel read. The old branch answered the ScheduledAgent KV
-      // half only and let a half failure throw unmapped (this route's
-      // instance of the G6 gap, Qunsultant/cfagent#3645); the merged
-      // read degrades to `partial:true` instead. No change to the
-      // merged read itself (extraction only).
-      if (path === "/api/schedule/runs" && request.method === "GET") {
-        return readMergedLedgerRuns(request, env, session.githubLogin);
-      }
-      // Issue #2964 — the schedule-systems inventory for the unified
-      // Jobs UI: the three systems plus the Worker cron triggers,
-      // read from the inventory (never duplicated client-side), so
-      // the read-only cron list cannot drift from wrangler.jsonc.
-      if (path === "/api/schedule/systems" && request.method === "GET") {
-        return Response.json({
-          ok: true,
-          systems: SCHEDULE_SYSTEMS,
-          cronTriggers: WORKER_CRON_TRIGGERS_INVENTORY,
-          // Issue #3121 Phase 2 (#3123) — worker duties as unified
-          // records (kind worker-duty, state disabled): the same
-          // inventory, in the same shape as every other schedule.
-          workerDuties: workerDutiesFromInventory(new Date().toISOString()),
-        });
-      }
-      // Issue #3122 — pending-approval decisions for agent-created
-      // goals. GET lists the pending queue (the approval UI, #4142);
-      // POST approve/reject decides one. The approver is PDP-checked
-      // here for action:approve in the resolved tenant (Worker-side
-      // PEP, the auth.ts pattern); the agent method enforces the state
-      // machine and arms the recorded definition under the ORIGINAL
-      // requester's principal. A failed arming leaves the approval
-      // pending for retry.
-      if (path === "/api/schedule/goals/approvals" && request.method === "GET") {
-        return Response.json({ ok: true, approvals: await sched().listPendingGoalApprovals() });
-      }
-      const approvalMatch = path.match(/^\/api\/schedule\/goals\/approvals\/([^/]+)\/(approve|reject)$/);
-      if (approvalMatch && request.method === "POST") {
-        const [, id, decision] = approvalMatch;
-        const pep = await evaluateRoutePep({
-          env,
-          session,
-          tenantId: resolveIaaaTenant(env),
-          permission: "action:approve",
-          membershipStore: wiredMembershipStore(env),
-          permissionDenialStore: wiredPermissionDenialStore(env),
-          nowMs: Date.now(),
-        });
-        if (pep.enforced && !pep.allowed) {
-          if (pep.graceExpired) {
-            return Response.json({ error: "Legacy session PDP grace expired: re-login through wiring to restore gated actions.", code: "legacy_pdp_grace_expired" }, { status: 403 });
-          }
-          return Response.json({ error: "Authorization denied: action:approve permission required." }, { status: 403 });
-        }
-        try {
-          if (decision === "approve") {
-            const result = (await sched().approvePendingGoalApproval(id, session.githubLogin)) as { approval: unknown; scheduleId?: unknown };
-            return Response.json({ ok: true, ...result });
-          }
-          const approval = await sched().rejectPendingGoalApproval(id, session.githubLogin);
-          return Response.json({ ok: true, approval });
-        } catch (err) {
-          return Response.json({ error: err instanceof Error ? err.message : "Could not decide the approval." }, { status: 400 });
-        }
-      }
-      const goalMatch = path.match(/^\/api\/schedule\/goals\/([^/]+)\/(enabled|trigger)$/);
-      if (goalMatch && request.method === "POST") {
-        const [, id, action] = goalMatch;
-        if (action === "enabled") {
-          const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null;
-          const enabled = body?.enabled === true;
-          const updated = await goals().setGoalEnabled(id, enabled, session.githubLogin);
-          if (!updated) return Response.json({ error: "Goal not found." }, { status: 404 });
-          return Response.json({ ok: true });
-        }
-        // Issue #6293 — a trigger that evaluated no goal is a
-        // not-found, not a success: the route used to answer
-        // `{ok: true, tick}` with 200 even when the goal was absent
-        // (goalsEvaluated 0, "Goal not found" in the tick), and the
-        // ledger panel showed "run started" for a run that never
-        // happened. 404 here, matching the sibling `enabled` and
-        // DELETE branches.
-        const tick = (await sched().triggerGoal(id, undefined, session.githubLogin)) as {
-          goalsEvaluated?: unknown;
-        };
-        if (tick.goalsEvaluated === 0) {
-          return Response.json({ error: `Goal not found: ${id}` }, { status: 404 });
-        }
-        return Response.json({ ok: true, tick });
-      }
-      const deleteMatch = path.match(/^\/api\/schedule\/goals\/([^/]+)$/);
-      if (deleteMatch && request.method === "DELETE") {
-        const removed = await goals().removeGoal(deleteMatch[1], session.githubLogin);
-        if (!removed) return Response.json({ error: "Goal not found." }, { status: 404 });
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "Unknown schedule endpoint." }, { status: 404 });
-    }
-
   return null;
 }
 
@@ -549,9 +315,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
       const userLogin = session.githubLogin;
-      const settingsMap = await loadWorkerSettingsMap(env, userLogin);
+      // #7577 (f): the stored env comes from D1 mas_settings (the switch's
+      // home); the sync resolver is fed the awaited value.
+      const storedEnv = await readBrokerEnvironmentForLogin(env, userLogin);
       const requestedEnv = resolveBrokerEnvironmentFromSettings(
-        (key: string) => settingsMap.get(key) ?? null,
+        (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
         env,
       );
       const subPath = path.replace(/^\/api/, "");
@@ -593,17 +361,6 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // Issue #3121 (SupraTik phase 1, item 1) — the schedules route
     // family lives on ScheduledAgent now: forward to its "default"
     // (singleton scheduler) instance instead of the per-user
-    // orchestrator instance. Auth/session + x-user-login header
-    // logic unchanged; paths and contracts unchanged.
-    if (path.startsWith("/api/schedules") || path === "/api/schedules") {
-      // Issue #6905 (Epic #6904, Slice A) — route /api/schedules* statelessly
-      // through Worker + D1 (handleCopilotSchedulesWorkerRoutes) with zero
-      // SCHEDULED_AGENT DO dispatch.
-      const session = await requireAuth(request, env);
-      if (!session) return unauthorizedJson();
-      const workerRes = await handleCopilotSchedulesWorkerRoutes(request, env, url, path);
-      if (workerRes) return workerRes;
-    }
   return null;
 }
 

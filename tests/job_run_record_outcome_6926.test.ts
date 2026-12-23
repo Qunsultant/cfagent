@@ -17,7 +17,7 @@ import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
 function record(over: Partial<JobRunRecord> = {}): JobRunRecord {
   return {
     system: "orchestrator-schedule",
-    jobId: "etrade-nasdaq100-quotes",
+    jobId: "etrade-quotes",
     operation: "feed",
     started: "2026-11-30T11:19:00.000Z",
     finished: "2026-11-30T11:19:30.000Z",

@@ -32,13 +32,15 @@ import { getTenantAccountBinding } from "../services/accountBindings";
 import { isBrokerId, isTradingType } from "../trading";
 import { resolveResearchJobConfig } from "../config/researchJobConfig";
 import { createResearchStorePorts } from "../data/createResearchStorePorts";
+import { createResearchStorePortsFromD1 } from "../data/createResearchStoreD1Ports";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
 import type { ResearchStorePorts } from "../data/researchStorePorts";
 import {
-  ResearchConfigService,
   RESEARCH_CONFIG_DEFAULTS,
+  loadResearchConfig,
+  saveResearchConfig,
   type ResearchConfig,
   type ResearchSettingsStore,
 } from "../services/researchConfig";
@@ -87,7 +89,7 @@ import {
 import {
   reconcileUsageEventsProjection,
   type ReconcileUsageEventsResult,
-} from "./orchestrator/usageEventsReconcile";
+} from "@supra/lin";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { actorGateway } from "../services/cloudflareActorGateway";
@@ -324,14 +326,48 @@ export class ResearchAgent extends PortThink {
     this.researchPorts().ensureSchema();
   }
 
-  /** mas_settings-idiom store over this agent's research_settings table. */
-  private settingsStore(): ResearchSettingsStore {
+  /**
+   * #7577 (Thin Orchestrator slice 3) — the DO research_settings
+   * table now holds ONLY the discovery last-run marker
+   * (RESEARCH_DISCOVERY_LAST_RUN_KEY, scheduling state). Research
+   * CONFIG moved to D1 (load/saveResearchConfigAsync below); the
+   * marker stays here until it moves to the SupraTik service
+   * (follow-up — scheduling state belongs to SupraTik, never to
+   * a generic settings table or a DO).
+   */
+  private discoveryMarkerStore(): ResearchSettingsStore {
     return this.researchPorts().settings;
   }
 
-  private configService(): ResearchConfigService {
-    this.ensureTables();
-    return new ResearchConfigService(this.settingsStore());
+  /**
+   * #7577 — research config over D1 (SupraSet). The DO
+   * research_settings table is frozen for config: nothing reads
+   * or writes config keys there anymore. AGENT_DB unbound ⇒
+   * defaults (read) / a named error (write), loudly logged.
+   */
+  private async loadResearchConfigAsync(): Promise<ResearchConfig> {
+    const ports = createResearchStorePortsFromD1(this.env);
+    if (!ports) {
+      structuredLog.warn("researchAgent.research_config_d1_unbound", {
+        message:
+          "[research-agent] research config read with AGENT_DB unbound; reading defaults",
+      });
+      return { ...RESEARCH_CONFIG_DEFAULTS };
+    }
+    return loadResearchConfig(ports.settings);
+  }
+
+  private async saveResearchConfigAsync(
+    patch: Partial<ResearchConfig>,
+  ): Promise<{ config: ResearchConfig; errors: string[] }> {
+    const ports = createResearchStorePortsFromD1(this.env);
+    if (!ports) {
+      return {
+        config: { ...RESEARCH_CONFIG_DEFAULTS },
+        errors: ["research store unavailable: AGENT_DB is not bound"],
+      };
+    }
+    return saveResearchConfig(ports.settings, patch);
   }
 
   /** Issue #577: ledger store over this agent's research_task_store table. */
@@ -532,14 +568,14 @@ export class ResearchAgent extends PortThink {
 
   /** Typed config read (amendment 1: the single config owner). */
   async getResearchConfig(): Promise<ResearchConfig> {
-    return this.configService().load();
+    return this.loadResearchConfigAsync();
   }
 
   /** Typed config write; invalid patches are rejected atomically. */
   async saveConfig(
     patch: Partial<ResearchConfig>
   ): Promise<{ config: ResearchConfig; errors: string[] }> {
-    return this.configService().save(patch);
+    return this.saveResearchConfigAsync(patch);
   }
 
   /**
@@ -634,7 +670,7 @@ export class ResearchAgent extends PortThink {
     const userLogin = explicitResearchLogin(req.userLogin);
     if (!userLogin) throw new Error(RESEARCH_IDENTITY_REQUIRED);
     this.ensureTables();
-    const config = this.configService().load();
+    const config = await this.loadResearchConfigAsync();
     const provider = await this.buildProvider(userLogin, req, config);
     return runFeedStagePipeline({ provider }, config, {
       trigger: req.trigger,
@@ -653,7 +689,7 @@ export class ResearchAgent extends PortThink {
     const userLogin = explicitResearchLogin(req.userLogin);
     if (!userLogin) throw new Error(RESEARCH_IDENTITY_REQUIRED);
     this.ensureTables();
-    const config = this.configService().load();
+    const config = await this.loadResearchConfigAsync();
     const provider = await this.buildProvider(userLogin, req, config);
     return runEnrichStagePipeline({ provider }, config, feed, {
       trigger: req.trigger,
@@ -736,10 +772,9 @@ export class ResearchAgent extends PortThink {
     }
     try {
       this.ensureTables();
-      const service = this.configService();
-      let config = service.load();
+      let config = await this.loadResearchConfigAsync();
       if (req.configOverride) {
-        const merged = service.save(req.configOverride);
+        const merged = await this.saveResearchConfigAsync(req.configOverride);
         if (merged.errors.length > 0) {
           return {
             success: false,
@@ -929,7 +964,7 @@ export class ResearchAgent extends PortThink {
     now: Date,
     req: Omit<ResearchDiscoveryRunRequest, "trigger">
   ): Promise<{ fired: boolean; dateKey: string; result?: ResearchDiscoveryRunResult }> {
-    const store = this.settingsStore();
+    const store = this.discoveryMarkerStore();
     const decision = shouldFireResearchTick(
       now,
       store.get(RESEARCH_DISCOVERY_LAST_RUN_KEY),
@@ -962,7 +997,7 @@ export class ResearchAgent extends PortThink {
     bytes: Uint8Array
   ): Promise<string | null> {
     try {
-      const { putReportPdf } = await import("../services/reportBlobStore");
+      const { putReportPdf } = await import("@supra/doc/storage");
       const perRunKey = `${RESEARCH_PDF_KEY_PREFIX}${fileName}`;
       await putReportPdf(this.env, this.ctx.storage, perRunKey, fileName, bytes);
       await putReportPdf(this.env, this.ctx.storage, RESEARCH_PDF_LATEST_KEY, fileName, bytes);
@@ -984,7 +1019,7 @@ export class ResearchAgent extends PortThink {
     pdfKey: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { getReportPdf } = await import("../services/reportBlobStore");
+      const { getReportPdf } = await import("@supra/doc/storage");
       const key = pdfKey === "latest" ? RESEARCH_PDF_LATEST_KEY : pdfKey;
       return await getReportPdf(this.env, this.ctx.storage, key);
     } catch {
@@ -1014,10 +1049,9 @@ export class ResearchAgent extends PortThink {
   ): Promise<import("../trading").ResearchWorkbookOutcome> {
     const { withRetry } = await import("../services/resilience");
     const { resolvePipelinePolicy } = await import("@supra/set");
-    const { putReportPdf } = await import("../services/reportBlobStore");
-    const { generateResearchReportXlsx, generateResearchReportCsv, researchReportFileName } = await import(
-      "../trading"
-    );
+    const { putReportPdf } = await import("@supra/doc/storage");
+    const { generateResearchReportXlsx, generateResearchReportCsv } = await import("@supra/doc");
+    const { researchReportFileName } = await import("../trading");
     const policy = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const id = crypto.randomUUID().slice(0, 8);
     const outcome: import("../trading").ResearchWorkbookOutcome = {
@@ -1089,7 +1123,7 @@ export class ResearchAgent extends PortThink {
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { fetchSupraDocArtifact } = await import("../supra/supradoc/adapters/fetch");
+      const { fetchSupraDocArtifact } = await import("@supra/doc");
       const found = await fetchSupraDocArtifact(
         { env: this.env, storage: this.ctx.storage },
         key,
@@ -1109,7 +1143,7 @@ export class ResearchAgent extends PortThink {
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { fetchSupraDocArtifact } = await import("../supra/supradoc/adapters/fetch");
+      const { fetchSupraDocArtifact } = await import("@supra/doc");
       const found = await fetchSupraDocArtifact(
         { env: this.env, storage: this.ctx.storage },
         key,
@@ -1341,7 +1375,7 @@ export class ResearchAgent extends PortThink {
         historyDeps,
         universeDeps
       );
-      const config = this.configService().load();
+      const config = await this.loadResearchConfigAsync();
       const evaluation = await runResearchEvaluation(
         { provider },
         ideas,

@@ -200,7 +200,7 @@ describe("screener feed deps over the #3941 provider (#5823)", () => {
     const bundle = quoteDepsFor(req("yahoo"), RUN_ID);
     expect(seen).toHaveLength(1);
     expect(seen[0].sourceId).toBe("yahoo");
-    expect(seen[0].defId).toBe("yahoo-nasdaq100-quotes");
+    expect(seen[0].defId).toBe("yahoo-quotes");
     expect(seen[0].userLogin).toBe("owner");
     const row = await bundle.yahoo!.fetchYahooQuote("AAPL");
     expect(row.symbol).toBe("AAPL");
@@ -289,7 +289,7 @@ describe("screener feed deps over the #3941 provider (#5823)", () => {
     const registry = buildFeedJobRegistry({});
     const feedDeps = {
       registry: {
-        get: (id: string) => (id === "yahoo-nasdaq100-quotes" ? registry.get(id) : undefined),
+        get: (id: string) => (id === "yahoo-quotes" ? registry.get(id) : undefined),
         list: () => registry.list().filter((d) => d.sourceId === "yahoo"),
       },
       providerFor: () => yahoo.provider,

@@ -20,14 +20,23 @@ universe it scans, and what a research artifact claims. SupraFlo executes the
 screen run; SupraTik decides when it fires; SupraSim evaluates strategies
 before capital is risked; SupraAud judges live performance.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Screens, strategies, opportunities, collation, latest/history | Provider/broker adapters (consumes SupraTap), order placement |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Screening contract
 
 1. **One screen, one definition.** A screen names its universe, its filters,
    and its output shape as data. The same screen definition runs on every
    residency; a surface must not carry a private copy of the screen.
-2. **Universes resolve through SupraTap.** Index lists and universes come
-   from the feed-job universe-hydration step (`mas_index_lists`), never from
-   a live fetch inside a screen. A read never fetches.
+2. **Data resolves through SupraTap.** Index lists, universes, and market
+   data come through SupraTap's one door — batch by default, micro-batch or
+   real-time when the screen asks — never from a source fetch inside a
+   screen. SupraRes carries no provider/broker adapters.
 3. **Selection is SupraReg's.** Screen/universe identities are registered
    identities; an unknown universe or screen name refuses by name.
 4. **Research artifacts are hypotheses with evidence.** A research artifact
@@ -51,8 +60,8 @@ live).
 ### Options screens
 
 Options screens run through `optionsPipelineJobs` (PRD-OPTSCR, live) and the
-options-screener tab; options chains pull per broker through
-`optionsChainPipelineJobs` (PRD-OPTCHN, live). Strategy discovery is
+options-screener tab; options chains pull per broker through SupraTap's
+broker adapters via `optionsChainPipelineJobs` (PRD-OPTCHN, live). Strategy discovery is
 `discoveryService` (PRD-DISC, live).
 
 ### OODA and opportunity hunt
@@ -67,8 +76,9 @@ stage and the ooda view (PRD-OODA, live, A3 J1). Opportunity hunt is job
 Index lists are one artifact per (index, snapshotDate) in `mas_index_lists`,
 refreshed through the feed job's universe-hydration step
 (`executeIndexListRefreshJob`). Wikipedia lists hydrate today; Russell
-(holdings) hydration waits on the holdings fetcher (in flight as the
-index-refresh feed-job slice).
+(holdings) lists hydrate through the iShares holdings adapter in
+SupraTap (`src/supra/supratap/adapters/providers/ishares/`, #8032),
+bound in both live feed paths, floors respected, failures named.
 
 ### Multi-asset screening
 
@@ -105,6 +115,21 @@ as `screener`.
   run on R2 (A3, #6798 merged and live).
 - Index-list hydration for Wikipedia lists through the feed job.
 - Assets Hub screeners-hub view inside TradeHub.
+- Stock-screener operations defined once in `src/supra/suprares/doors/`
+  (`screenerRoutes.ts` + `screenerSchemas.ts`, #7835), the SupraVia
+  reference implementation (supravia-SW-3): route, MCP tool schema,
+  OpenAPI and catalogue generated from that one definition.
+- Options-screener operations defined once in
+  `src/supra/suprares/doors/` (`optionsNames.ts` +
+  `optionsSchemas.ts` + `optionsRoutes.ts`, #8031):
+  `api_options_screen_run`/`mcp_options_screen_run` and
+  `api_options_screen_read`/`mcp_options_screen_read` generate
+  route, MCP tool, OpenAPI and catalogue; execution delegates to
+  the existing options engine handler. Legacy
+  `/trading/options/screen` keeps serving existing consumers
+  until cutover (archive only with zero-caller proof).
+  Standard layout complete: core/ ports/ adapters/ doors/
+  seeds/ index.ts.
 
 **Open:**
 
@@ -113,8 +138,6 @@ as `screener`.
 - #5828 — bespoke screener step-family deletion; blocked on #4437 generic
   redefinition.
 - #6448 — OODA universe/sector pickers use the platform-wide standard picker.
-- Holdings fetcher for Russell index lists (in flight as the index-refresh
-  feed-job slice); until it lands, Russell lists do not hydrate.
 
 ## Platform qualities, products, and features
 
@@ -133,11 +156,11 @@ that reader's validation, not copied into this document as a second list.
 | Product | Complete features | Evidence |
 |---|---|---|
 | Stock screens | Engine screen runs; Stock Hub, screeners tab; goal-screen tab with quota/plan/ledger legs | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
-| Options screens | Strategy screens; options reports; premium path; per-broker chain pulls | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live |
+| Options screens | Strategy screens; options reports; premium path; per-broker chain pulls through SupraTap | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live |
 | OODA research | `analyze.ooda` + evaluate stage; ooda view | Job `research`/`oodares`, PRD-OODA live |
 | Opportunity hunt | Feed → evaluate → generate → deliver | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live |
 | Discovery | Setup/strategy discovery runs | `discoveryService`, PRD-DISC live |
-| Index lists | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia bound, holdings fetcher in flight | `mas_index_lists`, `executeIndexListRefreshJob` |
+| Index lists | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia + iShares holdings bound (#8032) | `mas_index_lists`, `executeIndexListRefreshJob` |
 | Multi-asset screening | Screeners-hub view (forex, futures, commodities, bonds) | TradeHub `renderScreenersHub`, feature flag `screener` |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
@@ -145,3 +168,113 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22; complete
+composition design in
+[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+## Screener service completion (#7838, 2026-12-17)
+
+The 12 screener operations execute through the SupraRes service
+(`src/supra/suprares/core/screenerService.ts`): typed methods
+`(input, userLogin)`, no Request/path/header in the core. Generated
+API doors and MCP tools call the service directly (SERVICE_PATH
+deleted); legacy paths delegate through
+`doors/legacyScreenerDispatch.ts` at their original dispatch
+positions. Presets are D1-only (unbound DB is a named 503,
+`SCREENER_PRESETS_DB_NOT_CONFIGURED`); regenerate is wired to
+`regenerateLatestReport` (never 501); latest/history/tasks return
+one envelope `{ok:true,result}` over the #7146 parent/child
+collation read. Persona classification reuses the nav machinery;
+audience minimum is enforced in `executeScreenerInput` with a named
+403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
+as tenant. The retired presets handler is archived at
+`archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## Stock Screener v2 E2E run leg (#8018, 2026-12-20)
+
+The v2 page run failed before any screen started: the body carries
+the `dataMode` envelope claim (declared on the door schema), but the
+one strict request parser (`parseStockScreenRequest`) did not declare
+it, so every run refused 400 unknown-field — hidden behind a generic
+Failed banner because most run-path codes were absent from the outcome
+catalog. The parser now declares/splits `dataMode` like
+`providerId`/`brokerId`; every run-path failure (audience, ledger,
+provider, quota, already-running, paid seam, broker listings/support)
+carries a catalogued code the page surfaces by name. Delivery is no
+longer hardcoded off: defaults live in
+`config/stock-screener-delivery.json` (leaf
+`src/config/stockScreenerDelivery.ts`), the form carries the UX
+selection, and the server resolves envelope > settings > env > policy
+default (#6761) on both the v2 door and the broker screen route. The
+page calls through one client seam
+(`stockScreenerV2Client.ts`) until the generated typed client (CLO
+#8005) replaces it. Proof: `tests/stock_screener_v2_e2e_8018.test.ts`
+(authenticated dispatch, recorded history, report download, delivery
+spec, coded legs). Live localhost proof owed (deploys paused);
+paid-mode UX on the v2 page remains the commercial boundary — with
+monetization on, a sync run refuses coded 402 by name.
+**DO-exit D1 adapters (#7530):** `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+
+**Run-form delivery fields (#8103):** the Stock Screener v2 generated run form presents the delivery selection (pushToSlack, generatePdf) picked from the operation schema alongside universe/providerId/dataMode; generated section views project caller formData to the form schema's declared properties, so an undeclared key can never block submit as an additional property. Page form data and wire body come from the one typed builder (buildStockScreenRunPayload), pinned against the strict door schema, parser, AJV form validation, and dispatch-recorded run in tests/stock_screener_v2_run_form_8103.test.ts. Live page proof owed (deploys paused).
+
+**Options Copilot doors home (#8127, 6b of #7466):** the options strategy screen door and options stage-control door live in `src/supra/suprares/doors/optionsStrategyDoor.ts` and `src/supra/suprares/doors/optionsStageControlDoor.ts` — moved verbatim out of the Orchestrator folder (thin-wrapper rule: the agent owns no copilot doors). The existing MCP tools (`run_options_strategy_screen`, `options_copilot_stage_control`) consume them unchanged: same names, schemas, acting-identity gate, HITL and audit. Server-only doors, direct import (screenerDoors precedent), not barrel-exported. Originals archived path-mirrored under `archive/src/agents/orchestrator/*.deprecated.ts`; zero old-path consumers pinned by `tests/options_doors_home_8127.test.ts`.
+
+Both tools are direct MCP doors (`optionsCopilotMcpTools.ts`, server.registerTool on the one MCP server, catalogue derived from the SupraRes operations registry) — no platform command, no registry besides SupraReg (#8127 fix round, Mars 2026-12-21).
+## Providers vs brokers (owner decision 2026-12-22, supersedes #8055)
+
+SupraRes carries neither folder. Providers live only in
+`supratap/adapters/providers/` and brokers only in
+`supratap/adapters/brokers/`; research consumes both through SupraTap in
+batch, micro-batch, and real-time modes, mostly batch. The
+`adapters/providers/` and `adapters/brokers/` folders created under
+SupraRes by #8191 predate this correction; removing them is code work
+outside the document change that recorded the decision.
+
+## Filter/preset parity (#8015, 2026-12-20)
+
+One filter definition, generated form: the server vocabulary
+(`stockScreenerFilterFields` / `optionScreenerFilterFields`, 29 + 29
+fields) is mirrored client-side by the one generated-form schema in
+`src/supra/suprares/components/screenerFilterFields.ts` — one
+descriptor per field (label, hint, control kind, enum options,
+neutral value, display-unit scale). The stock and options criteria
+panels are generated from it by the one `ScreenerCriteriaPanel`
+component; no hand-defined rows, no invisible carry, no dropped
+preset keys. Parity is pin-enforced
+(`tests/screener_filter_parity_8015.test.ts`: descriptor keys ==
+server zod field keys, count and names, both asset classes; full
+29-field preset round-trip). Vocabulary lists (sectors, universes,
+providers) stay SupraReg-owned (#7954) and are validated server-side,
+never redefined in the form schema. Preset criteria are the same
+filter definition, validated by the run path's strict parsers.
+## OODA + Opportunity Hunt on one PlatformContext (#7743, 2026-12-20)
+
+OODA (`oodares`) and Opportunity Hunt (`opphunt`) consume the one
+shared SupraSet resolver and SupraReg catalogue through
+`src/supra/suprares/doors/researchPlatformContext.ts` (barrel
+`@supra/res/doors`), after feed + screener. Universe/sector
+selections are catalogue pickers (#6448); unknown
+universe/sector/provider refuses named
+(`FAILURE_OODA_PROVIDER_MISMATCH` /
+`FAILURE_OPPHUNT_PROVIDER_MISMATCH`), never substituted. Routes
+and job executors delegate only; deterministic code lives in
+the SupraRes home, nothing built for agents or Durable Objects.
+Standard structure complete for SupraRes/SupraSet/SupraReg
+(`{core,ports,adapters,doors,seeds,index.ts}`, pinned by
+`tests/suprares_structure_7743.test.ts`); non-standard folders
+dispositioned there, remainder move-in filed under #7743.
+Census: context types 96 → 95 (`HuntAppContext` retired).

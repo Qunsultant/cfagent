@@ -3238,6 +3238,8 @@ export const quoteSourceSetting = sqliteTable("quote_source_setting", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+export const unifiedScheduleSettings = sqliteTable("unified_schedule_settings", { key: text("key").primaryKey(), value: text("value").notNull(), updatedAt: text("updated_at").notNull(), });
+
 export const resourceSqlOps = sqliteTable("resource_sql_ops", {
   tsMs: integer("ts_ms").notNull(),
   ns: text("ns").notNull(),
@@ -5478,3 +5480,33 @@ export const goalFiringMarkers = sqliteTable("goal_firing_markers", {
   triggeredBy: text("triggered_by").notNull(),
   status: text("status").notNull(),
 });
+
+/**
+ * SupraTik goals (#7853): goal is a job, not a schedule. Separate 3NF
+ * store; schedule remains when-only and is referenced for timing.
+ * No row copy from unified_schedules kind=goal (#6861): this table
+ * starts empty and is seeded from the builtin catalogue at cutover.
+ * DDL is externalized: drizzle-kit generate derives migrations.
+ */
+export const tikGoals = sqliteTable("tik_goals", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id"),
+  ownerLogin: text("owner_login"),
+  scheduleId: text("schedule_id").references(() => unifiedSchedules.id),
+  title: text("title").notNull(),
+  objective: text("objective").notNull(),
+  operation: text("operation").notNull(),
+  budgetCents: integer("budget_cents"),
+  executionMode: text("execution_mode").notNull().default("approval_required"),
+  subDailyOptIn: integer("sub_daily_opt_in", { mode: "boolean" }).notNull().default(false),
+  builtinSeed: integer("builtin_seed", { mode: "boolean" }).notNull().default(false),
+  state: text("state").notNull().default("active"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("tik_goals_owner_idx").on(t.ownerLogin, t.state), index("tik_goals_schedule_idx").on(t.scheduleId)]);
+
+export const tikGoalProvenance = sqliteTable("tik_goal_provenance", {
+  goalId: text("goal_id").notNull().references(() => tikGoals.id),
+  key: text("key").notNull(),
+  valueJson: text("value_json").notNull(),
+}, (t) => [primaryKey({ columns: [t.goalId, t.key] })]);

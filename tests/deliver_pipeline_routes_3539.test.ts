@@ -56,26 +56,20 @@ import {
   buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_PIPELINE_CATALOG,
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import {
-  DELIVER_PIPELINE_CATALOG,
-  buildDeliverJobSurfaceView,
-  ensureDeliverPipelineJobs,
-  type DeliverJobSurfaceView,
-} from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, type DeliverJobSurfaceView } from "@supra/pub/jobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
@@ -345,11 +339,11 @@ describe("pipeline deliver-jobs routes (#3539)", () => {
     const body = (await res.json()) as { jobs: DeliverJobSurfaceView[] };
     // #7523 — 16 → 1: only the parameterized Yahoo deliver job remains.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver",
+      "yahoo-quotes-enrich-analyze-generate-deliver",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/deliver-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: DeliverJobSurfaceView[] };
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver"]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes-enrich-analyze-generate-deliver"]);
   });
 
   it("the provider list view carries the deliverJobs array", async () => {
@@ -366,7 +360,7 @@ describe("pipeline deliver-jobs routes (#3539)", () => {
   it("POST run delivers the persisted generated copy through the door and audits", async () => {
     const { ctx, auditRows, door } = await makeCtx();
     // The chain's persisted copies are the deliver run's input.
-    await door.runPipelineJob("yahoo-nasdaq100-quotes");
+    await door.runPipelineJob("yahoo-quotes");
     await door.runPipelineJob(ENRICH_ID);
     await door.runPipelineJob(ANALYZE_ID);
     await door.runPipelineJob(GENERATE_ID);

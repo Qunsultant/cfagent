@@ -21,9 +21,9 @@ import {
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
-const FEED_ID = "yahoo-nasdaq100-quotes";
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const FEED_ID = "yahoo-quotes";
+const ENRICH_ID = "yahoo-quotes-enrich";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 function makeCtx(env: Partial<Env> = {}) {
   const d1 = new MockD1Database();

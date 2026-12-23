@@ -56,7 +56,7 @@ import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 
 function quote(symbol: string): MarketDataResearchQuote {
@@ -207,7 +207,7 @@ describe("analyze-job copilot tools (#3537)", () => {
   it("run_analyze_job analyzes the persisted enriched copy and returns its status", async () => {
     const { context, audits, stub } = await makeContext();
     // The chain runs first (feed copy → enriched copy are the inputs).
-    await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+    await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
     const result = (await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context)) as any;
     expect(result.jobId).toBe(ANALYZE_ID);
@@ -228,7 +228,7 @@ describe("analyze-job copilot tools (#3537)", () => {
 
   it("get + list report the merged status the UX renders", async () => {
     const { context, stub } = await makeContext();
-    await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+    await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
     await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context);
     const status = (await new GetAnalyzeJobStatusCommand().execute({ source: ANALYZE_ID }, context)) as any;
@@ -241,7 +241,7 @@ describe("analyze-job copilot tools (#3537)", () => {
 
   it("manage_analyze_job retry re-runs through the control plane", async () => {
     const { context, stub } = await makeContext();
-    await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+    await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
     await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context);
     const managed = (await new ManageAnalyzeJobCommand().execute(

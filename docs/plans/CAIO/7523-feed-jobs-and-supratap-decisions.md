@@ -433,3 +433,38 @@ chains, 4 deliver, seeding, 6 ops). Consolidation programme:
   suprahub SW-59/60 delivery/channel (#7579) plus
   capability-scoped seeding ways. Tier 1: typecheck clean,
   pins 31/527, affected 8 files/97 tests. #CAIO-quns
+
+## 2026-12-12 — #7654 stored definitions mandatory
+Owner: FK/3NF integrity stays; file-only definitions do not work; seeding writes pristine D1 rows from files; switch OFF retired. Feed data persists in mas_feed_datasets (artifact_json), not mas_feed_snapshots. Stage detail must read checkpoint records.
+
+## 2026-12-12 — #7654 one seeding place, full scope (PR #7655)
+
+- Migration DDL-only (SupraPod `suprapod-migration` job): 0001/0002/
+  0004/0007 comment-only, 0006 DML stripped, recreate_seeds retired,
+  pin forbids DML statements in migrations. Nothing migrated, no
+  data copying; pristine = empty DB.
+- Seeding one mechanism: SupraReg owns (`seedMechanism.ts`,
+  `seedRows.ts` spine 38 rows, capability routes moved to SupraReg),
+  SupraFlo executes on R2 (`supraflo-seeding`): empty table ->
+  insert -> verified persisted count, never upsert. Areas: spine 38,
+  providers 5, routes 5, definitions 53 (52 catalogue + migration).
+- Startup gate every target: migration -> seeding -> serve; health/
+  catalogue refuse by name (503 STARTUP_GATE_FAILED) until gate
+  passes; Docker entrypoint polls health and fails the container
+  on gate failure. No deploy.yml reliance.
+- Stored definitions mandatory; file-first switch retired; FK/3NF
+  intact. Dataset write verified success only (persisted count =
+  received) via verification aspect (AOP/OTel span
+  `verify:<operation>`) in feed + enrich persist paths.
+- Enrich partial names its cause (`join_dataset_missing: ...`);
+  ledger dedupes duplicate Unknown rows; stage detail falls back
+  to `job_stage_events` when checkpoint views are empty.
+- Jobs logical sequence migrate -> seed -> feed -> enrich ->
+  analyze -> generate -> evaluate -> deliver -> store -> serve;
+  universes ONE list, 22 IndexId incl. sectors with source
+  metadata, picker complete. Provider x dataset job ids
+  (yahoo-quotes), retired universe-baked aliases resolve with
+  universe. SupraFlo §4 layout config/core/ports/adapters/doors,
+  barrel only at root.
+- Agent thin wrapper: no logic/data/schema added to agents; doors
+  and services own execution. #CAIO-quns

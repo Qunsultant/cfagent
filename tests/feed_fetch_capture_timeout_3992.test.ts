@@ -61,9 +61,9 @@ import {
   runFeedTechnicalsJob,
   runFeedSentimentJob,
   FEED_JOB_CODES,
-  YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+  YAHOO_FUNDAMENTALS_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
 } from "@supra/tap";
 import { FEED_JOB_TIMEOUTS } from "@supra/tap";
 import type {
@@ -89,9 +89,9 @@ const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const FETCH_MS = FEED_JOB_TIMEOUTS.fetchMs;
 const CAPTURE_MS = FEED_JOB_TIMEOUTS.captureMs;
-const FUND_ID = YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID;
-const TECH_ID = YAHOO_NASDAQ100_TECHNICALS_JOB_ID;
-const SENT_ID = YAHOO_NASDAQ100_SENTIMENT_JOB_ID;
+const FUND_ID = YAHOO_FUNDAMENTALS_JOB_ID;
+const TECH_ID = YAHOO_TECHNICALS_JOB_ID;
+const SENT_ID = YAHOO_SENTIMENT_JOB_ID;
 
 /** Seed the stored universe list directly (no refresh leg in play). */
 async function seedUniverse(
@@ -273,7 +273,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const run = runFeedJob(
         registry,
         { provider, universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-quotes-never" },
       );
       let settled = false;
@@ -320,7 +320,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const run = runFeedJob(
         registry,
         { provider, universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-quotes-late" },
       );
       await flushMicrotasks();
@@ -356,7 +356,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const result = await runFeedJob(
         registry,
         { provider, universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-quotes-in-time" },
       );
 
@@ -384,7 +384,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const result = await runFeedJob(
         registry,
         { provider, universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-quotes-throws" },
       );
 
@@ -594,7 +594,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const run = runFeedJob(
         registry,
         { provider: healthyProvider(), universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-capture-fallback" },
       );
       let settled = false;
@@ -635,7 +635,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const run = runFeedJob(
         registry,
         { provider: healthyProvider(), universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-capture-double-hang" },
       );
       await flushMicrotasks();
@@ -659,7 +659,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
         runFeedJob(
           registry,
           { provider: healthyProvider(), universeStore, datasetStore },
-          "yahoo-nasdaq100-quotes",
+          "yahoo-quotes",
           { runId: "feed-3992-pr3-capture-throws" },
         ),
       ).rejects.toBe(datasetStore.boom);
@@ -675,7 +675,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       const result = await runFeedJob(
         registry,
         { provider: healthyProvider(), universeStore, datasetStore },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-pr3-capture-healthy" },
       );
 

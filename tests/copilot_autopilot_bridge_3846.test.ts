@@ -36,7 +36,7 @@ function makeDoorCtx(): {
   const settings = new Map<string, string>();
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const ctx: StockCopilotDoorDeps = {
-    env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as unknown as Env,
+    env: { STOCK_COPILOT_PAPER_ENABLED: "1", PROCESSING_IN_MEMORY_ENABLED: "true" } as unknown as Env, // #7893: autopilot state is D1-only; explicit in-memory mode is the test home (no DO fallback)
     sql: sql as never,
     readSettingRaw: (key: string) => settings.get(key) ?? null,
     writeSetting: (key: string, value: string) => {

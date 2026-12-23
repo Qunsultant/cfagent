@@ -2,13 +2,13 @@
  * Issue #7056 (G2) — route schemas: the single zod registry for the
  * pilot + stock OpenAPI component schemas.
  *
- * These 29 zod schemas are the ONE source for the pilot set
+ * These zod schemas are the ONE source for the pilot set
  * (MeResponse, HealthResponse, RoleBinding, Membership,
  * AdminAuditEventView, IaaaOverviewResponse) and the stock set
- * (StockScreenRequest … RegenerateReportResponse). The served spec's
+ * (reports/replay; the stock-screener schemas moved to SupraRes doors, #7835). The served spec's
  * components.schemas for these names are generated from this registry
  * by routeComponentSchemas() — no hand-written JSON Schema literal
- * for them remains in src/supra/suprasec/doors/openapiSpec.ts.
+ * for them remains anywhere (#7706: bridge generator archived; the platform document is the one spec).
  *
  * Conversion: the shared `zodSchemaToJsonSchema` converter (zod v4
  * native `z.toJSONSchema`, plus drop-$schema and
@@ -41,7 +41,7 @@
  */
 import { z } from "zod";
 import { zodSchemaToJsonSchema } from "./commercialSchemas";
-import { screenerUniverseSpellings } from "../config/vocabulary";
+import { StockRowSchema, StockStandoutSchema } from "../supra/suprares/doors/screenerSchemas";
 
 /** The zod safe-integer bounds `z.number().int()` emits (stripped). */
 const ZOD_INT_MIN = -9007199254740991;
@@ -170,138 +170,7 @@ const IaaaOverviewResponseSchema = z
   })
   .meta({ id: "IaaaOverviewResponse" });
 
-// --- Stock set (shapes read from the handlers) ---
-
-const StockScreenRequestSchema = z
-  .looseObject({
-    sector: z.string().describe("Sector filter (ALL when absent).").optional(),
-    search: z.string().describe("Symbol/name search text.").optional(),
-    universe: z
-      // Issue #6683: the enum is derived from the whole-set vocabulary's
-      // screener universes (#5515), so the API can never drift from the
-      // picker again. TECH is absent — it is a sector
-      // (`sector-information-technology`), not a universe.
-      .enum(screenerUniverseSpellings() as [string, ...string[]])
-      .describe("Universe to screen; ALL shards across universes.")
-      .optional(),
-    minPrice: z.number().optional(),
-    maxPrice: z.number().optional(),
-    exchange: z.enum(["ALL", "NASDAQ", "NYSE", "AMEX"]).optional(),
-    minMarketCap: z.number().describe("Minimum market cap (billions or absolute).").optional(),
-    maxPeRatio: z.number().optional(),
-    minRsi: z.number().optional(),
-    maxRsi: z.number().optional(),
-    gainersOnly: z.boolean().optional(),
-    losersOnly: z.boolean().optional(),
-    async: z
-      .boolean()
-      .describe("True enqueues the screen as a workflow run (202); stripped before spec building.")
-      .optional(),
-    checkoutEmail: z
-      .string()
-      .describe("Checkout contact for the paid path only (monetization ON); stripped like async.")
-      .optional(),
-    screenMode: z
-      .enum(["deterministic", "non-deterministic"])
-      .describe("Per-run mode (#2530 dual-mode admission).")
-      .optional(),
-    screenIntent: z
-      .string()
-      .describe("Non-deterministic intent; requires SCREENER_ND_MODE open and a non-blank intent, else 400.")
-      .optional(),
-  })
-  .describe(
-    "The market-data screen request body. The body IS the filter object (plus the stripped envelope fields). The full filter vocabulary is StockScreenerFilter (src/types.ts); the fields below are the ones this route reads directly — the shared spec builder validates the rest and rejects unknown/invalid values (400), never silently dropping them.",
-  )
-  .meta({ id: "StockScreenRequest" });
-
-const StockRowSchema = z
-  .looseObject({})
-  .describe(
-    "One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here.",
-  )
-  .meta({ id: "StockRow" });
-
-const StockStandoutSchema = z
-  .looseObject({})
-  .describe("One standout opportunity as stored (ScreenerRunResult.opportunities).")
-  .meta({ id: "StockStandout" });
-
-const StockScreenResponseSchema = z
-  .object({
-    universe: z.string(),
-    provider: z.string().meta({ examples: ["yahoo"] }),
-    totalScanned: z.number().int(),
-    matchedCount: z.number().int(),
-    opportunities: z.array(StockStandoutSchema),
-    stocks: z.array(StockRowSchema).describe("The full scanned set."),
-    results: z.array(StockRowSchema).describe("Alias of stocks.").optional(),
-    filterApplied: StockScreenRequestSchema.describe("The filters this run applied.").optional(),
-    filterSummary: z.string().optional(),
-    discoveryMessage: z.string().optional(),
-    scannedAt: z.string().datetime().optional(),
-    pdfKey: z.string().optional(),
-    pdfStatus: z.string().optional(),
-    pdfError: z.string().optional(),
-    reportUrl: z.string().describe("/api/screener/report.pdf?key=… when a PDF exists.").optional(),
-    xlsxKey: z.string().optional(),
-    xlsxStatus: z.string().optional(),
-    xlsxUrl: z.string().describe("/api/screener/report.xlsx?key=… when an XLSX exists.").optional(),
-  })
-  .meta({ id: "StockScreenResponse" });
-
-const StockScreenUniverseResultSchema = z
-  .object({
-    universe: z.string(),
-    provider: z.string().meta({ examples: ["yahoo"] }).optional(),
-    totalScanned: z.number().int(),
-    matchedCount: z.number().int(),
-    opportunities: z.array(StockStandoutSchema).optional(),
-    stocks: z.array(StockRowSchema).optional(),
-    results: z.array(StockRowSchema).describe("Alias of stocks.").optional(),
-    discoveryMessage: z.string().optional(),
-    scannedAt: z.string().datetime().optional(),
-    reportUrl: z.string().optional(),
-    success: z.boolean(),
-    error: z.string().optional(),
-  })
-  .meta({ id: "StockScreenUniverseResult" });
-
-const ShardedScreenResponseSchema = z
-  .object({
-    sharded: z.boolean().meta({ examples: [true] }),
-    provider: z.string().meta({ examples: ["yahoo"] }),
-    universes: z.array(StockScreenUniverseResultSchema),
-  })
-  .meta({ id: "ShardedScreenResponse" });
-
-const WorkflowAcceptedResponseSchema = z
-  .object({
-    jobId: z.string(),
-    workflowId: z.string(),
-    status: z.enum(["queued"]),
-    existing: z
-      .boolean()
-      .describe("True when the run adopted an existing workflow instance (idempotent retry).")
-      .optional(),
-    statusUrl: z.string(),
-  })
-  .meta({ id: "WorkflowAcceptedResponse" });
-
-const AlreadyRunningResponseSchema = z
-  .object({
-    error: z.string(),
-    message: z.string().optional(),
-    retryable: z.boolean().meta({ examples: [true] }),
-    runId: z.string().describe("The in-flight run's id (already-running only).").optional(),
-    status: z.string().describe("The in-flight run's status (already-running only).").optional(),
-    limit: z.number().describe("Quota limit (quota-exceeded only).").optional(),
-    usage: z.number().describe("Quota usage (quota-exceeded only).").optional(),
-    window: z.string().describe("Quota window (quota-exceeded only).").optional(),
-    resetAt: z.string().datetime().optional(),
-    resetAtMs: z.number().optional(),
-  })
-  .meta({ id: "AlreadyRunningResponse" });
+// --- Report set (shapes read from the handlers; screener schemas: SupraRes doors #7835) ---
 
 const ReportListItemSchema = z
   .object({
@@ -434,57 +303,6 @@ const ReplayResponseSchema = z
   })
   .meta({ id: "ReplayResponse" });
 
-const ScreenerPresetSchema = z
-  .object({
-    id: z.string(),
-    name: z.string().max(100),
-    assetClass: z.enum(["stocks", "options"]),
-    criteria: z
-      .looseObject({})
-      .describe("Parser-normalized criteria (StockScreenerFilter for stocks)."),
-    createdAt: z.string().datetime(),
-    updatedAt: z.string().datetime(),
-  })
-  .meta({ id: "ScreenerPreset" });
-
-const PresetsListResponseSchema = z
-  .object({
-    presets: z.array(ScreenerPresetSchema),
-  })
-  .meta({ id: "PresetsListResponse" });
-
-const PresetCreateRequestSchema = z
-  .object({
-    name: z.string().max(100),
-    assetClass: z.enum(["stocks", "options"]),
-    criteria: z
-      .looseObject({})
-      .describe("Criteria validated by the run path's strict parsers."),
-  })
-  .meta({ id: "PresetCreateRequest" });
-
-const PresetCreateResponseSchema = z
-  .object({
-    preset: ScreenerPresetSchema,
-  })
-  .meta({ id: "PresetCreateResponse" });
-
-const PresetDeleteResponseSchema = z
-  .object({
-    deleted: z.boolean().meta({ examples: [true] }),
-  })
-  .meta({ id: "PresetDeleteResponse" });
-
-const RegenerateReportResponseSchema = z
-  .object({
-    pdfStatus: z.string().describe('"generated" on success.'),
-    pdfKey: z.string().optional(),
-    pdfError: z.string().optional(),
-    timestamp: z.string().datetime().describe("The regenerated run's timestamp."),
-    reportUrl: z.string().describe("/api/screener/report.pdf?key=… when a PDF exists.").optional(),
-  })
-  .meta({ id: "RegenerateReportResponse" });
-
 /** The single zod registry: component name → zod schema. */
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   MeResponse: MeResponseSchema,
@@ -493,14 +311,6 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   Membership: MembershipSchema,
   AdminAuditEventView: AdminAuditEventViewSchema,
   IaaaOverviewResponse: IaaaOverviewResponseSchema,
-  StockScreenRequest: StockScreenRequestSchema,
-  StockRow: StockRowSchema,
-  StockStandout: StockStandoutSchema,
-  StockScreenResponse: StockScreenResponseSchema,
-  StockScreenUniverseResult: StockScreenUniverseResultSchema,
-  ShardedScreenResponse: ShardedScreenResponseSchema,
-  WorkflowAcceptedResponse: WorkflowAcceptedResponseSchema,
-  AlreadyRunningResponse: AlreadyRunningResponseSchema,
   ReportListItem: ReportListItemSchema,
   ReportsListResponse: ReportsListResponseSchema,
   ReportDetailResponse: ReportDetailResponseSchema,
@@ -510,12 +320,6 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   StockReplayEnvelope: StockReplayEnvelopeSchema,
   ResearchReplayEnvelope: ResearchReplayEnvelopeSchema,
   ReplayResponse: ReplayResponseSchema,
-  ScreenerPreset: ScreenerPresetSchema,
-  PresetsListResponse: PresetsListResponseSchema,
-  PresetCreateRequest: PresetCreateRequestSchema,
-  PresetCreateResponse: PresetCreateResponseSchema,
-  PresetDeleteResponse: PresetDeleteResponseSchema,
-  RegenerateReportResponse: RegenerateReportResponseSchema,
 };
 
 export const ROUTE_SCHEMA_NAMES: string[] = Object.keys(ROUTE_SCHEMAS);
@@ -590,7 +394,7 @@ function deepEqualJson(a: unknown, b: unknown): boolean {
 }
 
 /**
- * Generate the OpenAPI components.schemas map for the 29 registry
+ * Generate the OpenAPI components.schemas map for the registry
  * names. Each registry schema carries `.meta({ id })`, so the
  * converter emits the schema as a `$ref` into its own `$defs` block;
  * the root is unwrapped and every `$defs` entry is hoisted into the

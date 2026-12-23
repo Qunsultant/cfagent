@@ -75,7 +75,7 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 
 function quote(symbol: string, price = 100): MarketDataResearchQuote {
@@ -220,8 +220,8 @@ async function runOk(h: Harness, jobId: string) {
 }
 
 async function runChain(h: Harness) {
-  const feedDispatch = await runOk(h, "yahoo-nasdaq100-quotes");
-  await runOk(h, "yahoo-nasdaq100-fundamentals");
+  const feedDispatch = await runOk(h, "yahoo-quotes");
+  await runOk(h, "yahoo-fundamentals");
   const enrichDispatch = await runOk(h, ENRICH_ID);
   return { feedDispatch, enrichDispatch };
 }
@@ -234,10 +234,10 @@ describe("analyze pipeline catalog + resolution (#3537)", () => {
     // (source, dataset), universe per run (it rides the enriched
     // input artifact).
     expect(ANALYZE_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze",
-      "alpaca-nasdaq100-quotes-enrich-analyze",
-      "etrade-nasdaq100-quotes-enrich-analyze",
-      "public-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
+      "alpaca-quotes-enrich-analyze",
+      "etrade-quotes-enrich-analyze",
+      "public-quotes-enrich-analyze",
     ]);
     expect(resolveAnalyzeJob("yahoo nasdaq100 analyze")?.jobId).toBe(ANALYZE_ID);
     expect(resolveAnalyzeJob("yahoo analyze")?.jobId).toBe(ANALYZE_ID);
@@ -248,7 +248,7 @@ describe("analyze pipeline catalog + resolution (#3537)", () => {
     expect(resolveAnalyzeJob("sp100 analyze")).toBeNull();
     expect(resolveAnalyzeJob("enrich yahoo analyze")?.jobId).toBe(ANALYZE_ID);
     expect(resolveAnalyzeJob("analyze alpaca")?.jobId).toBe(
-      "alpaca-nasdaq100-quotes-enrich-analyze",
+      "alpaca-quotes-enrich-analyze",
     );
     expect(resolveAnalyzeJob(ANALYZE_ID)?.jobId).toBe(ANALYZE_ID);
     expect(resolveAnalyzeJob("analyze")).toBeNull(); // ambiguous — refuses

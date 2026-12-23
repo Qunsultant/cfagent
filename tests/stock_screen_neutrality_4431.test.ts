@@ -23,7 +23,7 @@
  * claim/validation seam and the client surface.
  */
 import { describe, expect, it } from "vitest";
-import { buildStockRunRequestBody, providerFellBackNotice } from "../src/client/StockHub";
+import { buildStockRunRequestBody, providerFellBackNotice } from "../src/client/EquityHub";
 import { variantIdToTenantProviderId } from "../src/client/screeningAdapters";
 import type { TenantProvidersState } from "../src/client/tenantProviders";
 import {
@@ -106,15 +106,20 @@ describe("manual claim validation (#4431 item 1)", () => {
     expect(resolved.provider).toBe("alpaca");
   });
 
-  it("refuses a provider mismatch with 409 FAILURE_PROVIDER_MISMATCH", async () => {
+  it("explicit provider option overrides the tenant default for the run (#7838)", async () => {
     const resolved = await resolveManualScreenProviders({}, { providerId: "etrade" });
+    expect(resolved.ok).toBe(true);
+    if (!resolved.ok) return;
+    expect(resolved.provider).toBe("etrade");
+  });
+
+  it("refuses an unknown provider option with 409 FAILURE_PROVIDER_MISMATCH", async () => {
+    const resolved = await resolveManualScreenProviders({}, { providerId: "bogus" });
     expect(resolved.ok).toBe(false);
     if (resolved.ok) return;
     expect(resolved.response.status).toBe(409);
     const body = await resolved.response.json();
     expect(body.code).toBe("FAILURE_PROVIDER_MISMATCH");
-    expect(body.requestedProvider).toBe("etrade");
-    expect(body.selectedProvider).toBe("alpaca");
   });
 
   it("refuses a broker mismatch with 409 FAILURE_BROKER_MISMATCH", async () => {

@@ -63,6 +63,14 @@
    "triggers": []
   },
   {
+   "test": "tests/command_registry_deprecation_pin_7793.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/agents/orchestrator",
+    "docs/architecture/transition/deprecations.md"
+   ]
+  },
+  {
    "test": "tests/commercial_externalization_census_5230.test.ts",
    "kind": "census",
    "triggers": [
@@ -152,13 +160,20 @@
    "triggers": []
   },
   {
+   "test": "tests/do_exit_zero_do_pin_7533.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
     "src/actors/cfAgentsAdapter.ts",
     "src/agentic/chainExecutor.ts",
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
@@ -226,8 +241,8 @@
     "docs/OBSERVABILITY.md",
     "docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md",
     "docs/THREAT_MODEL.md",
-    "docs/agentic-org/platforms-cto.md",
-    "docs/agentic-org/platforms.md",
+    "docs/supra/hubs/tekhub.md",
+    "docs/supra/hubs/README.md",
     "docs/agents/copilot-broker-capability.md",
     "docs/agents/options-report-inventory.md",
     "docs/agents/rca-aapl-bracket-order-3812.md",
@@ -238,13 +253,13 @@
     "docs/architecture/UX/token-mapping-order-options-autopilot.md",
     "docs/architecture/UX/ux-actions.md",
     "docs/architecture/UX/ux-token-architecture-plan.md",
-    "docs/architecture/adr/0001-derived-stable-identity.md",
-    "docs/architecture/adr/0004-screener-workflows.md",
-    "docs/architecture/adr/0005-actor-port.md",
-    "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-    "docs/architecture/adr/0019-enrichment-yahoo-alpaca.md",
-    "docs/architecture/adr/0042-supratik-one-scheduler.md",
-    "docs/architecture/adr/0047-one-seeding-place.md",
+    "docs/architecture/adr/security/0001-derived-stable-identity.md",
+    "docs/architecture/adr/application/0004-screener-workflows.md",
+    "docs/architecture/adr/agentic/0005-actor-port.md",
+    "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+    "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
+    "docs/architecture/adr/scheduling/0042-supratik-one-scheduler.md",
+    "docs/architecture/adr/data/0047-one-seeding-place.md",
     "docs/architecture/adr/README.md",
     "docs/architecture/adr/data/0002-data-foundation-layer.md",
     "docs/architecture/adr/data/0022-data-foundation.md",
@@ -274,6 +289,19 @@
    "test": "tests/one_mode_vocabulary_pin_6983.test.ts",
    "kind": "pin",
    "triggers": []
+  },
+  {
+   "test": "tests/one_way_census_7048.test.ts",
+   "kind": "census",
+   "triggers": [
+    "docs/supra/suprahub.md",
+    "docs/supra/suprapod.md",
+    "docs/architecture/one-way-register.md",
+    "src/supra/supraexp/config/nav-config.json",
+    "src/supra/",
+    "src/client/components/ui/",
+    "tests/one_way_register.json"
+   ]
   },
   {
    "test": "tests/options_catalog_census_7543.test.ts",
@@ -334,7 +362,7 @@
    "kind": "census",
    "triggers": [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/data/canonicalReportStorePorts.ts",
@@ -387,6 +415,15 @@
    "kind": "pin",
    "triggers": [
     "config/pin-registry.json"
+   ]
+  },
+  {
+   "test": "tests/platform_context_catalogue_census_7758.test.ts",
+   "kind": "census",
+   "triggers": [
+    "src",
+    "src/supra/suprareg/catalogue",
+    "tests/platform_context_catalogue_census_7758.json"
    ]
   },
   {
@@ -678,6 +715,15 @@
    "test": "tests/ux_primitives_pin_negative_1772.test.ts",
    "kind": "pin",
    "triggers": []
+  },
+  {
+   "test": "tests/provider_broker_structure_pin_8055.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra/supratap/adapters/",
+    "src/supra/suprares/adapters/",
+    "src/supra/supraexe/adapters/"
+   ]
   }
  ]
 }

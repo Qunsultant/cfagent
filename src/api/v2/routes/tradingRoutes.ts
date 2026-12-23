@@ -27,7 +27,7 @@
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { handleBrokerOrderWorkerRoutes } from "../../../server/routes/brokerOrdersWorkerApi";
 import { handleBrokerScreenerWorkerRoutes } from "../../../server/routes/brokerScreenerWorkerApi";
-import { handleTradingApproveRoutes, handleTradingOmniRoutes, handleTradingScheduleRoutes } from "../../../server/routes/trading";
+import { handleTradingApproveRoutes, handleTradingOmniRoutes, handleTradingLedgerRoutes } from "../../../server/routes/trading";
 import { handleTradingBrokerWorkerRoutes } from "../../../server/routes/tradingBrokerApi";
 import type { Env } from "../../../types";
 import {
@@ -69,6 +69,22 @@ import {
   TradingVoiceGreetingResponseSchema,
   TradingVoiceTurnBodySchema,
   TradingVoiceTurnResponseSchema,
+  BrokerLegacyAccountsQuerySchema, BrokerLegacyAccountsResponseSchema,
+  BrokerLegacyOrderExecuteBodySchema, BrokerLegacyOrderPreviewBodySchema,
+  BrokerLegacyPositionsQuerySchema, BrokerLegacyPositionsResponseSchema,
+  BrokerLegacyQuoteQuerySchema, BrokerLegacyQuoteResponseSchema,
+  BrokerLegacyScreenBodySchema, BrokerLegacyScreenQuerySchema, BrokerLegacyScreenResponseSchema,
+  BrokerLegacyStatusQuerySchema, BrokerLegacyStatusResponseSchema,
+  OptionsBestTradeResponseSchema, OptionsCompareBodySchema,
+  OptionsCompareResponseSchema, OptionsComparisonOutcomesQuerySchema,
+  OptionsComparisonOutcomesResponseSchema, OptionsComparisonResponseSchema,
+  OptionsDiscoveryBodySchema, OptionsLlmIdeasBodySchema,
+  OptionsLlmIdeasResponseSchema, OptionsRegenerateBodySchema,
+  OptionsRegenerateResponseSchema, OptionsScreenBodySchema,
+  OptionsScreenQuerySchema, OptionsScreenResponseSchema,
+  OptionsStrategiesBodySchema, OptionsStrategiesResponseSchema,
+  OptionsUnifiedBodySchema, OptionsUnifiedQuerySchema,
+  OptionsUnifiedResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -131,7 +147,7 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     },
     {
       method: "get",
-      path: "/api/broker/positions",
+      path: "/api/v2/broker/positions",
       summary: "List open brokerage positions",
       handler: wrapTradingBroker,
       responseSchema: BrokerReadResultResponseSchema,
@@ -329,7 +345,7 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       method: "get",
       path: "/api/ledger/runs",
       summary: "Read chronological ledger of trading & execution runs",
-      handler: (req, env, url, path) => handleTradingScheduleRoutes(req, env, url, path),
+      handler: (req, env, url, path) => handleTradingLedgerRoutes(req, env, url, path),
       requestQuery: LedgerRunsQuerySchema,
       responseSchema: LedgerRunsResponseSchema,
     },
@@ -453,6 +469,43 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       handler: wrapTradingEdge,
       responseSchema: PassthroughResponseSchema,
     },
+    // #7706: live legacy broker routes registered (broker handler
+    // via wrapBrokerScreener; auth-first).
+    { method: "get", path: "/api/etrade/status", summary: "Read broker broker status", handler: wrapBrokerScreener, requestQuery: BrokerLegacyStatusQuerySchema, responseSchema: BrokerLegacyStatusResponseSchema },
+    { method: "get", path: "/api/etrade/accounts", summary: "List broker accounts", handler: wrapBrokerScreener, requestQuery: BrokerLegacyAccountsQuerySchema, responseSchema: BrokerLegacyAccountsResponseSchema },
+    { method: "get", path: "/api/etrade/positions", summary: "List broker positions", handler: wrapBrokerScreener, requestQuery: BrokerLegacyPositionsQuerySchema, responseSchema: BrokerLegacyPositionsResponseSchema },
+    { method: "get", path: "/api/etrade/quote", summary: "Read broker quote", handler: wrapBrokerScreener, requestQuery: BrokerLegacyQuoteQuerySchema, responseSchema: BrokerLegacyQuoteResponseSchema },
+    { method: "get", path: "/api/etrade/orders", summary: "List broker order history", handler: wrapBrokerScreener, responseSchema: BrokerOrdersResponseSchema },
+    { method: "get", path: "/api/etrade/screen", summary: "Screen equities (broker)", handler: wrapBrokerScreener, requestQuery: BrokerLegacyScreenQuerySchema, responseSchema: BrokerLegacyScreenResponseSchema },
+    { method: "post", path: "/api/etrade/screen", summary: "Screen equities (broker)", handler: wrapBrokerScreener, requestBody: BrokerLegacyScreenBodySchema.partial(), responseSchema: BrokerLegacyScreenResponseSchema },
+    { method: "post", path: "/api/etrade/order/preview", summary: "Preview broker order", handler: wrapBrokerScreener, requestBody: BrokerLegacyOrderPreviewBodySchema.partial(), responseSchema: BrokerOrderPreviewResponseSchema },
+    { method: "post", path: "/api/etrade/order/execute", summary: "Execute HITL-approved broker order", handler: wrapBrokerScreener, requestBody: BrokerLegacyOrderExecuteBodySchema.partial(), responseSchema: BrokerOrderExecuteResponseSchema },
+    // #7706: trading/options wildcard retired by name — concrete
+    // operations declared both spellings (bare spelling retirement
+    // is path-convention slice #7707).
+    { method: "post", path: "/api/trading/options/llm-ideas", summary: "Evaluate quant option candidates with the LLM", handler: wrapTradingEdge, requestBody: OptionsLlmIdeasBodySchema.partial(), responseSchema: OptionsLlmIdeasResponseSchema },
+    { method: "post", path: "/trading/options/llm-ideas", summary: "Evaluate quant option candidates with the LLM", handler: wrapTradingEdge, requestBody: OptionsLlmIdeasBodySchema.partial(), responseSchema: OptionsLlmIdeasResponseSchema },
+    { method: "post", path: "/api/trading/options/compare", summary: "Compare quant and LLM strategy rankings", handler: wrapTradingEdge, requestBody: OptionsCompareBodySchema.partial(), responseSchema: OptionsCompareResponseSchema },
+    { method: "post", path: "/trading/options/compare", summary: "Compare quant and LLM strategy rankings", handler: wrapTradingEdge, requestBody: OptionsCompareBodySchema.partial(), responseSchema: OptionsCompareResponseSchema },
+    { method: "post", path: "/api/trading/options/comparison", summary: "Run 3-way llm/quant/hybrid strategy comparison", handler: wrapTradingEdge, requestBody: OptionsDiscoveryBodySchema.partial(), responseSchema: OptionsComparisonResponseSchema },
+    { method: "post", path: "/trading/options/comparison", summary: "Run 3-way llm/quant/hybrid strategy comparison", handler: wrapTradingEdge, requestBody: OptionsDiscoveryBodySchema.partial(), responseSchema: OptionsComparisonResponseSchema },
+    { method: "get", path: "/api/trading/options/comparison/outcomes", summary: "Read comparison ledger outcomes for a run", handler: wrapTradingEdge, requestQuery: OptionsComparisonOutcomesQuerySchema, responseSchema: OptionsComparisonOutcomesResponseSchema },
+    { method: "get", path: "/trading/options/comparison/outcomes", summary: "Read comparison ledger outcomes for a run", handler: wrapTradingEdge, requestQuery: OptionsComparisonOutcomesQuerySchema, responseSchema: OptionsComparisonOutcomesResponseSchema },
+    { method: "post", path: "/api/trading/options/strategies", summary: "Rank option strategies (viewed or no-view)", handler: wrapTradingEdge, requestBody: OptionsStrategiesBodySchema.partial(), responseSchema: OptionsStrategiesResponseSchema },
+    { method: "post", path: "/trading/options/strategies", summary: "Rank option strategies (viewed or no-view)", handler: wrapTradingEdge, requestBody: OptionsStrategiesBodySchema.partial(), responseSchema: OptionsStrategiesResponseSchema },
+    { method: "post", path: "/api/trading/options/best-trade", summary: "Pick the best option trade", handler: wrapTradingEdge, requestBody: OptionsDiscoveryBodySchema.partial(), responseSchema: OptionsBestTradeResponseSchema },
+    { method: "post", path: "/trading/options/best-trade", summary: "Pick the best option trade", handler: wrapTradingEdge, requestBody: OptionsDiscoveryBodySchema.partial(), responseSchema: OptionsBestTradeResponseSchema },
+    { method: "get", path: "/api/trading/options/screen", summary: "Screen option contracts", handler: wrapTradingEdge, requestQuery: OptionsScreenQuerySchema, responseSchema: OptionsScreenResponseSchema },
+    { method: "get", path: "/trading/options/screen", summary: "Screen option contracts", handler: wrapTradingEdge, requestQuery: OptionsScreenQuerySchema, responseSchema: OptionsScreenResponseSchema },
+    { method: "post", path: "/api/trading/options/screen", summary: "Screen option contracts", handler: wrapTradingEdge, requestBody: OptionsScreenBodySchema.partial(), responseSchema: OptionsScreenResponseSchema },
+    { method: "post", path: "/trading/options/screen", summary: "Screen option contracts", handler: wrapTradingEdge, requestBody: OptionsScreenBodySchema.partial(), responseSchema: OptionsScreenResponseSchema },
+    { method: "post", path: "/api/trading/options/regenerate", summary: "Regenerate a stored options run", handler: wrapTradingEdge, requestBody: OptionsRegenerateBodySchema.partial(), responseSchema: OptionsRegenerateResponseSchema },
+    { method: "post", path: "/trading/options/regenerate", summary: "Regenerate a stored options run", handler: wrapTradingEdge, requestBody: OptionsRegenerateBodySchema.partial(), responseSchema: OptionsRegenerateResponseSchema },
+    { method: "get", path: "/api/trading/options/unified", summary: "Unified options intelligence query", handler: wrapTradingEdge, requestQuery: OptionsUnifiedQuerySchema, responseSchema: OptionsUnifiedResponseSchema },
+    { method: "get", path: "/trading/options/unified", summary: "Unified options intelligence query", handler: wrapTradingEdge, requestQuery: OptionsUnifiedQuerySchema, responseSchema: OptionsUnifiedResponseSchema },
+    { method: "post", path: "/api/trading/options/unified", summary: "Unified options intelligence query", handler: wrapTradingEdge, requestBody: OptionsUnifiedBodySchema.partial(), responseSchema: OptionsUnifiedResponseSchema },
+    { method: "post", path: "/trading/options/unified", summary: "Unified options intelligence query", handler: wrapTradingEdge, requestBody: OptionsUnifiedBodySchema.partial(), responseSchema: OptionsUnifiedResponseSchema },
+    { method: "post", path: "/trading/options/recommend", summary: "Recommend options strategy", handler: wrapTradingEdge, requestBody: OptionsRecommendBodySchema.partial(), responseSchema: OptionsRecommendResponseSchema },
   ];
 
   for (const r of routes) {

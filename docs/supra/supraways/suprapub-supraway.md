@@ -42,6 +42,26 @@ and rate limits are externalized config (SupraSet) managed through the one
 delivery UX; webhook signing and replay are SupraSec, consumed via port.
 Adding a channel means one adapter + one registry entry + pin tests; it
 never means a new service, agent, or send path.
+Social landed as the fourth channel in #7579 slice 4 (#7647):
+`createSocialTransport` behind the transport port, `social` in the
+registry, `pub_social_channel` door, zero old-path imports pinned by
+`tests/suprapub_social_7647.test.ts`.
+
+Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
+door operation is ONE entry in the operations registry
+(`src/supra/suprapub/doors/operations.ts`) carrying one strict
+field-level Zod input schema and one strict output schema. The REST
+route + OpenAPI and the MCP tool registration + inputSchema are both
+generated from that entry (`registerSupraPubMcpTools`); the door
+catalogue is derived from the registry. No hand-registered `pub_*`
+tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
+by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
+descriptors today; a real delivery-send door (with its authorization
+design) is a mandatory slice-6 item. The tekhub worker serving
+`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
 
 **Intent:** channels stay interchangeable transports so the delivery
 contract never forks per channel. **Determinism:** deterministic registry
@@ -95,3 +115,44 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+
+## Slice 5 remainder (SW-59/SW-60)
+
+The delivery way now covers the whole remainder: no agent or
+service sends outside the SupraPub home. Heavy composition modules
+export through `@supra/pub/{delivery,jobs,research,screen}`
+(the `@supra/pub/edge`
+init-cycle precedent); light core identity/publication/config also
+sit on the `@supra/pub` barrel. Document publish/index is SupraDoc,
+not a channel. Pinned by `tests/suprapub_remainder_7579.test.ts`.
+
+## Slice 6 send door + panel (#7858)
+
+The send way: one registry entry generates REST + MCP; caller identity
+is threaded from the surface and the door never sends unauthenticated;
+claim before send (`deliverOnce`, D1 only, fail closed); operator
+defaults resolve SupraSet settings > env; arbitrary webhook URLs and
+approval-gated social publishing are never generic sends — explicit
+`not_configured`, never faked. The panel consumes the same doors, no
+second settings store. Enforcement:
+`tests/suprapub_send_door_7858.test.ts`,
+`tests/suprapub_door_registry_7647.test.ts`,
+`tests/suprapub_panel_7858.test.tsx`.
+
+## Slice C wiring way (#7890)
+
+Record through the Rec port, never a Pub-local shape; tenant from the
+validated context, never re-resolved from login when carried; retry
+through the one queue mechanism with claim-check envelopes (references
+only), idempotent re-invocation under the same claim, named DLQ, and
+SupraSet-owned retry policy. Enforcement:
+`tests/suprapub_wiring_c_7890.test.ts`.
+
+## Research run way (#7798)
+
+Consume the scheduled research run through `@supra/pub/research` only; never import agent-folder modules. Firing/scheduling is SupraTik's way; publish/delivery is SupraPub's. TTL/config values come from SupraSet managed settings, never agent constants.
+
+## Delivery claim way (#7893)
+
+Claim through SupraPub's async suppressor only; never compose a DO-backed or in-memory claim store on a production path. Unbound `AGENT_DB` fails the claim closed by name.

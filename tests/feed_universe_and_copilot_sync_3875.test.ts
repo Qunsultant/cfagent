@@ -75,12 +75,12 @@ describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilie
     }
   });
 
-  it("resolves 'nasdaq100 pipeline' and 'pipeline nasdaq100' to pipe:yahoo-nasdaq100-quotes", () => {
+  it("resolves 'nasdaq100 pipeline' and 'pipeline nasdaq100' to pipe:yahoo-quotes", () => {
     expect(resolvePipelineChain("nasdaq100 pipeline")?.jobId).toBe(
-      "pipe:yahoo-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
     );
     expect(resolvePipelineChain("pipeline nasdaq100")?.jobId).toBe(
-      "pipe:yahoo-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
     );
   });
 
@@ -137,7 +137,7 @@ describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilie
     });
     await ensureFeedPipelineJobs(control, stores, {});
 
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
 

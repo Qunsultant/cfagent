@@ -36,9 +36,81 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 ### Route-building way (supravia-SW-3)
 
 
-The one way to build an API route (G2, #7056, programme #6439): the route is inventoried once in the API endpoint catalog (`API_ENDPOINT_CATALOG` in `src/client/iaaaEndpointCatalog.ts` — method + path + auth, verified from the handler branch, never from a second catalogue), its component schemas live once as zod schemas (`src/api/routeSchemas.ts` — the pilot + stock registry), and the served spec is generated from those two sources by the one generator (`buildOpenApiSpec()`). The explorer catalogue (`REST_APIS_CATALOG`) is a generated view of the same spec joined with a small presentation overlay (`src/client/restEndpointOverlay.ts` — which routes the explorer shows, their titles, and their runner samples) by `src/client/restCatalogGenerator.ts`, written by `scripts/generate-rest-catalog.mjs` (`npm run rest-catalog:gen`). No hand-written route schema or catalogue entry exists for a generated route: a pin test fails the build if a generated component differs from its frozen served shape (`tests/route_schemas_7056.test.ts`), if the checked-in catalogue drifts from the generator, or if an overlay entry names a route the spec does not carry (`tests/rest_catalog_generated_7056.test.ts`). A route the Worker does not serve cannot be inventoried and cannot appear in the explorer — four stale explorer entries retired with the hand-written catalogue for exactly that reason. The hunt stays the chanfana pattern: its routes are defined once in the chanfana app and the whole document is the hunt set (the hand-maintained `HUNT_SPEC_PATHS` gate is gone). The catalog itself cannot become generated without the #1024 router migration, which is out of scope for this slice — the inventory stays hand-read from the handlers, and the generated view is the explorer catalogue + the spec's schemas.
+The one way to build an API route (G2, #7056, programme #6439;
+generated-index model, #7835): an operation is defined once, in
+its owning capability's `doors/` home, as one strict zod schema
+per operation (drizzle-zod pick/omit/extend where the operation
+touches a table — never the raw row — plain zod otherwise).
+Everything else is generated from that one definition: the REST
+route registration, the MCP tool schema, the OpenAPI document
+(`getPlatformOpenApiDocument()`, supravia-SW-8) and the
+catalogue, which is a generated index of the definitions, never
+a hand-kept list. The REST explorer catalogue likewise generates
+from the platform document joined with its presentation overlay
+(`src/client/restCatalogGenerator.ts`); the overlay curates
+presentation only and names no operation the document does not
+carry. No hand-written route schema or catalogue entry exists
+for a generated operation: pin tests fail the build if a second
+schema or catalogue entry appears for it, if a generated output
+drifts from its definition, or if a response carries a field
+the declared schema does not (response projection strips
+undeclared fields at the door). Identity and audit live at the
+door: the verified caller is resolved once, never read from a
+caller header; schemas document, handlers enforce (auth-first).
+No bridge, wrapper, prefix/suffix dispatch, fallback, alias or
+redirect serves a generated operation; retired definitions move
+to their one home or archive lossless to repo-root `archive/`,
+never deleted. A route the Worker does not serve cannot be
+defined and cannot appear in any generated index.
 
-This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same catalog entry and zod schema produce the same spec and explorer catalogue on every build. Evidence is the pin tests, the generated `/openapi.json`, and the generated explorer catalogue.
+**Operation naming (one convention, owner-approved 2026-12-16;
+programme #7843):** every generated operation is named
+`api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
+remainder, underscore separator (underscores, not dots: dots
+break Claude/OpenAI function names at consumption; e.g.
+`api_tik_schedule_create` / `mcp_tik_schedule_create`,
+`api_screener_screen_run` / `mcp_screener_screen_run`). Each
+capability has ONE registry SSOT in its `doors/` home where the
+remainder (`<slug>_<operation>`) is defined once with its one
+strict zod input/output schema, handler and scope; both doors,
+the catalogue, client types and the parity pin are generated
+from that entry, and no door name is ever hand-carried. The API
+operation id and catalogue id are `api_` + remainder; the MCP
+tool name is `mcp_` + remainder; the route path is `/api/` plus
+the slug/resource segments joined by "/" (`/api/v2/screener/screen`),
+a trailing pdf/xlsx/csv resource segment renders as a format
+extension (`/api/v2/screener/report.pdf`), and a declared path
+param appends `/{param}` (`/api/v2/screener/presets/{id}`).
+Consumers (agent, MCP client, UX, Copilot, Autopilot) consume
+the doors directly under the same remainder and import the
+derived constants; renaming an operation is a one-place
+registry change that regenerates every door, with no legacy
+name, alias or redirect for the retired spelling. The parity
+pin fails the build when the api_/mcp_ remainders differ, on a
+hand-carried door name, or on a retired spelling in `src/`
+(screener: `src/supra/suprares/doors/screenerNames.ts`,
+`tests/screener_reference_7835.test.ts`).
+
+**Reference implementation:** the stock screener (#7835) — its
+12 operations (screen run/read, presets list/create/delete,
+report regenerate + pdf/xlsx/csv downloads, latest/history/
+tasks) are defined once in
+`src/supra/suprares/doors/screenerRoutes.ts` from the strict
+schemas in `src/supra/suprares/doors/screenerSchemas.ts`
+(preset shapes are drizzle-zod projections of
+`mas_screener_presets`); route, MCP `mcp_screener_screen_run` schema,
+OpenAPI and `screenerCatalogue()` all derive from that
+definition, responses are projected at the door, and the
+domainBridge wrapper, `wrapBrokerScreener` prefix dispatch,
+split schema homes and hand MCP schema are gone for the
+screener. Evidence: `tests/screener_reference_7835.test.ts`
+(one definition, generated outputs match, projection strips,
+no hand schema/catalogue entry, no header identity), the
+generated `/api/v2/openapi.json`, and the served MCP catalogue.
+The broker-spelled screen operation is a distinct SupraTap
+operation, not a duplicate of the screener definition.
+
+This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same definition produces the same route, tool, spec and catalogue on every build. Evidence is the pin tests and the generated outputs named above.
 
 
 ### API adapter way (supravia-SW-4)
@@ -100,14 +172,181 @@ variation. Added 2026-12-12 by #5828.
 
 ### The API, MCP, and service consumption way (supravia-SW-7)
 
-The one way to consume an API, an MCP tool, or a service. An API is consumed only through the one typed client — `createPlatformApiClient()` (`src/client/v2/apiClient.ts`), openapi-fetch typed over the generated spec (`generated/openapi/platformV2.ts`, regenerated by `npm run gen:openapi`); the singleton is `platformApiClient`, and `createV2ApiClient()` is the narrower hand-maintained client for core v2 routes only. `apiFetch` is deprecated (#7390) and no new untyped call site is allowed: the migration pin fails the build on any new one, and `apiFetch` itself is deleted once nothing references it. An MCP tool is consumed only from the one served catalogue — external clients connect over Streamable HTTP at `/mcp/v2` (@hono/mcp) and discover tools from `GET /api/v2/mcp/catalog` (`buildMcpCatalog()`), the same catalogue the in-app MCP Explorer reads; agent turns consume the platform's own MCP server through the provided path, with catalog tools executing via `createPlatformCatalogTurnTools` on `PlatformCommandRegistry` (`src/services/platformTurnTools.ts`, #6771), the discovered `tool_openaimp_<name>` keys being the turn's steering contract. A service is consumed only through its doors — its API route or its MCP tool, the same operation on every door (supravia-SW-2) — never by importing its internals (suprahub-SW-3) and never by reading its storage directly; background work is submitted to SupraFlo, not run inline. Identity is resolved once per call — session first, then the tenant-bound service token (`cfk_`, `resolveApiCaller`); MCP calls at the edge require the session or API key and answer 401 without one, and agent turns stamp identity per call (`actingLogin`, fail-closed). Every failure answers the one envelope (`{ ok: false, code, error }` plus HTTP status) and the coded-failure way (supraaud-SW-1) governs the code itself; a consumer never parses a raw upstream body. The spec is the source a consumer reads — Scalar at `/api/v2/docs`, the raw spec at `/api/v2/openapi.json` — never a second hand-written list. No hand-rolled fetch against an API path, no second typed client (`hc` is not the direction), no custom MCP exoskeleton, no hand-merged tool set.
+The one way to consume an API, an MCP tool, or a service. An API is consumed only through the one typed client — `createPlatformApiClient()` (`src/client/v2/apiClient.ts`), openapi-fetch typed over the generated spec (`generated/openapi/platformV2.ts`, regenerated by `npm run gen:openapi`); the singleton is `platformApiClient`, and `createV2ApiClient()` is the narrower hand-maintained client for core v2 routes only. `apiFetch` is deprecated (#7390) and no new untyped call site is allowed: the migration pin fails the build on any new one, and `apiFetch` itself is deleted once nothing references it. An MCP tool is consumed only from the one served catalogue — external clients connect over Streamable HTTP at `/mcp/v2` (@hono/mcp) and discover tools from `GET /api/v2/mcp/catalog` (`buildMcpCatalog()`), the same catalogue the in-app MCP Explorer reads; agent turns consume the platform's own MCP server directly through its generated tools (`api_<slug>_<operation>` / `mcp_<slug>_<operation>`, #7843) — no platform command layer, no intermediary (owner rulings 2026-12-15…17, #7838); the legacy `PlatformCommandRegistry` turn-tool path (#6771) is deprecated shrink-only and no new operation may register there. A service is consumed only through its doors — its API route or its MCP tool, the same operation on every door (supravia-SW-2) — never by importing its internals (suprahub-SW-3) and never by reading its storage directly; background work is submitted to SupraFlo, not run inline. Identity is resolved once per call — session first, then the tenant-bound service token (`cfk_`, `resolveApiCaller`); MCP calls at the edge require the session or API key and answer 401 without one, and agent turns stamp identity per call (`actingLogin`, fail-closed). Every failure answers the one envelope (`{ ok: false, code, error }` plus HTTP status) and the coded-failure way (supraaud-SW-1) governs the code itself; a consumer never parses a raw upstream body. The spec is the source a consumer reads — Scalar at `/api/v2/docs`, the raw spec at `/api/v2/openapi.json` — never a second hand-written list. No hand-rolled fetch against an API path, no second typed client (`hc` is not the direction), no custom MCP exoskeleton, no hand-merged tool set.
 
 **Intent:** one client, one catalogue, one door per service, so every consumer reads the same contract the builder wrote and a change to the contract reaches every consumer at once. **Determinism:** as the consumed capability's. **Dispatch:** through the door the consumer uses — REST, MCP, chat, schedule, event. **Residency:** as the consumed capability's. **Exec mode:** as the consumed capability's. **Attendance:** as the consuming surface's. **Evidence:** the migration pin failing the build on any new untyped call site (`tests/typed_client_migration_7390.test.ts`), the generated `/openapi.json`, the served MCP catalogue (`GET /api/v2/mcp/catalog`), and the turn-tool surface carrying the `tool_openaimp_<name>` keys.
 
 The way is defined by #7388/#7390; its mechanism is on main (typed client, generated spec, served catalogue, platform turn tools). Added 2026-12-11 by #7388/#7390; claimed in this capability file under the capability-scoped numbering ruling (2026-12-11).
+
+### Resource-path grammar way (supravia-SW-10)
+
+Every door path is generated from its registry entry's typed
+resource declaration per the resource-path grammar
+(Qunsultant/cfagent#7925; full standard in
+`docs/architecture/design/supravia-design.md` "Resource-path
+grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
+methods carry the verb, identity in the path never the body,
+colon custom methods allowlisted, singletons declared singular,
+views as queries, no audience segments, max two resource levels.
+The path is never hand-spelled: `resourcePath()` generates it from
+the one definition, so a rename regenerates route, spec,
+catalogue, and typed client together and missed consumers break
+at typecheck. Reference implementation: the stock screener
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/report:regenerate`,
+`GET /api/v2/screener/runs/latest`.
+
+**Intent:** predictable paths a consumer can guess and a machine
+can generate; one definition, every spelling derived.
+**Determinism:** deterministic generation + census pin.
+**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+paths conform and equal their resource generation; platform
+violations on slug-mounted paths are grandfathered by name as a
+ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
+(SupraVia #7677).
 
 Implements: REQ-5, REQ-4.
 
 Combines: SupraReg, SupraVia, SupraExp, SupraWho.
 
 Owned by: TekHub (SupraReg, SupraVia, SupraWho), ExpHub (SupraExp).
+
+### The one spec surface way (supravia-SW-8)
+
+Exactly one OpenAPI document describes the platform:
+`getPlatformOpenApiDocument()` (`src/api/v2/platformApp.ts`), served
+canonical at `/api/v2/openapi.json` with Scalar at `/api/v2/docs`.
+Legacy surfaces are retired
+outright — `/openapi.json`, `/api/docs`, and family docs pages
+(e.g. `/api/opportunity-hunt/docs`) neither serve nor redirect; no
+bridges, no fallbacks, no aliases, never a second generator.
+Consumers migrate to the designated surface in the same slice that
+retires the old one. Every live REST operation is registered
+in a v2 route module with strict per-field schemas
+(supravia-SW-2/3); wildcards and dead spellings are retired by name;
+WebSocket and static surfaces are documented non-REST and stay out
+of the spec. The REST explorer catalogue generates from the same
+document joined with its presentation overlay. A retired generator
+archives to repo-root `archive/` lossless (gitops §22), never
+deleted outright.
+
+**Intent:** one contract truth — builder, consumer, explorer, and
+docs read the same document, so disagreement is impossible by
+construction. **Determinism:** generation determinism.
+**Evidence:** the spec-completeness pin
+(`tests/spec_completeness_7706.test.ts` — legacy surfaces retired,
+census operations registered, no bridge generator
+in `src/`), the codegen drift pin, and the explorer catalogue pin.
+Added 2026-12-15 by #7706 (SupraVia #7677).
+
+### Resource-path grammar way (supravia-SW-10)
+
+Every door path is generated from its registry entry's typed
+resource declaration per the resource-path grammar
+(Qunsultant/cfagent#7925; full standard in
+`docs/architecture/design/supravia-design.md` "Resource-path
+grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
+methods carry the verb, identity in the path never the body,
+colon custom methods allowlisted, singletons declared singular,
+views as queries, no audience segments, max two resource levels.
+The path is never hand-spelled: `resourcePath()` generates it from
+the one definition, so a rename regenerates route, spec,
+catalogue, and typed client together and missed consumers break
+at typecheck. Reference implementation: the stock screener
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/report:regenerate`,
+`GET /api/v2/screener/runs/latest`.
+
+**Intent:** predictable paths a consumer can guess and a machine
+can generate; one definition, every spelling derived.
+**Determinism:** deterministic generation + census pin.
+**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+paths conform and equal their resource generation; platform
+violations on slug-mounted paths are grandfathered by name as a
+ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
+(SupraVia #7677).
+
+Implements: REQ-5, REQ-4.
+
+Combines: SupraVia, SupraReg, SupraExp.
+
+Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
+
+## Door naming convention (#7843, owner approved 2026-12-16)
+
+Every capability operation is named once in its registry SSOT
+(for SupraTik: src/supra/supratik/doors/operations.ts) and both doors
+are generated from that one zod schema with an identical remainder:
+
+- API door: api_<slug>_<operation> (e.g. api_tik_schedule_create)
+- MCP door: mcp_<slug>_<operation> (e.g. mcp_tik_schedule_create)
+
+Underscore throughout. The remainder after api_/mcp_ is string-identical,
+pinned by parity tests (every API operation has a same-remainder MCP tool
+and vice versa). No legacy names, aliases, fallbacks, or command/
+interaction layer: UX and clients consume the API directly, MCP clients
+and agents consume the MCP tool directly, and Copilot/Autopilot see the
+same remainder. First implementation: SupraTik #7853 (34 operations).
+
+### Docs ride with code (supravia-SW-9)
+
+Capability documents, SupraWays, and design documents ride WITH
+the code they describe, in the same PR — never in a separate
+documentation PR. The code conforms to the design: when a slice
+changes a door, a name, a schema, or a contract, the same PR
+updates the capability doc (`docs/supra/<capability>.md`), the
+SupraWay (`docs/supra/supraways/<capability>-supraway.md`), and
+the design doc (`docs/architecture/design/<capability>-design.md`)
+so the three never disagree with the shipped code or with each
+other (three-document sync, `docs/agents/documentation-promotion.md`
+§6). A design-only change waits for — or is folded into — the code
+slice it governs; a code slice that leaves its documents stale is
+incomplete. Owner directive 2026-12-16; first applied by folding
+the SupraVia design document (Qunsultant/cfagent#7844) into the
+stock screener reference PR (Qunsultant/cfagent#7835) instead of
+merging it separately.
+
+**Intent:** one reviewable truth per slice — code, capability doc,
+way, and design land together, so no document can describe a
+system that does not exist or lag one that does.
+**Determinism:** process determinism.
+**Evidence:** this PR carries the screener doors, the SupraVia
+design document, the capability-doc pointers, and this way
+together; Policy Gate documentation checks run on the same PR.
+Added 2026-12-16 by #7835/#7844 (SupraVia #7677).
+
+### Resource-path grammar way (supravia-SW-10)
+
+Every door path is generated from its registry entry's typed
+resource declaration per the resource-path grammar
+(Qunsultant/cfagent#7925; full standard in
+`docs/architecture/design/supravia-design.md` "Resource-path
+grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
+methods carry the verb, identity in the path never the body,
+colon custom methods allowlisted, singletons declared singular,
+views as queries, no audience segments, max two resource levels.
+The path is never hand-spelled: `resourcePath()` generates it from
+the one definition, so a rename regenerates route, spec,
+catalogue, and typed client together and missed consumers break
+at typecheck. Reference implementation: the stock screener
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/report:regenerate`,
+`GET /api/v2/screener/runs/latest`.
+
+**Intent:** predictable paths a consumer can guess and a machine
+can generate; one definition, every spelling derived.
+**Determinism:** deterministic generation + census pin.
+**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+paths conform and equal their resource generation; platform
+violations on slug-mounted paths are grandfathered by name as a
+ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
+(SupraVia #7677).
+
+Implements: REQ-5, REQ-4.
+
+Combines: SupraVia, SupraReg, SupraExp.
+
+Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).

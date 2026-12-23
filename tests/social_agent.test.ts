@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildDailyDrafts, publishDraft } from "../src/agents/socialAgent";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
+import { buildDailyDrafts, publishDraft, MemorySocialLedger } from "@supra/pub/delivery";
 
 // 2026-10-26 is a Monday; 13:00Z = 09:00 EDT.
 const MON_0900 = Date.parse("2026-10-26T13:00:00Z");

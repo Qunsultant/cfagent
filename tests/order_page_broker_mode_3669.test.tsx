@@ -55,7 +55,7 @@ function mockFetch(opts: { alpacaConfigured: boolean; brokerStatusLive: boolean 
     if (url.startsWith("/api/broker/etrade/environment")) {
       return okJson({ environment: "TEST" });
     }
-    if (url.startsWith("/api/etrade/oauth/status")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
       return okJson({ authenticated: false, environment: "TEST", renewable: false });
     }
     if (url.startsWith("/api/broker/connect/alpaca")) {
@@ -88,7 +88,7 @@ function mockFetch(opts: { alpacaConfigured: boolean; brokerStatusLive: boolean 
     if (url.startsWith("/api/etrade/status")) {
       return okJson({ oauthAuthenticated: false, activeEnvironment: "TEST", environment: "TEST", configured: false });
     }
-    if (url.startsWith("/api/broker/positions") || url.startsWith("/api/etrade/positions")) {
+    if (url.startsWith("/api/v2/broker/positions") || url.startsWith("/api/etrade/positions")) {
       return okJson({ account: null, positions: [] });
     }
     if (url.startsWith("/api/broker/orders")) return okJson({ orders: [] });
@@ -148,7 +148,7 @@ describe("order page honors the selected broker and mode (#3669)", () => {
     expect(text).toContain("Connect your Alpaca account");
     expect(text).not.toContain("Connect your E*TRADE account");
     expect(text).not.toContain("Connect E*TRADE");
-    expect(calledUrls.some((u) => u.startsWith("/api/etrade/oauth/status"))).toBe(false);
+    expect(calledUrls.some((u) => u.startsWith("/api/v2/sec/etrade/oauth/status"))).toBe(false);
     expect(calledUrls.some((u) => u.startsWith("/api/broker/connect/alpaca"))).toBe(true);
   });
 
@@ -174,6 +174,6 @@ describe("order page honors the selected broker and mode (#3669)", () => {
     expect(text).toContain("PAPER TRADING SANDBOX");
     expect(text).toContain("Connect your E*TRADE account");
     expect(text).not.toContain("Connect your Alpaca account");
-    expect(calledUrls.some((u) => u.startsWith("/api/etrade/oauth/status"))).toBe(true);
+    expect(calledUrls.some((u) => u.startsWith("/api/v2/sec/etrade/oauth/status"))).toBe(true);
   });
 });

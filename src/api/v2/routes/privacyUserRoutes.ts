@@ -16,11 +16,10 @@
  * The route is declared GET, the method the handler serves.
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { handleContractApiRoutes } from "../../honoAdapter";
 import { getAllFeatureFlags } from "../../../config/featureFlags";
 import { createIngressThrottle } from "../../ingress";
-import { requireAuth } from "../../../server/auth";
-import { handleAuthMeRoutes } from "../../../server/routes/auth";
+import { requireAuth } from "@supra/sec/doors/auth";
+import { handleAuthMeRoutes } from "@supra/sec/doors/authHandlers";
 import { handleMessagingSagaRoutes } from "../../../server/routes/messaging";
 import { handleOpsAuditWorkerRoutes } from "../../../server/routes/opsAuditWorkerApi";
 import { handlePrivacyRoutes } from "../../../server/routes/privacy";
@@ -55,9 +54,6 @@ const TAG = "Privacy, user & personal";
 const wrapPrivacy: DomainHandlerFn = (req, env, url, path) =>
   handlePrivacyRoutes(req, env, url, path);
 
-const wrapMe: DomainHandlerFn = (req, env, _url, path) =>
-  handleContractApiRoutes(req, env, path);
-
 const wrapUserEmail: DomainHandlerFn = (req, env, url, path) =>
   handleAuthMeRoutes(req, env, url, path);
 
@@ -72,7 +68,7 @@ const wrapQaMemory: DomainHandlerFn = (req, env, url, path) =>
 
 export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
   const routes: Array<{
-    method: "get" | "post" | "put";
+    method: "get" | "post" | "put" | "delete";
     path: string;
     summary: string;
     handler: DomainHandlerFn;
@@ -80,13 +76,6 @@ export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void
     requestQuery?: z.ZodTypeAny;
     responseSchema: z.ZodTypeAny;
   }> = [
-    {
-      method: "get",
-      path: "/api/me",
-      summary: "Current session identity",
-      handler: wrapMe,
-      responseSchema: ROUTE_SCHEMAS.MeResponse as unknown as z.ZodTypeAny,
-    },
     {
       method: "get",
       path: "/api/features",
@@ -107,7 +96,7 @@ export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void
       summary: "Update email delivery destination",
       handler: wrapUserEmail,
       // Auth-first: the handler 400s an invalid/missing email with
-      // its own message (src/server/routes/auth.ts).
+      // its own message (src/supra/suprasec/doors/authHandlers.ts).
       requestBody: EmailDestinationBodySchema.partial(),
       responseSchema: EmailDestinationResponseSchema,
     },
@@ -178,6 +167,7 @@ export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void
       requestQuery: MemoryListQuerySchema,
       responseSchema: MemoryListResponseSchema,
     },
+    { method: "delete", path: "/api/user/email-destination", summary: "Clear email delivery destination", handler: wrapUserEmail, responseSchema: EmailDestinationResponseSchema },
   ];
 
   for (const r of routes) {

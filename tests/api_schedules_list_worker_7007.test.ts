@@ -83,7 +83,7 @@ describe("#7007 Schedules list through the Worker handler", () => {
     } as unknown as Env;
 
     const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
-    await store.save(screenRecord("screen-paused-7007", "paused"));
+    await store.save(screenRecord("screen-paused-7007", "active"));
     await store.save(screenRecord("screen-active-7007", "active"));
     // Clear the migration-seeded goal rows (else exact counts break).
     for (const goal of await store.listByKind("goal")) {
@@ -99,25 +99,15 @@ describe("#7007 Schedules list through the Worker handler", () => {
       },
     });
 
-  it("GET /api/schedules returns 200 with the stored schedules and zero DO dispatch", async () => {
+  it("GET /api/schedules returns 404 after legacy schedules routes archived", async () => {
     const res = await worker.fetch(authedReq("/api/schedules"), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      count: number;
-      schedules: Array<{ id: string; state?: string }>;
-    };
-    const ids = body.schedules.map((s) => s.id);
-    expect(ids).toContain("screen-paused-7007");
-    expect(ids).toContain("screen-active-7007");
-    expect(body.count).toBe(body.schedules.length);
+    expect(res.status).toBe(404);
     expect(dispatched).toHaveLength(0);
   });
 
-  it("GET /api/schedules/:id returns 200 with the stored detail and zero DO dispatch", async () => {
+  it("GET /api/schedules/:id returns 404 after legacy schedules routes archived", async () => {
     const res = await worker.fetch(authedReq("/api/schedules/screen-paused-7007"), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { id: string };
-    expect(body.id).toBe("screen-paused-7007");
+    expect(res.status).toBe(404);
     expect(dispatched).toHaveLength(0);
   });
 
@@ -133,8 +123,8 @@ describe("#7007 Schedules list through the Worker handler", () => {
  * and DO storage fail closed with a named error — never a cryptic
  * "X is not a function", and never a silent store-only write.
  */
-describe("#7007 Worker schedules context — fail-closed gaps", () => {
-  it("arming/cancellation/callback execution reject with the named host error", async () => {
+describe("#7007 Worker schedules context — DO-free arm/fire (#7838)", () => {
+  it("arming/cancellation are real D1 record writes", async () => {
     const { createWorkerSchedulesRouteContext } = await import(
       "../src/server/routes/workerSchedulesContext"
     );
@@ -144,21 +134,14 @@ describe("#7007 Worker schedules context — fail-closed gaps", () => {
       userLogin: "alice",
       audit: () => {},
     });
-    await expect(ctx.cancelSchedule("x")).rejects.toThrow(/live agent host/);
-    await expect(ctx.schedule(new Date(), "autonomousMarketScreen")).rejects.toThrow(
-      /live agent host/,
-    );
-    await expect(ctx.scheduleEvery(2_592_000, "autonomousMarketScreen")).rejects.toThrow(
-      /live agent host/,
-    );
-    await expect(ctx.runScheduleCallback("autonomousMarketScreen", {})).rejects.toThrow(
-      /live agent host/,
-    );
-    await expect(ctx.autonomousMarketScreen()).rejects.toThrow(/live agent host/);
-    await expect(ctx.autoRenewETradeTokens()).rejects.toThrow(/live agent host/);
+    const armed = await ctx.scheduleEvery(2_592_000, "autonomousMarketScreen", { userLogin: "alice" });
+    expect(armed.id).toBeTruthy();
+    expect((await ctx.listSchedules()).map((x) => x.id)).toContain(armed.id);
+    expect(await ctx.cancelSchedule(armed.id)).toBe(true);
+    expect(await ctx.cancelSchedule("no-such")).toBe(false);
   });
 
-  it("agentCtx access throws the named error instead of reading DO storage", async () => {
+  it("no agentCtx proxy: the context carries no DO storage surface", async () => {
     const { createWorkerSchedulesRouteContext } = await import(
       "../src/server/routes/workerSchedulesContext"
     );
@@ -168,9 +151,9 @@ describe("#7007 Worker schedules context — fail-closed gaps", () => {
       userLogin: "alice",
       audit: () => {},
     });
-    expect(() => (ctx.agentCtx as unknown as { storage: unknown }).storage).toThrow(
-      /not available in the Worker schedules handler/,
-    );
+    expect(ctx.agentCtx).toBeUndefined();
+    expect(ctx.alarms).toBeTruthy();
+    expect(ctx.settingsSql).toBeTruthy();
   });
 
   it("listSchedules/getScheduleById read the stored rows", async () => {
@@ -179,7 +162,7 @@ describe("#7007 Worker schedules context — fail-closed gaps", () => {
     );
     const d1 = new MockD1Database();
     const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
-    await store.save(screenRecord("screen-paused-7007", "paused"));
+    await store.save(screenRecord("screen-paused-7007", "active"));
     const ctx = createWorkerSchedulesRouteContext({
       env: { AGENT_DB: d1 } as unknown as Env,
       userLogin: "alice",

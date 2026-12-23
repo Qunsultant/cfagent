@@ -28,12 +28,7 @@ import { ETradeService } from "../../../services/etrade";
 
 import { verifyHmacSha256Signature, assertSafeOutboundWebhookUrl } from "@supra/sec/throttle/webhookSecurity";
 import { checkSlackWebhookRateLimit, isSlackWebhookUrl } from "./slackWebhookRateLimit";
-import {
-  resolveAndVerifyWebhookRecipientAtDelivery,
-  type ChannelRecipientAuditFn,
-  type ChannelRecipientBinding,
-  type ChannelVerificationLayer,
-} from "../../../services/channelRecipientVerification";
+import { resolveAndVerifyWebhookRecipientAtDelivery, type ChannelRecipientAuditFn, type ChannelRecipientBinding, type ChannelVerificationLayer } from "./channelRecipientVerification";
 import { deriveTradingViewNonce, deriveETradeNonce, OrmReplayStore, sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

@@ -56,13 +56,13 @@ registerTransactionRunner(aspectTransactionRunner);
 // bundle) an `env` control is bare.
 setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
 
-import { requireAuth } from "./server/auth";
+import { requireAuth } from "@supra/sec/doors/auth";
+import { proxySechubPathIfStandalone } from "@supra/sec/doors/sechubClient";
+import { handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } from "./server/routes/core";
-import { handleAuthMeRoutes, handleAuthIaaaRoutes } from "./server/routes/auth";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
 import { handleLedgerGraphqlRoutes } from "./server/routes/ledgerGraphql";
-import { handleTradingScheduleRoutes, handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleMessagingSagaRoutes, handleMessagingSocialRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
 import { handlePlatformTelemetryRoutes, handlePlatformRetrievalRoutes, handlePlatformMcpRoutes, handlePlatformPaymentsRoutes, handlePlatformBrowserRoutes } from "./server/routes/platform";
 import { handleOtelRoutes } from "./server/routes/otel";
@@ -73,6 +73,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
+import { startupGateResponse, startupJobsTriggerResponse, runStartupJobsOnce } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -111,12 +112,22 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
+    // #7882 zero coupling: trigger runs jobs once; readiness reads state.
+    const jobsResponse = await startupJobsTriggerResponse(request, env as unknown as Record<string, unknown>);
+    if (jobsResponse) return jobsResponse;
+    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>, request);
+    if (gateResponse) return gateResponse;
 
     // Issue #329: static assets never need a session, but `run_worker_first`
     // routes them through this handler anyway — so serve them from the ASSETS
     // binding before `requireAuth` can spend a session-store read on them.
     const staticAsset = await serveStaticAsset(request, path, env);
     if (staticAsset) return staticAsset;
+
+    // #7781: SECHUB_MODE=standalone proxies sec paths to SecHub
+    // (fail-closed 503; in-process default returns null).
+    const sechubResponse = await proxySechubPathIfStandalone(request, env as never);
+    if (sechubResponse) return sechubResponse;
 
     // Issue #7387: ONE CSRF mechanism — Hono's built-in `csrf`
     // middleware, applied once by the ingress app (the front door,
@@ -196,17 +207,14 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     if (managedWebhookResponse) return managedWebhookResponse;
     // Slice 5 (#2902): /api/schedule/* moved to src/server/routes/trading.ts —
     // goals, operations, ticks, runs, systems.
-    const tradingScheduleResponse = await handleTradingScheduleRoutes(request, env, url, path);
-    if (tradingScheduleResponse) return tradingScheduleResponse;
     // Slice 6 (#2902): social family moved to src/server/routes/messaging.ts —
     // /api/social/brief, /api/social/approval, /api/social/approvals,
     // /api/social/posts, /api/social/token-health.
     const messagingSocialResponse = await handleMessagingSocialRoutes(request, env, url, path);
     if (messagingSocialResponse) return messagingSocialResponse;
-    // Slice 3 (#2902): /api/me, /api/user/email-destination,
-    // /api/iaaa/overview, /api/governance/seed-halt moved to src/server/routes/auth.ts.
-    const authMeResponse = await handleAuthMeRoutes(request, env, url, path);
-    if (authMeResponse) return authMeResponse;
+    // #7780: SupraSec doors dispatch once, in the unified domain
+    // apps (core-early handleV2HttpRequest); no second auth-handler
+    // call in this chain.
     // #6151 S1: the nav-availability endpoint — GET
     // /api/platform/nav-availability, the first consumer of the one
     // shared platform-context resolution.
@@ -256,13 +264,8 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     // POST /api/retrieval/populate-market-graph.
     const platformRetrievalResponse = await handlePlatformRetrievalRoutes(request, env, url, path);
     if (platformRetrievalResponse) return platformRetrievalResponse;
-    // Slice 3 (#2902): IAAA lifecycle moved to src/server/routes/auth.ts —
-    // /api/iaaa/access-request*, membership/permission/role-grant/
-    // logged-in-users/quota/policy/bootstrap lifecycle, /api/api-keys.
-    const authIaaaResponse = await handleAuthIaaaRoutes(request, env, url, path);
-    if (authIaaaResponse) return authIaaaResponse;
     // Slice 7 (#2902): MCP moved to src/server/routes/platform.ts —
-    // /mcp, /api/mcp, /mcp/scanner, /mcp/scanner/*.
+    // /mcp/scanner, /mcp/scanner/* only (#7865 legacy MCP removed).
     const platformMcpResponse = await handlePlatformMcpRoutes(request, env, url, path, ctx);
     if (platformMcpResponse) return platformMcpResponse;
     // Slice 7 (#2902): payments family moved to src/server/routes/platform.ts —
@@ -394,7 +397,22 @@ export default {
   // Slice 8 (#2902): scheduled consumer moved to src/server/routes/queue.ts —
   // */30 tick, 03:00 token renewal, 04:00 retention.
   async scheduled(event: any, env: Env, ctx?: any): Promise<void> {
-    await handleScheduledEvent(event, env, ctx);
+    // #7857: a scheduled-dispatch throw must be a named log, not an
+    // unhandled 500 on __scheduled that wedges the instance.
+    try {
+      // #7882: startup jobs once; health reads recorded state.
+      await runStartupJobsOnce(env as unknown as Record<string, unknown>).catch((err) => {
+        structuredLog.error("startup-jobs.failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+      await handleScheduledEvent(event, env, ctx);
+    } catch (err) {
+      structuredLog.error("scheduled.dispatch-failed", {
+        cron: String(event?.cron),
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   },
   // Slice 8 (#2902): queue consumer moved to src/server/routes/queue.ts —
   // screener-events-delivery, screener-events, options_analysis fallthrough.

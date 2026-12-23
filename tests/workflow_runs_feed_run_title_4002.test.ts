@@ -12,7 +12,7 @@
  * Pins httpRequestRunIdentity (the title derivation used by
  * runFromJobs):
  * - a Yahoo feed-run row titles "POST /data-providers/yahoo/feed-run
- *   — yahoo-nasdaq100-quotes" (and Public likewise);
+ *   — yahoo-quotes" (and Public likewise);
  * - the branch fires even though the row already carries a
  *   "METHOD path" display name (like the market-data/ad
  *   branches, unlike the generic fallback);
@@ -57,16 +57,16 @@ function feedRunJob(provider: string): WorkflowRunJobRow {
 }
 
 describe("feed-run list titles carry the feed job id (#4002)", () => {
-  it("a Yahoo feed-run row titles with yahoo-nasdaq100-quotes", () => {
+  it("a Yahoo feed-run row titles with yahoo-quotes", () => {
     const runs = buildWorkflowRuns({ jobs: [feedRunJob("yahoo")], outcomes: [], transitions: [] });
     expect(runs).toHaveLength(1);
-    expect(runs[0].title).toBe("POST /data-providers/yahoo/feed-run — yahoo-nasdaq100-quotes");
+    expect(runs[0].title).toBe("POST /data-providers/yahoo/feed-run — yahoo-quotes");
   });
 
-  it("a Public feed-run row titles with public-nasdaq100-quotes", () => {
+  it("a Public feed-run row titles with public-quotes", () => {
     const runs = buildWorkflowRuns({ jobs: [feedRunJob("public")], outcomes: [], transitions: [] });
     expect(runs).toHaveLength(1);
-    expect(runs[0].title).toBe("POST /data-providers/public/feed-run — public-nasdaq100-quotes");
+    expect(runs[0].title).toBe("POST /data-providers/public/feed-run — public-quotes");
   });
 
   it("an unregistered provider falls through to the display name — never an invented id", () => {
@@ -92,25 +92,25 @@ describe("feed-run list titles carry the feed job id (#4002)", () => {
   it("a per-job run dispatched through the feed-jobs route titles with its job id", () => {
     const job = httpJob({
       job_id: "feed-jobs-run-1",
-      display_name: "POST /data-providers/yahoo/feed-jobs/yahoo-nasdaq100-sentiment/run",
+      display_name: "POST /data-providers/yahoo/feed-jobs/yahoo-sentiment/run",
       payload: {
         method: "POST",
-        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-sentiment/run",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-sentiment/run",
         body: "{}",
       },
     });
     expect(httpRequestRunIdentity(job)?.title).toBe(
-      "POST /data-providers/yahoo/feed-jobs/yahoo-nasdaq100-sentiment/run — yahoo-nasdaq100-sentiment",
+      "POST /data-providers/yahoo/feed-jobs/yahoo-sentiment/run — yahoo-sentiment",
     );
   });
 
   it("a feed-jobs pause row falls through to the display name (no pipeline execution to name)", () => {
     const job = httpJob({
       job_id: "feed-jobs-pause-1",
-      display_name: "POST /data-providers/yahoo/feed-jobs/yahoo-nasdaq100-quotes/pause",
+      display_name: "POST /data-providers/yahoo/feed-jobs/yahoo-quotes/pause",
       payload: {
         method: "POST",
-        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-quotes/pause",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-quotes/pause",
         body: "{}",
       },
     });

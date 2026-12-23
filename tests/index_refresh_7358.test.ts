@@ -351,7 +351,7 @@ describe("stale-aware hydration (#7358)", () => {
         datasetStore,
         indexRefresh: { store: universeStore, service: memberService() },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-7358-stale-refreshes" },
     );
 
@@ -379,7 +379,7 @@ describe("stale-aware hydration (#7358)", () => {
           service: throwingService("wikipedia fetch exploded"),
         },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-7358-stale-refresh-throws" },
     );
 
@@ -401,7 +401,7 @@ describe("stale-aware hydration (#7358)", () => {
     const result = await runFeedJob(
       registry,
       { provider: quotesProvider(), universeStore, datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-7358-stale-unwired" },
     );
 
@@ -428,7 +428,7 @@ describe("stale-aware hydration (#7358)", () => {
         datasetStore,
         indexRefresh: { store: universeStore, service },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-7358-fresh-no-refresh" },
     );
 
@@ -453,7 +453,7 @@ describe("stale-aware hydration (#7358)", () => {
           service: memberService(MEMBERS, daysAgo(30)),
         },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-7358-refresh-still-stale" },
     );
 
@@ -480,7 +480,7 @@ describe("stale-aware hydration (#7358)", () => {
           service: throwingService("holdings feed unavailable"),
         },
       },
-      "yahoo-nasdaq100-fundamentals",
+      "yahoo-fundamentals",
       { runId: "feed-7358-fundamentals-stale-throws" },
     );
 
@@ -581,7 +581,7 @@ describe("universe refresh trigger (#7358)", () => {
     const { stores, control } = makeControl();
     const defs = buildAllFeedPipelineJobDefinitions({});
     const quotes = defs.find(
-      (d) => (d as { jobId: string }).jobId === "yahoo-nasdaq100-quotes",
+      (d) => (d as { jobId: string }).jobId === "yahoo-quotes",
     ) as Record<string, any>;
     // The catalog says enabled for this pull job; the stored
     // copy is disabled. The #3530 preserve rule keeps it
@@ -591,7 +591,7 @@ describe("universe refresh trigger (#7358)", () => {
 
     await ensureFeedPipelineJobs(control, stores, {});
 
-    const after = await stores.definitions.getDefinition("yahoo-nasdaq100-quotes");
+    const after = await stores.definitions.getDefinition("yahoo-quotes");
     expect(scheduleOf(after!.rawConfig)).toEqual({
       enabled: false,
       interval: "every 60 minutes",

@@ -11,7 +11,7 @@ does not replace and does not cite as evidence).
 
 Method: code evidence in the #3186 build tree (base `a40c33cb`,
 steps 1–3e + step 4 proof + step 5 AOP decision). Factor numbering
-and interpretations follow `docs/agentic-org/architecture.md` §6 —
+and interpretations follow `docs/architecture/enterprise/ADD.md` §10.1 —
 §6 ordering governs (factor 15 is authentication/authorization).
 Format follows the #2860 re-audit
 (`docs/architecture/standards/stock-15-factor-reaudit.md`). The

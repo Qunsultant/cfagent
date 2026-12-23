@@ -47,7 +47,7 @@ import type { MeteredGateOptions } from "../src/services/meteredPaymentGate";
 import type {
   InsertUsageEventRow,
   UsageEventPort,
-} from "../src/data/canonicalReportStorePorts";
+} from "@supra/doc/storage";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

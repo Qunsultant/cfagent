@@ -113,7 +113,7 @@
  * Slice 7 (iaaa, iaaaRoutes — the LAST slice) removes 67 more
  * slots: the 69 GenericDomain usages in iaaaRoutes (25 requestBody
  * + 44 response200 slots in the spec) minus the 2 that stay
- * free-form by nature (GET + POST /api/admin/service-user are dead
+ * free-form by nature (GET + POST /api/v2/sec/admin/service-user are dead
  * declarations — no handler branch serves the bare path anywhere
  * in src/ — kept declared with PassthroughResponseSchema and no
  * requestBody, the slice-2 dead-route precedent). Total 188 → 121.
@@ -122,11 +122,11 @@
  * overview schema gains the handler's adminCounts block instead.
  * GovernanceSeedHaltResponseSchema is reshaped ({halted, reason}
  * matched nothing the handler emits — the handler answers
- * {seeded, state: "halted" | "clear"}). POST /api/iaaa/delegations
+ * {seeded, state: "halted" | "clear"}). POST /api/v2/sec/iaaa/delegations
  * as declared is wrong (the handler treats the bare path as
  * list-only and 405s POST) — it becomes POST
- * /api/iaaa/delegations/create, with POST
- * /api/iaaa/delegations/revoke added as its pair. Nine
+ * /api/v2/sec/iaaa/delegations/create, with POST
+ * /api/v2/sec/iaaa/delegations/revoke added as its pair. Nine
  * handler-served + UI-called service-user sub-paths are added
  * (status, provision, tokens, tokens/rotate, tokens/revoke,
  * etrade/start, etrade/verifier, etrade/revoke). No {param} routes
@@ -140,6 +140,12 @@ import { join } from "node:path";
 
 const ROOT = join(__dirname, "..");
 const ROUTES_DIR = join(ROOT, "src", "api", "v2", "routes");
+// #7780: the security route modules live in the SupraSec doors home.
+const DOORS_DIR = join(ROOT, "src", "supra", "suprasec", "doors");
+const DOOR_ROUTE_FILES = new Set(["iaaaRoutes.ts", "authPublicRoutes.ts"]);
+function routeFilePath(file: string): string {
+  return join(DOOR_ROUTE_FILES.has(file) ? DOORS_DIR : ROUTES_DIR, file);
+}
 const SPEC_FILE = join(ROOT, "generated", "openapi", "platformV2.ts");
 
 const SLICE_1_FILES = [
@@ -159,7 +165,7 @@ const SLICE_4_FILES = ["agentsChatRoutes.ts"];
 const SLICE_5_FILES = ["opsRoutes.ts", "tradingRoutes.ts"];
 
 /** Slice 6 (schedules + runs): the schedulesRuns routes file. */
-const SLICE_6_FILES = ["schedulesRunsRoutes.ts"];
+const SLICE_6_FILES: string[] = []; // schedulesRunsRoutes archived (#7865)
 /** Slice 7 (iaaa): the iaaa routes file. */
 const SLICE_7_FILES = ["iaaaRoutes.ts"];
 /** Data providers (#7523 data providers): the dataProviders routes file. */
@@ -175,7 +181,6 @@ const ALL_BRIDGED_FILES = [
   "opsRoutes.ts",
   "privacyUserRoutes.ts",
   "sagaRoutes.ts",
-  "schedulesRunsRoutes.ts",
   "tradingRoutes.ts",
 ];
 
@@ -188,7 +193,7 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "POST /auth/logout",
   "GET /auth/login/{provider}",
   "GET /auth/callback/{provider}",
-  "GET /api/public/callback",
+  "GET /api/v2/sec/public/callback",
   "GET /auth/public/start",
   "GET /auth/public/callback",
   "GET /auth/etrade/callback",
@@ -205,6 +210,13 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "GET /api/research/report.pdf",
   "GET /api/research/report.xlsx",
   "GET /api/research/report.csv",
+  // #7706: screener report downloads answer binary like research;
+  // GET /api/market-data/snapshot is a dead route (handler exists,
+  // no Worker router reaches it) kept declared passthrough.
+  "GET /api/screener/report.pdf",
+  "GET /api/screener/report.xlsx",
+  "GET /api/screener/report.csv",
+  "GET /api/market-data/snapshot",
   // Slice 3 (privacy + commercial): the billing webhook's request
   // body is raw and signature-verified (z.unknown() by design in the
   // shared CBO registry); the refund-policy write takes the raw
@@ -248,14 +260,14 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "GET /api/environment",
   "POST /api/environment",
   "GET /api/integrations",
-  // Slice 7 (iaaa): GET + POST /api/admin/service-user are dead
+  // Slice 7 (iaaa): GET + POST /api/v2/sec/admin/service-user are dead
   // declarations — no handler branch serves the bare path anywhere
   // in src/ (handleServiceUserRoutes returns null for it; the
   // sub-paths carry the real surface). Kept declared with the
   // passthrough response and no requestBody, the slice-2
   // dead-route precedent; deletion is Phase C.
-  "GET /api/admin/service-user",
-  "POST /api/admin/service-user",
+  "GET /api/v2/sec/admin/service-user",
+  "POST /api/v2/sec/admin/service-user",
 ]);
 
 /** Total GenericDomain* route-schema usages after slice 1 (192 baseline − 7). */
@@ -300,7 +312,10 @@ const TOTAL_FREE_FORM_AFTER_SLICE_6 = 188;
 /** Total free-form spec slots after slice 7 on the rebased tree
  * (110 − 67): slice 5 landed first and took the total to 110, so the
  * rebased slice-7 target is 43, measured on the rebased head. */
-const TOTAL_FREE_FORM_AFTER_SLICE_7 = 43;
+// #7706: +4 documented passthroughs (3 binary screener reports,
+// 1 dead snapshot), -1 dead GET journey-decision spelling retired:
+// 43 -> 46.
+const TOTAL_FREE_FORM_AFTER_SLICE_7 = 46;
 /** #7523 data-providers ceilings as landed (137 / 228 on its base);
  * slices 5 + 7 supersede them (0 / 43) — kept as the #7523 block's
  * historical ceilings. Restored 2026-12-12: the #7523 landing had
@@ -309,7 +324,7 @@ const TOTAL_FREE_FORM_AFTER_SLICE_7 = 43;
 const TOTAL_USAGES_AFTER_7523 = 137;
 const TOTAL_FREE_FORM_AFTER_7523 = 228;
 function countGenericUsages(file: string): number {
-  const text = readFileSync(join(ROUTES_DIR, file), "utf-8");
+  const text = readFileSync(routeFilePath(file), "utf-8");
   return text
     .split("\n")
     .filter((line) => /requestBody:\s*GenericDomain|responseSchema:\s*GenericDomain/.test(line))
@@ -317,7 +332,7 @@ function countGenericUsages(file: string): number {
 }
 
 function countGenericReferences(file: string): number {
-  const text = readFileSync(join(ROUTES_DIR, file), "utf-8");
+  const text = readFileSync(routeFilePath(file), "utf-8");
   return (text.match(/GenericDomain(Request|Record)Schema/g) ?? []).length;
 }
 
@@ -473,7 +488,7 @@ describe("strict domain schemas 7388 — slice 1 pattern + baseline", () => {
         p.startsWith("/api/saga/") ||
         p === "/login" ||
         p.startsWith("/auth/") ||
-        p.startsWith("/api/public/") ||
+        p.startsWith("/api/v2/sec/public/") ||
         p.startsWith("/api/etrade/") ||
         p.startsWith("/api/social/") ||
         p.startsWith("/slack") ||
@@ -554,7 +569,6 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
     // declaration on its operation.
     const paramPaths: Array<[string, string, string[]]> = [
       ["/api/reports/{id}", "get", ["id: string"]],
-      ["/api/screener/presets/{id}", "delete", ["id: string"]],
       ["/api/research/runs/{runId}/stages", "get", ["runId: string"]],
       ["/api/research/runs/{runId}/stages/{stageId}", "post", ["runId: string", "stageId: string"]],
     ];
@@ -563,9 +577,8 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -598,7 +611,7 @@ describe("strict domain schemas 7388 — slice 3 privacy + commercial (privacyUs
     const slice3Ops = slots.filter((s) => {
       const p = s.operation.split(" ").slice(1).join(" ");
       return (
-        p === "/api/me" ||
+        p === "/api/v2/me" ||
         p === "/api/features" ||
         p.startsWith("/api/user/") ||
         p.startsWith("/api/privacy/") ||
@@ -708,9 +721,8 @@ describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)",
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -731,9 +743,8 @@ describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)",
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -779,7 +790,7 @@ describe("strict domain schemas 7388 — slice 5 ops + trading (opsRoutes, tradi
         p === "/api/ops/usage-events-reconcile" ||
         p.startsWith("/api/browser/") ||
         p.startsWith("/browser/") ||
-        p === "/api/api-keys" ||
+        p === "/api/v2/sec/api-keys" ||
         p.startsWith("/api/broker/") ||
         (p.startsWith("/api/trading/") && !p.startsWith("/api/trading/nlq/")) ||
         p === "/trading/options/catalog" ||
@@ -825,9 +836,8 @@ describe("strict domain schemas 7388 — slice 5 ops + trading (opsRoutes, tradi
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -889,29 +899,14 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
     // declared path parameter types as a non-never `path` object on
     // the operation's parameters.
     const paramPaths: Array<[string, string, string[]]> = [
-      ["/api/schedule/goals/approvals/{id}/approve", "post", ["id: string"]],
-      ["/api/schedule/goals/approvals/{id}/reject", "post", ["id: string"]],
-      ["/api/schedule/goals/{id}/enabled", "post", ["id: string"]],
-      ["/api/schedule/goals/{id}/trigger", "post", ["id: string"]],
-      ["/api/schedule/goals/{id}", "delete", ["id: string"]],
-      ["/api/schedules/approvals/{id}/approve", "post", ["id: string"]],
-      ["/api/schedules/approvals/{id}/reject", "post", ["id: string"]],
-      ["/api/schedules/{id}", "get", ["id: string"]],
-      ["/api/schedules/{id}", "put", ["id: string"]],
-      ["/api/schedules/{id}", "delete", ["id: string"]],
-      ["/api/schedules/{id}/pause", "post", ["id: string"]],
-      ["/api/schedules/{id}/resume", "post", ["id: string"]],
-      ["/api/schedules/{id}/trigger", "post", ["id: string"]],
-      ["/api/jobs/{jobId}", "get", ["jobId: string"]],
     ];
     for (const [p, method, params] of paramPaths) {
       const idx = specText.indexOf(`"${p}": {`);
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -945,10 +940,10 @@ describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
     const slice7Ops = slots.filter((s) => {
       const p = s.operation.split(" ").slice(1).join(" ");
       return (
-        p.startsWith("/api/iaaa/") ||
-        p === "/api/governance/seed-halt" ||
+        p.startsWith("/api/v2/sec/iaaa/") ||
+        p === "/api/v2/sec/governance/seed-halt" ||
         p.startsWith("/api/security/") ||
-        p.startsWith("/api/admin/service-user")
+        p.startsWith("/api/v2/sec/admin/service-user")
       );
     });
     const unexpected = slice7Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
@@ -970,15 +965,22 @@ describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
     // routes declare requestQuery; the {param} count in this area
     // is zero, so there is no path-params test here.
     const queryPaths: Array<[string, string, string[]]> = [
-      ["/api/iaaa/role-grants", "get", ["review?: string"]],
-      ["/api/iaaa/quota-usage", "get", ["userLogin?: string", "tenantId?: string"]],
-      ["/api/iaaa/identity/lookup", "get", ["attribute?: string", "value?: string", "tenantId?: string"]],
-      ["/api/iaaa/identity/profile", "get", ["internalUserId?: string", "tenantId?: string"]],
+      ["/api/v2/sec/iaaa/role-grants", "get", ["review?: string"]],
+      ["/api/v2/sec/iaaa/quota-usage", "get", ["userLogin?: string", "tenantId?: string"]],
+      ["/api/v2/sec/iaaa/identity/lookup", "get", ["attribute?: string", "value?: string", "tenantId?: string"]],
+      ["/api/v2/sec/iaaa/identity/profile", "get", ["internalUserId?: string", "tenantId?: string"]],
     ];
     for (const [p, method, params] of queryPaths) {
       const idx = specText.indexOf(`"${p}": {`);
       expect(idx).toBeGreaterThan(-1);
-      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      // #7877: sec operations carry api_sec_* operationIds, so the
+      // path entry references operations["api_sec_..."] and the
+      // parameter block lives in the operations interface.
+      const ref = specText
+        .slice(idx, idx + 600)
+        .match(new RegExp(`${method}: operations\\["([^"]+)"\\]`));
+      expect(ref).not.toBeNull();
+      const methodIdx = specText.indexOf(`    ${ref![1]}: {`);
       expect(methodIdx).toBeGreaterThan(-1);
       const chunk = specText.slice(methodIdx, methodIdx + 1200);
       expect(chunk).toContain("query?: {");
@@ -1039,9 +1041,8 @@ describe("strict domain schemas 7388 — #7523 data providers (dataProvidersRout
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }

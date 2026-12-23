@@ -46,7 +46,7 @@
  * exact /auth/login + /auth/callback routes: every provider,
  * GitHub included, is served only by the generic registry routes.
  * No PDP, delegation, or audit wiring lives here. To onboard
- * another provider, see docs/architecture/security/apple-login-2686.md
+ * another provider, see docs/architecture/design/sechub-design.md
  * for the worked Apple example (the generic onboarding shape).
  */
 import type { Env } from "../../../../types";
@@ -249,7 +249,7 @@ export function getProvider(providerId: string): LoginProvider | null {
  * Issue #1274 — issuer → provider display lookup, registry-backed.
  * The session carries providerIssuer (set at wired login from the
  * binding, never from user input); this resolves it to the registered
- * adapter's id + display name for /api/me. Unknown issuers return
+ * adapter's id + display name for /api/v2/me. Unknown issuers return
  * null — the caller omits the provider field rather than guessing.
  * A future provider needs only a registry entry to display.
  */

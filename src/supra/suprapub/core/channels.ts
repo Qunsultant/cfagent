@@ -6,12 +6,13 @@
  */
 
 /** The channels SupraPub delivers on. A new channel registers here. */
-export type SupraPubChannel = "slack" | "email" | "webhook";
+export type SupraPubChannel = "slack" | "email" | "webhook" | "social";
 
 export const SUPRAPUB_CHANNELS: readonly SupraPubChannel[] = [
   "slack",
   "email",
   "webhook",
+  "social",
 ] as const;
 
 export function isSupraPubChannel(value: string): value is SupraPubChannel {

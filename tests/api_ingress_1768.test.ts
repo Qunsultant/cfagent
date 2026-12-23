@@ -1,4 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
+// @vitest-environment node
+import { describe, it, expect, beforeEach, vi } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class {} }));
+vi.mock("agents/x402", () => ({ withX402: (c: any) => c }));
 import { resetRateLimits } from "@supra/sec/throttle/rateLimiter";
 import {
   API_INGRESS_MODE_VALUES,
@@ -24,7 +29,7 @@ import {
   checkIngressRoutesInSpec,
   validateOpenApiDocument,
 } from "../src/api/openApiDrift";
-import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
+import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import {
   WS_QUOTE_PATHS,
   WS_VOICE_PATHS,
@@ -294,15 +299,22 @@ describe("NLQ webhook ingress schema (#1768)", () => {
 
 describe("OpenAPI runtime validation (#1768)", () => {
   it("the generated document is structurally valid OpenAPI 3.x", () => {
-    expect(validateOpenApiDocument(buildOpenApiSpec())).toEqual([]);
+    expect(validateOpenApiDocument(getPlatformOpenApiDocument())).toEqual([]);
   });
 
-  it("every unified-ingress route is present in the generated spec (zero drift)", () => {
-    const spec = buildOpenApiSpec();
-    expect(checkIngressRoutesInSpec(spec)).toEqual([]);
+  it("every REST ingress route is in the platform document; WS routes are documented non-REST (#7706)", () => {
+    const spec = getPlatformOpenApiDocument();
+    const wsPaths = new Set([...WS_QUOTE_PATHS, ...WS_VOICE_PATHS]);
+    const restRoutes = API_INGRESS_ROUTES.filter((r) => !wsPaths.has(r.path));
+    expect(checkIngressRoutesInSpec(spec, restRoutes)).toEqual([]);
     const paths = spec.paths as Record<string, unknown>;
-    for (const route of API_INGRESS_ROUTES) {
+    for (const route of restRoutes) {
       expect(Object.prototype.hasOwnProperty.call(paths, route.path)).toBe(true);
+    }
+    // WebSocket surfaces stay out of the REST spec by design
+    // (supravia-SW-8): named here, never silently dropped.
+    for (const p of wsPaths) {
+      expect(paths[p], `WS path ${p} leaked into REST spec`).toBeUndefined();
     }
   });
 

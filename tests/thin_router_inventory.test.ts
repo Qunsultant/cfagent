@@ -332,8 +332,8 @@
  * delegation sequence to 40 calls and the pinned inventory to
  * 357 entries (measured: 354 + 3).
  *
- * Issue #3153 added three — POST /api/iaaa/delegations/create,
- * POST /api/iaaa/delegations/revoke, GET /api/iaaa/delegations
+ * Issue #3153 added three — POST /api/v2/sec/iaaa/delegations/create,
+ * POST /api/v2/sec/iaaa/delegations/revoke, GET /api/v2/sec/iaaa/delegations
  * (in handleDelegationRoutes, after the service-user handler) —
  * bringing the delegation sequence to 42 calls and the pinned
  * inventory to 362 entries (measured).
@@ -573,7 +573,11 @@ const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const HANDLER_FILE: Record<string, string> = {
   "handleReportsRoutes": "reports.ts",
-  "handleScreenerPresetRoutes": "screenerPresets.ts",
+  // #7838: screener presets/screen/reports serve through the
+  // SupraRes service delegations in legacyScreenerDispatch.ts.
+  "handleScreenerPresetServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
+  "handleMarketDataScreenServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
+  "handleScreenerReportServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
   "handleMcpChatNlqRoutes": "mcpChatNlq.ts",
   "handleSchemaRoutes": "schema.ts",
   "handleAdsRevenueReferralsRoutes": "adsRevenueReferrals.ts",
@@ -592,7 +596,7 @@ const HANDLER_FILE: Record<string, string> = {
   "handlePaymentsRoutes": "payments.ts",
   "handlePaymentAssuranceLiveRoutes": "paymentAssuranceLive.ts",
   "handleAgenticPaymentsRoutes": "agenticPayments.ts",
-  "handlePlatformUsersRoutes": "platformUsers.ts",
+  "handlePlatformUsersRoutes": "supra/suprasec/doors/platformUsers.ts",
   "handlePlatformAccountRoutes": "platformAccounts.ts",
   "handlePremiumRoutes": "premium.ts",
   "handleEtradeBrokerRoutes": "etradeBroker.ts",
@@ -619,8 +623,8 @@ const HANDLER_FILE: Record<string, string> = {
   // Issue 6273: Opportunity Hunt on-demand run.
   "handleOpportunityHuntRoutes": "opportunityHunt.ts",
   "handleMaintenanceRoutes": "maintenance.ts",
-  "handleServiceUserRoutes": "serviceUser.ts",
-  "handleDelegationRoutes": "delegations.ts",
+  "handleServiceUserRoutes": "supra/suprasec/doors/serviceUser.ts",
+  "handleDelegationRoutes": "supra/suprasec/doors/delegations.ts",
   "handleAdminTenantQueueRoutes": "adminTenantQueues.ts",
   "handlePlatformTenantRoutes": "platformTenants.ts",
   "handlePlatformChannelRoutes": "platformChannels.ts",
@@ -636,7 +640,7 @@ const HANDLER_FILE: Record<string, string> = {
 
 const EXPECTED_DELEGATIONS = [
   "handleReportsRoutes",
-  "handleScreenerPresetRoutes",
+  "handleScreenerPresetServiceRoutes",
   "handleMcpChatNlqRoutes",
   "handleSchemaRoutes",
   "handleAdsRevenueReferralsRoutes",
@@ -678,6 +682,8 @@ const EXPECTED_DELEGATIONS = [
   "handleMarketDataQuoteResearchRoutes",
   "handleAlpacaMarketDataRoutes",
   "handleMarketDataCompareScreenRoutes",
+  "handleMarketDataScreenServiceRoutes",
+  "handleScreenerReportServiceRoutes",
   "handleScreenerResearchRoutes",
   "handleOpportunityHuntRoutes",
   "handleMaintenanceRoutes",
@@ -719,9 +725,6 @@ const EXPECTED_INVENTORY = [
   // before /reports/semantic-search, as in reports.ts).
   "handleReportsRoutes :: endsWith(\"/reports/replay\")",
   "handleReportsRoutes :: endsWith(\"/reports/semantic-search\")",
-  "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
-  "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
-  "handleScreenerPresetRoutes :: startsWith(\"/screener/presets/\")",
   "handleMcpChatNlqRoutes :: endsWith(\"/mcp\")",
   "handleMcpChatNlqRoutes :: === \"/chat\"",
   "handleMcpChatNlqRoutes :: === \"/api/chat\"",
@@ -979,7 +982,7 @@ const EXPECTED_INVENTORY = [
   // Issue #3351: the credential surface for a key-pair broker.
   "handleBrokerConnectRoutes :: endsWith(\"/broker/connect/alpaca\")",
   // Issue #3990: the neutral connect read for the Public broker
-  // (personal-token status; the paste itself lives at /api/public/connect).
+  // (personal-token status; the paste itself lives at /api/v2/sec/public/connect).
   "handleBrokerConnectRoutes :: endsWith(\"/broker/connect/public\")",
   "handleBrokerConnectRoutes :: endsWith(\"/broker/disconnect/alpaca\")",
   "handleAccountBindingRoutes :: endsWith(\"/broker/account-binding\")",
@@ -1112,14 +1115,6 @@ const EXPECTED_INVENTORY = [
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/compare\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/market-data/providers\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/providers\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/market-data/screen\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/screen\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/yfinance/screen\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/latest\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.pdf\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report/regenerate\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.xlsx\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.csv\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.pdf\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.xlsx\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.csv\")",
@@ -1182,9 +1177,9 @@ const EXPECTED_INVENTORY = [
   "handleServiceUserRoutes :: endsWith(\"/admin/service-user/provision\")",
   "handleServiceUserRoutes :: endsWith(\"/admin/service-user/revoke\")",
   "handleServiceUserRoutes :: endsWith(\"/admin/service-user/status\")",
-  "handleDelegationRoutes :: endsWith(\"/api/iaaa/delegations/create\")",
-  "handleDelegationRoutes :: endsWith(\"/api/iaaa/delegations/revoke\")",
-  "handleDelegationRoutes :: endsWith(\"/api/iaaa/delegations\")",
+  "handleDelegationRoutes :: endsWith(\"/api/v2/sec/iaaa/delegations/create\")",
+  "handleDelegationRoutes :: endsWith(\"/api/v2/sec/iaaa/delegations/revoke\")",
+  "handleDelegationRoutes :: endsWith(\"/api/v2/sec/iaaa/delegations\")",
   "handleAdminTenantQueueRoutes :: endsWith(\"/admin/tenants\")",
   "handleAdminTenantQueueRoutes :: endsWith(\"/queues/resolve\")",
   "handleAdminTenantQueueRoutes :: endsWith(\"/queues/dump\")",
@@ -1588,7 +1583,7 @@ function conditionsIn(text: string): string[] {
 function handlerConditions(handler: string): string[] {
   const file = HANDLER_FILE[handler];
   expect(file, `no route module mapped for ${handler}`).toBeTruthy();
-  const moduleSrc = src(`server/routes/handlers/${file}`);
+  const moduleSrc = src(file.startsWith("supra/") ? file : `server/routes/handlers/${file}`);
   const start = moduleSrc.indexOf(`export async function ${handler}(`);
   expect(start, `${handler} must be exported from routes/${file}`).toBeGreaterThan(-1);
   const rest = moduleSrc.slice(start);

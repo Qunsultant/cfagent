@@ -81,25 +81,14 @@
  * discipline, adopted as the mesh-door policy in meshDoors.ts).
  * Slack ingress is not served here — S13/G10 owns it.
  *
- * Batch E (#2488, the NLQ-independent mesh) adds one command
- * over the mesh screen door (src/agents/orchestrator/
- * meshScreenDoor.ts), declaring mcp:write:
- *   - `run_stock_screen` (mcp:write) — run a universe stock
- *     screen as a JobPipelineWorkflow run through the door:
- *     the door's own NLQ-free execution service (workflow start
- *     → awaited mas_reports read-back; the paid branch when
- *     monetization is on). This is the chat screen path the
- *     prompt steers to; it replaces no NLQ surface — the NLQ
- *     stock-screen port keeps serving the async nlq.execute
- *     capability, A2A, and the chat error fallback, and
- *     `execute_nlq` itself is flagged off in the turn by
- *     CHAT_NLQ_MODE (#2488), not removed. Unlike the NLQ port,
- *     the door has NO direct-ScreenerAgent fallback: an
- *     unavailable workflow port is a coded refusal.
+ * Batch E (#2488) screen command is RETIRED (#7838): the stock
+ * screen is the generated mcp_screener_screen_run door
+ * (src/supra/suprares/doors/screenerRoutes.ts) executing the
+ * SupraRes service directly — no mesh door, no command here.
  *
- * Batch F (#2581) adds one command over the mesh
- * options-strategy door (src/agents/orchestrator/
- * meshOptionsStrategyDoor.ts), declaring mcp:write:
+ * Batch F (#2581) options tools are RETIRED as commands (#8127):
+ * run_options_strategy_screen + options_copilot_stage_control are
+ * direct SupraRes doors (optionsCopilotMcpTools.ts), mcp:write:
  *   - `run_options_strategy_screen` (mcp:write) — screen
  *     options strategies over a universe by structured
  *     constraints (catalog strategy type, max loss, min
@@ -136,7 +125,7 @@ import {
   decideTradeApprovalViaDoor,
   getTradeApprovalStatusViaDoor,
   listReportAssetsViaDoor,
-  getReportAssetViaDoor,
+  getReportAssetViaDoor, generateReportAssetViaDoor,
   sendTransactionSnapViaDoor,
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
@@ -161,30 +150,8 @@ import {
 } from "../../agents/orchestrator/meshDoors";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
-import { createSettingsPort } from "../../data/createSettingsPorts";
+import { readActingLoginSetting, writeActingLoginSetting } from "@supra/set"; // #7893 D1 settings
 import { resolveTenantBrokerSelection } from "../../services/tenantProviders";
-import {
-  meshScreenDoorContextFromMcp,
-  runStockScreenViaDoor,
-  type MeshScreenDoorInput,
-  type MeshScreenRunResult,
-} from "../../agents/orchestrator/meshScreenDoor";
-import {
-  meshOptionsStrategyDoorContextFromMcp,
-  runOptionsStrategyScreenViaDoor,
-  type MeshOptionsStrategyDoorInput,
-  type MeshOptionsStrategyScreenResult,
-} from "../../agents/orchestrator/meshOptionsStrategyDoor";
-import {
-  controlOptionsStageViaDoor,
-  meshOptionsStageControlDoorContextFromMcp,
-  type OptionsStageControlDoorInput,
-  type OptionsStageControlDoorResult,
-} from "../../agents/orchestrator/meshOptionsStageControlDoor";
-import {
-  OPTIONS_PIPELINE_STAGES,
-  type OptionsPipelineStage,
-} from "../../workflows/stageRuntimeIds";
 import {
   getStockCopilotStatusViaDoor,
   controlStockCopilotViaDoor,
@@ -205,7 +172,7 @@ import {
 } from "../../services/stockCopilotIntrospection";
 import type { StockCopilotEvaluationResult } from "../../services/stockCopilotEvaluation";
 import { COPILOT_SESSIONS } from "../../services/stockCopilotSessions";
-import { UNIVERSES, type UniverseId } from "../../trading";
+import { RunStockScreenInputSchema } from "../../supra/suprares/doors/screenerSchemas";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
@@ -709,62 +676,6 @@ export class GetTradeApprovalStatusCommand implements IMcpToolCommand<{
 }
 
 /* ------------------------------------------------------------------ */
-/* list_report_assets (#2349)                                          */
-/* ------------------------------------------------------------------ */
-
-export class ListReportAssetsCommand implements IMcpToolCommand<{ limit?: number }> {
-  readonly name = "list_report_assets";
-  readonly description =
-    "List the acting user's report assets from the SupraDoc report store (D1 projection, owner-scoped): storage key, file name, and stored-at for each generated report asset, newest first. Metadata only — no asset bytes. Read-only. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    limit: z.number().int().positive().max(200).optional().describe("Assets to list (default 20)"),
-  });
-
-  async execute(
-    input: { limit?: number },
-    context: McpToolContext,
-  ): Promise<ReportAssetsDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "SupraDoc");
-    const result = await listReportAssetsViaDoor(context.env, actingLogin, input.limit);
-    context.audit("list_report_assets", "mcp", {
-      actingLogin: actingLogin ?? null,
-      count: result.assets.length,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* get_report_asset (#2349)                                            */
-/* ------------------------------------------------------------------ */
-
-export class GetReportAssetCommand implements IMcpToolCommand<{ key: string }> {
-  readonly name = "get_report_asset";
-  readonly description =
-    "Fetch one of the acting user's report assets by its storage key from the SupraDoc report store (D1 projection + R2, owner-scoped). Returns the file name, byte length, and the asset bytes base64-encoded (the shape the report-asset A2A door uses). An unknown key is an error, not an empty result. Read-only. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    key: z.string().min(1).describe("The asset's storage key"),
-  });
-
-  async execute(
-    input: { key: string },
-    context: McpToolContext,
-  ): Promise<ReportAssetDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "SupraDoc");
-    const result = await getReportAssetViaDoor(context.env, actingLogin, input.key);
-    context.audit("get_report_asset", "mcp", {
-      actingLogin: actingLogin ?? null,
-      key: input.key,
-      fileName: result.fileName,
-      byteLength: result.byteLength,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
 /* Batch C shared input shapes (#2351)                                 */
 /* ------------------------------------------------------------------ */
 
@@ -1016,186 +927,17 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* run_stock_screen (#2488)                                            */
-/* ------------------------------------------------------------------ */
-
-const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
-
-export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInput> {
-  readonly name = "run_stock_screen";
-  readonly description =
-    "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable JobPipelineWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
-  readonly zodSchema = z.object({
-    universe: z
-      .enum(SCREEN_UNIVERSE_IDS as [UniverseId, ...UniverseId[]])
-      .optional()
-      .describe("The universe to screen (default NASDAQ100)"),
-    filters: z
-      .object({
-        sector: z.string().min(1).optional().describe("Sector filter"),
-        minPrice: z.number().nonnegative().optional().describe("Minimum last price"),
-        maxPrice: z.number().positive().optional().describe("Maximum last price"),
-        exchange: z.enum(["ALL", "NASDAQ", "NYSE", "AMEX"]).optional().describe("Exchange filter"),
-        minMarketCap: z.number().nonnegative().optional().describe("Minimum market cap"),
-        minRsi: z.number().min(0).max(100).optional().describe("Minimum 14-period RSI"),
-        maxRsi: z.number().min(0).max(100).optional().describe("Maximum 14-period RSI"),
-      })
-      .optional()
-      .describe("Optional structured screener filters"),
-    executionMode: z
-      .object({
-        concurrency: z.enum(["sequential", "parallel"]).optional(),
-        pacing: z.enum(["batch", "online"]).optional(),
-        delivery: z.enum(["sync", "async"]).optional(),
-        shape: z.enum(["monolith", "sharded"]).optional(),
-      })
-      .optional()
-      .describe("Issue #4363 — the run's execution mode; online+sync is refused. Issue #5921 — delivery async returns promptly with the run id and status link"),
-    presetId: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("Issue #4434 — a stored screener preset id (the acting user's own preset)"),
-    screenMode: z
-      .enum(["deterministic", "non-deterministic"])
-      .optional()
-      .describe("Issue #4434 — the per-run mode selection; non-deterministic requires screenIntent"),
-    screenIntent: z
-      .string()
-      .optional()
-      .describe("Issue #4434 — the free-form screening intent for a non-deterministic run"),
-    receiptEmail: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe(
-        "Issue #4435 — the receipt email for a paid screen, supplied by the user in the chat turn. When monetization is on and no receipt email is known, ask the user for it instead of calling without it; pass the address the user replies with.",
-      ),
-  });
-
-  async execute(
-    input: MeshScreenDoorInput,
-    context: McpToolContext,
-  ): Promise<MeshScreenRunResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScreenerAgent");
-    const result = await runStockScreenViaDoor(undefined, undefined, 
-      meshScreenDoorContextFromMcp(context),
-      actingLogin,
-      input, context.sessionId, context.asyncJobId,
-    );
-    context.audit("run_stock_screen", "mcp", {
-      actingLogin: actingLogin ?? null,
-      universe: result.universe,
-      success: result.success,
-      matchedCount: result.matchedCount,
-      totalScanned: result.totalScanned,
-      // Issue #4435: the audit trail names where a paid run's
-      // receipt email came from (in-turn vs seam) — the address
-      // itself stays in the PaymentWorkflow submission.
-      ...(result.receiptEmailSource ? { receiptEmailSource: result.receiptEmailSource } : {}),
-    });
-    return result;
-  }
-}
+/* #7838: mcp_screener_screen_run command retired — mcp_screener_screen_run is
+   generated from the SupraRes registry (screenerRoutes.ts). */
 
 /* ------------------------------------------------------------------ */
 /* run_options_strategy_screen (#2581)                                 */
 /* ------------------------------------------------------------------ */
 
-export class RunOptionsStrategyScreenCommand implements IMcpToolCommand<MeshOptionsStrategyDoorInput> {
-  readonly name = "run_options_strategy_screen";
-  readonly description =
-    "Screen options strategies over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    universe: z
-      .enum(SCREEN_UNIVERSE_IDS.filter((u) => u !== "ALL") as [UniverseId, ...UniverseId[]])
-      .optional()
-      .describe("The universe to screen (default NASDAQ100)"),
-    strategyType: z.string().min(1).optional().describe("Strategy catalog id, label, or alias"),
-    maxLoss: z.number().positive().optional().describe("Max loss cap per spread in dollars"),
-    minProfit: z.number().nonnegative().optional().describe("Minimum max-profit floor per spread in dollars"),
-    minRewardRisk: z.number().nonnegative().optional().describe("Reward/risk scoring floor"),
-    thesis: z
-      .enum(["bullish", "bearish", "range_bound", "large_move"])
-      .optional()
-      .describe("Scan thesis (default: the strategy's catalog thesis)"),
-    riskProfile: z
-      .enum(["conservative", "balanced", "aggressive"])
-      .optional()
-      .describe("Ranking posture (default balanced)"),
-    broker: z.enum(["etrade", "alpaca", "public"]).optional().describe("Run against this broker's option chains"),
-    mode: z.enum(["paper", "live"]).optional().describe("Execution mode for this run"),
-    accountId: z.string().min(1).optional().describe("Broker account to scope the run to"),
-    minDte: z.number().int().positive().optional().describe("Minimum days to expiration"),
-    maxDte: z.number().int().positive().optional().describe("Maximum days to expiration"),
-    minProbabilityOfProfit: z.number().min(0).max(1).optional().describe("Probability-of-profit floor, 0–1"),
-    requireFresh: z.boolean().optional().describe("Require fresh quotes only"),
-  });
-
-  async execute(
-    input: MeshOptionsStrategyDoorInput,
-    context: McpToolContext,
-  ): Promise<MeshOptionsStrategyScreenResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScreenerAgent");
-    const result = await runOptionsStrategyScreenViaDoor(undefined, undefined, 
-      meshOptionsStrategyDoorContextFromMcp(context),
-      actingLogin,
-      input,
-    );
-    context.audit("run_options_strategy_screen", "mcp", {
-      actingLogin: actingLogin ?? null,
-      universe: result.universe,
-      status: result.status,
-      count: result.count,
-      strategyTypes: result.constraints.strategyTypes,
-      // Issue #5190 — the context this run executed under.
-      broker: typeof input.broker === "string" ? input.broker : "tenant",
-      mode: input.mode ?? "resolved",
-      accountId: input.accountId ?? null,
-    });
-    return result;
-  }
-}
-
-export class OptionsCopilotStageControlCommand implements IMcpToolCommand<OptionsStageControlDoorInput> {
-  readonly name = "options_copilot_stage_control";
-  readonly description =
-    "Drive one stage of one options or strategy screen run from the Options Copilot turn: run, re-run, stop, resume, or cancel a stage by (runId, stageId) on the 8-stage options/strategy vocabulary (plan, chainFetch, enrich, screen, risk, persistCanonicalResults, shapeReport, deliver). The strategy vocabulary (#4272) is the same 8 stages by design — the strategy pipeline is the eight-stage options pipeline over strategy ports — so a strategy run (engine job strategy-screen:<runId>) supports the same per-stage operations as an options run (engine job options-screen:<runId>), with the same gates. The run must have been dispatched from the copilot turn through the engine-routed workflow, so its engine record is durable in this host; runs on other hosts, in-memory paid-screen runs, and runs dispatched before #4066 persisted requests refuse by name with the stage + reason, never as an absence. A goal-shape run dispatched through the workflow host (#4859) is controllable per stage over the D1 residency stores; a goal run whose job record is not D1-addressable still refuses by name (#4274). The manual route's shapeReport/deliver cannot be rebuilt in a chat turn and refuse by name. Research only — places no orders. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    runId: z.string().min(1).describe("The options or strategy run id to control"),
-    stage: z
-      .enum([...OPTIONS_PIPELINE_STAGES] as [OptionsPipelineStage, ...OptionsPipelineStage[]])
-      .describe("One of the 8 addressable options/strategy stages"),
-    operation: z
-      .enum(["run", "rerun", "stop", "resume", "cancel"])
-      .describe("The stage operation"),
-  });
-
-  async execute(
-    input: OptionsStageControlDoorInput,
-    context: McpToolContext,
-  ): Promise<OptionsStageControlDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await controlOptionsStageViaDoor(undefined, undefined, 
-      meshOptionsStageControlDoorContextFromMcp(context),
-      actingLogin,
-      input,
-    );
-    context.audit("options_copilot_stage_control", "mcp", {
-      actingLogin: actingLogin ?? null,
-      runId: result.runId,
-      stage: result.stage,
-      operation: result.operation,
-      state: result.state,
-    });
-    return result;
-  }
-}
+/* #8127: run_options_strategy_screen + options_copilot_stage_control
+   command classes retired — both tools are direct SupraRes doors
+   (src/supra/suprares/doors/optionsCopilotMcpTools.ts), no platform
+   command, no registry besides SupraReg. */
 
 /* ------------------------------------------------------------------ */
 /* stock_copilot_status & stock_copilot_control (#3513)               */
@@ -1212,26 +954,22 @@ export function meshStockCopilotDoorContextFromMcp(context: McpToolContext): Sto
       "Stock Copilot door cannot access SQLite: executing context carries no instance SQL storage.",
     );
   }
-  const settings = createSettingsPort(sql);
   return {
     env: context.env,
     sql: sql,
-    readSettingRaw: (key: string) => {
+    // #7893: SupraSet D1 settings only — no DO mas_settings port.
+    readSettingRaw: (key: string) =>
+      readActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key),
+    writeSetting: async (key: string, value: string) => {
       try {
-        return settings.get(key);
-      } catch {
-        return null;
-      }
-    },
-    writeSetting: (key: string, value: string) => {
-      try {
-        settings.set(key, value);
+        await writeActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key, value);
       } catch (e) {
         structuredLog.error("stock_copilot.setting_write_failed", {
           message: "Failed to write setting via MCP door",
           key,
           error: e instanceof Error ? e.message : String(e),
         });
+        throw e;
       }
     },
     audit: (type, agent, payload) => {
@@ -1446,19 +1184,13 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipel
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
     const sql = context.orm?.getSql?.() ?? (context.storage as any)?.sql;
-    const settings = sql ? createSettingsPort(sql) : null;
     const result = await remediatePlatformGaps({
       env: context.env,
       userLogin: actingLogin ?? "owner",
       sql,
       sessionId: context.sessionId,
-      readSettingRaw: (key: string) => {
-        try {
-          return settings?.get(key) ?? null;
-        } catch {
-          return null;
-        }
-      },
+      readSettingRaw: (key: string) =>
+        readActingLoginSetting(context.env as never, async () => actingLogin, key),
       pipelineChainSource: input.pipelineChainSource,
     });
     context.audit("stock_copilot_remediate_gaps", "mcp", {

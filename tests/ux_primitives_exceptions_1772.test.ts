@@ -109,9 +109,9 @@ const PARTIAL_16 = [
   "src/client/MarketDataResearchHub.tsx",
   "src/client/IaaaAdminPanel.tsx",
   "src/client/ReportsPanel.tsx",
-  // #2896: the stocks surface (and its controls) moved to StockHub;
+  // #2896: the stocks surface (and its controls) moved to EquityHub;
   // the trimmed old hub renders no controls and imports no primitive.
-  "src/client/StockHub.tsx",
+  "src/client/EquityHub.tsx",
   "src/client/chat/tabs/AdsTab.tsx",
   "src/client/chat/tabs/ResearchRunDetail.tsx",
   "src/client/chat/tabs/ResearchTrackRecord.tsx",

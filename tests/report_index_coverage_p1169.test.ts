@@ -24,11 +24,8 @@ import { DatabaseORM } from "../src/orm";
 import {
   indexCanonicalReport,
   buildCanonicalIndexText,
-} from "../src/services/reportSemanticIndex";
-import {
-  persistScreenerReportCanonical,
-  storeResearchReportCanonicalAsync,
-} from "../src/agents/orchestrator/reportDispatch";
+} from "@supra/doc/storage";
+import { persistScreenerReportCanonical, storeResearchReportCanonicalAsync } from "@supra/pub/research";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 
 type Upserted = {

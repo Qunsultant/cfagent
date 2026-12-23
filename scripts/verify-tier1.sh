@@ -15,7 +15,11 @@
 #   3. pin suites                — the accounting/census pins (npm run test:pins)
 #   4. migration-pin lint        — the "latest is N" ownership rule (#3189)
 #   5. changed-file lint         — defect-class ratchet (#3926)
-#   6. policy-gate diff checks   — changelog, docs scope, stale base, test deletion
+#   6. FULL Policy Gate          — diff checks AND body/title/label checks
+#      (scripts/ci/policy_gate.py without --diff-only, exact PR body/title/
+#      labels via --pr-body-file/--pr-title/--pr-labels or PR_BODY/PR_TITLE/
+#      PR_LABELS env). --diff-only excluded body/title/label letters and
+#      shipped CI-red PRs (#7654); Tier 1 now fails closed without them.
 # Tier 1 does NOT run the full suite, does not build, and does not merge.
 # The full suite is Tier 2 and runs in CI on the PR head and the merge-group
 # commit (gitops §7 step 5, §10). A green Tier 1 is permission to publish, not
@@ -26,6 +30,7 @@
 #   scripts/verify-tier1.sh --list          # print the selected affected suites and exit
 #   scripts/verify-tier1.sh --no-fetch      # do not fetch origin/main (offline)
 #   scripts/verify-tier1.sh --max-affected 60
+#   scripts/verify-tier1.sh --pr-body-file pr-body.md --pr-title "<title>" --pr-labels "lane:caio-quns auto-merge"
 #
 # EXIT: 0 = Tier 1 green; non-zero = stop, fix, re-run. Never bypass a failure
 # by publishing anyway; the merge gate is the queue plus required checks.
@@ -42,12 +47,18 @@ cd "$(dirname "$0")/.."
 FETCH=1
 LIST_ONLY=0
 MAX_AFFECTED=40
+PR_BODY_FILE=""
+PR_TITLE_ARG=""
+PR_LABELS_ARG=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST_ONLY=1; shift ;;
     --no-fetch) FETCH=0; shift ;;
     --max-affected) MAX_AFFECTED="${2:-40}"; shift 2 ;;
+    --pr-body-file) PR_BODY_FILE="${2:-}"; shift 2 ;;
+    --pr-title) PR_TITLE_ARG="${2:-}"; shift 2 ;;
+    --pr-labels) PR_LABELS_ARG="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
     *) echo "verify-tier1: unknown argument '$1' (see --help)" >&2; exit 2 ;;
   esac
@@ -137,6 +148,8 @@ if [ "$LIST_ONLY" = "1" ]; then
   exit 0
 fi
 
+step "Seed index generated check (#7827)" node scripts/generate-seed-index.mjs --check
+step "Ctrl+K / SupraReg navSurfaces generated check (#7947)" node scripts/generate-ctrlk-index.mjs --check
 step "TypeScript strict type check" npm run typecheck
 
 if [ "$AFFECTED_COUNT" = "0" ]; then
@@ -154,8 +167,19 @@ step "Migration latest-pin lint (#3189)" bash scripts/check-migration-pins.sh
 step "Changed-file lint ratchet (#3926)" node scripts/lint-changed.mjs
 
 if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
-step "Policy Gate diff checks (changelog, docs scope, stale base, test deletion)" \
-  "$PY" scripts/ci/policy_gate.py --diff-only --base "$BASE" --head HEAD
+# Full Policy Gate (#7654): exact PR body/title/labels, never --diff-only.
+if [ -n "$PR_BODY_FILE" ]; then
+  [ -f "$PR_BODY_FILE" ] || fail "--pr-body-file '$PR_BODY_FILE' not found"
+  PR_BODY="$(cat "$PR_BODY_FILE")"
+fi
+[ -n "$PR_TITLE_ARG" ] && PR_TITLE="$PR_TITLE_ARG"
+[ -n "$PR_LABELS_ARG" ] && PR_LABELS="$PR_LABELS_ARG"
+if [ -z "${PR_BODY:-}" ] || [ -z "${PR_TITLE:-}" ] || [ -z "${PR_LABELS:-}" ]; then
+  fail "full Policy Gate needs exact PR body/title/labels: pass --pr-body-file/--pr-title/--pr-labels or set PR_BODY/PR_TITLE/PR_LABELS (draft the PR body first; --diff-only is not Tier 1)"
+fi
+export PR_BODY PR_TITLE PR_LABELS
+step "Policy Gate FULL (diff + body/title/labels, exact PR text)" \
+  "$PY" scripts/ci/policy_gate.py --base "$BASE" --head HEAD
 
 note ""
 note "================ TIER 1 SUMMARY ================"

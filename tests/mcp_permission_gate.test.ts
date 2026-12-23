@@ -26,7 +26,7 @@ import {
   resolveMcpPrincipalFromHeaders,
   type McpPrincipal,
   type McpScope,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 
 const READ_ONLY = createInMemoryMcpPermissionPort({
   overrides: new Map<string, readonly McpScope[]>([

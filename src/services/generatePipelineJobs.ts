@@ -37,7 +37,7 @@ import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
 // SupraDoc #7152 — type-only: the generate step's writer wiring.
 // (import type is erased at runtime, so this cannot create a
 // runtime import cycle with the SupraDoc engine.)
-import type { SupraDocWriterDeps } from "../supra/supradoc/adapters/writer";
+import type { SupraDocWriterDeps } from "@supra/doc";
 import {
   buildGenerateJobRegistry,
   buildGenerateStatus,
@@ -48,7 +48,11 @@ import {
   type GenerateJobDefinition,
   type GenerateJobRegistry,
   type GenerateStatusView,
-} from "./generateJobs";
+  GENERATE_APPLY_STEP,
+  GENERATE_NOT_CONFIGURED,
+  generateNotConfigured,
+} from "@supra/doc";
+export { GENERATE_APPLY_STEP, GENERATE_NOT_CONFIGURED, generateNotConfigured };
 import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
@@ -62,8 +66,6 @@ import type {
 import { withSchedulePreserved } from "./jobPipelineEngine";
 import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext } from "./jobPipelineSteps";
 
-/** The step name a generate job's configuration references. */
-export const GENERATE_APPLY_STEP = "generate.apply";
 
 /** One catalog entry: how the surfaces name and find a generate job. */
 export interface GeneratePipelineCatalogEntry {
@@ -283,13 +285,6 @@ export interface GenerateStepDeps {
   shardsFor?: (jobId: string) => Promise<readonly string[]>;
 }
 
-/** The coded refusal every unwired generate step fails its run with. */
-export const GENERATE_NOT_CONFIGURED = "GENERATE_JOB_NOT_CONFIGURED";
-export function generateNotConfigured(jobId: string, missing: string): Error {
-  return new Error(
-    `${GENERATE_NOT_CONFIGURED}: generate job "${jobId}" cannot run on this host — ${missing} is not wired. The run was refused rather than reading or writing through an unwired path.`,
-  );
-}
 
 function stringParams(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;

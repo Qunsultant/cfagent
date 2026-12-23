@@ -216,7 +216,7 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
     const bound = bindJobDefinitionParams(
       spec,
       {
-        feedJobId: "yahoo-nasdaq100-quotes",
+        feedJobId: "yahoo-quotes",
         universe: "SP100",
         sources: ["YAHOO"],
         dataset: "quotes",
@@ -230,7 +230,7 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
     expect(bound).toMatchObject({
       userLogin: "owner",
       trigger: "scheduled",
-      feedJobId: "yahoo-nasdaq100-quotes",
+      feedJobId: "yahoo-quotes",
       universe: "sp100",
       sources: ["yahoo"],
       dataset: "quotes",
@@ -244,7 +244,7 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
       .steps[0];
     expect(step.step).toBe(FEED_PULL_STEP);
     expect(step.params).toMatchObject({
-      feedJobId: "yahoo-nasdaq100-quotes",
+      feedJobId: "yahoo-quotes",
       universe: "sp100",
       sources: ["yahoo"],
     });
@@ -264,11 +264,11 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
 
   it("a run with no optional parameters binds only its job id and pulls the job's own universe", async () => {
     const spec = jobDefinitionSpec("feed");
-    const bound = bindJobDefinitionParams(spec, { feedJobId: "yahoo-nasdaq100-quotes" }, "owner");
+    const bound = bindJobDefinitionParams(spec, { feedJobId: "yahoo-quotes" }, "owner");
     expect(bound).toEqual({
       userLogin: "owner",
       trigger: "scheduled",
-      feedJobId: "yahoo-nasdaq100-quotes",
+      feedJobId: "yahoo-quotes",
       // Issue #6762: no default applied, recorded as empty.
       defaultsApplied: [],
     });
@@ -288,7 +288,7 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
 describe("5493-P03 unknown values refuse by name with the vocabulary's code", () => {
   const spec = () => jobDefinitionSpec("feed");
   const bind = (params: Record<string, unknown>) =>
-    bindJobDefinitionParams(spec(), { feedJobId: "yahoo-nasdaq100-quotes", ...params }, "owner");
+    bindJobDefinitionParams(spec(), { feedJobId: "yahoo-quotes", ...params }, "owner");
 
   it("refuses an unknown provider, dataset and universe by name", () => {
     expect(() => bind({ sources: ["moomoo"] })).toThrow(
@@ -330,7 +330,7 @@ describe("5493-P03 unknown values refuse by name with the vocabulary's code", ()
         method: "POST",
         body: JSON.stringify({
           jobId: "jobdef:feed:5493",
-          params: { feedJobId: "yahoo-nasdaq100-quotes", sources: ["moomoo"] },
+          params: { feedJobId: "yahoo-quotes", sources: ["moomoo"] },
         }),
       }), new URL("https://x/api/job-definitions/feed/define"), "/api/job-definitions/feed/define");
     expect(res!.status).toBe(400);
@@ -362,7 +362,7 @@ describe("5493-P04 a data-only addition reaches the binder with no code change",
 
     const bound = bindJobDefinitionParams(
       spec,
-      { feedJobId: "yahoo-nasdaq100-quotes", sources: ["FINNHUB"], universe: "SP900" },
+      { feedJobId: "yahoo-quotes", sources: ["FINNHUB"], universe: "SP900" },
       "owner",
     );
     expect(bound).toMatchObject({ sources: ["finnhub"], universe: "sp900" });

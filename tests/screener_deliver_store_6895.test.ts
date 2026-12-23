@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
+import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP, registerStoreStep } from "../src/services/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
@@ -108,8 +108,8 @@ function stepCtx(over: Partial<JobStepContext>): JobStepContext {
 }
 
 const deliverPrior = {
-  deliverJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver",
-  generateJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+  deliverJobId: "yahoo-quotes-enrich-analyze-generate-deliver",
+  generateJobId: "yahoo-quotes-enrich-analyze-generate",
   artifactId: "art-deliver",
   status: "completed",
   requested: 2,

@@ -63,7 +63,7 @@ export async function runScheduledScreeningSteps(
   // research run itself is NOT gated — it predates the screening
   // system and has its own controls. A settings read failure reads
   // as paused (fail-closed, the #756 kill-switch idiom).
-  const screeningPaused = isScreeningScheduledPaused(readSetting);
+  const screeningPaused = await isScreeningScheduledPaused(readSetting);
 
   // Discovery is advisory and never fails the firing. Portfolio
   // state is not supplied on this path, so portfolio discovery
@@ -126,7 +126,7 @@ export async function runScheduledScreeningSteps(
           const { getStrategyWeightsV2ForRegime } = await import("./strategyWeightsV2");
           const sbDecision = shouldFireStrategyBankTick(
             now,
-            readSetting(STRATEGY_BANK_LAST_RUN_KEY),
+            await readSetting(STRATEGY_BANK_LAST_RUN_KEY),
             resolveResearchJobConfig(env),
           );
           if (sbDecision.fire) {
@@ -141,7 +141,7 @@ export async function runScheduledScreeningSteps(
                 overallWinRate: track.winRate,
                 now,
               });
-              recordReselectionProposal(orm, userLogin, proposal);
+              await recordReselectionProposal(orm, userLogin, proposal, env as { AGENT_DB?: D1Database });
               proposals++;
             }
             if (proposals > 0) {
@@ -212,11 +212,11 @@ export async function runScheduledScreeningSteps(
             summary: `Scheduled discovery run: ${out.discoveryPersisted ?? 0} proposed goal(s) persisted (proposed-only; nothing activates without confirmation).`,
             actor: "scheduled-tick",
           });
-          if (isScreeningChannelsEnabled(readSetting)) {
+          if (await isScreeningChannelsEnabled(readSetting)) {
             try {
               const { deliverScreeningContent, createScreeningDeliverySenders } =
-                await import("./screeningDelivery");
-              const { resolveTenantChannelGate } = await import("./tenantChannelGate");
+                await import("@supra/pub/delivery");
+              const { resolveTenantChannelGate } = await import("@supra/pub/delivery");
               const channels: Array<"slack" | "email" | "webhook"> = ["slack", "webhook"];
               const emailTo =
                 researchConfig?.autoEmail && researchConfig?.emailTo

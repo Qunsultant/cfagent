@@ -16,21 +16,12 @@
  *   the outcome, fields, the draft text, and a publish-outcome context.
  */
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import { MemoryPendingApprovalStore } from "../src/agents/social/approvals";
-import {
-  approveAndPublish,
-  rejectSocialDraft,
-} from "../src/agents/social/approvalActions";
-import {
-  parseSocialAction,
-  handleSocialSlackInteraction,
-} from "../src/agents/social/interactions";
+import { MemorySocialLedger, MemoryPendingApprovalStore, approveAndPublish, rejectSocialDraft, parseSocialAction, handleSocialSlackInteraction } from "@supra/pub/delivery";
 import {
   createMemoryDryRunSink,
   type DryRunSink,
-} from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+  type SocialDraft,
+} from "@supra/pub";
 
 const DATE = "2026-10-26";
 const NOW = 1_769_000_000_000;

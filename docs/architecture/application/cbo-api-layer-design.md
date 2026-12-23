@@ -4,7 +4,7 @@
 - Date: 2026-11-18
 - Owner: Mars; author lane #CBO-mlops
 - Issue: #5343
-- ADR: [ADR 0034](../adr/0034-cbo-api-layer.md) (the decision record; this
+- ADR: [ADR 0034](../adr/application/0034-cbo-api-layer.md) (the decision record; this
   doc is the full detail behind it)
 - Design base: `origin/main` at `46b6537d6` (2026-11-18). All file:line
   citations were re-verified against this base unless marked otherwise.
@@ -89,7 +89,7 @@ handler-gate N+1. Missing pieces are CISO-owned (#945 follow-ups #5348 /
 
 - IAAA Slice 1: `(issuer, subject)` maps to a stable internal user id
   (`src/security/identityBinding.ts`); sessions carry `internalUserId`
-  (`docs/architecture/security/authn.md`).
+  (`docs/architecture/security/sechub-architecture.md`).
 - The dispatcher mints `x-user-login` ONLY from the verified session
   (`src/server/routes/platform.ts:472–479`: `requireAuth`, then the
   header set from `session.githubLogin`; caller-supplied headers are
@@ -97,7 +97,7 @@ handler-gate N+1. Missing pieces are CISO-owned (#945 follow-ups #5348 /
   the single minting point. The standard going forward — caller-supplied
   identity headers are stripped unless validated — is stated in
   `docs/architecture/code/09-api-standards.md` J3 and in
-  `docs/architecture/security/api-security.md` §1–§2 (dispatch order is a
+  `docs/architecture/security/sechub-architecture.md` §1–§2 (dispatch order is a
   security property; a future framework adapter must preserve the order
   exactly).
 - `SERVICE_USER_LOGIN` via `getServiceUserLogin`
@@ -119,7 +119,7 @@ handler-gate N+1. Missing pieces are CISO-owned (#945 follow-ups #5348 /
 - `authorize()` in `src/security/authorization.ts` is PURE POLICY,
   deliberately NOT live enforcement, called by NO route handler. The PDP
   enforces only `integration:connect` at the gates named in
-  `docs/architecture/security/authz.md` §6; session-gated routes never
+  `docs/architecture/security/sechub-architecture.md` §6; session-gated routes never
   consult it. The 17 permissions in `PERMISSIONS`
   (`authorization.ts:62–80`) include NO money/ledger/commercial
   permission. The PDP seam (`src/security/iaaaPdpSeam.ts:51`,
@@ -180,8 +180,8 @@ E6).
   decision embedded, frozen, revalidated at boundaries, delegation
   narrows-never-widens) — live wiring DELIBERATELY STAGED.
 - G-AUD-3 (system-principal login threading) is explicitly NOT closed
-  (`docs/architecture/security/tool-attribution-audit-1763.md` G-AUD-3;
-  `docs/architecture/security/agent-access-2171.md` R4); `system:` actors
+  (`docs/architecture/security/todo/records/tool-attribution-audit-1763.md` G-AUD-3;
+  `docs/architecture/design/sechub-design.md` R4); `system:` actors
   exist only as provenance strings (e.g. `system:bootstrap` in
   `authz.md` §3).
 

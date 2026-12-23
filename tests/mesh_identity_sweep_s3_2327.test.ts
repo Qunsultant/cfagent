@@ -78,7 +78,7 @@ vi.mock("../src/services/researchProviders", () => ({
 }));
 
 import { ResearchAgent } from "../src/agents/research-agent";
-import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
+import { runResearchAndPublish } from "@supra/pub/research";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import {
   triggerManualResearch,
@@ -655,7 +655,7 @@ describe("retired fallback literals — source evidence (#2327)", () => {
   it("runResearchSchedule resolves no default login for an unowned firing", () => {
     // Issue #3121 (SupraTik phase 1, item 2) — the callback moved to
     // ScheduledAgent; the login resolution + unowned skip live there.
-    const src = read("../src/agents/scheduled-agent.ts");
+    const src = read("../src/supra/supratik/core/callbackExecution.ts");
     const start = src.indexOf("async runResearchSchedule(");
     expect(start).toBeGreaterThan(-1);
     const section = src.slice(start, start + 1200);

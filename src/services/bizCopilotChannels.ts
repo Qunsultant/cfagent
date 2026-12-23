@@ -59,7 +59,6 @@
 
 import { handlePlatformChannelRoutes } from "../server/routes/handlers/platformChannels";
 import { platformPathParams } from "../data/platformUrlCatalog";
-import { isTenantIdShaped } from "../server/routes/handlers/platformTenants";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../types";
 import type { StoreOperators } from "../data/storeOperatorsPorts";
@@ -70,13 +69,7 @@ import {
   type TenantChannelId,
   type TenantChannelStore,
 } from "../data/tenantChannelPorts";
-import { BIZCOPILOT_REGISTRATION_ID } from "./bizCopilotTenants";
-import { copilotRegistrationForSourceTab } from "./copilotChannels";
-import {
-  channelDisabledError,
-  channelGateFromConfig,
-  mapScreeningChannelToTenantChannel,
-} from "./tenantChannelGate";
+import { channelDisabledError, channelGateFromConfig, mapScreeningChannelToTenantChannel } from "@supra/pub/delivery";
 
 /** The Channels page every BizCopilot channel result links, so the user can open and verify what was done. */
 export const BIZCOPILOT_CHANNELS_PAGE_URL =
@@ -113,159 +106,9 @@ export type BizCopilotChannelIntent =
       channel?: TenantChannelId;
     };
 
-function normalize(text: string): string {
-  return text.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "").trim();
-}
 
 /** Map a user-named channel to its id, or null for anything unrecognized — never a guess. */
-export function channelFromName(name: string): TenantChannelId | null {
-  const normalized = name.toLowerCase().replace(/\s+/g, " ").trim();
-  if (normalized === "email") return "email";
-  if (normalized === "slack") return "slack";
-  if (normalized === "webhook") return "webhook";
-  if (normalized === "copilot" || normalized === "copilot card") return "copilot";
-  if (normalized === "docs") return "docs";
-  return null;
-}
 
-const CHANNEL_NAME_PATTERN = "(email|slack|webhook|copilot(?: card)?|docs)";
-
-/**
- * Parse one channel command. Returns null for anything that is not
- * an explicit channel command — the turn then proceeds normally.
- * A recognizable command shape with its tenant id missing
- * returns a needs-identifier intent instead of null (#4701): the
- * turn then answers asking for the id, never falling through to
- * a model that denies the capability exists.
- */
-export function parseBizCopilotChannelIntent(text: string): BizCopilotChannelIntent | null {
-  const raw = normalize(text);
-  if (!raw) return null;
-
-  // Enable / disable: "enable email for tenant acme", "turn off
-  // slack for acme", "set webhook off for tenant acme".
-  const toggle = new RegExp(
-    `^(enable|disable|turn on|turn off|switch on|switch off) ${CHANNEL_NAME_PATTERN}(?: channel)?(?: for)? (?:tenant )?(\\S+)$`,
-    "i",
-  ).exec(raw);
-  if (toggle) {
-    const tenantId = toggle[3];
-    const channel = channelFromName(toggle[2]);
-    if (!channel || !isTenantIdShaped(tenantId)) return null;
-    const verb = toggle[1].toLowerCase();
-    const enabled = verb === "enable" || verb === "turn on" || verb === "switch on";
-    return { action: enabled ? "enable" : "disable", tenantId, channel };
-  }
-  const setToggle = new RegExp(
-    `^set ${CHANNEL_NAME_PATTERN}(?: channel)? (on|off)(?: for)? (?:tenant )?(\\S+)$`,
-    "i",
-  ).exec(raw);
-  if (setToggle) {
-    const tenantId = setToggle[3];
-    const channel = channelFromName(setToggle[1]);
-    if (!channel || !isTenantIdShaped(tenantId)) return null;
-    return {
-      action: setToggle[2].toLowerCase() === "on" ? "enable" : "disable",
-      tenantId,
-      channel,
-    };
-  }
-
-  // Enforcement, single channel: "is email enabled for tenant
-  // acme" — a question about the actual state, answered from the
-  // read config, never an assertion.
-  const enforcementOne = new RegExp(
-    `^is ${CHANNEL_NAME_PATTERN}(?: channel)? (enabled|disabled|on|off)(?: for| of)? (?:tenant )?(\\S+)$`,
-    "i",
-  ).exec(raw);
-  if (enforcementOne) {
-    const tenantId = enforcementOne[3];
-    const channel = channelFromName(enforcementOne[1]);
-    if (!channel || !isTenantIdShaped(tenantId)) return null;
-    return { action: "enforcement", tenantId, channel };
-  }
-
-  // Enforcement, whole tenant: "show enforcement for tenant
-  // acme", "what is the enforcement state for acme".
-  const enforcement =
-    /^(?:show|display|get)(?: me)? (?:the )?enforcement(?: state)?(?: for| of)? (?:tenant )?(\S+)$/i.exec(raw) ??
-    /^what is (?:the )?enforcement(?: state)?(?: for| of)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (enforcement) {
-    const tenantId = enforcement[1];
-    if (!isTenantIdShaped(tenantId)) return null;
-    return { action: "enforcement", tenantId };
-  }
-
-  // Enablement read: "show channels for tenant acme", "show
-  // channel enablement for acme", "what channels are enabled for
-  // tenant acme".
-  const show =
-    /^(?:show|display|get|list)(?: me)? (?:the )?(?:channel enablement|channels|channel settings)(?: for| of)? (?:tenant )?(\S+)$/i.exec(raw) ??
-    /^what channels are (?:enabled|on)(?: for| of)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (show) {
-    const tenantId = show[1];
-    if (!isTenantIdShaped(tenantId)) return null;
-    return { action: "show", tenantId };
-  }
-
-  // Needs-identifier asks (#4701): the command shapes above with
-  // the tenant id missing. These run AFTER the complete shapes so
-  // a complete command always wins; each returns the deterministic
-  // ask outcome, never a route call. A trailing "for" / "for
-  // tenant" / "of tenant" tail is accepted — the id is still
-  // missing, so the ask is the same.
-  const toggleAsk = new RegExp(
-    `^(enable|disable|turn on|turn off|switch on|switch off) ${CHANNEL_NAME_PATTERN}(?: channel)?(?: for(?: tenant)?)?$`,
-    "i",
-  ).exec(raw);
-  if (toggleAsk) {
-    const channel = channelFromName(toggleAsk[2]);
-    if (!channel) return null;
-    const verb = toggleAsk[1].toLowerCase();
-    const enabled = verb === "enable" || verb === "turn on" || verb === "switch on";
-    return { action: "needs-identifier", command: enabled ? "enable" : "disable", tenantId: null, channel };
-  }
-  const setToggleAsk = new RegExp(
-    `^set ${CHANNEL_NAME_PATTERN}(?: channel)? (on|off)(?: for(?: tenant)?)?$`,
-    "i",
-  ).exec(raw);
-  if (setToggleAsk) {
-    const channel = channelFromName(setToggleAsk[1]);
-    if (!channel) return null;
-    return {
-      action: "needs-identifier",
-      command: setToggleAsk[2].toLowerCase() === "on" ? "enable" : "disable",
-      tenantId: null,
-      channel,
-    };
-  }
-
-  const enforcementOneAsk = new RegExp(
-    `^is ${CHANNEL_NAME_PATTERN}(?: channel)? (enabled|disabled|on|off)(?: for| of)?(?: tenant)?$`,
-    "i",
-  ).exec(raw);
-  if (enforcementOneAsk) {
-    const channel = channelFromName(enforcementOneAsk[1]);
-    if (!channel) return null;
-    return { action: "needs-identifier", command: "enforcement", tenantId: null, channel };
-  }
-
-  if (
-    /^(?:show|display|get)(?: me)? (?:the )?enforcement(?: state)?(?: for| of)?(?: tenant)?$/i.test(raw) ||
-    /^what is (?:the )?enforcement(?: state)?(?: for| of)?(?: tenant)?$/i.test(raw)
-  ) {
-    return { action: "needs-identifier", command: "enforcement", tenantId: null };
-  }
-
-  if (
-    /^(?:show|display|get|list)(?: me)? (?:the )?(?:channel enablement|channels|channel settings)(?: for| of)?(?: tenant)?$/i.test(raw) ||
-    /^what channels are (?:enabled|on)(?: for| of)?(?: tenant)?$/i.test(raw)
-  ) {
-    return { action: "needs-identifier", command: "show", tenantId: null };
-  }
-
-  return null;
-}
 
 /** One channel's enforcement state: the flag, plus what dispatch does for it today. */
 export interface BizCopilotChannelEnforcement {
@@ -507,69 +350,3 @@ export async function executeBizCopilotChannelIntent(
   );
 }
 
-/**
- * The BizCopilot turn branch (called from
- * OrchestratorAgent.portBeforeTurn): on a BizCopilot turn whose
- * text parses as an explicit channel command, execute it
- * deterministically through the Channels page's own routes and
- * return the outcome context for the system prompt. Returns ""
- * when the turn is not a BizCopilot channel command — the turn
- * then proceeds normally. Route-level failures are outcomes in
- * the returned context, never thrown; only an unexpected
- * transport failure inside the handler throws, and the caller
- * turns it into an ERROR context.
- */
-export async function runBizCopilotChannelBranch(deps: {
-  sourceTab?: string;
-  userText: string;
-  env: Env;
-  userLogin: string;
-  audit: (type: string, payload: Record<string, unknown>) => void;
-  /** Issue #5867 — test seam: the IAAA audit store for the route handler's before-write record. */
-  auditStore?: AuditStore | null;
-  /** Test seams: the route handler composes the adapters from env when these are absent, exactly as the HTTP dispatch does. */
-  channels?: TenantChannelStore | null;
-  directory?: TenantDirectory | null;
-  operators?: Pick<StoreOperators, "listOperators"> | null;
-}): Promise<string> {
-  if (copilotRegistrationForSourceTab(deps.sourceTab) !== BIZCOPILOT_REGISTRATION_ID) return "";
-  const intent = parseBizCopilotChannelIntent(deps.userText);
-  if (!intent) return "";
-  try {
-    const context = await executeBizCopilotChannelIntent(intent, {
-      env: deps.env,
-      userLogin: deps.userLogin,
-      // Issue #5608 (G-11): the turn audit is the route handler's funnel
-      // on this path (see callChannelRoute) — without it a BizCopilot
-      // mutation emits no `platform-channel-admin` record.
-      audit: deps.audit,
-      // Issue #5867: forward the IAAA audit store seam (see
-      // BizCopilotChannelExecutorDeps).
-      auditStore: deps.auditStore,
-      channels: deps.channels,
-      directory: deps.directory,
-      operators: deps.operators,
-    });
-    deps.audit("bizcopilot.channel_action_executed", {
-      sourceTab: deps.sourceTab,
-      action: intent.action,
-      tenantId: intent.tenantId,
-      ...("channel" in intent && intent.channel ? { channel: intent.channel } : {}),
-      ...("command" in intent ? { command: intent.command } : {}),
-    });
-    return context;
-  } catch (error) {
-    deps.audit("bizcopilot.channel_action_failed", {
-      sourceTab: deps.sourceTab,
-      action: intent.action,
-      tenantId: intent.tenantId,
-      ...("channel" in intent && intent.channel ? { channel: intent.channel } : {}),
-      ...("command" in intent ? { command: intent.command } : {}),
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return [
-      "BIZCOPILOT_CHANNEL_ERROR:",
-      error instanceof Error ? error.message : "The channel action failed.",
-    ].join("\n");
-  }
-}

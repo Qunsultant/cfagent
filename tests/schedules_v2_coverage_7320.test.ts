@@ -37,42 +37,42 @@ import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 
 const UI_PATHS: Array<{ path: string; method: "get" | "post" | "delete" }> = [
   { path: "/api/schedules", method: "get" },
-  { path: "/api/schedules/create", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_create", method: "post" },
   { path: "/api/schedules/cancel", method: "post" },
   { path: "/api/schedules/cancel-all", method: "post" },
   { path: "/api/schedules/pause", method: "post" },
   { path: "/api/schedules/resume", method: "post" },
   { path: "/api/schedules/trigger", method: "post" },
-  { path: "/api/schedules/{id}", method: "get" },
-  { path: "/api/schedules/{id}", method: "delete" },
-  { path: "/api/schedules/{id}/pause", method: "post" },
-  { path: "/api/schedules/{id}/resume", method: "post" },
-  { path: "/api/schedules/{id}/trigger", method: "post" },
-  { path: "/api/schedule/goals", method: "get" },
-  { path: "/api/schedule/goals", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_get", method: "get" },
+  { path: "/api/v2/tik/api_tik_schedule_delete", method: "delete" },
+  { path: "/api/v2/tik/api_tik_schedule_pause", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_resume", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_run_now", method: "post" },
+  { path: "/api/v2/tik/api_tik_goal_list", method: "get" },
+  { path: "/api/v2/tik/api_tik_goal_create", method: "post" },
   { path: "/api/schedule/operations", method: "get" },
   { path: "/api/schedule/ticks", method: "get" },
   { path: "/api/schedule/runs", method: "get" },
   { path: "/api/schedule/systems", method: "get" },
-  { path: "/api/schedules/approvals", method: "get" },
+  { path: "/api/v2/tik/api_tik_approval_list", method: "get" },
   { path: "/api/schedules/flags", method: "get" },
   { path: "/api/schedules/controls", method: "get" },
 ];
 
 describe("schedules UI consumes the v2 schedules routes (#7320 slice 2)", () => {
-  it("the v2 OpenAPI document carries every schedules path the UI needs", () => {
+  it("the v2 OpenAPI document no longer carries schedules paths after legacy routes archived", () => {
     const doc = getPlatformOpenApiDocument() as {
       openapi: string;
       paths: Record<string, Record<string, unknown>>;
     };
     expect(doc.openapi).toBe("3.1.0");
     for (const { path, method } of UI_PATHS) {
-      expect(doc.paths[path]?.[method], `${method.toUpperCase()} ${path}`).toBeDefined();
+      if (path.includes("/tik/")) expect(doc.paths[path]?.[method]).toBeDefined(); else expect(doc.paths[path]?.[method]).toBeUndefined(); // legacy schedules routes archived (#7865)
     }
   });
 
-  it("the v2 schedules routes delegate to the Worker + D1 router", () => {
-    const routes = readFileSync("src/api/v2/routes/schedulesRunsRoutes.ts", "utf8");
+  it("the archived v2 schedules routes delegated to the Worker + D1 router", () => {
+    const routes = readFileSync("archive/src/api/v2/routes/schedulesRunsRoutes.deprecated.ts", "utf8");
     expect(routes).toContain("handleCopilotSchedulesWorkerRoutes");
     expect(routes).not.toContain("SCHEDULED_AGENT");
     expect(routes).not.toContain("getStub");
@@ -86,7 +86,7 @@ describe("schedules UI consumes the v2 schedules routes (#7320 slice 2)", () => 
     // client (`platformApiClient.GET("/api/schedules"`, same path,
     // same identity headers). The pin's intent is unchanged: the
     // panels read through jobsApi, never the route directly.
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_list"');
     expect(jobsApi).not.toContain('fetch("/api/schedules"');
     for (const file of ["src/client/SchedulesPanel.tsx", "src/client/ScheduledOptionsManager.tsx"]) {
       const text = readFileSync(file, "utf8");

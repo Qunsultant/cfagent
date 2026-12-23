@@ -80,7 +80,6 @@ describe("chat await budget (#4202 — DO duration)", () => {
 
   it("is the only budget the two await loops carry (no copied literal can restore 15 minutes)", () => {
     for (const file of [
-      "src/agents/orchestrator/meshScreenDoor.ts",
       "src/agents/orchestrator/nlqPorts.ts",
     ]) {
       const src = read(file);
@@ -88,9 +87,6 @@ describe("chat await budget (#4202 — DO duration)", () => {
       expect(src).not.toContain("15 * 60_000");
       expect(src).not.toMatch(/AWAIT_DEADLINE_MS\s*=\s*15/);
     }
-    expect(read("src/agents/orchestrator/meshScreenDoor.ts")).not.toContain(
-      "SCREEN_DOOR_AWAIT_DEADLINE_MS =",
-    );
     expect(read("src/agents/orchestrator/nlqPorts.ts")).not.toContain(
       "CHAT_SCREEN_AWAIT_DEADLINE_MS =",
     );
@@ -98,7 +94,6 @@ describe("chat await budget (#4202 — DO duration)", () => {
 
   it("is the only poll cadence the await loops carry (#4782 S3 — no copied poll literal)", () => {
     for (const file of [
-      "src/agents/orchestrator/meshScreenDoor.ts",
       "src/agents/orchestrator/nlqPorts.ts",
     ]) {
       const src = read(file);

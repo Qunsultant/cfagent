@@ -60,8 +60,8 @@ import type { QuoteResult } from "../src/trading";
 const T0 = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString();
 
-const QUOTES_JOB_ID = "yahoo-nasdaq100-quotes";
-const FUNDAMENTALS_JOB_ID = "yahoo-nasdaq100-fundamentals";
+const QUOTES_JOB_ID = "yahoo-quotes";
+const FUNDAMENTALS_JOB_ID = "yahoo-fundamentals";
 
 function quoteFor(symbol: string): QuoteResult {
   return {

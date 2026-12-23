@@ -35,7 +35,7 @@ const REPLAY_BASE = {
 };
 
 describe("G2 pattern catalog", () => {
-  it("pins a catalog version and names trend_breakout's unmapped guardrail", () => {
+  it("pins a catalog version and names trend_breakout's unmapped guardrail", async () => {
     const pattern = stockPatternById("trend_breakout");
     expect(pattern).toBeDefined();
     expect(pattern!.version).toBe("1");
@@ -44,22 +44,22 @@ describe("G2 pattern catalog", () => {
     expect(pattern!.guardrails.volumeRatioMin).toBe(1.2);
   });
 
-  it("maps pullback_reversion's rsiMax onto maxRsi with no unmapped guardrails", () => {
+  it("maps pullback_reversion's rsiMax onto maxRsi with no unmapped guardrails", async () => {
     const pattern = stockPatternById("pullback_reversion");
     expect(pattern!.screenFilter).toEqual({ maxRsi: 30 });
     expect(pattern!.unmappedGuardrails).toEqual([]);
   });
 
-  it("lists stock patterns only", () => {
+  it("lists stock patterns only", async () => {
     expect(listStockPatterns().map((p) => p.id)).toEqual(["trend_breakout", "pullback_reversion"]);
   });
 });
 
 describe("G2 Apply handoff (URL params)", () => {
-  it("round-trips a pattern through build/parse, filter + unmapped guardrails intact", () => {
+  it("round-trips a pattern through build/parse, filter + unmapped guardrails intact", async () => {
     const pattern = stockPatternById("trend_breakout")!;
     const params = buildAppliedPatternParams(pattern);
-    const search = `?tab=stock-hub&view=new-screen&${new URLSearchParams(params).toString()}`;
+    const search = `?tab=stock-screener-v2&view=new-screen&${new URLSearchParams(params).toString()}`;
     const parsed = parseAppliedPatternParams(search);
     expect(parsed).not.toBeNull();
     expect(parsed!.patternId).toBe("trend_breakout");
@@ -71,8 +71,8 @@ describe("G2 Apply handoff (URL params)", () => {
     expect(criteria.momentum).toEqual({ enabled: true, value: "bullish_breakout" });
   });
 
-  it("returns null with no applied pattern, and drops malformed fields instead of guessing", () => {
-    expect(parseAppliedPatternParams("?tab=stock-hub&view=new-screen")).toBeNull();
+  it("returns null with no applied pattern, and drops malformed fields instead of guessing", async () => {
+    expect(parseAppliedPatternParams("?tab=stock-screener-v2&view=new-screen")).toBeNull();
     const parsed = parseAppliedPatternParams(
       "?appliedPattern=trend_breakout&appliedMaxRsi=banana&appliedMomentum=bogus",
     );
@@ -80,7 +80,7 @@ describe("G2 Apply handoff (URL params)", () => {
     expect(parsed!.version).toBe("1");
   });
 
-  it("names unmapped guardrails as qualifications, never as filters", () => {
+  it("names unmapped guardrails as qualifications, never as filters", async () => {
     const lines = patternQualificationLines([{ key: "volumeRatioMin", value: 1.2 }]);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/volumeRatioMin = 1\.2/);
@@ -89,8 +89,8 @@ describe("G2 Apply handoff (URL params)", () => {
 });
 
 describe("G2 spec + canonical body", () => {
-  it("carries a request body's patternRef and qualifications into the spec and canonical fields, not the filter", () => {
-    const result = buildStockScreenRunSpec({
+  it("carries a request body's patternRef and qualifications into the spec and canonical fields, not the filter", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: {
@@ -116,8 +116,8 @@ describe("G2 spec + canonical body", () => {
     ]);
   });
 
-  it("a hand-built run carries no patternRef and no qualifications", () => {
-    const result = buildStockScreenRunSpec({
+  it("a hand-built run carries no patternRef and no qualifications", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { momentum: "bullish_breakout" } as never,
@@ -132,7 +132,7 @@ describe("G2 spec + canonical body", () => {
     expect(specCanonicalFields(result.spec)).not.toHaveProperty("patternRef");
   });
 
-  it("parseStockScreenRequest splits pattern provenance out of the filter and rejects a bad shape", () => {
+  it("parseStockScreenRequest splits pattern provenance out of the filter and rejects a bad shape", async () => {
     const parsed = parseStockScreenRequest({
       momentum: "bullish_breakout",
       patternRef: { patternId: "trend_breakout", version: "1" },
@@ -147,7 +147,7 @@ describe("G2 spec + canonical body", () => {
 });
 
 describe("G2 replay", () => {
-  it("replays an object-form patternRef and its qualifications", () => {
+  it("replays an object-form patternRef and its qualifications", async () => {
     const env = buildReplayFromRecord({
       id: "rep-1",
       runId: "screener:2026-11-02T09:30:00.000Z",
@@ -165,7 +165,7 @@ describe("G2 replay", () => {
     expect(env.partial).toBe(false);
   });
 
-  it("still passes a legacy string patternRef through unchanged", () => {
+  it("still passes a legacy string patternRef through unchanged", async () => {
     const env = buildReplayFromRecord({
       id: "rep-1",
       runId: "screener:x",
@@ -176,7 +176,7 @@ describe("G2 replay", () => {
     expect(env.patternRef).toBe("pattern:breakout:v1");
   });
 
-  it("marks a malformed patternRef partial instead of inventing one", () => {
+  it("marks a malformed patternRef partial instead of inventing one", async () => {
     const env = buildReplayFromRecord({
       id: "rep-1",
       runId: "screener:x",

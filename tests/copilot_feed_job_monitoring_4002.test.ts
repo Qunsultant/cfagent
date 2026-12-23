@@ -60,7 +60,7 @@ function expectMonitoringRule(prompt: string): void {
 describe("feed-job monitoring steering (#4002)", () => {
   it("the monitoring rule names the existing paths: MCP status tool, REST feed routes, runs ledger", () => {
     expectMonitoringRule(STOCK_COPILOT_FEED_JOB_MONITORING_RULE);
-    expect(STOCK_COPILOT_FEED_JOB_MONITORING_RULE).toContain("yahoo-nasdaq100-sentiment");
+    expect(STOCK_COPILOT_FEED_JOB_MONITORING_RULE).toContain("yahoo-sentiment");
   });
 
   it("the default Stock Copilot steering carries the monitoring rule", () => {

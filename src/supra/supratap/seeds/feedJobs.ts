@@ -25,7 +25,8 @@
  * (read-only in-memory composition, never a DB write).
  */
 import type { DataProviderId, IndexId } from "../../../trading";
-import { INDEX_REFRESH_INDICES } from "../../../services/indexListJob";
+import { INDEX_REFRESH_INDICES } from "../core/indexListJob";
+import type { IndexListAdapterKind } from "../ports/indexListStrategy";
 
 /** One feed job as the seed file lists it. */
 export interface FeedJobSeed {
@@ -57,6 +58,10 @@ export interface FeedJobSeed {
   indices?: readonly IndexId[];
   /** Universe jobs only: the refresh cadence in minutes. */
   cadenceMinutes?: number;
+  /** Universe jobs only (#8045): provider strategy identity the factory resolves. */
+  adapterKind?: IndexListAdapterKind;
+  /** Universe jobs only (#8045): freshness budget in days for stored lists. */
+  freshnessDays?: number;
 }
 
 /**
@@ -67,7 +72,7 @@ export interface FeedJobSeed {
  */
 export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
   {
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     family: "index100",
@@ -77,7 +82,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     parameterizedUniverse: true,
   },
   {
-    jobId: "yahoo-nasdaq100-fundamentals",
+    jobId: "yahoo-fundamentals",
     sourceId: "yahoo",
     dataset: "fundamentals",
     family: "index100",
@@ -90,7 +95,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     parameterizedUniverse: true,
   },
   {
-    jobId: "yahoo-nasdaq100-technicals",
+    jobId: "yahoo-technicals",
     sourceId: "yahoo",
     dataset: "technicals",
     family: "index100",
@@ -102,7 +107,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     parameterizedUniverse: true,
   },
   {
-    jobId: "yahoo-nasdaq100-sentiment",
+    jobId: "yahoo-sentiment",
     sourceId: "yahoo",
     dataset: "sentiment",
     family: "index100",
@@ -114,7 +119,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     parameterizedUniverse: true,
   },
   {
-    jobId: "alpaca-nasdaq100-quotes",
+    jobId: "alpaca-quotes",
     sourceId: "alpaca",
     dataset: "quotes",
     family: "index100",
@@ -124,7 +129,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     parameterizedUniverse: true,
   },
   {
-    jobId: "etrade-nasdaq100-quotes",
+    jobId: "etrade-quotes",
     sourceId: "etrade",
     dataset: "quotes",
     family: "index100",
@@ -134,7 +139,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     parameterizedUniverse: true,
   },
   {
-    jobId: "public-nasdaq100-quotes",
+    jobId: "public-quotes",
     sourceId: "public",
     dataset: "quotes",
     family: "index100",
@@ -190,6 +195,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     // taxonomy (DataProviderId) and the universe step's lineage
     // already names "nasdaq" for every universe run.
     indices: INDEX_REFRESH_INDICES.wikipedia,
+    adapterKind: "wikipedia",
+    freshnessDays: 10,
   },
   {
     jobId: "holdings-universe",
@@ -205,6 +212,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     // The holdings fetcher
     // (§4) is the source; the job is the schedule.
     indices: INDEX_REFRESH_INDICES.holdings,
+    adapterKind: "ishares-holdings",
+    freshnessDays: 3,
   },
   {
     jobId: "listings-universe",
@@ -217,6 +226,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     // #6799 — the listings-derived refresh group (tech, etf,
     // lev_etf). Monthly default (owner 2026-12-10).
     indices: INDEX_REFRESH_INDICES.listings,
+    adapterKind: "nasdaq-listings",
+    freshnessDays: 10,
   },
 ];
 
@@ -228,7 +239,7 @@ export function isSeededFeedJobId(jobId: string): boolean {
 /**
  * The 15 fixed-universe Yahoo quotes jobs retired in #7523. Each is
  * served by the ONE parameterized Yahoo quotes job
- * (`yahoo-nasdaq100-quotes`) with a `universe` run input naming the
+ * (`yahoo-quotes`) with a `universe` run input naming the
  * stored index list the retired job used to name. The seeding job
  * disables the retired jobs' stored definitions (schedule off) so a
  * stored copy can never fire again; the alias map below keeps every
@@ -269,14 +280,35 @@ export const RETIRED_FEED_JOB_SEEDS: readonly {
  * naming `sp500` still pulls the S&P 500 list — through the one
  * parameterized job, not a second definition.
  */
+/**
+ * Issue #7654 — provider x dataset renames: the universe-baked
+ * ids retired; universe is a run input, never part of the id.
+ * Old ids resolve to the renamed job with universe nasdaq100.
+ */
+export const RENAMED_FEED_JOB_ALIASES: Readonly<Record<
+  string,
+  { jobId: string; universe: string; label: string }
+>> = {
+  "yahoo-nasdaq100-quotes": { jobId: "yahoo-quotes", universe: "nasdaq100", label: "Yahoo quotes — Nasdaq-100" },
+  "yahoo-nasdaq100-fundamentals": { jobId: "yahoo-fundamentals", universe: "nasdaq100", label: "Yahoo fundamentals — Nasdaq-100" },
+  "yahoo-nasdaq100-technicals": { jobId: "yahoo-technicals", universe: "nasdaq100", label: "Yahoo technicals — Nasdaq-100" },
+  "yahoo-nasdaq100-sentiment": { jobId: "yahoo-sentiment", universe: "nasdaq100", label: "Yahoo sentiment — Nasdaq-100" },
+  "alpaca-nasdaq100-quotes": { jobId: "alpaca-quotes", universe: "nasdaq100", label: "Alpaca quotes — Nasdaq-100" },
+  "etrade-nasdaq100-quotes": { jobId: "etrade-quotes", universe: "nasdaq100", label: "E*TRADE quotes — Nasdaq-100" },
+  "public-nasdaq100-quotes": { jobId: "public-quotes", universe: "nasdaq100", label: "Public.com quotes — Nasdaq-100" },
+};
+
 export const RETIRED_FEED_JOB_ALIASES: Readonly<Record<
   string,
-  { jobId: "yahoo-nasdaq100-quotes"; universe: string; label: string }
->> = Object.fromEntries(
-  RETIRED_FEED_JOB_SEEDS.flatMap((retired) =>
-    [retired.jobId, ...retired.aliases].map((name) => [
-      name,
-      { jobId: "yahoo-nasdaq100-quotes" as const, universe: retired.universe, label: retired.label },
-    ]),
+  { jobId: string; universe: string; label: string }
+>> = {
+  ...Object.fromEntries(
+    RETIRED_FEED_JOB_SEEDS.flatMap((retired) =>
+      [retired.jobId, ...retired.aliases].map((name) => [
+        name,
+        { jobId: "yahoo-quotes", universe: retired.universe, label: retired.label },
+      ]),
+    ),
   ),
-);
+  ...RENAMED_FEED_JOB_ALIASES,
+};

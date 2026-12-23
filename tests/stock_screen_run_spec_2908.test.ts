@@ -34,8 +34,8 @@ function baseSpec(overrides: Partial<StockScreenRunSpec> = {}): StockScreenRunSp
 }
 
 describe("buildStockScreenRunSpec provenance (G1)", () => {
-  it("REST etrade spec carries trigger manual + userLogin from the route", () => {
-    const result = buildStockScreenRunSpec({
+  it("REST etrade spec carries trigger manual + userLogin from the route", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: {},
@@ -52,8 +52,8 @@ describe("buildStockScreenRunSpec provenance (G1)", () => {
     expect(result.spec.patternRef).toBeUndefined();
   });
 
-  it("goal source defaults trigger to goal", () => {
-    const result = buildStockScreenRunSpec({
+  it("goal source defaults trigger to goal", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: {},
@@ -66,8 +66,8 @@ describe("buildStockScreenRunSpec provenance (G1)", () => {
     expect(result.spec.trigger).toBe("goal");
   });
 
-  it("builder carries schedule/job/goal ids and pinned pattern + resolved preset refs", () => {
-    const result = buildStockScreenRunSpec({
+  it("builder carries schedule/job/goal ids and pinned pattern + resolved preset refs", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: {},
@@ -106,7 +106,7 @@ describe("withRunProvenance (G1)", () => {
     expect(out.patternRef).toBeUndefined();
   });
 
-  it("defined values win, undefined values never overwrite", () => {
+  it("defined values win, undefined values never overwrite", async () => {
     const out = withRunProvenance(baseSpec({ jobId: "job-1" }), { trigger: "scheduled" });
     expect(out.trigger).toBe("scheduled");
     expect(out.jobId).toBe("job-1");
@@ -114,14 +114,14 @@ describe("withRunProvenance (G1)", () => {
 });
 
 describe("workflowTriggerForSpec + specCanonicalFields (G1)", () => {
-  it("only scheduled maps to a scheduled workflow trigger", () => {
+  it("only scheduled maps to a scheduled workflow trigger", async () => {
     expect(workflowTriggerForSpec(baseSpec({ trigger: "scheduled" }))).toBe("scheduled");
     for (const trigger of ["manual", "nlq", "mesh", "goal", "research"] as const) {
       expect(workflowTriggerForSpec(baseSpec({ trigger }))).toBe("manual");
     }
   });
 
-  it("canonical fields carry only defined provenance", () => {
+  it("canonical fields carry only defined provenance", async () => {
     const fields = specCanonicalFields(
       baseSpec({
         trigger: "scheduled",
@@ -186,7 +186,7 @@ describe("broker reads the spec, never re-derives (G1)", () => {
 });
 
 describe("planner + goal spec (G1)", () => {
-  it("planFromSpec derives a scheduled plan from a scheduled spec", () => {
+  it("planFromSpec derives a scheduled plan from a scheduled spec", async () => {
     // Issue #4431 (S5/N3): the planner requires a provider — a
     // scheduled spec carries the resolved one (F6 #3655).
     const plan = planFromSpec(baseSpec({ trigger: "scheduled", universe: "TECH", provider: "etrade" }));
@@ -195,7 +195,7 @@ describe("planner + goal spec (G1)", () => {
     expect(manual.idempotencyKey.startsWith("screener:manual:TECH:")).toBe(true);
   });
 
-  it("goal spec carries trigger goal + goalId + userLogin", () => {
+  it("goal spec carries trigger goal + goalId + userLogin", async () => {
     const spec = goalStockSpecFromPlan(
       { goalKind: "growth", outlook: "bullish", structures: ["stocks"], stockFilter: {}, optionsFilter: {} } as never,
       { goalId: "goal-7", userLogin: "alice" },

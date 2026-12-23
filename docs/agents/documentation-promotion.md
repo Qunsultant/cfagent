@@ -90,3 +90,24 @@ is zero; counting exists only to detect. No monthly rollup.
   artifact proving it happened.
 - Process, never re-discussed: the rule is applied, and failures are fixed
   at the mechanism the day they occur.
+
+## 6. Three-document sync (capability doc + design doc + SupraWays)
+
+Owner direction 2026-12-11, landed in repo 2026-12-16 (#7631). Every slice
+that builds or optimizes a capability keeps its three documents in sync **in
+the same PR**:
+
+1. **Capability doc** `docs/supra/<capability>.md` — what the capability is,
+   its contract, boundaries, and landed-versus-open state.
+2. **Design doc** `docs/architecture/design/<capability>-design.md` — how the
+   slice implements it: flows, file homes, migration/strangler plan,
+   decisions and alternatives. No slice, no design doc.
+3. **SupraWays** `docs/supra/supraways/<capability>-supraway.md` — the
+   binding pattern for the capability.
+
+A slice that changes capability behaviour, doors, homes, or boundaries and
+updates only one or two of the three is incomplete; the missing update rides
+the same PR, never a later docs-only PR. Cross-capability substrate flow
+belongs in `docs/supra/suprahub.md`, referenced by the capability docs, not
+restated in each one. Read the existing capability doc before claiming a
+documentation gap or drafting a parallel document.

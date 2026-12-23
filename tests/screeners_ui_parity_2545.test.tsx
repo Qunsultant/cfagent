@@ -31,11 +31,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { parseStockScreenRequest, buildSchedulePayload } from "../src/trading";
-import {
-  screenerOutcomeFromRunResult,
-  plannedDeliveryChannels,
-  type ScreenerFollowupConfig,
-} from "../src/services/screenerFollowups";
+import { screenerOutcomeFromRunResult, plannedDeliveryChannels, type ScreenerFollowupConfig } from "@supra/pub/delivery";
 import { buildStockRunRequestBody } from "../src/client/ScreenersHub";
 import {
   buildOptionsRunNowPayload,
@@ -373,7 +369,7 @@ describe("ScheduledOptionsRunForm (#2545)", () => {
 
 describe("panel wiring pins (#2545)", () => {
   it("the Stocks panel form carries the delivery fields and builds through the shared helper (#2896)", () => {
-    const hub = read("src/client/StockHub.tsx");
+    const hub = read("src/client/EquityHub.tsx");
     expect(hub).toContain("buildStockRunRequestBody");
     expect(hub).toContain("Email recipients");
     expect(hub).toContain("Webhook URL");

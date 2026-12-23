@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { WorkflowJobsPanel, type WorkflowJobRow } from "../src/client/WorkflowJobsPanel";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 export function jobRow(over: Partial<WorkflowJobRow> = {}): WorkflowJobRow {
-  return { jobId:"yahoo-nasdaq100-quotes", name:"Quotes", family:"feed", providerId:"yahoo", dataset:"quotes",
+  return { jobId:"yahoo-quotes", name:"Quotes", family:"feed", providerId:"yahoo", dataset:"quotes",
     runInputs:[], consumers:[], universeLabel:"Nasdaq-100", state:"idle", stuck:false, runStartedAt:null,
     currentRunId:null, lastRun:null, output:null, schedule:null, nextScheduledRun:null, chain:null, ...over };
 }

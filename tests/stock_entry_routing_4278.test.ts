@@ -482,7 +482,37 @@ describe("seam: shard aggregation (#4278)", () => {
 /* ------------------------------------------------------------------ */
 
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
-import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
+import { handleMarketDataCompareScreenRoutes as handleMarketDataCompareRoutesOnly } from "../src/server/routes/handlers/marketDataResearch";
+import { createScreenerService } from "../src/supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+
+/** #7838: screen paths serve through the SupraRes service. */
+async function handleMarketDataCompareScreenRoutes(
+  execution: never,
+  universal: never,
+  ctx: any,
+  request: Request,
+  url: URL,
+  path: string,
+  sessionId: string,
+) {
+  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
+    return handleLegacyScreenerServicePath(
+      createScreenerService(ctx.env, {
+        audit: ctx.audit,
+        readSettingRaw: ctx.readSettingRaw,
+        runStockScreenViaEngine: ctx.runStockScreenViaEngine,
+        persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
+      }),
+      request,
+      path,
+      request.headers.get("x-user-login") ?? "",
+      20,
+    );
+  }
+  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+}
+
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 import { dispatchScreenerA2A } from "../src/agents/screenerA2aDispatch";
 
@@ -557,7 +587,8 @@ describe("site: etrade broker screen (#4278)", () => {
     expect(body.stocks).toEqual(result.allStocks);
     expect(body.discoveryMessage).toBe("2 matches");
     expect(body.pdfKey).toBe("pdf-1");
-    expect(body.reportUrl).toBe("/api/screener/report.pdf?key=pdf-1");
+    // #7838: report downloads ride the generated v2 door.
+    expect(body.reportUrl).toBe("/api/v2/screener/report.pdf?key=pdf-1");
     expect(audits).toContain("etrade.screened");
     // The workflow's store + deliver steps own the finished run;
     // the route must not persist/deliver it a second time.
@@ -665,6 +696,12 @@ describe("site: etrade broker screen (#4278)", () => {
 });
 
 describe("site: market-data research screen (#4278)", () => {
+  // #7838: the retired /screener/screens handler branch is gone;
+  // the market-data screen serves through the SupraRes service at
+  // /market-data/screen (legacy dispatch) and the generated v2
+  // door (GET /api/v2/screener/screens). These site pins drive
+  // the legacy dispatch, which preserves the full seam contract
+  // (incl. the 429 runId the v2 response projection strips).
   function marketCtx(seam: unknown) {
     const persisted: unknown[] = [];
     const audits: string[] = [];

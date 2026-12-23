@@ -82,7 +82,8 @@ describe("schedule systems inventory", () => {
     const liveCrons = [...active.matchAll(/"([^"]+)"\s*,?\s*$/gm)]
       .map((m) => m[1])
       .filter((s) => s.includes("*"));
-    expect(liveCrons).toEqual(["0 * * * *", "*/30 * * * *"]);
+        // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
+    expect(liveCrons).toEqual([]);
     for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       const lines = wrangler.split("\n").filter((l) => l.includes(`"${cron}"`));
       expect(lines.length, `${cron} is stated`).toBeGreaterThan(0);

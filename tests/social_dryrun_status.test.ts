@@ -21,16 +21,11 @@
  * only — no test touches a real platform.
  */
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger, isSocialDraft } from "../src/agents/social/ledger";
+import { MemorySocialLedger, isSocialDraft, MemoryPendingApprovalStore, approveDraft, rejectDraft, buildDailyDrafts, publishDueDrafts, executeSocialGoal } from "@supra/pub/delivery";
 import {
-  MemoryPendingApprovalStore,
-  approveDraft,
-  rejectDraft,
-} from "../src/agents/social/approvals";
-import { buildDailyDrafts, publishDueDrafts } from "../src/agents/socialAgent";
-import { executeSocialGoal } from "../src/agents/social/goalExecutor";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+  createMemoryDryRunSink,
+  type SocialDraft,
+} from "@supra/pub";
 
 const DATE = "2026-10-26";
 const MON_0900 = Date.parse("2026-10-26T13:00:00Z");

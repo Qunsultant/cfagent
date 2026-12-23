@@ -15,9 +15,8 @@ import { handleHuntApiRoutes } from "../huntHonoApp";
 import { registerMcpMountRoutes, handleUnifiedMcpRoutes } from "./routes/mcpMountRoutes";
 import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
-import { registerSchedulesRunsRoutes, handleUnifiedSchedulesRunsRoutes } from "./routes/schedulesRunsRoutes";
-import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "./routes/iaaaRoutes";
-import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "./routes/authPublicRoutes";
+import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/doors/iaaaRoutes";
+import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/doors/authPublicRoutes";
 import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
@@ -36,7 +35,6 @@ function getUnifiedDomainSpecApp() {
     registerMcpMountRoutes(app);
     registerOpportunityHuntRoutes(app as never);
     registerMarketDataRoutes(app);
-    registerSchedulesRunsRoutes(app);
     registerIaaaRoutes(app);
     registerAuthPublicRoutes(app);
     registerCommercialRoutes(app);
@@ -57,7 +55,6 @@ function getDomainDispatchers() {
     handleUnifiedCatalogRoutes,
     handleUnifiedMcpRoutes,
     handleUnifiedMarketDataRoutes,
-    handleUnifiedSchedulesRunsRoutes,
     handleUnifiedIaaaRoutes,
     handleUnifiedAuthPublicRoutes,
     handleUnifiedCommercialRoutes,

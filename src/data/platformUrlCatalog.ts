@@ -17,7 +17,7 @@
  * - the clients (`src/client/*Api.ts`, panels, bizCopilot services) build
  *   paths from `platformPath(id)` / `platformPathParams(id, params)`;
  * - the shared schemas registry (`src/api/commercialSchemas.ts`) and the
- *   ONE OpenAPI spec (`src/supra/suprasec/doors/openapiSpec.ts`) enumerate the routes
+ *   ONE OpenAPI spec (the platform document, #7706) enumerate the routes
  *   from this module.
  *
  * Shape notes (the handlers keep their dispatch structure; only the

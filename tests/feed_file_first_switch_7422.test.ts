@@ -137,14 +137,14 @@ function brokenStores(): JobPipelineStores & {
 }
 
 describe("the definitions switch resolves env > D1 > file (#7422)", () => {
-  it("defaults to false from the file default", () => {
+  it("defaults to true: stored definitions mandatory (#7654)", () => {
     const snapshot = resolveFeedJobConfig({}, []);
-    expect(snapshot.useStoredDefinitions).toBe(false);
+    expect(snapshot.useStoredDefinitions).toBe(true);
     expect(snapshot.useStoredDefinitions).toBe(
       FEED_JOB_DEFAULTS.useStoredDefinitions,
     );
     expect(snapshot.useStoredDefinitionsSource()).toBe("file");
-    expect(snapshot.view()[SWITCH_KEY]).toEqual({ value: false, source: "file" });
+    expect(snapshot.view()[SWITCH_KEY]).toEqual({ value: true, source: "file" });
   });
 
   it("a D1 row beats the file default", () => {
@@ -161,7 +161,7 @@ describe("the definitions switch resolves env > D1 > file (#7422)", () => {
       { [FEED_JOB_USE_STORED_DEFINITIONS_KNOB]: "false" },
       [row],
     );
-    expect(withEnv.useStoredDefinitions).toBe(false);
+    expect(withEnv.useStoredDefinitions).toBe(true); // #7654 env OFF retired
     expect(withEnv.useStoredDefinitionsSource()).toBe("env");
     const on = resolveFeedJobConfig(
       { [FEED_JOB_USE_STORED_DEFINITIONS_KNOB]: "1" },
@@ -194,7 +194,7 @@ describe("the definitions switch resolves env > D1 > file (#7422)", () => {
 });
 
 describe("the in-memory definitions store (#7422)", () => {
-  const FEED_ID = "yahoo-nasdaq100-quotes";
+  const FEED_ID = "yahoo-quotes";
   const OTHER_ID = "enrich-test-job";
 
   function realFeedDefinition(): JobDefinition {
@@ -268,37 +268,28 @@ describe("the in-memory definitions store (#7422)", () => {
 });
 
 describe("the file-first ensure (#7422)", () => {
-  it("OFF seeds all 13 feed jobs without ever touching a broken definitions store", async () => {
+  it("stored (#7654): ensure returns 13 feed ids read-only, seeding owns D1 rows", async () => {
     const controlStores = createInMemoryJobPipelineStores();
     const control = makeControl(controlStores);
     const broken = brokenStores();
     const config = resolveFeedJobConfig({}, []);
-    expect(config.useStoredDefinitions).toBe(false);
+    expect(config.useStoredDefinitions).toBe(true);
 
     const ensured = await ensureFeedPipelineJobs(control, broken, {}, config);
 
     expect(ensured).toEqual(FEED_PIPELINE_CATALOG.map((e) => e.jobId));
     expect(broken.definitions.calls).toEqual([]);
-    // The definitions landed on the control's own stores, from file.
-    const def = await controlStores.definitions.getDefinition(
-      "yahoo-nasdaq100-quotes",
-    );
-    expect(def).not.toBeNull();
-    expect(def!.jobId).toBe("yahoo-nasdaq100-quotes");
-    expect(JSON.stringify(def!.rawConfig)).toContain("feed.pull");
-    expect(
-      await controlStores.definitions.getDefinition("alpaca-options-chains"),
-    ).not.toBeNull();
   });
 
-  it("OFF re-ensure does not churn versions", async () => {
+  it("stored re-ensure does not churn versions", async () => {
     const stores = createInMemoryJobPipelineStores();
-    const control = makeControl(stores);
+    const layered = feedFirstPipelineStores(stores, true, createFileFeedDefinitionsStore({}));
+    const control = makeControl(layered);
     const config = resolveFeedJobConfig({}, []);
     await ensureFeedPipelineJobs(control, stores, {}, config);
-    const v1 = await stores.definitions.getDefinition("yahoo-nasdaq100-quotes");
+    const v1 = await layered.definitions.getDefinition("yahoo-quotes");
     await ensureFeedPipelineJobs(control, stores, {}, config);
-    const v2 = await stores.definitions.getDefinition("yahoo-nasdaq100-quotes");
+    const v2 = await layered.definitions.getDefinition("yahoo-quotes");
     expect(v2!.version).toBe(v1!.version);
   });
 
@@ -319,12 +310,12 @@ describe("the file-first ensure (#7422)", () => {
     expect(ensured).toEqual(FEED_PIPELINE_CATALOG.map((e) => e.jobId));
     // No runtime D1 write: the seeding job owns definition rows.
     expect(
-      await stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
+      await stores.definitions.getDefinition("yahoo-quotes"),
     ).toBeNull();
     // The definition still resolves — from the file fallback.
     expect(
-      await control.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
+      await control.getDefinition("yahoo-quotes"),
+    ).toMatchObject({ jobId: "yahoo-quotes" });
   });
 
   it("ON flags a stored DISABLED universe schedule as seed drift, and the effective definition repairs it keeping the stored interval (#7358, #7523)", async () => {
@@ -431,7 +422,7 @@ describe("the definitions switch through the config route (#7422)", () => {
       config: Record<string, { value: unknown; source: string }>;
     };
     expect(clearedBody.config[SWITCH_KEY]).toEqual({
-      value: false,
+      value: true,
       source: "file",
     });
   });
@@ -479,7 +470,7 @@ describe("the dispatcher door list under the switch (#7422)", () => {
     expect(res.status).toBe(200);
   }
 
-  it("OFF serves all 13 feed views with zero D1 definitions queries", async () => {
+  it("stored serves all 13 feed views reading D1 definitions (#7654)", async () => {
     const d1 = new MockD1Database();
     const spy = spyDefinitionsQueries(d1);
     const dispatcher = getPipelineDispatcher(workerEnv(d1));
@@ -488,7 +479,7 @@ describe("the dispatcher door list under the switch (#7422)", () => {
     expect(views.map((v) => v.jobId).sort()).toEqual(
       FEED_PIPELINE_CATALOG.map((e) => e.jobId).sort(),
     );
-    expect(spy.count()).toBe(0);
+    expect(spy.count()).toBeGreaterThan(0);
   });
 
   it("ON reads D1 first and still serves every view from the file fallback on an empty D1 (#7523)", async () => {
@@ -503,13 +494,13 @@ describe("the dispatcher door list under the switch (#7422)", () => {
     // definition rows, so no feed catalogue id has a D1 row — the
     // views come from the file fallback. (The other stage
     // families' ensures still write their own rows: 4 enrich +
-    // 4 analyze + 4 generate + 4 deliver + 4 chains = 20.)
+    // 4 analyze + 4 generate + 4 deliver + 4 chains + migration = 21.)
     const rowCount = (
       d1.sqlite
         .prepare('select count(*) as n from "job_pipeline_definitions"')
         .get() as { n: number }
     ).n;
-    expect(rowCount).toBe(20);
+    expect(rowCount).toBe(21); // + suprapod-migration ensure (#7654)
     const rows = d1.sqlite
       .prepare('select "job_id" from "job_pipeline_definitions"')
       .all() as Array<{ job_id: string }>;
@@ -519,9 +510,9 @@ describe("the dispatcher door list under the switch (#7422)", () => {
       .prepare(
         'select "job_id" from "job_pipeline_definitions" where "job_id" = ?',
       )
-      .get("yahoo-nasdaq100-quotes") as { job_id: string } | null;
+      .get("yahoo-quotes") as { job_id: string } | null;
     expect(feedRow).toBeUndefined(); // the mock returns undefined for no row
-    expect(views.map((v) => v.jobId)).toContain("yahoo-nasdaq100-quotes");
+    expect(views.map((v) => v.jobId)).toContain("yahoo-quotes");
   });
 });
 
@@ -542,19 +533,14 @@ describe("shard keys under the switch (#7422)", () => {
     } as unknown as ScheduledTasksPipelineDeps;
   }
 
-  it("OFF derives options-chains shards from the file catalogue, never D1", async () => {
-    const throwingDb = {
-      prepare: () => {
-        throw new Error("AGENT_DB exploded");
-      },
-    };
-    const deps = shardsDeps(false, throwingDb);
+  it("stored derives options-chains shards via layered definitions (#7654)", async () => {
+    const deps = shardsDeps(true, new MockD1Database());
     const keys = await shardsForPipelineJob(undefined, undefined, deps, "alpaca-options-chains");
     expect(keys).toHaveLength(100);
     expect(keys[0]).toBe("s0");
     expect(keys[99]).toBe("s99");
     expect(
-      await shardsForPipelineJob(undefined, undefined, deps, "yahoo-nasdaq100-quotes"),
+      await shardsForPipelineJob(undefined, undefined, deps, "yahoo-quotes"),
     ).toEqual([]);
   });
 
@@ -575,7 +561,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
   it("a fresh control re-defining the job keeps a running instance running", async () => {
     const d1 = new MockD1Database();
     const raw = buildAllFeedPipelineJobDefinitions({}).find(
-      (d) => (d as { jobId: string }).jobId === "yahoo-nasdaq100-quotes",
+      (d) => (d as { jobId: string }).jobId === "yahoo-quotes",
     );
     expect(raw).toBeDefined();
     const offStores = () =>
@@ -589,7 +575,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
     const d1Stores = createJobPipelineStoresFromD1(
       d1 as unknown as Env["AGENT_DB"],
     );
-    const minted = await d1Stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const minted = await d1Stores.instances.getInstance("yahoo-quotes");
     expect(minted).not.toBeNull();
     expect(minted!.state).toBe("idle");
     // The run goes live on the shared instances store.
@@ -603,7 +589,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
     // the same job: the live instance must survive.
     const control2 = makeControl(offStores());
     await control2.defineJob(raw);
-    const kept = await d1Stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const kept = await d1Stores.instances.getInstance("yahoo-quotes");
     expect(kept).not.toBeNull();
     expect(kept!.state).toBe("running");
     expect(kept!.currentRunId).toBe("run-live-1");
@@ -611,7 +597,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
 });
 
 describe("the workflow deps under the switch (#7422)", () => {
-  it("OFF + flag: definitions read memory, never D1", async () => {
+  it("stored + flag: definitions read D1 with file fallback (#7654)", async () => {
     const d1 = new MockD1Database();
     const spy = spyDefinitionsQueries(d1);
     const env = { AGENT_DB: d1 as unknown as Env["AGENT_DB"] } as Env;
@@ -620,17 +606,14 @@ describe("the workflow deps under the switch (#7422)", () => {
       feedJobConfig: config,
       applyDefinitionsSwitch: true,
     });
-    expect(deps.definitionsFromFile).toBe(true);
+    expect(deps.definitionsFromFile).toBeUndefined();
     expect(
-      await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toBeNull();
-    expect(
-      await deps.stores.definitions.getDefinition("enrich-test-job"),
-    ).toBeNull();
-    expect(spy.count()).toBe(0);
+      await deps.stores.definitions.getDefinition("yahoo-quotes"),
+    ).toMatchObject({ jobId: "yahoo-quotes" });
+    expect(spy.count()).toBeGreaterThan(0);
   });
 
-  it("OFF without the flag (screen prepare): definitions stay D1", async () => {
+  it("stored without the flag (screen prepare): definitions stay D1", async () => {
     const d1 = new MockD1Database();
     const spy = spyDefinitionsQueries(d1);
     const env = { AGENT_DB: d1 as unknown as Env["AGENT_DB"] } as Env;
@@ -638,7 +621,7 @@ describe("the workflow deps under the switch (#7422)", () => {
     const deps = createJobPipelineWorkflowDeps(env, { feedJobConfig: config });
     expect(deps.definitionsFromFile).toBeUndefined();
     expect(
-      await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
+      await deps.stores.definitions.getDefinition("yahoo-quotes"),
     ).toBeNull();
     expect(spy.count()).toBeGreaterThan(0);
   });
@@ -659,15 +642,15 @@ describe("the workflow deps under the switch (#7422)", () => {
     // #7523: ON composes DB-first with file fallback, so a missing
     // stored definition still resolves — from the file catalogue.
     expect(
-      await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
+      await deps.stores.definitions.getDefinition("yahoo-quotes"),
+    ).toMatchObject({ jobId: "yahoo-quotes" });
     expect(spy.count()).toBeGreaterThan(0);
   });
 });
 
 describe("the workflow flow seeds the file-first definitions (#7422)", () => {
   it(
-    "OFF run resolves the feed definition from file and never fails job_not_found",
+    "stored run resolves definition and never fails job_not_found (#7654)",
     async () => {
       const d1 = new MockD1Database();
       const spy = spyDefinitionsQueries(d1);
@@ -689,14 +672,13 @@ describe("the workflow flow seeds the file-first definitions (#7422)", () => {
                   config: configOrFn,
                 }),
         } as never,
-        { jobId: "yahoo-nasdaq100-quotes" },
+        { jobId: "yahoo-quotes" },
         { workflowInstanceId: "wf-7422-1" },
       );
       expect(outcome.error ?? "").not.toMatch(/job_not_found/);
-      expect(spy.count()).toBe(0);
-      // The seeding landed in the workflow's memory store.
+      expect(spy.count()).toBeGreaterThan(0);
       expect(
-        await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
+        await deps.stores.definitions.getDefinition("yahoo-quotes"),
       ).not.toBeNull();
     },
     30000,

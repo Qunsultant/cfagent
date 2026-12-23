@@ -22,6 +22,15 @@ This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
 landed is marked with its issue.
 
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Workflow execution: runs, stages, retry, lifecycle | Data adapters, research logic, scheduling decisions |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. What SupraFlo is
 
 SupraFlo is the entire workflow capability of SupraHub: durable, controllable
@@ -263,3 +272,63 @@ src/supra/supraflo/
 ```
 
 Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` to `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`; `doors/` to the chat/MCP/API dispatch surfaces. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
+
+## Startup gate liveness/readiness (#7654/#7857/#7882)
+
+Zero coupling: migration+seeding run ONCE as startup jobs before
+serve (token-guarded trigger / scheduled first tick, single-flight,
+stage-logged with counts+timing, bounded per-stage timeout failing
+by name); state+counts recorded in D1. Liveness `/api/v2/health`
+is synchronous and never gated; readiness `/api/v2/health/ready`
+and the workflow catalogue only READ recorded state, never trigger
+a job (named 503 `STARTUP_GATE_NOT_READY`/`STARTUP_GATE_FAILED`).
+The Docker entrypoint is migrate/env/start only — no readiness
+poll loop. Operator switch: SupraSet global family `startupGate`
+(`startupGate.enabled`, Platform Admin > Engine Tuning) >
+`STARTUP_GATE_ENABLED` env > `environment.config.json`
+`defaults.startupGate.enabled` (default on); disabled readiness
+reports state `disabled` and jobs never run. Timeout values remain
+externalized in `defaults.startupGate` with `STARTUP_GATE_*` env
+overrides.
+
+## Per-hub Docker image (Dockerfile.hub, #7879)
+
+A hub worker image bundles only its entry: `Dockerfile.hub` is
+parameterized by `HUB_CONFIG` (the hub wrangler config) and
+`HUB_PORT`; the build stage runs `wrangler deploy --dry-run` to
+bundle the entry, and the runtime image carries only `bundle/` +
+the generated `wrangler.hub.jsonc` + production deps — never the
+whole platform source/docs/dist tree the suprahub `Dockerfile`
+copies. Compose `tekhub` builds it with
+`HUB_CONFIG=wrangler.tekhub.jsonc`, `HUB_PORT=8788`; suprahub keeps
+the platform image. Per-hub bundle budgets live in
+`config/hub-image.json`; runtime contents are pinned by
+`tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
+5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+
+## onStart evacuation (#7893)
+
+Async-job queued recovery and stale-running recovery ride the
+stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
+SupraFlo service trigger. They no longer run as agent onStart wake
+legs (Orchestrator evacuated in #7893; ScheduledAgent #7894,
+ResearchAgent #7895). Nothing recovers on wake; the pin
+`tests/agent_onstart_empty_7893.test.ts` keeps agent lifecycle
+empty. Each recovery leg is best-effort inside the sweep; the next
+scheduled tick retries.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

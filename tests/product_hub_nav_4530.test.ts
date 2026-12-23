@@ -1,5 +1,5 @@
 /**
- * Issue #4530 — Product Hub nav wiring as per stock-hub.
+ * Issue #4530 — Product Hub nav wiring as per stock-screener-v2.
  *
  * TDD RED first: nav-config.json gains a "product-hub" route (navOrder
  * 28, taking the retired "products" route's slot) and a "product-hub"
@@ -15,6 +15,11 @@ import { describe, expect, it } from "vitest";
 import { navConfigData as navData } from "@supra/exp";
 import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
 import { deepLinkForNavNode, deepLinkHref } from "../src/client/deepLinks";
+import {
+  expectedNavOrders,
+  navNeighbours,
+  registryRouteIds,
+} from "./navRegistryDerived";
 
 const routes = navData.routes as { id: string; navGroup?: string; navEntry?: { navOrder: number } }[];
 const subMenus = navData.subMenus as Record<string, { id: string; label: string; icon?: string }[]>;
@@ -26,33 +31,27 @@ function navItem(id: string) {
 }
 
 describe("Product Hub nav (#4530)", () => {
-  it("nav-config carries a product-hub route at navOrder 28 and no products route", () => {
+  it("nav-config carries a product-hub route and no products route", () => {
     const ids = routes.map((r) => r.id);
     expect(ids).toContain("product-hub");
     expect(ids).not.toContain("products");
-    // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
-    // Issue #5169: the Observability route joins the table; 45 → 46.
-    // Issues 3696/3697: the Navigation Settings route joins the table; 46 → 47.
-    expect(ids.length).toBe(47);
+    // #7838: route ids derive from the registry, unique.
+    expect(ids).toEqual(registryRouteIds);
+    expect(new Set(ids).size).toBe(ids.length);
     const hub = routes.find((r) => r.id === "product-hub")!;
     expect(hub.navGroup).toBe("product-hub");
-    // #4574 retired the queues route (navOrders 12..30 down one) and #4575
-    // merged audit + NLQ (navOrders 21..29 down one): the hub keeps the
-    // #4585 added the DataHub + SecurityHub entries (navOrder 29, 30);
-    // #4626 retired the approvals + options-flows entries, shifting
-    // 4..21 down one and 23..30 down two — the hub keeps the products
-    // route's slot, now 24 in a 0..28 run. Issue 4682 retires the
-    // referrals, ads, and social entries (navOrders 13..28 down two) —
-    // the hub keeps the products route's slot, now 22 in a 0..26 run.
-    // Issue #5169 adds the Observability entry (navOrder 27) — the hub
-    // keeps its slot, now 22 in a 0..27 run.
-    expect(hub.navEntry?.navOrder).toBe(22);
-    // Nav entries are 28 with orders exactly 0..27.
+    // Ordering derived from the registry, not an absolute slot (#7838):
+    // the hub sits between payment-assurance and billing.
+    expect(hub.navEntry).toBeDefined();
+    expect(navNeighbours("product-hub")).toEqual({
+      prev: "payment-assurance",
+      next: "billing",
+    });
     const orders = routes
       .filter((r) => r.navEntry !== undefined)
       .map((r) => r.navEntry!.navOrder)
       .sort((a, b) => a - b);
-    expect(orders).toEqual(Array.from({ length: 28 }, (_, i) => i));
+    expect(orders).toEqual(expectedNavOrders());
   });
 
   it("nav-config carries a product-hub sub-menu with the five hub tabs plus the two admin sub-tabs (#4689)", () => {

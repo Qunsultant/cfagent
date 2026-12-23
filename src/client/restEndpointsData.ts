@@ -2,7 +2,7 @@
  * REST endpoint catalogue for the API explorer and the Tools tab.
  *
  * GENERATED — do not edit by hand. Generated from the served OpenAPI
- * spec (buildOpenApiSpec) joined with the presentation overlay
+ * platform document joined with the presentation overlay
  * (src/client/restEndpointOverlay.ts) by
  * src/client/restCatalogGenerator.ts (issue #7056, G2).
  * Regenerate with: npm run rest-catalog:gen
@@ -248,11 +248,11 @@ export const REST_APIS_CATALOG: RestEndpointMeta[] = [
     "id": "api_mcp_jsonrpc",
     "category": "System & Audit",
     "method": "POST",
-    "path": "/api/mcp",
+    "path": "/mcp/v2",
     "title": "MCP JSON-RPC 2.0 Endpoint",
     "description": "Unified Model Context Protocol handler supporting initialize, ping, tools/list, tools/call, resources/list, resources/read, prompts/list, prompts/get.",
     "authRequired": true,
-    "sampleCurl": "curl -X POST https://agent.openaimp.com/api/mcp \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'",
+    "sampleCurl": "curl -X POST https://agent.openaimp.com/mcp/v2 \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'",
     "sampleBody": {
       "jsonrpc": "2.0",
       "id": 1,

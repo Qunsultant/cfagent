@@ -1,11 +1,11 @@
 /** @vitest-environment jsdom */
 /**
- * Issue #4530 — Product Hub page as per StockHub/OptionsHub.
+ * Issue #4530 — Product Hub page as per EquityHub/OptionsHub.
  *
  * TDD RED first: ProductHub.tsx is a dedicated hub page at
  * ?tab=product-hub with URL-synced tabs (param "view") via the shared
  * useUrlSyncedTabs hook + the Tabs/TabPanel primitives, following the
- * StockHub/OptionsHub pattern (visitedTabs gating: a tab's panel mounts
+ * EquityHub/OptionsHub pattern (visitedTabs gating: a tab's panel mounts
  * only after it is visited).
  *
  * Final scope (owner, 2026-11-14): FIVE hub tabs — Products (catalog),

@@ -6,7 +6,7 @@
  *  1. Each moved callback method records exactly one D1 run row on
  *     this host (the wrapper's kill-switch / paused gate / ledger row)
  *     and then runs the domain execution DIRECTLY, in process, through
- *     the SupraTik seam (`@supra/tik`, mocked here) — never through
+ *     the SupraTik seam (core modules, mocked here) — never through
  *     the orchestrator `executeScheduleCallback` RPC. The RPC mock
  *     stands only for the executions that still ride it.
  *  2. `runPipelineJobSchedule` stays direct (calls `runPipelineJob`,
@@ -88,18 +88,34 @@ const mockCollectIvHistory = vi.hoisted(() => vi.fn());
 const mockRunRetentionDirect = vi.hoisted(() => vi.fn());
 const mockIsAsyncJobLocal = vi.hoisted(() => vi.fn());
 const mockSweepStaleAsyncJobsOnHost = vi.hoisted(() => vi.fn());
-vi.mock("@supra/tik", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/supra/supratik/index")>();
+vi.mock("../src/supra/supratik/core/callbacks", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/supra/supratik/core/callbacks")>();
   return {
     ...actual,
-    executeResearchScheduleRun: mockExecuteResearchScheduleRun,
     runWorkflowStage: mockRunWorkflowStage,
     autoRenewETradeTokens: mockAutoRenewETradeTokens,
     autonomousMarketScreen: mockAutonomousMarketScreen,
     autonomousGoalScreen: mockAutonomousGoalScreen,
     autonomousStrategyDiscovery: mockAutonomousStrategyDiscovery,
     collectIvHistory: mockCollectIvHistory,
-    runRetentionDirect: mockRunRetentionDirect,
+  };
+});
+vi.mock("../src/supra/supratik/core/research", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/supra/supratik/core/research")>();
+  return { ...actual, executeResearchScheduleRun: mockExecuteResearchScheduleRun };
+});
+vi.mock("../src/supra/supratik/core/retention", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/supra/supratik/core/retention")>();
+  return { ...actual, runRetentionDirect: mockRunRetentionDirect };
+});
+vi.mock("../src/supra/supratik/core/jobs", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/supra/supratik/core/jobs")>();
+  return {
+    ...actual,
     isAsyncJobLocal: mockIsAsyncJobLocal,
     sweepStaleAsyncJobsOnHost: mockSweepStaleAsyncJobsOnHost,
   };
@@ -175,6 +191,7 @@ function makeAgentHarness(extraEnv: Record<string, unknown> = {}) {
     }),
   };
   const d1 = new MockD1Database();
+  d1.sqlite.prepare("UPDATE unified_schedules SET state = 'active' WHERE kind = 'internal'").run(); // #7654 seeded paused
   const env = {
     AGENT_DB: d1,
     ORCHESTRATOR_AGENT: orchestratorNamespace,
@@ -246,7 +263,7 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     (agent as any).runPipelineJob = vi.fn();
     await expect(agent.runPipelineJobSchedule({ userLogin: "octocat" }, { id: "sched-pipeline-2" })).rejects.toThrow(
-      /requires a jobId/,
+      /schedule callback payload is invalid/,
     );
     expect(executeScheduleCallback).not.toHaveBeenCalled();
     expect(await listRunRows(d1)).toHaveLength(0);

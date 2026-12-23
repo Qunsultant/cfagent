@@ -51,7 +51,7 @@ import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-26T00:21:00.000Z");
-const YAHOO_JOB = "yahoo-nasdaq100-quotes";
+const YAHOO_JOB = "yahoo-quotes";
 
 /** The node:sqlite DO-storage double (tests/feed_pipeline_host_3543 idiom). */
 class SqliteTestStorage {
@@ -223,14 +223,14 @@ describe("feed run visibility (#6235)", () => {
     // The E*TRADE job refuses by name on this host (no acting login
     // to wire its per-login provider) — a settled terminal run with
     // no dataset artifact, exactly the visibility shape at issue.
-    const dispatch = await control.runJob("etrade-nasdaq100-quotes", {
+    const dispatch = await control.runJob("etrade-quotes", {
       trigger: "manual",
     });
     const outcome = await dispatch.completion;
     expect(outcome.state).toBe("failed");
 
     const d1Store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
-    const d1Records = await d1Store.listByJob("etrade-nasdaq100-quotes", 5);
+    const d1Records = await d1Store.listByJob("etrade-quotes", 5);
     expect(d1Records).toHaveLength(1);
     expect(d1Records[0].workflowId).toBe(dispatch.runId);
     expect(d1Records[0].outcome).toBe("failure");
@@ -254,7 +254,7 @@ describe("feed run visibility (#6235)", () => {
           )[0]?.n ?? -1;
     expect(doRowCount).toBe(0);
 
-    const view = await control.getJob("etrade-nasdaq100-quotes");
+    const view = await control.getJob("etrade-quotes");
     expect(view.latestRun?.workflowId).toBe(dispatch.runId);
   });
 

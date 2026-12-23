@@ -283,7 +283,19 @@ export interface SchedulesRouteDeps {
   env: Env;
   /** Durable Object agent context (owner: OrchestratorAgent - was `this.deps`),
    * used for the SqlStorage-backed stores. */
-  agentCtx: AgentContext;
+  agentCtx?: AgentContext;
+  /**
+   * Issue #7838 — D1 settings snapshot executor (Worker host): the
+   * schedule-controls reads/writes resolve through it instead of a
+   * DO sql handle. Absent, agentCtx.storage.sql is the executor.
+   */
+  settingsSql?: { exec: (query: string, ...args: unknown[]) => Iterable<unknown> };
+  /**
+   * Issue #7838 — alarms port override (Worker host: the D1
+   * ScheduleAlarms). Absent, the SDK port over the scheduling
+   * methods below is built, as before.
+   */
+  alarms?: ScheduleAlarms;
   /** Audit funnel (owner: OrchestratorAgent.audit - was `this.audit`). */
   audit(
     type: string,
@@ -333,7 +345,7 @@ export interface SchedulesRouteDeps {
    *  through the schedule routes (optional — hosts without it keep
    *  the service's event-bus behavior). */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
     userLogin: string,
     chainReport?: boolean,
   ) => Promise<void>;
@@ -1255,12 +1267,14 @@ export async function handleSchedulesRoutes(
       (cachedStore ??= createD1UnifiedSchedulePorts({
         d1: deps.env.AGENT_DB,
       }).unifiedSchedules);
-    const alarms: ScheduleAlarms = makeScheduleAlarmsPort(deps, {
+    const settingsSql = () =>
+      (deps.settingsSql ?? deps.agentCtx?.storage.sql) as never;
+    const alarms: ScheduleAlarms = deps.alarms ?? makeScheduleAlarmsPort(deps, {
       // Issue #6482 — the port resolves the effective floor per arm
       // (managed setting > env carrier > default), so a floor set in
       // the schedules home governs unified-management arms without a
       // redeploy.
-      resolveFloor: () => resolveEffectiveScheduleFloor(deps.agentCtx.storage.sql, deps.env).seconds,
+      resolveFloor: () => resolveEffectiveScheduleFloor(settingsSql(), deps.env).seconds,
     });
     // Issue #4352 — the ticker push is schedulable like any other job. Its
     // record lives in the D1 unified store (#6503), so pause / resume /
@@ -1396,7 +1410,7 @@ export async function handleSchedulesRoutes(
         await deps.runScheduleCallback(callback, payload);
       } else {
         await recordScheduleCallbackRun(
-          deps.agentCtx.storage.sql,
+          settingsSql(),
           callback,
           payload,
           { id: scheduleId },
@@ -1824,7 +1838,7 @@ export async function handleSchedulesRoutes(
         // Issue #6503 — the start-paused control, resolved here so a
         // stage created through this adapter (direct or approved)
         // starts active when the control is off.
-        startPaused: resolveEffectiveScheduleStartPaused(deps.agentCtx.storage.sql, deps.env).paused,
+        startPaused: resolveEffectiveScheduleStartPaused(settingsSql(), deps.env).paused,
       });
     };
 
@@ -2014,7 +2028,7 @@ export async function handleSchedulesRoutes(
     if (request.method === "GET" && (path.endsWith("/schedules/controls") || path.endsWith("/api/schedules/controls"))) {
       try {
         const items = await listUnifiedScheduleItems({ store: unifiedStore(), alarms });
-        const view = await resolveScheduleControlsView(deps.agentCtx.storage.sql, deps.env, items);
+        const view = await resolveScheduleControlsView(settingsSql(), deps.env, items);
         const caller = await resolveScheduleFlagsCaller(request, deps);
         return Response.json({ ...view, canToggle: caller.kind === "admin" });
       } catch (err: any) {
@@ -2075,7 +2089,7 @@ export async function handleSchedulesRoutes(
         );
       }
       const applied = applyScheduleControlsPatch(
-        deps.agentCtx.storage.sql,
+        settingsSql(),
         {
           ...(hasFloor ? { minIntervalSeconds: patch.minIntervalSeconds as never } : {}),
           ...(hasFiring ? { firingEnabled: patch.firingEnabled as never } : {}),
@@ -2143,7 +2157,7 @@ export async function handleSchedulesRoutes(
         changedBy: caller.login,
       });
       const items = await listUnifiedScheduleItems({ store: unifiedStore(), alarms });
-      const view = await resolveScheduleControlsView(deps.agentCtx.storage.sql, deps.env, items);
+      const view = await resolveScheduleControlsView(settingsSql(), deps.env, items);
       return Response.json({ ...view, canToggle: true });
     }
     const approvalsMatch = path.match(/\/schedules\/approvals\/([^/]+)\/(approve|reject)$/);
@@ -2215,7 +2229,7 @@ export async function handleSchedulesRoutes(
         if (entry.kind === "workflow-stage") {
           const capabilityDeps = createAgentScheduleExecutorDepsForDo(
             deps.env,
-            deps.agentCtx.storage.sql,
+            (deps.agentCtx?.storage.sql as never),
             (type, payload) => deps.audit(type, "orchestrator", payload),
             { stages: workflowStageAdapter() },
           );
@@ -2284,7 +2298,7 @@ export async function handleSchedulesRoutes(
               { timing, callback, payload },
               new Date().toISOString(),
               {
-                startPaused: resolveEffectiveScheduleStartPaused(deps.agentCtx.storage.sql, deps.env).paused,
+                startPaused: resolveEffectiveScheduleStartPaused(settingsSql(), deps.env).paused,
                 alarms,
               },
             ),
@@ -2306,7 +2320,7 @@ export async function handleSchedulesRoutes(
         };
         const capabilityDeps = createAgentScheduleExecutorDepsForDo(
           deps.env,
-          deps.agentCtx.storage.sql,
+          (deps.agentCtx?.storage.sql as never),
           (type, payload) => deps.audit(type, "orchestrator", payload),
           { sdk: sdkAdapter },
         );
@@ -2792,7 +2806,7 @@ export async function handleSchedulesRoutes(
             // Issue #6722 — the paused-trigger switch, resolved per
             // trigger (managed setting > env carrier > default OFF).
             allowPausedTrigger:
-              resolveEffectiveSchedulePausedTriggerEnabled(deps.agentCtx.storage.sql, deps.env).enabled,
+              resolveEffectiveSchedulePausedTriggerEnabled(settingsSql(), deps.env).enabled,
           },
           scheduleId,
           (callback, payload) => runScheduleCallbackNow(callback, payload, scheduleId),
@@ -3059,7 +3073,7 @@ export async function handleSchedulesRoutes(
         // credential, duplicate, or arming work, so a refused create
         // arms nothing. The sub-daily opt-in does NOT override the
         // floor: a 1-second interval with the opt-in is still refused.
-        const floorSeconds = resolveEffectiveScheduleFloor(deps.agentCtx.storage.sql, deps.env).seconds;
+        const floorSeconds = resolveEffectiveScheduleFloor(settingsSql(), deps.env).seconds;
         const floorTiming: ScheduleFloorTiming | undefined =
           scheduleType === "interval" && intervalSeconds
             ? { type: "interval", intervalSeconds: Number(intervalSeconds) }
@@ -3579,7 +3593,7 @@ export async function handleSchedulesRoutes(
         // whole (the activation removes the record), so the caller
         // never sees a paused schedule it did not ask for.
         let finalRecord = record;
-        if (!resolveEffectiveScheduleStartPaused(deps.agentCtx.storage.sql, deps.env).paused) {
+        if (!resolveEffectiveScheduleStartPaused(settingsSql(), deps.env).paused) {
           const activated = await activateCreatedSchedule({ store: unifiedStore(), alarms }, record, nowIso);
           if (!activated.ok) {
             return Response.json({ success: false, error: activated.error }, { status: activated.status });
@@ -3664,8 +3678,8 @@ export async function handleSchedulesRoutes(
         const environment = rawEnvironment === "paper" || rawEnvironment === "live"
           ? rawEnvironment
           : context?.environment;
-        const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage });
-        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, optionsPorts.scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, undefined, {});
+        const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: (deps.agentCtx?.storage.sql as never), storage: deps.agentCtx?.storage as never });
+        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, optionsPorts.scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: (deps.agentCtx?.storage.sql as never), blobStorage: deps.agentCtx?.storage as never, env: deps.env }, undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, undefined, {});
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -3695,7 +3709,7 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/record-cron-dispatch") && request.method === "POST") {
       return handleCronDispatchRecordRoute(execution, universal, {
         env: deps.env,
-        sql: deps.agentCtx.storage.sql,
+        sql: (deps.agentCtx?.storage.sql as never),
       }, request);
     }
 
@@ -3878,7 +3892,7 @@ export async function handleSchedulesRoutes(
         // prune failure must never fail the retention pass itself.
         let jobOutcomes = { deletedByAge: 0, deletedByCap: 0, error: null as string | null };
         try {
-          const sql = deps.agentCtx.storage.sql;
+          const sql = (deps.agentCtx?.storage.sql as never);
           const pruned = pruneJobOutcomes(sql, {
             retentionDays: deps.env.MAS_JOB_OUTCOMES_RETENTION_DAYS,
           });
@@ -3966,7 +3980,7 @@ export async function handleSchedulesRoutes(
             // such port. The profile store itself is already D1.
             const config = retentionD1
               ? await loadIdpProfileConfigAsync((key) => retentionD1.settings.get(key))
-              : loadIdpProfileConfig(createOrmPorts(deps.agentCtx.storage.sql).settings);
+              : loadIdpProfileConfig(createOrmPorts((deps.agentCtx?.storage.sql as never)).settings);
             if (config.retentionDays <= 0) {
               idpProfilePrune.skipped = "retentionDays is 0 (retain while the identity exists)";
             } else {
@@ -4020,7 +4034,7 @@ export async function handleSchedulesRoutes(
           if (!store) {
             orphanSweep.skipped = "REPORTS_BUCKET is not bound";
           } else {
-            const sql = deps.agentCtx.storage.sql as {
+            const sql = (deps.agentCtx?.storage.sql as never) as {
               exec: (q: string, ...params: unknown[]) => Iterable<unknown>;
             };
             const bucketKeys: string[] = [];
@@ -4113,7 +4127,7 @@ export async function handleSchedulesRoutes(
             if (!store) {
               snapshot.skipped = "REPORTS_BUCKET is not bound";
             } else {
-              const sql = deps.agentCtx.storage.sql as {
+              const sql = (deps.agentCtx?.storage.sql as never) as {
                 exec: (q: string, ...params: unknown[]) => Iterable<unknown>;
               };
               const tableRows = Array.from(
@@ -4267,8 +4281,8 @@ export async function handleSchedulesRoutes(
           deps.env,
           (deps.getOrm?.() as any),
           userLogin,
-          (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage })).scanRuns,
-          (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage })).ivHistory,
+          (await buildOptionsDiscoveryPorts(deps.env, { sql: (deps.agentCtx?.storage.sql as never), storage: deps.agentCtx?.storage as never })).scanRuns,
+          (await buildOptionsDiscoveryPorts(deps.env, { sql: (deps.agentCtx?.storage.sql as never), storage: deps.agentCtx?.storage as never })).ivHistory,
           undefined,
           undefined,
           deps.scheduleScreenerFollowups, undefined, undefined, deps.env.SCREENER_EVENTS ?? null
@@ -4307,7 +4321,7 @@ export async function handleSchedulesRoutes(
         // Issue #1661: platformDeps threads the DO storage handle so
         // trigger-discovery listings fetch live + capture (behavior change
         // from the missing-seam throw — disclosed, Q3).
-        const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage });
+        const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: (deps.agentCtx?.storage.sql as never), storage: deps.agentCtx?.storage as never });
         const service = new ScheduledTasksService(
           deps.env,
           (deps.getOrm?.() as any),
@@ -4317,11 +4331,11 @@ export async function handleSchedulesRoutes(
           optionsPorts.discoveryRuns,
           optionsPorts.strategyProfiles,
           deps.scheduleScreenerFollowups,
-          { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env },
+          { sql: (deps.agentCtx?.storage.sql as never), blobStorage: deps.agentCtx?.storage as never, env: deps.env },
           optionsPorts.feedSnapshots, deps.env.SCREENER_EVENTS ?? null,
           // Issue #4275: the firer's engine run record is durable
           // in the host DO (runStockScreenViaEngine seam: none).
-          undefined, deps.agentCtx.storage.sql,
+          undefined, (deps.agentCtx?.storage.sql as never),
           undefined, undefined, {},
         );
         // Issue #959: validate through the shared schedule builder

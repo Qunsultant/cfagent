@@ -162,7 +162,7 @@ function doorEnv(view: Record<string, unknown> | null, throwOnCall = false) {
 }
 
 const orphanView = (overrides: Record<string, unknown> = {}) => ({
-  jobId: "yahoo-nasdaq100-quotes",
+  jobId: "yahoo-quotes",
   pipeline: {
     state: "failed",
     currentRunId: "run-orphan-1",
@@ -193,16 +193,16 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-feed-run");
-    expect(error).toContain("yahoo-nasdaq100-quotes");
+    expect(error).toContain("yahoo-quotes");
     expect(error).toContain("run-orphan-1");
 
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
     expect(failed).toHaveLength(1);
-    expect(failed[0].payload.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(failed[0].payload.feedJobId).toBe("yahoo-quotes");
     expect(failed[0].payload.pipelineRunId).toBe("run-orphan-1");
     const retried = h.audits.filter((a) => a.type === "async_job.retried");
     expect(retried).toHaveLength(1);
-    expect(retried[0].payload.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(retried[0].payload.feedJobId).toBe("yahoo-quotes");
     expect(retried[0].payload.pipelineRunId).toBe("run-orphan-1");
   });
 
@@ -227,11 +227,11 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-feed-run");
-    expect(error).toContain("yahoo-nasdaq100-quotes");
+    expect(error).toContain("yahoo-quotes");
     expect(error).not.toContain("run-later-1");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
     expect(failed).toHaveLength(1);
-    expect(failed[0].payload.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(failed[0].payload.feedJobId).toBe("yahoo-quotes");
     expect(failed[0].payload.pipelineRunId).toBeUndefined();
   });
 
@@ -250,9 +250,9 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-feed-run");
-    expect(error).toContain("public-nasdaq100-quotes");
+    expect(error).toContain("public-quotes");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
-    expect(failed[0].payload.feedJobId).toBe("public-nasdaq100-quotes");
+    expect(failed[0].payload.feedJobId).toBe("public-quotes");
     expect(failed[0].payload.pipelineRunId).toBeUndefined();
   });
 
@@ -268,15 +268,15 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
-    expect(rowError(h.db, "job-feed-run")).toContain("public-nasdaq100-quotes");
+    expect(rowError(h.db, "job-feed-run")).toContain("public-quotes");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
-    expect(failed[0].payload.feedJobId).toBe("public-nasdaq100-quotes");
+    expect(failed[0].payload.feedJobId).toBe("public-quotes");
   });
 
   it("an MCP run_feed_job row resolves its job from the source argument (sentiment)", async () => {
     const h = makeHarness(
       doorEnv({
-        jobId: "yahoo-nasdaq100-sentiment",
+        jobId: "yahoo-sentiment",
         pipeline: {
           state: "failed",
           currentRunId: "run-sentiment-1",
@@ -300,10 +300,10 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-sentiment-run");
-    expect(error).toContain("yahoo-nasdaq100-sentiment");
+    expect(error).toContain("yahoo-sentiment");
     expect(error).toContain("run-sentiment-1");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
-    expect(failed[0].payload.feedJobId).toBe("yahoo-nasdaq100-sentiment");
+    expect(failed[0].payload.feedJobId).toBe("yahoo-sentiment");
     expect(failed[0].payload.pipelineRunId).toBe("run-sentiment-1");
   });
 
@@ -320,7 +320,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-generic");
-    expect(error).not.toContain("yahoo-nasdaq100-quotes");
+    expect(error).not.toContain("yahoo-quotes");
     expect(error).not.toContain("run-orphan-1");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
     expect(failed[0].payload.feedJobId).toBeUndefined();
@@ -341,7 +341,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-unknown-provider");
-    expect(error).not.toContain("yahoo-nasdaq100-quotes");
+    expect(error).not.toContain("yahoo-quotes");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
     expect(failed[0].payload.feedJobId).toBeUndefined();
   });
@@ -349,7 +349,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
   it("a per-job run dispatched through the feed-jobs route records both ids (the job id is in the path)", async () => {
     const h = makeHarness(
       doorEnv({
-        jobId: "yahoo-nasdaq100-sentiment",
+        jobId: "yahoo-sentiment",
         pipeline: {
           state: "failed",
           currentRunId: "run-sentiment-2",
@@ -369,7 +369,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       capability: "http.request",
       payloadJson: JSON.stringify({
         method: "POST",
-        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-sentiment/run",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-sentiment/run",
         headers: {},
         body: "{}",
       }),
@@ -379,11 +379,11 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-feed-jobs-run");
-    expect(error).toContain("yahoo-nasdaq100-sentiment");
+    expect(error).toContain("yahoo-sentiment");
     expect(error).toContain("run-sentiment-2");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
     expect(failed).toHaveLength(1);
-    expect(failed[0].payload.feedJobId).toBe("yahoo-nasdaq100-sentiment");
+    expect(failed[0].payload.feedJobId).toBe("yahoo-sentiment");
     expect(failed[0].payload.pipelineRunId).toBe("run-sentiment-2");
   });
 
@@ -396,7 +396,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       capability: "http.request",
       payloadJson: JSON.stringify({
         method: "POST",
-        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-quotes/retry",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-quotes/retry",
         headers: {},
         body: "{}",
       }),
@@ -405,10 +405,10 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-feed-jobs-retry");
-    expect(error).toContain("yahoo-nasdaq100-quotes");
+    expect(error).toContain("yahoo-quotes");
     expect(error).toContain("run-orphan-1");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
-    expect(failed[0].payload.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(failed[0].payload.feedJobId).toBe("yahoo-quotes");
     expect(failed[0].payload.pipelineRunId).toBe("run-orphan-1");
   });
 
@@ -421,7 +421,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       capability: "http.request",
       payloadJson: JSON.stringify({
         method: "POST",
-        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-quotes/pause",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-quotes/pause",
         headers: {},
         body: "{}",
       }),
@@ -431,7 +431,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
 
     const error = rowError(h.db, "job-feed-jobs-pause");
-    expect(error).not.toContain("yahoo-nasdaq100-quotes");
+    expect(error).not.toContain("yahoo-quotes");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
     expect(failed[0].payload.feedJobId).toBeUndefined();
     expect(failed[0].payload.pipelineRunId).toBeUndefined();

@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 /**
- * Issue #4432 (S4c): the Stock Hub "Schedule this screen" bridge.
+ * Issue #4432 (S4c): the Equity Hub "Schedule this screen" bridge.
  *
- * Pins, mounting StockHub directly (harness follows
+ * Pins, mounting EquityHub directly (harness follows
  * tests/paid_screen_client_3239.test.tsx):
  *  - the new-screen form shows "Schedule this screen"; opening it shows
  *    a confirm strip summarising the snapshot (universe, sector, max
@@ -26,7 +26,7 @@
 import React, { act } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
-import { StockHub } from "../src/client/StockHub";
+import { EquityHub } from "../src/client/EquityHub";
 import {
   resetTenantProvidersStateForTest,
   setTenantProvidersStateForTest,
@@ -66,10 +66,10 @@ function installFetch() {
     if (url.includes("/offer/compare")) {
       return Response.json({});
     }
-    if (url.includes("/api/screener/latest")) {
-      return Response.json({ runs: [] });
+    if (url.includes("/api/v2/screener/runs")) {
+      return Response.json({ ok: true, result: [] });
     }
-    if (url === "/api/screener/presets" && method === "GET") {
+    if (url.includes("/api/v2/screener/presets") && method === "GET") {
       return jsonResponse(200, {
         presets: [
           {
@@ -132,7 +132,7 @@ function findInputByLabel(labelText: string): HTMLInputElement | undefined {
 
 async function renderNewScreen() {
   await act(async () => {
-    root.render(<StockHub activeEnv="PROD" userLogin="tester" initialTab="new-screen" />);
+    root.render(<EquityHub activeEnv="PROD" userLogin="tester" initialTab="new-screen" />);
   });
   await flush();
   await flush();
@@ -179,7 +179,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("stock-hub schedule capture (#4432)", () => {
+describe("stock-screener-v2 schedule capture (#4432)", () => {
   it("opens a confirm strip summarising the form's snapshot", async () => {
     await renderNewScreen();
     await openCapture();

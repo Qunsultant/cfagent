@@ -468,7 +468,11 @@ const ORCH = "agents/orchestrator.ts";
  *  steps — projector hooks, outcome folds, and (step 8) the
  *  seedCanonicalReports delegating wrapper + its import, the seed
  *  retired — measured 4,039 lines / 186,885 B on the rebased tree;
- *  budget keeps 4198 and 194_600 (a shrink needs no budget change). */
+ *  budget keeps 4198 and 194_600 (a shrink needs no budget change).
+ *  #7577 (g) deletes the settings RPC wrappers (seedGovernanceHalt,
+ *  get/setIdpProfileConfig, get/setReportDispatchHitl) — measured
+ *  4,127 lines / 194,387 B; budget unchanged. readSettingRaw/
+ *  writeSetting stay for the named-exception families only. */
 const BUDGET_LINES = 4198;
 const BUDGET_BYTES = 194_600;
 
@@ -503,20 +507,12 @@ const DELEGATED_METHODS = [
   // orchestrator/asyncJobs.ts (sweepStaleAsyncJobs), armed from
   // onStart beside the #618 ledger sweep.
   "sweepStaleAsyncJobs",
-  // autopilot
-  "marketDateKey",
-  "readAutopilotStateRaw",
-  "getAutopilotState",
-  "writeAutopilotState",
-  "incrementAutopilotOrdersToday",
-  "fetchBrokerBalanceSnapshot",
-  "openNotionalForSymbol",
-  "evaluateAndRecordAutopilotVerdict",
+  // autopilot: wrappers deleted #7979 — policy is the service
+  // src/services/autopilotPolicy.ts, consumed directly by Worker
+  // route dispatch / SupraTik evaluation; no class delegation remains.
   // reportDispatch
   "readSettingRaw",
   "writeSetting",
-  "getReportDispatchHitl",
-  "setReportDispatchHitl",
   "createReportConfirmation",
   "getReportConfirmation",
   "decideReportConfirmation",
@@ -623,7 +619,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // updates below; the statements live in
     // src/data/d1AsyncJobAdapter.ts. This is an exception
     // change to a #992 shared-gate expectation, not slice work.
-    expect(src("supra/supraflo/asyncJobs.ts")).toContain(
+    expect(src("supra/supraflo/core/asyncJobs.ts")).toContain(
       "createAsyncJobPorts",
     );
     // #2359 (#1976 step 4d) pin update: the extracted modules
@@ -637,17 +633,22 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // D1-first autopilot root (createAutopilotPorts) instead of
     // the DO-only family root — the marker's intent is unchanged;
     // the composition moved to the D1 home's root.
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       "createAutopilotPorts(",
     );
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       ".verdicts",
     );
-    expect(src("agents/orchestrator/reportDispatch.ts")).toContain(
-      "createOrchestratorTablePorts(",
+    // #7893: confirmations are D1-only — the DO table ports leg is
+    // deleted; the module composes through the D1 confirmation store.
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
+      "createReportConfirmationInD1(",
     );
-    expect(src("agents/orchestrator/reportDispatch.ts")).toContain(
-      ".confirmations",
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
+      "reportConfirmationStore",
+    );
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).not.toContain(
+      "createOrchestratorTablePorts(",
     );
     // #2337 (#1976 step 2) pin update: the extracted module now
     // composes the discovery-run / IV stores through the data
@@ -655,8 +656,9 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // stores directly — the marker's intent (this module owns
     // the store composition for its callbacks) is unchanged;
     // the construction form moved behind the ports.
+    // #7893: sync DO composition root deleted; async D1 builder.
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
-      "createOptionsDiscoveryPorts(",
+      "buildOptionsDiscoveryPorts(",
     );
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
       ".discoveryRuns",
@@ -671,10 +673,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // (the publish leg owns the canonical-row write for its reports)
     // is unchanged; the store form moved behind the stage (same
     // pattern as the #2337 update above).
-    expect(src("agents/orchestrator/researchPublish.ts")).toContain(
+    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
       "registerSupraDocGenerateStep(",
     );
-    expect(src("agents/orchestrator/researchPublish.ts")).toContain(
+    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
       "GENERATE_APPLY_STEP",
     );
     expect(src("supra/supradoc/adapters/writer.ts")).toContain(
@@ -683,5 +685,25 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("supra/supradoc/adapters/writer.ts")).toContain(
       "storeReport(storeInput, deps.env)",
     );
+  });
+});
+
+describe("orchestrator settings wrappers deleted (#7577 (g))", () => {
+  it("settings RPC wrappers and moved modules are gone", () => {
+    const text = src(ORCH);
+    for (const marker of [
+      "seedGovernanceHalt",
+      "getIdpProfileConfig",
+      "setIdpProfileConfig",
+      "setReportDispatchHitl",
+      "orchestrator/researchConfigDoor",
+      "orchestrator/idpProfileConfig",
+      "orchestrator/governanceSeed",
+    ]) {
+      expect(count(text, marker), marker).toBe(0);
+    }
+    // The named-exception pair stays (screening/ND/NLQ families).
+    expect(text).toContain("private readSettingRaw(");
+    expect(text).toContain("private writeSetting(");
   });
 });

@@ -19,7 +19,7 @@
  * prune on store, latestUsable skipping failed/empty runs.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { assertD1ValueSize } from "./d1ValueSize";
+import { decodeArtifactJson, encodeArtifactJson, datasetStoreError } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobEnrichedDatasets } from "./drizzleSchema";
@@ -89,7 +89,8 @@ export class D1EnrichedDatasetStore implements EnrichedDatasetStore {
       id: this.idFactory(),
       createdAt: nowIso ?? new Date().toISOString(),
     };
-    await this.db.insert(jobEnrichedDatasets).values({
+    try {
+      await this.db.insert(jobEnrichedDatasets).values({
       id: artifact.id,
       createdAt: artifact.createdAt,
       jobId: artifact.jobId,
@@ -100,8 +101,11 @@ export class D1EnrichedDatasetStore implements EnrichedDatasetStore {
       status: artifact.run.status,
       asOf: artifact.run.finishedAt,
       rowsPersisted: artifact.rows.length,
-      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
-    });
+        artifactJson: await encodeArtifactJson("artifact_json", artifact),
+      });
+    } catch (err) {
+      throw datasetStoreError("job_enriched_datasets", err);
+    }
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);
     const keptIds = new Set(kept.map((r) => r.id));
@@ -120,7 +124,7 @@ export class D1EnrichedDatasetStore implements EnrichedDatasetStore {
     await this.ensure();
     const rows = await this.newestFirst(jobId, 1);
     return rows.length
-      ? (JSON.parse(rows[0].artifactJson) as EnrichedDatasetArtifact)
+      ? (await decodeArtifactJson<EnrichedDatasetArtifact>(rows[0].artifactJson))
       : undefined;
   }
 
@@ -139,13 +143,13 @@ export class D1EnrichedDatasetStore implements EnrichedDatasetStore {
       .orderBy(desc(jobEnrichedDatasets.createdAt), desc(jobEnrichedDatasets.id))
       .limit(1);
     if (!rows.length) return undefined;
-    const artifact = JSON.parse(rows[0].artifactJson) as EnrichedDatasetArtifact;
+    const artifact = await decodeArtifactJson<EnrichedDatasetArtifact>(rows[0].artifactJson);
     return isUsableEnrichedArtifact(artifact) ? artifact : undefined;
   }
 
   async listRuns(jobId: string, limit = 10): Promise<EnrichedDatasetArtifact[]> {
     await this.ensure();
     const rows = await this.newestFirst(jobId, Math.max(0, limit));
-    return rows.map((r) => JSON.parse(r.artifactJson) as EnrichedDatasetArtifact);
+    return Promise.all(rows.map((r) => decodeArtifactJson<EnrichedDatasetArtifact>(r.artifactJson)));
   }
 }

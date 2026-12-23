@@ -116,10 +116,10 @@ import { getUserDid } from "../did";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   getSupraDocReportAsset,
-  listSupraDocReportAssets,
+  listSupraDocReportAssets, generateSupraDocReportAsset,
   SupraDocReportAssetUnavailableError,
   type ReportAssetMeta,
-} from "../../supra/supradoc/core/reportAssets";
+} from "@supra/doc";
 import type {
   JobDefinition,
   JobInstanceRecord,
@@ -146,10 +146,7 @@ import {
   resolveGenerateJob,
   type GenerateJobSurfaceView,
 } from "../../services/generatePipelineJobs";
-import {
-  resolveDeliverJob,
-  type DeliverJobSurfaceView,
-} from "../../services/deliverPipelineJobs";
+import { resolveDeliverJob, type DeliverJobSurfaceView } from "@supra/pub/jobs";
 import {
   resolvePipelineChain,
   type PipelineChainSurfaceView,
@@ -198,7 +195,7 @@ export type MeshDoorErrorCode =
   // an identifier clients may match, not a label.)
   | "pipeline_chain_not_found"
   | "pipeline_chain_stage_required"
-  // Issue #2488: the mesh screen door's (meshScreenDoor.ts)
+  // Issue #2488: the generated screener door's (#7838; ex-mesh-screen-door)
   // fail-closed refusal codes — budget_denied (the S5 budget
   // door refused the paid path), price_unavailable (no stored
   // catalogue price), checkout_email_required (no receipt
@@ -2270,6 +2267,12 @@ export async function getReportAssetViaDoor(
     byteLength: stored.bytes.length,
     bytesBase64: bytesToBase64(stored.bytes),
   };
+}
+
+export async function generateReportAssetViaDoor(env: Env, actingLogin: string | undefined | null, input: Record<string, unknown>) {
+  const login = requireActingLogin(actingLogin);
+  const { supraDocMcpDoor } = await import("@supra/doc");
+  return supraDocMcpDoor.dispatch(env, login, "generate_report_asset", input);
 }
 
 // ---------------------------------------------------------------------------

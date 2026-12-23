@@ -47,7 +47,7 @@ import {
   type CompiledChain,
 } from "../orchestrate";
 import type { RecalledPlan, VectorMemory } from "../memory/vector-memory";
-import { semanticSearchReports } from "../services/reportSemanticIndex";
+import { semanticSearchReports } from "@supra/doc/storage";
 
 /** Same normalization as the Phase 2 compiler's goal matching. */
 export function normalizeGoalText(goal: string): string {

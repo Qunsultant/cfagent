@@ -340,7 +340,9 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
   const agentSrc = () => src("agents/orchestrator.ts");
 
   it("dispatch routes read the server setting through a single owner", () => {
-    expect(agentSrc()).toContain("getReportDispatchHitl");
+    // #7577 (g): HITL owner is SupraSet D1, not the Orchestrator.
+    expect(agentSrc()).not.toContain("setReportDispatchHitl");
+    expect(src("supra/supravia/routeDispatch.ts")).toContain("getReportDispatchHitlD1");
     // Issue #359-01: the routes live in the extracted reports module, wired
     // into routeRequest via handleReportsRoutes at the original position.
     const routesSrc = () => src("server/routes/handlers/reports.ts");
@@ -353,9 +355,12 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     // (ensureSchema) instead of naming the CREATE TABLE. The
     // pin's intent (the class owns the confirmations table's
     // wiring alongside mas_settings) is unchanged.
-    expect(src("agents/orchestrator/tableSchema.ts")).toContain("createOrchestratorTablePorts(");
-    expect(src("agents/orchestrator/tableSchema.ts")).toContain(".confirmations.ensureSchema()");
+    // #7893: mas_report_confirmations DO ensure deleted (D1 only);
+    // the confirmations wiring lives in the D1 adapter composition.
+    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain("createOrchestratorTablePorts(");
+    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(".confirmations.ensureSchema()");
     expect(src("agents/orchestrator/tableSchema.ts")).toContain("mas_settings");
+    expect(src("data/createReportConfirmationPorts.ts")).toContain("createReportConfirmationAdapter(");
   });
 
   it("the Settings menu toggle writes through the real settings API", () => {

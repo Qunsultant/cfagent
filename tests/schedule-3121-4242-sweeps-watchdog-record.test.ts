@@ -173,6 +173,8 @@ class MockD1Database {
 /** Issue #6101 — the D1 run ledger over a fresh in-memory mock binding. */
 function ledgerD1() {
   const d1 = new MockD1Database();
+  // #7654: system schedules seed paused; a firing test activates its row.
+  d1.sqlite.prepare("UPDATE unified_schedules SET state = 'active' WHERE kind = 'internal'").run();
   const store = new D1JobRunRecordStore(
     createD1JobRunRecordDb(d1 as unknown as D1Database),
   );
@@ -678,7 +680,10 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
   // shims forwarding there. The pins below read the dispatch home
   // (scheduled-agent.ts), not the shim home.
   function region(from: string, to = "\n  async "): string {
-    const text = source("src/agents/scheduled-agent.ts");
+    const text =
+      source("src/supra/supratik/core/callbackExecution.ts") +
+      "\n" +
+      source("src/supra/supratik/core/watchdog.ts");
     const start = text.indexOf(from);
     expect(start, `expected to find: ${from}`).toBeGreaterThanOrEqual(0);
     const end = text.indexOf(to, start + from.length);

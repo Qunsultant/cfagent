@@ -14,7 +14,8 @@
  * explicitly for exactly that reason.
  */
 import { DatabaseSync } from "node:sqlite";
-import { initTestD1Sqlite } from "./mock-d1";
+import { initTestD1Sqlite, seedSpineRows } from "./mock-d1";
+import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import {
@@ -112,12 +113,10 @@ describe("free-run counter: externalized seed rows (#3315)", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
-  it("seeds every family with INSERT OR IGNORE (operator edits survive)", () => {
-    const sql = SEEDS_SQL;
-    expect(sql).toContain("INSERT OR IGNORE INTO agent_free_run_allowances");
-    for (const family of ["stock", "goal", "options", "strategy"]) {
-      expect(sql).toContain(`('${family}', 10, 0)`);
-    }
+  it("seeds every family via the seeding mechanism (#7654, migration DDL-only)", () => {
+    expect(SEEDS_SQL).not.toContain("INSERT INTO");
+    const area = SPINE_SEED_AREAS.find((a) => a.table === "agent_free_run_allowances");
+    expect(area?.rows).toEqual(["stock", "goal", "options", "strategy"].map((f) => [f, 10, 0]));
   });
 });
 
@@ -236,6 +235,7 @@ describe("free-run counter: D1 ensure", () => {
     const mock = new MockD1Database(true);
     const db = createD1FreeRunCounterDb(mock as unknown as D1Database);
     await applyMigrations(db as unknown as MigrationDb);
+    seedSpineRows(mock.sqlite); // #7654 seeding leg after migration
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'agent_free_run%'")
       .all() as Array<{ name: string }>;

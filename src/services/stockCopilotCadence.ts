@@ -12,6 +12,8 @@
  * EFFECTIVE cadence honestly alongside the configured input.
  */
 
+import type { SettingsReader } from "../data/settingsReadPorts";
+
 export const DEFAULT_STOCK_COPILOT_SCHEDULE = "every 30 minutes" as const;
 export const PLATFORM_MINIMUM_CADENCE_MINUTES = 30;
 
@@ -73,13 +75,14 @@ export function formatCadenceString(minutes: number): string {
  * 2) env (`STOCK_COPILOT_CADENCE`)
  * 3) Default fallback ("every 30 minutes")
  */
-export function resolveCopilotCadence(deps: {
+export async function resolveCopilotCadence(deps: {
   env?: { STOCK_COPILOT_CADENCE?: string } | null;
-  readSettingRaw?: (key: string) => string | null;
-}): ResolvedCopilotCadence {
+  readSettingRaw?: SettingsReader;
+}): Promise<ResolvedCopilotCadence> {
   // 1. Check user stored setting
-  const stored = deps.readSettingRaw?.(COPILOT_CADENCE_SETTING_KEY)
-    ?? deps.readSettingRaw?.("stock_copilot_cadence");
+  const stored =
+    (await deps.readSettingRaw?.(COPILOT_CADENCE_SETTING_KEY)) ??
+    (await deps.readSettingRaw?.("stock_copilot_cadence"));
 
   // 2. Check deployment environment
   const envVal = deps.env?.STOCK_COPILOT_CADENCE;

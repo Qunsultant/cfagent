@@ -43,7 +43,7 @@ import {
   type DiscoveryTargetDerivation,
   type StoredDiscoveryRun,
 } from "../discoveryApi";
-import { discoveryTriggerLabel, downloadDiscoveryExport } from "../runExport";
+import { discoveryTriggerLabel, downloadDiscoveryExport } from "@supra/doc/client";
 import { brokerSupports, isBrokerId } from "../../trading";
 import { readTenantProvidersState } from "../tenantProviders";
 import { ConfidenceMethodBreakdown } from "./ConfidenceMethodBreakdown";

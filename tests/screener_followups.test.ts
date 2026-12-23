@@ -12,16 +12,7 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import {
-  formatHeldNotification,
-  formatUndeliverableNotification,
-  planInitialFollowups,
-  planLifecycleNotifications,
-  plannedDeliveryChannels,
-  resolveScreenerFollowupConfig,
-  screenerOutcomeFromHttpJob,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { formatHeldNotification, formatUndeliverableNotification, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveScreenerFollowupConfig, screenerOutcomeFromHttpJob, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,

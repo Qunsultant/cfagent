@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Issue #4433 ([One engine] #3550 S5b): the neutral route runs on the engine.
  *
  * POST /api/broker/screen executes as a JobPipelineWorkflow run through
@@ -26,7 +26,8 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-vi.mock("../src/services/nasdaqListings", () => ({
+vi.mock("../src/services/nasdaqListings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/services/nasdaqListings")>()),
   fetchAllUsStockListings: async () => {
     if (listingsState.fail) throw new Error("listings upstream down");
     return Array.from({ length: listingsState.size }, (_, i) => ({
@@ -135,7 +136,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     expect(input.commandOverrides.maxSymbols).toBe(2);
     expect(input.commandOverrides.maxItems).toBe(2);
     expect(input.commandOverrides.shards).toHaveLength(1);
-    expect(input.commandOverrides.shards[0].shardId).toBe("symbols");
+    expect(input.commandOverrides.shards[0].shardId).toBe("symbols-0");
     expect(input.commandOverrides.shards[0].symbols.map((s: any) => s.symbol)).toEqual(["AAPL", "MSFT"]);
     // The engine binds the platform â€” the route constructs none.
     expect(getPlatform).not.toHaveBeenCalled();
@@ -154,13 +155,14 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     const body = await res!.json();
     expect(body.universe).toBe("NASDAQ100");
     expect(body.universeSize).toBe(40);
-    expect(body.truncated).toBe(true);
-    expect(body.requested).toHaveLength(MAX_SCREEN_SYMBOLS);
+    expect(body.truncated).toBe(false);
+    expect(body.requested).toHaveLength(40);
     const input = seam.mock.calls[0][0];
     expect(input.spec.universe).toBe("NASDAQ100");
     expect(input.commandOverrides.shards[0].universe).toBe("NASDAQ100");
-    const shardSymbols = input.commandOverrides.shards[0].symbols;
-    expect(shardSymbols).toHaveLength(MAX_SCREEN_SYMBOLS);
+    const shardSymbols = input.commandOverrides.shards.flatMap((s: any) => s.symbols);
+    expect(input.commandOverrides.shards.map((s: any) => s.symbols.length)).toEqual([25, 15]);
+    expect(shardSymbols).toHaveLength(40);
     // Real feed listings ride â€” company names from the feed, not invented.
     expect(shardSymbols[0]).toMatchObject({ symbol: "SYM0", companyName: "Company 0" });
   });
@@ -271,13 +273,14 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     expect(getPlatform).not.toHaveBeenCalled();
   });
 
-  it("keeps the 25-symbol cap, enforced before the seam", async () => {
+  it("shards >25 symbols across units instead of refusing (#7963)", async () => {
     const seam = vi.fn(async () => ({ results: [fakeResult()], collation: null, jobId: "j", workflowId: "w" }));
-    const tooMany = post({ symbols: Array.from({ length: MAX_SCREEN_SYMBOLS + 1 }, (_, i) => `S${i}`) });
-    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), tooMany.request, tooMany.url, tooMany.url.pathname, "sid");
-    expect(res!.status).toBe(400);
-    expect((await res!.json()).message).toContain(String(MAX_SCREEN_SYMBOLS));
-    expect(seam).not.toHaveBeenCalled();
+    const many = post({ symbols: Array.from({ length: MAX_SCREEN_SYMBOLS + 1 }, (_, i) => `S${i}`) });
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), many.request, many.url, many.url.pathname, "sid");
+    expect(res!.status).toBe(200);
+    const input = seam.mock.calls[0][0];
+    expect(input.commandOverrides.shards.map((s: any) => s.symbols.length)).toEqual([25, 1]);
+    expect(input.commandOverrides.maxSymbols).toBe(26);
   });
 
   it("answers a failed engine result with 502 naming the run, not a fabricated screen", async () => {

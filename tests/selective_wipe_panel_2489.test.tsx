@@ -67,10 +67,10 @@ function stubFetch(calls: Call[]) {
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     calls.push({ url, body });
     if (url === "/api/schedules") return jsonResponse(FULL_DUMP);
-    if (url === "/api/schedules/cancel-all" && body.confirm !== true) {
+    if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && body.confirm !== true) {
       return jsonResponse({ confirmRequired: true, wouldCancel: [{ id: "a1", callback: "autonomousMarketScreen" }], wouldCancelCount: 1, pausedPreserved: 0 });
     }
-    if (url === "/api/schedules/cancel-all" && body.confirm === true) {
+    if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && body.confirm === true) {
       return jsonResponse({ cancelled: 1, cancelledIds: ["a1"], failed: [], pausedPreserved: 0 });
     }
     if (url === "/api/maintenance/clear-table" && body.confirm !== true) {

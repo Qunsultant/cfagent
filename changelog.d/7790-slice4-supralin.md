@@ -1,0 +1,3 @@
+### Changed
+
+- **Orchestrator reconciles + audit estate extracted to SupraLin (Qunsultant/cfagent#7790, slice 4 of Qunsultant/cfagent#7456):** usage-events projection reconcile + doors, shard-job reconcile, the D1-source usage-events leg, and the `mas_events` audit door now live in the WisHub/CDO-owned `src/supra/supralin/` home behind the `@supra/lin` barrel, with field-level strict zod schemas shared by the v2 Hono API (`/api/v2/lin/*`) and MCP tools (`lin_*`). The Orchestrator keeps one-line delegations only; moved modules retire by §22 deprecation rename with zero consumers. No migration, no data copy, no silent fallback; scheduling untouched (SupraTik).

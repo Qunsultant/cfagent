@@ -1,46 +1,52 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAllUsStockListings } from "../src/services/nasdaqListings";
+import { fetchAllUsStockListings, __resetLastGoodListings } from "../src/services/nasdaqListings";
 import { __resetQuoteCache } from "../src/services/quoteCache";
 import { __resetDefaultBreakerRegistry } from "../src/breakers/createBreakerPorts";
 import { getCuratedStockListings } from "../src/config/curatedStockUniverse";
 
 /**
- * Issue #1554 (parent #913): fetchAllUsStockListings() must FAIL EXPLICIT
- * on a live Nasdaq failure or an empty live result. It must never
- * substitute the static curated table (getCuratedStockListings(), whose
- * rows hardcode lastPrice = defaultPrice ?? 150.0, change 1.25,
- * changePercent 0.85, marketCap ?? 50e9) and must never cache that
- * substitution, because NasdaqStockListing carries no provenance field
- * and downstream consumers cannot tell fallback rows from live rows.
+ * Issue #1554 (parent #913) originally required fail-explicit: no
+ * provenance field meant substituted rows were indistinguishable from
+ * live rows. Issue #7838 (owner report 2026-12-18) supersedes the
+ * hard failure now that every row carries provenance: a failed or
+ * empty live feed serves a LABELED curated catalogue (never silent,
+ * never cached as live), so the screen proceeds with the source
+ * named. Full pin: tests/nasdaq_listings_labeled_fallback_7838.test.ts.
  */
 describe("Nasdaq listings fail-explicit (#1554, parent #913)", () => {
   // Issue #1745: the nasdaq breaker is shared per isolate, and this
   // file runs several failure cases before its success control —
   // without a reset the tripped breaker would (correctly) reject
   // the control. Resetting test state, not production behavior.
-  beforeEach(() => { __resetQuoteCache(); __resetDefaultBreakerRegistry(); });
+  beforeEach(() => { __resetQuoteCache(); __resetLastGoodListings(); __resetDefaultBreakerRegistry(); });
 
-  it("throws on live-feed failure instead of returning curated rows", async () => {
+  it("serves labeled curated rows on live-feed failure, never as live", async () => {
     const fetcher = vi.fn(async () => { throw new Error("network down"); });
-    await expect(fetchAllUsStockListings(fetcher as typeof fetch)).rejects.toThrow(/Nasdaq/i);
-    // A second call must still fail (no curated fallback cached under nasdaq:listings:all).
+    const listings = await fetchAllUsStockListings(fetcher as typeof fetch, { retryDelayMs: 1 });
+    expect(listings.length).toBeGreaterThan(0);
+    expect(listings.every((l) => l.provenance?.source === "curated-catalogue")).toBe(true);
+    // Fallback is never cached as live under nasdaq:listings:all: a
+    // second call retries the feed and labels again.
     __resetQuoteCache();
-    await expect(fetchAllUsStockListings(fetcher as typeof fetch)).rejects.toThrow(/Nasdaq/i);
+    const again = await fetchAllUsStockListings(fetcher as typeof fetch, { retryDelayMs: 1 });
+    expect(again.every((l) => l.provenance?.source === "curated-catalogue")).toBe(true);
   });
 
-  it("throws on a non-OK live response instead of returning curated rows", async () => {
+  it("serves labeled curated rows on a non-OK live response", async () => {
     const fetcher = vi.fn(async () => new Response("blocked", { status: 500 }));
-    await expect(fetchAllUsStockListings(fetcher as typeof fetch)).rejects.toThrow(/Nasdaq/i);
+    const listings = await fetchAllUsStockListings(fetcher as typeof fetch, { retryDelayMs: 1 });
+    expect(listings.length).toBeGreaterThan(0);
+    expect(listings[0].provenance?.source).toBe("curated-catalogue");
+    expect(listings[0].provenance?.reason).toMatch(/HTTP 500/);
   });
 
-  it("throws on an empty live result instead of returning curated rows", async () => {
+  it("serves labeled curated rows on an empty live result", async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({
       data: { totalrecords: 0, table: { rows: [] } },
     }), { status: 200 }));
-    await expect(fetchAllUsStockListings(fetcher as typeof fetch)).rejects.toThrow(/no listings/i);
-    // Sanity: the curated table is non-empty, so a returned array here
-    // would prove the substitution; the throw above is the contract.
-    expect(getCuratedStockListings().length).toBeGreaterThan(0);
+    const listings = await fetchAllUsStockListings(fetcher as typeof fetch, { retryDelayMs: 1 });
+    expect(listings.length).toBe(getCuratedStockListings().length);
+    expect(listings.every((l) => l.provenance?.source === "curated-catalogue")).toBe(true);
   });
 
   it("control: a live success still returns live rows", async () => {

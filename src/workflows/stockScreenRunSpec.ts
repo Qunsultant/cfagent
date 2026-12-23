@@ -137,6 +137,9 @@ export interface StockScreenRunProvenance {
    * body and shown on replay; never converted into filters.
    */
   patternQualifications?: string[];
+  /** #7838: Yahoo data mode provenance; brokerInvolved=false = Yahoo only, zero broker calls. */
+  dataMode?: "broker-yahoo" | "yahoo-only" | null;
+  brokerInvolved?: boolean;
 }
 
 /**
@@ -174,6 +177,8 @@ export interface StockScreenRunSpec extends StockScreenRunProvenance {
   stageChain?: StageChainConfig;
   screenMode?: "non-deterministic";
   screenIntent?: string;
+  /** Issue #7838: the caller's validated execution mode (#4363), carried onto the workflow command by the broker. */
+  executionMode?: import("../data/jobPipelinePorts").JobExecutionMode;
   /** Issue #2882: goal provenance, present only on source "goal" specs. Kept as a reference, never flattened into the filter. */
   goal?: {
     goalKind: string;
@@ -211,6 +216,8 @@ export function withRunProvenance(
   if (provenance.patternRef !== undefined) out.patternRef = provenance.patternRef;
   if (provenance.presetRef !== undefined) out.presetRef = provenance.presetRef;
   if (provenance.patternQualifications !== undefined) out.patternQualifications = provenance.patternQualifications;
+  if (provenance.dataMode !== undefined) out.dataMode = provenance.dataMode;
+  if (provenance.brokerInvolved !== undefined) out.brokerInvolved = provenance.brokerInvolved;
   return out;
 }
 
@@ -238,6 +245,8 @@ export function specCanonicalFields(spec: StockScreenRunSpec): Record<string, un
     ...(spec.patternRef !== undefined ? { patternRef: spec.patternRef } : {}),
     ...(spec.presetRef !== undefined ? { presetRef: spec.presetRef } : {}),
     ...(spec.patternQualifications !== undefined ? { patternQualifications: spec.patternQualifications } : {}),
+    ...(spec.dataMode !== undefined ? { dataMode: spec.dataMode } : {}),
+    ...(spec.brokerInvolved !== undefined ? { brokerInvolved: spec.brokerInvolved } : {}),
   };
 }
 
@@ -245,7 +254,7 @@ export type BuildStockScreenRunSpecResult =
   | { ok: true; spec: StockScreenRunSpec }
   | { ok: false; error: string };
 
-export function buildStockScreenRunSpec(args: {
+export async function buildStockScreenRunSpec(args: {
   env: unknown;
   method: string;
   rawFilters: Record<string, unknown> & {
@@ -271,7 +280,7 @@ export function buildStockScreenRunSpec(args: {
    * pre-admitted selection rides — the ND gate then resolves
    * through the stored layer. Absent → env-only admission.
    */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** Issue #2908 (G1): provenance the route knows; trigger defaults by source (goal -> "goal", nlq/mesh -> "copilot" (#5053), else "manual"). */
   trigger?: StockScreenTrigger;
   userLogin?: string;
@@ -281,10 +290,10 @@ export function buildStockScreenRunSpec(args: {
   patternRef?: StockScreenPatternRef;
   presetRef?: StockScreenPresetRef;
   patternQualifications?: string[];
-}): BuildStockScreenRunSpecResult {
+}): Promise<BuildStockScreenRunSpecResult> {
   const modeSelection =
     args.modeSelection ??
-    admitScreenModeSelection(args.env, args.method, args.rawFilters, args.query, {
+    await admitScreenModeSelection(args.env, args.method, args.rawFilters, args.query, {
       asyncRequested: args.asyncRequested,
       readSettingRaw: args.readSettingRaw,
     });
@@ -312,7 +321,7 @@ export function buildStockScreenRunSpec(args: {
   const resolvedDelivery = manualSource
     ? resolveManualDelivery(
         (args.env ?? {}) as Record<string, unknown>,
-        args.readSettingRaw ? readPipelineSettings(args.readSettingRaw) : undefined,
+        args.readSettingRaw ? await readPipelineSettings(args.readSettingRaw) : undefined,
         { emailTo, pushToSlack, slackChannel, webhookUrl },
       )
     : null;

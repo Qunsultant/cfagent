@@ -10,7 +10,7 @@
  * families — dismissing one trigger never affects another.
  */
 import { DatabaseSync } from "node:sqlite";
-import { initTestD1Sqlite } from "./mock-d1";
+import { initTestD1Sqlite, seedSpineRows } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import {
   DRIZZLE_MIGRATIONS,
@@ -151,7 +151,7 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
   it("defines agent_offer_suppressions, agent_products.rank, and the rank backfill seed", () => {
     expect(INITIAL_SCHEMA_SQL).toContain("`agent_offer_suppressions`");
     expect(INITIAL_SCHEMA_SQL).toContain("`rank` integer");
-    expect(SEEDS_SQL).toContain("rank = 1 WHERE id = 'prod-free'");
+    expect(SEEDS_SQL).not.toContain("INSERT INTO"); // #7654: prod-free rank 1 is a spine seed row
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
@@ -199,6 +199,7 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
     const mock = new MockD1Database(true);
     const db = createD1OfferSuppressionDb(mock as unknown as D1Database);
     await applyMigrations(db as unknown as MigrationDb);
+    seedSpineRows(mock.sqlite);
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.listProducts()).map((p) => p.id)).toContain("prod-free");
     expect((await products.getProduct("prod-free"))?.rank).toBe(1);

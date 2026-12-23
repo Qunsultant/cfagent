@@ -8,7 +8,7 @@ import { buildMcpServerOasfRecord } from "../src/services/oasfRecords";
 
 describe("#6772 FS-4 API endpoints: Worker MCP catalog & endpoint metadata", () => {
   it("iaaaEndpointCatalog describes Worker-hosted /mcp, /api/mcp/catalog, and /mcp/scanner without DO references", () => {
-    const mcp = API_ENDPOINT_CATALOG.find((e) => e.id === "mcp");
+    const mcp = API_ENDPOINT_CATALOG.find((e) => e.id === "api-mcp");
     const mcpCatalog = API_ENDPOINT_CATALOG.find((e) => e.id === "mcp-catalog");
     const scanner = API_ENDPOINT_CATALOG.find((e) => e.id === "mcp-scanner");
 
@@ -18,7 +18,7 @@ describe("#6772 FS-4 API endpoints: Worker MCP catalog & endpoint metadata", () 
     expect(mcp?.authNote).not.toContain("DO");
 
     expect(mcpCatalog).toBeDefined();
-    expect(mcpCatalog?.path).toBe("/api/mcp/catalog");
+    expect(mcpCatalog?.path).toBe("/api/v2/mcp/catalog");
     expect(mcpCatalog?.method).toBe("GET");
 
     expect(scanner).toBeDefined();

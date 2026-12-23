@@ -272,12 +272,12 @@ async function click(container: HTMLElement, text: string) {
 /* ------------------------------------------------------------------ */
 
 describe("C2 nav collapse", () => {
-  it("NAVIGATION_ITEMS carries exactly one screening entry — the Stock Hub (#2896)", () => {
-    const screeningIds = ["stock-hub", "scanner", "options", "reports", "schedules"];
+  it("NAVIGATION_ITEMS carries Equity Hub plus its own Stock Screener v2 entry (#7838)", () => {
+    const screeningIds = ["stock-hub", "stock-screener-v2", "scanner", "options", "reports", "schedules"];
     const present = NAVIGATION_ITEMS.filter((i) => screeningIds.includes(i.id)).map((i) => i.id);
-    expect(present).toEqual(["stock-hub"]);
-    const entry = NAVIGATION_ITEMS.find((i) => i.id === "stock-hub")!;
-    expect(entry.label).toBe("Stock Hub");
+    expect(present).toEqual(["stock-hub", "stock-screener-v2"]);
+    expect(NAVIGATION_ITEMS.find((i) => i.id === "stock-hub")!.label).toBe("Equity Hub");
+    expect(NAVIGATION_ITEMS.find((i) => i.id === "stock-screener-v2")!.label).toBe("Stock Screener v2");
   });
 
   it("screening tab ids still read as active on their host entry (deep links)", () => {
@@ -370,7 +370,7 @@ describe("C2 source pins", () => {
 
   it("one exporter module: optionsDataExporter.tsx is gone, its functions live in runExport.ts", () => {
     expect(fs.existsSync(path.join(SRC, "client/options/optionsDataExporter.tsx"))).toBe(false);
-    const runExport = readSrc("client/runExport.ts");
+    const runExport = readSrc("supra/supradoc/client/runExport.ts");
     expect(runExport).toContain("export async function fetchOptionsDataForExport");
     expect(runExport).toContain("export function buildExportInput");
     expect(runExport).toContain("export async function downloadRawOptionsData");
@@ -378,7 +378,7 @@ describe("C2 source pins", () => {
     expect(runExport).toContain("export async function downloadBothOptionsData");
     const dropdown = readSrc("client/options/OptionsDataDownloadDropdown.tsx");
     expect(dropdown).toContain("OptionsDataDownloadDropdown");
-    expect(dropdown).toContain('from "../runExport"');
+    expect(dropdown).toContain('from "@supra/doc/client"');
     for (const importer of [
       "client/BrokerDynamicMenu.tsx",
       "client/options/OptionsResearchPanel.tsx",

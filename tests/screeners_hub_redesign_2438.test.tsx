@@ -18,7 +18,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
-import { StockHub } from "../src/client/StockHub";
+import { EquityHub } from "../src/client/EquityHub";
 import { ScreenersHub } from "../src/client/ScreenersHub";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
@@ -92,8 +92,8 @@ const realFetch = globalThis.fetch;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: any) => {
     const url = typeof input === "string" ? input : input?.url ? String(input.url) : String(input);
-    if (url.includes("/api/screener/latest")) {
-      return Response.json({ count: FIXTURE_RUNS.length, runs: FIXTURE_RUNS, latest: RUN_LATEST });
+    if (url.includes("/api/v2/screener/runs")) {
+      return Response.json({ ok: true, result: FIXTURE_RUNS });
     }
     if (url.includes("/api/data-providers")) {
       return Response.json({
@@ -117,7 +117,7 @@ function stubFetch() {
         routes: [],
       });
     }
-    if (url.includes("/api/etrade/oauth/status")) {
+    if (url.includes("/api/v2/sec/etrade/oauth/status")) {
       return Response.json({
         authenticated: true,
         environment: "PROD",
@@ -143,19 +143,19 @@ async function flush() {
   });
 }
 
-async function renderHub(props: Partial<React.ComponentProps<typeof StockHub>> = {}) {
+async function renderHub(props: Partial<React.ComponentProps<typeof EquityHub>> = {}) {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<StockHub activeEnv="PROD" userLogin="tester" {...props} />);
+    root.render(<EquityHub activeEnv="PROD" userLogin="tester" {...props} />);
   });
   await flush();
   await flush();
 }
 
 // The old hub still hosts the planned-asset bar; its default options tab
-// needs toast context (#2896: stocks left the old hub for StockHub).
+// needs toast context (#2896: stocks left the old hub for EquityHub).
 async function renderOldHub() {
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -190,7 +190,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("StockHub redesign (#2438, moved by #2896)", () => {
+describe("EquityHub redesign (#2438, moved by #2896)", () => {
   it("shows the Planned tabs in the primary bar (#2783 supersedes the #2438 exclusion)", async () => {
     // Planned asset tabs still live on the old hub's asset bar.
     await renderOldHub();
@@ -198,7 +198,7 @@ describe("StockHub redesign (#2438, moved by #2896)", () => {
     for (const planned of ["Forex", "Futures", "Commodities", "Bonds"]) {
       expect(barButtons.some((t) => t.includes(planned))).toBe(true);
     }
-    // Stocks left the old hub for StockHub (#2896): its tab bar carries it.
+    // Stocks left the old hub for EquityHub (#2896): its tab bar carries it.
     await act(async () => {
       root.unmount();
     });

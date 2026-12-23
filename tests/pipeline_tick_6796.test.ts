@@ -30,8 +30,8 @@ import type { JobInstanceRecord } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
-const FEED_ID = "yahoo-nasdaq100-quotes";
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const FEED_ID = "yahoo-quotes";
+const ENRICH_ID = "yahoo-quotes-enrich";
 
 function tickEnv(env: Record<string, unknown> = {}): Env {
   const d1 = new MockD1Database();

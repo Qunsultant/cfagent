@@ -64,6 +64,12 @@ import {
   ReferralCreateResponseSchema,
   ReferralsListResponseSchema,
   RevenueSummaryResponseSchema,
+  AdClickBodySchema, AdsBannerConfigResponseSchema,
+  ClickBeaconBodySchema, ClickBeaconResponseSchema,
+  PaymentConfirmBodySchema, PaymentConfirmResponseSchema,
+  PaymentCreateBodySchema, PaymentCreateResponseSchema,
+  PaymentsStatusResponseSchema, PaymentsTransactionsQuerySchema,
+  PaymentsTransactionsResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -288,6 +294,16 @@ export function registerCommercialRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       // precedent; deleting it is a later slice's decision.
       responseSchema: PassthroughResponseSchema,
     },
+    // #7706: live legacy ads/referrals/payments routes registered.
+    { method: "get", path: "/api/ads/banner-config", summary: "Read server-resolved ad banner config", handler: wrapCommercial, responseSchema: AdsBannerConfigResponseSchema },
+    { method: "post", path: "/api/ads/click", summary: "Record sponsored ad click", handler: wrapCommercial, requestBody: AdClickBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
+    { method: "post", path: "/api/external-ads/impression", summary: "Record external ad impression", handler: wrapCommercial, requestBody: ClickBeaconBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
+    { method: "post", path: "/api/external-ads/click", summary: "Record external ad click", handler: wrapCommercial, requestBody: ClickBeaconBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
+    { method: "post", path: "/api/referrals/click", summary: "Record referral click", handler: wrapCommercial, requestBody: ClickBeaconBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
+    { method: "get", path: "/api/payments/status", summary: "Read payment gateway status and agent DIDs", handler: wrapPaymentsChain, responseSchema: PaymentsStatusResponseSchema },
+    { method: "get", path: "/api/payments/transactions", summary: "List payment transaction ledger", handler: wrapPaymentsChain, requestQuery: PaymentsTransactionsQuerySchema, responseSchema: PaymentsTransactionsResponseSchema },
+    { method: "post", path: "/api/payments/create", summary: "Create payment draft (HITL) or checkout (immediate)", handler: wrapPaymentsChain, requestBody: PaymentCreateBodySchema.partial(), responseSchema: PaymentCreateResponseSchema },
+    { method: "post", path: "/api/payments/confirm", summary: "Confirm or reject a payment draft", handler: wrapPaymentsChain, requestBody: PaymentConfirmBodySchema.partial(), responseSchema: PaymentConfirmResponseSchema },
   ];
 
   for (const r of extraRoutes) {

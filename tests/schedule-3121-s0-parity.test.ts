@@ -91,12 +91,13 @@ describe("S0-P01 worker crons: two live triggers, the #4234 watchdog + the #6796
     const uncommented = wrangler
       .split("\n")
       .filter((line) => !line.trim().startsWith("//"));
+    // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
     expect(
       uncommented.filter((line) => line.includes('"0 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(
       uncommented.filter((line) => line.includes('"*/30 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       const lines = wrangler.split("\n").filter((l) => l.includes(`"${cron}"`));
       expect(lines.length, `${cron} is stated`).toBeGreaterThan(0);
@@ -370,7 +371,10 @@ describe("S0-P10 tick evaluation (B-T3-01): goals are tick-polled inside the one
       "scheduled-agent-goals",
       "worker-cron-triggers",
     ]);
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     // Issue #4234 (ADR 0030): goals are still polled — one `isDue`
     // check per goal per tick — but the tick itself arrives via the
     // one recurring SDK alarm (`scheduleEvery`, `onCron` in-process),
@@ -417,12 +421,15 @@ describe("S0-P11 isDue gates (B-T3-02): 23h guard, timezone mode, never throws, 
 
 describe("S0-P12 budget gate (B-T3-03): one check per firing, named bucket", () => {
   it("names the budget check and its explicit bucket in onCron", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     // Issue #7215 — the check runs through the SupraTik budget port
     // now (budgetCheckPort().check), not the PaymentsAgent stub's
     // budgetCheck method; the named bucket and the refusal wording
     // are unchanged.
-    expect(agent).toContain("budgetCheckPort().check({");
+    expect(agent).toContain("budgetCheckPort().check(");
     expect(agent).toContain("agentId: AGENTIC_SPEND_AGENT_ID");
     expect(agent).toContain("budget check rejected");
   });
@@ -431,7 +438,10 @@ describe("S0-P12 budget gate (B-T3-03): one check per firing, named bucket", () 
 describe("S0-P13 in-flight firing guard (B-T3-04): duplicate firings are refused, claim goes stale", () => {
   it("pins the 30-minute stale claim window", () => {
     expect(GOAL_FIRING_STALE_MS).toBe(30 * 60 * 1000);
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     // Issue #7603 — the in-flight verdict is the tick engine's now;
     // the host still wires claimGoalFiring behind the claim port.
     const engine = read("src/supra/supratik/core/tickEngine.ts");
@@ -442,7 +452,10 @@ describe("S0-P13 in-flight firing guard (B-T3-04): duplicate firings are refused
 
 describe("S0-P14 pipeline goals (B-T3-05): one firing, one budget check, fail-closed", () => {
   it("names the pipeline branch and its fail-closed unknown-pipeline rule", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     expect(agent).toContain('goal.operation.startsWith("pipeline:")');
     expect(agent).toContain("Unknown pipeline ids fail closed");
   });
@@ -450,7 +463,10 @@ describe("S0-P14 pipeline goals (B-T3-05): one firing, one budget check, fail-cl
 
 describe("S0-P15 synthesized schedules (B-T3-06): materialize first, fire via onCron", () => {
   it("refuses direct firing of unmaterialized synthesized schedules", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     expect(agent).toContain("must materialize first and fire via onCron");
     expect(agent).toContain("materializeSynthesizedSchedule");
   });
@@ -491,7 +507,11 @@ describe("S0-P17 worker cron duties (B-T1-01/02): renewal runs either way, tick 
         read("src/services/tickRiders.ts"),
     );
     expect(server).toContain("renewAllStoredETradeTokens");
-    expect(server).toContain("SCHEDULED_AGENT");
+    // #7838: no ScheduledAgent binding leg in the dispatcher — due
+    // stored schedules fire through the DO-free unified firer.
+    expect(server).not.toContain("SCHEDULED_AGENT");
+    expect(server).toContain("fireDueUnifiedSchedules");
+    expect(server).toContain("dispatchScheduleCallbackFromWorker");
     expect(entries).toContain("scheduledAgent.onCron()");
     for (const route of [
       "/research/scheduled-tick",
@@ -553,7 +573,7 @@ describe("S0-P19 piggyback research guard (B-T1-04): exactly once per weekday at
 
 describe("S0-P20 follow-up chain entry (B-T4-01): scheduleScreenerFollowups bridges a run end-to-end", () => {
   it("names the chain entry and its chainReport=false variant", () => {
-    const jobs = read("src/supra/supraflo/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/core/asyncJobs.ts");
     expect(jobs).toContain("export async function scheduleScreenerFollowups(");
     expect(jobs).toContain("recordScreenerRunMainJob");
     expect(jobs).toContain("chainReport: chainReport !== false");
@@ -574,7 +594,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     }
     const adapter = read("src/data/schemaComponent/dmlEntries.ts");
     expect(adapter).toContain("ORDER BY created_at ASC LIMIT 100");
-    const jobs = read("src/supra/supraflo/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/core/asyncJobs.ts");
     expect(jobs).toContain("30 * 24 * 60 * 60 * 1000");
     // Issue #6503 step 13 — the 2h reap backstop is externalized:
     // the literal lives in the config module now (managed
@@ -590,7 +610,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
 
 describe("S0-P22 chain retry (B-T4-03): retry-of, failed row kept, double retry refused", () => {
   it("names the retry rules and its audit event", () => {
-    const jobs = read("src/supra/supraflo/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/core/asyncJobs.ts");
     expect(jobs).toContain("payload.retryOf = jobId");
     expect(jobs).toContain("was already retried as job");
     expect(jobs).toContain('deps.audit("async_job.retried"');
@@ -599,7 +619,7 @@ describe("S0-P22 chain retry (B-T4-03): retry-of, failed row kept, double retry 
 
 describe("S0-P23 keyless options runs (B-T4-05): a keyless run is recorded, never silent", () => {
   it("names the keyless-record fix", () => {
-    const jobs = read("src/supra/supraflo/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/core/asyncJobs.ts");
     expect(jobs).toContain("recordKeylessOptionsServe");
     expect(jobs).toContain("never a silent absence");
   });
@@ -678,7 +698,7 @@ describe("S0-P26 type-2 instances: the ticker callback label stays pushTicks; th
 
 describe("S0-P27 drift D6: the #2366 hung-timeout claim is not locatable under src/", () => {
   it("records that no hungTimeout mechanism exists in the named async homes", () => {
-    for (const rel of ["src/supra/supraflo/asyncJobs.ts", "src/agents/orchestrator.ts"]) {
+    for (const rel of ["src/supra/supraflo/core/asyncJobs.ts", "src/agents/orchestrator.ts"]) {
       expect(read(rel)).not.toContain("hungTimeout");
     }
   });
@@ -701,15 +721,24 @@ describe("U-P01 URL inventory (§8 U-01): nav-config.json schedules route is de-
   });
 });
 
-describe("U-P02 URL inventory (§8 U-01/U-02): navConfig.ts #2974 synthesizes the Schedules nav item", () => {
+describe("U-P02 URL inventory (§8 U-01/U-02): registry syntheticNavItems carries the #2974 Schedules nav item", () => {
   it("pins the label, Cron badge, description, and home-only active logic", () => {
+    // #7838: the synthetic item is registry data now
+    // (nav-config.json syntheticNavItems), not synthesized in
+    // navConfig.ts — #2974's insert-before-Workflows placement is
+    // the placement record. Pin the exact registry entry.
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
+      syntheticNavItems: Array<Record<string, unknown>>;
+    };
+    const item = config.syntheticNavItems.find((i) => i.id === "schedules");
+    expect(item).toMatchObject({
+      label: "Schedules",
+      badge: "Cron",
+      description:
+        "The one scheduling surface for screening runs — create, pause, and inspect scheduled jobs",
+      placement: { section: "section-platform", insertBefore: "workflow-runs" },
+    });
     const nav = read("src/client/navConfig.ts");
-    expect(nav).toContain("// Issue #2974: insert Schedules before the Workflows item");
-    expect(nav).toContain('label: "Schedules"');
-    expect(nav).toContain('badge: "Cron"');
-    expect(nav).toContain(
-      'description: "The one scheduling surface for screening runs — create, pause, and inspect scheduled jobs"',
-    );
     expect(nav).toContain('if (item.id === "schedules") {');
     expect(nav).toContain('return currentTab === "schedules";');
     // S2 (#3121): the dual address is retired — no screeners address

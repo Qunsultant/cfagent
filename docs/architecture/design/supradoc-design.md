@@ -143,6 +143,7 @@ pdfkit, each needing a tech-stack evaluation first.
 | 7 | Layout conformance: `core/ ports/ adapters/ doors/` + `@supra/doc` alias + lint | not started — flat folder today |
 | 8 | Doors + config/UX convergence (API v2 + MCP, Drizzle-Zod, SupraSet defaults) | not started |
 | 9 | PDF/UA + PDF/A revisit (Typst WASM / pdfkit evaluation) | deferred by owner decision 2026-12-03 |
+| 10 | Storage/index/config residency: body/blob stores, semantic + AI-search indexing, canonical-report ports/adapters, storage config move into `adapters/ ports/ config/ core/` behind `@supra/doc/storage`; old services/data/config paths archived path-mirrored | in PR #8004 (#7800); census `tests/supradoc_singularity_7800.test.ts` |
 
 Live verification is blocked while deploy is held by the owner; a merge is
 not a deploy and no live proof is claimed until then. Slice states above

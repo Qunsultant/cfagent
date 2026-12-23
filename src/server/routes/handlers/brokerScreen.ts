@@ -37,7 +37,12 @@ import {
 } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import {
   runStockScreenViaEngine,
@@ -54,7 +59,9 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 export interface BrokerScreenRouteDeps {
   env: Env;
   getOrm?: () => DatabaseORM | undefined;
-  readSettingRaw?: (key: string) => string | null | undefined;
+  readSettingRaw?: (key: string) => string | null | undefined | Promise<string | null | undefined>;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
   /**
    * Issue #4433: the agent the engine seam gates + reads back
    * through (the in-flight probe, the quota charge, the HISTORY
@@ -71,8 +78,24 @@ export interface BrokerScreenRouteDeps {
   runStockScreenViaEngine?: RunStockScreenViaEngine;
 }
 
-/** Hard cap: every symbol is one upstream quote read. */
-export const MAX_SCREEN_SYMBOLS = 25;
+/** Symbols per shard unit: the full universe runs across shards
+ * (25/shard, merged by the engine collation) — never truncated
+ * to one shard (#7963 owner correction). */
+export const SCREEN_SHARD_SYMBOLS = 25;
+export const MAX_SCREEN_SYMBOLS = SCREEN_SHARD_SYMBOLS;
+
+/** Partition listings into shard units covering the FULL set. */
+export function screenShards<T>(listings: readonly T[], universe?: string | null) {
+  const shards: { shardId: string; symbols: T[]; universe?: string }[] = [];
+  for (let i = 0; i < listings.length; i += SCREEN_SHARD_SYMBOLS) {
+    shards.push({
+      shardId: `symbols-${shards.length}`,
+      symbols: listings.slice(i, i + SCREEN_SHARD_SYMBOLS),
+      ...(universe ? { universe } : {}),
+    });
+  }
+  return shards.length ? shards : [{ shardId: "symbols-0", symbols: [], ...(universe ? { universe } : {}) }];
+}
 
 /**
  * Issue #4433: the per-symbol quote failures the engine run
@@ -128,21 +151,23 @@ export async function handleBrokerScreenRoutes(
   // Issue #4433: the feed's own capped rows for a universe
   // screen — the run's membership, carried onto the shard.
   let universeListings: NasdaqStockListing[] | null = null;
+  let universeProvenance: string | null = null;
   if (symbols.length === 0) {
     const id = requestedUniverse ?? defaultUniverseId();
     try {
-      const resolved = await resolveUniverseSymbols(id, MAX_SCREEN_SYMBOLS);
+      const resolved = await resolveUniverseSymbols(id, Number.MAX_SAFE_INTEGER);
       symbols.push(...resolved.symbols);
       universeSize = resolved.universeSize;
       truncated = resolved.truncated;
       universe = id;
       universeListings = resolved.listings;
+      universeProvenance = resolved.provenanceLabel;
     } catch (error) {
       const reason = error instanceof Error ? error.message : "the listings feed failed";
       return Response.json(
         {
           code: "LISTINGS_UNAVAILABLE",
-          message: `The ${id} universe could not be resolved (${reason}). No curated table is substituted.`,
+          message: `The ${id} universe could not be resolved (${reason}).`,
           retryable: true,
         },
         { status: 503 },
@@ -155,19 +180,18 @@ export async function handleBrokerScreenRoutes(
       { status: 400 },
     );
   }
-  if (symbols.length > MAX_SCREEN_SYMBOLS) {
-    return Response.json(
-      {
-        code: "invalid_request",
-        message: `At most ${MAX_SCREEN_SYMBOLS} symbols per neutral screen (${symbols.length} given); each symbol is one upstream quote read.`,
-      },
-      { status: 400 },
-    );
-  }
 
   const broker = await resolveTenantBroker(deps.env);
-  const readSetting = (key: string) => deps.readSettingRaw?.(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value. (The
+  // readSetting closure below still serves the screen engine, which
+  // reads screen keys from the provided reader.)
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
+  const readSetting = async (key: string) => (await deps.readSettingRaw?.(key)) ?? null;
 
   if (!brokerSupports(broker, "quote")) {
     return Response.json(
@@ -220,8 +244,15 @@ export async function handleBrokerScreenRoutes(
   // manual delivery defaults as buildStockScreenRunSpec.
   const resolvedDelivery = resolveManualDelivery(
     deps.env as unknown as Record<string, unknown>,
-    readPipelineSettings(readSetting),
-    {},
+    await readPipelineSettings(readSetting),
+    // #8018: the request's delivery envelope (UX/config selection)
+    // wins over settings/env/policy, same as the v2 door spec.
+    {
+      ...(typeof body.emailTo === "string" ? { emailTo: body.emailTo } : {}),
+      ...(typeof body.pushToSlack === "boolean" ? { pushToSlack: body.pushToSlack } : {}),
+      ...(typeof body.slackChannel === "string" ? { slackChannel: body.slackChannel } : {}),
+      ...(typeof body.webhookUrl === "string" ? { webhookUrl: body.webhookUrl } : {}),
+    },
   );
   const spec: StockScreenRunSpec = {
     source: "broker",
@@ -242,6 +273,7 @@ export async function handleBrokerScreenRoutes(
       ...(resolvedDelivery.slackChannel !== undefined
         ? { slackChannel: resolvedDelivery.slackChannel }
         : {}),
+      ...(typeof body.generatePdf === "boolean" ? { generatePdf: body.generatePdf } : {}),
     },
     userLogin,
   };
@@ -254,13 +286,7 @@ export async function handleBrokerScreenRoutes(
       environment,
       readSettingRaw: readSetting,
       commandOverrides: {
-        shards: [
-          {
-            shardId: "symbols",
-            symbols: listings,
-            ...(universe ? { universe } : {}),
-          },
-        ],
+        shards: screenShards(listings, universe),
         maxItems: symbols.length,
         maxSymbols: symbols.length,
         broker,
@@ -274,7 +300,7 @@ export async function handleBrokerScreenRoutes(
     if (error.includes("already running")) {
       const details = screenAlreadyRunningDetails(screenErr);
       return Response.json(
-        { error: "Screen already running", message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
+        { error: "Screen already running", code: "FAILURE_SCREENER_ALREADY_RUNNING", message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
         { status: 429 },
       );
     }
@@ -285,13 +311,13 @@ export async function handleBrokerScreenRoutes(
     if (error.includes("quota exceeded")) {
       const details = quotaExceededDetails(screenErr);
       return Response.json(
-        { error: "Request quota exceeded", message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
+        { error: "Request quota exceeded", code: "FAILURE_SCREENER_QUOTA_EXCEEDED", message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
         { status: 429 },
       );
     }
     if (error.includes("quota unavailable")) {
       return Response.json(
-        { error: "Request quota unavailable", message: error, retryable: true },
+        { error: "Request quota unavailable", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE", message: error, retryable: true },
         { status: 503 },
       );
     }
@@ -316,6 +342,7 @@ export async function handleBrokerScreenRoutes(
     return Response.json(
       {
         error: result.error || "The selected broker is unavailable.",
+        code: "FAILURE_SCREEN_RUN_FAILED",
         broker,
         environment,
         universe,
@@ -350,6 +377,7 @@ export async function handleBrokerScreenRoutes(
     universe,
     universeSize,
     truncated,
+    universeProvenance,
     requested: symbols,
     quotesRead: result.quoteTrace?.quotesReceived ?? result.totalScanned,
     failures: traceFailures(result),

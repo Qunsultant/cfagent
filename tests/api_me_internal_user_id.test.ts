@@ -31,7 +31,7 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 
 /**
- * #945 activation enabler (user-authorized): GET /api/me returns the
+ * #945 activation enabler (user-authorized): GET /api/v2/me returns the
  * caller's OWN stable internalUserId when the session is wired, so
  * the owner can read the exact bootstrap value after a wired login.
  * The field must be absent for legacy sessions (which carry no
@@ -59,7 +59,7 @@ async function makeEnv() {
   });
   // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
   // environment.config.json (ON in production), so a bare env no
-  // longer means wiring is off. This test pins /api/me's
+  // longer means wiring is off. This test pins /api/v2/me's
   // internalUserId echo, not wired-session validation, so wiring
   // stays off explicitly.
   const env: any = {
@@ -70,11 +70,11 @@ async function makeEnv() {
 }
 
 const req = (cookie?: string) =>
-  new Request("https://agent.test/api/me", {
+  new Request("https://agent.test/api/v2/me", {
     headers: cookie ? { Cookie: `session_id=${cookie}` } : {},
   });
 
-describe("GET /api/me internalUserId (#945)", () => {
+describe("GET /api/v2/me internalUserId (#945)", () => {
   it("wired session → internalUserId present with the session's own id", async () => {
     const res = await worker.fetch(req(WIRED_SESSION_ID), await makeEnv());
     expect(res.status).toBe(200);

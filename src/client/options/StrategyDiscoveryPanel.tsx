@@ -828,15 +828,15 @@ export function StrategyDiscoveryPanel({
     const body = built.requestBody;
     setCaptureSubmitting(true);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/schedules/create", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
         headers: {
           "Content-Type": "application/json",
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body,
+        body: { operation: String(body.callback ?? body.operation ?? ""), cron: typeof body.cron === "string" ? body.cron : "", provenance: body },
       });
-      if (response.ok && data?.success) {
+      if (response.ok && ((data as unknown as { success?: boolean })?.success || (data as unknown as { data?: { id?: string } })?.data?.id)) {
         setScheduleCaptureOpen(false);
         toast.success(
           `🗓 Scheduled this discovery view (${capturedRequest.symbol} · ${capturedRequest.thesis} · target $${capturedRequest.targetPrice}) — created paused; resume it under Schedules to start it.`

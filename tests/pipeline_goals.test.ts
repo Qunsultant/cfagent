@@ -15,18 +15,8 @@ import {
   type PipelineStageContext,
   type PipelineStageOutcome,
 } from "../src/agents/pipeline";
-import {
-  runSocialDailyPipeline,
-  SOCIAL_DAILY_PIPELINE_ID,
-  SOCIAL_DAILY_PIPELINE_STAGES,
-} from "../src/agents/social/pipeline";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import {
-  MemoryPendingApprovalStore,
-  approveDraft,
-} from "../src/agents/social/approvals";
-import type { SocialBriefStore } from "../src/agents/social/briefStore";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
+import { runSocialDailyPipeline, SOCIAL_DAILY_PIPELINE_ID, SOCIAL_DAILY_PIPELINE_STAGES, MemorySocialLedger, MemoryPendingApprovalStore, approveDraft, type SocialBriefStore } from "@supra/pub/delivery";
+import { createMemoryDryRunSink } from "@supra/pub";
 import { OPERATION_CATALOG } from "../src/orchestrate";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z.

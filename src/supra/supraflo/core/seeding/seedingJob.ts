@@ -2,14 +2,18 @@
  * Issue #7523 — the SupraFlo seeding job (supratap-SW-1): the ONE place
  * that writes seed data into D1.
  *
- * The job reads the seed files (SupraTap: providers, capability
- * routes, feed jobs — registered in SupraReg, resolved via
- * SupraSet) and writes them into D1 idempotently: existing rows
- * are untouched, missing rows are inserted, stale rows are
- * re-defined with the stored schedule preserved, retired rows
- * have their schedules disabled. No runtime code writes seed
- * data — the ensure path only reads, and the file fallback only
- * composes in memory.
+ * Issue #7654 — SupraReg owns the seeding mechanism, SupraFlo
+ * executes it (R2): empty table -> insert from seed files, never
+ * upsert, every area verified by expected-vs-actual count.
+ * Areas: spine rows (tenants/platforms/products/quotas/
+ * schedules), providers, capability routes (SupraReg bindings),
+ * and ALL 34 catalogue definitions (feed/enrich/analyze/
+ * generate/deliver/chain + this job). A non-empty area is
+ * skipped untouched; pristine state is empty DB + seeding,
+ * target-independent (startup gate: migration DDL-only ->
+ * seeding -> serve). Retired definitions still have schedules
+ * disabled so a stored copy can never fire. No runtime code
+ * writes seed data.
  *
  * The job runs on SupraFlo (R2 residency) with one SupraRec
  * ledger row per run (the engine's run record). It is triggered
@@ -23,7 +27,8 @@
  * DB-first; before that, the trigger endpoint runs it through
  * the file-first control.
  */
-import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_SEEDS } from "../../../supratap/seeds/feedJobs";
+import { BusinessError } from "../../../../outcomes/outcomeAspects";
+import { RETIRED_FEED_JOB_SEEDS } from "../../../supratap/seeds/feedJobs";
 import {
   buildAllFeedPipelineJobDefinitions,
   effectiveFeedJobDefinition,
@@ -44,6 +49,20 @@ import type {
   JobDefinitionStore,
 } from "../../../../data/jobPipelinePorts";
 import type { ProviderConfigStore } from "../../../../data/providerConfigPorts";
+import {
+  runSeedAreas,
+  SPINE_SEED_AREAS,
+  createD1SeedRowStore,
+  type SeedAreaResult,
+  type SeedRowStore,
+} from "@supra/reg";
+import { buildAllEnrichPipelineJobDefinitions } from "../../../../services/enrichPipelineJobs";
+import { buildAllAnalyzePipelineJobDefinitions } from "../../../../services/analyzePipelineJobs";
+import { buildAllGeneratePipelineJobDefinitions } from "../../../../services/generatePipelineJobs";
+import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
+import { buildAllChainPipelineJobDefinitions } from "../../../../services/chainPipelineJobs";
+import { buildMigrationJobDefinition, MIGRATION_JOB_ID } from "@supra/pod";
+import { buildJobDefinitionSeedRows } from "../catalogueDefinitions";
 
 /** The seeding job's id: one job, named for its capability. */
 export const SEEDING_JOB_ID = "supraflo-seeding";
@@ -85,26 +104,49 @@ export function buildSeedingJobDefinition(cadenceMinutes: number): unknown {
  * re-ensure neither churns versions nor reverts a schedule
  * configured in this host lifetime.
  */
-export async function ensureSeedingJobDefinition(
+async function ensureCatalogueJobDefinition(
   control: JobPipelineControl,
-  cadenceMinutes: number,
+  raw: unknown,
+  jobId: string,
 ): Promise<string> {
-  const raw = buildSeedingJobDefinition(cadenceMinutes);
-  const existing = await control.getDefinition(SEEDING_JOB_ID).catch((err: unknown) => {
+  const existing = await control.getDefinition(jobId).catch((err: unknown) => {
     if (err instanceof JobPipelineError && err.code === "job_not_found") {
       return null;
     }
     throw err;
   });
-  const effective = effectiveFeedJobDefinition(raw, existing, SEEDING_JOB_ID);
+  const effective = effectiveFeedJobDefinition(raw, existing, jobId);
   if (
     existing &&
     JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
   ) {
-    return SEEDING_JOB_ID;
+    return jobId;
   }
   await control.defineJob(effective);
-  return SEEDING_JOB_ID;
+  return jobId;
+}
+
+export async function ensureSeedingJobDefinition(
+  control: JobPipelineControl,
+  cadenceMinutes: number,
+): Promise<string> {
+  return ensureCatalogueJobDefinition(
+    control,
+    buildSeedingJobDefinition(cadenceMinutes),
+    SEEDING_JOB_ID,
+  );
+}
+
+/** Issue #7654 — the migration job's definition, ensured like seeding. */
+export async function ensureMigrationJobDefinition(
+  control: JobPipelineControl,
+  cadenceMinutes: number,
+): Promise<string> {
+  return ensureCatalogueJobDefinition(
+    control,
+    buildMigrationJobDefinition(cadenceMinutes),
+    MIGRATION_JOB_ID,
+  );
 }
 
 /** The host-wired deps the seeding step runs with. */
@@ -119,6 +161,10 @@ export interface SeedingStepDeps {
   feedJobConfig?: ResolvedFeedJobConfig;
   /** The seeding cadence in minutes (resolved through SupraSet). */
   cadenceMinutes: number;
+  /** Spine seed row store (tenants/platforms/...); absent = spine areas named skipped in counts. */
+  seedRowStore?: SeedRowStore;
+  /** Raw AGENT_DB binding for the migration job step. */
+  agentDb?: unknown;
 }
 
 /**
@@ -137,13 +183,15 @@ export function seedingStepDepsForHost(
 ): SeedingStepDeps {
   const providerConfigStore = createProviderConfigAdapter(env);
   if (!providerConfigStore) {
-    throw new Error(
-      "Seeding step requires the AGENT_DB binding: the provider-config store is unbound.",
-    );
+    throw new BusinessError("SEEDING_AGENT_DB_UNBOUND");
   }
   return {
     providerConfigStore,
     definitionsStore,
+    agentDb: (env as { AGENT_DB?: unknown }).AGENT_DB,
+    seedRowStore: createD1SeedRowStore(
+      (env as { AGENT_DB?: unknown }).AGENT_DB as Parameters<typeof createD1SeedRowStore>[0],
+    ),
     env: envStrings,
     ...(feedJobConfig ? { feedJobConfig } : {}),
     cadenceMinutes: resolveSeedingCadenceMinutes(envStrings),
@@ -158,9 +206,11 @@ export interface SeedingRunCounts {
   /** Capability routes inserted (of the 5 seeded). */
   routesAdded: number;
   routesTotal: number;
-  /** Feed definitions written: missing + stale (of the 13 seeded). */
+  /** Catalogue definitions inserted empty->insert (of the 34 seeded). */
   definitionsWritten: number;
   definitionsTotal: number;
+  /** Per-area expected-vs-actual counts (the verified proof). */
+  areas: SeedAreaResult[];
   /** Retired definitions whose schedules were disabled (of the 16 retired). */
   retiredDisabled: number;
   /** The drift the run started from. */
@@ -197,65 +247,91 @@ function withScheduleDisabled(rawConfig: unknown): unknown {
 }
 
 /**
- * Run the seeding job: write every seed area into D1, idempotently.
- * Returns the per-area counts. Every write is a compare-then-write
- * against the stored row — a re-run over a seeded DB writes nothing.
+ * Every catalogue definition the seeding job inserts: feed (13) +
+ * enrich/analyze/generate/deliver/chain (4 each) + migration
+ * (1) + seeding (1) = 35, in logical sequence. One list, built from the family
+ * builders — the same definitions the catalogue door lists.
+ */
+export function buildAllCatalogueJobDefinitions(
+  env: Record<string, string | undefined>,
+  cadenceMinutes: number,
+  feedJobConfig?: ResolvedFeedJobConfig,
+): unknown[] {
+  void feedJobConfig;
+  // #7654: the whole catalogue — spec jobs (screener/research/
+  // opportunity-hunt/goal + shortIds), feed13, enrich/analyze/
+  // generate/deliver/chain families, maintenance identities,
+  // plus migration + seeding. One list, logical sequence at read.
+  return buildJobDefinitionSeedRows(env, [
+    buildMigrationJobDefinition(cadenceMinutes),
+    buildSeedingJobDefinition(cadenceMinutes),
+  ]).map((row) => row.definition.rawConfig);
+}
+
+/**
+ * Run the seeding job (#7654): SupraReg mechanism, empty->insert
+ * per area, verified counts, never upsert. Retired definitions
+ * in a non-empty store still get schedules disabled.
  */
 export async function runSeedingJob(
   deps: SeedingStepDeps,
 ): Promise<SeedingRunCounts> {
   const nowIso = new Date().toISOString();
   const { providerConfigStore, definitionsStore, env, feedJobConfig } = deps;
-
-  // 1. Providers + capability routes (the port's own idempotent
-  // seed: missing rows only). Counted by diffing the ids before
-  // and after, so the counts name what THIS run wrote.
-  const providersBefore = new Set(
-    (await providerConfigStore.listProviderConfigs()).map((p) => p.id),
-  );
-  const routesBefore = new Set(
-    (await providerConfigStore.listCapabilityRoutes()).map((r) => r.capability),
-  );
-  await providerConfigStore.seedProviderConfigs();
-  await providerConfigStore.seedCapabilityRoutes();
-  const providersAfter = await providerConfigStore.listProviderConfigs();
-  const routesAfter = await providerConfigStore.listCapabilityRoutes();
-  const providersAdded = providersAfter.filter(
-    (p) => !providersBefore.has(p.id),
-  ).length;
-  const routesAdded = routesAfter.filter(
-    (r) => !routesBefore.has(r.capability),
-  ).length;
-
-  // 2. Feed definitions + retired rows (the drift read, then the
-  // writes). The drift is read against the D1 primary: the file
-  // fallback would hide every gap.
   const driftBefore = await listFeedPipelineSeedDrift(
     definitionsStore,
     env,
     feedJobConfig,
   );
+  const catalogue = buildAllCatalogueJobDefinitions(
+    env,
+    deps.cadenceMinutes,
+    feedJobConfig,
+  );
+
+  const areas = await runSeedAreas([
+    ...(deps.seedRowStore
+      ? SPINE_SEED_AREAS.map((area) => ({
+          name: area.name,
+          table: area.table,
+          expected: area.rows.length,
+          count: () => deps.seedRowStore!.count(area.table),
+          insert: () => deps.seedRowStore!.insertRows(area),
+        }))
+      : []),
+    {
+      name: "providers",
+      table: "agent_data_providers",
+      expected: 5,
+      count: async () => (await providerConfigStore.listProviderConfigs()).length,
+      insert: async () => { await providerConfigStore.seedProviderConfigs(); },
+    },
+    {
+      name: "capabilityRoutes",
+      table: "agent_data_provider_routes",
+      expected: 5,
+      count: async () => (await providerConfigStore.listCapabilityRoutes()).length,
+      insert: async () => { await providerConfigStore.seedCapabilityRoutes(); },
+    },
+    {
+      name: "definitions",
+      table: "job_pipeline_definitions",
+      expected: catalogue.length,
+      count: async () => (await definitionsStore.listDefinitions()).length,
+      insert: async () => {
+        for (const raw of catalogue) {
+          await definitionsStore.saveDefinition(toJobDefinition(raw, null, nowIso));
+        }
+      },
+    },
+  ]);
+
+  // Retired rows: disable schedules so a stored copy never fires
+  // (safety write, not a seed upsert).
+  let retiredDisabled = 0;
   const storedById = new Map(
     (await definitionsStore.listDefinitions()).map((d) => [d.jobId, d]),
   );
-  let definitionsWritten = 0;
-  const rawsById = new Map(
-    buildAllFeedPipelineJobDefinitions(env, feedJobConfig).map((raw) => [
-      (raw as { jobId: string }).jobId,
-      raw,
-    ]),
-  );
-  for (const jobId of [...driftBefore.missing, ...driftBefore.stale]) {
-    const raw = rawsById.get(jobId);
-    if (!raw) continue;
-    const existing = storedById.get(jobId) ?? null;
-    const effective = effectiveFeedJobDefinition(raw, existing, jobId);
-    await definitionsStore.saveDefinition(
-      toJobDefinition(effective, existing, nowIso),
-    );
-    definitionsWritten += 1;
-  }
-  let retiredDisabled = 0;
   for (const retiredId of [
     NASDAQ100_UNIVERSE_JOB_ID,
     ...RETIRED_FEED_JOB_SEEDS.map((r) => r.jobId),
@@ -269,33 +345,38 @@ export async function runSeedingJob(
     retiredDisabled += 1;
   }
 
-  // 3. Self-seed: the seeding job's own definition, so the monthly
-  // SupraTik dispatch resolves DB-first after the first run. The
-  // stored schedule is operator configuration, preserved exactly
-  // as for the feed definitions.
-  const selfRaw = buildSeedingJobDefinition(deps.cadenceMinutes);
-  const selfExisting = storedById.get(SEEDING_JOB_ID) ?? null;
-  const selfEffective = effectiveFeedJobDefinition(
-    selfRaw,
-    selfExisting,
-    SEEDING_JOB_ID,
+  // #7838 FK-parent backfill: empty->insert never repairs a
+  // non-empty store missing later catalogue rows, so the enrich
+  // insert failed its FKs (job_pipeline_definitions rows for
+  // the quotes enrich/feed jobs, agent_data_providers provider
+  // row) on Docker volumes seeded before those rows existed.
+  // Insert ONLY missing catalogue/provider rows; existing rows
+  // are never upserted or drift-repaired (#7654 preserved).
+  const storedIds = new Set(
+    (await definitionsStore.listDefinitions()).map((d) => d.jobId),
   );
-  if (
-    !selfExisting ||
-    JSON.stringify(selfExisting.rawConfig) !== JSON.stringify(selfEffective)
-  ) {
-    await definitionsStore.saveDefinition(
-      toJobDefinition(selfEffective, selfExisting, nowIso),
-    );
+  let definitionsBackfilled = 0;
+  for (const raw of catalogue) {
+    const jobId = resolveJobDefinition(raw).jobId;
+    if (storedIds.has(jobId)) continue;
+    await definitionsStore.saveDefinition(toJobDefinition(raw, null, nowIso));
+    definitionsBackfilled += 1;
   }
+  const providersBefore = (await providerConfigStore.listProviderConfigs()).length;
+  await providerConfigStore.seedProviderConfigs();
+  const providersBackfilled =
+    (await providerConfigStore.listProviderConfigs()).length - providersBefore;
 
+  const byName = new Map(areas.map((a) => [a.name, a]));
   return {
-    providersAdded,
-    providersTotal: providersAfter.length,
-    routesAdded,
-    routesTotal: routesAfter.length,
-    definitionsWritten,
-    definitionsTotal: FEED_JOB_SEEDS.length,
+    providersAdded: (byName.get("providers")?.inserted ?? 0) + providersBackfilled,
+    providersTotal: byName.get("providers")?.after ?? 0,
+    routesAdded: byName.get("capabilityRoutes")?.inserted ?? 0,
+    routesTotal: byName.get("capabilityRoutes")?.after ?? 0,
+    definitionsWritten:
+      (byName.get("definitions")?.inserted ?? 0) + definitionsBackfilled,
+    definitionsTotal: catalogue.length,
+    areas,
     retiredDisabled,
     driftBefore,
   };

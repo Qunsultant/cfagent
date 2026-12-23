@@ -55,7 +55,7 @@ import {
   buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_PIPELINE_CATALOG,
   buildGenerateJobSurfaceView,
@@ -68,7 +68,7 @@ import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 
@@ -302,11 +302,11 @@ describe("pipeline generate-jobs routes (#3538)", () => {
     const body = (await res.json()) as { jobs: GenerateJobSurfaceView[] };
     // #7523 — 16 → 1: only the parameterized Yahoo generate job remains.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/generate-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: GenerateJobSurfaceView[] };
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-nasdaq100-quotes-enrich-analyze-generate"]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes-enrich-analyze-generate"]);
   });
 
   it("the provider list view carries the generateJobs array", async () => {
@@ -323,7 +323,7 @@ describe("pipeline generate-jobs routes (#3538)", () => {
   it("POST run generates from the persisted analyzed copy through the door and audits", async () => {
     const { ctx, auditRows, door } = await makeCtx();
     // The chain's persisted copies are the generate run's input.
-    await door.runPipelineJob("yahoo-nasdaq100-quotes");
+    await door.runPipelineJob("yahoo-quotes");
     await door.runPipelineJob(ENRICH_ID);
     await door.runPipelineJob(ANALYZE_ID);
     const res = await callRoute(

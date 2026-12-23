@@ -33,7 +33,7 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The deliver job's source or name: a qualified source + universe (\"yahoo nasdaq100 deliver\", \"sp100 deliver\"), \"deliver\" plus a single-job source (\"deliver alpaca\", \"deliver etrade\", \"deliver public\"), or an exact deliver job id (e.g. yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver).",
+    "The deliver job's source or name: a qualified source + universe (\"yahoo nasdaq100 deliver\", \"sp100 deliver\"), \"deliver\" plus a single-job source (\"deliver alpaca\", \"deliver etrade\", \"deliver public\"), or an exact deliver job id (e.g. yahoo-quotes-enrich-analyze-generate-deliver).",
 } as const;
 
 export class RunDeliverJobCommand

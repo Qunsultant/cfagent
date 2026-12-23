@@ -9,4 +9,11 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { SUPRASOC_IDENTITY } from "./core/identity";
+export {
+  SUPRASOC_BIZCOPILOT_OPERATIONS,
+  SUPRASOC_MCP_TOOL_METADATA,
+  executeSupraSocBizCopilotTool,
+  isSupraSocBizCopilotTool,
+  registerSupraSocMcpTools,
+} from "./doors/bizCopilotMcpTools";

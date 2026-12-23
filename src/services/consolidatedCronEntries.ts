@@ -82,6 +82,7 @@ import {
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { dispatchTickRiders } from "./tickRiders";
 import type { PipelineTickResult } from "./pipelineTick";
+import type { UnifiedFirerResult } from "../supra/supratik/core/fireDueUnifiedSchedules";
 
 /** Re-exported so the router's watchdog cron is one named value (#4234). */
 export { HEARTBEAT_WATCHDOG_CRON };
@@ -291,7 +292,7 @@ export interface CronEntryPointDeps {
    * and the S5 duty-entry-point deps never carry them.
    */
   scheduledAgent: {
-    onCron: () => Promise<unknown>;
+    onCron?: () => Promise<unknown>;
     /** SDK schedule list (watchdog only). */
     listSchedules?: () => Promise<Array<{ id: string; callback: string }>>;
     /** Recorded tick history, newest first (watchdog only). */
@@ -330,6 +331,13 @@ export interface CronEntryPointDeps {
    * never wire the tick.
    */
   pipelineTick?: (now: Date) => Promise<PipelineTickResult>;
+  /**
+   * Issue #7838 — the DO-free unified firer
+   * (fireDueUnifiedSchedules): due stored schedules fire from the
+   * Worker cron. When wired it REPLACES the ScheduledAgent onCron
+   * RPC leg; absent, the legacy leg runs (tests).
+   */
+  unifiedTick?: (now: Date) => Promise<UnifiedFirerResult>;
   /** Observability sink factory (production: `createObservabilitySink(env)`). */
   createSink: () => ObservabilitySink;
   /** Slack poster (production: `postSlackText` to the scheduled-jobs channel). */
@@ -379,7 +387,7 @@ export async function runTickEntryPoint(
   const started = deps.now().toISOString();
   if (!deps.serviceUserLogin || !deps.serviceProvisioned) {
     deps.logError(
-      "[scheduled] Service user is not provisioned for the platform tier — skipping the ScheduledAgent tick and the research/reflection/adaptation dispatches rather than running unattended work without a verified identity (#2331 slice 2). Provision the platform tier via POST /api/admin/service-user/provision to resume scheduled goals.",
+      "[scheduled] Service user is not provisioned for the platform tier — skipping the ScheduledAgent tick and the research/reflection/adaptation dispatches rather than running unattended work without a verified identity (#2331 slice 2). Provision the platform tier via POST /api/v2/sec/admin/service-user/provision to resume scheduled goals.",
     );
     await deps.recordDispatch({
       cron: deps.cron,
@@ -395,7 +403,14 @@ export async function runTickEntryPoint(
   try {
     // PR #4 — ScheduledAgent tick: evaluate due goals, budget-check,
     // create Orchestrator jobs (issue #166).
-    await deps.dispatchAndAwait(deps.scheduledAgent.onCron());
+    if (deps.unifiedTick) {
+      const fired = await deps.unifiedTick(deps.now());
+      deps.logInfo(
+        `[scheduled] Unified firer fired ${fired.fired} schedule(s), skipped ${fired.skipped}, errors ${fired.errors.length}.`,
+      );
+    } else if (deps.scheduledAgent.onCron) {
+      await deps.dispatchAndAwait(deps.scheduledAgent.onCron());
+    }
     // Issue #4234 — the six piggyback dispatches ride this tick from
     // the one shared helper (see src/services/tickRiders.ts): the
     // SDK alarm tick dispatches the same riders, in the same order,
@@ -822,37 +837,41 @@ export async function runWatchdogEntryPoint(
     staleAfterMs: DEFAULT_HEARTBEAT_WATCHDOG_STALE_AFTER_MS,
   };
   try {
+    // Issue #7838 — heartbeat alarm retired: the Worker cron +
+    // D1 firer is the clock, so there is no SDK alarm to re-arm.
+    // The watchdog entry is observation-only now (the schedule-
+    // watchdog heartbeat read below); the legacy re-arm leg runs
+    // only when a caller still wires the alarm reads (tests).
     const { listSchedules, getTickHistory, ensureHeartbeatAlarm } =
       deps.scheduledAgent;
+    let decision = { finding: "retired", detail: "heartbeat alarm retired (#7838); Worker cron firer is the clock" };
     if (
-      typeof listSchedules !== "function" ||
-      typeof getTickHistory !== "function" ||
-      typeof ensureHeartbeatAlarm !== "function"
+      typeof listSchedules === "function" &&
+      typeof getTickHistory === "function" &&
+      typeof ensureHeartbeatAlarm === "function"
     ) {
-      throw new Error(
-        "scheduled agent exposes no heartbeat alarm reads (listSchedules / getTickHistory / ensureHeartbeatAlarm)",
+      const schedules = await listSchedules();
+      const alarmExists = schedules.some(
+        (schedule) => schedule.callback === HEARTBEAT_ALARM_CALLBACK,
       );
-    }
-    const schedules = await listSchedules();
-    const alarmExists = schedules.some(
-      (schedule) => schedule.callback === HEARTBEAT_ALARM_CALLBACK,
-    );
-    const ticks = await getTickHistory();
-    const lastTickAtMs =
-      ticks.length > 0 ? Date.parse(ticks[0].timestamp) : null;
-    const decision = decideHeartbeatWatchdog({
-      alarmExists,
-      lastTickAtMs:
-        lastTickAtMs !== null && Number.isFinite(lastTickAtMs)
-          ? lastTickAtMs
-          : null,
-      nowMs: deps.now().getTime(),
-      staleAfterMs: config.staleAfterMs,
-    });
-    if (decision.rearm) {
-      await ensureHeartbeatAlarm(config.intervalSeconds, {
-        force: decision.forceRearm,
+      const ticks = await getTickHistory();
+      const lastTickAtMs =
+        ticks.length > 0 ? Date.parse(ticks[0].timestamp) : null;
+      const legacy = decideHeartbeatWatchdog({
+        alarmExists,
+        lastTickAtMs:
+          lastTickAtMs !== null && Number.isFinite(lastTickAtMs)
+            ? lastTickAtMs
+            : null,
+        nowMs: deps.now().getTime(),
+        staleAfterMs: config.staleAfterMs,
       });
+      decision = legacy;
+      if (legacy.rearm) {
+        await ensureHeartbeatAlarm(config.intervalSeconds, {
+          force: legacy.forceRearm,
+        });
+      }
     }
     // Issue #6503 step 12 — the schedule-watchdog self-watch: the
     // outer observation also reads the watchdog's own heartbeat

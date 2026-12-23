@@ -118,22 +118,32 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 3,
     role: "the alarms adapter arm only (makeScheduleAlarmsPort, 3: cron/interval/delayed) — resume/update re-arm through the adapter; payloads arrive builder-validated",
   },
-  // Issue #3121 (SupraTik phase 1) — the dispatch moved host: the
-  // alarms-port / route / maintenance / async-job / NLQ contexts are
-  // built on ScheduledAgent now, so its file carries the same
-  // context binding arrows the orchestrator used to carry (9: the
-  // onStart reconcile's makeScheduleAlarmsPort binding arrows ×2,
-  // the schedules-route context ×2, the maintenance context ×1, the
-  // async-jobs context ×1, the NLQ ports context ×2, the tick
-  // reflection deps ×1 (#7215) — schedule / scheduleEvery bound
-  // into the contexts; actual arming happens in the alarms port,
-  // not inline) plus the heartbeat SDK alarm arm (#4234, ADR 0030)
-  // — 10 total. No screening schedule is armed from this file: the
-  // binding arrows carry no payload, and the one direct arm is the
-  // agent's own onCron heartbeat.
-  "src/agents/scheduled-agent.ts": {
-    count: 10,
-    role: "the heartbeat SDK alarm arm (#4234, ADR 0030): ensureHeartbeatAlarm arms the ONE recurring onCron alarm via scheduleEvery — not a screening schedule, so no builder payload: the callback is the agent's own onCron heartbeat, and goals are still polled via isDue per goal — plus 9 context binding arrows moved here by SupraTik phase 1 (onStart reconcile ×2, schedules-route context ×2, maintenance context ×1, async-jobs context ×1, NLQ ports context ×2, tick reflection deps ×1 (#7215): schedule/scheduleEvery bound into the contexts; actual arming happens in the alarms port, not inline)",
+  // #7606: the 10 binding/arm lines moved out of the agent file
+  // into the SupraTik folders (heartbeat arm + context binding
+  // arrows); no screening schedule is armed from any of them.
+  "src/supra/supratik/core/asyncJobsHost.ts": {
+    count: 1,
+    role: "async-jobs context binding arrow (#7606 extraction)",
+  },
+  // #7838: the heartbeat SDK alarm arm is retired (ensureHeartbeatAlarm
+  // cancels, arms nothing — the Worker cron firer over D1 records is
+  // the clock), leaving only the tick reflection binding arrow.
+  "src/supra/supratik/core/goalExecution.ts": {
+    count: 1,
+    role: "tick reflection binding arrow (#7606 extraction); #7838 retired the heartbeat SDK alarm arm (#4234, ADR 0030) — ensureHeartbeatAlarm cancels any armed heartbeat and arms nothing",
+  },
+  // #7838: src/supra/supratik/core/serviceTriggers.ts is deliberately
+  // ABSENT — its onStart reconcile arms through the D1 alarms port
+  // (createD1ScheduleAlarms) directly, so it has no `.schedule(` /
+  // `.scheduleEvery(` call site at all (was 2 binding arrows). If it
+  // ever arms again, it must be enumerated here.
+  "src/supra/supratik/doors/nlq.ts": {
+    count: 2,
+    role: "NLQ ports context binding arrows (#7606 extraction)",
+  },
+  "src/supra/supratik/doors/request.ts": {
+    count: 3,
+    role: "schedules-route + maintenance context binding arrows (#7606 extraction)",
   },
   // Issue #6482 — the capability's SDK adapter (nlqPortToAgentSdkAdapter)
   // is deliberately ABSENT from this table: its create records a
@@ -148,7 +158,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 2,
     role: "NLQ scheduling port bindings onto the agent's SDK schedule methods",
   },
-  "src/supra/supraflo/asyncJobs.ts": {
+  "src/supra/supraflo/core/asyncJobs.ts": {
     count: 3,
     role: "async-job substrate arming executeAsyncJob (submit, recovery, not-before re-arm) — job execution, not schedule creation",
   },
@@ -217,31 +227,44 @@ describe("screen-schedule creation paths — enumeration pin", () => {
   });
 
   it("the ScheduledAgent substrate stays out of the screening schedule store (delineation, #1236/#1224)", () => {
-    const src = readFileSync("src/agents/scheduled-agent.ts", "utf8");
-    // #4234 (ADR 0030) is the ONE exception to "no arming here": the
-    // agent arms exactly one schedule — its own heartbeat alarm via
-    // scheduleEvery in ensureHeartbeatAlarm — never a screening
-    // schedule. The delineation still holds: no screening callback
-    // is armed from this file.
-    // Issue #3121 (SupraTik phase 1) — the dispatch moved host, so
-    // this file now also carries 9 context binding arrows (the
-    // onStart reconcile's alarms-port arrows ×2, the schedules-route
-    // context ×2, the maintenance context ×1, the async-jobs context
-    // ×1, the NLQ ports context ×2, the tick reflection deps ×1
-    // (#7215)): schedule/scheduleEvery bound into the contexts,
-    // never an inline arm — actual arming happens in the alarms
-    // port. The pin therefore counts 10 lines and separates the one
-    // direct arm from the nine bindings.
+    // #7606: read the extracted homes, not the thin wrapper.
+    const src = [
+      "src/supra/supratik/core/asyncJobsHost.ts",
+      "src/supra/supratik/core/goalExecution.ts",
+      "src/supra/supratik/core/serviceTriggers.ts",
+      "src/supra/supratik/doors/nlq.ts",
+      "src/supra/supratik/doors/request.ts",
+      "src/supra/supratik/config/host.ts",
+    ]
+      .map((f) => readFileSync(f, "utf8"))
+      .join("\n");
+    // #7838: NO direct arm remains in this substrate — the one
+    // exception that used to exist (the #4234 heartbeat SDK alarm
+    // via scheduleEvery in ensureHeartbeatAlarm) is retired:
+    // ensureHeartbeatAlarm cancels any armed heartbeat and arms
+    // nothing, and the onStart reconcile in serviceTriggers.ts arms
+    // through the D1 alarms port directly (its 2 binding arrows are
+    // gone). The delineation therefore counts exactly the 7
+    // remaining delegation lines, enumerated verbatim below: the
+    // async-jobs D1 scheduling-port arm, the tick reflection host
+    // binding, the NLQ ports' D1 scheduling-port arrows (x2), and
+    // the schedules-route + maintenance D1 scheduling-port arrows
+    // (x3). Any new arming line — direct or delegated — fails until
+    // enumerated here.
     const armingLines = src
       .split("\n")
       .filter((line) => ARMING_PATTERN.test(line));
-    expect(armingLines).toHaveLength(10);
-    const directArms = armingLines.filter((line) => line.includes("await this.scheduleEvery"));
-    expect(directArms).toHaveLength(1);
-    expect(directArms[0]).toContain("scheduleEvery");
-    for (const line of armingLines.filter((l) => !l.includes("await this.scheduleEvery"))) {
-      expect(line.trim()).toMatch(/^this\.schedule(Every)?\(/);
-    }
+    expect(armingLines.map((line) => line.trim())).toEqual([
+      ").schedule(when, callback, payload, options) as never,",
+      "this.host.schedule(when, callback as never, payload),",
+      "scheduling.schedule(when, callback, payload, options) as never,",
+      "scheduling.scheduleEvery(intervalSeconds, callback, payload) as never,",
+      "scheduling.schedule(when, callback, payload, options) as never,",
+      "scheduling.scheduleEvery(intervalSeconds, callback, payload) as never,",
+      "scheduling.schedule(when, callback, payload, options) as never,",
+    ]);
+    const directArms = armingLines.filter((line) => line.includes("await this.host.scheduleEvery"));
+    expect(directArms).toHaveLength(0);
     expect(src).toContain("ensureHeartbeatAlarm");
     expect(src).toContain("NOT a screening scheduler");
   });

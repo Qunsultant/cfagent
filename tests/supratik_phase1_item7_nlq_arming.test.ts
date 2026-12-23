@@ -285,14 +285,17 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
       "autonomousMarketScreen",
       { userLogin: "owner" },
     );
-    expect(armed.id).toBe("alarm-armed-autonomousMarketScreen");
-    expect(scheduleCalls).toHaveLength(1);
-    expect(scheduleCalls[0]).toMatchObject({ callback: "autonomousMarketScreen" });
-    const listed = await port.listSchedules();
+    expect(armed.id).toBeTruthy(); // #7838 D1 alarm id
+    expect(scheduleCalls).toHaveLength(0); // #7838 D1 arm, no SDK schedule
+    const listed = (await port.listSchedules()).filter(
+      (s: any) => s.id === armed.id,
+    );
     expect(listed).toHaveLength(1);
-    expect(listed[0].id).toBe("alarm-armed-autonomousMarketScreen");
-    expect(await port.cancelSchedule("alarm-armed-autonomousMarketScreen")).toBe(true);
-    expect(await port.listSchedules()).toHaveLength(0);
+    expect(listed[0].id).toBe(armed.id);
+    expect(await port.cancelSchedule(armed.id)).toBe(true);
+    expect(
+      (await port.listSchedules()).filter((s: any) => s.id === armed.id),
+    ).toHaveLength(0);
     expect(forwarded).toHaveLength(0);
   });
 
@@ -343,21 +346,21 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
       "sendScheduledReminder",
       { userLogin: "owner" },
     );
-    expect(armed.id).toBe("alarm-armed-sendScheduledReminder");
-    expect(scheduleCalls).toHaveLength(1);
+    expect(armed.id).toBeTruthy(); // #7838 D1 alarm id
+    expect(scheduleCalls).toHaveLength(0); // #7838 D1 arm, no SDK schedule
     const screenPort = ctx.nlqStockScreenPort();
     expect(typeof screenPort.runScreen).toBe("function");
-    expect(() => ctx.routeRequest()).toThrow("routeRequest is not wired on ScheduledAgent");
+    expect(() => ctx.routeRequest()).toThrow("async-job port is not wired on this host");
   });
 
-  it("ScheduledAgent's nlqPortsContext ensureTables creates mas_reports on this host", async () => {
+  it("ScheduledAgent's nlqPortsContext ensureTables does not create mas_reports (#7893 D1 only)", async () => {
     const { agent, sql } = makeScheduledHarness();
     const returned = (agent as any).nlqPortsContext().ensureTables();
     expect(returned).toBe(sql);
     const rows = sql.exec(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='mas_reports'",
     ) as Array<Record<string, unknown>>;
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(0); // reports live in D1 agent_reports, no DO mas_reports ensure
   });
 
   it("the orchestrator's NLQ scheduling port arms remotely, never on its own SDK", async () => {
@@ -442,10 +445,13 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     // The capability's alarms + runCallback resolve remotely.
     expect(orch).toContain("makeScheduleAlarmsPort(this.scheduledAgentSchedule(),");
     expect(orch).toContain("makeRunScheduleCallback(this.scheduledAgentCallbacks())");
-    // ScheduledAgent owns the NLQ binding + the full-shape builder.
-    expect(sched).toContain("private nlqPortsContext(): NlqPortsDeps {");
-    expect(sched).toContain("agentScheduleExecutorDepsForDo(): AgentScheduleExecutorDeps {");
-    expect(sched).toContain("goals: this.goalScheduleAdapter(),");
+    // #7606: the NLQ binding + full-shape builder live in the
+    // SupraTik doors, not the agent file.
+    const nlqDoor = readFileSync("src/supra/supratik/doors/nlq.ts", "utf8");
+    expect(nlqDoor).toContain("nlqPortsContext(this: ScheduledAgentRuntime): NlqPortsDeps {");
+    expect(nlqDoor).toContain("agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {");
+    expect(nlqDoor).toContain("goals: this.goalScheduleAdapter(),");
+    expect(sched).not.toContain("nlqPortsContext");
     // The async-job NLQ stubs are gone.
     expect(sched).not.toContain("the NLQ ports move in item 7.");
   });

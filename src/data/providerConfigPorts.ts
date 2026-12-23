@@ -37,12 +37,12 @@ import type {
   Tier,
 } from "../trading";
 
-// Issue #7523 (supratap-SW-1) — the seed constants' canonical home is now
-// the SupraTap seed files (`src/supra/supratap/seeds/`); this module
+// Issue #7654 — provider seeds live in SupraTap seed files, capability
+// routes are SupraReg registry bindings; this module
 // re-exports them so every existing importer keeps resolving to the
 // same symbols. The seeding job is the only writer of these rows.
 export { DEFAULT_PROVIDER_SEEDS } from "../supra/supratap/seeds/providers";
-export { DEFAULT_CAPABILITY_ROUTES } from "../supra/supratap/seeds/capabilityRoutes";
+export { DEFAULT_CAPABILITY_ROUTES } from "../supra/suprareg/core/capabilityRoutes";
 
 /** The legacy DO table names (the D1 tables are agent_data_*). */
 export const PROVIDER_CONFIG_TABLE = "mas_data_providers";

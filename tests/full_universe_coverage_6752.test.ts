@@ -149,7 +149,7 @@ describe("6752-P02 feed output carries the full requested set", () => {
     const handler = registry.resolve(FEED_PULL_STEP);
     const ctx = ctxWith("NASDAQ100", [{ shardId: "NASDAQ100", universe: "NASDAQ100" }]);
     (ctx as { params: Record<string, unknown> }).params = {
-      feedJobId: "yahoo-nasdaq100-quotes",
+      feedJobId: "yahoo-quotes",
       shards: [{ shardId: "NASDAQ100", universe: "NASDAQ100" }],
     };
     const result = await handler(ctx);

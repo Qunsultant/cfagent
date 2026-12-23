@@ -12,11 +12,11 @@ import { Notice, PageSection } from "./components/ui";
  *  planned asset classes only.
  *  Issue #2954: this hub is now the Assets Hub — the options research,
  *  scanner, IV history, patterns, and presets tabs moved out (options
- *  to the Options copy hub, patterns/presets to StockHub).
+ *  to the Options copy hub, patterns/presets to EquityHub).
  *  Issue #2970: goal-screen, reports, schedules, review, and
  *  track-record became own pages; issue #2971 removes them from this
  *  hub, so the hub keeps only forex, futures, commodities, bonds.
- *  Issue #2896: the stocks tabs moved to Stock Hub. */
+ *  Issue #2896: the stocks tabs moved to Equity Hub. */
 /**
  * Issue #2545: the Stocks one-shot form's delivery selection — the
  * scheduled "Stock Market Screen" job's delivery fields, named

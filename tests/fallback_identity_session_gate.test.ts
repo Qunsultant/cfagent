@@ -341,7 +341,7 @@ describe("worker options/schedules forwarders — session identity only (#154)",
   it("GET /api/schedules with a valid session → handled in Worker with zero DO forwards (#6905)", async () => {
     const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/schedules", { cookie: SESSION_ID }), env);
-    expect([200, 500, 503]).toContain(res.status);
+    expect(res.status).toBe(404); // legacy schedules routes archived (#7865)
     expect(forwarded).toHaveLength(0);
   });
 });

@@ -13,7 +13,7 @@ import {
   McpToolFactory,
   QueryTableDataCommand,
 } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 
 /**
@@ -32,7 +32,7 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "get_revenue_summary",
   "list_scheduled_reports",
   "get_scheduled_report",
-  "run_stock_screen",
+  "mcp_screener_screen_run",
   "run_options_strategy_screen",
   "paid_options_screener",
   "paid_market_research",
@@ -106,6 +106,7 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "get_trading_accounts",
   "get_trading_positions",
   "get_trading_quote",
+  "generate_report_asset",
   "list_report_assets",
   "get_report_asset",
   "get_trade_approval_status",

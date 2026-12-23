@@ -43,6 +43,7 @@
 
 import { round2 } from "./cvarOptimizer";
 import { resolveEnvironmentConfig } from "../config/environment";
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { Env } from "../types";
 
 /** The four trading sessions, in canonical (display + storage) order. */
@@ -130,7 +131,7 @@ export function serializeCopilotSessionList(
 
 export interface CopilotSessionReaders {
   /** The instance's settings reader (the #2482 store). */
-  readSettingRaw?: ((key: string) => string | null) | undefined;
+  readSettingRaw?: SettingsReader;
   /** Deployment env carrying the optional STOCK_COPILOT_SESSIONS default. */
   env?: {
     STOCK_COPILOT_SESSIONS?: string;
@@ -146,9 +147,9 @@ export interface CopilotSessionReaders {
  * When STOCK_COPILOT_IGNORE_SESSIONS, STOCK_COPILOT_FORCE_ALL_SESSIONS, or
  * STOCK_COPILOT_AROUND_THE_CLOCK is true, returns all 4 sessions immediately.
  */
-export function resolveCopilotSessions(
+export async function resolveCopilotSessions(
   readers: CopilotSessionReaders,
-): CopilotSessionId[] {
+): Promise<CopilotSessionId[]> {
   // Phase 3 (#6550): the around-the-clock switch now resolves from
   // environment.config.json (defaults.stockCopilot.aroundTheClock,
   // OFF in production); a still-set env var wins. The other two
@@ -165,7 +166,7 @@ export function resolveCopilotSessions(
   }
   const stored =
     typeof readers.readSettingRaw === "function"
-      ? parseCopilotSessionList(readers.readSettingRaw(COPILOT_SESSION_SETTING_KEY))
+      ? parseCopilotSessionList(await readers.readSettingRaw(COPILOT_SESSION_SETTING_KEY))
       : null;
   if (stored !== null) return stored;
   const fromEnv = parseCopilotSessionList(readers.env?.STOCK_COPILOT_SESSIONS);
@@ -186,9 +187,9 @@ export function resolveCopilotSessions(
  *    or sessions contain "around_the_clock", "24/7", "continuous", "all", "*",
  *    or explicitly contain all 4 supported sessions (pre_market, regular, after_hours, exto).
  */
-export function isAroundTheClock(
+export async function isAroundTheClock(
   readers?: CopilotSessionReaders | null,
-): boolean {
+): Promise<boolean> {
   if (!readers) return false;
   // Phase 3 (#6550): the around-the-clock switch resolves from
   // environment.config.json (defaults.stockCopilot.aroundTheClock);
@@ -205,11 +206,11 @@ export function isAroundTheClock(
     return true;
   }
   if (typeof readers.readSettingRaw === "function") {
-    const rawAround = readers.readSettingRaw("stock_copilot:around_the_clock");
+    const rawAround = await readers.readSettingRaw("stock_copilot:around_the_clock");
     if (rawAround === "true" || rawAround === "1" || rawAround === "yes") {
       return true;
     }
-    const rawSessions = readers.readSettingRaw(COPILOT_SESSION_SETTING_KEY);
+    const rawSessions = await readers.readSettingRaw(COPILOT_SESSION_SETTING_KEY);
     if (
       rawSessions === "around_the_clock" ||
       rawSessions === "24/7" ||

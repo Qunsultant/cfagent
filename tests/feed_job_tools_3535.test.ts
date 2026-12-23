@@ -161,7 +161,7 @@ describe("feed-job copilot tools (#3535)", () => {
   it("run_feed_job 'yahoo' runs the Yahoo job and returns its status", async () => {
     const { context, audits } = await makeContext();
     const result = (await new RunFeedJobCommand().execute({ source: "yahoo" }, context)) as any;
-    expect(result.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(result.jobId).toBe("yahoo-quotes");
     expect(result.state).toBe("completed");
     expect(result.status.feed.state).toBe("ready");
     expect(result.status.feed.snapshot.rowsPersisted).toBe(2);
@@ -171,7 +171,7 @@ describe("feed-job copilot tools (#3535)", () => {
   it("get_feed_job_status reports the honest never-run state", async () => {
     const { context } = await makeContext();
     const result = (await new GetFeedJobStatusCommand().execute({ source: "alpaca" }, context)) as any;
-    expect(result.jobId).toBe("alpaca-nasdaq100-quotes");
+    expect(result.jobId).toBe("alpaca-quotes");
     expect(result.feed.state).toBe("never-run");
     expect(result.feed.lastRun).toBeNull();
   });
@@ -195,7 +195,7 @@ describe("feed-job copilot tools (#3535)", () => {
       { source: "yahoo", action: "retry" },
       context,
     )) as any;
-    expect(result.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(result.jobId).toBe("yahoo-quotes");
     expect(result.action).toBe("retry");
     expect(result.run.state).toBe("completed");
     expect(result.status.feed.history).toHaveLength(2);

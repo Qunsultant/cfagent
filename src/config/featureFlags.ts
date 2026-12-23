@@ -167,7 +167,7 @@ export function matchFeatureForRoute(pathname: string): FeatureFlag | null {
     p.startsWith("/api/screener") ||
     p.startsWith("/screener") ||
     p.startsWith("/api/etrade/screen") ||
-    p.startsWith("/api/market-data/screen") ||
+    p.startsWith("/api/v2/screener/screens") ||
     p.startsWith("/api/market-data/compare") ||
     // #1906: deprecated aliases still route to the same handlers, so they
     // stay feature-gated identically; use canonical prefixes instead.

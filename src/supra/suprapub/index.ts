@@ -37,6 +37,7 @@ export {
 } from "./core/suppression";
 export {
   createSupraPubSuppressor,
+  createLazySupraPubSuppressor,
   hasDurableClaimStore,
 } from "./core/suppressor";
 export {
@@ -67,6 +68,13 @@ export {
   deliverGatedSlack,
   type GatedSlackDelivery,
 } from "./adapters/gatedSlackDelivery";
+// Failed-send retry publisher/consumer (#7890, #7859).
+export {
+  consumeDeliveryRetry,
+  publishDeliveryRetry,
+  resolveDeliveryRetryPolicy,
+  type DeliveryRetryConsumerDeps,
+} from "./adapters/deliveryRetry";
 export {
   deliverScreenerToSlack,
   deliverScreenerToSlackA2A,
@@ -188,14 +196,138 @@ export {
 
 // Doors: catalogue (API v2 + MCP, one schema) and webhook edge doors.
 export {
+  SUPRAPUB_DOOR_OPERATIONS,
+  SUPRAPUB_MCP_TOOL_METADATA,
   SupraPubDoorCatalogueSchema,
   SupraPubEmailChannelSchema,
+  SupraPubEmptyInputSchema,
+  SUPRAPUB_SEND_DOOR,
+  SUPRAPUB_SEND_TEXT_MAX,
+  SupraPubSendInputSchema,
+  SupraPubSendOutputSchema,
+  registerSupraPubMcpTools,
   supraPubDoorCatalogue,
   supraPubEmailChannel,
+  supraPubSend,
+  type SupraPubDoorCaller,
   type SupraPubDoorCatalogue,
+  type SupraPubDoorOperation,
+  type SupraPubSendDeps,
+  type SupraPubSendInput,
+  type SupraPubSendOutput,
+  type SupraPubSendSlackDelivery,
   type SupraPubEmailChannel,
   type SupraPubEmailChannelEnv,
 } from "./doors/deliveryDoors";
 // Webhook edge doors are NOT barrel-exported: they pull the schedules
 // handler graph, and barrel consumers (API/MCP/workflow ports) must
 // stay light (init cycle, gen:openapi). Edge entry: @supra/pub/edge.
+
+// Social channel (#7579 slice 4 — moved from src/agents/social/).
+export {
+  KNOWN_SOCIAL_CHANNELS,
+  buildSocialEnv,
+  canPublish,
+  enabledChannels,
+  parseSocialConfig,
+  resolveChannelDisposition,
+  type SocialChannel,
+  type SocialConfig,
+  type SocialDisposition,
+  type SocialEnv,
+} from "./core/socialConfig";
+export {
+  CHANNEL_LIMITS,
+  createDraft,
+  formatDraftText,
+  isBriefDate,
+  type CreateDraftResult,
+  type FormatResult,
+  type SocialApprovalRecord,
+  type SocialDraft,
+  type SocialDraftStatus,
+} from "./core/socialDraft";
+export type {
+  PendingApprovalRecord,
+  PendingApprovalStorePort,
+  SocialDraftStorePort,
+  SocialTransport,
+  SocialTransportResponse,
+} from "./ports/socialPorts";
+export {
+  CHANNEL_PUBLISHERS,
+  DryRunPublisher,
+  createMemoryDryRunSink,
+  extractResponseErrorDetail,
+  getPublisherDef,
+  publishWithPublisher,
+  resolvePostUrl,
+  resolvePublishTarget,
+  resolveSubmissionEndpoint,
+  type ChannelPublisherDef,
+  type DryRunRecord,
+  type DryRunSink,
+  type PublishEnv,
+  type PublishResult,
+  type PublishTarget,
+} from "./adapters/socialPublisher";
+export {
+  createFetchSocialTransport,
+  type LiveFetchFn,
+} from "./adapters/socialLiveTransport";
+export {
+  approvalCardValue,
+  buildApprovalCard,
+  deliverApprovalCard,
+  deliverPendingApprovals,
+  fetchSlackPost,
+  parseApprovalCardValue,
+  postSlackText,
+  resolveSocialSlackChannel,
+  type ApprovalCardInput,
+  type ApprovalDeliveryResult,
+  type PendingDeliveryResult,
+  type SlackDeliveryEnv,
+  type SlackPostFn,
+  type SlackTextResult,
+} from "./adapters/socialDelivery";
+export {
+  checkAllTokenHealth,
+  checkChannelTokenHealth,
+  type ChannelTokenHealth,
+  type TokenHealthTransport,
+  type TokenPresence,
+  type TokenValidity,
+} from "./adapters/socialTokenHealth";
+export {
+  createSocialTransport,
+  type SocialPublishRequest,
+  type SocialTransportDeps,
+} from "./adapters/socialTransport";
+export {
+  SupraPubSocialChannelSchema,
+  supraPubSocialChannel,
+  type SupraPubSocialChannel,
+  type SupraPubSocialChannelEnv,
+} from "./doors/socialDoors";
+
+// Slice 5 (#7579): agent/service-resident delivery remainder moved
+// into core/ports/adapters/doors; heavy composition modules export
+// through @supra/pub/delivery (edge precedent, init cycle), light
+// core identity/publication/config also on this barrel.
+export {
+  UNRESOLVED_DELIVERY_TENANT,
+  scheduledDeliveryIdentity,
+  manualDeliveryIdentity,
+  deliveryIdentityIsTenantScoped,
+} from "./core/deliveryIdentity";
+export {
+  type ResearchPublication,
+  publicationFromGenerateStageOutput,
+  failedPublication,
+} from "./core/researchPublication";
+export {
+  type ScreenerEmailTransport,
+  type ScreenerDeliveryConfigStatus,
+  checkScreenerDeliveryConfig,
+} from "./core/screenerDeliveryConfig";

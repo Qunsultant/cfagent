@@ -23,13 +23,15 @@
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import {
+  executeIndexListRefreshJob,
+  INDEX_REFRESH_INDICES,
+} from "../src/services/indexListJob";
+import {
   buildHoldingsCsvUrl,
   createHoldingsCsvFetcher,
-  executeIndexListRefreshJob,
   fetchHoldingsCsv,
-  INDEX_REFRESH_INDICES,
   ISHARES_HOLDINGS_PRODUCTS,
-} from "../src/services/indexListJob";
+} from "@supra/tap";
 import {
   createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
@@ -209,10 +211,10 @@ describe("holdings snapshots land via the feed job's refresh (#6799)", () => {
 describe("feed-job config precedence (#6799)", () => {
   it("env wins over D1 row wins over file default, with the source named", () => {
     const snapshot = resolveFeedJobConfig(
-      { FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "60" },
+      { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "60" },
       [
         {
-          key: "feedJob:yahoo-nasdaq100-quotes:cadenceMinutes",
+          key: "feedJob:yahoo-quotes:cadenceMinutes",
           valueJson: "120",
           updatedAtMs: 0,
         },
@@ -223,10 +225,10 @@ describe("feed-job config precedence (#6799)", () => {
         },
       ],
     );
-    expect(snapshot.cadenceMinutes("yahoo-nasdaq100-quotes")).toBe(60);
-    expect(snapshot.cadenceSource("yahoo-nasdaq100-quotes")).toBe("env");
-    expect(snapshot.staleAfterMinutes("yahoo-nasdaq100-quotes")).toBe(44640);
-    expect(snapshot.staleSource("yahoo-nasdaq100-quotes")).toBe("file");
+    expect(snapshot.cadenceMinutes("yahoo-quotes")).toBe(60);
+    expect(snapshot.cadenceSource("yahoo-quotes")).toBe("env");
+    expect(snapshot.staleAfterMinutes("yahoo-quotes")).toBe(44640);
+    expect(snapshot.staleSource("yahoo-quotes")).toBe("file");
     expect(snapshot.timeouts.refreshMs).toBe(45000);
     expect(snapshot.view()["feedJob:timeouts:refreshMs"]).toEqual({
       value: 45000,
@@ -243,14 +245,14 @@ describe("feed-job config precedence (#6799)", () => {
       {},
       [
         {
-          key: "feedJob:yahoo-nasdaq100-quotes:cadenceMinutes",
+          key: "feedJob:yahoo-quotes:cadenceMinutes",
           valueJson: "120",
           updatedAtMs: 0,
         },
       ],
     );
-    expect(snapshot.cadenceMinutes("yahoo-nasdaq100-quotes")).toBe(120);
-    expect(snapshot.cadenceSource("yahoo-nasdaq100-quotes")).toBe("d1");
+    expect(snapshot.cadenceMinutes("yahoo-quotes")).toBe(120);
+    expect(snapshot.cadenceSource("yahoo-quotes")).toBe("d1");
   });
 
   it("an invalid stored row fails closed by name", () => {
@@ -277,7 +279,7 @@ describe("feed-job config precedence (#6799)", () => {
 
   it("a null store resolves env + file (unbound host keeps today's behavior)", async () => {
     const snapshot = await resolveFeedJobConfigFromStore({}, null);
-    expect(snapshot.cadenceMinutes("yahoo-nasdaq100-quotes")).toBe(43200);
+    expect(snapshot.cadenceMinutes("yahoo-quotes")).toBe(43200);
     expect(snapshot.timeouts.refreshMs).toBe(30000);
   });
 

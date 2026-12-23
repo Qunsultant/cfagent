@@ -39,7 +39,7 @@ export {
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
   type StaleAsyncJobSweepResult,
-} from "./asyncJobs";
+} from "./core/asyncJobs";
 export {
   SUPRAFLO_ASYNC_JOB_OPERATIONS,
   SupraFloAsyncJobsCatalogueSchema,
@@ -48,5 +48,11 @@ export {
   SUPRAQUE_REGISTRY_ENTRY,
   SUPRAREC_REGISTRY_ENTRY,
   type SupraFloAsyncJobsCatalogue,
-} from "./asyncJobCatalogue";
+} from "./core/asyncJobCatalogue";
 export * from "./core/seeding/index";
+export * from "./core/verificationAspect";
+export * from "./core/jobSequence";
+export * from "./core/startupGate";
+export * from "./core/stageBatching";
+export * from "./core/stageConfig";
+export * from "./core/stageAdvice";

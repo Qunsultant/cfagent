@@ -26,7 +26,7 @@ import {
   buildJourneyGatePrompt,
   buildSlackJourneyPrompt,
 } from "../src/workflows/sagaJourneyGate";
-import { buildSagaOutcomeNotice } from "../src/workflows/sagaOutcomeNotice";
+import { buildSagaOutcomeNotice } from "@supra/pub/delivery";
 
 const src = (rel: string): string =>
   readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8");
@@ -79,7 +79,7 @@ const CAP_EXPECTED =
 
 const MISSED_EXPECTED =
   "⚠️ Missed schedule firing: goal daily-qa-sweep — missed-fire: expected 2026-11-08T06:00:00.000Z (last run: never)\n" +
-  "Diagnosis: docs/architecture/security/schedule-watchdog-3788.md";
+  "Diagnosis: docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md";
 
 describe("catalog channel templates (#2975)", () => {
   it("carries every shipped template with a non-empty slack string", () => {
@@ -291,7 +291,7 @@ describe("no hand-written variant remains on the four surfaces (#2975)", () => {
   });
 
   it("outcome notice routes through the renderer, composition literals gone", () => {
-    const text = src("src/workflows/sagaOutcomeNotice.ts");
+    const text = src("src/supra/suprapub/adapters/sagaOutcomeNotice.ts");
     expect(text).toContain('renderChannelText("saga_outcome_notice"');
     expect(text).not.toContain("Saga: ");
     expect(text).not.toContain(". Status: ");

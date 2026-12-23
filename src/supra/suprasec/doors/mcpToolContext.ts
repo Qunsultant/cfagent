@@ -39,7 +39,7 @@
  * its trigger, "agent", as today); correlationId = traceId
  * (the incoming traceparent when present, else a fresh trace).
  * platformId is left unset at this boundary: no platform id
- * registry exists in code (docs/agentic-org/platforms.md is a
+ * registry exists in code (docs/supra/hubs/README.md is a
  * federated org model with no code registry), and inventing an
  * id would be a second system. runId / agentRunId /
  * workspaceId / connectionId / externalAccountId are likewise
@@ -97,7 +97,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type {
   McpPrincipal,
   McpRoleResolver,
-} from "../../../mcps/openaimp/mcpPermissionPorts";
+} from "../core/authz/mcpPermissionPorts";
 import type { MembershipStore, Role } from "../core/authz/authorization";
 import type { Env } from "../../../types";
 

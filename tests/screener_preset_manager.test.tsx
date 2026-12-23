@@ -99,7 +99,7 @@ function installFetch() {
       body = undefined;
     }
     fetchCalls.push({ url: String(url), method, body });
-    if (url === "/api/screener/presets" && method === "GET") {
+    if (url.includes("/api/v2/screener/presets") && method === "GET") {
       return jsonResponse(200, {
         presets: listPayload.map((p) => ({
           id: p.id,
@@ -111,7 +111,7 @@ function installFetch() {
         })),
       });
     }
-    if (url === "/api/screener/presets" && method === "POST") {
+    if (url.includes("/api/v2/screener/presets") && method === "POST") {
       return jsonResponse(201, { preset: { id: "p3", ...(body as object) } });
     }
     if (url.startsWith("/api/screener/presets/") && method === "DELETE") {
@@ -194,14 +194,14 @@ describe("Issue #1497 — stockFilterToCriteria", () => {
         momentum: "bullish_breakout",
       })
     ).toEqual({
+      ...defaultStockCriteria,
       minRsi: { enabled: true, value: "30" },
       maxRsi: { enabled: true, value: "70" },
       minVolume: { enabled: true, value: "100000" },
-      minMarketCapB: { enabled: true, value: "10" },
+      minMarketCap: { enabled: true, value: "10" },
       maxPeRatio: { enabled: true, value: "25" },
       rsiFilter: { enabled: true, value: "oversold" },
       momentum: { enabled: true, value: "bullish_breakout" },
-      extra: {},
     });
   });
 
@@ -249,14 +249,9 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     await act(async () => {});
     expect(onApplyPreset).toHaveBeenCalledTimes(1);
     expect(onApplyPreset.mock.calls[0][0]).toEqual({
+      ...defaultStockCriteria,
       minRsi: { enabled: true, value: "30" },
       maxRsi: { enabled: true, value: "70" },
-      minVolume: { enabled: false, value: "" },
-      minMarketCapB: { enabled: false, value: "" },
-      maxPeRatio: { enabled: false, value: "" },
-      rsiFilter: { enabled: false, value: "any" },
-      momentum: { enabled: false, value: "any" },
-      extra: {},
     });
   });
 
@@ -344,8 +339,8 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     expect(fetchCalls.some((c) => c.method === "DELETE" && c.url.endsWith("/p1"))).toBe(true);
   });
 
-  it("StockHub wires the manager into the stock run form (source pin, #2896)", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+  it("EquityHub wires the manager into the stock run form (source pin, #2896)", () => {
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(src).toContain("ScreenerPresetManager");
     // Issue #2909 (G2): preset application sets the criteria exactly
     // as setStockCriteria did and additionally clears any applied
@@ -362,18 +357,16 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
 });
 
 describe("Issue #2886 (S2) — empty saves refused, full filter round-trips", () => {
-  it("non-panel filter keys survive load into extra and back out again", () => {
+  it("every filter key loads into its own generated row and back out again (#8015)", () => {
     const loaded = stockFilterToCriteria({
       minRsi: 30,
       minPrice: 5,
       gainersOnly: true,
       requireSqueezeGate: true,
     });
-    expect(loaded.extra).toEqual({
-      minPrice: 5,
-      gainersOnly: true,
-      requireSqueezeGate: true,
-    });
+    expect(loaded.minPrice).toEqual({ enabled: true, value: "5" });
+    expect(loaded.gainersOnly).toEqual({ enabled: true, value: "true" });
+    expect(loaded.requireSqueezeGate).toEqual({ enabled: true, value: "true" });
     // Re-saving the loaded state stores the same keys — a preset
     // saved on either page loads identically on the other.
     expect(stockCriteriaToFilter(loaded)).toEqual({
@@ -412,8 +405,8 @@ describe("Issue #2886 (S2) — empty saves refused, full filter round-trips", ()
     expect(fetchCalls.some((c) => c.method === "POST")).toBe(false);
   });
 
-  it("StockHub wires the Presets tab to the live criteria, not {} (source pin)", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+  it("EquityHub wires the Presets tab to the live criteria, not {} (source pin)", () => {
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(src).not.toContain("currentFilter={{}}");
     expect(src).toContain("currentFilter={stockCriteriaToFilter(stockCriteria)}");
   });

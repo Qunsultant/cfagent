@@ -54,7 +54,7 @@ import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 
 function quote(symbol: string): MarketDataResearchQuote {
   return {
@@ -229,11 +229,11 @@ describe("pipeline enrich-jobs routes (#3536)", () => {
     const body = (await res.json()) as { jobs: EnrichJobSurfaceView[] };
     // #7523 — 16 → 1: only the parameterized Yahoo enrich job remains.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/enrich-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: EnrichJobSurfaceView[] };
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-nasdaq100-quotes-enrich"]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes-enrich"]);
   });
 
   it("the provider list view carries the enrichJobs array", async () => {
@@ -250,7 +250,7 @@ describe("pipeline enrich-jobs routes (#3536)", () => {
   it("POST run enriches the persisted feed copy through the door and audits", async () => {
     const { ctx, auditRows, door } = await makeCtx();
     // The feed job's persisted copy is the enrich run's input.
-    await door.runPipelineJob("yahoo-nasdaq100-quotes");
+    await door.runPipelineJob("yahoo-quotes");
     const res = await callRoute(
       ctx,
       "POST",

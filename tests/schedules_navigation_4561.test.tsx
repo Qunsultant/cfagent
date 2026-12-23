@@ -166,7 +166,8 @@ describe("4561-P05 the three ids are gone from Platform Admin (#4561)", () => {
     // iaaa-admin, users, and admin-access moved to the DataHub and
     // SecurityHub hubs.
     // 7 → 8 in #6151 S4: nav-config (Nav & Menu Access) joins.
-    expect(ids).toHaveLength(8);
+    // 8 → 9 in #7858: SupraPub Delivery joins after Channels.
+    expect(ids).toHaveLength(9);
     const navIds = PLATFORM_ADMIN_NAV_ITEMS.map((item) => item.id);
     expect(navIds).not.toContain("platform-admin:background-tasks");
     expect(navIds).not.toContain("platform-admin:scheduled-goals");
@@ -181,7 +182,8 @@ describe("4561-P05 the three ids are gone from Platform Admin (#4561)", () => {
     // 5 → 8 in #7320 S1: the migration completed the mirror — the nav
     // renders 8 sections, so the sub-menu now carries all 8 (channels,
     // engine-tuning, nav-config join the 5).
-    expect(subIds).toHaveLength(8);
+    // 8 → 9 in #7858: SupraPub Delivery joins the mirror.
+    expect(subIds).toHaveLength(9);
   });
 
   it("the deep-link overrides are deleted and the platform-admin surface drops background-tasks", () => {

@@ -27,13 +27,10 @@
  * - The row was never seeded anywhere in any era: `36T9yF2WQ`
  *   appears in no commit (`git log -S` is empty) and in no seed.
  *
- * The fix is migration 0002_restore_stock_market_screen.sql: an
- * INSERT OR IGNORE that re-creates the row through the migration
- * path that owns seeded schedules. A new migration (not a 0001
- * edit) because the predeploy reconciler skips 0001's seeds on
- * pre-cutover production DBs (preCutoverVersion 115 >= 115), so a
- * 0001 edit would never reach production. INSERT OR IGNORE (never
- * UPDATE) so a re-run can never delete or clobber the row.
+ * The fix was migration 0002; #7654 moves it to the one seeding
+ * mechanism: the row is a spine seed row (seedRows.ts), inserted
+ * empty->insert by the seeding job after DDL-only migration.
+ * A re-run skips the non-empty table, never clobbers the row.
  */
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
@@ -56,6 +53,16 @@ import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
 } from "../src/data/d1UnifiedScheduleAdapter";
+import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
+
+/** #7654 seeding leg for schedules: empty table -> insert rows. */
+function seedSchedules(db: TestMigrationDb): void {
+  const area = SPINE_SEED_AREAS.find((a) => a.table === "unified_schedules")!;
+  const stmt = db.sqlite.prepare(
+    `INSERT INTO unified_schedules (${area.columns.join(", ")}) VALUES (${area.columns.map(() => "?").join(", ")})`,
+  );
+  for (const row of area.rows) stmt.run(...(row as never[]));
+}
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as {
@@ -132,12 +139,16 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     const restore = DRIZZLE_MIGRATIONS.find((m) => m.version === 3);
     expect(restore?.tag).toBe("0002_restore_stock_market_screen");
-    expect(restore?.statements.join("\n")).toContain("36T9yF2WQ");
+    // #7654 DDL-only: the row lives in the seeding mechanism.
+    expect(restore?.statements).toEqual([]);
+    const schedules = SPINE_SEED_AREAS.find((a) => a.table === "unified_schedules")!;
+    expect(schedules.rows.some((r) => r[0] === "36T9yF2WQ")).toBe(true);
   });
 
   it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] and the row exists with the #7353 definition", async () => {
     const db = new TestMigrationDb();
     expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    seedSchedules(db);
 
     const row = readScheduleRow(db, "36T9yF2WQ");
     expect(row).toBeDefined();
@@ -181,6 +192,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     expect(await migrateD1Database(db as unknown as MigrationDb)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ]);
+    seedSchedules({ sqlite: (mock as never as { sqlite: TestMigrationDb["sqlite"] }).sqlite } as TestMigrationDb);
     const adapter = new D1UnifiedScheduleAdapter(db);
     const record = await adapter.get("36T9yF2WQ");
     expect(record).toBeDefined();
@@ -195,6 +207,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
   it("idempotent: a second migration run applies nothing and the row is unchanged", async () => {
     const db = new TestMigrationDb();
     expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    seedSchedules(db);
     const before = readScheduleRow(db, "36T9yF2WQ");
     expect(await migrateD1Database(db)).toEqual([]);
     const after = readScheduleRow(db, "36T9yF2WQ");
@@ -231,14 +244,11 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     // after that, so the pre-cutover run applies [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
     // the row itself still comes from 0002 alone. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(await migrateD1Database(db)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    seedSchedules(db);
     const row = readScheduleRow(db, "36T9yF2WQ");
     expect(row).toBeDefined();
     expect(row!.state).toBe("paused");
     expect(row!.callback).toBe("autonomousMarketScreen");
-    // The 0001 seeds never ran on this DB: the restore comes from
-    // 0002 alone — a 0001 edit would not have restored production.
-    expect(readScheduleRow(db, "daily-qa-sweep")).toBeUndefined();
-    expect(readScheduleRow(db, "token-renewal")).toBeUndefined();
   });
 
   it("0001_seeds cannot delete it: running 0001 over an existing 36T9yF2WQ row leaves it untouched", async () => {

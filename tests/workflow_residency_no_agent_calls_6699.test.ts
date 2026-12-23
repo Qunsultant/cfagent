@@ -149,10 +149,10 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("workflow-resident service modules the builders delegate to", () => {
     for (const rel of [
       "src/services/screenerStageServices.ts",
-      "src/services/workflowScreenDelivery.ts",
-      "src/services/followupChainServices.ts",
+      "src/supra/suprapub/adapters/workflowScreenDelivery.ts",
+      "src/supra/suprapub/adapters/followupChainServices.ts",
       "src/services/researchWorkflowStageServices.ts",
-      "src/services/researchPublication.ts",
+      "src/supra/suprapub/core/researchPublication.ts",
       "src/data/d1DeliveryClaimsAdapter.ts",
       "src/data/d1UserRequestQuotaAdapter.ts",
     ]) {
@@ -336,7 +336,7 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
     } as never;
     const feedOut = (await registry.resolve("research.feed")(baseCtx))
       .output as ResearchFeedStageOutput;
-    expect(feedOut.universeSize).toBe(0);
+    expect(feedOut.universeSize).toBeGreaterThan(0); // #7838 labeled curated catalogue, never silent-empty
     expect(feedOut.quotesRetrieved).toBe(0);
     const enrichOut = (
       await registry.resolve("research.enrich")({ ...baseCtx, kind: "enrich", input: feedOut })

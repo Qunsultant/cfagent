@@ -25,9 +25,9 @@
  * domain-service door — the chain leg executor needs a DO/SQL runtime
  * (src/agentic/chainExecutor.ts, never constructed in production), the
  * social pipeline's stores are SessionQuota DO-backed
- * (src/agents/social/pipeline.ts), and the autopilot evaluate path is
+ * (src/supra/suprapub/adapters/socialPipeline.ts), and the autopilot evaluate path is
  * an OrchestratorAgent method over DO SQLite state + verdicts
- * (src/agents/orchestrator/autopilot.ts). Those three are open
+ * (src/services/autopilotPolicy.ts). Those three are open
  * decisions on #7218, not exceptions recorded here.
  */
 import type { Env } from "../types";
@@ -41,7 +41,7 @@ import {
   runResourceComparison,
   runResourceRollup,
 } from "../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
@@ -57,6 +57,7 @@ import {
   type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "./opportunityHunt";
+import { huntPlatformContextFor } from "@supra/res/doors";
 import {
   createD1IndexListDb,
   D1IndexListStore,
@@ -65,14 +66,14 @@ import {
   createIndexListRefreshExecutor,
   fetchWikipediaIndexHtml,
   type IndexListJobResult,
-} from "./indexListJob";
+} from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
 } from "../trading";
-import { fetchAllUsStockListings } from "./nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,
@@ -90,7 +91,7 @@ import {
   runCanonicalIndexBackfillAll,
   shouldFireReportsIndexBackfillTick,
   type CanonicalIndexBackfillOutcome,
-} from "./reportSemanticIndex";
+} from "@supra/doc/storage";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/discreteJobExecutors",
@@ -175,6 +176,16 @@ export async function executeOpportunityHuntJob(
     ...(serviceLogin ? { actorId: serviceLogin } : {}),
   });
   const recorder = jobRunRecorderFromEnv(env);
+  // #7743: scheduled hunt consumes the one PlatformContext/
+  // catalogue (SupraRes home); this executor delegates only.
+  const huntSelection = huntPlatformContextFor({
+    ...(serviceLogin ? { userLogin: serviceLogin } : {}),
+  });
+  logger.info("opportunity_hunt.platform_context", {
+    serviceId: huntSelection.platformContext.identity.serviceId,
+    universeId: huntSelection.universeId,
+    providerIds: huntSelection.platformContext.providers.map((x) => x.providerId),
+  });
   const recordRun = async (input: {
     result: OpportunityHuntResult | null;
     bars: HuntBarsMeta | null;

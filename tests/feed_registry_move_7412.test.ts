@@ -134,9 +134,12 @@ describe("feed registry move (#7412)", () => {
     expect(tsconfig.compilerOptions.paths["@supra/tap/registry"]).toEqual([
       "./src/supra/supratap/feed/registry.ts",
     ]);
+    expect(tsconfig.compilerOptions.paths["@supra/tap/doors"]).toEqual([
+      "src/supra/supratap/doors/index.ts",
+    ]);
     const vite = readFileSync("vite.config.ts", "utf8");
     // Each alias once in resolve.alias (build) and once in test.alias (vitest).
-    for (const alias of ["@supra/tap", "@supra/tap/commands", "@supra/tap/registry"]) {
+    for (const alias of ["@supra/tap", "@supra/tap/commands", "@supra/tap/registry", "@supra/tap/doors"]) {
       expect(vite.split(`"${alias}"`).length - 1).toBe(2);
     }
     expect(vite).toContain('"@supra/tap": configPath("./src/supra/supratap/index.ts")');
@@ -225,6 +228,13 @@ describe("feed registry move (#7412)", () => {
         // barrel graph cycles through the schedule services, the seed
         // files are leaves.
         if (spec === "@supra/tap/seeds") continue;
+        // #8045: @supra/tap/doors is the sanctioned server-only door
+        // entry (MCP SDK graph; client-safe barrel must not export it).
+        if (spec === "@supra/tap/doors") continue;
+        // #8043: @supra/tap/providers/alpaca is the sanctioned
+        // server-only provider entry (alpaca/index.ts header: not
+        // re-exported from the client-safe barrel).
+        if (spec === "@supra/tap/providers/alpaca") continue;
         violations.push(`${file}: deep alias import ${spec}`);
       }
     }

@@ -32,14 +32,14 @@ import type { DataProviderId, IndexId } from "../src/trading";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ENRICH_JOB = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_JOB = "yahoo-quotes-enrich";
 const JOB = `${ENRICH_JOB}-analyze`;
 
 function def(overrides: Partial<AnalyzeJobDefinition> = {}): AnalyzeJobDefinition {
   return {
     id: JOB,
     enrichJobId: ENRICH_JOB,
-    feedJobId: "yahoo-nasdaq100-quotes",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -57,7 +57,7 @@ function enrichedInput(
 ): EnrichedDatasetStoreInput {
   return {
     jobId: ENRICH_JOB,
-    feedJobId: "yahoo-nasdaq100-quotes",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: {
@@ -157,15 +157,15 @@ describe("the rule-set vocabulary (#3537)", () => {
       expect(job.ruleSets).toEqual(["momentum", "range", "volume", "value"]);
       expect(registry.forEnrichJob(job.enrichJobId)?.id).toBe(job.id);
     }
-    expect(registry.get("yahoo-nasdaq100-quotes-enrich-analyze")).toBeTruthy();
+    expect(registry.get("yahoo-quotes-enrich-analyze")).toBeTruthy();
   });
 
   it("env knobs externalize cadence, staleness and rule sets", () => {
     const registry = buildAnalyzeJobRegistry({
-      ANALYZE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_CADENCE_MINUTES: "15",
-      ANALYZE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_RULE_SETS: "momentum,value",
+      ANALYZE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_CADENCE_MINUTES: "15",
+      ANALYZE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_RULE_SETS: "momentum,value",
     });
-    const job = registry.get("yahoo-nasdaq100-quotes-enrich-analyze");
+    const job = registry.get("yahoo-quotes-enrich-analyze");
     expect(job?.cadenceMinutes).toBe(15);
     expect(job?.ruleSets).toEqual(["momentum", "value"]);
   });
@@ -295,7 +295,7 @@ describe("the run service (#3537)", () => {
     expect(artifact?.inputArtifactId).toBe(input.id);
     expect(artifact?.inputRunId).toBe("e1");
     expect(artifact?.enrichJobId).toBe(ENRICH_JOB);
-    expect(artifact?.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(artifact?.feedJobId).toBe("yahoo-quotes");
     expect(artifact?.rows).toHaveLength(3);
     const status = await buildAnalyzeStatus(analyzedStore, def(), T0 + 120_000);
     expect(status.state).toBe("ready");

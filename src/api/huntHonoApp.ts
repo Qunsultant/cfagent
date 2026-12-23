@@ -3,23 +3,17 @@
  * `src/api/v2/openApiFactory.ts` (issue #7350, Round 2A of #7347).
  * Retained temporarily as a thin zero-`chanfana` compatibility mount until Round 3 (#7352).
  */
-import type { Context, Next } from "hono";
 import { z } from "zod";
 import type { Env } from "../types";
-import { resolveApiCaller } from "../server/resolveApiCaller";
-import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./v2/openApiFactory";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import { createUnifiedOpenApiHono } from "./v2/openApiFactory";
 import {
   huntJsonError,
   registerOpportunityHuntRoutes,
   type HuntHonoEnv,
 } from "./v2/routes/opportunityHuntRoutes";
 
-const HUNT_SCALAR_DOCS_PATH = "/api/opportunity-hunt/docs";
-const HUNT_SCALAR_TITLE = "Opportunity Hunt API";
 
-let cachedDocument: HuntOpenApiDocument | null = null;
-
-export type HuntAppContext = Context<{ Bindings: Env }>;
 
 function validationCodeFor(path: string): string {
   return path.endsWith("/opportunity-hunt/report")
@@ -65,34 +59,8 @@ const huntApp = createUnifiedOpenApiHono<HuntHonoEnv>({
 
 registerOpportunityHuntRoutes(huntApp);
 
-async function huntDocsGate(
-  c: Context<HuntHonoEnv>,
-  next: Next,
-): Promise<Response | void> {
-  const caller = await resolveApiCaller(c.req.raw, c.env);
-  if (!caller) {
-    return huntJsonError(
-      "unauthenticated",
-      "A user login is required to view the Opportunity Hunt API docs.",
-      401,
-    );
-  }
-  if (c.req.method !== "GET") {
-    return huntJsonError(
-      "method_not_allowed",
-      "The Opportunity Hunt API docs accept GET only.",
-      405,
-    );
-  }
-  await next();
-}
-
-huntApp.use(HUNT_SCALAR_DOCS_PATH, huntDocsGate);
-mountUnifiedScalarDocs(huntApp, {
-  path: HUNT_SCALAR_DOCS_PATH,
-  specContent: huntScalarDocument(),
-  title: HUNT_SCALAR_TITLE,
-});
+// #7706: family docs page retired outright (no redirect) — the one
+// designated docs surface is /api/v2/docs.
 
 /**
  * @deprecated Superseded by `src/api/v2/routes/opportunityHuntRoutes.ts`; compatibility mount until Round 3 (#7352).
@@ -104,44 +72,4 @@ export async function handleHuntApiRoutes(
 ): Promise<Response | null> {
   if (!path.startsWith("/api/opportunity-hunt/")) return null;
   return huntApp.fetch(request, env);
-}
-
-export interface HuntOpenApiDocument {
-  paths: Record<string, Record<string, unknown>>;
-  components?: { schemas?: Record<string, unknown> };
-}
-
-/**
- * `@hono/zod-openapi`-generated OpenAPI 3.0.3 document for the hunt routes.
- */
-export function huntOpenApiDocument(): HuntOpenApiDocument {
-  if (!cachedDocument) {
-    const doc = huntApp.getOpenAPIDocument({
-      openapi: "3.0.3",
-      info: { title: HUNT_SCALAR_TITLE, version: "1.0.0" },
-    }) as unknown as {
-      paths?: Record<string, Record<string, unknown>>;
-      components?: { schemas?: Record<string, unknown> };
-    };
-    cachedDocument = {
-      paths: doc.paths ?? {},
-      ...(doc.components?.schemas
-        ? { components: { schemas: doc.components.schemas } }
-        : {}),
-    };
-  }
-  return cachedDocument;
-}
-
-/**
- * Scalar document scoped to Opportunity Hunt routes.
- */
-export function huntScalarDocument(): Record<string, unknown> {
-  const doc = huntOpenApiDocument();
-  return {
-    openapi: "3.0.3",
-    info: { title: HUNT_SCALAR_TITLE, version: "1.0.0" },
-    paths: doc.paths,
-    ...(doc.components ? { components: doc.components } : {}),
-  };
 }

@@ -17,7 +17,7 @@ import {
   GenerateJobRegistry,
   runGenerateJob,
   type GenerateJobDefinition,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { generateStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { generateStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
@@ -35,15 +35,15 @@ import { MockD1Database } from "./mock-d1";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ANALYZE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 
 function def(overrides: Partial<GenerateJobDefinition> = {}): GenerateJobDefinition {
   return {
     id: JOB,
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -61,8 +61,8 @@ function analyzedInput(
 ): AnalyzedDatasetStoreInput {
   return {
     jobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: {
@@ -167,7 +167,7 @@ describe("the tenant-aware canonical leg (#3940)", () => {
     expect(calls[0]?.userLogin).toBe("octocat");
     expect(calls[0]?.source).toBe("pipeline_generate");
     expect(calls[0]?.generationId).toMatch(
-      /^pipeline-generate:yahoo-nasdaq100-quotes-enrich-analyze-generate:/,
+      /^pipeline-generate:yahoo-quotes-enrich-analyze-generate:/,
     );
     // The canonical row lands in D1 agent_reports under the
     // job's owner, and the Reports-surface read sees it there.
@@ -255,7 +255,7 @@ describe("the tenant-aware canonical leg (#3940)", () => {
 
   it("the registry resolves the owner from the per-job knob", () => {
     const registry = buildGenerateJobRegistry({
-      GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_REPORT_OWNER_LOGIN:
+      GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_REPORT_OWNER_LOGIN:
         "octocat",
     });
     expect(registry.get(JOB)?.reportOwnerLogin).toBe("octocat");

@@ -55,11 +55,11 @@ describe("#5039 single deployment-default tenant", () => {
     expect(dataProvidersSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
     expect(dataProvidersSrc).not.toMatch(/const CAPTURE_TENANT_ID\s*=\s*"default"/);
 
-    const canonicalSeedSrc = readSource("src/agents/orchestrator/canonicalReportSeed.ts");
+    const canonicalSeedSrc = readSource("archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts");
     expect(canonicalSeedSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
     expect(canonicalSeedSrc).not.toMatch(/workspaceId:\s*"primary"/);
 
-    const scheduledAgentSrc = readSource("src/agents/scheduled-agent.ts");
+    const scheduledAgentSrc = readSource("src/supra/supratik/core/synthesized.ts");
     expect(scheduledAgentSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
     expect(scheduledAgentSrc).not.toMatch(/tenantId:\s*string\s*=\s*"primary"/);
 

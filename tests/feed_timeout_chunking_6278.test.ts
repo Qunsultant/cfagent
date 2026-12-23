@@ -234,7 +234,7 @@ describe("deadline terminal error surfaces the last leg error (#6278)", () => {
       feedExecutionDeadlineMs: DEADLINE_MS,
     });
     await ensureFeedPipelineJobs(control, stores, {});
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
     expect(outcome.error).toContain("FEED_DEADLINE_EXCEEDED");
@@ -245,12 +245,12 @@ describe("deadline terminal error surfaces the last leg error (#6278)", () => {
     expect(outcome.error).toContain("FEED_FETCH_FAILED");
     expect(outcome.error).toContain("attempt 1");
 
-    const runs = runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.outcome).toBe("failure");
     expect(runs[0]?.error).toContain("FEED_DEADLINE_EXCEEDED");
     expect(runs[0]?.error).toContain("FEED_FETCH_FAILED");
-    const instance = await stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const instance = await stores.instances.getInstance("yahoo-quotes");
     expect(instance?.state).toBe("failed");
     expect(instance?.lastError).toContain("FEED_FETCH_FAILED");
   });

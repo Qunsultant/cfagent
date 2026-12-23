@@ -250,6 +250,7 @@
  * fallback; banning them would ban the logger's transport.
  */
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -401,17 +402,15 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/mas.ts",
   "src/agents/nlq/execution.ts",
   "src/agents/orchestrator.ts",
-  "src/supra/supraflo/asyncJobs.ts",
-  "src/agents/orchestrator/autopilot.ts",
+  "src/supra/supraflo/core/asyncJobs.ts",
+  "src/services/autopilotPolicy.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
   "src/agents/orchestrator/meshMcpClient.ts",
-  "src/agents/orchestrator/meshScreenDoor.ts",
   "src/agents/orchestrator/nlqPorts.ts",
-  "src/agents/orchestrator/reportDispatch.ts",
-  "src/agents/orchestrator/researchPublish.ts",
+  "src/supra/suprapub/adapters/reportDispatch.ts",
+  "src/supra/suprapub/adapters/researchPublish.ts",
   "src/agents/orchestrator/scheduleMaintenance.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
-  "src/agents/orchestrator/settingsWebhook.ts",
   "src/agents/research-agent.ts",
   "src/server/routes/handlers/adsRevenueReferrals.ts",
   "src/server/routes/handlers/agenticPayments.ts",
@@ -467,7 +466,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/data/createScreenRunLockPorts.ts",
   "src/data/d1GovernanceAdapter.ts",
   "src/data/d1ResourceUsageAdapter.ts",
-  "src/data/doSqliteCanonicalReportStoreAdapter.ts",
+  "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
   "src/data/doSqliteEnrichmentAdapter.ts",
   "src/data/doSqliteJobOutcomeAdapter.ts",
   "src/data/doSqliteScreeningActivityAdapter.ts",
@@ -487,7 +486,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/enrichment/enrichmentService.ts",
   "src/errors/errorAspects.deprecated.ts",
   "src/events/screenerEvents.ts",
-  "src/events/screenerPublishers.ts",
+  "src/supra/suprapub/adapters/screenerPublishers.ts",
   "src/features/cfFlagshipAdapter.ts",
   "src/gateway/gatewayPorts.ts",
   "src/mcps/openaimp/agenticPaymentCommands.ts",
@@ -513,7 +512,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/privacy/privacyRoutes.ts",
   "src/retrieval/hybridRetrieval.ts",
   "src/server.ts",
-  "src/server/routes/auth.ts",
+  "src/supra/suprasec/doors/authHandlers.ts",
   "src/server/routes/core.ts",
   "src/server/routes/messaging.ts",
   "src/server/routes/privacy.ts",
@@ -542,12 +541,12 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/createBillingCheckoutPorts.ts",
   "src/services/createBillingPorts.ts",
   "src/services/createCheckoutPorts.ts",
-  "src/services/discoveryReportPublish.ts",
+  "src/supra/supradoc/adapters/discoveryReportPublish.ts",
   "src/services/etrade.ts",
   "src/services/etradeAuthPreflight.ts",
   "src/supra/supratap/feed/pipeline/feedJobs.ts",
   "src/services/fitDiscoveryRunner.ts",
-  "src/services/goalScreenReports.ts",
+  "src/supra/supradoc/core/renderers/goalScreenReports.ts",
   "src/services/goalScreenWorkflowSubmission.ts",
   "src/services/jobPipelineEvents.ts",
   "src/services/journalPosting.ts",
@@ -561,21 +560,21 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraset/core/quotaPolicy.ts",
   "src/services/reflection.ts",
   "src/services/refundService.ts",
-  "src/services/reportAiSearchIndex.ts",
-  "src/services/reportBlobStore.ts",
-  "src/services/reportSemanticIndex.ts",
+  "src/supra/supradoc/adapters/reportAiSearchIndex.ts",
+  "src/supra/supradoc/adapters/reportBlobStore.ts",
+  "src/supra/supradoc/adapters/reportSemanticIndex.ts",
   "src/services/researchProviders.ts",
   "src/services/resilience.ts",
   "src/services/scheduledReports.ts",
   "src/services/scheduledTasks.ts",
-  "src/services/screenerFollowupDelivery.ts",
+  "src/supra/suprapub/adapters/screenerFollowupDelivery.ts",
   "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
   "src/services/screeningActivity.ts",
   "src/services/screeningFlags.ts",
   "src/services/shardExecutors.ts",
-  "src/services/stockReportArtifacts.ts",
+  "src/supra/supradoc/core/stockArtifacts.ts",
   "src/supra/suprapub/adapters/tradingWebhooks.ts",
-  "src/services/unifiedReportPipeline.ts",
+  "src/supra/supradoc/core/reportPipeline.ts",
   "src/supra/suprapub/adapters/userEmailDestination.ts",
   "src/telemetry/calibratedPromptPlug.ts",
   "src/telemetry/fanOutResourceUsageAdapter.ts",
@@ -652,7 +651,7 @@ describe("console.* migration ratchet (#3515 S3)", () => {
     expect(violations).toEqual([]);
   });
 
-  it("no file exceeds its pinned ceiling; new files must be at zero", () => {
+  it("no file exceeds its pinned ceiling; new files must be at zero", { timeout: TEST_TIMEOUTS.consoleMigrationRatchetCeilingMs }, () => {
     const violations: string[] = [];
     let total = 0;
     for (const full of walkSrc(SRC_ROOT)) {

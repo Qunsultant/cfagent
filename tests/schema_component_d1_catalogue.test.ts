@@ -181,7 +181,8 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
       const migrationSql = migration.sql
         .split("--> statement-breakpoint")
         .map((s) => makeIdempotentDdlStatement(s).trim().replace(/;+$/, ""))
-        .filter((s) => s.length > 0)
+        // #7654 comment-only DDL migrations assemble to empty.
+        .filter((s) => s.replace(/--.*$/gm, "").trim().length > 0)
         .join(";\n");
       expect(assembled).toBe(migrationSql);
     }

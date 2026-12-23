@@ -113,17 +113,6 @@ export const ScheduleMutationBodySchema = z.object({
  */
 export const PassthroughResponseSchema = z.object({}).catchall(z.unknown());
 
-/**
- * #5828 screener door envelope: GET /api/screener/latest|history|tasks
- * answer `{ ok: true, result }` where result is the SupraRes door's
- * D1 run-record / task-ledger payload. The envelope is strict; the
- * payload is the door's own record shape.
- */
-export const ScreenerDoorResponseSchema = z.object({
-  ok: z.literal(true),
-  result: z.unknown(),
-});
-
 // --- Saga (#2041 handlers: src/server/routes/handlers/saga*.ts) ---
 
 export const SagaRiskLimitsSchema = z.object({
@@ -221,7 +210,7 @@ export const SagaStatusResponseSchema = z.object({
   tradeWorkflowId: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Auth & public OAuth (src/server/routes/auth.ts,
+// --- Auth & public OAuth (src/supra/suprasec/doors/authHandlers.ts,
 // src/supra/suprasec/core/identity/etradeOAuth.ts, src/supra/suprasec/core/identity/publicOAuth.ts) ---
 
 export const PublicClientMetadataResponseSchema = z.object({
@@ -541,20 +530,7 @@ export const NlqWebhookResponseSchema = z.object({
 // RESPONSE schemas, where the handler can only ever emit those values.
 // ---------------------------------------------------------------------------
 
-// --- Market-data screen / quotes (handlers: marketDataResearch.ts, trading.ts, marketStream.ts) ---
-
-/** GET /api/market-data/screen query — every param is read as a string. */
-export const MarketScreenQuerySchema = z.object({
-  sector: z.string().optional(),
-  search: z.string().optional(),
-  maxRsi: z.string().optional(),
-  minRsi: z.string().optional(),
-  maxPeRatio: z.string().optional(),
-  gainersOnly: z.string().optional(),
-  losersOnly: z.string().optional(),
-  universe: z.string().optional(),
-  async: z.string().optional(),
-});
+// --- Market-data quotes (handlers: trading.ts, marketStream.ts; screen schemas: SupraRes doors #7835) ---
 
 /**
  * POST /api/market/quotes/source body. `source` is a plain string, not
@@ -571,6 +547,188 @@ export const QuoteSourceBodySchema = z.object({
 /** GET /api/market/quotes/source response — the handler only ever emits these three values. */
 export const QuoteSourceResponseSchema = z.object({
   source: z.enum(["auto", "alpaca", "yahoo"]),
+}).catchall(z.unknown());
+
+
+// --- Market-data research / compare / providers (#7706: handlers
+// marketDataResearch.ts; payload interfaces in src/types.ts).
+// Request fields optional (auth-first); mode/provider plain strings.
+
+export const MarketDataProvenanceSchema = z.enum(["live", "cached", "static", "generated"]);
+
+export const MarketDataQuoteSchema = z.object({
+  symbol: z.string(),
+  provider: z.enum(["yfinance", "alpaca", "hybrid"]),
+  provenance: MarketDataProvenanceSchema,
+  note: z.string().optional(),
+  fromCache: z.boolean().optional(),
+  cacheAgeMs: z.number().optional(),
+  companyName: z.string().optional(),
+  name: z.string().optional(),
+  price: z.number(),
+  lastPrice: z.number().optional(),
+  change: z.number(),
+  changePercent: z.number(),
+  bid: z.number().optional(),
+  ask: z.number().optional(),
+  bidSize: z.number().optional(),
+  askSize: z.number().optional(),
+  volume: z.number(),
+  open: z.number(),
+  high: z.number(),
+  low: z.number(),
+  dayHigh: z.number().optional(),
+  dayLow: z.number().optional(),
+  previousClose: z.number(),
+  vwap: z.number().optional(),
+  trailingPE: z.number().optional(),
+  peRatio: z.number().optional(),
+  marketCap: z.number().optional(),
+  rsi14: z.number().optional(),
+  macdSignal: z.string().optional(),
+  marketState: z.string().optional(),
+  timestamp: z.string(),
+  currency: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataBarSchema = z.object({
+  provenance: MarketDataProvenanceSchema,
+  timestamp: z.string(),
+  open: z.number(),
+  high: z.number(),
+  low: z.number(),
+  close: z.number(),
+  volume: z.number(),
+  vwap: z.number().optional(),
+  tradeCount: z.number().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataFundamentalsSchema = z.object({
+  provenance: MarketDataProvenanceSchema,
+  note: z.string().optional(),
+  symbol: z.string(),
+  companyName: z.string(),
+  sector: z.string(),
+  industry: z.string(),
+  description: z.string(),
+  marketCap: z.number(),
+  enterpriseValue: z.number().optional(),
+  peTrailing: z.number().optional(),
+  peForward: z.number().optional(),
+  pegRatio: z.number().optional(),
+  priceToBook: z.number().optional(),
+  beta: z.number().optional(),
+  fiftyTwoWeekHigh: z.number(),
+  fiftyTwoWeekLow: z.number(),
+  targetMeanPrice: z.number().optional(),
+  targetHighPrice: z.number().optional(),
+  targetLowPrice: z.number().optional(),
+  recommendationKey: z.enum(["strong_buy", "buy", "hold", "underperform", "sell"]).optional(),
+  recommendationMean: z.number().optional(),
+  numberOfAnalystOpinions: z.number().optional(),
+  dividendYield: z.number().optional(),
+  profitMargins: z.number().optional(),
+  operatingMargins: z.number().optional(),
+  returnOnEquity: z.number().optional(),
+  revenue: z.number().optional(),
+  grossProfits: z.number().optional(),
+  ebitda: z.number().optional(),
+  freeCashflow: z.number().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataQuoteQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  provider: z.string().describe("Quote provider: yfinance | alpaca | hybrid (default hybrid).").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+export const MarketDataQuoteResponseSchema = MarketDataQuoteSchema;
+
+export const MarketDataFundamentalsQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+export const MarketDataFundamentalsResponseSchema = MarketDataFundamentalsSchema;
+
+export const MarketDataBarsQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  timeframe: z.string().describe("Bar timeframe (default 1D).").optional(),
+  limit: z.string().describe("Max bars, parsed as a number (default 30).").optional(),
+  provider: z.string().describe("Bars provider: yfinance | alpaca | hybrid (default yfinance; ignored in mcp mode).").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+
+export const MarketDataBarsResponseSchema = z.object({
+  symbol: z.string(),
+  provider: z.string().optional(),
+  timeframe: z.string().optional(),
+  count: z.number().int(),
+  bars: z.array(MarketDataBarSchema),
+  provenance: MarketDataProvenanceSchema,
+  source: z.string().optional(),
+  timestamp: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataResearchQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+
+export const MarketDataResearchResponseSchema = z.object({
+  symbol: z.string(),
+  provider: z.enum(["yfinance", "alpaca", "hybrid"]),
+  provenance: MarketDataProvenanceSchema,
+  quote: MarketDataQuoteSchema,
+  fundamentals: MarketDataFundamentalsSchema,
+  bars: z.array(MarketDataBarSchema),
+  technicalSummary: z.object({
+    rsi14: z.number(),
+    macd: z.string(),
+    trend50vs200SMA: z.string(),
+    support: z.number(),
+    resistance: z.number(),
+    heuristic: z.boolean(),
+  }).catchall(z.unknown()),
+  aiAnalysis: z.string(),
+  analystRating: z.string(),
+  agentAttestation: z.object({
+    did: z.string(),
+    signature: z.string(),
+    timestamp: z.string(),
+    provenance: MarketDataProvenanceSchema,
+  }).catchall(z.unknown()),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataCompareQuerySchema = z.object({
+  symbols: z.string().describe("Comma-separated tickers (default NVDA,AAPL,MSFT; capped at 6).").optional(),
+});
+
+export const MarketDataCompareBodySchema = z.object({
+  symbols: z.array(z.string()).optional(),
+});
+
+export const MarketDataCompareResponseSchema = z.object({
+  count: z.number().int(),
+  comparison: z.array(z.object({
+    symbol: z.string(),
+    quote: MarketDataQuoteSchema,
+    fundamentals: MarketDataFundamentalsSchema,
+  }).catchall(z.unknown())),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataProvidersResponseSchema = z.object({
+  providers: z.array(z.object({
+    provider: z.enum(["yfinance", "alpaca", "hybrid"]),
+    name: z.string(),
+    configured: z.boolean(),
+    mode: z.enum(["live_api", "market_data_open_data", "simulated_engine", "not_configured"]),
+    capabilities: z.array(z.string()),
+  }).catchall(z.unknown())),
+  error: z.string().optional(),
 }).catchall(z.unknown());
 
 // --- Reports / runs (handlers: reports.ts, runDetails.ts, auditReportRoute.ts) ---
@@ -655,7 +813,7 @@ export const SemanticSearchQuerySchema = z.object({
   q: z.string().optional(),
 });
 
-/** One hybrid search hit (src/services/reportSemanticIndex.ts HybridHit). */
+/** One hybrid search hit (src/supra/supradoc/adapters/reportSemanticIndex.ts HybridHit). */
 export const SemanticSearchHitSchema = z.object({
   reportId: z.string(),
   rank: z.number(),
@@ -709,16 +867,6 @@ export const RunDetailResponseSchema = z.object({
     store: z.string(),
   }).catchall(z.unknown()),
 }).catchall(z.unknown());
-
-// --- Screener presets (handler: screenerPresets.ts) ---
-//
-// The registered ROUTE_SCHEMAS names PresetsListResponse,
-// PresetCreateRequest, PresetCreateResponse and PresetDeleteResponse
-// are reused here (the route file previously referenced the
-// UNREGISTERED names ScreenerPresetsListResponse,
-// ScreenerPresetCreateRequest and ScreenerPresetItemResponse, which
-// silently missed — ROUTE_SCHEMAS is Record<string, z.ZodType> — and
-// left the spec free-form). No new preset schemas are declared.
 
 // --- Research / OODA (handler: screenerResearch.ts) ---
 
@@ -887,10 +1035,6 @@ export const ReportIdParamsSchema = z.object({
   id: z.string(),
 });
 
-export const PresetIdParamsSchema = z.object({
-  id: z.string(),
-});
-
 export const ResearchRunStagesParamsSchema = z.object({
   runId: z.string(),
 });
@@ -925,7 +1069,7 @@ export const PopulateMarketGraphResponseSchema = z.object({
 // ---------------------------------------------------------------------------
 
 // --- Privacy, user & personal (handlers: src/privacy/privacyRoutes.ts,
-// src/privacy/privacyDsar.ts, src/server/routes/auth.ts,
+// src/privacy/privacyDsar.ts, src/supra/suprasec/doors/authHandlers.ts,
 // src/server/routes/handlers/memoryReset.ts, src/server/routes/messaging.ts) ---
 
 /** Stored privacy preferences (PrivacyPreferences, privacyDsar.ts). */
@@ -3524,7 +3668,7 @@ export const UsageEventsReconcileBodySchema = z.object({
   limit: z.number(),
 });
 
-/** POST /api/ops/usage-events-reconcile response (usageEventsReconcile ReconcileUsageEventsResult). */
+/** POST /api/ops/usage-events-reconcile response (SupraLin ReconcileUsageEventsResult). */
 export const UsageEventsReconcileResponseSchema = z.object({
   checked: z.number(),
   reconciled: z.number(),
@@ -3776,7 +3920,7 @@ export const BrowserTransactionSnapResponseSchema = z.object({
   timestamp: z.string(),
 }).catchall(z.unknown());
 
-// --- API keys (handler: src/server/routes/auth.ts, security/apiKeys.ts) ---
+// --- API keys (handler: src/supra/suprasec/doors/authHandlers.ts, security/apiKeys.ts) ---
 
 /** One key's public metadata (security/apiKeys ApiKeyMetadata). */
 export const ApiKeyMetadataSchema = z.object({
@@ -3787,13 +3931,24 @@ export const ApiKeyMetadataSchema = z.object({
   lastUsedAt: z.string().nullable(),
 }).catchall(z.unknown());
 
-/** GET /api/api-keys response. */
+/** DELETE /api/v2/sec/api-keys/{id} response. */
+export const ApiKeyRevokeResponseSchema = z.object({
+  ok: z.boolean(),
+}).catchall(z.unknown());
+
+/** POST /api/v2/sec/admin/service-user/revoke response. */
+export const IaaaServiceUserRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  revoked: z.array(z.string()).optional(),
+}).catchall(z.unknown());
+
+/** GET /api/v2/sec/api-keys response. */
 export const ApiKeysResponseSchema = z.object({
   keys: z.array(ApiKeyMetadataSchema),
 }).catchall(z.unknown());
 
 /**
- * POST /api/api-keys body. The handler defaults a missing label
+ * POST /api/v2/sec/api-keys body. The handler defaults a missing label
  * to ""; the route site applies `.partial()` so presence stays
  * with the handler.
  */
@@ -3802,7 +3957,7 @@ export const ApiKeyMintBodySchema = z.object({
 });
 
 /**
- * POST /api/api-keys response — the minted key and its plaintext
+ * POST /api/v2/sec/api-keys response — the minted key and its plaintext
  * secret, returned exactly once (the handler answers 201; the
  * spec documents the body under 200, the saga-202 precedent).
  */
@@ -3830,7 +3985,7 @@ export const BrokerQuoteQuerySchema = z.object({
 });
 
 /**
- * GET /api/broker/accounts + GET /api/broker/positions response.
+ * GET /api/broker/accounts + GET /api/v2/broker/positions response.
  * `result` is the selected platform's account/position list
  * (account/position records, shape-owned by the platform).
  */
@@ -4548,7 +4703,7 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // ---------------------------------------------------------------------------
 // #7388 slice 7 — strict per-field schemas for the iaaa bridged routes
 // (the LAST slice). Every schema is derived from the handler it documents
-// (see src/api/v2/routes/iaaaRoutes.ts); fields the handler only
+// (see src/supra/suprasec/doors/iaaaRoutes.ts); fields the handler only
 // sometimes emits are optional. Responses carry `.catchall(z.unknown())`
 // transitionally so undocumented handler fields still render; requests
 // are strict `z.object({...})`.
@@ -4575,14 +4730,14 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // - GovernanceSeedHaltResponseSchema reshaped: the old {halted,
 //   reason} matched nothing the handler emits — the handler answers
 //   {seeded, state: "halted" | "clear"} (src/data/seedGovernanceRoute.ts).
-// - POST /api/iaaa/delegations as declared is wrong: the handler
+// - POST /api/v2/sec/iaaa/delegations as declared is wrong: the handler
 //   treats the bare path as list-only and 405s POST. It becomes POST
-//   /api/iaaa/delegations/create, with POST /api/iaaa/delegations/revoke
+//   /api/v2/sec/iaaa/delegations/create, with POST /api/v2/sec/iaaa/delegations/revoke
 //   added as its pair.
 // - Nine handler-served + UI-called service-user sub-paths are added
 //   (status, provision, tokens, tokens/rotate, tokens/revoke,
 //   etrade/start, etrade/verifier, etrade/revoke).
-// - GET + POST /api/admin/service-user are dead declarations — no
+// - GET + POST /api/v2/sec/admin/service-user are dead declarations — no
 //   handler branch serves the bare path anywhere in src/
 //   (handleServiceUserRoutes returns null for it; the sub-paths carry
 //   the real surface). Kept declared with PassthroughResponseSchema
@@ -4601,10 +4756,10 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // contract (the jobId field below documents that contract).
 //
 // DO inventory (verified from live code; two legs flagged for Venus's
-// ruling, nothing moved): POST /api/governance/seed-halt threads the
+// ruling, nothing moved): POST /api/v2/sec/governance/seed-halt threads the
 // ORCHESTRATOR_AGENT DO stub (seedGovernanceHalt — writes the halt
 // mirror row only, never the DO setting); GET|POST
-// /api/iaaa/identity-profile/config threads the same stub
+// /api/v2/sec/iaaa/identity-profile/config threads the same stub
 // (get/setIdpProfileConfig — values live in the shared orchestrator
 // instance's mas_settings). Everything else in this area is Worker +
 // D1/KV: platformAdminApi + serviceUser + delegations handlers,
@@ -4613,7 +4768,7 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // port, and PDP/PEP/PIP (frozen tables + D1/KV stores).
 // ---------------------------------------------------------------------------
 
-// --- Shared shapes (handler: src/server/routes/auth.ts) ---
+// --- Shared shapes (handler: src/supra/suprasec/doors/authHandlers.ts) ---
 
 /** The session-rotation report every privilege-change response carries. */
 export const IaaaSessionRotationSchema = z.object({
@@ -4681,7 +4836,7 @@ export const IaaaMembershipSchema = z.object({
   email: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Access requests (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Access requests (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One access-request record, field-for-field the store record. */
 export const IaaaAccessRequestSchema = z.object({
@@ -4698,12 +4853,12 @@ export const IaaaAccessRequestSchema = z.object({
   decidedBy: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/access-request body. The handler 400s a non-tenant-admin role with its own message. */
+/** POST /api/v2/sec/iaaa/access-request body. The handler 400s a non-tenant-admin role with its own message. */
 export const IaaaAccessRequestBodySchema = z.object({
   requestedRole: z.string().optional(),
 });
 
-/** POST /api/iaaa/access-request + decision response. */
+/** POST /api/v2/sec/iaaa/access-request + decision response. */
 export const IaaaAccessRequestResponseSchema = z.object({
   ok: z.boolean().optional(),
   request: IaaaAccessRequestSchema.optional(),
@@ -4713,21 +4868,21 @@ export const IaaaAccessRequestResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/access-request/decision body. The handler 400s a missing requestId/decision with its own message. */
+/** POST /api/v2/sec/iaaa/access-request/decision body. The handler 400s a missing requestId/decision with its own message. */
 export const IaaaAccessRequestDecisionBodySchema = z.object({
   requestId: z.string().optional(),
   decision: z.string().describe("approve | deny").optional(),
 });
 
-/** GET /api/iaaa/access-requests response (reshaped slice 7: the record list, not free-form records). */
+/** GET /api/v2/sec/iaaa/access-requests response (reshaped slice 7: the record list, not free-form records). */
 export const IaaaAccessRequestsResponseSchema = z.object({
   ok: z.boolean().optional(),
   requests: z.array(IaaaAccessRequestSchema).optional(),
 }).catchall(z.unknown());
 
-// --- Memberships (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Memberships (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/memberships response. */
+/** GET /api/v2/sec/iaaa/memberships response. */
 export const IaaaMembershipsResponseSchema = z.object({
   ok: z.boolean().optional(),
   memberships: z.array(IaaaMembershipSchema).optional(),
@@ -4751,7 +4906,7 @@ export const IaaaMembershipMutationBodySchema = z.object({
   roleBindings: z.array(IaaaRoleBindingInputSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/membership/grant response (201, or 202 pending — see the header note). */
+/** POST /api/v2/sec/iaaa/membership/grant response (201, or 202 pending — see the header note). */
 export const IaaaMembershipGrantResponseSchema = z.object({
   ok: z.boolean().optional(),
   membership: IaaaMembershipSchema.optional(),
@@ -4766,7 +4921,7 @@ export const IaaaMembershipGrantResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/membership/revoke response. */
+/** POST /api/v2/sec/iaaa/membership/revoke response. */
 export const IaaaMembershipRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   membershipId: z.string().optional(),
@@ -4775,7 +4930,7 @@ export const IaaaMembershipRevokeResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/membership/edit response (or 202 pending — see the header note). */
+/** POST /api/v2/sec/iaaa/membership/edit response (or 202 pending — see the header note). */
 export const IaaaMembershipEditResponseSchema = z.object({
   ok: z.boolean().optional(),
   membership: IaaaMembershipSchema.optional(),
@@ -4787,9 +4942,9 @@ export const IaaaMembershipEditResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Permission denials (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Permission denials (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** POST /api/iaaa/permission/deny + /clear body. */
+/** POST /api/v2/sec/iaaa/permission/deny + /clear body. */
 export const IaaaPermissionDenialBodySchema = z.object({
   internalUserId: z.string().optional(),
   permission: z.string().optional(),
@@ -4808,7 +4963,7 @@ export const IaaaPermissionDenialSchema = z.object({
   deniedAtMs: z.number(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/permission/deny response. */
+/** POST /api/v2/sec/iaaa/permission/deny response. */
 export const IaaaPermissionDenyResponseSchema = z.object({
   ok: z.boolean().optional(),
   denial: IaaaPermissionDenialSchema.optional(),
@@ -4816,7 +4971,7 @@ export const IaaaPermissionDenyResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/permission/clear response. */
+/** POST /api/v2/sec/iaaa/permission/clear response. */
 export const IaaaPermissionClearResponseSchema = z.object({
   ok: z.boolean().optional(),
   cleared: z.boolean().optional(),
@@ -4827,7 +4982,7 @@ export const IaaaPermissionClearResponseSchema = z.object({
 // --- Governance seed halt (handler: src/data/seedGovernanceRoute.ts) ---
 
 /**
- * POST /api/governance/seed-halt response, reshaped slice 7: the old
+ * POST /api/v2/sec/governance/seed-halt response, reshaped slice 7: the old
  * {halted, reason} matched nothing the handler emits — the handler
  * answers {seeded, state}. The route declares no requestBody: the
  * handler reads no body.
@@ -4837,9 +4992,9 @@ export const GovernanceSeedHaltResponseSchema = z.object({
   state: z.enum(["halted", "clear"]).optional(),
 }).catchall(z.unknown());
 
-// --- Role grants (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Role grants (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/role-grants query (?review=true returns the review queue instead). */
+/** GET /api/v2/sec/iaaa/role-grants query (?review=true returns the review queue instead). */
 export const IaaaRoleGrantsQuerySchema = z.object({
   review: z.string().optional(),
 });
@@ -4881,7 +5036,7 @@ export const IaaaReviewQueueItemSchema = z.object({
   createdByLogin: z.string().nullable().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/role-grants response (grants, or the review queue when ?review=true). */
+/** GET /api/v2/sec/iaaa/role-grants response (grants, or the review queue when ?review=true). */
 export const IaaaRoleGrantsResponseSchema = z.object({
   ok: z.boolean().optional(),
   grants: z.array(IaaaRoleGrantSchema).optional(),
@@ -4889,8 +5044,8 @@ export const IaaaRoleGrantsResponseSchema = z.object({
 }).catchall(z.unknown());
 
 /**
- * POST /api/iaaa/role-grants/grant body. Deprecated alias (#6165 — one
- * admin-creation path, superseded by POST /api/iaaa/membership/grant);
+ * POST /api/v2/sec/iaaa/role-grants/grant body. Deprecated alias (#6165 — one
+ * admin-creation path, superseded by POST /api/v2/sec/iaaa/membership/grant);
  * kept functional, so it keeps its strict schema.
  */
 export const IaaaRoleGrantBodySchema = z.object({
@@ -4902,7 +5057,7 @@ export const IaaaRoleGrantBodySchema = z.object({
   email: z.string().optional(),
 });
 
-/** POST /api/iaaa/role-grants/grant response (201, or 202 pending — see the header note). */
+/** POST /api/v2/sec/iaaa/role-grants/grant response (201, or 202 pending — see the header note). */
 export const IaaaRoleGrantGrantResponseSchema = z.object({
   ok: z.boolean().optional(),
   grant: IaaaRoleGrantSchema.optional(),
@@ -4913,13 +5068,13 @@ export const IaaaRoleGrantGrantResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/role-grants/revoke body (deprecated alias, #6165). */
+/** POST /api/v2/sec/iaaa/role-grants/revoke body (deprecated alias, #6165). */
 export const IaaaRoleGrantRevokeBodySchema = z.object({
   membershipId: z.string().optional(),
   bindingIndex: z.number().optional(),
 });
 
-/** POST /api/iaaa/role-grants/revoke response. */
+/** POST /api/v2/sec/iaaa/role-grants/revoke response. */
 export const IaaaRoleGrantRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   grantId: z.string().optional(),
@@ -4930,7 +5085,7 @@ export const IaaaRoleGrantRevokeResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Logged-in users (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Logged-in users (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One session row in the logged-in-users listing. */
 export const IaaaLoggedInSessionSchema = z.object({
@@ -4978,7 +5133,7 @@ export const IaaaLoggedInUsersCoverageSchema = z.object({
   firstSeenNote: z.string(),
 });
 
-/** GET /api/iaaa/logged-in-users response. */
+/** GET /api/v2/sec/iaaa/logged-in-users response. */
 export const IaaaLoggedInUsersResponseSchema = z.object({
   ok: z.boolean().optional(),
   scope: z.string().optional(),
@@ -4987,12 +5142,12 @@ export const IaaaLoggedInUsersResponseSchema = z.object({
   coverage: IaaaLoggedInUsersCoverageSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/logged-in-users/revoke body. */
+/** POST /api/v2/sec/iaaa/logged-in-users/revoke body. */
 export const IaaaLoggedInUsersRevokeBodySchema = z.object({
   sessionId: z.string().optional(),
 });
 
-/** POST /api/iaaa/logged-in-users/revoke response. */
+/** POST /api/v2/sec/iaaa/logged-in-users/revoke response. */
 export const IaaaLoggedInUsersRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   revokedSessionId: z.string().optional(),
@@ -5001,9 +5156,9 @@ export const IaaaLoggedInUsersRevokeResponseSchema = z.object({
   revokeBoundNote: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Quota usage (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Quota usage (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/quota-usage query. */
+/** GET /api/v2/sec/iaaa/quota-usage query. */
 export const IaaaQuotaUsageQuerySchema = z.object({
   userLogin: z.string().optional(),
   tenantId: z.string().optional(),
@@ -5034,7 +5189,7 @@ export const IaaaQuotaWindowSchema = z.object({
   overrides: z.array(IaaaQuotaOverrideSchema),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/quota-usage response. */
+/** GET /api/v2/sec/iaaa/quota-usage response. */
 export const IaaaQuotaUsageResponseSchema = z.object({
   ok: z.boolean().optional(),
   scope: z.string().optional(),
@@ -5048,7 +5203,7 @@ export const IaaaQuotaUsageResponseSchema = z.object({
   overrides: z.array(IaaaQuotaOverrideSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/quota-usage/override body. The handler 400s a missing userLogin/windowKind/extraRuns/reason with its own messages. */
+/** POST /api/v2/sec/iaaa/quota-usage/override body. The handler 400s a missing userLogin/windowKind/extraRuns/reason with its own messages. */
 export const IaaaQuotaOverrideBodySchema = z.object({
   userLogin: z.string().optional(),
   windowKind: z.string().describe("daily | weekly | monthly").optional(),
@@ -5057,14 +5212,14 @@ export const IaaaQuotaOverrideBodySchema = z.object({
   tenantId: z.string().optional(),
 });
 
-/** POST /api/iaaa/quota-usage/override response. */
+/** POST /api/v2/sec/iaaa/quota-usage/override response. */
 export const IaaaQuotaOverrideResponseSchema = z.object({
   ok: z.boolean().optional(),
   override: IaaaQuotaOverrideSchema.optional(),
   audited: z.boolean().optional(),
 }).catchall(z.unknown());
 
-// --- Policy proposals (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Policy proposals (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One policy snapshot (version + permissions + role grants). */
 export const IaaaPolicySnapshotSchema = z.object({
@@ -5101,39 +5256,39 @@ export const IaaaPolicyProposalSchema = z.object({
   promotedAtMs: z.number().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/policy-proposals response. */
+/** GET /api/v2/sec/iaaa/policy-proposals response. */
 export const IaaaPolicyProposalsResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposals: z.array(IaaaPolicyProposalSchema).optional(),
   skippedCorrupt: z.number().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/policy-proposals/active response. */
+/** GET /api/v2/sec/iaaa/policy-proposals/active response. */
 export const IaaaActivePolicyResponseSchema = z.object({
   ok: z.boolean().optional(),
   active: IaaaPolicySnapshotSchema.optional(),
   source: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/policy-proposals/propose + /preview body. */
+/** POST /api/v2/sec/iaaa/policy-proposals/propose + /preview body. */
 export const IaaaPolicyProposeBodySchema = z.object({
   snapshot: IaaaPolicySnapshotInputSchema.optional(),
   correlationId: z.string().optional(),
 });
 
-/** POST /api/iaaa/policy-proposals/approve + /reject + /promote body. */
+/** POST /api/v2/sec/iaaa/policy-proposals/approve + /reject + /promote body. */
 export const IaaaPolicyDecisionBodySchema = z.object({
   proposalId: z.string().optional(),
   exceptionReason: z.string().optional(),
 });
 
-/** POST /api/iaaa/policy-proposals/propose + /approve + /reject response (201 on propose). */
+/** POST /api/v2/sec/iaaa/policy-proposals/propose + /approve + /reject response (201 on propose). */
 export const IaaaPolicyProposalResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposal: IaaaPolicyProposalSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/policy-proposals/promote response. */
+/** POST /api/v2/sec/iaaa/policy-proposals/promote response. */
 export const IaaaPolicyPromoteResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposal: IaaaPolicyProposalSchema.optional(),
@@ -5156,7 +5311,7 @@ export const IaaaPolicyDecisionChangeSchema = z.object({
   changed: z.boolean(),
 });
 
-/** POST /api/iaaa/policy-proposals/preview response. */
+/** POST /api/v2/sec/iaaa/policy-proposals/preview response. */
 export const IaaaPolicyPreviewResponseSchema = z.object({
   ok: z.boolean().optional(),
   beforeRef: z.string().optional(),
@@ -5165,7 +5320,7 @@ export const IaaaPolicyPreviewResponseSchema = z.object({
   changedDecisions: z.array(IaaaPolicyDecisionChangeSchema).optional(),
 }).catchall(z.unknown());
 
-// --- Bootstrap proposals (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Bootstrap proposals (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One bootstrap proposal, field-for-field the store record. */
 export const IaaaBootstrapProposalSchema = z.object({
@@ -5196,7 +5351,7 @@ export const IaaaBootstrapProposalSchema = z.object({
   applicationNote: z.string().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/bootstrap-proposals response. */
+/** GET /api/v2/sec/iaaa/bootstrap-proposals response. */
 export const IaaaBootstrapProposalsResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposals: z.array(IaaaBootstrapProposalSchema).optional(),
@@ -5213,7 +5368,7 @@ export const IaaaBootstrapDivergenceSchema = z.object({
   grantedVia: z.string(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/bootstrap-proposals/current response. */
+/** GET /api/v2/sec/iaaa/bootstrap-proposals/current response. */
 export const IaaaBootstrapCurrentResponseSchema = z.object({
   ok: z.boolean().optional(),
   entries: z.array(z.string()).optional(),
@@ -5228,7 +5383,7 @@ export const IaaaBootstrapCurrentResponseSchema = z.object({
   divergence: z.array(IaaaBootstrapDivergenceSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/bootstrap-proposals/propose body. */
+/** POST /api/v2/sec/iaaa/bootstrap-proposals/propose body. */
 export const IaaaBootstrapProposeBodySchema = z.object({
   action: z.string().describe("add | remove").optional(),
   identifier: z.string().optional(),
@@ -5236,7 +5391,7 @@ export const IaaaBootstrapProposeBodySchema = z.object({
   correlationId: z.string().optional(),
 });
 
-/** POST /api/iaaa/bootstrap-proposals/approve + /reject + /confirm-applied body. */
+/** POST /api/v2/sec/iaaa/bootstrap-proposals/approve + /reject + /confirm-applied body. */
 export const IaaaBootstrapDecisionBodySchema = z.object({
   proposalId: z.string().optional(),
   exceptionReason: z.string().optional(),
@@ -5249,7 +5404,7 @@ export const IaaaBootstrapProposalResponseSchema = z.object({
   proposal: IaaaBootstrapProposalSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Stale identities + membership-index repair (handler: src/server/routes/auth.ts) ---
+// --- Stale identities + membership-index repair (handler: src/supra/suprasec/doors/authHandlers.ts) ---
 
 /** One stale-cleanup item (src/supra/suprasec/core/identity/iaaaStaleCleanup.ts). */
 export const IaaaStaleCleanupItemSchema = z.object({
@@ -5292,7 +5447,7 @@ export const IaaaStaleCleanupReportSchema = z.object({
   ranAtMs: z.number(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/stale-identities + POST /api/iaaa/stale-identities/cleanup response. */
+/** GET /api/v2/sec/iaaa/stale-identities + POST /api/v2/sec/iaaa/stale-identities/cleanup response. */
 export const IaaaStaleIdentitiesResponseSchema = z.object({
   ok: z.boolean().optional(),
   mode: z.string().optional(),
@@ -5310,7 +5465,7 @@ export const IaaaStaleIdentitiesResponseSchema = z.object({
 }).catchall(z.unknown());
 
 /**
- * POST /api/iaaa/membership-index/repair response. The route declares no
+ * POST /api/v2/sec/iaaa/membership-index/repair response. The route declares no
  * requestBody: the mode never comes from the request body (GET is always
  * a dry-run report; POST runs in the configured mode). Memberships live
  * on D1 (#7036), so the report scans memberships and repairs nothing.
@@ -5330,9 +5485,9 @@ export const IaaaMembershipIndexRepairResponseSchema = z.object({
   note: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Identity lookup + profile (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Identity lookup + profile (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/identity/lookup query. */
+/** GET /api/v2/sec/iaaa/identity/lookup query. */
 export const IaaaIdentityLookupQuerySchema = z.object({
   attribute: z.string().optional(),
   value: z.string().optional(),
@@ -5346,7 +5501,7 @@ export const IaaaIdentityLookupMatchSchema = z.object({
   source: z.string(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/identity/lookup response. */
+/** GET /api/v2/sec/iaaa/identity/lookup response. */
 export const IaaaIdentityLookupResponseSchema = z.object({
   ok: z.boolean().optional(),
   code: z.string().optional(),
@@ -5354,7 +5509,7 @@ export const IaaaIdentityLookupResponseSchema = z.object({
   ambiguous: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/identity/profile query. */
+/** GET /api/v2/sec/iaaa/identity/profile query. */
 export const IaaaIdentityProfileQuerySchema = z.object({
   internalUserId: z.string().optional(),
   tenantId: z.string().optional(),
@@ -5376,13 +5531,13 @@ export const IaaaUserProfileViewSchema = z.object({
   internalUserId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/identity/profile response. */
+/** GET /api/v2/sec/iaaa/identity/profile response. */
 export const IaaaIdentityProfileResponseSchema = z.object({
   ok: z.boolean().optional(),
   profile: IaaaUserProfileViewSchema.nullable().optional(),
 }).catchall(z.unknown());
 
-// --- Identity profile config (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Identity profile config (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /**
  * The IDP profile config. GET returns the effective config; POST
@@ -5399,16 +5554,16 @@ export const IaaaIdpProfileConfigSchema = z.object({
   retentionDays: z.number(),
 }).catchall(z.unknown());
 
-/** GET|POST /api/iaaa/identity-profile/config response. */
+/** GET|POST /api/v2/sec/iaaa/identity-profile/config response. */
 export const IaaaIdentityProfileConfigResponseSchema = z.object({
   ok: z.boolean().optional(),
   code: z.string().optional(),
   config: IaaaIdpProfileConfigSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Deactivate + offboard (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Deactivate + offboard (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** POST /api/iaaa/deactivate body. The handler 400s anything but { confirm: "deactivate" }. */
+/** POST /api/v2/sec/iaaa/deactivate body. The handler 400s anything but { confirm: "deactivate" }. */
 export const IaaaDeactivateBodySchema = z.object({
   confirm: z.string().describe('"deactivate"').optional(),
 });
@@ -5437,7 +5592,7 @@ export const IaaaOffboardReportSchema = z.object({
   auditEmitted: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/deactivate response (200 with the full report even when verification fails). */
+/** POST /api/v2/sec/iaaa/deactivate response (200 with the full report even when verification fails). */
 export const IaaaDeactivateResponseSchema = IaaaOffboardReportSchema.extend({
   ok: z.boolean().optional(),
   subscriptionGate: z.object({
@@ -5458,20 +5613,20 @@ export const IaaaDeactivateResponseSchema = IaaaOffboardReportSchema.extend({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/offboard body. */
+/** POST /api/v2/sec/iaaa/offboard body. */
 export const IaaaOffboardBodySchema = z.object({
   internalUserId: z.string().optional(),
   login: z.string().optional(),
 });
 
-/** POST /api/iaaa/offboard response (200 with the full report even when verification fails). */
+/** POST /api/v2/sec/iaaa/offboard response (200 with the full report even when verification fails). */
 export const IaaaOffboardResponseSchema = IaaaOffboardReportSchema.extend({
   ok: z.boolean().optional(),
 }).catchall(z.unknown());
 
-// --- Security PDP / PEP / PIP (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Security PDP / PEP / PIP (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/security/pdp response. */
+/** GET /api/v2/sec/pdp response. */
 export const IaaaPdpResponseSchema = z.object({
   ok: z.boolean().optional(),
   policySource: z.object({
@@ -5493,7 +5648,7 @@ export const IaaaPdpResponseSchema = z.object({
   })).optional(),
 }).catchall(z.unknown());
 
-/** GET /api/security/pep response. */
+/** GET /api/v2/sec/pep response. */
 export const IaaaPepResponseSchema = z.object({
   ok: z.boolean().optional(),
   enforcement: z.object({
@@ -5516,7 +5671,7 @@ export const IaaaPepResponseSchema = z.object({
   decisionsAvailable: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/security/pip response. */
+/** GET /api/v2/sec/pip response. */
 export const IaaaPipResponseSchema = z.object({
   ok: z.boolean().optional(),
   schema: z.object({
@@ -5549,7 +5704,7 @@ export const IaaaPipResponseSchema = z.object({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-// --- Delegations (handler: src/server/routes/handlers/delegations.ts) ---
+// --- Delegations (handler: src/supra/suprasec/doors/delegations.ts) ---
 
 /** One delegation, field-for-field the store record (src/supra/suprasec/core/authz/delegation.ts). */
 export const IaaaDelegationSchema = z.object({
@@ -5573,14 +5728,14 @@ export const IaaaDelegationSchema = z.object({
 }).catchall(z.unknown());
 
 /**
- * GET /api/iaaa/delegations response. Note: the list handler answers
+ * GET /api/v2/sec/iaaa/delegations response. Note: the list handler answers
  * {delegations} with NO ok flag — the schema documents that exactly.
  */
 export const IaaaDelegationsResponseSchema = z.object({
   delegations: z.array(IaaaDelegationSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/delegations/create body. */
+/** POST /api/v2/sec/iaaa/delegations/create body. */
 export const IaaaDelegationCreateBodySchema = z.object({
   delegateAgentId: z.string().optional(),
   tenantId: z.string().optional(),
@@ -5594,18 +5749,18 @@ export const IaaaDelegationCreateBodySchema = z.object({
   taskId: z.string().optional(),
 });
 
-/** POST /api/iaaa/delegations/create response (201). */
+/** POST /api/v2/sec/iaaa/delegations/create response (201). */
 export const IaaaDelegationCreateResponseSchema = z.object({
   ok: z.boolean().optional(),
   delegation: IaaaDelegationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/delegations/revoke body. */
+/** POST /api/v2/sec/iaaa/delegations/revoke body. */
 export const IaaaDelegationRevokeBodySchema = z.object({
   delegationId: z.string().optional(),
 });
 
-/** POST /api/iaaa/delegations/revoke response. */
+/** POST /api/v2/sec/iaaa/delegations/revoke response. */
 export const IaaaDelegationRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   alreadyRevoked: z.boolean().optional(),
@@ -5614,9 +5769,9 @@ export const IaaaDelegationRevokeResponseSchema = z.object({
   grantsRevoked: z.number().optional(),
 }).catchall(z.unknown());
 
-// --- Service user (handler: src/server/routes/handlers/serviceUser.ts) ---
+// --- Service user (handler: src/supra/suprasec/doors/serviceUser.ts) ---
 
-/** GET /api/admin/service-user/status response. */
+/** GET /api/v2/sec/admin/service-user/status response. */
 export const IaaaServiceUserStatusResponseSchema = z.object({
   ok: z.boolean().optional(),
   serviceUser: z.string().optional(),
@@ -5638,14 +5793,14 @@ export const IaaaServiceUserStatusResponseSchema = z.object({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/provision body. */
+/** POST /api/v2/sec/admin/service-user/provision body. */
 export const IaaaServiceUserProvisionBodySchema = z.object({
   tier: z.string().describe("platform | tenant").optional(),
   tenantId: z.string().optional(),
 });
 
 /**
- * POST /api/admin/service-user/provision response. The jobId field
+ * POST /api/v2/sec/admin/service-user/provision response. The jobId field
  * documents the #3309 async receipt contract the client guards for
  * (response.status === 202); the handler is synchronous today and
  * never emits it — the provision mints the membership inline.
@@ -5681,13 +5836,13 @@ export const IaaaServiceTokenSchema = z.object({
   lastUsedAtMs: z.number().nullable(),
 }).catchall(z.unknown());
 
-/** GET /api/admin/service-user/tokens response. */
+/** GET /api/v2/sec/admin/service-user/tokens response. */
 export const IaaaServiceTokensResponseSchema = z.object({
   ok: z.boolean().optional(),
   tokens: z.array(IaaaServiceTokenSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/tokens body. */
+/** POST /api/v2/sec/admin/service-user/tokens body. */
 export const IaaaServiceTokenMintBodySchema = z.object({
   label: z.string().optional(),
   tier: z.string().describe("platform | tenant").optional(),
@@ -5696,7 +5851,7 @@ export const IaaaServiceTokenMintBodySchema = z.object({
   expiresAtMs: z.number().optional(),
 });
 
-/** POST /api/admin/service-user/tokens + /tokens/rotate response (201 on mint). */
+/** POST /api/v2/sec/admin/service-user/tokens + /tokens/rotate response (201 on mint). */
 export const IaaaServiceTokenSecretResponseSchema = z.object({
   ok: z.boolean().optional(),
   token: IaaaServiceTokenSchema.optional(),
@@ -5704,25 +5859,25 @@ export const IaaaServiceTokenSecretResponseSchema = z.object({
   secret: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/tokens/rotate body. */
+/** POST /api/v2/sec/admin/service-user/tokens/rotate body. */
 export const IaaaServiceTokenRotateBodySchema = z.object({
   tokenId: z.string().optional(),
   expiresAtMs: z.number().optional(),
 });
 
-/** POST /api/admin/service-user/tokens/revoke body. */
+/** POST /api/v2/sec/admin/service-user/tokens/revoke body. */
 export const IaaaServiceTokenRevokeBodySchema = z.object({
   tokenId: z.string().optional(),
 });
 
-/** POST /api/admin/service-user/tokens/revoke response. */
+/** POST /api/v2/sec/admin/service-user/tokens/revoke response. */
 export const IaaaServiceTokenRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   revoked: z.boolean().optional(),
   tokenId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/etrade/start response. */
+/** POST /api/v2/sec/admin/service-user/etrade/start response. */
 export const IaaaEtradeStartResponseSchema = z.object({
   ok: z.boolean().optional(),
   authorizeUrl: z.string().optional(),
@@ -5730,12 +5885,12 @@ export const IaaaEtradeStartResponseSchema = z.object({
   serviceInternalUserId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/etrade/verifier body. */
+/** POST /api/v2/sec/admin/service-user/etrade/verifier body. */
 export const IaaaEtradeVerifierBodySchema = z.object({
   verifier: z.string().optional(),
 });
 
-/** POST /api/admin/service-user/etrade/verifier response. */
+/** POST /api/v2/sec/admin/service-user/etrade/verifier response. */
 export const IaaaEtradeVerifierResponseSchema = z.object({
   ok: z.boolean().optional(),
   serviceUser: z.string().optional(),
@@ -5744,7 +5899,7 @@ export const IaaaEtradeVerifierResponseSchema = z.object({
   storedAt: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/etrade/revoke response. */
+/** POST /api/v2/sec/admin/service-user/etrade/revoke response. */
 export const IaaaEtradeRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   deleted: z.boolean().optional(),
@@ -5752,3 +5907,562 @@ export const IaaaEtradeRevokeResponseSchema = z.object({
   serviceInternalUserId: z.string().optional(),
   message: z.string().optional(),
 }).catchall(z.unknown());
+
+// --- #7706 legacy-only registrations (etrade, ads/payments, saga/meter,
+// webhooks): strict per-field schemas, auth-first optional requests.
+
+export const BrokerLegacyStatusQuerySchema = z.object({
+  mode: z.string().describe("Status mode: rest | mcp. Invalid values fail closed to rest.").optional(),
+});
+export const BrokerLegacyStatusResponseSchema = z.object({
+  broker: z.string(), name: z.string(), configured: z.boolean(),
+  mode: z.string(), protocol: z.string(), environment: z.string(),
+  activeEnvironment: z.string().optional(), mcpServerUrl: z.string().optional(),
+  apiUrl: z.string().optional(), configuredApiUrl: z.string().optional(),
+  urlMismatch: z.boolean().optional(), hasApiKey: z.boolean().optional(),
+  credentialSource: z.string().optional(), keyIdLast4: z.string().optional(),
+  oauthAuthenticated: z.boolean().optional(), oauthExpiresAtEt: z.string().optional(),
+  oauthRenewable: z.boolean().optional(), capabilities: z.array(z.string()),
+}).catchall(z.unknown());
+
+export const BrokerLegacyAccountSchema = z.object({
+  accountId: z.string(), accountKey: z.string(), accountIdKey: z.string().optional(),
+  accountDesc: z.string(), accountName: z.string().optional(), accountType: z.string(),
+  accountMode: z.string().optional(), accountStatus: z.string().optional(),
+  institutionType: z.string().optional(), shareWorksAccount: z.boolean().optional(),
+  fcCheckMkt: z.boolean().optional(), lineOfCredit: z.boolean().optional(),
+  openDate: z.number().optional(), closedDate: z.number().optional(),
+  netAccountValue: z.number(), totalAccountValue: z.number(),
+  cashAvailableForInvestment: z.number(), marginBuyingPower: z.number().optional(),
+  dayTraderStatus: z.boolean(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyAccountsQuerySchema = z.object({
+  mode: z.string().describe("Discovery mode: rest | mcp. mcp adds asOf.").optional(),
+});
+export const BrokerLegacyAccountsResponseSchema = z.object({
+  count: z.number(), accounts: z.array(BrokerLegacyAccountSchema), asOf: z.string().optional(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyPositionSchema = z.object({
+  symbol: z.string(), description: z.string(), quantity: z.number(),
+  securityType: z.string().optional(),
+  positionType: z.enum(["LONG", "SHORT"]).optional(),
+  optionType: z.enum(["CALL", "PUT"]).optional(),
+  strikePrice: z.number().optional(), expirationDate: z.string().optional(),
+  costBasisKnown: z.boolean().optional(), pricePaid: z.number(), costBasis: z.number(),
+  currentPrice: z.number(), marketPrice: z.number(), marketValue: z.number(),
+  totalGain: z.number(), unrealizedGainLoss: z.number(), totalGainPercent: z.number(),
+  unrealizedGainLossPercent: z.number(), daysGain: z.number(), daysGainPercent: z.number(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyPositionsQuerySchema = z.object({
+  mode: z.string().describe("Positions mode: rest | mcp.").optional(),
+});
+export const BrokerLegacyPositionsResponseSchema = z.object({
+  account: BrokerLegacyAccountSchema,
+  accounts: z.array(BrokerLegacyAccountSchema).optional(),
+  positions: z.array(BrokerLegacyPositionSchema),
+  totalPortfolioValue: z.number().optional(), totalCash: z.number().optional(),
+  positionsCount: z.number().optional(), asOf: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyQuoteQuerySchema = z.object({
+  symbol: z.string().optional(),
+  mode: z.string().describe("Quote mode: rest | mcp.").optional(),
+});
+export const BrokerLegacyQuoteResponseSchema = z.object({
+  symbol: z.string(), companyName: z.string(), lastPrice: z.number(),
+  price: z.number().optional(), change: z.number(), changePercent: z.number(),
+  bid: z.number(), ask: z.number(), bidSize: z.number().optional(),
+  askSize: z.number().optional(), volume: z.number(), averageVolume: z.number().optional(),
+  open: z.number(), high: z.number(), low: z.number(), previousClose: z.number().optional(),
+  peRatio: z.number().optional(), marketCap: z.number().optional(),
+  week52High: z.number().optional(), week52Low: z.number().optional(),
+  high52: z.number().optional(), low52: z.number().optional(), rsi: z.number().optional(),
+  macdSignal: z.string().optional(), sector: z.string().optional(),
+  listingExchange: z.string().optional(), source: z.string().optional(),
+  quoteStatus: z.string().optional(), dateTime: z.string().optional(), timestamp: z.string(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyScreenQuerySchema = z.object({
+  sector: z.string().optional(), maxRsi: z.string().optional(), minRsi: z.string().optional(),
+  gainersOnly: z.string().describe('"true" enables.').optional(),
+  losersOnly: z.string().describe('"true" enables.').optional(),
+  universe: z.string().optional(),
+  async: z.string().describe('"1" starts an async workflow screen (202).').optional(),
+  mode: z.string().describe("Scan mode: screened | listings.").optional(),
+  screenMode: z.string().describe("deterministic | non-deterministic (async only).").optional(),
+  screenIntent: z.string().optional(),
+  email: z.string().describe("Checkout contact, required only when monetization is on.").optional(),
+});
+
+export const BrokerLegacyScreenBodySchema = z.object({
+  sector: z.string(), minPrice: z.number(), maxPrice: z.number(),
+  exchange: z.string().describe("ALL | NASDAQ | NYSE | AMEX"),
+  minMarketCap: z.number(), maxPeRatio: z.number(), maxRsi: z.number(), minRsi: z.number(),
+  maxPercentB: z.number(), minPercentB: z.number(), requireSqueezeGate: z.boolean(),
+  requireAboveAnchoredVwap: z.boolean(), minAtrPct: z.number(), maxAtrPct: z.number(),
+  regimeFilter: z.string().describe("UP | DN | RNG"), minCompositeBiasScore: z.number(),
+  requireNoRecentDeathCross: z.boolean(), requireOrbBreakout: z.boolean(),
+  minAbsGapPct: z.number(), requirePreMarketMomentumGap: z.boolean(),
+  gainersOnly: z.boolean(), losersOnly: z.boolean(),
+  rsiFilter: z.string().describe("oversold | overbought | neutral | any"),
+  momentum: z.string().describe("bullish_breakout | bearish_pullback | high_relative_volume | any"),
+  gainersLosers: z.string().describe("gainers | losers | active | all | movers"),
+  minVolume: z.number(), search: z.string(), limit: z.number(),
+  universe: z.string().describe('Known screening universe name, or "ALL" for the sharded run.'),
+  symbols: z.array(z.string()), minScore: z.number(), emailTo: z.string(),
+  pushToSlack: z.boolean(), slackChannel: z.string(), webhookUrl: z.string(),
+  generatePdf: z.boolean(),
+  patternRef: z.object({ patternId: z.string(), version: z.string() }),
+  patternQualifications: z.array(z.string()), providerId: z.string(), brokerId: z.string(),
+  async: z.boolean(), email: z.string(),
+  screenMode: z.string().describe("deterministic | non-deterministic (async only)"),
+  screenIntent: z.string(), mode: z.string().describe("screened | listings"),
+});
+
+export const BrokerLegacyScreenResponseSchema = z.object({
+  universe: z.string().optional(), totalScanned: z.number().optional(),
+  totalScreened: z.number().optional(), matchedCount: z.number().optional(),
+  opportunities: z.array(z.object({}).catchall(z.unknown())).optional(),
+  stocks: z.array(z.object({}).catchall(z.unknown())).optional(),
+  discoveryMessage: z.string().optional(), scannedAt: z.string().optional(),
+  pdfKey: z.string().optional(), pdfStatus: z.string().optional(), pdfError: z.string().optional(),
+  reportUrl: z.string().optional(), xlsxKey: z.string().optional(),
+  xlsxStatus: z.string().optional(), xlsxUrl: z.string().optional(),
+  sharded: z.boolean().optional(),
+  universes: z.array(z.object({
+    universe: z.string(), totalScanned: z.number(), matchedCount: z.number(),
+    opportunities: z.array(z.object({}).catchall(z.unknown())),
+    stocks: z.array(z.object({}).catchall(z.unknown())),
+    discoveryMessage: z.string().optional(), scannedAt: z.string().optional(),
+    reportUrl: z.string().optional(), success: z.boolean(), error: z.string().optional(),
+  }).catchall(z.unknown())).optional(),
+  filterApplied: z.object({}).catchall(z.unknown()).optional(),
+  filterSummary: z.string().optional(), status: z.string().optional(),
+  validationError: z.string().optional(), jobId: z.string().optional(),
+  workflowId: z.string().optional(), existing: z.boolean().optional(),
+  statusUrl: z.string().optional(), runRequestId: z.string().optional(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyOrderPreviewBodySchema = z.object({
+  symbol: z.string(), quantity: z.union([z.string(), z.number()]),
+  orderAction: z.string().describe("BUY | SELL | BUY_TO_COVER | SELL_SHORT"),
+  action: z.string().describe("BUY | SELL | BUY_TO_COVER | SELL_SHORT"),
+  orderType: z.string().describe("MARKET | LIMIT | STOP | STOP_LIMIT"),
+  limitPrice: z.union([z.string(), z.number()]),
+  stopPrice: z.union([z.string(), z.number()]),
+  optionLegs: z.array(BrokerOrderLegSchema),
+  assetClass: z.string().describe("equity | options"),
+  strategyNetDebit: z.number(), mode: z.string().describe("broker | local"),
+});
+
+export const BrokerLegacyOrderExecuteBodySchema = z.object({
+  orderId: z.string(), draftId: z.string(),
+  decision: z.string().describe("approved | rejected"),
+  action: z.string(), orderAction: z.string(), symbol: z.string(),
+  quantity: z.union([z.string(), z.number()]), previewId: z.string(),
+});
+
+export const ApiKeyIdParamsSchema = z.object({ id: z.string() });
+
+export const AdsBannerConfigResponseSchema = z.object({
+  tier: z.enum(["Free", "Subscribed"]), adsAllowed: z.boolean(),
+  googleUnitsAllowed: z.boolean(), amazonUnitsAllowed: z.boolean(),
+  sponsorSpotlightAllowed: z.boolean(), adNetworkStripAllowed: z.boolean(),
+  googlePublisherId: z.string(), googleAdSlots: z.record(z.string(), z.string()),
+  amazonPublisherId: z.string(), amazonAdSlots: z.record(z.string(), z.string()),
+  associatesTrackingId: z.string(),
+}).catchall(z.unknown());
+
+export const AdClickBodySchema = z.object({ id: z.string() });
+export const ClickBeaconBodySchema = z.object({
+  id: z.string(), mode: z.string().describe("rest | mcp").optional(),
+});
+export const ClickBeaconResponseSchema = z.object({
+  success: z.boolean(), clicks: z.number().optional(),
+  impressions: z.number().optional(), earnings: z.number().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const PaymentGatewayStatusSchema = z.object({
+  id: z.string().describe("stripe | paypal | lemonsqueezy"), name: z.string(),
+  configured: z.boolean(),
+  mode: z.enum(["live", "sandbox", "simulated", "mcp_remote"]),
+  capabilities: z.array(z.string()), mcpServerUrl: z.string().optional(),
+  protocol: z.enum(["mcp_json_rpc", "rest_api", "sandbox_simulated"]),
+}).catchall(z.unknown());
+
+export const PaymentsStatusResponseSchema = z.object({
+  gateways: z.array(PaymentGatewayStatusSchema),
+  agentDids: z.record(z.string(), z.string()), userDid: z.string(),
+}).catchall(z.unknown());
+
+export const PaymentTransactionSchema = z.object({
+  id: z.string(), sessionId: z.string(), action: z.string(), amount: z.number(),
+  currency: z.string(), customer: z.string(), gateway: z.string(),
+  gatewayRef: z.string(), status: z.string(), checkoutUrl: z.string(),
+  proposerDid: z.string(), authorizerDid: z.string().optional(),
+  proofSignature: z.string(), note: z.string(), createdAt: z.string(), updatedAt: z.string(),
+}).catchall(z.unknown());
+
+export const PaymentsTransactionsQuerySchema = z.object({
+  mode: z.string().describe("rest | mcp").optional(),
+  limit: z.string().optional(), status: z.string().optional(),
+});
+export const PaymentsTransactionsResponseSchema = z.object({
+  count: z.number(), transactions: z.array(PaymentTransactionSchema),
+  summary: z.object({
+    totalVolume: z.number(), completedCount: z.number(),
+    pendingCount: z.number(), verifiedDidCount: z.number(),
+  }).catchall(z.unknown()).optional(),
+}).catchall(z.unknown());
+
+export const PaymentCreateBodySchema = z.object({
+  amount: z.number(), currency: z.string().optional(), customer: z.string().optional(),
+  action: z.string().describe("charge | refund | invoice; defaults to charge").optional(),
+  gateway: z.string().describe("stripe | paypal | lemonsqueezy | sandbox; defaults to stripe").optional(),
+  description: z.string().optional(), mode: z.string().describe("rest | mcp").optional(),
+});
+export const PaymentCreateResponseSchema = z.object({
+  success: z.boolean(), transaction: PaymentTransactionSchema.optional(),
+  error: z.string().optional(), code: z.string().optional(),
+}).catchall(z.unknown());
+
+export const PaymentConfirmBodySchema = z.object({
+  draftId: z.string(),
+  decision: z.string().describe("approved | rejected; defaults to approved").optional(),
+  note: z.string().optional(), mode: z.string().describe("rest | mcp").optional(),
+});
+export const PaymentConfirmResponseSchema = z.object({
+  success: z.boolean(), status: z.string().describe("completed | rejected"),
+  draftId: z.string(), checkoutUrl: z.string().optional(),
+  gatewayRef: z.string().optional(), authorizerDid: z.string().optional(),
+  decision: z.string().optional(), executorDid: z.string().optional(),
+  executedAt: z.string().optional(), transaction: PaymentTransactionSchema.optional(),
+}).catchall(z.unknown());
+
+export const JourneyDecisionBodySchema = z.object({
+  sagaId: z.string(), decision: z.string().describe("approved | denied"),
+  surface: z.string().describe("panel | chat; defaults to panel").optional(),
+});
+export const JourneyDecisionResponseSchema = z.object({
+  accepted: z.boolean(), superseded: z.boolean().optional(),
+  decidedBy: z.string().optional(), error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MeterEventBodySchema = z.object({
+  receiptId: z.string(), protocol: z.string().describe("stripe | x402"),
+  userLogin: z.string(), priceUSD: z.number(), category: z.string().describe("saga"),
+  tenantId: z.string().nullable().optional(),
+});
+export const MeterEventResponseSchema = z.object({
+  id: z.string(), duplicate: z.boolean(),
+}).catchall(z.unknown());
+
+export const ManagedWebhookParamsSchema = z.object({ endpointId: z.string() });
+export const ManagedWebhookResponseSchema = z.object({
+  receiptId: z.string().optional(), eventType: z.string().optional(),
+  outcome: z.string().describe("queued").optional(),
+  error: z.string().optional(), code: z.string().optional(),
+}).catchall(z.unknown());
+
+export const ScheduleWebhookFollowupResponseSchema = z.object({
+  jobId: z.string(), status: z.literal("queued"), statusUrl: z.string(),
+  capability: z.enum(["followup.report", "followup.deliver", "followup.notify"]),
+  runAt: z.string(), workflowId: z.string(), scheduleId: z.string().nullable(),
+}).catchall(z.unknown());
+
+// --- Options panel ops (#7706; etradeOptions.ts branches) ---
+export const OptionsPanelScreenSchema = z.object({
+  scannedAt: z.string().optional(), underlyingsScanned: z.number(),
+  contractsEvaluated: z.number(), contractsMatched: z.number(),
+  quoteQuality: z.object({}).catchall(z.unknown()).optional(),
+  fetchErrors: z.array(z.object({ symbol: z.string(), reason: z.string() }).catchall(z.unknown())).optional(),
+  warnings: z.array(z.string()).optional(),
+}).catchall(z.unknown());
+
+export const RankedStrategySchema = z.object({
+  candidate: StrategyCandidateSchema, rank: z.number(), compositeScore: z.number(),
+  components: z.object({
+    engineScore: z.number(), probability: z.number(), rewardRisk: z.number(),
+    capitalSafety: z.number(), liquidity: z.number(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+export const StrategyRiskReportSchema = z.object({
+  id: z.string(), maxLoss: z.number(), maxProfit: z.number().nullable(),
+  maxProfitUnbounded: z.boolean(), breakevens: z.array(z.number()),
+  probabilityOfProfit: z.number(), netGreeks: z.object({}).catchall(z.unknown()),
+  budgetUsedPct: z.number(), withinBudget: z.boolean(),
+  worstScenario: z.object({}).catchall(z.unknown()),
+  bestScenario: z.object({}).catchall(z.unknown()), isCredit: z.boolean(),
+}).catchall(z.unknown());
+
+export const OptionsBestTradePickSchema = z.object({
+  status: z.string().describe("recommended | research_only | no_trade"),
+  riskProfile: z.string().optional(), confidence: z.string().optional(),
+  best: RankedStrategySchema.optional(),
+  alternatives: z.array(RankedStrategySchema).optional(),
+  tradePlan: z.array(z.object({}).catchall(z.unknown())).optional(),
+  rationale: z.array(z.string()).optional(), blockers: z.array(z.string()).optional(),
+  humanApprovalRequired: z.boolean().optional(), disclaimer: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsLlmIdeasBodySchema = z.object({
+  symbol: z.string(), question: z.string(), refresh: z.boolean().optional(),
+});
+export const OptionsLlmIdeasResponseSchema = z.object({
+  mode: z.enum(["llm_evaluation_of_quant_candidates"]), error: z.string().optional(),
+  isSynthetic: z.boolean().optional(), notice: z.string().optional(),
+  llm: z.object({
+    status: z.enum(["complete", "error"]), model: z.string(),
+    answer: z.string().optional(), error: z.string().optional(),
+    contractSymbols: z.array(z.string()).optional(),
+  }).catchall(z.unknown()),
+  quant: z.object({
+    ranked: z.array(RankedStrategySchema),
+    scoreWeights: z.object({}).catchall(z.unknown()), candidateCount: z.number(),
+  }).catchall(z.unknown()).optional(),
+  groups: z.array(z.object({}).catchall(z.unknown())).optional(),
+  finalAnalysis: z.object({}).catchall(z.unknown()).optional(),
+  llmInput: z.object({}).catchall(z.unknown()).optional(),
+  retrievedData: z.object({
+    symbol: z.string(), question: z.string(), dataSource: z.string(),
+    expirations: z.array(z.object({}).catchall(z.unknown())),
+    optionChains: z.array(z.unknown()),
+  }).catchall(z.unknown()),
+  dataCoverage: z.object({
+    expirationCount: z.number(), chainCount: z.number(), contractCount: z.number(),
+    sentContractCount: z.number(), estimatedInputTokens: z.number(),
+    inputTruncated: z.boolean(), cached: z.boolean().optional(),
+    fetchedAt: z.number().optional(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+export const OptionsCompareBodySchema = OptionsRecommendBodySchema.extend({
+  riskProfile: z.string().describe("conservative | balanced | aggressive").optional(),
+  alternatives: z.number().optional(),
+});
+export const OptionsCompareResponseSchema = z.object({
+  mode: z.enum(["same_candidate_ranking"]),
+  quant: z.object({
+    ranked: z.array(RankedStrategySchema),
+    scoreWeights: z.object({}).catchall(z.unknown()), candidateCount: z.number(),
+  }).catchall(z.unknown()),
+  llm: z.object({
+    status: z.enum(["complete", "error"]), model: z.string(),
+    ranked: z.array(z.object({
+      candidateId: z.string(), rank: z.number().optional(), score: z.number(),
+      rationale: z.string(), risks: z.array(z.string()),
+    }).catchall(z.unknown())).optional(),
+    error: z.string().optional(),
+  }).catchall(z.unknown()),
+  llmInput: z.object({}).catchall(z.unknown()),
+  quantStrategyPool: z.array(z.object({
+    type: z.string(), label: z.string(), generated: z.number(), bestScore: z.number(),
+  }).catchall(z.unknown())),
+  screen: OptionsPanelScreenSchema,
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+export const OptionsDiscoveryBodySchema = OptionsRecommendBodySchema
+  .omit({ expirationDteBands: true, candidateLimit: true })
+  .extend({
+    candidateLimit: z.union([z.number(), z.literal("all")]).optional(),
+    strategyFilter: z.object({
+      strategyTypes: z.array(z.string()).optional(),
+      minProbabilityOfProfit: z.number().optional(), maxNetDebit: z.number().optional(),
+      minNetCredit: z.number().optional(), minTargetPnl: z.number().optional(),
+      minMaxProfit: z.number().optional(), minRewardRisk: z.number().optional(),
+      maxProfitGreaterThanMaxLoss: z.boolean().optional(),
+      maxBreakevenDistancePct: z.number().optional(), maxLegs: z.number().optional(),
+      requireFresh: z.boolean().optional(),
+    }).optional(),
+    riskProfile: z.string().describe("conservative | balanced | aggressive").optional(),
+    alternatives: z.number().optional(),
+  });
+export const OptionsStrategiesBodySchema = OptionsDiscoveryBodySchema.extend({
+  minProbabilityOfProfit: z.number().optional(),
+});
+
+export const OptionsComparisonResponseSchema = z.object({
+  status: z.enum(["compared", "no_candidates"]), reason: z.string().optional(),
+  artifact: z.object({}).catchall(z.unknown()).optional(),
+  generationNotes: z.object({}).catchall(z.unknown()).optional(),
+  symbol: z.string(), dataSource: z.string(), screen: OptionsPanelScreenSchema,
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+  snapshotError: z.string().optional(), timestamp: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsComparisonOutcomesQuerySchema = z.object({ runId: z.string().optional() });
+export const OptionsComparisonOutcomesResponseSchema = z.object({
+  runId: z.string(),
+  outcomes: z.array(z.object({
+    id: z.string(), run_id: z.string(), arm: z.string(), candidate_id: z.string(),
+    structure: z.string(), symbol: z.string(), status: z.string(),
+    provenance: z.string(), created_at: z.string(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+export const OptionsStrategiesResponseSchema = z.object({
+  status: z.enum(["ranked_candidates", "no_candidates"]),
+  strategyMode: z.string().optional(), scoreModel: z.string().optional(),
+  ranked: z.array(RankedStrategySchema).optional(),
+  candidates: z.array(StrategyCandidateSchema.partial().extend({
+    structureRewardRisk: z.number().nullable().optional(),
+    scoreModel: z.string().optional(),
+  })).optional(),
+  riskReports: z.array(StrategyRiskReportSchema).optional(),
+  evaluations: z.array(z.object({}).catchall(z.unknown())).optional(),
+  nameLedger: z.array(z.object({}).catchall(z.unknown())).optional(),
+  screenedOut: z.array(z.object({ id: z.string(), reason: z.string() }).catchall(z.unknown())).optional(),
+  excluded: z.array(z.object({}).catchall(z.unknown())).optional(),
+  screen: OptionsPanelScreenSchema,
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())).optional(),
+  dataSource: z.string(), snapshotError: z.string().optional(),
+  pdfKey: z.string().optional(), reportUrl: z.string().optional(),
+  xlsxKey: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsBestTradeResponseSchema = z.object({
+  bestTrade: OptionsBestTradePickSchema,
+  evaluations: z.array(z.object({}).catchall(z.unknown())).optional(),
+  nameLedger: z.array(z.object({}).catchall(z.unknown())).optional(),
+  screen: OptionsPanelScreenSchema,
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+  dataSource: z.string(), snapshotError: z.string().optional(),
+  pdfKey: z.string().optional(), reportUrl: z.string().optional(),
+  xlsxKey: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsScreenerFilterSchema = z.object({
+  underlyingSymbols: z.array(z.string()).optional(), maxUnderlyings: z.number().optional(),
+  sector: z.string().optional(),
+  contractType: z.string().describe("CALL | PUT | BOTH").optional(),
+  minVolume: z.number().optional(), minOpenInterest: z.number().optional(),
+  maxSpreadPct: z.number().optional(), maxQuoteAgeSeconds: z.number().optional(),
+  minDelta: z.number().optional(), maxDelta: z.number().optional(),
+  minGamma: z.number().optional(), maxGamma: z.number().optional(),
+  minTheta: z.number().optional(), maxTheta: z.number().optional(),
+  minVega: z.number().optional(), maxVega: z.number().optional(),
+  minRho: z.number().optional(), maxRho: z.number().optional(),
+  minPrice: z.number().optional(), maxPrice: z.number().optional(),
+  minImpliedVolatility: z.number().optional(), maxImpliedVolatility: z.number().optional(),
+  minDte: z.number().optional(), maxDte: z.number().optional(),
+  expirationDteBands: z.array(z.object({
+    minDte: z.number(), maxDte: z.number(), maxExpirations: z.number().optional(),
+  })).optional(),
+  moneyness: z.string().describe("ITM | OTM | ATM | ALL").optional(),
+  maxStrikeDistancePct: z.number().optional(), limit: z.number().optional(),
+  sortBy: z.string().describe("volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance").optional(),
+});
+export const OptionsScreenBodySchema = OptionsScreenerFilterSchema.extend({
+  pushToSlack: z.boolean().optional(), slackChannel: z.string().optional(),
+  universe: z.string().optional(), emailTo: z.string().optional(),
+});
+export const OptionsScreenQuerySchema = z.object({
+  sector: z.string().optional(), contractType: z.string().optional(),
+  minDelta: z.string().optional(), maxDelta: z.string().optional(),
+  minGamma: z.string().optional(), maxGamma: z.string().optional(),
+  minTheta: z.string().optional(), maxTheta: z.string().optional(),
+  minIv: z.string().optional(), maxIv: z.string().optional(),
+  minVolume: z.string().optional(), minOi: z.string().optional(),
+  maxSpreadPct: z.string().optional(), maxQuoteAgeSeconds: z.string().optional(),
+  minDte: z.string().optional(), maxDte: z.string().optional(),
+  moneyness: z.string().optional(), symbols: z.string().optional(),
+  maxUnderlyings: z.string().optional(), limit: z.string().optional(),
+});
+export const OptionsScreenResponseSchema = z.object({
+  totalUnderlyingsScanned: z.number(), totalContractsEvaluated: z.number(),
+  matchedCount: z.number(), totalMatches: z.number().optional(),
+  rejectionCount: z.number().optional(),
+  filterApplied: z.object({}).catchall(z.unknown()), filterSummary: z.string(),
+  contracts: z.array(z.object({}).catchall(z.unknown())), scannedAt: z.string(),
+  dataSource: z.enum(["live", "calibrated-demo"]).optional(),
+  quoteQuality: z.object({}).catchall(z.unknown()).optional(),
+  status: z.enum(["matches_found", "no_matches", "error"]),
+  validationError: z.string().optional(),
+  fetchErrors: z.array(z.object({ symbol: z.string(), reason: z.string() }).catchall(z.unknown())).optional(),
+  warnings: z.array(z.string()).optional(),
+  rejections: z.array(z.object({}).catchall(z.unknown())).optional(),
+  putCallRatios: z.record(z.string(), z.object({
+    putCallRatio: z.number(), signal: z.string(),
+  }).catchall(z.unknown())).optional(),
+  pdfKey: z.string().optional(), reportUrl: z.string().optional(),
+  xlsxKey: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsUnifiedBodySchema = z.object({
+  action: z.string().describe("screen | strategies | best_trade | opportunities | recommend | compare | llm_ideas | llm_evaluate | config | catalog | discovery"),
+  symbol: z.string().optional(), symbols: z.array(z.string()).optional(),
+  maxSymbols: z.number().optional(),
+  thesis: z.string().describe("bullish | bearish | range_bound | large_move").optional(),
+  targetPrice: z.number().optional(), targetDate: z.string().optional(),
+  expectedIvDirection: z.string().describe("rise | unchanged | fall").optional(),
+  riskProfile: z.string().describe("conservative | balanced | aggressive").optional(),
+  allowedStrategies: z.array(z.string()).optional(),
+  maxPlannedLoss: z.number().optional(), minRewardRisk: z.number().optional(),
+  optimizationBias: z.number().optional(),
+  mode: z.string().describe("strategy_fit | per_name_best").optional(),
+  perSymbol: z.record(z.string(), z.object({
+    thesis: z.string().optional(),
+    target: z.object({
+      kind: z.string().describe("absolute | percent | em"),
+      price: z.number().optional(), pct: z.number().optional(),
+      multiple: z.number().optional(),
+    }).optional(),
+  })).optional(),
+  eventCalendarBySymbol: z.record(z.string(), z.object({}).catchall(z.unknown())).optional(),
+  statedTarget: z.object({ price: z.number(), symbol: z.string().optional() }).optional(),
+  minDte: z.number().optional(), maxDte: z.number().optional(),
+  offset: z.number().optional(), profileId: z.string().optional(),
+  profileName: z.string().optional(), filter: OptionsScreenerFilterSchema.optional(),
+  channel: z.string().describe("ui | slack | email | voice | webhook | mcp | chat").optional(),
+  question: z.string().optional(), limit: z.number().optional(),
+  userLogin: z.string().optional(),
+  overrideEnv: z.string().describe("paper | live").optional(),
+  evaluateAllStrategies: z.boolean().optional(),
+  strategyMode: z.string().describe("thesis | all | no-view").optional(),
+  farDated: z.boolean().optional(),
+  trigger: z.string().describe("scheduled | manual | triggered | copilot | autopilot").optional(),
+  candidateLimit: z.union([z.number(), z.literal("all")]).optional(),
+  pushToSlack: z.boolean().optional(), slackChannel: z.string().optional(),
+});
+export const OptionsUnifiedQuerySchema = z.object({
+  action: z.string().optional(), symbol: z.string().optional(),
+  symbols: z.string().optional(), thesis: z.string().optional(),
+  targetPrice: z.string().optional(), riskProfile: z.string().optional(),
+  channel: z.string().optional(), limit: z.string().optional(),
+});
+export const OptionsUnifiedResponseSchema = z.object({
+  success: z.boolean().optional(), action: z.string().optional(),
+  channel: z.string().optional(), summary: z.string().optional(),
+  status: z.string().optional(), error: z.string().optional(),
+  meta: z.object({
+    symbol: z.string().optional(), underlyingsCount: z.number().optional(),
+    contractsCount: z.number().optional(), strategiesCount: z.number().optional(),
+    generatedAt: z.string(), environment: z.string(), cached: z.boolean(),
+  }).catchall(z.unknown()).optional(),
+  result: z.object({}).catchall(z.unknown()).optional(),
+  text: z.string().optional(),
+  blocks: z.array(z.object({}).catchall(z.unknown())).optional(),
+  html: z.string().optional(), spokenText: z.string().optional(),
+  displayMarkdown: z.string().optional(),
+  content: z.array(z.object({ type: z.string(), text: z.string() }).catchall(z.unknown())).optional(),
+  reportUrl: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsRegenerateBodySchema = z.object({ reportId: z.string().optional() });
+export const OptionsRegenerateResponseSchema = OptionsUnifiedResponseSchema.extend({
+  missing: z.array(z.string()).optional(),
+});

@@ -18,6 +18,7 @@ import { isCopilotBroker } from "../../trading";
 import { maskAccountId } from "../../config/accountBindings";
 import { resolveValidatedExecutionAccountContext } from "../../services/accountBindings";
 import type { CommercialStore } from "../../data/commercialPorts";
+import type { SettingsReader } from "../../data/settingsReadPorts";
 import { createD1IndexListStore } from "../../data/d1IndexListAdapter";
 import {
   latestCopilotCycleLedgerRow,
@@ -106,8 +107,8 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 export interface StockCopilotDoorDeps {
   env: Env;
   sql: StockCopilotStoreSqlExecutor;
-  readSettingRaw: (key: string) => string | null;
-  writeSetting?: (key: string, value: string) => void;
+  readSettingRaw: SettingsReader;
+  writeSetting?: (key: string, value: string) => Promise<void>; // #7893 D1 async
   commercial?: CommercialStore | null;
   loadBars?: (symbol: string) => Promise<number[]>;
   /** #5057: the GitHub issue filer. Composed from env by
@@ -290,7 +291,7 @@ async function readDoorAutopilotRaw(
     // OrchestratorAgent (AUTOPILOT_DOOR_STATE_KEY is autopilot_state_v1),
     // so it resolves through the D1-first autopilot ports — the door
     // and the agent must see the same envelope after cutover.
-    const port = createAutopilotPorts(env, sql as never).autopilot;
+    const port = createAutopilotPorts(env).autopilot;
     await port.ensureSchema();
     const raw = await port.getValue(AUTOPILOT_DOOR_STATE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
@@ -339,7 +340,7 @@ async function writeDoorAutopilotState(
     updatedAt,
   };
   try {
-    const port = createAutopilotPorts(env, sql as never).autopilot;
+    const port = createAutopilotPorts(env).autopilot;
     await port.ensureSchema();
     await port.putValue(AUTOPILOT_DOOR_STATE_KEY, JSON.stringify(next), updatedAt);
   } catch {
@@ -359,12 +360,12 @@ async function writeDoorAutopilotState(
 }
 
 export async function resolveCopilotChatExecutionMode(opts: {
-  readSettingRaw?: ((key: string) => string | null) | undefined;
+  readSettingRaw?: SettingsReader;
   env?: Partial<Env>;
   sql?: StockCopilotStoreSqlExecutor;
   autopilotRunning?: boolean;
 }): Promise<CopilotChatExecutionMode> {
-  const settingVal = opts.readSettingRaw?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY)?.trim().toLowerCase();
+  const settingVal = (await opts.readSettingRaw?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY))?.trim().toLowerCase();
   if (settingVal === "autonomous" || settingVal === "hitl") {
     return settingVal;
   }
@@ -496,11 +497,11 @@ export async function getStockCopilotStatusViaDoor(
   const paused = controlRecord?.paused === true;
   const now = new Date();
   const marketOpen = isUsMarketOpen(now);
-  const enabledSessions = resolveCopilotSessions({
+  const enabledSessions = await resolveCopilotSessions({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
-  const aroundTheClock = isAroundTheClock({
+  const aroundTheClock = await isAroundTheClock({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
@@ -550,12 +551,12 @@ export async function getStockCopilotStatusViaDoor(
               ? "never_executed"
               : "live";
 
-  const cadence = resolveCopilotCadence({
+  const cadence = await resolveCopilotCadence({
     env: deps.env,
     readSettingRaw: deps.readSettingRaw,
   });
 
-  const executionMode = resolveCopilotExecutionMode({
+  const executionMode = await resolveCopilotExecutionMode({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
@@ -567,13 +568,13 @@ export async function getStockCopilotStatusViaDoor(
     indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
   });
   const universe = universeResolution.symbols;
-  const strategies = resolveCopilotStrategies({
+  const strategies = await resolveCopilotStrategies({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
   // #5056: the status reports the mode in effect and, when the operator asked
   // for the specified-only `self` pipeline, the one notice explaining the gate.
-  const rsiModeState = resolveStockCopilotRsiModeState({
+  const rsiModeState = await resolveStockCopilotRsiModeState({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
@@ -669,7 +670,7 @@ export async function controlStockCopilotViaDoor(
       updatedBy: login,
     });
     if (deps.writeSetting) {
-      deps.writeSetting("stock_copilot:pause_until", input.pauseUntil);
+      await deps.writeSetting("stock_copilot:pause_until", input.pauseUntil);
     }
     deps.audit?.("stock_copilot.control_pause_until_via_door", "orchestrator", {
       userLogin: login,
@@ -692,7 +693,7 @@ export async function controlStockCopilotViaDoor(
       );
     }
     const formatted = formatCadenceString(mins);
-    deps.writeSetting(COPILOT_CADENCE_SETTING_KEY, formatted);
+    await deps.writeSetting(COPILOT_CADENCE_SETTING_KEY, formatted);
     deps.audit?.("stock_copilot.control_cadence_via_door", "orchestrator", {
       userLogin: login,
       cadence: formatted,
@@ -712,7 +713,7 @@ export async function controlStockCopilotViaDoor(
         validatedSessions.push(s);
       }
     }
-    deps.writeSetting(
+    await deps.writeSetting(
       COPILOT_SESSION_SETTING_KEY,
       serializeCopilotSessionList(validatedSessions),
     );
@@ -729,7 +730,7 @@ export async function controlStockCopilotViaDoor(
         "Cannot update execution mode: writeSetting is not configured on this door context.",
       );
     }
-    deps.writeSetting(COPILOT_EXECUTION_MODE_SETTING_KEY, input.executionMode);
+    await deps.writeSetting(COPILOT_EXECUTION_MODE_SETTING_KEY, input.executionMode);
     deps.audit?.("stock_copilot.control_execution_mode_via_door", "orchestrator", {
       userLogin: login,
       executionMode: input.executionMode,
@@ -744,7 +745,7 @@ export async function controlStockCopilotViaDoor(
       );
     }
     const parsedUniverse = parseUniverseInput(input.universe);
-    deps.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, parsedUniverse.join(","));
+    await deps.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, parsedUniverse.join(","));
     deps.audit?.("stock_copilot.control_universe_via_door", "orchestrator", {
       userLogin: login,
       universe: parsedUniverse,
@@ -759,7 +760,7 @@ export async function controlStockCopilotViaDoor(
       );
     }
     const parsedStrategies = parseStrategiesInput(input.strategies);
-    deps.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, parsedStrategies.join(","));
+    await deps.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, parsedStrategies.join(","));
     deps.audit?.("stock_copilot.control_strategies_via_door", "orchestrator", {
       userLogin: login,
       strategies: parsedStrategies,
@@ -784,7 +785,7 @@ export async function controlStockCopilotViaDoor(
           "Cannot update RSI mode: writeSetting is not configured on this door context.",
         );
       }
-      deps.writeSetting(COPILOT_RSI_MODE_SETTING_KEY, input.rsiMode);
+      await deps.writeSetting(COPILOT_RSI_MODE_SETTING_KEY, input.rsiMode);
       deps.audit?.("stock_copilot.control_rsi_mode_via_door", "orchestrator", {
         userLogin: login,
         rsiMode: input.rsiMode,
@@ -845,7 +846,7 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (input.copilotExecutionMode === "hitl" || input.copilotExecutionMode === "autonomous") {
-    deps.writeSetting?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, input.copilotExecutionMode);
+    await deps.writeSetting?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, input.copilotExecutionMode);
     await writeDoorAutopilotState(deps.env, deps.sql, { chatExecutionMode: input.copilotExecutionMode });
     deps.audit?.("stock_copilot.control_chat_execution_mode_via_door", "orchestrator", {
       userLogin: login,
@@ -854,19 +855,19 @@ export async function controlStockCopilotViaDoor(
   }
 
   const updatedControl = control.getControl(login);
-  const enabledSessions = resolveCopilotSessions({
+  const enabledSessions = await resolveCopilotSessions({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
-  const cadence = resolveCopilotCadence({
+  const cadence = await resolveCopilotCadence({
     env: deps.env,
     readSettingRaw: deps.readSettingRaw,
   });
-  const executionMode = resolveCopilotExecutionMode({
+  const executionMode = await resolveCopilotExecutionMode({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
-  const rsiModeState = resolveStockCopilotRsiModeState({
+  const rsiModeState = await resolveStockCopilotRsiModeState({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
@@ -878,11 +879,11 @@ export async function controlStockCopilotViaDoor(
     indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
   });
   const universe = universeResolution.symbols;
-  const strategies = resolveCopilotStrategies({
+  const strategies = await resolveCopilotStrategies({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
   });
-  const pauseUntil = deps.readSettingRaw?.("stock_copilot:pause_until") ?? null;
+  const pauseUntil = (await deps.readSettingRaw?.("stock_copilot:pause_until")) ?? null;
   const autopilot = await readDoorAutopilotSnapshot(deps.env, deps.sql);
   const copilotExecutionMode = await resolveCopilotChatExecutionMode({
     readSettingRaw: deps.readSettingRaw,
@@ -1062,10 +1063,12 @@ export async function evaluateStockCopilotViaDoor(
       return [100, 102, 101, 103, 105, 104, 106];
     });
 
-  const resolvedStrategies = strategies ?? resolveCopilotStrategies({
-    readSettingRaw: deps.readSettingRaw,
-    env: deps.env,
-  });
+  const resolvedStrategies =
+    strategies ??
+    (await resolveCopilotStrategies({
+      readSettingRaw: deps.readSettingRaw,
+      env: deps.env,
+    }));
 
   const result = await evaluateStockCopilotStrategy(
     symbol,

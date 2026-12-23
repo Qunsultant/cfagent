@@ -26,7 +26,7 @@ import {
   validateGenerateReportKinds,
   type CanonicalReportStoreSeam,
   type GenerateJobDefinition,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";
@@ -35,15 +35,15 @@ import type { DataProviderId, IndexId } from "../src/trading";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ANALYZE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 
 function def(overrides: Partial<GenerateJobDefinition> = {}): GenerateJobDefinition {
   return {
     id: JOB,
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -62,8 +62,8 @@ function analyzedInput(
 ): AnalyzedDatasetStoreInput {
   return {
     jobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: {
@@ -172,10 +172,10 @@ describe("the report / format vocabulary (#3538)", () => {
     // #7523: one parameterized generate job per provider (19 -> 4);
     // universe is a run input, not a job per universe.
     expect(registry.list().map((j) => j.id)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate",
-      "etrade-nasdaq100-quotes-enrich-analyze-generate",
-      "public-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
+      "alpaca-quotes-enrich-analyze-generate",
+      "etrade-quotes-enrich-analyze-generate",
+      "public-quotes-enrich-analyze-generate",
     ]);
     expect(registry.forAnalyzeJob(ANALYZE_JOB)?.id).toBe(JOB);
     expect(registry.get(JOB)).toMatchObject({
@@ -189,8 +189,8 @@ describe("the report / format vocabulary (#3538)", () => {
 
   it("env knobs externalize cadence, reports and formats", () => {
     const registry = buildGenerateJobRegistry({
-      GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_CADENCE_MINUTES: "15",
-      GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_FORMATS: "json, markdown",
+      GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_CADENCE_MINUTES: "15",
+      GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_FORMATS: "json, markdown",
     });
     expect(registry.get(JOB)).toMatchObject({
       cadenceMinutes: 15,
@@ -397,7 +397,7 @@ describe("the canonical leg (#3538)", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.userLogin).toBe("octocat");
     expect(calls[0]?.source).toBe("pipeline_generate");
-    expect(calls[0]?.generationId).toMatch(/^pipeline-generate:yahoo-nasdaq100-quotes-enrich-analyze-generate:/);
+    expect(calls[0]?.generationId).toMatch(/^pipeline-generate:yahoo-quotes-enrich-analyze-generate:/);
     const artifact = await generatedStore.latestUsable(JOB);
     expect(artifact?.reports[0]?.canonical).toMatchObject({
       status: "stored",

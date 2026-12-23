@@ -17,7 +17,7 @@
  *  4. Item 2 — the callback methods live on this host now: trigger-screen
  *     / trigger-renew / :id/trigger run the real methods, which record
  *     one D1 run row and run the domain execution DIRECTLY, in process,
- *     through the SupraTik seam (`@supra/tik`, mocked here) — no
+ *     through the SupraTik seam (core/callbacks, mocked here) — no
  *     delegation fetch, no double record, no execute RPC. The RPC mock
  *     stands only for the executions that still ride it (none of the
  *     trigger routes).
@@ -73,8 +73,9 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
 // directly, not the domain work itself.
 const mockAutonomousMarketScreen = vi.hoisted(() => vi.fn());
 const mockAutoRenewETradeTokens = vi.hoisted(() => vi.fn());
-vi.mock("@supra/tik", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/supra/supratik/index")>();
+vi.mock("../src/supra/supratik/core/callbacks", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/supra/supratik/core/callbacks")>();
   return {
     ...actual,
     autonomousMarketScreen: mockAutonomousMarketScreen,
@@ -284,14 +285,8 @@ describe("SupraTik phase 1 item 1 — /api/schedules on ScheduledAgent (#3121)",
   it("POST /schedules/:id/trigger runs the callback on this host (item 2) — one record, one direct execution, no delegation", async () => {
     const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness();
     await plantActiveScreen(d1, "sched-item2-trigger");
-    // triggerUnifiedSchedule needs the SDK alarm as well as the D1
-    // row; the harness stubs getScheduleById to undefined, so arm
-    // the planted id for this test.
-    (agent as any).getScheduleById = vi.fn(async (id: string) =>
-      id === "sched-item2-trigger"
-        ? { id, callback: "autonomousMarketScreen", payload: { userLogin: "octocat" } }
-        : undefined,
-    );
+    // #7838: no SDK alarm stub — the D1 record is the SSOT and the
+    // trigger dispatches its callback directly (DO-free).
     const res = await agent.onRequest(
       req("/schedules/sched-item2-trigger/trigger", { method: "POST", body: "{}" }),
     );

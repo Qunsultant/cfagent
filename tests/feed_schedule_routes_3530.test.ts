@@ -47,7 +47,7 @@ import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");
-const JOB = "yahoo-nasdaq100-quotes";
+const JOB = "yahoo-quotes";
 const PATH = `/data-providers/yahoo/feed-jobs/${JOB}/schedule`;
 
 async function makeHarness() {

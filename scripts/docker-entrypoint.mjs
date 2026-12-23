@@ -4,12 +4,24 @@
  * Pure-Node container entrypoint (immune to Windows CRLF issues) that boots the
  * full SupraHub platform inside one local Miniflare (`wrangler dev`) container:
  *   1. Reads externalized defaults from `src/config/environment.config.json` (`defaults.containerDev`).
- *   2. Optionally applies local D1 migrations via `scripts/ci/predeploy-d1-migrate.mjs --local --persist-to <path>`.
+ *   2. Startup gate (#7654/#7857): migration (DDL-only) -> seeding
+ *      (empty->insert, via the Worker's readiness gate) -> serve.
+ *      Applies local D1 migrations, starts Miniflare, then polls
+ *      the READINESS path (liveness /api/v2/health is ungated)
+ *      with AbortSignal.timeout + externalized backoff. A gate
+ *      failure is logged by name and polling continues — the
+ *      container NEVER SIGTERMs wrangler or exits on gate
+ *      failure (that masked the root error behind restarts;
+ *      #7857 evidence: container up unhealthy, restarts=0,
+ *      instance wedged by the unbounded health gate).
  *   3. Bridges `.dev.vars` / Compose env variables into `--env-file` for `wrangler dev`.
  *   4. Launches `wrangler dev --ip <host> --port <port> --persist-to <path> --test-scheduled`.
- *   5. Periodically ticks `/__scheduled` for configured cron expressions so Worker crons fire locally.
+ *   5. Boot trigger (#8077): polls liveness read-only, then one
+ *      token POST fires startup migration+seeding once; health
+ *      only reads recorded state. Cron tick stays commented out.
  */
 import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -50,12 +62,15 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
 
   return {
     workerEntry: env.WRANGLER_WORKER_ENTRY?.trim() || block.workerEntry,
+    wranglerConfig: env.WRANGLER_CONFIG?.trim() || block.wranglerConfig || "wrangler.jsonc",
+    predeployConfig: env.PREDEPLOY_CONFIG?.trim() || block.predeployConfig || "scripts/ci/predeploy-d1.config.json",
     compatibilityDate: env.WRANGLER_COMPATIBILITY_DATE?.trim() || block.compatibilityDate,
     host: env.HOST?.trim() || block.host,
     port: parsePositiveInt(env.PORT, block.port),
     persistPath: env.WRANGLER_PERSIST_PATH?.trim() || block.persistPath,
     devVarsTemplatePath: block.devVarsTemplatePath,
     healthcheckPath: block.healthcheckPath,
+    startupGate: loadStartupGateConfig(raw, env),
     scheduledPath: block.scheduledPath,
     migrateOnStart: env.SKIP_DB_MIGRATE
       ? !parseBooleanFlag(env.SKIP_DB_MIGRATE, false)
@@ -73,6 +88,35 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
       : [],
   };
 }
+
+/** Load `defaults.startupGate` (one definition, also read by the TS gate), env overrides. */
+export function loadStartupGateConfig(raw, env = process.env) {
+  const block = raw?.defaults?.startupGate;
+  if (!block || typeof block.readinessPath !== "string") {
+    throw new Error("Invalid or missing defaults.startupGate in environment config");
+  }
+  const timeoutMs = parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs);
+  const pollFetchTimeoutMarginMs = parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MARGIN_MS, block.pollFetchTimeoutMarginMs);
+  return {
+    livenessPath: block.livenessPath,
+    readinessPath: block.readinessPath,
+    startupJobsPath: block.startupJobsPath,
+    timeoutMs,
+    // #7882 invariant: poll must outlive the gate it waits on.
+    pollFetchTimeoutMs: Math.max(
+      parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS, block.pollFetchTimeoutMs),
+      timeoutMs + pollFetchTimeoutMarginMs,
+    ),
+    pollFetchTimeoutMarginMs,
+    pollInitialDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_INITIAL_DELAY_MS, block.pollInitialDelayMs),
+    pollMaxDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_MAX_DELAY_MS, block.pollMaxDelayMs),
+    pollBackoffMultiplier: parsePositiveInt(env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER, block.pollBackoffMultiplier),
+    cronFetchTimeoutMs: parsePositiveInt(env.STARTUP_GATE_CRON_FETCH_TIMEOUT_MS, block.cronFetchTimeoutMs),
+    bootTriggerEnabled: parseBooleanFlag(env.STARTUP_GATE_BOOT_TRIGGER_ENABLED, block.bootTriggerEnabled !== false),
+    bootTriggerMaxAttempts: parsePositiveInt(env.STARTUP_GATE_BOOT_TRIGGER_MAX_ATTEMPTS, block.bootTriggerMaxAttempts),
+  };
+}
+
 
 /** Parse declared variable names from the master env template (`.env.master.example`) without failing if absent. */
 export function parseEnvTemplateKeys(templatePath) {
@@ -124,7 +168,7 @@ export function writeRuntimeEnvFile(cfg, env = process.env) {
 
 /** Build arguments for `predeploy-d1-migrate.mjs --local`. */
 export function buildMigrateArgs(cfg) {
-  return [PREDEPLOY_MIGRATE_SCRIPT, "--local", "--persist-to", cfg.persistPath];
+  return [PREDEPLOY_MIGRATE_SCRIPT, "--local", "--persist-to", cfg.persistPath, "--config", cfg.wranglerConfig ?? "wrangler.jsonc", "--predeploy-config", cfg.predeployConfig ?? "scripts/ci/predeploy-d1.config.json"];
 }
 
 /** Build arguments for `wrangler dev` inside the single Miniflare container. */
@@ -133,6 +177,7 @@ export function buildWranglerDevArgs(cfg, runtimeEnvFilePath = null, env = proce
     getWranglerBin(),
     "dev",
     ...(cfg.workerEntry ? [cfg.workerEntry] : []),
+    "--config", cfg.wranglerConfig ?? "wrangler.jsonc",
     "--ip",
     cfg.host,
     "--port",
@@ -152,12 +197,96 @@ export function buildWranglerDevArgs(cfg, runtimeEnvFilePath = null, env = proce
   return args;
 }
 
+/** Parse STARTUP_JOBS_TOKEN from .dev.vars content, or "". */
+export function parseDevVarsStartupToken(content) {
+  for (const line of String(content ?? "").split(/\r?\n/)) {
+    const match = line.match(/^\s*STARTUP_JOBS_TOKEN\s*=\s*(.+?)\s*$/);
+    if (match) return match[1].replace(/^["']|["']$/g, "");
+  }
+  return "";
+}
+
+/**
+ * Boot-trigger token (#8077): configured env/.dev.vars token wins;
+ * absent, an ephemeral per-boot token is generated and injected
+ * into the worker env file so only this entrypoint can trigger.
+ */
+export function bootTriggerTokenFor(env = process.env, devVarsContent = "", generate = () => randomBytes(32).toString("hex")) {
+  const configured = typeof env.STARTUP_JOBS_TOKEN === "string" ? env.STARTUP_JOBS_TOKEN.trim() : "";
+  if (configured) return { token: configured, ephemeral: false };
+  const fromFile = parseDevVarsStartupToken(devVarsContent);
+  if (fromFile) return { token: fromFile, ephemeral: false };
+  return { token: generate(), ephemeral: true };
+}
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Boot trigger (#8077): poll liveness (read-only, never triggers
+ * jobs) until the worker answers, then ONE token POST to the
+ * startup-jobs path. Worker single-flight makes run count 1.
+ * Failure is named and returned, never thrown/killed: container
+ * stays up, readiness reports the recorded state.
+ */
+export async function triggerStartupJobsAtBoot(cfg, token, deps = {}) {
+  const gate = cfg.startupGate;
+  if (!gate.bootTriggerEnabled) {
+    return { ok: false, code: "STARTUP_BOOT_TRIGGER_DISABLED", attempts: 0, posts: 0 };
+  }
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const sleep = deps.sleep ?? sleepMs;
+  const log = deps.log ?? console.log;
+  const warn = deps.warn ?? console.warn;
+  const base = `http://127.0.0.1:${cfg.port}`;
+  let live = false;
+  let attempts = 0;
+  for (let i = 1; i <= gate.bootTriggerMaxAttempts; i += 1) {
+    attempts = i;
+    try {
+      const res = await fetchImpl(`${base}${gate.livenessPath}`, {
+        signal: AbortSignal.timeout(gate.cronFetchTimeoutMs),
+      });
+      if (res.ok) { live = true; break; }
+    } catch { /* worker not up yet; backoff and retry */ }
+    if (i < gate.bootTriggerMaxAttempts) {
+      await sleep(Math.min(
+        gate.pollInitialDelayMs * gate.pollBackoffMultiplier ** (i - 1),
+        gate.pollMaxDelayMs,
+      ));
+    }
+  }
+  if (!live) {
+    const code = "STARTUP_BOOT_TRIGGER_LIVENESS_TIMEOUT";
+    warn(`[docker-entrypoint] ${code}: liveness ${gate.livenessPath} not ok after ${attempts} attempts; startup jobs not triggered, readiness will report pending`);
+    return { ok: false, code, attempts, posts: 0 };
+  }
+  try {
+    const res = await fetchImpl(`${base}${gate.startupJobsPath}`, {
+      method: "POST",
+      headers: { "x-startup-jobs-token": token },
+      signal: AbortSignal.timeout(cfg.startupGate.pollFetchTimeoutMs),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.ok !== true) {
+      const code = body.code ?? body.error ?? "STARTUP_BOOT_TRIGGER_FAILED";
+      warn(`[docker-entrypoint] ${code}: startup-jobs POST HTTP ${res.status} ${body.error ?? ""}`.trim());
+      return { ok: false, code, attempts, posts: 1, status: res.status, state: body.state };
+    }
+    log(`[docker-entrypoint] startup jobs triggered at boot: state=${body.state} definitionsTotal=${body.definitionsTotal ?? "unknown"}`);
+    return { ok: true, code: "STARTUP_BOOT_TRIGGER_READY", attempts, posts: 1, status: res.status, state: body.state, definitionsTotal: body.definitionsTotal };
+  } catch (err) {
+    const code = "STARTUP_BOOT_TRIGGER_FAILED";
+    warn(`[docker-entrypoint] ${code}: ${err instanceof Error ? err.message : String(err)}`);
+    return { ok: false, code, attempts, posts: 1 };
+  }
+}
+
 async function triggerScheduledCrons(cfg) {
   const baseUrl = `http://127.0.0.1:${cfg.port}${cfg.scheduledPath}`;
   for (const expr of cfg.cronExpressions) {
     try {
       const url = `${baseUrl}?cron=${encodeURIComponent(expr)}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs) });
       if (!res.ok) {
         console.warn(`[docker-entrypoint] Cron tick "${expr}" responded HTTP ${res.status}`);
       }
@@ -181,27 +310,49 @@ export async function runContainerEntrypoint(env = process.env) {
     console.log("[docker-entrypoint] Skipping local D1 migrations (SKIP_DB_MIGRATE set).");
   }
 
-  const runtimeEnv = existsSync(".dev.vars") ? null : writeRuntimeEnvFile(cfg, env);
-  const wranglerArgs = buildWranglerDevArgs(cfg, runtimeEnv?.filePath ?? null, env);
+  const devVarsContent = existsSync(".dev.vars") ? readFileSync(".dev.vars", "utf8") : "";
+  const bootToken = bootTriggerTokenFor(env, devVarsContent);
+  const childEnv = { ...env, STARTUP_JOBS_TOKEN: bootToken.token };
+  let runtimeEnv = null;
+  if (existsSync(".dev.vars")) {
+    if (bootToken.ephemeral) {
+      // Preserve operator .dev.vars, add only the ephemeral token.
+      const dir = mkdtempSync(path.join(tmpdir(), "suprahub-wrangler-env-"));
+      const filePath = path.join(dir, ".dev.vars");
+      writeFileSync(filePath, `${devVarsContent}\nSTARTUP_JOBS_TOKEN="${bootToken.token}"\n`, { encoding: "utf8", mode: 0o600 });
+      runtimeEnv = { dir, filePath };
+    }
+  } else {
+    runtimeEnv = writeRuntimeEnvFile(cfg, childEnv);
+  }
+  const wranglerArgs = buildWranglerDevArgs(cfg, runtimeEnv?.filePath ?? null, childEnv);
   console.log(
     `[docker-entrypoint] Starting Miniflare / wrangler dev on ${cfg.host}:${cfg.port} (persist: ${cfg.persistPath})...`,
   );
 
-  const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
+  // #7882 zero coupling + #8077 boot trigger: entrypoint polls
+  // liveness (read-only) then fires ONE token POST; startup jobs
+  // run once in the worker, state recorded, health reads state.
+  const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env: childEnv });
+  void triggerStartupJobsAtBoot(cfg, bootToken.token);
 
+  // TEMPORARY owner-directed 2026-12-17 (#7882): cron tick
+  // commented out so nothing runs/triggers activity. Re-enable
+  // by uncommenting this block + config cronExpressions.
+  // let cronTimer = null;
+  // let startupTimer = null;
+  // if (cfg.cronEnabled && cfg.cronExpressions.length > 0 && cfg.cronIntervalSeconds > 0) {
+  //   startupTimer = setTimeout(() => {
+  //     void triggerScheduledCrons(cfg);
+  //     cronTimer = setInterval(() => {
+  //       void triggerScheduledCrons(cfg);
+  //     }, cfg.cronIntervalSeconds * 1000);
+  //     cronTimer.unref?.();
+  //   }, cfg.cronStartupDelayMs);
+  //   startupTimer.unref?.();
+  // }
   let cronTimer = null;
   let startupTimer = null;
-  if (cfg.cronEnabled && cfg.cronExpressions.length > 0 && cfg.cronIntervalSeconds > 0) {
-    startupTimer = setTimeout(() => {
-      void triggerScheduledCrons(cfg);
-      cronTimer = setInterval(() => {
-        void triggerScheduledCrons(cfg);
-      }, cfg.cronIntervalSeconds * 1000);
-      cronTimer.unref?.();
-    }, cfg.cronStartupDelayMs);
-    startupTimer.unref?.();
-  }
-
   const cleanup = () => {
     if (startupTimer) clearTimeout(startupTimer);
     if (cronTimer) clearInterval(cronTimer);

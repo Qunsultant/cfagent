@@ -30,16 +30,16 @@ import {
   validateGenerateFormats,
   type GenerateJobDefinition,
   type GenerateReportDocument,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";
-import { base64ToBytes } from "../src/services/reportBlobStore";
+import { base64ToBytes } from "@supra/doc/storage";
 import type { DataProviderId, IndexId } from "../src/trading";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ANALYZE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -48,8 +48,8 @@ function def(overrides: Partial<GenerateJobDefinition> = {}): GenerateJobDefinit
   return {
     id: JOB,
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -64,8 +64,8 @@ function def(overrides: Partial<GenerateJobDefinition> = {}): GenerateJobDefinit
 function analyzedInput(runId: string, atMs: number): AnalyzedDatasetStoreInput {
   return {
     jobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: {

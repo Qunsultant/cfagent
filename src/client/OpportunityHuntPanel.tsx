@@ -1,5 +1,5 @@
 /**
- * Issue 6273 — Opportunity Hunt sub-tab panel (Stock Hub), reworked into a
+ * Issue 6273 — Opportunity Hunt sub-tab panel (Equity Hub), reworked into a
  * report-style view by issue 6406 (UX first; the report in issue 6403 is
  * deferred and must generate the same output this panel shows).
  *

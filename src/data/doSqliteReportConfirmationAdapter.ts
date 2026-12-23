@@ -1,7 +1,7 @@
 /**
  * Issue #2359 (#1976 step 4d) — the DO-SQLite implementation
  * of the report-confirmation port: the mas_report_confirmations
- * statements from src/agents/orchestrator/reportDispatch.ts
+ * statements from src/supra/suprapub/adapters/reportDispatch.ts
  * (create sweep + insert, get, decide) and
  * src/server/routes/handlers/reports.ts (pending list, per-report
  * list), moved into the data layer statement-for-statement,

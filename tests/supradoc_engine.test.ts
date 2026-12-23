@@ -18,8 +18,8 @@ import {
   type SupraDocGenerateStepDeps,
 } from "../src/supra/supradoc/core/generateApply";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import { GenerateJobRegistry } from "../src/services/generateJobs";
-import type { GenerateJobDefinition } from "../src/services/generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
+import type { GenerateJobDefinition } from "@supra/doc";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type {
@@ -40,7 +40,7 @@ import type { DiscoveryReportInput } from "../src/trading/discoveryReportData";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ANALYZE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 const FINISHED_AT = "2026-11-07T12:00:00.000Z";
 
@@ -48,8 +48,8 @@ function def(): GenerateJobDefinition {
   return {
     id: JOB,
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -64,8 +64,8 @@ function analyzedArtifact(): AnalyzedDatasetArtifact {
   return {
     id: "analyzed-1",
     jobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {
@@ -558,7 +558,7 @@ describe("writer seam", () => {
     expect(body.formats.every((f) => typeof f.sha256 === "string")).toBe(true);
   });
 
-  it("records no key when no blob store is wired (inline bodies remain the only copy)", async () => {
+  it("keeps key with inline bytes when no blob store is wired (#7800)", async () => {
     const result = await generateReport(screenerRequest(["json"]));
     const written = await writeSupraDocReport(
       {
@@ -567,8 +567,24 @@ describe("writer seam", () => {
       { request: screenerRequest(["json"]), result },
     );
     expect(written.canonical).toBeNull();
-    expect(written.outcomes[0].key).toBeUndefined();
+    expect(written.outcomes[0].key).toBe("report:json:screener:gen-screener-1");
+    expect((written.outcomes[0] as { inlineBase64?: string }).inlineBase64).toBeTruthy();
     expect(written.outcomes[0].status).toBe("generated");
+  });
+
+  it("fails a requested format by name when no artifact key was minted (#7146)", async () => {
+    const result = await generateReport(screenerRequest(["json"]));
+    const keyless = {
+      ...result,
+      outcomes: result.outcomes.map((o) => ({ ...o, key: undefined })),
+    };
+    const written = await writeSupraDocReport(
+      { storeReport: async () => null },
+      { request: screenerRequest(["json"]), result: keyless },
+    );
+    expect(written.outcomes[0].key).toBeUndefined();
+    expect(written.outcomes[0].status).toBe("failed");
+    expect(written.outcomes[0].error).toMatch(/ARTIFACT_KEY_MISSING/);
   });
 
   it("a failing blob put fails only that format", async () => {

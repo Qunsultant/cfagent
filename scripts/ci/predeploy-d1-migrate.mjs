@@ -429,7 +429,21 @@ export function planMigrationStatements({
       );
       return;
     }
-    statements.push(...splitSqlBreakpoints(readSql(fileName)));
+    // Schema-aware idempotency (#7530 RCA 2026-12-16): a column may
+    // already exist (runtime DDL / partial apply) while the migration
+    // is unrecorded — replaying ALTER ... ADD then fails duplicate-
+    // column on every restart and health never passes. Skip ADDs for
+    // existing columns; stamp the migration applied regardless.
+    for (const stmt of splitSqlBreakpoints(readSql(fileName))) {
+      const alter = /^ALTER\s+TABLE\s+[`"']?([A-Za-z_][A-Za-z0-9_]*)[`"']?\s+ADD\s+(?:COLUMN\s+)?[`"']?([A-Za-z_][A-Za-z0-9_]*)[`"']?/i.exec(stmt.trim());
+      if (alter) {
+        const cols = colsMap.get(alter[1]) ?? new Set();
+        if (cols.has(alter[2])) continue;
+        cols.add(alter[2]);
+        colsMap.set(alter[1], cols);
+      }
+      statements.push(ensureIfNotExists(stmt));
+    }
     statements.push(
       `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
     );
@@ -768,11 +782,14 @@ function runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, mi
 }
 
 export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
-  const config = loadPredeployConfig();
+  const pcIdx = argv.indexOf("--predeploy-config");
+  const config = loadPredeployConfig(pcIdx !== -1 && argv[pcIdx + 1] ? argv[pcIdx + 1] : DEFAULT_CONFIG_PATH);
   const isRemote = argv.includes("--remote");
   const bindingIdx = argv.indexOf("--binding");
   const binding = bindingIdx !== -1 && argv[bindingIdx + 1] ? argv[bindingIdx + 1] : config.bindingName;
-  const d1Binding = parseWranglerD1Binding(DEFAULT_WRANGLER_PATH, binding);
+  const cfgIdx = argv.indexOf("--config");
+  const wranglerPath = cfgIdx !== -1 && argv[cfgIdx + 1] ? argv[cfgIdx + 1] : DEFAULT_WRANGLER_PATH;
+  const d1Binding = parseWranglerD1Binding(wranglerPath, binding);
   const migrationsDir = config.migrationsDir;
   const migrationFiles = listMigrationFiles(migrationsDir);
 
@@ -786,6 +803,7 @@ export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
   if (persistIdx !== -1 && argv[persistIdx + 1]) {
     locationFlags.push("--persist-to", argv[persistIdx + 1]);
   }
+  locationFlags.push("--config", wranglerPath);
   runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, migrationFiles });
 }
 

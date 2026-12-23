@@ -17,7 +17,7 @@ import {
   guardScheduledETradeAuth,
   type AuthEpisodeStore,
 } from "../src/services/etradeAuthPreflight";
-import { formatLifecycleNotification } from "../src/services/screenerFollowups";
+import { formatLifecycleNotification } from "@supra/pub/delivery";
 
 const fullTrace: ScreenerTrace = {
   scheduleId: "_D6hWyU_S",

@@ -1,6 +1,6 @@
 /**
  * Client for the PIP read endpoint (issue #4655):
- * GET /api/security/pip — the PIP's live attribute state for the
+ * GET /api/v2/sec/pip — the PIP's live attribute state for the
  * caller's session: the attribute schema (Membership, RoleBinding,
  * PermissionDenial fields), the attribute sources (membership store
  * via membershipStoreToAttributeProvider; KV denial store), and the
@@ -234,7 +234,7 @@ function parsePipState(value: unknown): PipState {
 }
 
 export async function fetchPipState(): Promise<PipState> {
-  const { data, error, response } = await platformApiClient.GET("/api/security/pip");
+  const { data, error, response } = await platformApiClient.GET("/api/v2/sec/pip");
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
     const message =

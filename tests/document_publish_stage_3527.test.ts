@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Issue #3527 S1 — NEW CONTRACT pins for the publish stage core
- * (src/services/documentPublish.ts). The stage composes the two
+ * (src/supra/supradoc/adapters/documentPublish.ts). The stage composes the two
  * EXISTING report index executors — indexCanonicalReport
  * (Vectorize) and indexCanonicalReportInAiSearch (AI Search
  * items, #2246) — behind one publishDocument operation. These
@@ -50,17 +50,12 @@ vi.mock("../src/actors/thinkAdapter", () => ({
   },
 }));
 
-import {
-  publishDocument,
-  type PublishDeps,
-  type PublishDocumentInput,
-  type PublishTargetOutcome,
-} from "../src/services/documentPublish";
-import type { CanonicalReportForIndex } from "../src/services/reportSemanticIndex";
+import { publishDocument, type PublishDeps, type PublishDocumentInput, type PublishTargetOutcome } from "@supra/doc/publish";
+import type { CanonicalReportForIndex } from "@supra/doc/storage";
 import type {
   CanonicalReportForAiSearchIndex,
   ReportAiSearchIndexOutcome,
-} from "../src/services/reportAiSearchIndex";
+} from "@supra/doc/storage";
 
 const DOC: PublishDocumentInput = {
   kind: "report",

@@ -41,7 +41,9 @@ describe("API endpoint catalog", () => {
     // explorer routes + 9 schema/etrade/market-data routes). A route
     // addition updates this count deliberately, with its inventory.
     // Issue #7156 adds the managed webhook route — 183 → 184.
-    expect(API_ENDPOINT_CATALOG.length).toBe(184);
+    // Issue #7706 retires the legacy /openapi.json + /api/docs
+    // surfaces (openapi-spec, api-docs entries) — 184 → 181.
+    expect(API_ENDPOINT_CATALOG.length).toBe(181);
     const seen = new Map<string, string>();
     for (const e of API_ENDPOINT_CATALOG) {
       expect(e.method).toBeTruthy();
@@ -95,13 +97,11 @@ describe("API endpoint catalog", () => {
 
 describe("MCP catalogue (served)", () => {
   it("pins the served catalog sizes so drift forces a review", () => {
-    // Counts from the served catalogue (GET /api/mcp/catalog, #6438),
-    // built from the live registries at the merge head: 156 tools,
-    // 14 resources (11 unique names — the 3 market-data resources
-    // also exist under foss:// aliases), 5 prompts. If the served
-    // counts grow, update this pin — do not silently let the tab
-    // go stale.
-    expect(servedCatalog.tools.length).toBe(157);
+    // #7838: factory 157 + 13 generated mcp_screener_* tools the
+    // v2 transport serves = 170, matching MCP_TOOL_SCOPES.
+    // #7466: + manage_accounts/manage_channels SupraSoc direct doors
+    // = 172, matching MCP_TOOL_SCOPES.
+    expect(servedCatalog.tools.length).toBe(172);
     expect(servedCatalog.resources.length).toBe(14);
     expect(servedCatalog.prompts.length).toBe(5);
   });

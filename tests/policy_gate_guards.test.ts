@@ -26,6 +26,10 @@
  *   §9 "Process documentation impact:" checklist line, presence only)
  * - (k) out-of-scope line (gitops §5/§9, issue #4099: PR body must carry
  *   the §9 "Out of scope:" line, presence only; "None" is a valid value)
+ * - (n) pin discipline (suprahub-SW-23): literal-count pins and
+ *   hand-maintained expected lists in pin/census suites fail; derived
+ *   invariants (0/1) and named pin-source pass; a new census suite
+ *   must derive from filesystem/registry/catalogue
  * - (l) reuse-class + dependencies lines (gitops §5/§9, issue #5124:
  *   PR body must carry the §9 "Reuse class:" line naming one of reuse /
  *   enhancement / new, and the §9 "Dependencies:" line, presence only;
@@ -146,6 +150,25 @@ describe("REST foss routes", () => {
 `
     );
 
+    fs.mkdirSync(path.join(tempRepoDir, "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.writeFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        `# Report ${i}\n\ncompletion record ${i}\n`
+      );
+    }
+    // Identical duplicate already in its home folder on main (#8051).
+    fs.mkdirSync(path.join(tempRepoDir, "docs", "plans", "domain"), { recursive: true });
+    fs.copyFileSync(
+      path.join(tempRepoDir, "docs", "plans", "report-1.md"),
+      path.join(tempRepoDir, "docs", "plans", "domain", "report-1.md")
+    );
+    // Already-archived copy on main (#8051): live stub remains.
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    fs.copyFileSync(
+      path.join(tempRepoDir, "docs", "plans", "report-2.md"),
+      path.join(tempRepoDir, "archive", "docs", "plans", "report-2.deprecated.md")
+    );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "chore: initial commit"]);
 
@@ -238,6 +261,137 @@ describe("REST foss routes", () => {
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: archive emptied src file"]);
+
+    // Branch 8c: snapshot-style archive move — identical copies added at
+    // mirrored archive/ paths in one commit, then one delete-only commit
+    // per old path (7 > guard limit 5). Paired moves are renames.
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-archive-paired"]);
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.copyFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`)
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "7808-archive-paired.md"),
+      "### Added\n\n- **Archive paired fixture (#7808):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "refactor: add archive copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `refactor: archive report ${i}`]);
+    }
+
+    // Branch 8d: same shape but archive copies are edited — not identical
+    // paired moves, so the batched-rename guard must still fail.
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-archive-edited"]);
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.writeFileSync(
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`),
+        `# Report ${i}\n\nedited summary only\n`
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "7808-archive-edited.md"),
+      "### Added\n\n- **Archive edited fixture (#7808):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "refactor: add edited archive copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `refactor: archive edited report ${i}`]);
+    }
+
+    // Branch 8e: archive copies carry only a deprecation header
+    // prepended to identical content — paired moves (#7847).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-archive-header"]);
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      const original = fs.readFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        "utf8"
+      );
+      fs.writeFileSync(
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.deprecated.md`),
+        `/** @deprecated Superseded by successor. Archived path-mirrored. */\n${original}`
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "7847-archive-header.md"),
+      "### Added\n\n- **Archive header fixture (#7847):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "refactor: add header archive copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `refactor: archive header report ${i}`]);
+    }
+
+    // Branch 8f: snapshot-style live-successor move — identical copies
+    // added at new live paths in one commit, then one delete-only
+    // commit per old path (7 > guard limit 5). Git pairs each old/new
+    // path as a rename in the overall diff, so these are renames, not
+    // per-file deletions (#8051 ADR domain move).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-live-successor-paired"]);
+    fs.mkdirSync(path.join(tempRepoDir, "docs", "plans", "domain"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.copyFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        path.join(tempRepoDir, "docs", "plans", "domain", `report-${i}.md`)
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "8051-live-successor.md"),
+      "### Added\n\n- **Live successor fixture (#8051):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "docs: add live successor copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `docs: move report ${i} to domain`]);
+    }
+
+    // Branch 8g: identical duplicate — deleting the loose copy whose
+    // identical blob already lives in its home folder removes no
+    // content (#8051 slice 5).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-identical-duplicate"]);
+    fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", "report-1.md"));
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "8051-duplicate.md"),
+      "### Changed\n\n- **Duplicate fixture (#8051):** identical duplicate removal\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "docs: remove identical duplicate report"]);
+
+    // Branch 8h: already archived — deleting live stub whose
+    // path-mirrored archive copy exists on main (#8051 slice 5).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-already-archived"]);
+    fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", "report-2.md"));
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "8051-archived.md"),
+      "### Changed\n\n- **Archived fixture (#8051):** already-archived stub removal\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "docs: remove already-archived stub"]);
 
     // Branch 9: deprecation that names its superseding module.
     runGit(tempRepoDir, ["checkout", "main"]);
@@ -852,6 +1006,84 @@ describe("rewritten wrapper", () => {
     expect(res.status).toBe(0);
   });
 
+  it("passes >5 delete-only commits paired with identical mirrored archive copies", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "refactor: archive plans reports (#7808) #ceo-aimp",
+        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-archive-paired"]
+    );
+    expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
+  });
+
+  it("rejects >5 delete-only commits whose archive copies are edited", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "refactor: archive edited plans reports (#7808) #ceo-aimp",
+        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-archive-edited"]
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("batched-rename guard");
+  });
+
+  it("passes >5 delete-only commits paired with deprecation-header archive copies", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "refactor: archive header plans reports (#7847) #coo-spr9",
+        PR_BODY: "Fixes #7846\n\n## Agent\n#coo-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:coo-spr9",
+      },
+      ["--base", "main", "--head", "branch-archive-header"]
+    );
+    expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
+  });
+
+  it("passes >5 delete-only commits paired with live rename successors", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "docs: move reports to domain folder (#8051) #ceo-aimp",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-live-successor-paired"]
+    );
+    expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
+  });
+
+  it("passes deleting an identical duplicate already in its home folder", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "docs: remove identical duplicate report (#8051) #ceo-aimp",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-identical-duplicate"]
+    );
+    expect(res.stdout).not.toContain("no deletion");
+    expect(res.status).toBe(0);
+  });
+
+  it("passes deleting a live stub already archived path-mirrored", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "docs: remove already-archived stub (#8051) #ceo-aimp",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-already-archived"]
+    );
+    expect(res.stdout).not.toContain("no deletion");
+    expect(res.status).toBe(0);
+  });
+
   it("passes a deprecation that names its superseding module", () => {
     runGit(tempRepoDir, ["checkout", "branch-deprecation-good"]);
     const res = runPolicyGate(
@@ -1317,5 +1549,80 @@ describe("rewritten wrapper", () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
     expect(res.stdout).not.toContain("(f) stale base reversion");
+  });
+
+  // (n) Pin discipline (suprahub-SW-23): self-contained fixture repos.
+  function pinFixture(files: Record<string, string>): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-pin-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(path.join(dir, "tests", "unit.test.ts"), "test('truthy', () => {});\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-pin"]);
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(dir, "tests", name), content);
+      }
+      fs.writeFileSync(path.join(dir, "changelog.d", "7800-pin.md"), "### Added\n\n- pin discipline fixture\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "test: pin fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "test(pin): fixture",
+          PR_BODY: "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_LABELS: "lane:clo-arsi",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(n) rejects a literal-count pin in a pin suite (SW-23)", () => {
+    const res = pinFixture({
+      "catalogue_pin.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(n) pin discipline");
+    expect(res.stdout).toContain("literal-count");
+  });
+
+  it("(n) passes derived invariant pins: 0/1 and source-derived size (SW-23)", () => {
+    const res = pinFixture({
+      "catalogue_pin.test.ts":
+        "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nit('one home', () => { const homes = readdirSync('tests'); expect(homes.filter((f) => f === 'x').length).toBe(1); expect(homes.length).toBe(homes.length); });\n",
+    });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
+
+  it("(n) rejects a hand-maintained expected list, passes named pin-source (SW-23)", () => {
+    const bad = pinFixture({
+      "things_census.test.ts":
+        "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(readdirSync('tests').sort()).toEqual(EXPECTED_THINGS); });\n",
+    });
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).toContain("hand-maintained");
+    const good = pinFixture({
+      "things_census.test.ts":
+        "// pin-source: fixed protocol vocabulary in docs/supra/supraway.md\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(EXPECTED_THINGS.length).toBe(3); });\n",
+    });
+    expect(good.status).toBe(0);
+  });
+
+  it("(n) rejects a new census suite with no derivation (SW-23)", () => {
+    const res = pinFixture({
+      "things_census.test.ts":
+        "import { expect, it } from 'vitest';\nit('census', () => { expect('a').toBe('a'); });\n",
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("no derivation");
   });
 });

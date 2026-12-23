@@ -7,7 +7,7 @@
  * delivered twice to the same destination — and the claim
  * operation that suppresses the second send. It owns no
  * transport, no job store, and no new delivery bridge: the
- * followup.deliver executor (src/supra/supraflo/asyncJobs.ts)
+ * followup.deliver executor (src/supra/supraflo/core/asyncJobs.ts)
  * consults it before sending, after the existing pipeline-policy
  * gates, and the existing delivery port still performs the send.
  *
@@ -108,7 +108,7 @@ export function createDeliverySuppressor(
  * the module ownership are unchanged — only the backing
  * call is awaited. The sync seam above stays the seam for
  * DO residencies with local SQLite; the door-backed
- * suppressor (src/services/deliveryClaimsDoor.ts) is the
+ * suppressor (src/supra/suprapub/doors/deliveryClaimsDoor.ts) is the
  * async seam's production backing.
  */
 export function createAsyncDeliverySuppressor(

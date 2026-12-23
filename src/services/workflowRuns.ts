@@ -837,7 +837,7 @@ export function workflowFamilyForJobs(jobs: WorkflowRunJobRow[], outcome?: Workf
     if (path.toLowerCase().includes("discovery")) return "discovery";
     if (path.includes("/goal")) return "goal";
     if (path.includes("/external-ads/impression") || path.includes("/external-ads/click")) return "ads";
-    if (path.includes("/market-data/screen") || path.includes("/foss/screen")) return "stock";
+    if (path.includes("/screener/screens") || path.includes("/foss/screen")) return "stock";
     if (path.includes("/market-data/") || path.includes("/foss/")) return "research";
   }
   if (jobs.some((j) => j.capability.startsWith("followup."))) return "delivery";
@@ -1108,7 +1108,7 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         ? "/api/options/report.pdf"
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.pdf"
-          : "/api/screener/report.pdf";
+          : "/api/v2/screener/report.pdf";
     artifacts.push({ kind: "pdf", label: "PDF report", url: `${base}?key=${encodeURIComponent(pdfKey)}` });
   }
   const xlsxKey = str(outcome.xlsxKey);
@@ -1118,7 +1118,7 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         ? "/api/options/report.xlsx"
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.xlsx"
-          : "/api/screener/report.xlsx";
+          : "/api/v2/screener/report.xlsx";
     artifacts.push({ kind: "xlsx", label: "XLSX workbook", url: `${base}?key=${encodeURIComponent(xlsxKey)}` });
   }
   const csvKey = str(outcome.csvKey);
@@ -1128,7 +1128,7 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         ? "/api/options/report.csv"
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.csv"
-          : "/api/screener/report.csv";
+          : "/api/v2/screener/report.csv";
     artifacts.push({ kind: "csv", label: "CSV export", url: `${base}?key=${encodeURIComponent(csvKey)}` });
   }
   return artifacts;
@@ -3013,7 +3013,38 @@ function collectWorkflowRuns(input: BuildWorkflowRunsInput, includeTraces: boole
   }
 
   runs.sort(compareWorkflowRunsNewestFirst);
-  return runs;
+  return dedupeWorkflowRuns(runs);
+}
+
+/**
+ * Issue #7654 — ledger dedupe: one run, one row. A duplicate
+ * row for the same engine job + start (the "Unknown" twin a
+ * feed run produced beside its completed row) is dropped,
+ * preferring the known-status row with more stages.
+ */
+export function dedupeWorkflowRuns(runs: WorkflowRun[]): WorkflowRun[] {
+  const byKey = new Map<string, WorkflowRun>();
+  const out: WorkflowRun[] = [];
+  for (const run of runs) {
+    const key = run.engineJobId ? `${run.engineJobId}|${run.startedAt}` : null;
+    if (!key) {
+      out.push(run);
+      continue;
+    }
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, run);
+      out.push(run);
+      continue;
+    }
+    const score = (r: WorkflowRun) =>
+      (r.status === "unknown" ? 0 : 2) + Math.min(r.stages.length, 1);
+    if (score(run) > score(existing)) {
+      out[out.indexOf(existing)] = run;
+      byKey.set(key, run);
+    }
+  }
+  return out;
 }
 
 /** Legacy wrapper: traces excluded, newest-first, sliced to limit. */

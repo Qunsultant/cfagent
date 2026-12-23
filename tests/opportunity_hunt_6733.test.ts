@@ -50,11 +50,11 @@ vi.mock("@supra/tap", () => ({
   createFeedDatasetAdapter: vi.fn(),
   buildFeedJobRegistry: vi.fn(),
   readPersistedTechnicalsBars: vi.fn(),
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-nasdaq100-technicals",
+  YAHOO_TECHNICALS_JOB_ID: "yahoo-technicals",
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
@@ -63,7 +63,7 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "@supra/tap";
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import { loadHuntCloses, executeOpportunityHunt } from "../src/services/opportunityHunt";
 import { MockD1Database } from "./mock-d1";

@@ -69,7 +69,11 @@ vi.mock("agents", () => {
 // The research publish path's PDF leg is the unified report
 // pipeline (a provider seam); the golden run controls it exactly
 // as tests/research_publish_artifacts.test.ts does.
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+// Spread the real barrel (#7800): pipeline modules in the golden
+// graph now read other SupraDoc exports (generate registry, store
+// seams) through @supra/doc; only generateReportStage is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   generateReportStage: vi.fn(async () => ({
     pdfKey: "report:pdf:research:s18",
     pdfStatus: "generated",
@@ -397,10 +401,7 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps, runResearchAndPublish } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
@@ -1025,7 +1026,6 @@ async function a2aErrorCode(res: Response): Promise<number | undefined> {
 /* Golden drivers — agent-as-a-tool (research publish dispatch)        */
 /* ------------------------------------------------------------------ */
 
-import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
 
 function makeResearchDriver() {
   const sql = new MockSqlStorage();

@@ -17,8 +17,7 @@
  * suites still pin its no-fallback rule.
  */
 import { describe, it, expect, vi } from "vitest";
-import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
-import type { ResearchPublishDeps } from "../src/agents/orchestrator/researchPublish";
+import { runResearchAndPublish, type ResearchPublishDeps } from "@supra/pub/research";
 import type { ResearchAgent } from "../src/agents/research-agent";
 import type { ResearchReport } from "../src/services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
@@ -92,7 +91,7 @@ function makeCtx(agent: AgentFake) {
   });
   const ctx: ResearchPublishDeps = {
     env: {} as ResearchPublishDeps["env"],
-    agentCtx: { storage: { sql: {} } } as unknown as ResearchPublishDeps["agentCtx"],
+    usageSql: {} as unknown as ResearchPublishDeps["usageSql"],
     ensureTables: () => {
       throw new Error("ensureTables must not be called on the analyze leg");
     },
@@ -101,7 +100,7 @@ function makeCtx(agent: AgentFake) {
     },
     getResearchAgent: () => agent as unknown as ResearchAgent,
     runAgentTool,
-    getReportDispatchHitl: () => false,
+    getReportDispatchHitl: async () => false,
     createReportConfirmation: () => "confirm-1",
   };
   return { ctx, runAgentTool };

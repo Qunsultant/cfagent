@@ -45,8 +45,8 @@ import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdap
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, ensureDeliverPipelineJobs, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   type FeedJobDefinition,
@@ -68,11 +68,6 @@ import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
 } from "../src/services/generatePipelineJobs";
-import {
-  DELIVER_APPLY_STEP,
-  ensureDeliverPipelineJobs,
-  type DeliverStepDeps,
-} from "../src/services/deliverPipelineJobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
@@ -99,12 +94,12 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const FEED_ID = "yahoo-nasdaq100-quotes";
+const FEED_ID = "yahoo-quotes";
 const ENRICH_ID = `${FEED_ID}-enrich`;
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 function quote(symbol: string, price = 100): MarketDataResearchQuote {
   return {

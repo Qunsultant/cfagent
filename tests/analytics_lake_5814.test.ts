@@ -37,7 +37,7 @@ const baseEnv = {
 
 function artifactInput(over: Record<string, unknown> = {}) {
   return {
-    jobId: "yahoo-nasdaq100-technicals",
+    jobId: "yahoo-technicals",
     sourceId: "yahoo",
     dataset: "technicals",
     elements: [],
@@ -244,7 +244,7 @@ describe("5814-P05 the event carries counts and provenance only", () => {
     );
     expect(event.payload).toMatchObject({
       artifactId: "art-1",
-      jobId: "yahoo-nasdaq100-technicals",
+      jobId: "yahoo-technicals",
       dataset: "technicals",
       runId: "run:abc-1",
       status: "success",

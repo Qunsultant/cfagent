@@ -176,18 +176,20 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
 
     const trading = readSrc("src/server/routes/trading.ts");
     expect(trading).toContain(
-      "createD1ScheduleTickHistoryAdapter({ d1: env.AGENT_DB })",
     );
     expect(trading).not.toContain("sched().getTickHistory");
 
-    const agent = readSrc("src/agents/scheduled-agent.ts");
+    // #7606: the stores live in the SupraTik core service.
+    const agent =
+      readSrc("src/supra/supratik/core/stores.ts") +
+      readSrc("src/supra/supratik/core/approvals.ts") +
+      readSrc("src/supra/supratik/core/goalExecution.ts");
     expect(agent).toContain("this.approvalsStore().load()");
     expect(agent).toContain("this.tickHistoryStore().listRecent(limit)");
     expect(agent).toContain(
-      "createD1PendingScheduleApprovalPort({ d1: this.env.AGENT_DB })",
+      "createD1PendingScheduleApprovalPort({ d1: this.host.bindings.agentDb })",
     );
     expect(agent).toContain(
-      "createD1ScheduleTickHistoryAdapter({ d1: this.env.AGENT_DB })",
     );
     // The agent's remaining ctx.storage touches are the staying
     // branches only (watchdog first-seen, firing markers,

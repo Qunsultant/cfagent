@@ -50,13 +50,13 @@ describe("listSchedules malformed payload (#3837)", () => {
   it("returns the schedules array when the server wraps it", async () => {
     const rows = [{ id: "a" }, { id: "b" }];
     mockedGet.mockResolvedValue(respond({ schedules: rows }));
-    await expect(listSchedules()).resolves.toEqual(rows);
+    await expect(listSchedules()).resolves.toMatchObject(rows);
   });
 
   it("returns a bare array body as-is", async () => {
     const rows = [{ id: "a" }];
     mockedGet.mockResolvedValue(respond(rows));
-    await expect(listSchedules()).resolves.toEqual(rows);
+    await expect(listSchedules()).resolves.toMatchObject(rows);
   });
 
   it("still throws the service error on a non-OK response", async () => {

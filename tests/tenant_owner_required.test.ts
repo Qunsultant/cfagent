@@ -32,7 +32,7 @@ import {
   listScheduledReports,
   storeReportAtGeneration,
 } from "../src/services/scheduledReports";
-import { persistWorkflowGoalScreenReport } from "../src/agents/orchestrator/goalScreenDispatch";
+import { persistWorkflowGoalScreenReport } from "@supra/pub/screen";
 import { recordStrategyScreenRun } from "../src/services/optionsServeRecord";
 
 type D1Database = any;

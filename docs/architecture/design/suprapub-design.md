@@ -114,10 +114,12 @@ delivery record naming the channel adapter used.
 
 ## Capabilities used / not used
 
-Used: SupraRec (evidence), SupraSec (webhook signing/replay), SupraWho
-(destination identity), SupraSet (config), SupraReg (channel registry),
-SupraQue (retry/DLQ triggers), SupraTik (the only scheduling capability, a service),
-SupraVia (door ingress), SupraDoc (report outputs delivered).
+Used with real consumers: SupraSec (signing/replay/recipient validation),
+SupraSet (pipeline settings/defaults), SupraVia (door ingress),
+SupraDoc (report outputs). Target, not yet direct consumers: SupraRec
+(#7861), SupraWho (marker home, identity threaded at door), SupraReg
+(#7628), SupraQue (#7859), SupraTik (#7860, the only scheduling
+capability, a service).
 Not used: SupraTap (ingest — opposite direction), SupraRes (screening —
 consumer only).
 
@@ -128,9 +130,9 @@ consumer only).
 | 1 | Slack | merged PR #7595 |
 | 2 | Foundation + webhook | merged PR #7623: core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
 | 3 | Email | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned |
-| 4 | Social | not started |
-| 5 | Agent-resident remainder | not started |
-| 6 | Config/UX convergence | not started |
+| 4 | Social | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5 |
+| 5 | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
+| 6 | Config/UX convergence | this slice (#7858): `pub_send` generated send door with caller identity/authz + SupraSet defaults, SupraPub panel, wiring audit with loose ends #7859/#7860/#7861, three-doc sync |
 
 Order is owner-directed: Slack first (verified working before and after
 the move), then foundation + webhook (2026-12-11/12 reorder), then
@@ -143,8 +145,49 @@ uniform naming standard — REST `/api/v2/<slug>/*` (pub, flo, via),
 MCP `<slug>_<operation>` (e.g. `pub_door_catalogue`,
 `pub_email_channel`). Existing doors/tools are not renamed.
 
+Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
+door operation is ONE entry in the operations registry
+(`src/supra/suprapub/doors/operations.ts`) carrying one strict
+field-level Zod input schema and one strict output schema. The REST
+route + OpenAPI and the MCP tool registration + inputSchema are both
+generated from that entry (`registerSupraPubMcpTools`); the door
+catalogue is derived from the registry. No hand-registered `pub_*`
+tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
+by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) lands
+the real send door `pub_send` with caller identity threaded REST+MCP,
+Slack tenant gate, SupraSec recipient validation, deliverOnce claim,
+SupraSet pipeline defaults, webhook/social explicit not_configured;
+SupraPub panel consumes the same doors. Audit loose ends: SupraReg
+#7628, SupraQue #7859, SupraTik #7860, SupraRec #7861. The tekhub worker serving
+`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
+
 Verified not delivery, left in place: `nativeWebhook` (payments
 inbound recognition), `scheduleWebhookFollowup` (scheduling domain
 core), `settingsWebhook` (orchestrator inbound receiver; its sender
 half moved). Live verification is blocked while deploy is held by the owner;
 a merge is not a deploy and no live proof is claimed until then.
+
+Slice C wiring (#7890): outcome recording is a `deliverOnce` hook
+(`outcomeRecorder`, Rec-owned shape, evidence failure never flips a
+decided delivery); the send door resolves the real recorder/producer/
+policy lazily (doors barrel stays light) and publishes the claim-check
+retry envelope only on `failed` within `pub.retry.*` policy. The retry
+payload lives on the failed outcome record (bounded by door input
+bounds); the envelope carries the record id only. Consumer:
+`consumeDeliveryRetry` (suprapub adapters) injected into the
+screener-events work handler by the queue composition root;
+dispositions processed/retry/drop with named DLQ records. Caller
+context: `SupraPubDoorCaller.executionContext` (Pick of the Sec
+contract); REST threads the request carrier, MCP/legacy carry none
+yet (loose end). Deploy held — merged is not live.
+
+## Research schedule run residual (#7798)
+
+The scheduled research run execution core moved from the Orchestrator folder into SupraPub adapters, deps injected by the firing host (Orchestrator callback or SupraTik). Execution unchanged; no new door — existing `@supra/pub/research` entry is the surface. Confirmation TTL resolves through SupraSet's externalized setting with its published default as fallback.
+
+## Delivery claims (#7893)
+
+One suppressor home: SupraPub D1 (`delivery_claims`), composed lazily so fresh-instance context building never throws on an unbound DB; the claim itself fails closed. The legacy DO store definition remains only for frozen-history reads in tests until its archive slice.

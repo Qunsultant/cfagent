@@ -225,7 +225,8 @@ describe("C1 R2: descriptor table is the one registry source", () => {
     const stocks = getScreeningProviders("stocks");
     expect(stocks.map((p) => p.id)).toEqual(["etrade", "yahoo-finance", "selected-broker"]);
     expect(stocks[0].endpointByAssetClass.stocks).toBe("/api/etrade/screen");
-    expect(stocks[1].endpointByAssetClass.stocks).toBe("/api/market-data/screen");
+    // #7838: the yahoo-finance variant rides the generated v2 door.
+    expect(stocks[1].endpointByAssetClass.stocks).toBe("/api/v2/screener/screens");
     // Issue #3272: the neutral endpoint is a first-class stock provider choice.
     expect(stocks[2].endpointByAssetClass.stocks).toBe("/api/broker/screen");
     expect(stocks[2].registryProviderId).toBe(NEUTRAL_STOCK_SCREENING_PROVIDER_ID);
@@ -246,7 +247,7 @@ describe("C1 R2: descriptor table is the one registry source", () => {
   it("the client module declares no provider endpoints by hand (drift pin)", () => {
     const src = readSrc("client/screeningAdapters.ts");
     expect(src).not.toContain("/api/etrade/screen");
-    expect(src).not.toContain("/api/market-data/screen");
+    expect(src).not.toContain("/api/v2/screener/screens");
     expect(src).toContain("SCREENING_PROVIDER_DESCRIPTORS");
   });
 });
@@ -384,10 +385,10 @@ describe("C1 R1: executeGoalScreenRun records the run on the canonical seams", (
     const rows = await countCanonicalReports(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].title).toContain("income");
-    const feed = buildScreeningActivityFeed(orm as any, "alice", 10);
+    const feed = await buildScreeningActivityFeed(orm as any, "alice", 10);
     expect(feed.some((e) => e.kind === "screen_run" && e.summary.includes("income"))).toBe(true);
     // Tenant isolation: bob sees nothing of alice's run.
-    const bobFeed = buildScreeningActivityFeed(orm as any, "bob", 10);
+    const bobFeed = await buildScreeningActivityFeed(orm as any, "bob", 10);
     expect(bobFeed.some((e) => e.summary.includes("income"))).toBe(false);
   });
 

@@ -77,7 +77,6 @@ const RETIRED_NAMES: readonly string[] = [
   "McpChatNlqRouteContext",
   "MemoryResetRouteContext",
   "MeshOptionsStrategyDoorContext",
-  "MeshScreenDoorContext",
   "MeterRouteContext",
   "NlqPortsContext",
   "OpportunityHuntRouteContext",

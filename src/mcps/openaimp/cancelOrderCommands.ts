@@ -107,7 +107,7 @@ export class AlpacaCancelOrderCommand implements IMcpToolCommand {
     });
     await recordCancelOutcome(context.orm?.getSql?.(), receipt, "alpaca_cancel_order", context.env);
     if (receipt.success) {
-      await markDraftRowCancelledIfPresent(createTradePorts(context.env, context.orm), receipt.target?.orderId ?? input.orderId);
+      await markDraftRowCancelledIfPresent(await createTradePorts(context.env, context.orm), receipt.target?.orderId ?? input.orderId);
     }
     return receipt;
   }
@@ -294,7 +294,7 @@ export class AlpacaCancelTickerCommand implements IMcpToolCommand {
     });
     if (!receipt.dryRun) {
       await recordScopedCancelOutcome(context.orm?.getSql?.(), receipt, "alpaca_cancel_ticker", context.env);
-      await markScopedDraftsCancelledIfPresent(createTradePorts(context.env, context.orm), receipt);
+      await markScopedDraftsCancelledIfPresent(await createTradePorts(context.env, context.orm), receipt);
     }
     return receipt;
   }
@@ -356,7 +356,7 @@ export class AlpacaCancelAllCommand implements IMcpToolCommand {
         context.env,
         `cancel_all:${receipt.preview?.expiresAt ?? new Date().toISOString()}`,
       );
-      await markScopedDraftsCancelledIfPresent(createTradePorts(context.env, context.orm), receipt);
+      await markScopedDraftsCancelledIfPresent(await createTradePorts(context.env, context.orm), receipt);
     }
     return receipt;
   }

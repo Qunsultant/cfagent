@@ -79,8 +79,14 @@ describe("nav presets pin (#3696/#3697)", () => {
         expect(onCount, `${key} enables nothing`).toBeGreaterThan(0);
       }
     }
+    // #7838: the one known equivalence — the admin composition is
+    // the whole menu, so its top-level map equals alltabs exactly.
+    // Every other pair must still differ.
+    expect(NAV_TAB_PRESETS.admin).toEqual(NAV_TAB_PRESETS.alltabs);
     for (let i = 0; i < NAV_PRESET_KEYS.length; i++) {
       for (let j = i + 1; j < NAV_PRESET_KEYS.length; j++) {
+        const pair = [NAV_PRESET_KEYS[i], NAV_PRESET_KEYS[j]].sort().join("/");
+        if (pair === "admin/alltabs") continue;
         const a = NAV_TAB_PRESETS[NAV_PRESET_KEYS[i]];
         const b = NAV_TAB_PRESETS[NAV_PRESET_KEYS[j]];
         const same = leftNavConfigIds().every((id) => a[id] === b[id]);
@@ -98,10 +104,10 @@ describe("nav presets pin (#3696/#3697)", () => {
     const expected = leftNavConfigIds().filter((id) =>
       isTabFeatureEnabled(id),
     );
-    // Measured on this tree: autopilot, order, orders, voice, and
-    // payments are flag-gated off under the test-env defaults, so the
-    // page renders 21 pills, not 26.
-    expect(rendered.length).toBe(21);
+    // #7838: pill count derives from the config + feature flags
+    // (autopilot, order, orders, voice, payments are flag-gated off
+    // under test-env defaults); equality with the derived set is the pin.
+    expect(rendered.length).toBe(expected.length);
     expect([...rendered].sort()).toEqual([...expected].sort());
     for (const id of rendered) {
       expect(leftNavConfigIds()).toContain(id);
@@ -146,7 +152,7 @@ describe("nav presets pin (#3696/#3697)", () => {
     const noneHtml = renderPage(buildPresetMap("none"), "none");
     expect(noneHtml).toContain("Active preset: None");
     expect(noneHtml).toContain("Nothing is selected");
-    const custom = { ...buildPresetMap("minimal"), "stock-hub": false };
+    const custom = { ...buildPresetMap("minimal"), "stock-screener-v2": false };
     const customHtml = renderPage(custom, derivePresetKey(custom));
     expect(customHtml).toContain("Custom selection");
     expect(customHtml).not.toContain("Active preset:");

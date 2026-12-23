@@ -113,7 +113,7 @@ describe("environment switch persistence (#2482)", () => {
     expect(await res.json()).toEqual({ success: true, environment: "paper" });
     expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("paper");
 
-    const get = handleBrokerEnvironmentGet(ctx);
+    const get = await handleBrokerEnvironmentGet(ctx);
     expect(await get.json()).toEqual({ environment: "paper" });
 
     // A second switch overwrites, it does not append a second source.
@@ -122,11 +122,10 @@ describe("environment switch persistence (#2482)", () => {
     expect(store.size).toBe(1);
   });
 
-  it("GET with no selection returns the paper default", () => {
+  it("GET with no selection returns the paper default", async () => {
     const { ctx } = stubCtx();
-    return handleBrokerEnvironmentGet(ctx)
-      .json()
-      .then((body: any) => expect(body).toEqual({ environment: "paper" }));
+    const get = await handleBrokerEnvironmentGet(ctx);
+    expect(await get.json()).toEqual({ environment: "paper" });
   });
 
   it("GET applies the deployment default in a TEST deployment", async () => {
@@ -135,8 +134,38 @@ describe("environment switch persistence (#2482)", () => {
       writeSetting: () => {},
       env: { APP_ENV: "TEST" },
     };
-    const body: any = await handleBrokerEnvironmentGet(ctx).json();
+    const get = await handleBrokerEnvironmentGet(ctx);
+    const body: any = await get.json();
     expect(body).toEqual({ environment: "paper" });
+  });
+
+  it("POST writes through the D1 writer when the host supplies one (#7577 (f))", async () => {
+    // The DO writer is present but must NOT be used: the D1 writer wins
+    // whenever the host supplies it, so the env key has exactly one home.
+    const d1Store = new Map<string, string>();
+    const { store, ctx } = stubCtx();
+    const d1Ctx = {
+      ...ctx,
+      writeSettingD1: async (key: string, value: string) => {
+        d1Store.set(key, value);
+      },
+    };
+    const res = await handleEnvironmentSwitch(undefined, undefined, d1Ctx, apiPost("/api/environment/switch", { environment: "live" }));
+    expect(res.status).toBe(200);
+    expect(d1Store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("live");
+    expect(store.has(BROKER_ENVIRONMENT_SETTING_KEY)).toBe(false);
+  });
+
+  it("GET reads through the D1 reader when the host supplies one (#7577 (f))", async () => {
+    const d1Store = new Map<string, string>([[BROKER_ENVIRONMENT_SETTING_KEY, "live"]]);
+    const { store, ctx } = stubCtx({ [BROKER_ENVIRONMENT_SETTING_KEY]: "paper" });
+    const d1Ctx = {
+      ...ctx,
+      readSettingRawD1: async (key: string) => d1Store.get(key) ?? null,
+    };
+    const get = await handleBrokerEnvironmentGet(d1Ctx);
+    expect(await get.json()).toEqual({ environment: "live" });
+    expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("paper");
   });
 
   it("invalid POST 400s and leaves the stored selection untouched", async () => {

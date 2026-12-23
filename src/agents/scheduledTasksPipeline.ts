@@ -38,7 +38,7 @@
  */
 import type { AgentContext } from "agents";
 import type { SqlStorage } from "../orm";
-import { createFormatAssetStore } from "../services/reportBlobStore";
+import { createFormatAssetStore } from "@supra/doc/storage";
 import type { Env } from "../types";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
@@ -64,11 +64,9 @@ import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
-import { createDeliverySuppressor } from "@supra/pub";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
 import { envStrings } from "../workflows/envStrings";
-import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
 import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../messaging/createJobPipelineMessaging";
 import { createDeadLetterStoreAdapter } from "../data/createDeadLetterStorePorts";
@@ -118,10 +116,10 @@ import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
 } from "../services/pipelineJobResidency";
-import {
-  createDoorDeliverySuppressor,
-  type DeliveryClaimsDoor,
-} from "../services/deliveryClaimsDoor";
+import { type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
+import { createD1DeliverySuppressor } from "@supra/pub/screen";
+import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
 import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
 import {
@@ -131,6 +129,7 @@ import {
 } from "@supra/tap";
 import {
   buildSeedingJobDefinition,
+  ensureMigrationJobDefinition,
   ensureSeedingJobDefinition,
   seedingStepDepsForHost,
 } from "@supra/flo";
@@ -165,8 +164,7 @@ import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
 } from "../services/optionsChainPipelineJobs";
-import type { ScreenerRunOutcome } from "../services/screenerFollowups";
-import type { PipelineGenerateReportDoor } from "../services/canonicalReportLeg";
+import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 import { createDefaultResearchStepDeps } from "../services/researchPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
@@ -179,9 +177,7 @@ import {
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-} from "../services/generateJobs";
-import { recordPipelineGenerateReportFromEnv } from "./orchestrator/reportDispatch";
-import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
+} from "@supra/doc";
 import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
@@ -189,14 +185,6 @@ import {
   type GenerateJobSurfaceView,
   type GenerateStepDeps,
 } from "../services/generatePipelineJobs";
-import { buildDeliverJobRegistry, createDeliverChannelSenders } from "../services/deliverJobs";
-import {
-  buildDeliverJobSurfaceView,
-  ensureDeliverPipelineJobs,
-  DELIVER_PIPELINE_CATALOG,
-  type DeliverJobSurfaceView,
-  type DeliverStepDeps,
-} from "../services/deliverPipelineJobs";
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
 import {
   buildPipelineChainRegistry,
@@ -213,10 +201,8 @@ import {
   type PipelineChainSurfaceView,
 } from "../services/chainPipelineJobs";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
-import {
-  createHoldingsCsvFetcher,
-  fetchWikipediaIndexHtml,
-} from "../services/indexListJob";
+import { createHoldingsCsvFetcher } from "@supra/tap";
+import { fetchWikipediaIndexHtml } from "../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import {
   createEtfHoldingsIndexMembershipAdapter,
@@ -383,7 +369,7 @@ function pipelineStores(
   // builds its control and runs its ensures through this one
   // function, so this is the one decision point — no other site
   // chooses the definitions store.
-  const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? false;
+  const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? true;
   if (useStoredDefinitions) {
     // Issue #7523 (supratap-SW-1) — DB-first with file fallback: the D1
     // definitions store reads through to the file-composed store
@@ -432,7 +418,7 @@ export async function shardsForPipelineJob(
   // declare processing.shards (see buildFeedPipelineJobDefinition);
   // every other file definition carries none, so [] is exact for
   // them, not a fallback.
-  if (deps.feedJobConfig?.useStoredDefinitions !== true) {
+  if (deps.feedJobConfig?.useStoredDefinitions === false) {
     const entry = resolveFeedJob(jobId);
     if (!entry || entry.dataset !== "options-chains") return [];
     return optionsChainsShardKeys(
@@ -499,7 +485,7 @@ export function feedStepDepsForScheduledAgent(
               feedJobConfig?.wikipediaLayouts,
             ),
             // #6799 — the holdings fetcher is bound for real (iShares CSV,
-            // indexListJob.createHoldingsCsvFetcher): a Russell hydration
+            // @supra/tap createHoldingsCsvFetcher): a Russell hydration
             // fetches through it. The URL template, product map, and
             // user agent come from the resolved feed-job config when
             // the operation resolved it; the fetcher's verified file
@@ -690,28 +676,11 @@ export function deliverStepDepsForScheduledAgent(
     deliveryStore: createDeliveryDatasetPorts(deps.env),
     senders,
     unconfiguredReasons,
-    // Duplicate-delivery suppression, re-homed (#3943): the
-    // ONE module with the host's durable claims store — the
-    // same mas_delivery_claims table name and key space the
-    // screener executor claims into, so a host re-run/replay
-    // with the same run id never re-sends. The table is the
-    // host DO's own SQLite (the orchestrator's claims table
-    // is a different DO's storage); the cross-residency
-    // claims door exists (#4438) and the workflow residency
-    // claims through it. Issue #6796 — a Worker-side context
-    // (no agentCtx) has no DO SQLite to claim into, so it
-    // claims through that same door (the orchestrator's table,
-    // via the lazy door); the DO-host context keeps its local
-    // SQLite claims store. Non-default-host-path only.
-    suppressor: deps.agentCtx
-      ? createDeliverySuppressor(
-          createSqlDeliverySuppressionStore(() => pipelineSql(execution, universal, deps)),
-        )
-      : deps.env.AGENT_DB
-        ? createD1DeliverySuppressor(deps.env)
-        : deps.doors?.deliveryClaimsDoor
-          ? createDoorDeliverySuppressor(deps.doors.deliveryClaimsDoor)
-          : createD1DeliverySuppressor(deps.env),
+    // Duplicate-delivery suppression (#3943, #7893): SupraPub
+    // D1 claims only — the DO SQLite claims-store branch and
+    // the cross-residency claims-door branch are deleted, no
+    // DO fallback. Non-default-host-path only.
+    suppressor: createD1DeliverySuppressor(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
     // Issue #6928 (S8): DO-hosted ScheduledAgent injects `deps.doors.deliverOutcome`;
     // Worker/dispatcher paths deliver via D1/R2 without importing DO stubs.
@@ -1097,6 +1066,10 @@ export async function ensureScheduledAgentPipelineJobs(
   // carry it like any other seeded definition. File-first this
   // composes in memory; switch ON the layered file fallback already
   // resolves it and the ensure defines nothing (no runtime D1 write).
+  const migration = await ensureMigrationJobDefinition(
+    control,
+    resolveSeedingCadenceMinutes(envStrings(deps.env)),
+  );
   const seeding = await ensureSeedingJobDefinition(
     control,
     resolveSeedingCadenceMinutes(envStrings(deps.env)),
@@ -1106,7 +1079,7 @@ export async function ensureScheduledAgentPipelineJobs(
   const generate = await ensureScheduledAgentGenerateJobs(execution, universal, deps, control);
   const deliver = await ensureScheduledAgentDeliverJobs(execution, universal, deps, control);
   const chains = await ensureScheduledAgentChainJobs(execution, universal, deps, control);
-  return [...feed, seeding, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
+  return [migration, seeding, ...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
 }
 
 /**
@@ -1456,7 +1429,6 @@ export async function startPipelineJobWorkflow(
         ...(opts.replayRunId ? { replayRunId: opts.replayRunId } : {}),
         ...(provenance ? { provenance } : {}),
       },
-      workflowName: "JOB_PIPELINE_WORKFLOW",
     },
   );
   return { instanceId: started.workflowId };
@@ -2580,6 +2552,10 @@ export async function getPipelineRunStages(
   void execution;
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps);
+  // #7654 — ensure definitions like every sibling door; without
+  // it getJobStages threw job_not_found before reading the D1
+  // checkpoint and the ledger showed Stages (0).
+  await ensurePipelineJobs(execution, universal, deps, control);
   const limit = resolveWorkflowRunsStageReadLimit({
     WORKFLOW_RUNS_STAGE_READ_LIMIT: (deps.env as unknown as Record<string, string | undefined>)
       .WORKFLOW_RUNS_STAGE_READ_LIMIT,
@@ -2587,7 +2563,41 @@ export async function getPipelineRunStages(
   const out: Record<string, JobStagesRead> = {};
   for (const jobId of [...new Set(jobIds)].slice(0, limit)) {
     try {
-      out[jobId] = await control.getJobStages(jobId);
+      const read = await control.getJobStages(jobId);
+      // Issue #7654 — detail Stages (0) fix: when the checkpoint
+      // carries no stage views, historical stages read from
+      // job_stage_events for the checkpoint run — recorded
+      // stages, never invented.
+      if (read.stages.length === 0 && read.checkpointRunId) {
+        const events = await listStageEvents(
+          execution, universal, deps, read.checkpointRunId,
+        ).catch(() => []);
+        const byStage = new Map<string, (typeof events)[number]>();
+        for (const event of events) byStage.set(event.stageId, event);
+        read.stages = [...byStage.values()].map((event) => ({
+          stageId: event.stageId,
+          nodePath: event.stageId.replace(/^job:/, ""),
+          kind: null,
+          startedAt: event.startedAt,
+          endedAt: event.endedAt,
+          durationMs:
+            event.startedAt && event.endedAt
+              ? Date.parse(event.endedAt) - Date.parse(event.startedAt)
+              : null,
+          resultRef: event.detail,
+          checkpointRunId: read.checkpointRunId,
+          checkpointKind: read.checkpointKind,
+          units: [{
+            unitId: event.unitId ?? event.stageId,
+            status: (event.action === "failed" ? "failed" : "completed") as never,
+            attempt: 1,
+            ...(event.startedAt ? { startedAt: event.startedAt } : {}),
+            ...(event.endedAt ? { endedAt: event.endedAt } : {}),
+            ...(event.detail ? { resultRef: event.detail } : {}),
+          }],
+        }));
+      }
+      out[jobId] = read;
     } catch {
       // Not an engine job (no definition on this host): no entry.
     }

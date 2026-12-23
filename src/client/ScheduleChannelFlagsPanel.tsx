@@ -34,11 +34,11 @@ const MANAGED_BY_LABEL: Record<ScheduleChannelFlagsManagedBy, string> = {
 export async function fetchScheduleChannelFlags(
   fetchImpl: typeof fetch = fetch,
 ): Promise<ScheduleChannelFlagsViewResponse> {
-  const res = await fetchImpl("/api/schedules/flags");
+  const res = await fetchImpl("/api/v2/tik/api_tik_schedule_flags_get");
   if (!res.ok) {
     throw new Error(`Reading the scheduling-channel flags failed (HTTP ${res.status}).`);
   }
-  return (await res.json()) as ScheduleChannelFlagsViewResponse;
+  const body = await res.json() as { data?: ScheduleChannelFlagsViewResponse }; return (body.data ?? body) as ScheduleChannelFlagsViewResponse;
 }
 
 export interface ScheduleChannelFlagsPanelProps {
@@ -82,11 +82,11 @@ export function ScheduleChannelFlagsPanel({ initialView = null }: ScheduleChanne
       setBusyFlag(flag);
       setError(null);
       try {
-        const { data, error, response } = await platformApiClient.POST("/api/schedules/flags", {
+        const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_flags_update", {
           headers: { "Content-Type": "application/json" },
           body: { flag, enabled },
         });
-        const body = (response.ok ? data : null) as
+        const body = (response.ok ? ((data as unknown as { data?: unknown })?.data ?? data) : null) as
           | (ScheduleChannelFlagsViewResponse & { error?: string; code?: string })
           | null;
         if (!response.ok || !body) {

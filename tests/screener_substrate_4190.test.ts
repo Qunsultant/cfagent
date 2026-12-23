@@ -47,20 +47,18 @@ import {
 } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
 import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
-import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
 import {
   SCREENER_ANALYSIS_STEP,
   SCREENER_DELIVER_STEP,
@@ -451,21 +449,21 @@ describe("job-definition builder (#4190)", () => {
       node = node.children?.[0];
     }
     expect(paramsByKind.get("feed")).toEqual(
-      expect.objectContaining({ feedJobId: "yahoo-nasdaq100-quotes" }),
+      expect.objectContaining({ feedJobId: "yahoo-quotes" }),
     );
     expect(paramsByKind.get("enrich")).toEqual(
-      expect.objectContaining({ enrichJobId: "yahoo-nasdaq100-quotes-enrich" }),
+      expect.objectContaining({ enrichJobId: "yahoo-quotes-enrich" }),
     );
     expect(paramsByKind.get("analyze")).toEqual(
       expect.objectContaining({
-        analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
+        analyzeJobId: "yahoo-quotes-enrich-analyze",
         ruleSets: ["screen", "factors"],
         inputMode: "handOff",
       }),
     );
     expect(paramsByKind.get("generate")).toEqual(
       expect.objectContaining({
-        generateJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+        generateJobId: "yahoo-quotes-enrich-analyze-generate",
         reports: ["screener-report"],
       }),
     );
@@ -674,15 +672,15 @@ describe("engine proof — market screen (#4190)", () => {
     const feed = await h.datasetStore.latestUsable("yahoo", "quotes");
     expect(feed).toBeTruthy();
     expect(feed!.quotes.map((q) => q.symbol).sort()).toEqual(["AAPL", "AMZN", "MSFT", "NVDA"]);
-    const enriched = await h.enrichedStore.latestUsable("yahoo-nasdaq100-quotes-enrich");
+    const enriched = await h.enrichedStore.latestUsable("yahoo-quotes-enrich");
     expect(enriched).toBeTruthy();
     const analyzed = await h.analyzedStore.latestUsable(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     expect(analyzed).toBeTruthy();
     expect(analyzed!.rows.map((r) => r.symbol).sort()).toEqual(["AAPL", "AMZN", "MSFT", "NVDA"]);
     const generated = await h.generatedStore.latestUsable(
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     );
     expect(generated).toBeTruthy();
     expect(generated!.reports.map((r) => r.kind)).toContain("screener-report");
@@ -723,7 +721,7 @@ describe("engine proof — market screen (#4190)", () => {
     expect(h.quoteCalls.sort()).toEqual(["AAPL", "AMZN", "MSFT", "NVDA"]);
     expect(h.delivered).toHaveLength(0);
     const generated = await h.generatedStore.latestUsable(
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     );
     expect(generated).toBeTruthy();
     expect(h.runStore.listByJob("screen-sharded-4190")[0]?.outcome).toBe("success");

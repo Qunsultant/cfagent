@@ -6,7 +6,7 @@
  *    failed, missing, never-attempted, skipped — resolved by one pure
  *    function, so a failed leg never renders as "no record" and a
  *    never-attempted leg never renders as "failed";
- *  - one generation module (src/services/stockReportArtifacts.ts): the
+ *  - one generation module (src/supra/supradoc/core/stockArtifacts.ts): the
  *    stock XLSX/CSV generators are called from exactly one place in
  *    src/ outside their trading definitions, and the shard stock branch
  *    routes through the same module;
@@ -23,12 +23,12 @@ import path from "node:path";
 import {
   resolveStockReportFormatStatus,
   stockReportFormatStatusLabel,
-} from "../src/services/stockReportFormatStatus";
+} from "@supra/doc/storage";
 import {
   generateStockReportArtifacts,
   generateStockTabularBytes,
-} from "../src/services/stockReportArtifacts";
-import { SCREENER_CSV_COLUMNS } from "../src/trading/screenerReportCsv";
+} from "@supra/doc";
+import { SCREENER_CSV_COLUMNS } from "@supra/doc";
 
 class FakeStorage {
   map = new Map<string, unknown>();
@@ -68,9 +68,14 @@ const RUN = {
 
 describe("stock report format status vocabulary (#2911)", () => {
   it("passes a recorded vocabulary status through unchanged", () => {
-    for (const status of ["generated", "failed", "missing", "never-attempted", "skipped"] as const) {
+    for (const status of ["failed", "missing", "never-attempted", "skipped"] as const) {
       expect(resolveStockReportFormatStatus({ status })).toBe(status);
     }
+    // #7146: "generated" is trusted only with a stored key.
+    expect(
+      resolveStockReportFormatStatus({ status: "generated", key: "screener:pdf:a" }),
+    ).toBe("generated");
+    expect(resolveStockReportFormatStatus({ status: "generated" })).toBe("missing");
   });
 
   it("a stored key with no recorded status is generated", () => {
@@ -192,9 +197,9 @@ describe("one generation path pin (#2911)", () => {
   it("the stock tabular generators are called from exactly one module in src/", () => {
     const repoRoot = path.resolve(__dirname, "..");
     const allowed = new Set([
-      path.join(repoRoot, "src/trading/screenerReportXlsx.ts"),
-      path.join(repoRoot, "src/trading/screenerReportCsv.ts"),
-      path.join(repoRoot, "src/services/stockReportArtifacts.ts"),
+      path.join(repoRoot, "src/supra/supradoc/core/renderers/screenerReportXlsx.ts"),
+      path.join(repoRoot, "src/supra/supradoc/core/renderers/screenerReportCsv.ts"),
+      path.join(repoRoot, "src/supra/supradoc/core/stockArtifacts.ts"),
     ]);
     const patterns = [
       "generateScreenerXlsx(",

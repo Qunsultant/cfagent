@@ -58,7 +58,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "core/authz",
     slice: 2,
     status: "landed",
-    occupants: ["agentAccess.ts", "authorization.ts", "delegation.ts", "iaaaGates.ts", "iaaaPdpSeam.ts", "iaaaPermissionDenialStore.ts", "obligations.ts", "pepGateway.ts", "permissionDenials.ts", "policyProposals.ts", "revocationTargets.ts", "runRevocationGate.ts", "serviceDispatch.ts", "stepUpActions.ts", "storeOperatorGate.ts"],
+    occupants: ["agentAccess.ts", "authorization.ts", "delegation.ts", "iaaaGates.ts", "iaaaPdpSeam.ts", "iaaaPermissionDenialStore.ts", "mcpPermissionPorts.ts", "obligations.ts", "pepGateway.ts", "permissionDenials.ts", "policyProposals.ts", "revocationTargets.ts", "runRevocationGate.ts", "serviceDispatch.ts", "stepUpActions.ts", "storeOperatorGate.ts"],
   },
   {
     family: "audit",
@@ -86,21 +86,21 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "doors",
     slice: 2,
     status: "landed",
-    occupants: ["apiRequestContext.ts", "commercialExecutionContext.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "mcpToolContext.ts", "openapiSpec.ts", "platformContext.ts", "platformContextInvalidate.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
+    occupants: ["apiRequestContext.ts", "auth.ts", "callerCarrier.ts", "authHandlers.ts", "authPublicRoutes.ts", "callerMiddleware.ts", "commercialExecutionContext.ts", "delegations.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "iaaaRoutes.ts", "identityRoutes.ts", "mcpToolContext.ts", "oauthRoutes.ts", "operationHandlers.ts", "operations.ts", "platformContext.ts", "platformContextInvalidate.ts", "platformUsers.ts", "resolveApiCaller.ts", "sechubClient.ts", "routeOperations.ts", "securitySettingsRoutes.ts", "serviceUser.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
   },
   {
     family: "ports",
     folder: "ports",
     slice: 2,
     status: "landed",
-    occupants: ["kvResilience.ts", "pdpPorts.ts"],
+    occupants: ["envPort.ts", "kvResilience.ts", "pdpPorts.ts"],
   },
   {
     family: "adapters",
     folder: "adapters",
     slice: 2,
     status: "landed",
-    occupants: ["d1AliasKv.ts", "d1GenesisMarkerKv.ts"],
+    occupants: ["d1AliasKv.ts", "d1GenesisMarkerKv.ts", "envAdapter.ts"],
   },
   {
     family: "config",
@@ -108,6 +108,13 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     slice: 2,
     status: "landed",
     occupants: ["idpProfileConfig.ts", "sessionLimits.ts"],
+  },
+  {
+    family: "data",
+    folder: "data",
+    slice: 3,
+    status: "landed",
+    occupants: ["drizzleSchema.ts"],
   },
   {
     family: "seeds",

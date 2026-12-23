@@ -27,6 +27,7 @@
  */
 
 import type { Env } from "../../types";
+import { agentDbBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
@@ -42,9 +43,15 @@ import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueue
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import { WebhookNoHandlerError } from "@supra/pub";
+import {
+  WebhookNoHandlerError,
+  type SlackDeliveryEnv,
+} from "@supra/pub";
 import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
+import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
+import { canDispatchScheduleCallbackFromWorker, dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../../data/createDeadLetterStorePorts";
@@ -52,12 +59,12 @@ import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
 import { resolveHeartbeatWatchdogConfig } from "../../config/heartbeatWatchdog";
 import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
 import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../agents/social/delivery";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
 import {
   resolveCronEntryPoint,
@@ -68,6 +75,7 @@ import {
 import { createScreenerQueueHandler } from "../../messaging/screenerQueueConsumer";
 import { renewAllStoredETradeTokens } from "../../services/etradeOAuth";
 import { ensureBreakerDurability } from "./core";
+import { ensureStartupGate } from "../../supra/supraflo/core/startupGate";
 
 // Issue #1739 — per-subscriber dedup for screener-event delivery
 // batches. Module-level so it survives across batches in one
@@ -153,7 +161,7 @@ async function consumeQueuedAnalysisDoneInWorker(
     attempt,
     generate: async (input) => {
       generatedPersisted = input.result as unknown as Record<string, unknown>;
-      const { generateStockReportArtifacts } = await import("../../services/stockReportArtifacts");
+      const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
         storage: storage as never,
@@ -345,6 +353,15 @@ function formatCronLogArgs(args: readonly unknown[]): Record<string, unknown> {
 export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Promise<void> {
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
+    // #7146 — startup gate at the scheduled entry: migration ->
+    // seeding before any scheduled screen dispatch, once per
+    // isolate (the shared WeakMap gate). A gate failure throws
+    // named; the tick never dispatches against an unseeded DB.
+    try {
+      await ensureStartupGate(env as unknown as Record<string, unknown>);
+    } catch (err) {
+      throw new BusinessError("FAILURE_STARTUP_GATE_FAILED", { entry: "scheduled" }, err);
+    }
     // #1185 / #1066 — unattended work runs under the explicit service
     // identity (SERVICE_USER_LOGIN), never a hardcoded synthetic login.
     // The shared Orchestrator instance is addressed by its established
@@ -360,7 +377,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
     // entry); in-agent denials are funnel-audited. LOUD CONSEQUENCE:
     // after this deploys, scheduled goals pause until a platform admin
     // provisions the platform tier via POST
-    // /api/admin/service-user/provision (nothing is provisioned today).
+    // /api/v2/sec/admin/service-user/provision (nothing is provisioned today).
     // That is the fail-closed intent, not a surprise outage.
     // The gate is evaluated EAGERLY for every scheduled() invocation,
     // including renewal — the renewal entry point ignores it by
@@ -446,46 +463,34 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
         env as unknown as Record<string, unknown>,
       ),
       orchestrator: agent,
-      scheduledAgent: (() => {
-        const stub = actorGateway.stub<{
-          onCron(): Promise<unknown>;
-          listSchedules(): Promise<Array<{ id: string; callback: string }>>;
-          getTickHistory(): Promise<Array<{ timestamp: string }>>;
-          ensureHeartbeatAlarm(
-            intervalSeconds: number,
-            opts?: { force?: boolean },
-          ): Promise<{ armed: boolean; alreadyArmed: boolean }>;
-        }>(env.SCHEDULED_AGENT, "default");
-        return {
-          onCron: () => stub.onCron(),
-          listSchedules: () => stub.listSchedules(),
-          getTickHistory: () => stub.getTickHistory(),
-          ensureHeartbeatAlarm: (
-            intervalSeconds: number,
-            opts?: { force?: boolean },
-          ) => stub.ensureHeartbeatAlarm(intervalSeconds, opts),
-          /**
-           * Issue #6926 — the outer observation's run-history read is
-           * the D1 run ledger, not ScheduledAgent.listJobRuns (the DO
-           * half is gone: the heartbeat rows the watchdog reads are
-           * written to D1 by recordJobRun). Unbound AGENT_DB reads
-           * as an empty history (the consumer treats "no heartbeat
-           * row" as stale, never as healthy).
-           */
-          listJobRuns: async (
-            jobId?: string,
-            limit?: number,
-          ): Promise<
-            Array<{ jobId: string; operation: string; started: string }>
-          > => {
-            const store = createJobRunRecordAdapter(env);
-            if (!store) return [];
-            return jobId
-              ? store.listByJob(jobId, limit ?? 50)
-              : store.listRecent(limit ?? 50);
+      // Issue #7838 — no ScheduledAgent RPC legs: the watchdog
+      // observation reads the D1 run ledger directly, and due
+      // schedules fire through unifiedTick below.
+      scheduledAgent: {
+        listJobRuns: async (
+          jobId?: string,
+          limit?: number,
+        ): Promise<
+          Array<{ jobId: string; operation: string; started: string }>
+        > => {
+          const store = createJobRunRecordAdapter(env);
+          if (!store) return [];
+          return jobId
+            ? store.listByJob(jobId, limit ?? 50)
+            : store.listRecent(limit ?? 50);
+        },
+      },
+      unifiedTick: (now: Date) =>
+        fireDueUnifiedSchedules(
+          {
+            store: createD1UnifiedSchedulePorts({ d1: agentDbBinding(env) })
+              .unifiedSchedules,
+            dispatch: (callback, payload) =>
+              dispatchScheduleCallbackFromWorker(env, callback, payload),
+            canDispatch: canDispatchScheduleCallbackFromWorker,
           },
-        };
-      })(),
+          now,
+        ),
       // The renewal call lives in the entry point; this only binds
       // the environment (the S5-P08 thinness pin keeps the call
       // itself out of this dispatcher).
@@ -543,6 +548,15 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
     });
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
+    // #7146 — startup gate at the queue entry, once per isolate:
+    // a gate failure throws before any message is acked, so the
+    // batch retries against a migrated/seeded database instead
+    // of consuming work into an unseeded one.
+    try {
+      await ensureStartupGate(env as unknown as Record<string, unknown>);
+    } catch (err) {
+      throw new BusinessError("FAILURE_STARTUP_GATE_FAILED", { entry: "queue" }, err);
+    }
     // Issue #1739 — durable screener-event delivery. The delivery
     // subscriber queue is dispatched through the broadcast core with
     // per-subscriber dedup; screener-events batches take the step-1
@@ -778,6 +792,34 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
         dispatchOptionsAnalysis: (payload, runId, unitId) =>
           dispatchWork(payload, true, runId, unitId),
         persistDeadLetter,
+        // #7890 slice C (#7859): failed-delivery retry
+        // envelopes re-invoke the send door from the SupraRec
+        // claim-check record; SupraSet pub.retry policy
+        // resolved per caller at both publish and consume.
+        dispatchDeliveryRetry: async (envelope) => {
+          const [{ consumeDeliveryRetry, resolveDeliveryRetryPolicy }, { createDeliveryOutcomeStore }] =
+            await Promise.all([
+              import("../../supra/suprapub/adapters/deliveryRetry"),
+              import("@supra/rec"),
+            ]);
+          return consumeDeliveryRetry(env, envelope, {
+            reader: await createDeliveryOutcomeStore(env),
+            resolvePolicy: (callerLogin) =>
+              resolveDeliveryRetryPolicy(env, callerLogin),
+            onDeadLetter: (detail, env2) => {
+              const record = createDeadLetterRecord({
+                queue: "screener-events",
+                reason: "no_handler",
+                messageId: env2.id,
+                runId: env2.subject ?? env2.id,
+                unitId: env2.stage ?? env2.id,
+                detail,
+              });
+              logDeadLetter(record);
+              void persistDeadLetter?.(record, env2);
+            },
+          });
+        },
       });
       const envelopeMessages: any[] = [];
       if (batch?.messages && Array.isArray(batch.messages)) {

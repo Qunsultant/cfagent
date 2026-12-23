@@ -1,2 +1,5 @@
-INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('36T9yF2WQ', 'screen', 'paused', 'autonomousMarketScreen', NULL, '{"type":"cron","callback":"autonomousMarketScreen","payload":{"universe":"NASDAQ100","maxItems":100,"brokerId":"alpaca","dataProviderId":"alpaca","mode":"paper","environment":"paper","scheduleKind":"recurring","trigger":"scheduled"},"cron":"30 14 * * 1-5"}', NULL, '{"origin":"system","createdBy":"system","reason":"restore-7353","createdAt":"2026-12-07T00:00:00.000Z"}', NULL, '2026-12-07T00:00:00.000Z', '2026-12-07T00:00:00.000Z', '2026-12-07T00:00:00.000Z');
---> statement-breakpoint
+-- Issue #7654: migration is DDL-only. Seed rows moved to the one
+-- seeding mechanism (SupraReg owns, SupraFlo executes, empty->insert,
+-- verified counts): src/supra/suprareg/core/seedRows.ts +
+-- src/supra/supraflo/core/seeding/seedingJob.ts. No INSERT/UPDATE/
+-- DELETE in migrations (pin: tests/seeding_one_place_7654.test.ts).

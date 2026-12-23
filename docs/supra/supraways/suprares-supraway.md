@@ -397,3 +397,93 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+Service completion (same slice): the service is the one
+implementation — doors translate transport to typed input and call
+it; identity is the resolved userLogin parameter, never a header
+read in the core; persona/audience refusal is named and enforced
+server-side before the service runs. Enforcement:
+`tests/screener_service_7838.test.ts` (execute-level per operation,
+audience 403, header spoof, options projection, collation fixture,
+regenerate) plus the thin-router inventory delegations.
+
+E2E run leg (#8018): envelope claims declared on a door schema are
+declared in the one strict parser too — a door/parser vocabulary gap
+refuses every run before it starts. Delivery defaults are externalized
+config + UX selection, never a hardcoded literal on a surface; coded
+failures resolve in the one outcome catalog and surface by name.
+Enforcement: `tests/stock_screener_v2_e2e_8018.test.ts`.
+### The DO-exit adapter way (suprares-SW-DOEXIT)
+
+SupraRes persistence adapters live in `src/supra/suprares/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+### The generated run-form way (suprares-SW-RUNFORM, #8103)
+
+A generated form presents every field its page form data carries — picked from the operation schema, never re-declared — and the generated view projects formData to the schema's declared properties before validation, so strict additionalProperties can never refuse a submit the door would accept. Form data and wire body share one typed builder until the generated client lands.
+
+**Enforcement:** tests/stock_screener_v2_run_form_8103.test.ts (AJV against the derived form schema from the real door schema, strict parser, dispatch-recorded run).
+
+### The copilot-door home way (suprares-SW-COPILOTDOOR, #8127)
+
+Options Copilot doors live in the SupraRes doors home, never in an agent folder: the agent is a thin think wrapper calling capability services over MCP. A door move preserves tool name, schema, identity gate, HITL and audit verbatim; the original is section-22 archived path-mirrored with a superseded-by marker.
+
+**Enforcement:** `tests/options_doors_home_8127.test.ts` (new homes exist, old homes absent + archived, zero old-path imports in src/tests).
+
+Options Copilot tools register directly from the capability home (server.registerTool, one operations registry); a platform command class for a capability tool is legacy to remove in the same PR that touches it.
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+
+### Generated criteria form way (suprares-SW-24)
+
+The criteria form is generated from the one filter field definition,
+never hand-defined per panel. Intent: every server filter field is
+editable in the client by construction, and a field added to the
+vocabulary fails the parity pin until its form descriptor lands.
+Determinism: deterministic. Dispatch: any. Residency: client.
+Mechanism: `src/supra/suprares/components/screenerFilterFields.ts`
+(one descriptor per field, `satisfies Record<keyof …Filter, …>`) +
+the one generated `ScreenerCriteriaPanel`; stock/options panels are
+thin bindings. Enforcement:
+`tests/screener_filter_parity_8015.test.ts` (client fields == server
+fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
+## Options one-definition doors (#8031, 2026-12-20)
+
+Options operations follow the screener reference: one definition
+in `src/supra/suprares/doors/optionsRoutes.ts` generates
+`/api/v2/options/screens`, `api_options_<operation>`,
+`mcp_options_<operation>`, OpenAPI and catalogue. Deterministic
+door only — nothing built for agents or Durable Objects; the
+thin agent consumes the MCP door like any caller. Execution
+delegates to the existing options engine; no new logic outside
+`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
+(parity, catalogue=definitions, OpenAPI, named refusal,
+structure pin).
+OODA/hunt context way (#7743): research consumers resolve the
+one PlatformContext through the SupraRes doors barrel
+(`@supra/res/doors`); universe/sector/provider selections come
+from the SupraReg catalogue and refuse named on mismatch.
+No consumer constructs its own context or list; deterministic
+code in `src/supra/suprares/`, routes/services delegate only,
+nothing for agents/Durable Objects. Enforcement:
+`tests/research_platform_context_7743.test.ts`,
+`tests/suprares_structure_7743.test.ts`, census ratchet
+`tests/platform_context_catalogue_census_7758.test.ts`.

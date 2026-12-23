@@ -53,7 +53,7 @@ describe("the stock screen endpoint follows the selection (#3272)", () => {
 
 describe("the connect-status endpoint follows the selection (#3669)", () => {
   it("keeps E*TRADE on its OAuth status read", () => {
-    expect(connectStatusEndpoint("etrade")).toBe("/api/etrade/oauth/status");
+    expect(connectStatusEndpoint("etrade")).toBe("/api/v2/sec/etrade/oauth/status");
   });
 
   it("sends Alpaca to its neutral connect read — the same one the menu uses", () => {

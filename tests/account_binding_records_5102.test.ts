@@ -125,11 +125,7 @@ import { runFromJobRunRecord } from "../src/services/workflowRuns";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
-import {
-  buildDeliverJobRegistry,
-  runDeliverJob,
-  type DeliverChannelSenders,
-} from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, runDeliverJob, type DeliverChannelSenders } from "@supra/pub/jobs";
 import { makeLedgerStub } from "./ledger-stub";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
@@ -493,7 +489,7 @@ describe("scheduled-agent funnel (#5102)", () => {
 });
 
 describe("delivery runs (#5102)", () => {
-  const GENERATE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+  const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
   const JOB = `${GENERATE_JOB}-deliver`;
   const T0 = Date.parse("2026-11-07T13:00:00.000Z");
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -502,9 +498,9 @@ describe("delivery runs (#5102)", () => {
   function generatedInput(runId: string, atMs: number): GeneratedDatasetStoreInput {
     return {
       jobId: GENERATE_JOB,
-      analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-      enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-      feedJobId: "yahoo-nasdaq100-quotes",
+      analyzeJobId: "yahoo-quotes-enrich-analyze",
+      enrichJobId: "yahoo-quotes-enrich",
+      feedJobId: "yahoo-quotes",
       sourceId: "yahoo",
       dataset: "quotes",
       universe: {
@@ -613,9 +609,9 @@ describe("delivery runs (#5102)", () => {
     await generatedStore.store(generatedInput("gen-1", T0));
     const deliveryStore = new InMemoryDeliveryDatasetStore();
     const registry = buildDeliverJobRegistry({
-      DELIVER_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
+      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
         "ops@example.com",
-      DELIVER_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
+      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
         "#reports",
     });
     return { generatedStore, deliveryStore, registry };

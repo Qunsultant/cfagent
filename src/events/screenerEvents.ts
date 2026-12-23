@@ -36,7 +36,7 @@
  *     is absent), so a lost delivery still leaves an outcome record
  *     — but telemetry is not redelivery, and it never re-sends a
  *     Slack/email/webhook notice.
- * Full statement: docs/architecture/security/screener-event-bus-loss-window-1770.md.
+ * Full statement: docs/architecture/security/todo/other-lane/screener-event-bus-loss-window-1770.md.
  */
 
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
@@ -136,7 +136,7 @@ export interface ScreenerCompletedEvent {
   workflowId?: string;
   /** Issue #4608: tenant + run recipient binding carried on the event. */
   tenantId?: string | null;
-  recipientBinding?: import("../services/channelRecipientVerification").ChannelRecipientBinding | null;
+  recipientBinding?: import("@supra/pub/delivery").ChannelRecipientBinding | null;
   /** Issue #4609 (G14): optional owner email bound to the run's tenant+owner. */
   ownerEmail?: string | null;
 }
@@ -161,7 +161,7 @@ export interface ScreenerFailedEvent {
   workflowId?: string;
   /** Issue #4608: tenant + run recipient binding carried on the event. */
   tenantId?: string | null;
-  recipientBinding?: import("../services/channelRecipientVerification").ChannelRecipientBinding | null;
+  recipientBinding?: import("@supra/pub/delivery").ChannelRecipientBinding | null;
   /** Issue #4609 (G14): optional owner email bound to the run's tenant+owner. */
   ownerEmail?: string | null;
 }

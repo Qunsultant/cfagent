@@ -505,7 +505,7 @@ describe("outcomes tracking — one append-only path to expiry", () => {
 /* ------------------------------------------------------------------ */
 
 describe("frozen evaluation dataset v2 (#583 mechanism)", () => {
-  it("loads with regime/strategy-family dimensions and walk-forward-orderable cases", () => {
+  it("loads with regime/strategy-family dimensions and walk-forward-orderable cases", async () => {
     const ds = loadEvaluationDataset("v2");
     expect(ds.manifest.version).toBe("v2");
     expect(ds.manifest.dimensions).toContain("regime");
@@ -518,7 +518,7 @@ describe("frozen evaluation dataset v2 (#583 mechanism)", () => {
     }
   });
 
-  it("still fails loudly on an unknown version", () => {
+  it("still fails loudly on an unknown version", async () => {
     expect(() => loadEvaluationDataset("v99")).toThrow(/Unknown/);
   });
 });
@@ -527,7 +527,7 @@ describe("frozen evaluation dataset v2 (#583 mechanism)", () => {
 /* Champion / challenger                                               */
 /* ------------------------------------------------------------------ */
 
-function seedProposal(sql: any): ReselectionProposal {
+async function seedProposal(sql: any): Promise<ReselectionProposal> {
   const proposal = reselectStrategyBank({
     evidence: [
       {
@@ -544,7 +544,7 @@ function seedProposal(sql: any): ReselectionProposal {
     overallWinRate: 0.55,
     now: NOW,
   });
-  recordReselectionProposal(sql, "alice", proposal);
+  await recordReselectionProposal(sql, "alice", proposal);
   return proposal;
 }
 
@@ -552,7 +552,7 @@ const CRITERIA = { minHoldoutEdge: 0.0005, minEvaluated: 1 };
 const OWNER = "owner-mubasher";
 
 async function evaluatedWeightsChallenger(sql: any) {
-  seedProposal(sql);
+  await seedProposal(sql);
   const challenger = createChallenger(sql, "alice", {
     kind: "weights",
     title: "Raise iron_condor weight in chop",
@@ -576,9 +576,9 @@ async function evaluatedWeightsChallenger(sql: any) {
 }
 
 describe("champion/challenger promotion gate", () => {
-  it("creates a challenger from a Phase 3 proposal shape with criteria frozen at creation", () => {
+  it("creates a challenger from a Phase 3 proposal shape with criteria frozen at creation", async () => {
     const sql = newSql();
-    const proposal = seedProposal(sql);
+    const proposal = await seedProposal(sql);
     expect(proposal.governance).toBe("proposal_only_not_promoted");
     const challenger = createChallenger(sql, "alice", {
       kind: "active_set",

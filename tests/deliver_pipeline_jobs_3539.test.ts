@@ -46,8 +46,8 @@ import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdap
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, DELIVER_PIPELINE_CATALOG, buildAllDeliverPipelineJobDefinitions, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, resolveDeliverJob, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   type FeedJobDefinition,
@@ -69,15 +69,6 @@ import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
 } from "../src/services/generatePipelineJobs";
-import {
-  DELIVER_APPLY_STEP,
-  DELIVER_PIPELINE_CATALOG,
-  buildAllDeliverPipelineJobDefinitions,
-  buildDeliverJobSurfaceView,
-  ensureDeliverPipelineJobs,
-  resolveDeliverJob,
-  type DeliverStepDeps,
-} from "../src/services/deliverPipelineJobs";
 import type {
   DataProvider,
   DataResult,
@@ -91,7 +82,7 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
@@ -266,8 +257,8 @@ async function runOk(h: Harness, jobId: string) {
 }
 
 async function runChain(h: Harness) {
-  const feedDispatch = await runOk(h, "yahoo-nasdaq100-quotes");
-  await runOk(h, "yahoo-nasdaq100-fundamentals");
+  const feedDispatch = await runOk(h, "yahoo-quotes");
+  await runOk(h, "yahoo-fundamentals");
   const enrichDispatch = await runOk(h, ENRICH_ID);
   const analyzeDispatch = await runOk(h, ANALYZE_ID);
   const generateDispatch = await runOk(h, GENERATE_ID);
@@ -280,17 +271,17 @@ describe("deliver pipeline catalog + resolution (#3539)", () => {
     // dataset); the retired lineages run through the parameterized
     // job with the universe riding the generate input artifact.
     expect(DELIVER_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "etrade-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "public-nasdaq100-quotes-enrich-analyze-generate-deliver",
+      "yahoo-quotes-enrich-analyze-generate-deliver",
+      "alpaca-quotes-enrich-analyze-generate-deliver",
+      "etrade-quotes-enrich-analyze-generate-deliver",
+      "public-quotes-enrich-analyze-generate-deliver",
     ]);
     expect(resolveDeliverJob("yahoo nasdaq100 deliver")?.jobId).toBe(DELIVER_ID);
     expect(resolveDeliverJob("yahoo deliver")?.jobId).toBe(DELIVER_ID);
     // #7523 — a retired lineage name refuses (see the enrich note).
     expect(resolveDeliverJob("sp100 deliver")).toBeNull();
     expect(resolveDeliverJob("deliver alpaca")?.jobId).toBe(
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver",
+      "alpaca-quotes-enrich-analyze-generate-deliver",
     );
     expect(resolveDeliverJob(DELIVER_ID)?.jobId).toBe(DELIVER_ID);
     expect(resolveDeliverJob("deliver")).toBeNull(); // ambiguous — refuses

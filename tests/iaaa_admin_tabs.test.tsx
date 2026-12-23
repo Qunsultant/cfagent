@@ -94,7 +94,7 @@ beforeEach(() => {
       // #6438: the panel fetches the served catalogue once the
       // overview gate passes — the stub serves a valid payload for
       // it, so the MCP tab lists served tools.
-      if (String(url).includes("/api/mcp/catalog")) {
+      if (String(url).includes("/api/v2/mcp/catalog")) {
         return new Response(
           JSON.stringify({
             tools: [
@@ -148,7 +148,7 @@ describe("IAAA admin tabs", () => {
     await act(async () => {
       api.click();
     });
-    expect(container.textContent).toContain("/api/iaaa/overview");
+    expect(container.textContent).toContain("/api/v2/sec/iaaa/overview");
     expect(container.textContent).toContain("platform-admin");
     expect(container.textContent).not.toContain("Recent audit events");
     const overview = tabButtons()[0];

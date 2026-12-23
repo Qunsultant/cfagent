@@ -67,6 +67,7 @@ import {
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
 import { navConfigData } from "@supra/exp";
+import { registryRouteIds } from "./navRegistryDerived";
 
 const here = join(process.cwd());
 function read(rel: string): string {
@@ -186,12 +187,9 @@ describe("4574-P04 the Queues page is retired (#4574)", () => {
       (r) => r.id,
     );
     expect(routes).not.toContain("queues");
-    // #4575 merged audit + NLQ into the one audit-vault route: 43 → 42.
-    // #4585 split Platform Admin into DataHub + SecurityHub: 42 → 44.
-    // Issue 4682 adds the Marketing Hub route: 44 → 45.
-    // Issue #5169 adds the Observability route: 45 → 46.
-    // PR #5256 (#3696): the nav-settings route joins the table; 46 → 47.
-    expect(routes).toHaveLength(47);
+    // #7838: route ids derive from the registry, unique.
+    expect(routes).toEqual(registryRouteIds);
+    expect(new Set(routes).size).toBe(routes.length);
     const chat = read("src/client/Chat.tsx");
     expect(chat).not.toContain("QueuesPage");
     expect(chat).not.toContain("queues: (");

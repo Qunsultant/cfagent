@@ -1,0 +1,11 @@
+{
+  // #7631 — tekhub platform worker (cloud parity with the Docker
+  // service). Internal worker: no routes, no subdomain; the suprahub
+  // composition is the one public entry.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tekhub",
+  "main": "src/platforms/tekhub/worker.ts",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false
+}

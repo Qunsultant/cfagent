@@ -41,6 +41,16 @@
     "FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED",
     "FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED",
     "FEED_PROVIDER_MISMATCH": "FAILURE_FEED_PROVIDER_MISMATCH",
+    "SCREENER_PROVIDER_MISMATCH": "FAILURE_SCREENER_PROVIDER_MISMATCH",
+    "SCREENER_AUDIENCE_FORBIDDEN": "FAILURE_SCREENER_AUDIENCE_FORBIDDEN",
+    "LISTINGS_UNAVAILABLE": "FAILURE_SCREENER_LISTINGS_UNAVAILABLE",
+    "SCREENER_PRESETS_DB_NOT_CONFIGURED": "FAILURE_SCREENER_PRESETS_DB_NOT_CONFIGURED",
+    "provider_unsupported": "FAILURE_SCREENER_PROVIDER_UNSUPPORTED",
+    "SCREENER_RUN_LEDGER_NOT_CONFIGURED": "FAILURE_SCREENER_RUN_LEDGER_NOT_CONFIGURED",
+    "SCREENER_RUN_NOT_FOUND": "FAILURE_SCREENER_RUN_NOT_FOUND",
+    "monetization_enabled_workflow_required": "FAILURE_SCREENER_MONETIZATION_WORKFLOW_REQUIRED",
+    "checkout_email_required": "FAILURE_SCREENER_CHECKOUT_EMAIL_REQUIRED",
+    "commercial_store_unavailable": "FAILURE_SCREENER_COMMERCIAL_STORE_UNAVAILABLE",
     "FEED_PROVIDER_NEWS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_NEWS_UNSUPPORTED",
     "FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED",
     "FEED_REFRESH_TIMEOUT": "FAILURE_FEED_REFRESH_TIMEOUT",
@@ -871,6 +881,15 @@
       "retryable": false,
       "technicalDetail": "MCP tool permission scope not held by caller principal"
     },
+    "FAILURE_MCP_TOOL_SCOPE_INVALID": {
+      "code": "FAILURE_MCP_TOOL_SCOPE_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The MCP tool scope declaration is invalid: an unknown scope, or a static scope re-declaration, was refused.",
+      "technicalDetail": "declareToolScope refused the declaration (#1744): the scope is not a known MCP scope, or the tool already has an immutable static scope declaration that runtime code must never weaken. The original declaration detail rides in the BusinessError context.",
+      "category": "auth",
+      "retryable": false,
+      "httpStatus": 500
+    },
     "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED": {
       "code": "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED",
       "outcome": "failure",
@@ -1420,6 +1439,132 @@
       "retryable": false,
       "httpStatus": 503
     },
+    "FAILURE_SCREENER_AUDIENCE_FORBIDDEN": {
+      "code": "FAILURE_SCREENER_AUDIENCE_FORBIDDEN",
+      "outcome": "failure",
+      "businessMessage": "Your session persona does not meet this screener operation's audience; sign in again or ask an admin to check your membership.",
+      "technicalDetail": "Screener door audience minimum (#7838): classifyScreenerCaller returned null (session without internalUserId or classification store failure) or a persona below the operation audience; refused 403 by name (#8018).",
+      "category": "security",
+      "retryable": false,
+      "httpStatus": 403
+    },
+    "FAILURE_SCREENER_LISTINGS_UNAVAILABLE": {
+      "code": "FAILURE_SCREENER_LISTINGS_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The universe listings feed is unavailable, so the screen did not start. Try again later.",
+      "technicalDetail": "Broker screen route: resolveUniverseSymbols failed for the named universe; coded 503 LISTINGS_UNAVAILABLE, no curated substitution (#8018).",
+      "category": "screener",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SCREENER_CHECKOUT_EMAIL_REQUIRED": {
+      "code": "FAILURE_SCREENER_CHECKOUT_EMAIL_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "A checkout email is required when monetization is on; add one and run again.",
+      "technicalDetail": "Paid seam (#2373): gate-before-email demanded the checkout contact; coded 400 checkout_email_required (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_SCREENER_COMMERCIAL_STORE_UNAVAILABLE": {
+      "code": "FAILURE_SCREENER_COMMERCIAL_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The commercial account store is unavailable, so no paid screen started. Try again later.",
+      "technicalDetail": "Paid seam (#2373): commercial/subscription stores unbound (AGENT_DB); coded 503 commercial_store_unavailable (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_SCREENER_MONETIZATION_WORKFLOW_REQUIRED": {
+      "code": "FAILURE_SCREENER_MONETIZATION_WORKFLOW_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "Monetization is on: stock screens run through the paid workflow (async submission with a checkout email), not a synchronous run.",
+      "technicalDetail": "Paid seam (#2373): sync screen refused 402 monetization_enabled_workflow_required; the v2 page does not yet carry the paid-mode UX (EquityHub #3239 pattern) (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 402
+    },
+    "FAILURE_SCREENER_PRESETS_DB_NOT_CONFIGURED": {
+      "code": "FAILURE_SCREENER_PRESETS_DB_NOT_CONFIGURED",
+      "outcome": "failure",
+      "businessMessage": "Screener presets are not configured on this deployment (run ledger database unbound).",
+      "technicalDetail": "Preset service: AGENT_DB unbound; presets refuse 503 named on every operation (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_SCREENER_ALREADY_RUNNING": {
+      "code": "FAILURE_SCREENER_ALREADY_RUNNING",
+      "outcome": "failure",
+      "businessMessage": "A screen is already running; wait for it to finish, then run again.",
+      "technicalDetail": "Screen service: engine in-flight probe refused a concurrent run; coded 429 with run linkage (#8018).",
+      "category": "screener",
+      "retryable": true,
+      "httpStatus": 429
+    },
+    "FAILURE_SCREENER_PROVIDER_MISMATCH": {
+      "code": "FAILURE_SCREENER_PROVIDER_MISMATCH",
+      "outcome": "failure",
+      "businessMessage": "The screener provider selection does not match the platform context; the run was refused, not substituted.",
+      "technicalDetail": "Screener doors (#7743): unknown catalogue service/provider, or supplied PlatformContext does not name the selected provider.",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_SCREENER_PROVIDER_UNSUPPORTED": {
+      "code": "FAILURE_SCREENER_PROVIDER_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "The selected broker does not support stock screening quotes; no other broker's data was used in its place.",
+      "technicalDetail": "Broker screen route: brokerSupports quote false or broker outside the screen-provider vocabulary; coded 501 provider_unsupported (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 501
+    },
+    "FAILURE_SCREENER_QUOTA_EXCEEDED": {
+      "code": "FAILURE_SCREENER_QUOTA_EXCEEDED",
+      "outcome": "failure",
+      "businessMessage": "Request quota exceeded for screening; try again after the quota window resets.",
+      "technicalDetail": "Screen service: per-user request quota refusal; coded 429 with limit/usage/reset detail (#8018).",
+      "category": "screener",
+      "retryable": true,
+      "httpStatus": 429
+    },
+    "FAILURE_SCREENER_QUOTA_UNAVAILABLE": {
+      "code": "FAILURE_SCREENER_QUOTA_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "Screening quota is temporarily unavailable; try again later.",
+      "technicalDetail": "Screen service: quota counter failure refused the run rather than running uncounted; coded 503 (#8018).",
+      "category": "screener",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SCREENER_REQUEST_INVALID": {
+      "code": "FAILURE_SCREENER_REQUEST_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The screen request was invalid and no screen ran; check the universe, provider, and filter values.",
+      "technicalDetail": "Screen service: spec builder / execution-mode / preset admission refused the request; coded 400 (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_SCREENER_RUN_LEDGER_NOT_CONFIGURED": {
+      "code": "FAILURE_SCREENER_RUN_LEDGER_NOT_CONFIGURED",
+      "outcome": "failure",
+      "businessMessage": "Screener run history is not configured on this deployment (run ledger database unbound), so recorded runs cannot be shown.",
+      "technicalDetail": "Collation read: AGENT_DB is not bound; history/latest refuse 503 named instead of reading as zero runs (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_SCREENER_RUN_NOT_FOUND": {
+      "code": "FAILURE_SCREENER_RUN_NOT_FOUND",
+      "outcome": "failure",
+      "businessMessage": "That screener run was not found.",
+      "technicalDetail": "Run lookup: no task-ledger row and no collated canonical run for the runId under the caller's ownership; coded 404 (#8018).",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 404
+    },
     "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED": {
       "businessMessage": "The options screen was discarded \u2014 no contracts could be evaluated.",
       "category": "screen",
@@ -1446,6 +1591,60 @@
       "outcome": "failure",
       "retryable": true,
       "technicalDetail": "Screener run completed with success=false; see the run error detail"
+    },
+    "FAILURE_SETTINGS_KEY_FORBIDDEN": {
+      "code": "FAILURE_SETTINGS_KEY_FORBIDDEN",
+      "outcome": "failure",
+      "businessMessage": "That setting cannot be changed through the generic settings door.",
+      "technicalDetail": "adaptation.killSwitch is writable only through setGovernedHaltD1 (SupraSec) \u2014 never through the generic settings port (#7577).",
+      "category": "security",
+      "retryable": false,
+      "httpStatus": 403
+    },
+    "FAILURE_SETTINGS_LOGIN_INVALID": {
+      "code": "FAILURE_SETTINGS_LOGIN_INVALID",
+      "outcome": "failure",
+      "businessMessage": "That login cannot be used for scoped settings.",
+      "technicalDetail": "LoginIdSchema rejected the login for a login-scoped settings key (#7577).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_SETTINGS_LOGIN_UNRESOLVED": {
+      "code": "FAILURE_SETTINGS_LOGIN_UNRESOLVED",
+      "outcome": "failure",
+      "businessMessage": "We could not resolve your login to save that setting.",
+      "technicalDetail": "No acting login resolved for a login-scoped settings write (#7577).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_AUDIT_STORE_UNAVAILABLE": {
+      "code": "FAILURE_AUDIT_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The audit store is unavailable right now.",
+      "technicalDetail": "AGENT_DB unbound; SupraLin audit door cannot compose the D1 mas_events port (#7790).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SETTINGS_STORE_UNAVAILABLE": {
+      "code": "FAILURE_SETTINGS_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The settings store is unavailable right now.",
+      "technicalDetail": "AGENT_DB unbound; settings/governance D1 store cannot be composed (#7577).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SETTINGS_TTL_INVALID": {
+      "code": "FAILURE_SETTINGS_TTL_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The confirmation window must be a positive number of milliseconds.",
+      "technicalDetail": "report_confirmation_ttl_ms must be a positive integer (#7577).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
     },
     "FAILURE_SOCIAL_REWARD_CAP_REACHED": {
       "code": "FAILURE_SOCIAL_REWARD_CAP_REACHED",
@@ -2778,11 +2977,182 @@
       "category": "feed",
       "retryable": true,
       "httpStatus": 504
+    },
+    "FAILURE_PENDING_APPROVAL_NOT_FOUND": {
+      "code": "FAILURE_PENDING_APPROVAL_NOT_FOUND",
+      "outcome": "failure",
+      "businessMessage": "That pending approval was not found.",
+      "technicalDetail": "Pending approval id did not resolve to a stored entry (#7606 refactor on touch).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 404
+    },
+    "FAILURE_PENDING_APPROVAL_ALREADY_DECIDED": {
+      "code": "FAILURE_PENDING_APPROVAL_ALREADY_DECIDED",
+      "outcome": "failure",
+      "businessMessage": "That pending approval has already been decided.",
+      "technicalDetail": "Pending approval status is not pending (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_PENDING_APPROVAL_INVALID": {
+      "code": "FAILURE_PENDING_APPROVAL_INVALID",
+      "outcome": "failure",
+      "businessMessage": "That pending approval is not valid for this action.",
+      "technicalDetail": "Pending approval definition failed validation; detail in error context (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_AGENTIC_LOOP_UNAVAILABLE": {
+      "code": "FAILURE_AGENTIC_LOOP_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "Agentic-loop scheduling is unavailable for this schedule right now.",
+      "technicalDetail": "Agentic-loop schedule missing/paused, ownership changed, or owner-managed bounds unavailable (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 409
+    },
+    "FAILURE_APPROVAL_ARM_FAILED": {
+      "code": "FAILURE_APPROVAL_ARM_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The approval could not be armed.",
+      "technicalDetail": "executeAgentScheduleAction returned not-ok; reason in error context (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_ASYNC_JOB_PORT_UNWIRED": {
+      "code": "FAILURE_ASYNC_JOB_PORT_UNWIRED",
+      "outcome": "failure",
+      "businessMessage": "That async-job port is not wired on this host.",
+      "technicalDetail": "Async-job deps port intentionally unwired on ScheduledAgent; detail in error context (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 501
+    },
+    "FAILURE_SCHEDULE_CALLBACK_PAYLOAD_INVALID": {
+      "code": "FAILURE_SCHEDULE_CALLBACK_PAYLOAD_INVALID",
+      "outcome": "failure",
+      "businessMessage": "That schedule callback payload is invalid.",
+      "technicalDetail": "Schedule callback payload missing required fields; detail in error context (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_FEED_JOB_DISPATCH_REFUSED": {
+      "code": "FAILURE_FEED_JOB_DISPATCH_REFUSED",
+      "outcome": "failure",
+      "businessMessage": "That job is not a feed job; no run was started.",
+      "technicalDetail": "feed_job_dispatch_start_refused at the pipeline host door (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_FEED_JOB_DISPATCH_DEADLINE": {
+      "code": "FAILURE_FEED_JOB_DISPATCH_DEADLINE",
+      "outcome": "failure",
+      "businessMessage": "The feed job dispatch did not settle in time.",
+      "technicalDetail": "Feed job dispatch start exceeded the door bound; feed code in error context (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 504
+    },
+    "FAILURE_SYNTHESIZED_SCHEDULE_EXISTS": {
+      "code": "FAILURE_SYNTHESIZED_SCHEDULE_EXISTS",
+      "outcome": "failure",
+      "businessMessage": "That synthesized schedule already exists.",
+      "technicalDetail": "Synthesized schedule id already present (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FOUND": {
+      "code": "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FOUND",
+      "outcome": "failure",
+      "businessMessage": "Unknown synthesized schedule.",
+      "technicalDetail": "Synthesized schedule id did not resolve (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 404
+    },
+    "FAILURE_GOAL_ID_CONFLICT": {
+      "code": "FAILURE_GOAL_ID_CONFLICT",
+      "outcome": "failure",
+      "businessMessage": "That goal id already exists for a non-chain goal.",
+      "technicalDetail": "Goal id conflict on synthesized materialization (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FIREABLE": {
+      "code": "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FIREABLE",
+      "outcome": "failure",
+      "businessMessage": "That synthesized schedule cannot be fired directly; materialize it first.",
+      "technicalDetail": "Recurring synthesized records must materialize first and fire via onCron (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_LEDGER_STORE_UNAVAILABLE": {
+      "code": "FAILURE_LEDGER_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The run ledger store is unavailable right now.",
+      "technicalDetail": "No ledger store: agent DB binding absent; run ledger lives in D1 (#6926, #7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE": {
+      "code": "FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "Synthesized records are unavailable right now.",
+      "technicalDetail": "synthesized_records_unavailable: agent DB binding absent; records live in D1 (#7617, #7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_AGENTIC_LOOP_IDENTITY_REQUIRED": {
+      "code": "FAILURE_AGENTIC_LOOP_IDENTITY_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "Agentic-loop request identity is required for metered execution.",
+      "technicalDetail": "Metered agentic-loop turn had no request identity (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_AGENTIC_LOOP_OWNER_REQUIRED": {
+      "code": "FAILURE_AGENTIC_LOOP_OWNER_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "Agentic-loop schedules require a recorded owner login.",
+      "technicalDetail": "Agentic-loop goal provenance had no owner login (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_HEARTBEAT_INTERVAL_INVALID": {
+      "code": "FAILURE_HEARTBEAT_INTERVAL_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The heartbeat interval must be a positive number of seconds.",
+      "technicalDetail": "ensureHeartbeatAlarm interval validation (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_DISCRETE_JOB_DISPATCH_FAILED": {
+      "code": "FAILURE_DISCRETE_JOB_DISPATCH_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The dispatched job did not complete successfully.",
+      "technicalDetail": "Discrete-job dispatch outcome was not success; error/descriptor in error context (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 502
     }
   },
   "channelTemplates": {
     "legacy_missed_schedule_alert": {
-      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/schedule-watchdog-3788.md"
+      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md"
     },
     "legacy_resource_cap_alert": {
       "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
@@ -2800,7 +3170,7 @@
       "slack": "\u26a0\ufe0f Stuck run detected: job {jobId} ({label}) has been running for ~{ageMin} min (alert threshold {thresholdMin} min; the 2h reap is the backstop).\nCapability: {capability} \u00b7 Owner: {ownerLogin} \u00b7 Started: {startedAt}\nLast activity: {lastActivityAt} (~{lastActivityMin} min ago)\nDiagnosis + safe intervention: docs/operations/runbook/stuck-runs.md"
     },
     "missed_schedule_alert": {
-      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/schedule-watchdog-3788.md"
+      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md"
     },
     "resource_cap_alert": {
       "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."

@@ -32,6 +32,10 @@ import { DATA_PROVIDER_IDS, isStockScreenProvider, type StockScreenProvider } fr
 import type { TenantProviders } from "../data/commercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
 import { codedMessage } from "../outcomes/outcomeAspects";
+import {
+  SCREENER_DATA_MODES,
+  type ScreenerDataModeId,
+} from "../supra/suprareg/catalogue/modes";
 
 export const BROKER_IDS = ["etrade", "alpaca", "public", "tastytrade"] as const;
 export type BrokerId = (typeof BROKER_IDS)[number];
@@ -327,51 +331,73 @@ export async function resolveScreenProviderForRun(env: unknown): Promise<StockSc
   return isStockScreenProvider(providers.dataProviderId) ? providers.dataProviderId : null;
 }
 
-/** Issue #4431 (S5/N3) — validate a manual run body's providerId /
- * brokerId claims against the tenant-resolved values, and resolve
- * the provider the run will screen. The comparison is against the
- * tenant's EFFECTIVE selection (resolveEffectiveTenantProviders:
- * the stored selection, or the platform default alpaca/alpaca when
- * no row is stored) — the same value the spec carries — so a claim
- * must name the provider the run will actually use. An absent claim is not a
- * mismatch (older clients and direct callers send none); a present
- * claim that differs is refused loud and coded. An effective data
- * provider that is not a stock-screen provider (notably `nasdaq`)
- * is refused with FAILURE_NO_SCREENING_PROVIDER, mirroring F6
- * (#3655) for the scheduled path. The effective selection is read
- * through resolveEffectiveTenantProviders — the presence-aware seam,
- * so the paid seam's mocks and production agree (see its doc). */
+/** #7838 follow-on (owner 2026-12-18): screener data modes, defined
+ * once in the SupraReg catalogue (catalogue/modes.ts
+ * SCREENER_DATA_MODES, #8016). Absent mode: the explicit provider
+ * option, else the tenant-resolved provider. */
+export type ScreenerDataMode = ScreenerDataModeId;
+
 export async function resolveManualScreenProviders(
   env: unknown,
-  claimed: { providerId?: unknown; brokerId?: unknown },
+  claimed: { providerId?: unknown; brokerId?: unknown; dataMode?: unknown },
 ): Promise<
-  | { ok: true; providers: TenantProviders; provider: StockScreenProvider }
+  | {
+      ok: true;
+      providers: TenantProviders;
+      provider: StockScreenProvider;
+      dataMode: ScreenerDataMode | null;
+      brokerInvolved: boolean;
+    }
   | { ok: false; response: Response }
 > {
   const providers = await resolveEffectiveTenantProviders(env);
-  if (
-    typeof claimed.providerId === "string" &&
-    claimed.providerId !== "" &&
-    claimed.providerId !== providers.dataProviderId
-  ) {
-    return { ok: false, response: providerMismatchResponse(claimed.providerId, providers.dataProviderId) };
+  const dataMode: ScreenerDataMode | null = SCREENER_DATA_MODES.some(
+    (mode) => mode.id === claimed.dataMode,
+  )
+    ? (claimed.dataMode as ScreenerDataMode)
+    : null;
+  if (claimed.dataMode !== undefined && claimed.dataMode !== "" && dataMode === null) {
+    return { ok: false, response: providerMismatchResponse(String(claimed.dataMode), providers.dataProviderId) };
   }
+  // Explicit per-run provider OPTION (owner: Yahoo selectable, not
+  // forced): a valid stock-screen provider claim wins over the
+  // tenant default for this run; an unknown claim refuses by name.
+  let provider: StockScreenProvider | null = null;
+  if (dataMode !== null) {
+    provider = "yahoo";
+  } else if (typeof claimed.providerId === "string" && claimed.providerId !== "") {
+    if (!isStockScreenProvider(claimed.providerId)) {
+      return { ok: false, response: providerMismatchResponse(claimed.providerId, providers.dataProviderId) };
+    }
+    provider = claimed.providerId;
+  }
+  const brokerInvolved = dataMode !== "yahoo-only";
   if (
+    brokerInvolved &&
     typeof claimed.brokerId === "string" &&
     claimed.brokerId !== "" &&
     claimed.brokerId !== providers.brokerId
   ) {
     return { ok: false, response: brokerMismatchResponse(claimed.brokerId, providers.brokerId) };
   }
-  if (!isStockScreenProvider(providers.dataProviderId)) {
-    const message = codedMessage("FAILURE_NO_SCREENING_PROVIDER");
-    return {
-      ok: false,
-      response: Response.json(
-        { code: "FAILURE_NO_SCREENING_PROVIDER", error: message, message, retryable: false },
-        { status: 409 },
-      ),
-    };
+  if (provider === null) {
+    if (!isStockScreenProvider(providers.dataProviderId)) {
+      const message = codedMessage("FAILURE_NO_SCREENING_PROVIDER");
+      return {
+        ok: false,
+        response: Response.json(
+          { code: "FAILURE_NO_SCREENING_PROVIDER", error: message, message, retryable: false },
+          { status: 409 },
+        ),
+      };
+    }
+    provider = providers.dataProviderId;
   }
-  return { ok: true, providers, provider: providers.dataProviderId };
+  return {
+    ok: true,
+    providers: { ...providers, dataProviderId: provider },
+    provider,
+    dataMode,
+    brokerInvolved,
+  };
 }

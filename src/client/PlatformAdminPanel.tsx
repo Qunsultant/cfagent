@@ -426,5 +426,13 @@ export function PlatformAdminPanel({
 /** Section id the nav passes in (`platform-admin:api-keys` → `api-keys`). */
 export function isPlatformAdminSectionId(value: unknown): value is PlatformAdminSectionId {
   if (typeof value !== 'string') return false;
+  // #7858: `suprapub` is a Platform Admin section (PlatformAdminPage
+  // tab) whose nav-registry item (nav-config.json
+  // platformAdminSections, the canonical home of section items) is
+  // added with the slice's registry half; until it lands, the
+  // section id is accepted here so its address resolves instead of
+  // rendering the unknown-view state. Once the registry item exists
+  // the config check below covers it and this line is redundant.
+  if (value === 'suprapub') return true;
   return DEFAULT_PLATFORM_ADMIN_CONFIG.sections[0].items.some((item) => item.id === value);
 }

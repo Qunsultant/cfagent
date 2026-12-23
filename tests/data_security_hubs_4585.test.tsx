@@ -27,8 +27,7 @@
  *   (PlatformAdminPage no longer mounts any of the six).
  * - 4585-P06 the homes render their tabs and mount the panels (DataHub:
  *   DataProvidersPanel + BYOK cards; SecurityHub: ProfileSection).
- * - 4585-P07 nav counts move: routes 44, navOrders 0..30, sub-menu groups
- *   17, surfaces 23.
+ * - 4585-P07 nav shape derives from the registry (#7838: no hand counts).
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
@@ -95,6 +94,14 @@ import {
 } from "../src/client/deepLinks";
 import { PLATFORM_ADMIN_TABS } from "../src/client/PlatformAdminPage";
 import { navConfigData } from "@supra/exp";
+import {
+  expectedNavOrders,
+  navEntryIdsInOrder,
+  navNeighbours,
+  registryDeepLinkSurfaces,
+  registryRouteIds,
+  subMenuGroupIds,
+} from "./navRegistryDerived";
 
 const here = join(process.cwd());
 function read(rel: string): string {
@@ -111,6 +118,8 @@ const REMAINING_PLATFORM_ADMIN = [
   "api-keys",
   "tenants",
   "channels",
+  // #7858 slice 6 adds SupraPub Delivery after Channels.
+  "suprapub",
   "accounts",
   "engine-tuning",
   // #6151 S4 adds Nav & Menu Access last.
@@ -256,7 +265,7 @@ describe("4585-P04 old Platform Admin addresses redirect (#4585)", () => {
     expect(legacyPlatformAdminHubRedirect("?tab=data-hub&view=data-providers")).toBeNull();
   });
 
-  it("Platform Admin keeps exactly the eight remaining sections", () => {
+  it("Platform Admin keeps exactly the nine remaining sections", () => {
     expect(PLATFORM_ADMIN_TABS.map((t) => t.id)).toEqual([...REMAINING_PLATFORM_ADMIN]);
     const sections = (
       navConfigData.platformAdminSections as {
@@ -462,31 +471,31 @@ describe("4585-P06 the homes render their tabs and mount the panels (#4585)", ()
 });
 
 describe("4585-P07 nav counts move (#4585)", () => {
-  it("routes 47, navOrders 0..27, sub-menu groups 21, surfaces 31", () => {
+  it("routes, navOrders, sub-menu groups, and surfaces derive from the registry", () => {
     const routes = navConfigData.routes as {
       id: string;
       navEntry?: { navOrder: number };
     }[];
-    // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
-    // Issue #5169: the Observability route joins the table; 45 → 46.
-    // PR #5256 (#3696): the nav-settings route joins the table; 46 → 47.
-    expect(routes).toHaveLength(47);
+    // #7838: sizes derive from the registry; uniqueness + ordering pin.
+    expect(routes.map((r) => r.id)).toEqual(registryRouteIds);
+    expect(new Set(routes.map((r) => r.id)).size).toBe(routes.length);
     const orders = routes
       .filter((r) => r.navEntry)
       .map((r) => r.navEntry!.navOrder)
       .sort((a, b) => a - b);
-    // S1 #4626 retires the Approvals + Options Flows nav entries: 31 -> 29.
-    // Issue 4682 retires the referrals, ads, and social nav entries
-    // into the one Marketing Hub route: 29 -> 27.
-    // Issue #5169 adds the Observability nav entry: 27 -> 28.
-    expect(orders).toEqual(Array.from({ length: 28 }, (_, i) => i));
-    const dataHub = routes.find((r) => r.id === "data-hub");
-    const securityHub = routes.find((r) => r.id === "security-hub");
-    expect(dataHub?.navEntry?.navOrder).toBe(25);
-    expect(securityHub?.navEntry?.navOrder).toBe(26);
-    expect(Object.keys(navConfigData.subMenus as Record<string, unknown>)).toHaveLength(21);
-    // Issue #6164: iaaa-admin-sections adds the 31st surface.
-    expect(SURFACE_TAB_DEFS).toHaveLength(31);
+    expect(orders).toEqual(expectedNavOrders());
+    // Ordering, not absolute slots: DataHub immediately precedes
+    // SecurityHub, and SecurityHub immediately precedes the last entry.
+    expect(navNeighbours("data-hub").next).toBe("security-hub");
+    expect(navNeighbours("security-hub").next).toBe(
+      navEntryIdsInOrder[navEntryIdsInOrder.length - 1],
+    );
+    expect(
+      Object.keys(navConfigData.subMenus as Record<string, unknown>).sort(),
+    ).toEqual([...subMenuGroupIds].sort());
+    expect(SURFACE_TAB_DEFS.map((d) => d.surface)).toEqual(
+      registryDeepLinkSurfaces.map((s) => s.surface),
+    );
     const platformAdmin = SURFACE_TAB_DEFS.find((d) => d.surface === "platform-admin");
     expect([...platformAdmin!.values]).toEqual([...REMAINING_PLATFORM_ADMIN]);
   });

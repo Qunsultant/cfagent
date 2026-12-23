@@ -118,7 +118,7 @@ describe("premium route inventory (extraction #371)", () => {
     // The E*TRADE block itself stays inline (not part of slice 08).
     // Issue #2482: its environment binding now resolves from the
     // persisted selection, never from the request header.
-    expect(dispatchSrc).toContain("resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env)");
+    expect(dispatchSrc).toContain("readBrokerEnvironmentStored(deps)");
   });
 });
 

@@ -124,7 +124,7 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
     // passes it through the context.
     // Issue #2482: it now resolves from the persisted selection, never
     // from the request header.
-    expect(dispatchSrc).toContain("resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env)");
+    expect(dispatchSrc).toContain("readBrokerEnvironmentStored(deps)");
     expect(dispatchSrc).toContain("requestedEnv,");
   });
 

@@ -53,7 +53,7 @@ export const SCREENING_FLAG_KEYS = {
   scheduledPaused: "screening.scheduledPaused",
 } as const;
 
-export type ScreeningSettingRead = (key: string) => string | null;
+export type ScreeningSettingRead = (key: string) => string | null | Promise<string | null>;
 export type ScreeningSettingWrite = (key: string, value: string) => void;
 
 export type ScreeningRolloutStage = "internal" | "paper" | "broader";
@@ -90,7 +90,7 @@ function settingsPortFor(sql: {
 /** Build a settings reader over any exec-shaped sql store (DO SqlStorage or DatabaseORM). */
 export function settingReadFromSql(sql: {
   exec: (q: string, ...a: unknown[]) => Iterable<unknown>;
-}): ScreeningSettingRead {
+}): (key: string) => string | null {
   return (key: string) => {
     const port = settingsPortFor(sql);
     port.ensureSchema();
@@ -134,12 +134,12 @@ const READ_FAILED = Symbol("screeningFlags.readFailed");
  * on: a stored value, an absent key (null — the flag's default
  * applies), and a failed read (READ_FAILED — the fail-safe applies).
  */
-function readSafe(
+async function readSafe(
   read: ScreeningSettingRead,
   key: string
-): string | null | typeof READ_FAILED {
+): Promise<string | null | typeof READ_FAILED> {
   try {
-    return read(key);
+    return await read(key);
   } catch (err) {
     structuredLog.error("screeningFlags.read_failed", {
       message: `[screeningFlags] read of ${key} failed; applying the fail-safe value`,
@@ -157,8 +157,8 @@ function readSafe(
  * An unrecognized stored value also falls back to `onError` rather
  * than guessing.
  */
-function readBool(read: ScreeningSettingRead, key: string, onError: boolean): boolean {
-  const raw = readSafe(read, key);
+async function readBool(read: ScreeningSettingRead, key: string, onError: boolean): Promise<boolean> {
+  const raw = await readSafe(read, key);
   if (raw === READ_FAILED) return onError;
   if (raw === null) return false;
   const v = raw.trim().toLowerCase();
@@ -168,22 +168,22 @@ function readBool(read: ScreeningSettingRead, key: string, onError: boolean): bo
 }
 
 /** Current rollout stage; absent/unknown/unreadable values read as the safest stage, "internal". */
-export function getScreeningRolloutStage(read: ScreeningSettingRead): ScreeningRolloutStage {
-  const raw = readSafe(read, SCREENING_FLAG_KEYS.rolloutStage);
+export async function getScreeningRolloutStage(read: ScreeningSettingRead): Promise<ScreeningRolloutStage> {
+  const raw = await readSafe(read, SCREENING_FLAG_KEYS.rolloutStage);
   return isScreeningRolloutStage(raw) ? raw : "internal";
 }
 
 /** Push-channel delivery wiring (Slack/email/webhook) is enabled. Default OFF; read failure = OFF. */
-export function isScreeningChannelsEnabled(read: ScreeningSettingRead): boolean {
-  return readBool(read, SCREENING_FLAG_KEYS.channelsEnabled, false);
+export async function isScreeningChannelsEnabled(read: ScreeningSettingRead): Promise<boolean> {
+  return await readBool(read, SCREENING_FLAG_KEYS.channelsEnabled, false);
 }
 
 /**
  * V2 weights may influence fit-discovery ranking. Default OFF (the #17
  * reviewed-config posture); read failure = OFF.
  */
-export function isWeightsV2RankingEnabled(read: ScreeningSettingRead): boolean {
-  return readBool(read, SCREENING_FLAG_KEYS.weightsV2Ranking, false);
+export async function isWeightsV2RankingEnabled(read: ScreeningSettingRead): Promise<boolean> {
+  return await readBool(read, SCREENING_FLAG_KEYS.weightsV2Ranking, false);
 }
 
 /**
@@ -192,8 +192,8 @@ export function isWeightsV2RankingEnabled(read: ScreeningSettingRead): boolean {
  * posture); read failure = OFF. The modifier never filters and never
  * rescores — flagged names rank below unflagged ones, nothing more.
  */
-export function isPortfolioContextEnabled(read: ScreeningSettingRead): boolean {
-  return readBool(read, SCREENING_FLAG_KEYS.portfolioContext, false);
+export async function isPortfolioContextEnabled(read: ScreeningSettingRead): Promise<boolean> {
+  return await readBool(read, SCREENING_FLAG_KEYS.portfolioContext, false);
 }
 
 /**
@@ -201,8 +201,8 @@ export function isPortfolioContextEnabled(read: ScreeningSettingRead): boolean {
  * key) = not paused; read failure = PAUSED (fail-closed, the
  * kill-switch idiom — a pause state that cannot be verified halts).
  */
-export function isScreeningScheduledPaused(read: ScreeningSettingRead): boolean {
-  return readBool(read, SCREENING_FLAG_KEYS.scheduledPaused, true);
+export async function isScreeningScheduledPaused(read: ScreeningSettingRead): Promise<boolean> {
+  return await readBool(read, SCREENING_FLAG_KEYS.scheduledPaused, true);
 }
 
 /**
@@ -210,25 +210,25 @@ export function isScreeningScheduledPaused(read: ScreeningSettingRead): boolean 
  * additive, honest-failing parser feature: default ON; only an explicit
  * off value disables it; an unreadable setting leaves it ON (logged).
  */
-export function isNlqFitDiscoveryEnabled(read: ScreeningSettingRead): boolean {
-  const raw = readSafe(read, SCREENING_FLAG_KEYS.nlqFitDiscovery);
+export async function isNlqFitDiscoveryEnabled(read: ScreeningSettingRead): Promise<boolean> {
+  const raw = await readSafe(read, SCREENING_FLAG_KEYS.nlqFitDiscovery);
   if (raw === READ_FAILED || raw === null) return true;
   return !FALSY.has(raw.trim().toLowerCase());
 }
 
 /** Snapshot of every screening flag, for the controls surface and the runbook checks. */
-export function readScreeningControls(read: ScreeningSettingRead): {
+export async function readScreeningControls(read: ScreeningSettingRead): Promise<{
   rolloutStage: ScreeningRolloutStage;
   channelsEnabled: boolean;
   nlqFitDiscovery: boolean;
   weightsV2Ranking: boolean;
   scheduledPaused: boolean;
-} {
+}> {
   return {
-    rolloutStage: getScreeningRolloutStage(read),
-    channelsEnabled: isScreeningChannelsEnabled(read),
-    nlqFitDiscovery: isNlqFitDiscoveryEnabled(read),
-    weightsV2Ranking: isWeightsV2RankingEnabled(read),
-    scheduledPaused: isScreeningScheduledPaused(read),
+    rolloutStage: await getScreeningRolloutStage(read),
+    channelsEnabled: await isScreeningChannelsEnabled(read),
+    nlqFitDiscovery: await isNlqFitDiscoveryEnabled(read),
+    weightsV2Ranking: await isWeightsV2RankingEnabled(read),
+    scheduledPaused: await isScreeningScheduledPaused(read),
   };
 }

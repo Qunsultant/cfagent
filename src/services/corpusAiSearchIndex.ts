@@ -12,7 +12,7 @@
  * (#2246): the items API over the private namespace binding, via
  * the ONE upload executor (runAiSearchIndexUpload in
  * src/agents/aiSearchPaths.ts) — this module is the corpus hook
- * beside src/services/reportAiSearchIndex.ts, not a second
+ * beside src/supra/supradoc/adapters/reportAiSearchIndex.ts, not a second
  * uploader.
  *
  * Contract (mirroring the report hook's discipline):
@@ -49,7 +49,7 @@
  *   every login, unlike kind "report" items.
  *
  * Issue #3527 S3: this hook is now the publish stage's corpus
- * executor. publishDocument (src/services/documentPublish.ts)
+ * executor. publishDocument (src/supra/supradoc/adapters/documentPublish.ts)
  * composes it for kind "corpus" documents, and the two call
  * sites that used to invoke the hook directly — the upload
  * route and this module's backfill leg below — consume the
@@ -69,7 +69,7 @@ import {
   type KnowledgeDocMeta,
   type SeedManifestEntry,
 } from "./knowledgeCorpus";
-import { r2KeyForStorageKey } from "./reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import type { BlobStore } from "./blobStorePorts";
 import {
   isAiSearchCorpusIndexingEnabled,
@@ -77,10 +77,7 @@ import {
   type AiSearchIndexDeps,
   type AiSearchIndexErrorToken,
 } from "../agents/aiSearchPaths";
-import {
-  publishDocument,
-  type PublishTargetOutcome,
-} from "./documentPublish";
+import { publishDocument, type PublishTargetOutcome } from "@supra/doc/publish";
 import { AgentErrorCode } from "../aspects/errorCodes";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

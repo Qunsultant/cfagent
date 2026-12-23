@@ -39,12 +39,7 @@ import {
   buildSchedulePayload,
   type StageChainConfig,
 } from "../src/trading/screeningSchemas";
-import {
-  planDeliveryFollowups,
-  planInitialFollowups,
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { planDeliveryFollowups, planInitialFollowups, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,

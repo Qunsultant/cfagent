@@ -61,11 +61,11 @@ function formatSeconds(seconds: number): string {
 export async function fetchScheduleControls(
   fetchImpl: typeof fetch = fetch,
 ): Promise<ScheduleControlsViewResponse> {
-  const res = await fetchImpl("/api/schedules/controls");
+  const res = await fetchImpl("/api/v2/tik/api_tik_schedule_controls_get");
   if (!res.ok) {
     throw new Error(`Reading the schedule controls failed (HTTP ${res.status}).`);
   }
-  return (await res.json()) as ScheduleControlsViewResponse;
+  const body = await res.json() as { data?: ScheduleControlsViewResponse }; return (body.data ?? body) as ScheduleControlsViewResponse;
 }
 
 export interface ScheduleControlsPanelProps {
@@ -127,11 +127,11 @@ export function ScheduleControlsPanel({ initialView = null }: ScheduleControlsPa
       setBusy(key);
       setError(null);
       try {
-        const { data, error, response } = await platformApiClient.POST("/api/schedules/controls", {
+        const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_controls_update", {
           headers: { "Content-Type": "application/json" },
           body: patch,
         });
-        const body = (response.ok ? data : null) as
+        const body = (response.ok ? ((data as unknown as { data?: unknown })?.data ?? data) : null) as
           | (ScheduleControlsViewResponse & { error?: string; code?: string })
           | null;
         if (!response.ok || !body) {

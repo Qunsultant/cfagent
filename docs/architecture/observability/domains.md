@@ -23,7 +23,7 @@ uses both. They answer different questions.
 
 ### 1.1 The federated executive platforms (governance model)
 
-`docs/agentic-org/platforms.md` proposes a **federated** agentic operating
+`docs/supra/hubs/README.md` proposes a **federated** agentic operating
 model: each executive owns a domain platform over a shared architecture and
 control plane, and every platform improves through a governed
 evidence-to-change loop. **That document is a PROPOSAL, not adopted policy.**
@@ -241,7 +241,7 @@ itself is the umbrella, not a record.
 | S2 | Metrics | #5082 | One metrics model + store (S2). The #1819 resource rollup (`src/data/d1ResourceRollupAdapter.ts`, D1 `resource_daily_rollups`) lives here. Health + SLOs live here as metrics. | **Planned** (the #1819 rollup itself is Live) |
 | S3 | Tracing | #2808 | Trace spine: `traceparent` + D1 `agent_mesh_trace_hops` + `GET /api/traces`. OTel spans are the instrumentation; #2808's harmonization program stays parked. | **Built** (OTel span instrumentation merged; the mesh spine is Live, proof pending) |
 | S4 | Error-reporting | #5083 | One owner + one alerting path (`src/observability/otelAlerting.ts`, `createAlertingPort`). Consumes logs/metrics/audit; never replaces them. Slack (SCREENER_SLACK_CHANNEL) AND email (CHANNEL_EMAIL_PRINCIPALS), both. First consumers: sweep stuck-run, cap alert, CI failure alerts. Placeholder rules (S7 defines the real catalog). | **Built** |
-| S5 | Audit | #5084 | One audit store: the canonical store is the IAAA audit store (contract `src/data/auditLogPorts.ts`, `recordAuditEvent` in `src/security/iaaaAudit.ts`, wiring `createWiredAuditStore` in `src/security/iaaaAuditStore.ts`, SessionStore DO `audit-append` on `iaaa-audit:` keys). The audit-append client is single-sourced in `createAuditLogStore` (`src/data/auditLogStoreImpl.ts`); `createAtomicAuditStore` is a thin adapter over it. Decision + evidence: `docs/architecture/security/audit-canonical-store-5084.md`. The #1688 report family is a projection of different events, not a duplicate; the Audit Vault page reads the older `mas_events` record (own decision, #5264). | **Built** |
+| S5 | Audit | #5084 | One audit store: the canonical store is the IAAA audit store (contract `src/data/auditLogPorts.ts`, `recordAuditEvent` in `src/security/iaaaAudit.ts`, wiring `createWiredAuditStore` in `src/security/iaaaAuditStore.ts`, SessionStore DO `audit-append` on `iaaa-audit:` keys). The audit-append client is single-sourced in `createAuditLogStore` (`src/data/auditLogStoreImpl.ts`); `createAtomicAuditStore` is a thin adapter over it. Decision + evidence: `docs/architecture/security/sechub-architecture.md`. The #1688 report family is a projection of different events, not a duplicate; the Audit Vault page reads the older `mas_events` record (own decision, #5264). | **Built** |
 | S6 | Recording | #5085 | One runs ledger / run-row model (the #4002 rule). Reconciles runs ledger vs Audit Vault vs Loop status into one source of truth for "did the run happen": the ledger is the source of truth, the Audit Vault records authorisation/attribution, the Loop status reads the ledger (`src/services/stockCopilotLedger.ts`). A failed ledger write is named through one shared namer (`nameLedgerWriteFailure`, audit + coded OBS-1020). Decision + evidence: `docs/architecture/observability/recording-one-ledger-5085.md`. | **Built** |
 | S7 | Coded messages + externalized config | #5086 | One message catalog (stable `OBS-####` codes + severity per message) and one config port. All thresholds, severities, retention, sampling, and the catalog live in config. | **Planned** |
 | S8 | Dashboard | #5087 | One dashboard surfacing ALL areas in one view. Health + SLOs surface here as metric thresholds. | **Planned** |
@@ -868,7 +868,7 @@ domains their tenant uses. Tenant-level management is:
   (Analytics Engine mapping), `tenantObservabilityView.ts`
   (per-tenant view), `resourceEventGuard.ts` (fold + cardinality
   guard), `scheduledJobOutcomes.ts`, `alertingList.ts`.
-- `docs/agentic-org/platforms.md` — the federated executive
+- `docs/supra/hubs/README.md` — the federated executive
   platforms (PROPOSAL, not adopted policy).
 - `docs/architecture/agentic/job-system.md` — the J1–J7 job system
   (Epic #3533). Note: that doc still shows J2 IN PROGRESS; the

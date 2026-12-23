@@ -76,6 +76,7 @@ import {
 import { buildFeedJobRegistry } from "@supra/tap";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { withVerificationAspect } from "../supra/supraflo/core/verificationAspect";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -591,6 +592,10 @@ export interface EnrichComputation {
   joinMissingSymbols: string[];
   /** True when a configured join dataset had no usable copy. */
   joinDatasetMissing: boolean;
+  /** Join datasets with no usable copy, named (#7654 partial cause). */
+  missingJoinDatasets: string[];
+  /** Why the run is partial, named; null when completed. */
+  partialCause: string | null;
 }
 
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
@@ -639,6 +644,7 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
   // Fundamentals join maps, per join source.
   const joinRows = new Map<string, Map<string, Record<string, unknown>>>();
   let joinDatasetMissing = false;
+  const missingJoinDatasets: string[] = [];
   // Per-join-source missingness (#3931): a missing technicals copy must not
   // mislabel fundamentals gaps as join_dataset_missing (and vice versa).
   // joinDatasetMissing stays the any-missing flag that drives partial status.
@@ -654,6 +660,7 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
     const artifact = input.joinArtifacts.get(source.feedJobId);
     if (!artifact) {
       joinDatasetMissing = true;
+      missingJoinDatasets.push(`${source.feedJobId} (${source.dataset})`);
       if (source.dataset === "fundamentals") fundamentalsJoinMissing = true;
       continue;
     }
@@ -1038,6 +1045,12 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
     elementCoverage: coverage,
     joinMissingSymbols: [...joinMissing].sort(),
     joinDatasetMissing,
+    missingJoinDatasets,
+    partialCause: joinDatasetMissing
+      ? `join_dataset_missing: no usable persisted copy for ${missingJoinDatasets.join(", ")} — run those feed jobs first`
+      : joinMissing.size > 0
+        ? `join_symbols_missing: ${joinMissing.size} symbol(s) absent from join datasets`
+        : null,
   };
 }
 
@@ -1127,6 +1140,8 @@ export interface EnrichRunResult {
   inputArtifactId: string | null;
   inputRunId: string | null;
   elementCoverage: EnrichedDatasetArtifact["elementCoverage"];
+  /** Why partial, named (#7654); null when completed/failed. */
+  partialCause?: string | null;
 }
 
 /**
@@ -1167,7 +1182,22 @@ export async function runEnrichJob(
     },
   ): Promise<EnrichRunResult> => {
     const finishedAt = new Date(opts.nowMs ?? Date.now()).toISOString();
-    const artifact = await deps.enrichedStore.store({
+    // Issue #7654 — verified success only: persisted enriched
+    // row count must equal received before reporting success.
+    let storedId = "";
+    const artifact = await withVerificationAspect(
+      {
+        operation: `enrich.persist:${def.id}`,
+        expected: partial.rows.length,
+        readPersistedCount: async () => {
+          // By id, not latest: parallel shards store concurrently.
+          const runs = await deps.enrichedStore.listRuns(def.id, 50);
+          const persisted = runs.find((r) => r.id === storedId);
+          return persisted ? persisted.rows.length : 0;
+        },
+      },
+      async () => {
+        const stored = await deps.enrichedStore.store({
       jobId: def.id,
       feedJobId: def.feedJobId,
       sourceId: def.sourceId,
@@ -1204,7 +1234,11 @@ export async function runEnrichJob(
         errorMessage: partial.errorMessage,
       },
       nowIso: finishedAt,
-    });
+        });
+        storedId = stored.id;
+        return stored;
+      },
+    );
     if (partial.status === "failed") {
       structuredLog.warn(ENRICH_JOB_RUN_FAILED, {
         message: `[enrichJobs] ${partial.codedError ?? "ENRICH_RUN_FAILED"}: enrich job "${def.id}" run ${runId} failed (${partial.errorMessage ?? "no detail"})`,
@@ -1226,6 +1260,7 @@ export async function runEnrichJob(
       inputArtifactId: partial.inputArtifact?.id ?? null,
       inputRunId: partial.inputArtifact?.run.runId ?? null,
       elementCoverage: partial.elementCoverage,
+      partialCause: partial.partialCause ?? null,
     };
   };
 
@@ -1338,6 +1373,7 @@ export async function runEnrichJob(
     rows: computation.rows,
     gaps: computation.gaps,
     elementCoverage: computation.elementCoverage,
+    partialCause: computation.partialCause,
     inputArtifact,
   });
 }

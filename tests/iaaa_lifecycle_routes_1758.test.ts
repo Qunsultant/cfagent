@@ -2,11 +2,11 @@
  * Issue #1758 (#1717 lifecycle wiring) — TDD Red-first route tests.
  *
  * Worker-fetch harness (same pattern as tests/iaaa_access_request_routes.test.ts):
- * - POST /api/iaaa/membership/grant: admin grant route (was module-only).
- * - POST /api/iaaa/membership/revoke + /edit: panel mutation actions.
- * - GET /api/iaaa/memberships: list-all (was missing from MembershipStore).
- * - POST /api/iaaa/deactivate: self-service deactivation (F-17).
- * - POST /api/iaaa/offboard: admin offboarding via the session registry —
+ * - POST /api/v2/sec/iaaa/membership/grant: admin grant route (was module-only).
+ * - POST /api/v2/sec/iaaa/membership/revoke + /edit: panel mutation actions.
+ * - GET /api/v2/sec/iaaa/memberships: list-all (was missing from MembershipStore).
+ * - POST /api/v2/sec/iaaa/deactivate: self-service deactivation (F-17).
+ * - POST /api/v2/sec/iaaa/offboard: admin offboarding via the session registry —
  *   the caller never supplies session ids (F-16 bulk revocation).
  */
 import { describe, expect, it, vi } from "vitest";
@@ -184,7 +184,7 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
   it("grants a tenant role for a tenant-admin with fresh auth", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: "v1:newuser000000000000000000000000000000000000000000001",
         roleBindings: [{ role: "member", scope: "tenant" }],
       }, ADMIN_SESSION),
@@ -201,7 +201,7 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
   it("refuses self-grant even for an admin", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: ADMIN_ID,
         roleBindings: [{ role: "auditor", scope: "tenant" }],
       }, ADMIN_SESSION),
@@ -216,7 +216,7 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
     const { env } = await makeEnv();
     const grant = (cookie?: string) =>
       worker.fetch(
-        req("POST", "/api/iaaa/membership/grant", {
+        req("POST", "/api/v2/sec/iaaa/membership/grant", {
           internalUserId: TARGET_ID,
           roleBindings: [{ role: "member", scope: "tenant" }],
         }, cookie),
@@ -232,7 +232,7 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
     // Issue #3155 (Q9): the first platform admin's grant
     // proposes (202); a second platform admin confirms it (201).
     const platformProposed = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: "v1:newplatform0000000000000000000000000000000000000001",
         roleBindings: [{ role: "platform-admin", scope: "platform" }],
       }, PLATFORM_SESSION),
@@ -240,7 +240,7 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
     );
     expect(platformProposed.status).toBe(202);
     const platformGrant = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: "v1:newplatform0000000000000000000000000000000000000001",
         roleBindings: [{ role: "platform-admin", scope: "platform" }],
       }, PLATFORM2_SESSION),
@@ -248,7 +248,7 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
     );
     expect(platformGrant.status).toBe(201);
     const tenantGrant = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: "v1:newplatform0000000000000000000000000000000000000001",
         roleBindings: [{ role: "member", scope: "tenant" }],
       }, PLATFORM_SESSION),
@@ -261,19 +261,19 @@ describe("admin grant route (#1758 F-14/F-15)", () => {
 describe("membership revoke / edit / list (#1758 F-21)", () => {
   it("revokes a tenant membership for a tenant-admin and lists all tenant memberships", async () => {
     const { env, membershipIds } = await makeEnv();
-    const list = await worker.fetch(req("GET", "/api/iaaa/memberships", undefined, ADMIN_SESSION), env);
+    const list = await worker.fetch(req("GET", "/api/v2/sec/iaaa/memberships", undefined, ADMIN_SESSION), env);
     expect(list.status).toBe(200);
     const listBody = (await list.json()) as { memberships: Array<{ membershipId: string }> };
     expect(listBody.memberships.some((m) => m.membershipId === membershipIds.target)).toBe(true);
     const revoke = await worker.fetch(
-      req("POST", "/api/iaaa/membership/revoke", { membershipId: membershipIds.target }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/revoke", { membershipId: membershipIds.target }, ADMIN_SESSION),
       env,
     );
     expect(revoke.status).toBe(200);
-    expect((await worker.fetch(req("GET", "/api/iaaa/memberships", undefined, MEMBER_SESSION), env)).status).toBe(403);
+    expect((await worker.fetch(req("GET", "/api/v2/sec/iaaa/memberships", undefined, MEMBER_SESSION), env)).status).toBe(403);
     expect(
       (await worker.fetch(
-        req("POST", "/api/iaaa/membership/revoke", { membershipId: "no-such-id" }, ADMIN_SESSION),
+        req("POST", "/api/v2/sec/iaaa/membership/revoke", { membershipId: "no-such-id" }, ADMIN_SESSION),
         env,
       )).status,
     ).toBe(404);
@@ -282,7 +282,7 @@ describe("membership revoke / edit / list (#1758 F-21)", () => {
   it("edits a membership by granting the new bindings then revoking the old record", async () => {
     const { env, membershipIds } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/edit", {
+      req("POST", "/api/v2/sec/iaaa/membership/edit", {
         membershipId: membershipIds.target,
         roleBindings: [{ role: "auditor", scope: "tenant" }],
       }, ADMIN_SESSION),
@@ -300,17 +300,17 @@ describe("self-service deactivation (#1758 F-17)", () => {
   it("requires the explicit confirmation literal", async () => {
     const { env } = await makeEnv();
     expect(
-      (await worker.fetch(req("POST", "/api/iaaa/deactivate", { confirm: true }, TARGET_SESSION_1), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/sec/iaaa/deactivate", { confirm: true }, TARGET_SESSION_1), env)).status,
     ).toBe(400);
     expect(
-      (await worker.fetch(req("POST", "/api/iaaa/deactivate", {}, TARGET_SESSION_1), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/sec/iaaa/deactivate", {}, TARGET_SESSION_1), env)).status,
     ).toBe(400);
   });
 
   it("deactivates only the caller: sessions, keys, tokens, suppression, audit, cleared cookie", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/deactivate", { confirm: "deactivate" }, TARGET_SESSION_1),
+      req("POST", "/api/v2/sec/iaaa/deactivate", { confirm: "deactivate" }, TARGET_SESSION_1),
       env,
     );
     expect(res.status).toBe(200);
@@ -362,10 +362,10 @@ describe("self-service deactivation (#1758 F-17)", () => {
   it("refuses legacy sessions and unauthenticated callers", async () => {
     const { env } = await makeEnv();
     expect(
-      (await worker.fetch(req("POST", "/api/iaaa/deactivate", { confirm: "deactivate" }, LEGACY_SESSION), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/sec/iaaa/deactivate", { confirm: "deactivate" }, LEGACY_SESSION), env)).status,
     ).toBe(403);
     expect(
-      (await worker.fetch(req("POST", "/api/iaaa/deactivate", { confirm: "deactivate" }), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/sec/iaaa/deactivate", { confirm: "deactivate" }), env)).status,
     ).toBe(401);
   });
 });
@@ -374,7 +374,7 @@ describe("admin offboarding via the session registry (#1758 F-16)", () => {
   it("revokes sessions the caller never listed, plus keys and tokens", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/offboard", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/offboard", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
     );
     expect(res.status).toBe(200);
@@ -395,10 +395,10 @@ describe("admin offboarding via the session registry (#1758 F-16)", () => {
   it("refuses non-admins and unauthenticated callers", async () => {
     const { env } = await makeEnv();
     expect(
-      (await worker.fetch(req("POST", "/api/iaaa/offboard", { internalUserId: TARGET_ID }, MEMBER_SESSION), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/sec/iaaa/offboard", { internalUserId: TARGET_ID }, MEMBER_SESSION), env)).status,
     ).toBe(403);
     expect(
-      (await worker.fetch(req("POST", "/api/iaaa/offboard", { internalUserId: TARGET_ID }), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/sec/iaaa/offboard", { internalUserId: TARGET_ID }), env)).status,
     ).toBe(401);
   });
 });

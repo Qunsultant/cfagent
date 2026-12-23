@@ -157,8 +157,8 @@ describe("feed Run-now hang (#3992)", () => {
   it("concurrent dispatches: exactly one executes, the other refuses job_already_running", async () => {
     const { harness: h } = await makeHarness({ feedExecutionDeadlineMs: 5_000 });
     const results = await Promise.allSettled([
-      h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" }),
-      h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      h.control.runJob("yahoo-quotes", { trigger: "manual" }),
+      h.control.runJob("yahoo-quotes", { trigger: "manual" }),
     ]);
     const fulfilled = results.filter((r) => r.status === "fulfilled");
     const rejected = results.filter((r) => r.status === "rejected");
@@ -169,7 +169,7 @@ describe("feed Run-now hang (#3992)", () => {
     });
     const outcome = await (fulfilled[0] as PromiseFulfilledResult<{ completion?: Promise<{ state: string }> }>).value.completion!;
     expect(outcome.state).toBe("completed");
-    const runs = h.runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.outcome).toBe("success");
   });
@@ -181,7 +181,7 @@ describe("feed Run-now hang (#3992)", () => {
       if (record.state === "queued") return new Promise<never>(() => {});
       return originalSave(record);
     };
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await Promise.race([
       dispatch.completion!,
       new Promise<never>((_, reject) =>
@@ -190,11 +190,11 @@ describe("feed Run-now hang (#3992)", () => {
     ]);
     expect(outcome.state).toBe("failed");
     expect(outcome.error).toContain("FEED_DEADLINE_EXCEEDED");
-    const runs = h.runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.outcome).toBe("failure");
     expect(runs[0]?.error).toContain("FEED_DEADLINE_EXCEEDED");
-    const instance = await h.stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const instance = await h.stores.instances.getInstance("yahoo-quotes");
     expect(instance?.state).toBe("failed");
   });
 
@@ -206,7 +206,7 @@ describe("feed Run-now hang (#3992)", () => {
       refreshNeverSettles: true,
       env: { FEED_JOB_REFRESH_MS: "80" },
     });
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await Promise.race([
       dispatch.completion!,
       new Promise<never>((_, reject) =>

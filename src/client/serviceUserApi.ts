@@ -9,7 +9,7 @@
  * generated OpenAPI spec. The provision 202 branch is kept as a guard
  * for the #3309 async receipt contract — the handler is synchronous
  * today and never answers 202 (verified from
- * src/server/routes/handlers/serviceUser.ts), and the typed client
+ * src/supra/suprasec/doors/serviceUser.ts), and the typed client
  * does not poll: a 202 receipt is read from `response.status` and
  * returned as queued-not-done, never hidden. The server is the gate:
  * a 401 means not signed in, a 403 means the caller is not a
@@ -118,7 +118,7 @@ function errorMessage(error: unknown, status: number): string {
 export async function fetchServiceUserStatus(): Promise<ServiceUserStatus> {
   let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    result = await platformApiClient.GET("/api/admin/service-user/status");
+    result = await platformApiClient.GET("/api/v2/sec/admin/service-user/status");
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
@@ -150,7 +150,7 @@ export async function startServiceEtradeAuth(): Promise<{
 }> {
   let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    result = await platformApiClient.POST("/api/admin/service-user/etrade/start", {});
+    result = await platformApiClient.POST("/api/v2/sec/admin/service-user/etrade/start", {});
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
@@ -167,7 +167,7 @@ export async function startServiceEtradeAuth(): Promise<{
 export async function completeServiceEtradeAuth(verifier: string): Promise<void> {
   let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    result = await platformApiClient.POST("/api/admin/service-user/etrade/verifier", {
+    result = await platformApiClient.POST("/api/v2/sec/admin/service-user/etrade/verifier", {
       body: { verifier },
     });
   } catch {
@@ -184,7 +184,7 @@ export async function completeServiceEtradeAuth(verifier: string): Promise<void>
 export async function revokeServiceEtradeToken(): Promise<boolean> {
   let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    result = await platformApiClient.POST("/api/admin/service-user/etrade/revoke", {});
+    result = await platformApiClient.POST("/api/v2/sec/admin/service-user/etrade/revoke", {});
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
@@ -203,14 +203,14 @@ export async function revokeServiceEtradeToken(): Promise<boolean> {
  * queued-not-done guidance instead of success. Only a later status
  * read showing the platform tier provisioned counts as done. (The
  * handler is synchronous today and never answers 202 — verified
- * from src/server/routes/handlers/serviceUser.ts — so the 202
+ * from src/supra/suprasec/doors/serviceUser.ts — so the 202
  * branch is a guard for the #3309 async receipt contract, not a
  * live path.)
  */
 export async function provisionPlatformTier(): Promise<ProvisionOutcome> {
   let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    result = await platformApiClient.POST("/api/admin/service-user/provision", {
+    result = await platformApiClient.POST("/api/v2/sec/admin/service-user/provision", {
       body: { tier: "platform" },
     });
   } catch {

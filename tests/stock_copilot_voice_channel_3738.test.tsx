@@ -152,7 +152,7 @@ afterEach(() => {
 /* ------------------------------------------------------------------ */
 
 describe("issue #3738 â€” copilot channel switch defaults record current behavior", () => {
-  it("the code defaults live in ONE named table, complete over registrations Ã— channels (the #3741 seam)", () => {
+  it("the code defaults live in ONE named table, complete over registrations Ã— channels (the #3741 seam)", async () => {
     // No scattered fallbacks: the exported COPILOT_CHANNEL_DEFAULTS
     // table is the code-default layer, and every resolver default
     // resolution must agree with it cell for cell.
@@ -160,7 +160,7 @@ describe("issue #3738 â€” copilot channel switch defaults record current be
       for (const channel of CAPABILITY_CHANNELS) {
         const cell = COPILOT_CHANNEL_DEFAULTS[registrationId][channel];
         expect(typeof cell, `${registrationId}:${channel}`).toBe("boolean");
-        expect(resolveCopilotChannel({ registrationId, channel })).toMatchObject({
+        expect(await resolveCopilotChannel({ registrationId, channel })).toMatchObject({
           enabled: cell,
           source: "builtin",
         });
@@ -174,24 +174,24 @@ describe("issue #3738 â€” copilot channel switch defaults record current be
     });
   });
 
-  it("chat is ON for every registration (the base channel each renders today)", () => {
+  it("chat is ON for every registration (the base channel each renders today)", async () => {
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
-      const r = resolveCopilotChannel({ registrationId, channel: "chat" });
+      const r = await resolveCopilotChannel({ registrationId, channel: "chat" });
       expect(r).toMatchObject({ enabled: true, source: "builtin" });
     }
   });
 
-  it("voice is ON only for stock (the #3720 activation); general/options/biz have no voice channel wired", () => {
-    expect(resolveCopilotChannel({ registrationId: "stock", channel: "voice" }).enabled).toBe(true);
-    expect(resolveCopilotChannel({ registrationId: "general", channel: "voice" }).enabled).toBe(false);
-    expect(resolveCopilotChannel({ registrationId: "options", channel: "voice" }).enabled).toBe(false);
-    expect(resolveCopilotChannel({ registrationId: "biz", channel: "voice" }).enabled).toBe(false);
+  it("voice is ON only for stock (the #3720 activation); general/options/biz have no voice channel wired", async () => {
+    expect((await resolveCopilotChannel({ registrationId: "stock", channel: "voice" })).enabled).toBe(true);
+    expect((await resolveCopilotChannel({ registrationId: "general", channel: "voice" })).enabled).toBe(false);
+    expect((await resolveCopilotChannel({ registrationId: "options", channel: "voice" })).enabled).toBe(false);
+    expect((await resolveCopilotChannel({ registrationId: "biz", channel: "voice" })).enabled).toBe(false);
   });
 
-  it("webhooks/email/slack are OFF per registration (class-level channels, no registration surface)", () => {
+  it("webhooks/email/slack are OFF per registration (class-level channels, no registration surface)", async () => {
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
       for (const channel of ["webhooks", "email", "slack"] as const) {
-        const r = resolveCopilotChannel({ registrationId, channel });
+        const r = await resolveCopilotChannel({ registrationId, channel });
         expect(r, `${registrationId}:${channel}`).toMatchObject({
           enabled: false,
           source: "builtin",
@@ -200,14 +200,14 @@ describe("issue #3738 â€” copilot channel switch defaults record current be
     }
   });
 
-  it("the model covers every registration Ã— every manifest channel", () => {
+  it("the model covers every registration Ã— every manifest channel", async () => {
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
-      const all = resolveCopilotChannels({ registrationId });
+      const all = await resolveCopilotChannels({ registrationId });
       expect(Object.keys(all).sort()).toEqual([...CAPABILITY_CHANNELS].sort());
     }
   });
 
-  it("registration ids and sourceTab carriers pin against the client registry", () => {
+  it("registration ids and sourceTab carriers pin against the client registry", async () => {
     const registryIds = getRegisteredCopilots().map((c) => c.id).sort();
     expect(registryIds).toEqual(["biz", "general", "options", "stock"]);
     for (const id of registryIds) {
@@ -225,8 +225,8 @@ describe("issue #3738 â€” copilot channel switch defaults record current be
 /* ------------------------------------------------------------------ */
 
 describe("issue #3738 â€” channel switch precedence (stored > env > default)", () => {
-  it("env decides when nothing is stored, and says so", () => {
-    const r = resolveCopilotChannel({
+  it("env decides when nothing is stored, and says so", async () => {
+    const r = await resolveCopilotChannel({
       registrationId: "stock",
       channel: "voice",
       env: { [COPILOT_CHANNELS_ENV]: "stock:voice=off" },
@@ -234,8 +234,8 @@ describe("issue #3738 â€” channel switch precedence (stored > env > default
     expect(r).toMatchObject({ enabled: false, source: "env" });
   });
 
-  it("a stored decision beats the env layer, and says so", () => {
-    const r = resolveCopilotChannel({
+  it("a stored decision beats the env layer, and says so", async () => {
+    const r = await resolveCopilotChannel({
       registrationId: "stock",
       channel: "voice",
       readSettingRaw: (key) =>
@@ -245,8 +245,8 @@ describe("issue #3738 â€” channel switch precedence (stored > env > default
     expect(r).toMatchObject({ enabled: false, source: "stored" });
   });
 
-  it("a stored ON beats an env OFF (the user's own setting wins both ways)", () => {
-    const r = resolveCopilotChannel({
+  it("a stored ON beats an env OFF (the user's own setting wins both ways)", async () => {
+    const r = await resolveCopilotChannel({
       registrationId: "stock",
       channel: "voice",
       readSettingRaw: (key) =>
@@ -256,8 +256,8 @@ describe("issue #3738 â€” channel switch precedence (stored > env > default
     expect(r).toMatchObject({ enabled: true, source: "stored" });
   });
 
-  it("an env entry for another registration does not decide this one", () => {
-    const r = resolveCopilotChannel({
+  it("an env entry for another registration does not decide this one", async () => {
+    const r = await resolveCopilotChannel({
       registrationId: "general",
       channel: "voice",
       env: { [COPILOT_CHANNELS_ENV]: "stock:voice=off" },
@@ -265,7 +265,7 @@ describe("issue #3738 â€” channel switch precedence (stored > env > default
     expect(r).toMatchObject({ enabled: false, source: "builtin" });
   });
 
-  it("malformed entries decide nothing and are reported as issues", () => {
+  it("malformed entries decide nothing and are reported as issues", async () => {
     const envParsed = parseEnvCopilotChannelEntries("stock:voice=maybe, bogus, stock:chat=off");
     expect(envParsed.decisions.get("stock:voice")).toBeUndefined();
     expect(envParsed.decisions.get("stock:chat")).toBe(false);
@@ -273,7 +273,7 @@ describe("issue #3738 â€” channel switch precedence (stored > env > default
     const storedParsed = parseStoredCopilotChannelEntries("voice=off, wat=on");
     expect(storedParsed.decisions.voice).toBe(false);
     expect(storedParsed.issues.length).toBeGreaterThanOrEqual(1);
-    const r = resolveCopilotChannel({
+    const r = await resolveCopilotChannel({
       registrationId: "stock",
       channel: "voice",
       env: { [COPILOT_CHANNELS_ENV]: "stock:voice=maybe" },
@@ -654,7 +654,7 @@ describe("issue #3794 â€” the Stock Copilot panel carries NO voice section 
 /* ------------------------------------------------------------------ */
 
 describe("issue #3738 â€” production-shaped config (environment.config.json defaults)", () => {
-  it("stock voice resolves ON from the env layer, and composes with the manifest activation", () => {
+  it("stock voice resolves ON from the env layer, and composes with the manifest activation", async () => {
     // Phase 3 (#6550): COPILOT_CHANNELS moved from wrangler.jsonc
     // vars into environment.config.json
     // (defaults.agent.copilotChannels); the production-shaped env
@@ -666,7 +666,7 @@ describe("issue #3738 â€” production-shaped config (environment.config.json
       [COPILOT_CHANNELS_ENV]: config.defaults?.agent?.copilotChannels,
     };
     expect(typeof vars[COPILOT_CHANNELS_ENV]).toBe("string");
-    const r = resolveCopilotChannel({
+    const r = await resolveCopilotChannel({
       registrationId: "stock",
       channel: "voice",
       env: vars as Record<string, unknown>,

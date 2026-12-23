@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatOrderNotificationPayload } from "../src/services/orderExecutionNotifier";
+import { formatOrderNotificationPayload } from "@supra/pub/delivery";
 
 describe("Issue #5155 (Sub-issue 1 of #5154) — Order Notification End-to-End Traceability", () => {
   it("renders userLogin, triggerSource, schedule/task, runId, traceId, and accountId in Slack and email payloads", () => {

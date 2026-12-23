@@ -19,7 +19,7 @@
  *   message (denials carry [FAILURE_MCP_PERMISSION_DENIED], #1744 /
  *   #1763), invalid params at -32602, unknown method/prompt at
  *   -32601;
- * - the mesh door's identity refusal (run_stock_screen with no
+ * - the mesh door's identity refusal (mcp_screener_screen_run with no
  *   acting identity) surfaces as -32000 with the refusal text.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -34,7 +34,7 @@ import {
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
   type McpPrincipal,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
@@ -137,7 +137,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
     const byName = (list: any[]) =>
       [...list].sort((a, b) => a.name.localeCompare(b.name));
     expect(byName(resp.result.tools)).toEqual(byName(MCP_TOOLS as any[]));
-    expect(resp.result.tools.map((t: any) => t.name)).toContain("run_stock_screen");
+    expect(resp.result.tools.map((t: any) => t.name)).toContain("mcp_screener_screen_run");
     expect(resp.result.tools.map((t: any) => t.name)).toContain("execute_nlq");
   });
 
@@ -213,12 +213,12 @@ describe("MCP server protocol acceptance (#2494)", () => {
     expect(resp.error?.message).toContain("[FAILURE_MCP_PERMISSION_DENIED]");
   });
 
-  it("surfaces the mesh door identity refusal for run_stock_screen with no acting identity", async () => {
+  it("surfaces the mesh door identity refusal for mcp_screener_screen_run with no acting identity", async () => {
     const resp = await send({
       jsonrpc: "2.0",
       id: 8,
       method: "tools/call",
-      params: { name: "run_stock_screen", arguments: {} },
+      params: { name: "mcp_screener_screen_run", arguments: {} },
     });
     expect(resp.result).toBeUndefined();
     expect(resp.error?.code).toBe(-32000);

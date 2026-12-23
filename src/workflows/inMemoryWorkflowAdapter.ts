@@ -65,7 +65,7 @@ import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../services/enrichPipelineJobs";
 import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../services/generatePipelineJobs";
-import { DELIVER_APPLY_STEP } from "../services/deliverPipelineJobs";
+import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
 import { STORE_APPLY_STEP } from "../services/storePipelineJobs";
 import {
   GOAL_ARTIFACTS_STEP,

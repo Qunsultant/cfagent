@@ -1,5 +1,5 @@
 /**
- * Issue #4651 — GET /api/security/pdp: session-gated read of the PDP's
+ * Issue #4651 — GET /api/v2/sec/pdp: session-gated read of the PDP's
  * policy-source resolution (IAAA_PDP_POLICY_SOURCE code|snapshot +
  * invalid flag) plus the frozen obligation policy and its live
  * evaluateWithObligations() coverage.
@@ -95,17 +95,17 @@ function req(method: string, path: string, cookie?: string) {
   });
 }
 
-describe("GET /api/security/pdp (#4651)", () => {
+describe("GET /api/v2/sec/pdp (#4651)", () => {
   it("refuses unauthenticated callers with 401", async () => {
     const { env } = await makeEnv();
-    const res = await worker.fetch(req("GET", "/api/security/pdp"), env, {} as any);
+    const res = await worker.fetch(req("GET", "/api/v2/sec/pdp"), env, {} as any);
     expect(res.status).toBe(401);
   });
 
   it("refuses non-platform callers with 403", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pdp", MEMBER_SESSION),
+      req("GET", "/api/v2/sec/pdp", MEMBER_SESSION),
       env,
       {} as any,
     );
@@ -115,7 +115,7 @@ describe("GET /api/security/pdp (#4651)", () => {
   it("returns the resolved policy source and the frozen obligations for a platform admin", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pdp", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pdp", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -144,7 +144,7 @@ describe("GET /api/security/pdp (#4651)", () => {
   it("flags an unusable platform switch as invalid, failing closed to code", async () => {
     const { env } = await makeEnv({ IAAA_PDP_POLICY_SOURCE: "bogus" });
     const res = await worker.fetch(
-      req("GET", "/api/security/pdp", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pdp", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -159,7 +159,7 @@ describe("GET /api/security/pdp (#4651)", () => {
       IAAA_PDP_POLICY_SNAPSHOT_JSON: JSON.stringify(exportPolicySnapshot()),
     });
     const res = await worker.fetch(
-      req("GET", "/api/security/pdp", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pdp", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -171,7 +171,7 @@ describe("GET /api/security/pdp (#4651)", () => {
   it("refuses non-GET methods with 405", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/security/pdp", PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/pdp", PLATFORM_SESSION),
       env,
       {} as any,
     );

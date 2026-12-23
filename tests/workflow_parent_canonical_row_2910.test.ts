@@ -50,8 +50,7 @@ import type { ShardJobStore } from "../src/data/shardJobPorts";
 import { MockD1Database } from "./mock-d1";
 
 type D1Database = any;
-import type { ReportDispatchDeps } from "../src/agents/orchestrator/reportDispatch";
-import { persistParentScreenReportCanonical } from "../src/agents/orchestrator/reportDispatch";
+import { type ReportDispatchDeps, persistParentScreenReportCanonical } from "@supra/pub/research";
 import {
   getCanonicalReport,
   listScheduledReports,
@@ -660,21 +659,22 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
     expect(body.opportunityCount).toBe(3);
     expect(body.universe).toBe("Nasdaq-100");
     expect(body.generatedArtifactIds).toEqual(["gen-art-1"]);
-    // Canonical generic formats are generated inline — the
-    // status says generated, the key stays null (#6087 owns
-    // per-format download keys; never fabricated here).
+    // #7146: generated only with a stored key. Formats rendered
+    // inline with no key are named failures, never keyless
+    // "generated" whose download cannot resolve.
     expect(body.pdfKey).toBeNull();
     expect(body.formatsGenerated).toEqual(expect.arrayContaining(["pdf", "csv"]));
-    expect(body.pdfStatus).toBe("generated");
-    // The generic chain renders no XLSX — missing stays
-    // truthful; per-format downloads are #6087, not faked.
+    expect(body.pdfStatus).toBe("failed");
+    expect(body.pdfError).toMatch(/ARTIFACT_KEY_MISSING/);
+    // The generic chain renders no XLSX — missing stays truthful.
     expect(body.xlsxStatus).toBe("missing");
-    expect(body.csvStatus).toBe("generated");
+    expect(body.csvStatus).toBe("failed");
+    expect(body.csvError).toMatch(/ARTIFACT_KEY_MISSING/);
     expect(body.stages.map((s: { stage: string; status: string }) => [s.stage, s.status])).toEqual([
       ["feed", "completed"],
       ["gather", "completed"],
       ["analysis", "completed"],
-      ["generation", "completed"],
+      ["generation", "failed"],
       ["recording", "completed"],
       ["delivery", "completed"],
     ]);
@@ -690,7 +690,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
       fanoutOutcome: null,
     });
     expect(summary.resultCount).toBe(3);
-    expect(summary.pdfStatus).toBe("generated");
+    expect(summary.pdfStatus).toBe("failed");
   });
 
   it("refuses a row without an owning userLogin, without throwing", async () => {

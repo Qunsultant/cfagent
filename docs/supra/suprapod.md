@@ -19,7 +19,7 @@ platform needs, defined and built once:
 
 | Capability | What the consumer gets |
 |---|---|
-| SupraSec | Identity, access, membership, policy enforcement, threat detection — who may do what, enforced at every door. |
+| SupraSec | Identity, access, membership, policy enforcement, threat detection, and secrets — who may do what, enforced at every door; secrets stored, rotated, and issued only through SupraSec. |
 | SupraReg | One registered identity, one validating reader, one resolution path for every platform-selectable thing. |
 | SupraSet | One canonical definition per configurable value, one resolution path, operator-manageable settings instead of code edits. |
 | SupraRec | The single run-ledger contract: what a run record is, what each stage records, where records live. |
@@ -141,7 +141,6 @@ catalogue listing and SupraPay owns the payment leg; what an extension
 costs is catalogue data, resolved through those capabilities, never a
 term of this definition.
 
-
 ## 7. Composition — platforms and capabilities
 
 Owner-directed composition (2026-12-12; COO request #7631). SupraPod
@@ -195,3 +194,50 @@ Rules of the composition:
   worker, thin agentic layer managing it over the same doors
   (suprahub-SW-15..18). The composition worker is a thin router: it
   routes and composes, and decides nothing about whether work runs.
+
+## 8. Hub composition — adding, removing, and moving capabilities
+
+A hub is a composition, not a codebase. Capability code lives in exactly
+one home (`src/supra/<capability>/`, one barrel); a hub worker composes
+capabilities, it never contains them. Moving a capability from one hub to
+another is a composition change, never a code move.
+
+**The three artifacts:**
+
+1. **Capability manifest** — one per capability home, owned by the
+   capability: slug, doors (REST `/api/v2/<slug>/*`, MCP `<slug>_*`),
+   dependency ports consumed, config families (SupraSet), records
+   written (SupraRec), identity requirements (SupraSec/SupraWho). The
+   capability declares itself; no other document describes it.
+2. **Hub composition** — one list per hub naming the capability slugs it
+   composes (e.g. TekHub = SupraFlo, SupraTik, SupraQue, SupraVia,
+   SupraPub; stewards SupraReg, SupraSet, SupraWho). Adding or removing
+   a capability is a one-line change to this list.
+3. **Generated worker** — the hub's entry, route registration, OpenAPI,
+   MCP surface, and lint boundaries are generated from manifests +
+   composition. Hand-editing generated composition files is drift; it is
+   also what makes parallel PRs conflict, so generation replaces it.
+
+**Validation (SupraReg, at build and in CI):** every dependency port is
+satisfied by a composed capability or a remote contract; no duplicate
+door slug across the composition; every capability is composed exactly
+once across all hubs; substrate capabilities are present in every
+deployment (composed locally or resolved remotely, never reimplemented).
+
+**Cross-hub consumption** goes through ports over portable contracts
+(HTTP, MCP, events) resolved in SupraReg — a consumer never imports
+another hub's internals and never knows which hub hosts a capability.
+Configuration stays in SupraSet, records in SupraRec, identity in
+SupraSec/SupraWho: none of it moves when composition changes.
+
+**Deployment shape:** one public entry (suprahub); hub workers are
+internal services (Docker service names locally, contract resolution in
+SupraReg generally), no per-hub subdomain. SupraPod is the first
+deployment composed this way — the base capabilities (§1) across their hubs — and
+is the worked example every later platform follows: same manifest, same
+composition list, same generator, same validation.
+
+**Current state (honest):** `config/platform-workers.json` is the static
+first cut of the registry and `src/platforms/tekhub/worker.ts` imports
+doors by hand. The manifest + generator step replaces both; until it
+lands, add/remove = registry entry + worker import + OpenAPI regen.

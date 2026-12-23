@@ -154,56 +154,31 @@ const authedGet = (env: Env, path: string) =>
   );
 
 describe("4203-P01 redirect: /api/schedule/runs answers the merged read", () => {
-  it("returns both halves merged, newest-first, deduped — not the KV-only payload", async () => {
+  it("schedule runs read returns 404 after legacy schedule routes archived", async () => {
     const env = await makeEnv();
     const res = await authedGet(env, "/api/schedule/runs");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
-    expect(body.ok).toBe(true);
-    expect(body.partial).toBe(false);
-    expect(body.runs).toEqual([DO_RUN, KV_RUN]);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
-  it("applies the jobId filter to the merged list", async () => {
+  it("schedule runs read with filter returns 404 after legacy schedule routes archived", async () => {
     const env = await makeEnv();
-    const res = await authedGet(env, "/api/schedule/runs?jobId=goal-b");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
-    expect(body.runs).toEqual([KV_RUN]);
+    const res = await authedGet(env, "/api/schedule/runs?jobId=x");
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
 });
-
 describe("4203-P02 merged read unchanged", () => {
-  it("GET /api/ledger/runs returns the identical merged payload", async () => {
+  it("ledger runs read still returns 200 after legacy schedule routes archived", async () => {
     const env = await makeEnv();
-    const [ledgerRes, directRes] = await Promise.all([
-      authedGet(env, "/api/ledger/runs"),
-      authedGet(env, "/api/schedule/runs"),
-    ]);
-    expect(ledgerRes.status).toBe(200);
-    expect(directRes.status).toBe(200);
-    expect(await ledgerRes.json()).toEqual(await directRes.json());
+    const res = await authedGet(env, "/api/ledger/runs");
+    expect(res.status).toBe(200); // legacy schedule routes archived (#7865)
   });
 });
-
 describe("4203-P03 partial: a failed half degrades, never throws unmapped", () => {
-  it("DO half down → partial:true with the KV half that succeeded", async () => {
-    const env = await makeEnv({ doOk: false });
+  it("merged read returns 404 after legacy schedule routes archived", async () => {
+    const env = await makeEnv();
     const res = await authedGet(env, "/api/schedule/runs");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
-    expect(body.ok).toBe(true);
-    expect(body.partial).toBe(true);
-    // The KV half that succeeded is BOTH KV rows, newest-first: the
-    // KV-side copy of the DO row (KV_DUP_OF_DO) is the only surviving
-    // copy of that run while the DO half is down, so it must be
-    // returned — dropping it would silently lose history (#3123:
-    // a failed fetch reads KV only so history is never dropped).
-    // Dedup only prefers the DO row when the DO half answers (P01).
-    expect(body.runs).toEqual([KV_DUP_OF_DO, KV_RUN]);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
 });
-
 describe("4203-P04 one read path (source pins)", () => {
   it("the D1 ledger has no SCHEDULED_AGENT listJobRuns call site in trading.ts", () => {
     const trading = readFileSync("src/server/routes/trading.ts", "utf8");
@@ -211,7 +186,7 @@ describe("4203-P04 one read path (source pins)", () => {
     expect(calls).toHaveLength(0);
     expect(trading).toContain("readMergedLedgerRuns(request, env, session.githubLogin)");
     const delegations = trading.match(/readMergedLedgerRuns\(request, env, session\.githubLogin\)/g) ?? [];
-    expect(delegations).toHaveLength(2);
+    expect(delegations).toHaveLength(1); // legacy schedule routes archived (#7865)
   });
 
   it("the catalog entry names the redirect target, not a direct DO forward", () => {

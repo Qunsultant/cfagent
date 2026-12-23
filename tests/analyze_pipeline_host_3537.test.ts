@@ -62,7 +62,7 @@ function makeHostContext(env: Partial<Env> = {}) {
   return { ctx, sql, d1 };
 }
 
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 
 function note(overrides: Partial<PipelineCompletionNote> = {}): PipelineCompletionNote {
@@ -95,10 +95,10 @@ describe("the enrich → analyze host hand-off (#3537)", () => {
     // dataset); the retired lineages run through the parameterized
     // job with the universe riding its enriched input.
     expect(pipelineAnalyzeJobIds()).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze",
-      "alpaca-nasdaq100-quotes-enrich-analyze",
-      "etrade-nasdaq100-quotes-enrich-analyze",
-      "public-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
+      "alpaca-quotes-enrich-analyze",
+      "etrade-quotes-enrich-analyze",
+      "public-quotes-enrich-analyze",
     ]);
   });
 
@@ -130,7 +130,7 @@ describe("the enrich → analyze host hand-off (#3537)", () => {
     const { ctx, d1 } = makeHostContext();
     await dispatchAnalyzeAfterEnrichCompletion(
       undefined, undefined, ctx,
-      note({ jobId: "yahoo-nasdaq100-quotes" }),
+      note({ jobId: "yahoo-quotes" }),
     );
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));

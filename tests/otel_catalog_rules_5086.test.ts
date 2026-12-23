@@ -32,8 +32,7 @@ import {
   type AlertReport,
   type AlertingPortDeps,
 } from "../src/observability/otelAlerting";
-import type { EmailSender } from "@supra/pub";
-import type { SlackPostFn } from "../src/agents/social/delivery";
+import type { EmailSender, SlackPostFn } from "@supra/pub";
 
 function makeSlackPost(): {
   fn: SlackPostFn;

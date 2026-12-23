@@ -30,6 +30,6 @@ describe("feed status on Workflows (#3530, #7523)", () => {
     await act(async()=>{ runNow.click(); await new Promise(r=>setTimeout(r,30)); });
     const post=calls.find(x=>x.method==="POST");
     expect(post?.url).toContain("/api/workflow-runs/run");
-    expect(JSON.parse(post!.body!)).toEqual({jobId:"yahoo-nasdaq100-quotes"});
+    expect(JSON.parse(post!.body!)).toEqual({jobId:"yahoo-quotes"});
   });
 });

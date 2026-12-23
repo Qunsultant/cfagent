@@ -1,17 +1,17 @@
 /** @vitest-environment jsdom */
 /**
- * Issue 4627 (S2 of 4625): stock-hub / screeners / assets-hub fresh-load
+ * Issue 4627 (S2 of 4625): stock-screener-v2 / screeners / assets-hub fresh-load
  * routing bug — the Trading Hub hardcoded initialTab="stocks" /
- * initialTab="forex" when it mounted StockHub / ScreenersHub, and the
+ * initialTab="forex" when it mounted EquityHub / ScreenersHub, and the
  * shared useUrlSyncedTabs hook adopts a valid initialTab at mount BEFORE
  * ever reading the URL. A fresh load / reload / bookmark / pasted link of
- * `?tab=stock-hub&view=research` therefore landed on stocks (live), and
+ * `?tab=stock-screener-v2&view=research` therefore landed on stocks (live), and
  * `?tab=assets-hub&view=futures` landed on forex.
  *
  * These pins mount the COMPOSED page — TradeHub with the URL
  * preset, the way a fresh load arrives — and assert the tab the URL
  * names is the tab that is active. Per-hub unit tests (which mount
- * StockHub / ScreenersHub directly, with no initialTab) cannot catch
+ * EquityHub / ScreenersHub directly, with no initialTab) cannot catch
  * this: the bug lives in the host handoff, not in either hub.
  *
  * Post-S1 (#4626) the retired `?tab=screeners` address redirects onto
@@ -56,7 +56,7 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
   });
 
   async function mountHub(
-    activeSubTab: "stock-hub" | "assets-hub",
+    activeSubTab: "stock-hub" | "stock-screener-v2" | "assets-hub",
     search: string,
   ) {
     window.history.replaceState(null, "", `/${search}`);
@@ -89,7 +89,7 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
     expect(activeTab?.textContent).toContain("Market Research");
   });
 
-  it("composed Stock Hub tabs keep a single template shell and write a unique view URL", async () => {
+  it("composed Equity Hub tabs keep a single template shell and write a unique view URL", async () => {
     await mountHub("stock-hub", "?tab=stock-hub&view=research");
     const newScreenTab = Array.from(container?.querySelectorAll('[role="tab"]') ?? [])
       .find((tab) => tab.textContent?.includes("Run a New Screen")) as HTMLButtonElement;
@@ -115,10 +115,18 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
     expect(activeTab?.textContent).toContain("Patterns");
   });
 
-  it("bare ?tab=stock-hub still lands on stocks (the default)", async () => {
+  it("bare ?tab=stock-hub lands on stocks; bare v2 is Fluent only", async () => {
     await mountHub("stock-hub", "?tab=stock-hub");
     expect(visiblePanel("cap-panel-stocks")).not.toBeNull();
     expect(container?.querySelector("#cap-panel-research")).toBeNull();
+    expect(container?.querySelector('[data-fluent-surface="true"]')).toBeNull();
+  });
+
+  it("bare ?tab=stock-screener-v2 renders Fluent page only, no EquityHub", async () => {
+    await mountHub("stock-screener-v2", "?tab=stock-screener-v2");
+    expect(container?.querySelector('[data-fluent-surface="true"]')).not.toBeNull();
+    expect(container?.textContent).toContain("Stock Screener v2");
+    expect(container?.querySelector("#cap-panel-stocks")).toBeNull();
   });
 
   it("fresh load of ?tab=assets-hub&view=futures lands on Futures, not forex", async () => {
@@ -149,11 +157,11 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
 });
 
 describe("host passes no hardcoded initialTab to either hub (#4627)", () => {
-  it("the Trading Hub mounts StockHub / ScreenersHub without initialTab, so the URL selects the tab", () => {
+  it("the Trading Hub mounts EquityHub / ScreenersHub without initialTab, so the URL selects the tab", () => {
     const hub = read("src/client/TradeHub.tsx");
-    expect(hub).not.toContain('renderStockHub("stocks")');
+    expect(hub).not.toContain('renderEquityHub("stocks")');
     expect(hub).not.toContain('renderScreenersHub("forex")');
-    expect(hub).toContain("renderStockHub()");
+    expect(hub).toContain("renderEquityHub()");
     expect(hub).toContain("renderScreenersHub()");
   });
 });

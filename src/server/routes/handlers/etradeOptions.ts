@@ -35,25 +35,8 @@ import { unauthenticatedResponse } from "./routeIdentity";
 import { executeOptionsRegenerate } from "./optionsRegenerate";
 import type { AgentContext } from "agents";
 import { ETradeService } from "../../../services/etrade";
-import {
-  DynamicOptionsScreener,
-  buildStrategyReportInput,
-  strategyReportArtifactLinks,
-  createOptionsScreeningProvider,
-  OPTIONS_SCREENING_PROVIDER_ID,
-  recommendOptionStrategies,
-  validateStrategyRequest,
-  validateStrategyProfile,
-  describeLlmInput,
-  OptionsDataAgent,
-  RecommendationAgent,
-  StrategyRiskAgent,
-  TradingPlatformRegistry,
-  platformChainSource,
-  type RiskProfile,
-  type StrategyScreenFilter,
-  type StrategyRequest,
-} from "../../../trading";
+import { DynamicOptionsScreener, createOptionsScreeningProvider, OPTIONS_SCREENING_PROVIDER_ID, recommendOptionStrategies, validateStrategyRequest, validateStrategyProfile, describeLlmInput, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, TradingPlatformRegistry, platformChainSource, type RiskProfile, type StrategyScreenFilter, type StrategyRequest } from "../../../trading";
+import { buildStrategyReportInput, strategyReportArtifactLinks } from "@supra/doc";
 import {
   parseOptionsDiscoveryRequest,
   parseOptionsScreenRequest,
@@ -69,7 +52,7 @@ import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../ty
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { deliverGatedSlack } from "@supra/pub";
-import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
+import { screenerOutcomeFromRunResult } from "@supra/pub/delivery";
 import { type PanelDiscoveryResult } from "../../../services/recommendationKernel";
 import {
   runComparePanelViaPipeline,
@@ -132,7 +115,7 @@ export interface EtradeOptionsRouteDeps {
    *  the tracked follow-up pipeline. Preferred over inline delivery
    *  whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
@@ -365,12 +348,12 @@ export async function handleEtradeOptionsRoutes(
     }
 
     if (path.endsWith("/etrade/options/scans/diff") && request.method === "GET") {
-      return handleOptionsScansDiff(request, url, sessionId, sql);
+      return handleOptionsScansDiff(request, url, sessionId, sql, deps);
     }
 
     const scanRunIdMatch = path.match(/\/etrade\/options\/scans\/([^/]+)$/);
     if (scanRunIdMatch && request.method === "GET") {
-      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch);
+      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch, deps);
     }
 
     // Issue #2180: discovery run report downloads (keys recorded on the

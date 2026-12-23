@@ -51,7 +51,7 @@ import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 
 function quote(symbol: string): MarketDataResearchQuote {
   return {
@@ -186,7 +186,7 @@ describe("enrich-job copilot tools (#3536)", () => {
   it("run_enrich_job enriches the persisted feed copy and returns its status", async () => {
     const { context, audits, stub } = await makeContext();
     // The feed job runs first (its persisted copy is the input).
-    await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+    await stub.runPipelineJob("yahoo-quotes");
     const result = (await new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context)) as any;
     expect(result.jobId).toBe(ENRICH_ID);
     expect(result.state).toBe("completed");
@@ -205,7 +205,7 @@ describe("enrich-job copilot tools (#3536)", () => {
 
   it("get + list report the merged status the UX renders", async () => {
     const { context, stub } = await makeContext();
-    await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+    await stub.runPipelineJob("yahoo-quotes");
     await new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context);
     const status = (await new GetEnrichJobStatusCommand().execute({ source: ENRICH_ID }, context)) as any;
     expect(status.jobId).toBe(ENRICH_ID);
@@ -217,7 +217,7 @@ describe("enrich-job copilot tools (#3536)", () => {
 
   it("manage_enrich_job retry re-runs through the control plane", async () => {
     const { context, stub } = await makeContext();
-    await stub.runPipelineJob("yahoo-nasdaq100-quotes");
+    await stub.runPipelineJob("yahoo-quotes");
     await new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context);
     const managed = (await new ManageEnrichJobCommand().execute(
       { source: "yahoo enrich", action: "retry" },

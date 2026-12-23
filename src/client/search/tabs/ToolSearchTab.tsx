@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, TextInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import { fetchMcpCatalog, type ClientMcpCatalog } from "../../mcpCatalog";
 import { REST_APIS_CATALOG } from "../../restEndpointsData";
 import type { SearchTabProps } from "../searchTabTypes";
 
 /**
  * Tool catalog tab — searches the served catalogue (GET
- * /api/mcp/catalog, #6438) instead of a hand-maintained client file.
+ * /api/v2/mcp/catalog, #6438) instead of a hand-maintained client file.
  * A newly registered tool appears here after deploy, with no
  * client-file edit. The load fails closed: a failed fetch renders an
  * error, never a stale list. Tool categories are the tools'

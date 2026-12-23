@@ -31,12 +31,12 @@ import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdap
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
   type FeedJobDefinition,
 } from "@supra/tap";
 import {
@@ -56,10 +56,6 @@ import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
 } from "../src/services/generatePipelineJobs";
-import {
-  ensureDeliverPipelineJobs,
-  type DeliverStepDeps,
-} from "../src/services/deliverPipelineJobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
@@ -86,15 +82,15 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const FEED_ID = "yahoo-nasdaq100-quotes";
-const FUND_ID = "yahoo-nasdaq100-fundamentals";
-const TECH_ID = YAHOO_NASDAQ100_TECHNICALS_JOB_ID;
-const SENT_ID = YAHOO_NASDAQ100_SENTIMENT_JOB_ID;
+const FEED_ID = "yahoo-quotes";
+const FUND_ID = "yahoo-fundamentals";
+const TECH_ID = YAHOO_TECHNICALS_JOB_ID;
+const SENT_ID = YAHOO_SENTIMENT_JOB_ID;
 const ENRICH_ID = `${FEED_ID}-enrich`;
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 function quote(symbol: string, price = 100): MarketDataResearchQuote {
   return {
@@ -274,10 +270,10 @@ describe("pipeline chain registry + catalog (#3540)", () => {
     // dataset); the retired lineages run through the parameterized
     // chain with the universe riding the feed input artifact.
     expect(registry.list().map((c) => c.id)).toEqual([
-      "pipe:yahoo-nasdaq100-quotes",
-      "pipe:alpaca-nasdaq100-quotes",
-      "pipe:etrade-nasdaq100-quotes",
-      "pipe:public-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
+      "pipe:alpaca-quotes",
+      "pipe:etrade-quotes",
+      "pipe:public-quotes",
     ]);
     const yahoo = registry.forId(CHAIN_ID)!;
     expect(yahoo.fundamentalsJobId).toBe(FUND_ID);
@@ -307,7 +303,7 @@ describe("pipeline chain registry + catalog (#3540)", () => {
     expect(chainStageNodePath(yahoo, "feed")).toBe("");
     expect(chainStageNodePath(yahoo, "enrich")).toBe("0/0/0/0");
     expect(chainStageNodePath(yahoo, "deliver")).toBe("0/0/0/0/0/0/0");
-    const alpaca = registry.forId("pipe:alpaca-nasdaq100-quotes")!;
+    const alpaca = registry.forId("pipe:alpaca-quotes")!;
     // #3930: every chain folds the parameterized fundamentals
     // node in — the alpaca chain's fundamentals node runs the
     // same job with the chain's universe as its input.
@@ -318,14 +314,14 @@ describe("pipeline chain registry + catalog (#3540)", () => {
     expect(alpaca.sentimentJobId).toBe(SENT_ID);
     expect(alpaca.nodes).toHaveLength(8);
     expect(alpaca.nodes.map((n) => n.jobId)).toEqual([
-      "alpaca-nasdaq100-quotes",
+      "alpaca-quotes",
       FUND_ID,
       TECH_ID,
       SENT_ID,
-      "alpaca-nasdaq100-quotes-enrich",
-      "alpaca-nasdaq100-quotes-enrich-analyze",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate",
-      "alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver",
+      "alpaca-quotes-enrich",
+      "alpaca-quotes-enrich-analyze",
+      "alpaca-quotes-enrich-analyze-generate",
+      "alpaca-quotes-enrich-analyze-generate-deliver",
     ]);
     expect(chainStageNodePath(alpaca, "deliver")).toBe("0/0/0/0/0/0/0");
     expect(registry.forStageJob(DELIVER_ID)?.id).toBe(CHAIN_ID);
@@ -341,7 +337,7 @@ describe("pipeline chain registry + catalog (#3540)", () => {
     // resolve, the hyphenated id form does not.
     expect(resolvePipelineChain("yahoo-nasdaq100-pipeline")).toBeNull();
     expect(resolvePipelineChain("alpaca pipeline")?.jobId).toBe(
-      "pipe:alpaca-nasdaq100-quotes",
+      "pipe:alpaca-quotes",
     );
     // The feed catalog's exact-unique bare "yahoo" (the Nasdaq-100
     // quotes job) inherits here, exactly as in every family.
@@ -352,10 +348,10 @@ describe("pipeline chain registry + catalog (#3540)", () => {
 
   it("the chain cadence knob overrides the head feed job's cadence", () => {
     const registry = buildPipelineChainRegistry({
-      PIPELINE_CHAIN_PIPE_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "15",
+      PIPELINE_CHAIN_PIPE_YAHOO_QUOTES_CADENCE_MINUTES: "15",
     });
     expect(registry.forId(CHAIN_ID)?.cadenceMinutes).toBe(15);
-    expect(registry.forId("pipe:alpaca-nasdaq100-quotes")?.cadenceMinutes).toBe(43200);
+    expect(registry.forId("pipe:alpaca-quotes")?.cadenceMinutes).toBe(43200);
   });
 });
 

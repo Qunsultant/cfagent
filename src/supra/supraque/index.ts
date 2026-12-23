@@ -9,4 +9,13 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { SUPRAQUE_IDENTITY } from "./core/identity";
+// Failed-delivery retry claim-check envelope (#7890, #7859).
+export {
+  DELIVERY_RETRY_DLQ,
+  DELIVERY_RETRY_EVENT_TYPE,
+  DELIVERY_RETRY_QUEUE,
+  buildDeliveryRetryEnvelope,
+  extractDeliveryRetryClaimCheck,
+  type DeliveryRetryClaimCheck,
+} from "./core/deliveryRetryEnvelope";

@@ -1,4 +1,5 @@
-import { ROUTES, hasNavEntry, getNavGroup, type RouteCategory, type RouteBadgeType, type NavEntryMeta } from "./routes";
+import { ROUTES, hasNavEntry, getNavGroup, type RouteCategory, type RouteBadgeType, type NavEntryMeta, type SurfaceAudience } from "./routes";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import { PLATFORM_ADMIN_NAV_ITEMS } from "./platformAdminConfig";
 import { navConfigData } from "@supra/exp";
 
@@ -21,6 +22,14 @@ export interface NavSubMenuItemConfig {
   url?: string;
   /** Open the address in a new tab (external pages only). */
   newTab?: boolean;
+  /**
+   * Persona composition this sub-item belongs to (#7838). Optional in
+   * the type because synthetic test fixtures omit it; every registry
+   * sub-menu entry carries one, and the built config stamps the
+   * parent synthetic item's audience onto sub-items whose registry
+   * home carries none (the platform-admin sections).
+   */
+  audience?: SurfaceAudience;
   subItems?: NavSubMenuItemConfig[];
 }
 
@@ -33,6 +42,13 @@ export interface NavMenuItemConfig {
   badge?: string;
   badgeType?: RouteBadgeType;
   description: string;
+  /**
+   * Persona composition this item belongs to (#7838). Optional in
+   * the type because synthetic test fixtures omit it; the registry
+   * always carries it — route-derived items take their route's
+   * audience, synthetic items their registry entry's.
+   */
+  audience?: SurfaceAudience;
   subItems?: NavSubMenuItemConfig[];
 }
 
@@ -82,6 +98,45 @@ const SUB_MENU_HOSTED_IDS = new Set<string>(
   navConfigData.hostedIds as unknown as string[],
 );
 
+/**
+ * A synthetic (non-route) left-nav item, externalized in the nav
+ * config data (nav-config.json `syntheticNavItems`, #7838): the
+ * menu parents and standalone entries that have no route of their
+ * own. `placement` says where the item lands — `section` plus one
+ * of `insertBefore` (before that item id in the section, appended
+ * when the anchor is absent), `insertAtStart`, `replaceSection`
+ * (the section holds exactly the replaceSection items, in registry
+ * order; route-derived items for the category do not repeat there),
+ * or `pushSection` (a new trailing section, titled `sectionTitle`,
+ * categorized by the item). `subItemsFrom` names the sub-menu
+ * source: a `subMenus` key, or `platformAdminSections` for
+ * PLATFORM_ADMIN_NAV_ITEMS. No synthetic label or description is
+ * hard-coded here; the registry is the one home.
+ */
+interface SyntheticNavItemConfig {
+  id: string;
+  label: string;
+  shortLabel?: string;
+  category: RouteCategory;
+  icon: string;
+  badge?: string;
+  badgeType?: RouteBadgeType;
+  description: string;
+  audience: SurfaceAudience;
+  subItemsFrom?: string;
+  placement: {
+    section: string;
+    insertBefore?: string;
+    insertAtStart?: boolean;
+    replaceSection?: boolean;
+    pushSection?: boolean;
+    sectionTitle?: string;
+  };
+}
+
+const SYNTHETIC_NAV_ITEMS: SyntheticNavItemConfig[] =
+  navConfigData.syntheticNavItems as unknown as SyntheticNavItemConfig[];
+
 export function buildDefaultLeftNavConfig(): LeftNavConfig {
   const navRoutes = ROUTES.filter(hasNavEntry).sort(
     (a, b) => a.navEntry.navOrder - b.navEntry.navOrder
@@ -102,112 +157,10 @@ export function buildDefaultLeftNavConfig(): LeftNavConfig {
           badge: meta.badge,
           badgeType: meta.badgeType,
           description: r.description,
+          audience: r.audience,
           ...(subItems ? { subItems } : {}),
         };
       });
-
-    // Add Goal Screen to Intelligence section directly under Options Screener and above Chat
-    if (sec.id === "section-intelligence") {
-      const chatIndex = items.findIndex((i) => i.id === "chat");
-      const insertAt = chatIndex !== -1 ? chatIndex : 2;
-      items.splice(insertAt, 0, {
-        id: "goal-screen",
-        label: "Goal Screen",
-        shortLabel: "Goal",
-        category: "Intelligence",
-        icon: "Goal",
-        badge: "Goal",
-        badgeType: "ai",
-        description: "Goal-driven screening flow with AI-orchestrated criteria",
-      }, {
-        id: "ooda",
-        label: "OODA",
-        shortLabel: "OODA",
-        category: "Intelligence",
-        icon: "Research",
-        badge: "OODA",
-        badgeType: "ai",
-        description: "Nightly OODA options research runs, stage detail, and track record",
-      });
-    }
-
-    // Add Platform Admin to Platform section
-    if (sec.id === "section-platform") {
-      items.unshift({
-        id: PLATFORM_ADMIN_NAV_ID,
-        label: "Platform Admin",
-        shortLabel: "Admin",
-        category: "Platform",
-        icon: "Settings",
-        badge: "Admin",
-        badgeType: "pro",
-        description: "Ads, tasks, keys, providers & IAAA",
-        subItems: PLATFORM_ADMIN_NAV_ITEMS,
-      });
-
-      // Issue #2974: insert Schedules before the Workflows item, whose
-      // id is "workflow-runs" (its label is "Workflows"). The "workflows"
-      // id is the FAQ page, a Workflows sub-menu entry — it never sits
-      // in Platform items, so looking it up always fell through to the
-      // end and Schedules landed last. Retargeting the lookup is what
-      // yields the Platform Admin, Schedules, Workflows order.
-      const workflowsIndex = items.findIndex((i) => i.id === "workflow-runs");
-      const insertAt = workflowsIndex !== -1 ? workflowsIndex : items.length;
-      items.splice(insertAt, 0, {
-        id: "schedules",
-        label: "Schedules",
-        shortLabel: "Schedules",
-        category: "Platform",
-        icon: "Schedules",
-        badge: "Cron",
-        badgeType: "neutral",
-        description: "The one scheduling surface for screening runs — create, pause, and inspect scheduled jobs",
-        // Issue #4561: one sub-menu entry per home view, from
-        // nav-config.json — the same attach-by-id idiom as the
-        // route-derived items above.
-        subItems: SUB_MENU_CONFIGS.schedules,
-      });
-    }
-
-    // Billing menus (issue #2968): the section holds three menu
-    // parents, not six top-level pages — the pages live as submenus
-    // (their routes are sub-menu-hosted above, so they do not repeat
-    // as top-level items). The "billing" parent shares its id with
-    // the Billing page route, like "workflow-runs" does today: the
-    // parent click toggles and lands on the Billing page.
-    if (sec.id === "section-billing") {
-      items.splice(
-        0,
-        items.length,
-        {
-          id: "orders",
-          label: "Orders",
-          shortLabel: "Orders",
-          category: "Billing",
-          icon: "Order",
-          description: "Checkout and the order history ledger",
-          subItems: SUB_MENU_CONFIGS.orders,
-        },
-        {
-          id: "billing",
-          label: "Billing",
-          shortLabel: "Billing",
-          category: "Billing",
-          icon: "Billing",
-          description: "Billing servicing and revenue analytics",
-          subItems: SUB_MENU_CONFIGS.billing,
-        },
-        {
-          id: "payments",
-          label: "Payments",
-          shortLabel: "Payments",
-          category: "Billing",
-          icon: "Payments",
-          description: "Payments and payment assurance",
-          subItems: SUB_MENU_CONFIGS.payments,
-        },
-      );
-    }
 
     return {
       id: sec.id,
@@ -217,23 +170,76 @@ export function buildDefaultLeftNavConfig(): LeftNavConfig {
     };
   });
 
-  // Dedicated Sandbox section
-  sections.push({
-    id: "section-sandbox",
-    title: "SANDBOX",
-    category: "Platform",
-    items: [
-      {
-        id: "sandbox",
-        label: "Sandbox",
-        shortLabel: "Sandbox",
-        category: "Platform",
-        icon: "Sandbox",
-        description: "Payment assurance and demo checkout sandbox",
-        subItems: SUB_MENU_CONFIGS.sandbox,
-      },
-    ],
-  });
+  // Synthetic items, in registry order, each placed by its
+  // placement rule. Sequential application is what preserves the
+  // historical order: two insertBefore items sharing one anchor
+  // land in registry order before it, and a section's
+  // replaceSection items replace the route-derived items once,
+  // then append in registry order.
+  const replacedSectionIds = new Set<string>();
+  for (const synthetic of SYNTHETIC_NAV_ITEMS) {
+    const subItems =
+      synthetic.subItemsFrom === undefined
+        ? undefined
+        : synthetic.subItemsFrom === "platformAdminSections"
+          ? // The platform-admin sections carry no audience of their
+            // own in the registry; stamp the parent item's so every
+            // built sub-item carries one.
+            PLATFORM_ADMIN_NAV_ITEMS.map((sub) => ({
+              ...sub,
+              audience: synthetic.audience,
+            }))
+          : SUB_MENU_CONFIGS[synthetic.subItemsFrom];
+    const item: NavMenuItemConfig = {
+      id: synthetic.id,
+      label: synthetic.label,
+      shortLabel: synthetic.shortLabel,
+      category: synthetic.category,
+      icon: synthetic.icon,
+      badge: synthetic.badge,
+      badgeType: synthetic.badgeType,
+      description: synthetic.description,
+      audience: synthetic.audience,
+      ...(synthetic.subItemsFrom !== undefined ? { subItems } : {}),
+    };
+
+    const { placement } = synthetic;
+    if (placement.pushSection) {
+      sections.push({
+        id: placement.section,
+        title: placement.sectionTitle ?? synthetic.label,
+        category: synthetic.category,
+        items: [item],
+      });
+      continue;
+    }
+    const section = sections.find((sec) => sec.id === placement.section);
+    if (!section) {
+      throw new BusinessError(
+        `syntheticNavItems: item "${synthetic.id}" names unknown section "${placement.section}"`,
+      );
+    }
+    if (placement.replaceSection) {
+      if (!replacedSectionIds.has(section.id)) {
+        section.items.splice(0, section.items.length);
+        replacedSectionIds.add(section.id);
+      }
+      section.items.push(item);
+    } else if (placement.insertAtStart) {
+      section.items.unshift(item);
+    } else if (placement.insertBefore !== undefined) {
+      const anchorIndex = section.items.findIndex(
+        (i) => i.id === placement.insertBefore,
+      );
+      section.items.splice(
+        anchorIndex === -1 ? section.items.length : anchorIndex,
+        0,
+        item,
+      );
+    } else {
+      section.items.push(item);
+    }
+  }
 
   return { sections };
 }
@@ -257,8 +263,9 @@ export type NavPersona = "platform-admin" | "tenant-admin" | "paid" | "non-paid"
  * (nav-config.json `personaDefaults`: persona → preset key, never
  * a map — the maps live in navPresets.ts, so no preset data is
  * duplicated). A saved preset overrides the default (S3); a
- * per-user allow-list caps it (S4). S1's four defaults are all
- * alltabs-equivalent, so the change is behavior-preserving on day one.
+ * per-user allow-list caps it (S4). Since #7838 the defaults are
+ * the persona compositions below: platform-admin → admin,
+ * tenant-admin → tenant, paid/non-paid → consumer.
  */
 const PERSONA_DEFAULTS = navConfigData.personaDefaults as unknown as Record<
   NavPersona,
@@ -281,6 +288,56 @@ export function personaDefaultPresetKey(persona: NavPersona): string {
 export function builtinPresetKeys(): string[] {
   const keys = navConfigData.presetKeys as unknown;
   return Array.isArray(keys) ? keys.filter((k): k is string => typeof k === "string") : [];
+}
+
+/**
+ * A persona composition key (#7838): one menu composition per
+ * surface audience. The composition named by an audience is the
+ * menu that audience sees by default; compositions nest
+ * (consumer ⊆ tenant ⊆ platform ⊆ admin) by registry data, not
+ * by derivation here.
+ */
+export type PersonaCompositionKey = SurfaceAudience;
+
+/**
+ * The persona compositions, externalized in the nav config data
+ * (nav-config.json `personaCompositions`): per composition key,
+ * the exact availability ids (top-level ids and
+ * `<parentId>:<subId>` sub-item keys, the
+ * enumerateNavAvailabilityIds format) that composition contains —
+ * sub-item granularity, so a parent can be present while some of
+ * its sub-items are not. navPresets.ts exposes each composition
+ * as a preset; the preset key for the platform composition is
+ * `platform-composition`, because `platform` already names the
+ * Platform-section preset.
+ */
+export const PERSONA_COMPOSITIONS: Record<PersonaCompositionKey, string[]> =
+  navConfigData.personaCompositions as unknown as Record<
+    PersonaCompositionKey,
+    string[]
+  >;
+
+export function isPersonaCompositionKey(
+  value: unknown,
+): value is PersonaCompositionKey {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(PERSONA_COMPOSITIONS, value)
+  );
+}
+
+/**
+ * The exact availability ids of one persona composition, in
+ * registry order (a copy; mutating it cannot corrupt the
+ * registry). An unknown key at runtime yields no ids.
+ */
+export function compositionAvailabilityIds(
+  key: PersonaCompositionKey,
+): string[] {
+  const ids = PERSONA_COMPOSITIONS?.[key];
+  return Array.isArray(ids)
+    ? ids.filter((id): id is string => typeof id === "string")
+    : [];
 }
 
 /**
@@ -391,6 +448,28 @@ export function enumerateNavAvailabilityIds(): string[] {
 export const DEFAULT_LEFT_NAV_CONFIG: LeftNavConfig = buildDefaultLeftNavConfig();
 
 /**
+ * The audience of one availability id (a top-level id or a
+ * `<parentId>:<subId>` sub-item key) in the built default config,
+ * or undefined when the id names no built item. A sub-item with
+ * no audience of its own reads as its parent's.
+ */
+export function navAudienceForAvailabilityId(
+  id: string,
+): SurfaceAudience | undefined {
+  for (const section of DEFAULT_LEFT_NAV_CONFIG.sections) {
+    for (const item of section.items) {
+      if (item.id === id) return item.audience;
+      for (const sub of item.subItems ?? []) {
+        if (navSubItemAvailabilityKey(item.id, sub.id) === id) {
+          return sub.audience ?? item.audience;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
  * Find a menu item within a LeftNavConfig by id.
  */
 export function findNavItemConfig(
@@ -412,6 +491,7 @@ export function findNavItemConfig(
               badge: sub.badge,
               badgeType: sub.badgeType,
               description: sub.description || "",
+              audience: sub.audience ?? item.audience,
             };
           }
         }
@@ -452,7 +532,7 @@ export function isNavItemOrSubItemActive(
       if (typeof window !== "undefined") {
         const view = new URLSearchParams(window.location.search).get("view");
         // Issue #4530: the Product Hub's sub-menu items are views of
-        // the hub tab, like the stock-hub precedent above. Issue #4575
+        // the hub tab, like the stock-screener-v2 precedent above. Issue #4575
         // adds the Audit & Vault host: its two entries are the audit
         // and nlq views of `?tab=audit-vault`. Issue #4638 adds the
         // Billing page the same way: its sub-menu items are the
@@ -469,6 +549,7 @@ export function isNavItemOrSubItemActive(
         if (
           (currentTab === "screeners" ||
             currentTab === "stock-hub" ||
+            currentTab === "stock-screener-v2" ||
             currentTab === "product-hub" ||
             currentTab === "audit-vault" ||
             currentTab === "marketing-hub" ||

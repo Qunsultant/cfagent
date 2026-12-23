@@ -209,3 +209,15 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Delivery-outcome record (#7890, #7861)
+
+SupraRec owns the delivery-outcome shape
+(`ports/deliveryOutcome.ts`: status, claim identity, channel,
+tenant/principal/correlation, attempt, bounded error, retry payload
+on failed records only) and its event-log adapter
+(`suprapub.delivery_outcome` over mas_events — the existing audit
+port, no new table). SupraPub records through the port; the queue
+retry consumer reads the claim-check record back by id.
+
+**DO-exit D1 adapters (#7530):** `src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts`, `src/supra/suprarec/adapters/d1RunRegistryAdapter.ts`, `src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts`, `src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

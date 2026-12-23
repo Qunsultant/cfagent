@@ -29,7 +29,7 @@ import {
   ManagePipelineChainCommand,
 } from "../src/mcps/openaimp/chainJobCommands";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -57,14 +57,11 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import {
-  ensureDeliverPipelineJobs,
-} from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
@@ -85,9 +82,9 @@ import type {
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const FEED_ID = "yahoo-nasdaq100-quotes";
+const FEED_ID = "yahoo-quotes";
 const DELIVER_ID = `${FEED_ID}-enrich-analyze-generate-deliver`;
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 function quote(symbol: string): MarketDataResearchQuote {
   return {
@@ -390,7 +387,7 @@ describe("pipeline-chain copilot tools (#3540)", () => {
       { source: "alpaca pipeline" },
       context,
     )) as any;
-    expect(view.jobId).toBe("pipe:alpaca-nasdaq100-quotes");
+    expect(view.jobId).toBe("pipe:alpaca-quotes");
     expect(view.frontier).toBe("feed");
     expect(view.stages).toHaveLength(5);
     expect(view.stages.every((s: { status: string }) => s.status === "not-run")).toBe(true);
@@ -401,10 +398,10 @@ describe("pipeline-chain copilot tools (#3540)", () => {
     const result = (await new ListPipelineChainsCommand().execute({}, context)) as any;
     // #7523 — 19 → 4: one parameterized chain per (source, dataset).
     expect(result.jobs.map((j: { jobId: string }) => j.jobId)).toEqual([
-      "pipe:yahoo-nasdaq100-quotes",
-      "pipe:alpaca-nasdaq100-quotes",
-      "pipe:etrade-nasdaq100-quotes",
-      "pipe:public-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
+      "pipe:alpaca-quotes",
+      "pipe:etrade-quotes",
+      "pipe:public-quotes",
     ]);
   });
 

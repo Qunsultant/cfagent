@@ -63,24 +63,19 @@ import { createProviderConfigAdapter } from "../data/createProviderConfigPorts";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { buildTrackRecord } from "./researchTrackRecord";
 import { loadResearchConfig } from "./researchConfig";
-import {
-  deliverResearchReport,
-  type ResearchDeliverDeps,
-} from "./researchDelivery";
+import { type ResearchDeliverDeps } from "@supra/pub/delivery";
+import { deliverResearchReport } from "@supra/pub/delivery";
+import { failedPublication, publicationFromGenerateStageOutput } from "@supra/pub/delivery";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
-import { REPORT_CONFIRMATION_TTL_MS } from "../agents/orchestrator/reportConfirmationTtl";
-import { getReportPdf, type BlobStorage } from "./reportBlobStore";
+import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
+import { getReportPdf, type BlobStorage } from "@supra/doc/storage";
 import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
-import { GenerateJobRegistry } from "./generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
-} from "../supra/supradoc/core/generateApply";
-import {
-  failedPublication,
-  publicationFromGenerateStageOutput,
-} from "./researchPublication";
+} from "@supra/doc";
 import {
   IDEM_PREFIX,
   TASK_PREFIX,
@@ -628,7 +623,7 @@ export function createWorkflowResearchStageServices(
     const confirmationStore = createReportConfirmationAdapter(env);
     const deliverDeps: ResearchDeliverDeps = {
       env,
-      getReportDispatchHitl: () => reportDispatchHitl,
+      getReportDispatchHitl: async () => reportDispatchHitl,
       createReportConfirmation: async (kind, payloadJson, reportId, createdBy) => {
         if (!confirmationStore) {
           throw new Error("research_report_confirmation_d1_unbound");

@@ -321,7 +321,7 @@ export function buildDiscoveryCaptureSubmission(input: {
 }
 
 /**
- * S4c (#4432): the Stock Hub "Schedule this screen" capture builds its
+ * S4c (#4432): the Equity Hub "Schedule this screen" capture builds its
  * create body HERE — the same builder module as the schedule form and
  * the discovery capture — instead of hand-assembling it in the hub. The
  * capture snapshots the hub new-screen form's merged filter (the same

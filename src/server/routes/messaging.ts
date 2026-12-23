@@ -22,26 +22,30 @@ import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute }
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { createIngressThrottle, pickWebhookSignature } from "../../api/ingress";
 import { handleCoreHealthRoutes } from "../../server/routes/core";
-import { handleAuthLoginRoutes } from "../../server/routes/auth";
-import { isAllowedOrigin, requireAuth } from "../auth";
+import { isAllowedOrigin, requireAuth } from "@supra/sec/doors/auth";
 import { zonedDateParts } from "../../schedule";
-import { SOCIAL_BRIEF_MAX_CHARS, isBriefDate } from "../../agents/social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS, approveAndPublish, rejectSocialDraft, handleSocialSlackInteraction, parseSocialAction } from "@supra/pub/delivery";
+import {
+  isBriefDate,
+  buildSocialEnv,
+  KNOWN_SOCIAL_CHANNELS,
+  parseSocialConfig,
+  createMemoryDryRunSink,
+  resolvePostUrl,
+  resolveSubmissionEndpoint,
+  createFetchSocialTransport,
+  checkAllTokenHealth,
+  ETradeWebhookService,
+} from "@supra/pub";
 import {
   createSocialBriefStoreFromEnv,
   createSocialStoresFromEnv,
 } from "../../data/d1SocialAdapter";
-import { buildSocialEnv, KNOWN_SOCIAL_CHANNELS, parseSocialConfig } from "../../agents/social/config";
-import { createMemoryDryRunSink, resolvePostUrl, resolveSubmissionEndpoint } from "../../agents/social/publisher";
-import { createFetchSocialTransport } from "../../agents/social/liveTransport";
-import { approveAndPublish, rejectSocialDraft } from "../../agents/social/approvalActions";
-import { checkAllTokenHealth } from "../../agents/social/tokenHealth";
-import { handleSocialSlackInteraction, parseSocialAction } from "../../agents/social/interactions";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
 import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
 import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
-import { ETradeWebhookService } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -306,11 +310,8 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
       },
     });
     if (agentResponse) return agentResponse;
-    // Slice 3 (#2902): login family moved to src/server/routes/auth.ts —
-    // /login, /auth/login/<id>, /auth/callback/<id>, /auth/logout,
-    // E*TRADE OAuth + public-OAuth families.
-    const authLoginResponse = await handleAuthLoginRoutes(request, env, url, path);
-    if (authLoginResponse) return authLoginResponse;
+    // #7780: login/public/etrade doors dispatch once via the
+    // unified auth-public domain app; no second call here.
     // Slice 2 (#2902): /health + /api/health moved to src/server/routes/core.ts.
     const healthResponse = await handleCoreHealthRoutes(request, env, url, path);
     if (healthResponse) return healthResponse;

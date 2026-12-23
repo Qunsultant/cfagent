@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Issue #6731 — Opportunity Hunt API on Hono in the Worker.
  *
@@ -12,6 +13,10 @@
  * adapter — the DO mas_reports store is never written.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class {} }));
+vi.mock("agents/x402", () => ({ withX402: (c: any) => c }));
 
 // #7412 — one sync mock of the @supra/tap barrel. Two mocks on main
 // (one per feed module) collapsed onto the barrel by the rewrite, so the
@@ -27,15 +32,19 @@ vi.mock("@supra/tap", () => ({
   createFeedDatasetAdapter: vi.fn(),
   buildFeedJobRegistry: vi.fn(),
   readPersistedTechnicalsBars: vi.fn(),
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-nasdaq100-technicals",
+  YAHOO_TECHNICALS_JOB_ID: "yahoo-technicals",
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+// Spread the real barrel (#7800): the import graph now reaches
+// registerSupraDocMcpTools through commands.ts, so a one-export mock
+// no longer satisfies it. Only runReportPipeline is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   runReportPipeline: vi.fn(),
 }));
 
@@ -44,8 +53,8 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "@supra/tap";
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
-import { runReportPipeline } from "../src/services/unifiedReportPipeline";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import { runReportPipeline } from "@supra/doc";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   handleOpportunityHuntRoutes,
@@ -58,7 +67,7 @@ import {
   resolveJobDefinitionSpec,
 } from "../src/config/jobDefinitionCatalog";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
-import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
+import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import {
   OpportunityHuntResultSchema,
 } from "../src/api/opportunityHuntSchemas";
@@ -312,9 +321,9 @@ describe("POST /api/opportunity-hunt/run (Hono, issue #6731)", () => {
 
   it("returns null for a non-hunt path so dispatch falls through", async () => {
     const res = await handleHuntApiRoutes(
-      huntReq("GET", "/api/me"),
+      huntReq("GET", "/api/v2/me"),
       HUNT_ENV,
-      "/api/me",
+      "/api/v2/me",
     );
     expect(res).toBeNull();
   });
@@ -670,18 +679,11 @@ describe("hunt job definition + catalog + spec (issue #6731)", () => {
     }
   });
 
-  it("merges the chanfana schemas into the OpenAPI spec (no not-yet-specified marker)", () => {
-    const spec = buildOpenApiSpec();
+  it("hunt operations are in the platform document (no not-yet-specified marker, #7706)", () => {
+    const spec = getPlatformOpenApiDocument();
     const paths = spec.paths as Record<string, Record<string, any>>;
-    expect([...HUNT_SPEC_PATHS].sort()).toEqual([
-      "/api/opportunity-hunt/report",
-      "/api/opportunity-hunt/report.pdf",
-      "/api/opportunity-hunt/run",
-    ]);
     const run = paths["/api/opportunity-hunt/run"];
     expect(run.post).toBeDefined();
-    expect(run.post.description).toContain("Requires an authenticated");
-    expect(run.description).not.toContain("schema: not yet specified");
     expect(JSON.stringify(run.post)).not.toContain(
       "schema: not yet specified",
     );

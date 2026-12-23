@@ -73,7 +73,7 @@ function makeHostContext(env: Partial<Env> = {}) {
   return { ctx, sql, d1 };
 }
 
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 async function pollRecords(
   d1: MockD1Database,
@@ -92,10 +92,10 @@ describe("the composed chains on the host (#3540)", () => {
   it("the host manages the nineteen chains, one per quotes lineage", () => {
     // #7523 — 19 → 4: one parameterized chain per (source, dataset).
     expect(pipelineChainJobIds()).toEqual([
-      "pipe:yahoo-nasdaq100-quotes",
-      "pipe:alpaca-nasdaq100-quotes",
-      "pipe:etrade-nasdaq100-quotes",
-      "pipe:public-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
+      "pipe:alpaca-quotes",
+      "pipe:etrade-quotes",
+      "pipe:public-quotes",
     ]);
   });
 
@@ -128,7 +128,7 @@ describe("the composed chains on the host (#3540)", () => {
     // #3930/#3931/#3932: the alpaca chain folds the fundamentals,
     // technicals, and sentiment nodes in, so its deliver stage
     // sits three levels deeper than the five-node chain.
-    expect(pipelineChainStageNodePath(undefined, undefined, ctx, "pipe:alpaca-nasdaq100-quotes", "deliver")).toBe("0/0/0/0/0/0/0");
+    expect(pipelineChainStageNodePath(undefined, undefined, ctx, "pipe:alpaca-quotes", "deliver")).toBe("0/0/0/0/0/0/0");
     expect(() => pipelineChainStageNodePath(undefined, undefined, ctx, CHAIN_ID, "publish")).toThrow(
       /PIPELINE_CHAIN_STAGE_UNKNOWN/,
     );
@@ -177,7 +177,7 @@ describe("the composed chains on the host (#3540)", () => {
     // no run records for any stage job on this host.
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));
-    expect(await store.listByJob("yahoo-nasdaq100-quotes-enrich", 5)).toHaveLength(0);
-    expect(await store.listByJob("yahoo-nasdaq100-quotes", 5)).toHaveLength(0);
+    expect(await store.listByJob("yahoo-quotes-enrich", 5)).toHaveLength(0);
+    expect(await store.listByJob("yahoo-quotes", 5)).toHaveLength(0);
   });
 });

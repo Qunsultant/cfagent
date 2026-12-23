@@ -18,6 +18,7 @@
  * same functions the inline body called). Nothing here reaches the class
  * itself, so there is no import cycle back to orchestrator.ts.
  */
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
@@ -27,21 +28,24 @@ import type { ResearchAgent } from "../../agents/research-agent";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapter";
 import type { AsyncJobsDeps } from "../supraflo/index";
-import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
+import { type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
-import type { ReportDispatchDeps } from "../../agents/orchestrator/reportDispatch";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
+import { createDirectSettingsChangeNotifier } from "../supraset/service/settingsService";
+import type { SettingsChangeNotifier } from "@supra/pub";
+import { createScreenerService } from "../suprares/core/screenerService";
 import {
-  createSettingsChangeNotifier,
-  type SettingsChangeNotifier,
-} from "@supra/pub";
-import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
+  handleMarketDataScreenServiceRoutes,
+  handleScreenerPresetServiceRoutes,
+  handleScreenerReportServiceRoutes,
+} from "../suprares/doors/legacyScreenerDispatch";
+import { getScreenerConfig } from "../../trading";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../../server/routes/handlers/adsRevenueReferrals";
@@ -55,15 +59,20 @@ import { handleWorkflowRunsRoutes } from "../../server/routes/handlers/workflowR
 import { handleKnowledgeCorpusRoutes } from "../../server/routes/handlers/knowledgeCorpus";
 import { handleSearchHubRoutes } from "../../server/routes/handlers/searchHub";
 import { handleAutopilotRoutes } from "../../server/routes/handlers/autopilot";
+import { AUTOPILOT_STATE_KEY, evaluateAndRecordAutopilotVerdict as evaluateAutopilotVerdictService, getAutopilotState as getAutopilotStateService, incrementAutopilotOrdersToday as incrementAutopilotOrdersService, writeAutopilotState as writeAutopilotStateService } from "../../services/autopilotPolicy";
 import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryReset";
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
 import { handleAgenticPaymentsRoutes } from "../../server/routes/handlers/agenticPayments";
-import { handlePlatformUsersRoutes } from "../../server/routes/handlers/platformUsers";
+import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platformAccounts";
 import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
 import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes, handleEtradeBrokerActivityRoutes } from "../../server/routes/handlers/etradeBroker";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+} from "../../server/routes/handlers/brokerEnvironment";
 import { handleBrokerOrderRoutes } from "../../server/routes/handlers/brokerOrders";
 import { handleBrokerOptionsRoutes } from "../../server/routes/handlers/brokerOptions";
 import { handleBrokerReadsRoutes } from "../../server/routes/handlers/brokerReads";
@@ -84,11 +93,13 @@ import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/rou
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
-import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUser";
-import { handleDelegationRoutes } from "../../server/routes/handlers/delegations";
+import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
+import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
-import { REPORT_CONFIRMATION_TTL_MS } from "../../agents/orchestrator/reportConfirmationTtl";
+import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
+import { getReportConfirmationTtlMsD1 } from "../supraset/core/settings/confirmationTtl";
+import { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "../supraset/core/settings/hitl";
 import { handleAdminTenantQueueRoutes } from "../../server/routes/handlers/adminTenantQueues";
 import { handlePlatformTenantRoutes } from "../../server/routes/handlers/platformTenants";
 import { handlePlatformChannelRoutes } from "../../server/routes/handlers/platformChannels";
@@ -153,15 +164,22 @@ export interface RouteRequestDeps {
   }>;
   readSettingRaw(key: string): string | null;
   writeSetting(key: string, value: string): void;
+  /**
+   * #7577 — the D1 settings reader/writer for the stock-copilot keys
+   * (SupraSet, login-scoped). Supplied by the orchestrator. The
+   * stock-copilot handler is re-pointed at them wholesale, and the
+   * broker handlers read the broker-environment key through them
+   * (see brokerEnvironment.ts `readBrokerEnvironmentStored`) — every
+   * other key keeps the DO reader/writer until its own family's slice
+   * (screening flags, screener ND mode, chat NLQ mode).
+   */
+  readSettingRawD1(key: string, login?: string): Promise<string | null>;
+  writeSettingD1(key: string, value: string, login?: string): Promise<void>;
   /** Issue #3471: settings-change notifier for the selection write
    *  routes (test seam). When omitted, routeRequest builds the
    *  production notifier from env, deferred through the DO
    *  context's waitUntil (see below). */
   notifySettingsChanged?: SettingsChangeNotifier;
-  getAutopilotState: AutopilotRouteDeps["getAutopilotState"];
-  writeAutopilotState: AutopilotRouteDeps["writeAutopilotState"];
-  incrementAutopilotOrdersToday: EtradeBrokerRouteDeps["incrementAutopilotOrdersToday"];
-  evaluateAndRecordAutopilotVerdict: AutopilotRouteDeps["evaluateAndRecordAutopilotVerdict"];
   autonomousMarketScreen: SchedulesRouteDeps["autonomousMarketScreen"];
   autoRenewETradeTokens: SchedulesRouteDeps["autoRenewETradeTokens"];
   persistScreenerReportCanonical: EtradeBrokerRouteDeps["persistScreenerReportCanonical"];
@@ -187,8 +205,31 @@ export interface RouteRequestDeps {
 export async function routeRequest(deps: RouteRequestDeps, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  // Qunsultant/cfagent#7979: autopilot is a service, not agent
+  // surface — route dispatch calls it with env + audit only.
+  const autopilotDeps = { env: deps.env, audit: (type: Parameters<RouteRequestDeps["audit"]>[0], agent: Parameters<RouteRequestDeps["audit"]>[1], payload: Record<string, unknown>) => deps.audit(type, agent, payload) };
   const sql = deps.ensureTables();
   const sessionId = deps.sessionKey();
+  // #7838: the SupraRes screener service — legacy screener paths
+  // (presets, latest, report downloads/regenerate, market-data
+  // screen) invoke it directly; identity is the resolved login
+  // parameter, never a header read inside the service.
+  const screenerService = createScreenerService(deps.env, {
+    audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
+    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
+    // Lazy doors: constructing the service must not require the
+    // screener doors on routes that never touch the screener.
+    doors: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerDoors"]>, {
+      get: (_target, prop) => {
+        const doors = deps.getScreenerDoors() as unknown as Record<string | symbol, unknown>;
+        const value = doors[prop];
+        return typeof value === "function" ? value.bind(doors) : value;
+      },
+    }),
+  });
+  const screenerIdentity = request.headers.get("x-user-login") || sessionId;
+  const screenerHistoryLimit = getScreenerConfig(deps.env).acquisition.historyLimit;
 
   // Phase 5 (#6983) — the composed pair the DO shell resolved once per
   // request (carried on the Request). Absent/denied — or a direct
@@ -199,16 +240,27 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const execution = platform?.outcome === "resolved" ? platform.context : undefined;
   const universal = platform?.outcome === "resolved" ? platform.env : undefined;
 
-  // Issue #3471: the settings-change notifier the selection write
-  // routes (environment switch, tenant providers) fire after their
-  // writes commit. The production notifier delivers through the
-  // instance's own webhook channel, deferred through waitUntil so
-  // a self-delivery is dispatched after this request completes
-  // rather than contending with it; the delivery itself is
-  // best-effort and logged (settingsWebhookNotify.ts).
+  // Issue #3471 (moved #7577 (f)): the settings-change notifier
+  // the selection write routes (environment switch, tenant
+  // providers) fire after their writes commit. The production
+  // notifier calls the SupraSet subscriber directly, in-process —
+  // no webhook channel, no secret, no namespace, no timeout —
+  // deferred through waitUntil so the subscriber runs after this
+  // request completes rather than contending with it; the
+  // delivery itself is best-effort and logged.
   const notifySettingsChanged =
     deps.notifySettingsChanged ??
-    createSettingsChangeNotifier(deps.env, (promise) => deps.ctx.waitUntil(promise), deps.env.ORCHESTRATOR_AGENT as never);
+    createDirectSettingsChangeNotifier(deps.env, {
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      waitUntil: (promise) => deps.ctx.waitUntil(promise),
+    });
+
+  // #7577 (Thin Orchestrator slice 3) — HITL + confirmation TTL
+  // come from the D1 settings port (SupraSet), not the Orchestrator's
+  // DO-backed wrappers. AGENT_DB unbound ⇒ the legs are omitted, so
+  // the routes answer 503 with a named reason (the #7131 shape),
+  // never a TypeError, never a silent DO fallback.
+  const supraSetSettings = resolveSettingsD1(deps.env);
 
   // Issue #359-01: reports + HITL routes are handled by
   // src/server/routes/handlers/reports.ts. Invoked at this exact position in the
@@ -222,8 +274,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     getOrm: () => deps.getOrm(),
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    getReportDispatchHitl: () => deps.getReportDispatchHitl(),
-    setReportDispatchHitl: (enabled) => deps.setReportDispatchHitl(enabled),
+    getReportDispatchHitl: supraSetSettings
+      ? () => getReportDispatchHitlD1(supraSetSettings)
+      : undefined,
+    setReportDispatchHitl: supraSetSettings
+      ? (enabled) => setReportDispatchHitlD1(supraSetSettings, enabled)
+      : undefined,
     getReportConfirmation: (id) => deps.getReportConfirmation(id),
     decideReportConfirmation: (id, status, decidedBy) =>
       deps.decideReportConfirmation(id, status, decidedBy),
@@ -248,12 +304,16 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     storeResearchReportCanonicalAsync: (bodyJson, meta) =>
       deps.storeResearchReportCanonicalAsync(bodyJson, meta),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    reportConfirmationTtlMs: () => REPORT_CONFIRMATION_TTL_MS,
+    reportConfirmationTtlMs: supraSetSettings
+      ? () => getReportConfirmationTtlMsD1(supraSetSettings)
+      : undefined,
   }, request, url, path, sessionId);
   if (reportsResponse) return reportsResponse;
 
-  // Issue #1495 (#940-A): screener preset routes (screenerPresets.ts), invoked at this exact position in the sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { ensureTables: () => deps.ensureTables() }, request, url, path, sessionId);
+  // Issue #1495 (#940-A) / #7838: screener presets via the SupraRes
+  // service (D1 only), invoked at this exact position in the
+  // sequential matching sequence.
+  const presetsResponse = await handleScreenerPresetServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
   if (presetsResponse) return presetsResponse;
 
   // Issue #359-02: MCP + chat + NLQ routes are handled by
@@ -327,6 +387,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // matched.
   const idResolveResponse = await handleIdResolveRoutes(execution, universal, {
     ensureTables: () => deps.ensureTables(),
+    db: resolveAgentDbBinding(deps.env) ?? undefined,
   }, request, url, path, sessionId);
   if (idResolveResponse) return idResolveResponse;
 
@@ -419,13 +480,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // in the sequential matching sequence (between the audit handler and
   // the Persistent Memory endpoint); a non-null return matched.
   const autopilotResponse = await handleAutopilotRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     // #5061: verdict-trend thresholds come from the deployment env.
     env: deps.env,
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getAutopilotState: () => deps.getAutopilotState(),
-    writeAutopilotState: (patch) => deps.writeAutopilotState(patch),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    writeAutopilotState: (patch) => writeAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, patch),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
   }, request, url, path, sessionId);
   if (autopilotResponse) return autopilotResponse;
 
@@ -506,7 +566,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (agenticPaymentsResponse) return agenticPaymentsResponse;
 
   // Issue #2220 (program #2218 slice 2): user administration
-  // routes live in src/server/routes/handlers/platformUsers.ts. Invoked
+  // routes live in src/supra/suprasec/doors/platformUsers.ts. Invoked
   // immediately after the agentic-payments handler, before
   // premium; a non-null return matched.
   const platformUsersResponse = await handlePlatformUsersRoutes(execution, universal, {
@@ -561,6 +621,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerOptionsResponse) return brokerOptionsResponse;
 
@@ -571,6 +633,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerReadsResponse) return brokerReadsResponse;
 
@@ -581,6 +645,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerRiskResponse) return brokerRiskResponse;
 
@@ -591,6 +657,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
     // Issue #4433: the agent the engine seam gates + reads back through.
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
   }, request, url, path, sessionId);
@@ -603,6 +671,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerConnectResponse) return brokerConnectResponse;
 
@@ -646,13 +716,16 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader/writer for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
+    writeSettingD1: (key, value) => deps.writeSettingD1(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   }, request, url, path, sessionId);
@@ -670,13 +743,15 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   });
@@ -689,8 +764,14 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #2482: the binding is the persisted per-login environment
   // selection, never the request header — options and watchlist data
   // must agree with every other broker surface.
+  // #7577 (f): the stored env comes from D1 when the orchestrator
+  // supplies the D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
   const requestedEnv: TradingMode | undefined =
-    resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env);
+    resolveBrokerEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+      deps.env,
+    );
 
   // Issue #359-10: omnichannel trading channel routes (email / slack /
   // browser / voice trading integrations) are handled by
@@ -708,9 +789,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue #1262 Phase 4: channel NLQ deps need DO storage SQL
     // for the scan/profile stores and discovery runners.
     getStorageSql: () => deps.ctx.storage.sql,
-    // Issue #3738: the channel switches' stored layer reads the
-    // instance's own settings (the panel's store).
-    readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577: channel switches are D1-backed (SupraSet).
+    readSettingRaw: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (tradingIntegrationsResponse) return tradingIntegrationsResponse;
 
@@ -729,9 +809,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   }, request, url, path, sessionId);
@@ -825,6 +905,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   }, request, url, path, sessionId);
   if (marketDataScreeningResponse) return marketDataScreeningResponse;
 
+  // #7838: the market-data screen runs through the SupraRes
+  // service; identity is the server-set login only (no session
+  // fallback — an anonymous screen refuses 401, as before).
+  const screenResponse = await handleMarketDataScreenServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit, screenUserLogin: request.headers.get("x-user-login") ?? "" }, request, url, path, sessionId);
+  if (screenResponse) return screenResponse;
+
   // ==========================================
   // Cloudflare Agents Task Scheduling Management APIs
   // ==========================================
@@ -835,6 +921,11 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // sequential path.endsWith sequence (after the market-data compare/screen
   // delegation, before the task schedules block); a non-null return
   // matched. Orchestrator-owned helpers arrive via the context object.
+  // #7838: /screener/latest + report downloads/regenerate via the
+  // SupraRes service (the #7146 collation read), at the position
+  // the handler branches occupied.
+  const screenerServiceResponse = await handleScreenerReportServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
+  if (screenerServiceResponse) return screenerServiceResponse;
   const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
@@ -860,6 +951,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue 6406 — the hunt's holdings read reuses the broker-reads blocks.
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (opportunityHuntResponse) return opportunityHuntResponse;
   // Issue #2280: maintenance routes run before the schedules routes.
@@ -990,10 +1083,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // instance's KV storage handle alongside the sql handle.
     storage: deps.ctx.storage,
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #3398: the session-choice write lands in the same settings
-    // store the cycle and the status read resolve from.
-    writeSetting: (key, value) => deps.writeSetting(key, value),
+    // #7577: the stock-copilot handler reads and writes its keys
+    // from D1 (SupraSet) — the same store the cycle and the status
+    // read resolve from. No DO copy: a control write that stayed on
+    // the DO store would be invisible to the D1 reads.
+    readSettingRaw: (key) => deps.readSettingRawD1(key),
+    writeSetting: (key, value) => deps.writeSettingD1(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   }, request, url, path, sessionId);
   if (stockCopilotResponse) return stockCopilotResponse;
@@ -1009,6 +1104,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577: channel/voice entries are D1-backed (SupraSet).
+    readSettingRawAsync: (key) => deps.readSettingRawD1(key),
+    writeSettingAsync: (key, value) => deps.writeSettingD1(key, value),
     // Issue #3741: the config write door writes through the
     // instance's own settings machinery and audits through the
     // instance's audit history (the stock-copilot idiom).

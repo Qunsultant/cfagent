@@ -17,6 +17,14 @@ SupraReg does not execute registered work. It proves what exists, what it is
 called, which version/identity a surface may select, and which unknown names
 refuse by name.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Catalogue definitions and provider/broker selection metadata | Adapters, data, execution of registered work |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+
 ## 1. Registry contract
 
 1. **One identity per selectable thing.** Ids are stable and unique inside
@@ -73,11 +81,21 @@ registry resolves it, and no family carries a private copy of the rule.
 
 ### Vocabulary and picker registry
 
-`config/vocabulary.json`, read by `src/config/vocabulary.ts`, is the one list
-per selectable axis: provider, dataset, universe, sector, exchange, broker,
-asset, and mode. The reader validates ids/aliases, defaults, conflations, and
-the provider × dataset matrix. A value on the wrong axis refuses with a
-pointer to the axis it belongs to.
+The SupraReg catalogue (`src/supra/suprareg/catalogue/*`) is the one
+definition per selectable axis: provider, dataset, universe, sector,
+exchange, broker, asset, and mode, plus the typed capability vocabulary
+(`catalogue/capabilities.ts`) and mode axes (`catalogue/modes.ts`). The
+server vocabulary reader (`src/config/vocabulary.ts`) derives its axes,
+conflations, and provider × dataset matrix from the catalogue
+(`catalogue/vocabulary.ts`) and validates ids/aliases and defaults; a
+value on the wrong axis refuses with a pointer to the axis it belongs
+to. `config/vocabulary.json` keeps only the externalized defaults block
+(operator configuration) — it defines no axis (#8016). Client pickers
+read the same definition through the reader or `@supra/reg/client`;
+the stock-screen provider list derives from the `stockScreen`
+capability declaration, never a hand-narrowed copy. Enforcement:
+`tests/vocabulary_singularity_8016.test.ts` pins zero duplicate
+definitions in the former duplicate homes.
 
 The standardized picker is a surface over this registry: a picker renders
 registry values and returns canonical ids. It does not own a second option
@@ -179,6 +197,31 @@ what "registered" covers today: each tool's schema is hand-written twice —
 a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
 (`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as
 the single schema source is #6439 scope item 2.
+
+### Operation catalogue (#7793)
+
+`OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`,
+read via `@supra/reg/operations`) is the one registry of MCP/API
+operations. Owner ruling: no commands/interaction layer; one platform
+registry = SupraReg; new operations auto-appear. Each capability
+declares its operations once in its own home (`*_DOOR_OPERATIONS` /
+`*_OPERATIONS`); the aggregator holds one import + one family adapter
+per capability (SupraTik, SupraPub, SupraSec, SupraRes screener,
+SupraSet, SupraLin, SupraDoc today) and derives the catalogue — no
+per-operation list edit anywhere. The declaration shape
+(`catalogue/operations.ts`, pure and client-safe) carries slug,
+operation, actual + canonical (`api_<slug>_<op>` / `mcp_<slug>_<op>`,
+#7843) names, scope, method/path (supravia-SW-10), description, and
+input/output Zod schema references. The aggregator is server-only
+(it imports capability doors), so it rides the `@supra/reg/operations`
+subpath, never the client catalogue barrel or the `@supra/reg`
+seeding barrel; reads are `operationEntries(slug?)` /
+`operationEntry(name)` in the `pickerEntries` style — a separate
+typed accessor, not a `PickerKind`, because operations carry
+schemas/method/path, not picker precedence. Enforcement:
+`tests/suprareg_operation_catalogue_7793.test.ts` (derived census,
+suprareg-SW-1). Forbidden alternative: a hand-listed operation/tool
+metadata list beside a capability registry.
 
 ### Module bindings (decision 12)
 

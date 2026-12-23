@@ -60,7 +60,7 @@ import {
 } from "./copilotChannels";
 import {
   registerAgentConfigEntry,
-  resolveAgentConfig,
+  resolveAgentConfigAsync,
 } from "./agentConfigResolver";
 import type { Env } from "../types";
 
@@ -228,6 +228,7 @@ export interface VoiceBackendResolution {
  */
 registerAgentConfigEntry<CopilotVoiceBackendId>({
   id: "voiceBackend",
+    storedBackend: "d1",
   layers: ["stored", "env"],
   storedKeys: (identity) => {
     const surface = identity.surfaceId ?? identity.registrationId;
@@ -283,17 +284,17 @@ registerAgentConfigEntry<CopilotVoiceBackendId>({
  * its own env entries. (#3741: delegated to the one resolver —
  * the `voiceBackend` entry above; the result shape is unchanged.)
  */
-export function resolveVoiceBackend(deps: {
+export async function resolveVoiceBackend(deps: {
   surfaceId: VoiceSurfaceId;
   /** The hosting instance's settings reader (absent ⇒ no stored layer). */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** The deployment env (absent ⇒ no env layer). */
   env?: Env | Record<string, unknown> | null;
-}): VoiceBackendResolution {
-  const resolved = resolveAgentConfig(
+}): Promise<VoiceBackendResolution> {
+  const resolved = await resolveAgentConfigAsync(
     "voiceBackend",
     { surfaceId: deps.surfaceId },
-    { readSettingRaw: deps.readSettingRaw, env: deps.env },
+    { readSettingRawAsync: async (key) => (await deps.readSettingRaw?.(key)) ?? null, env: deps.env },
   );
   return {
     surfaceId: deps.surfaceId,
@@ -310,14 +311,14 @@ export function resolveVoiceBackend(deps: {
  * (#3796: the registration-shaped view of resolveVoiceBackend —
  * the same resolution, keyed by the registration surface.)
  */
-export function resolveCopilotVoiceBackend(deps: {
+export async function resolveCopilotVoiceBackend(deps: {
   registrationId: CopilotRegistrationId;
   /** The hosting instance's settings reader (absent ⇒ no stored layer). */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** The deployment env (absent ⇒ no env layer). */
   env?: Env | Record<string, unknown> | null;
-}): CopilotVoiceBackendResolution {
-  const resolved = resolveVoiceBackend({
+}): Promise<CopilotVoiceBackendResolution> {
+  const resolved = await resolveVoiceBackend({
     surfaceId: deps.registrationId,
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,

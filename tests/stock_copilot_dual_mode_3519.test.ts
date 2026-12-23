@@ -124,30 +124,30 @@ function createFakePlatform(opts?: { sessionOrders?: boolean }) {
 
 describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", () => {
   describe("1. Execution Mode Resolution & Settings", () => {
-    it("defaults to deterministic mode when setting is unset", () => {
-      const mode = resolveCopilotExecutionMode({
+    it("defaults to deterministic mode when setting is unset", async () => {
+      const mode = await resolveCopilotExecutionMode({
         readSettingRaw: () => null,
       });
       expect(mode).toBe("deterministic");
     });
 
-    it("resolves agentic mode when setting is 'agentic' or 'non_deterministic'", () => {
+    it("resolves agentic mode when setting is 'agentic' or 'non_deterministic'", async () => {
       expect(
-        resolveCopilotExecutionMode({
+        await resolveCopilotExecutionMode({
           readSettingRaw: (k) => (k === COPILOT_EXECUTION_MODE_SETTING_KEY ? "agentic" : null),
         }),
       ).toBe("agentic");
 
       expect(
-        resolveCopilotExecutionMode({
+        await resolveCopilotExecutionMode({
           readSettingRaw: (k) => (k === COPILOT_EXECUTION_MODE_SETTING_KEY ? "non_deterministic" : null),
         }),
       ).toBe("agentic");
     });
 
-    it("reads mode from deployment env if setting store is not configured", () => {
+    it("reads mode from deployment env if setting store is not configured", async () => {
       expect(
-        resolveCopilotExecutionMode({
+        await resolveCopilotExecutionMode({
           env: { STOCK_COPILOT_EXECUTION_MODE: "agentic" } as any,
         }),
       ).toBe("agentic");

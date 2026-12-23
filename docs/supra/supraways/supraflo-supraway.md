@@ -135,3 +135,47 @@ There are no one-time jobs. A job that must run once is a permanent job with a t
 The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
 
 **Enforcement:** every job definition registers in SupraReg against the one engine; a pin test fails on a one-time/bootstrap job definition outside the permanent catalogue; every run, including the first, carries a SupraRec ledger row. Added 2026-12-10 by #7523; renumbered from the former global SW-60 under the per-capability catalogue (owner direction 2026-12-11).
+
+## Startup gate way (#7857)
+
+Never gate liveness on migration/seeding. Gate readiness only,
+answer named 503s, bound every wait with an externalized timeout,
+and never kill the process to report a gate failure — stay up,
+log by name, retry with backoff.
+
+## Per-hub image way
+
+One parameterized `Dockerfile.hub` for every hub — the hub is build
+args (`HUB_CONFIG`, `HUB_PORT`), never a forked Dockerfile. The
+runtime image carries only the bundled entry and its generated
+config; copying the platform tree into a hub image is a pin failure
+(`tests/hub_image_packaging.test.ts`), and each hub's bundle budget
+is externalized in `config/hub-image.json`.
+
+### Recovery rides the schedule, never the wake (#7893)
+
+Queued/stale async-job recovery is dispatched by the stored
+schedule through the sweep, one implementation for every host —
+never by an agent lifecycle hook. Enforcement:
+`tests/agent_onstart_empty_7893.test.ts` (agent onStart no-op pin,
+allowlist #7894/#7895 only).
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+### The DO-exit adapter way (supraflo-SW-DOEXIT)
+
+SupraFlo persistence adapters live in `src/supra/supraflo/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.

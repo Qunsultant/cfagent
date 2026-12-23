@@ -1,6 +1,6 @@
 /**
  * SupraReg catalog API (#7558; originally #6604) — v2 routes: the seeding surface's
- * backing API. The Stock Hub Patterns view's create-entry form
+ * backing API. The Equity Hub Patterns view's create-entry form
  * writes through these routes into CatalogService; nothing here
  * writes D1 directly, and there is no seed script anywhere.
  *
@@ -72,7 +72,7 @@ import {
   type DomainHonoEnv,
 } from "../../../api/v2/routes/domainBridge";
 import { OptionsCatalogResponseSchema } from "../../../api/v2/domainSchemas";
-import { resolveApiCaller } from "../../../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 
 /** Worker-native catalog route dependencies: env + verified identity only. */
 export interface CatalogRouteDeps {

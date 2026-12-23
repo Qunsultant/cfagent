@@ -1,7 +1,8 @@
 import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import {
   ETradeWebhookService,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
+  fetchSlackPost,
 } from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
 import type { AgentContext, Schedule } from "agents";
@@ -11,16 +12,13 @@ import type {
   TurnContext,
   UiChatMessage,
 } from "../actors/actorPorts";
-import { createCfActorSession } from "../actors/cfAgentsAdapter";
+import { recordMessageD1, requireMessageDb, createD1ActorSessionFromEnv } from "../data/d1MessageAdapter";
 import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
-import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent, ActorWebhookEvent } from "../actors/actorPorts";
+import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
 import { actorGateway } from "../services/cloudflareActorGateway";
 import { copilotRegistrationForSourceTab } from "../services/copilotChannels";
-import { runBizCopilotTenantBranch } from "../services/bizCopilotTenants";
-import { runBizCopilotAccountBranch } from "../services/bizCopilotAccounts";
-import { runBizCopilotChannelBranch } from "../services/bizCopilotChannels";
 import type { JobOutcomeInput } from "../data/jobOutcomePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import {
@@ -40,11 +38,6 @@ import { DatabaseORM } from "../orm";
 import { PaymentGatewayService, normalizeGateway, isWebhookGateway, isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "../services/payments";
 import { computePortfolioRisk, aggregatePortfolioRisk, resolvePositionsSnapshot, evaluatePostTradeTotals, type CandidateGreekContribution } from "../services/portfolioRisk";
 import { ETradeThinkHarness } from "../services/thinkHarness";
-import {
-  type OrderIntent,
-  type PolicyVerdict,
-  type PolicyVerdictAttestation,
-} from "../services/riskPolicyEngine";
 import { assessPortfolioConcentration } from "../services/portfolioConcentration";
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../services/positionSizing";
 import { generateHedgeProposals } from "../services/hedgeProposals";
@@ -73,8 +66,8 @@ import {
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
-import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../services/accountBindings";
+import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 
@@ -98,7 +91,8 @@ import {
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
 import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
 import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
@@ -109,8 +103,7 @@ import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinit
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
-import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
-import { createStockCopilotActivityPort } from "../data/createStockCopilotStorePorts";
+
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
 import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
@@ -128,36 +121,37 @@ import {
 } from "../services/unifiedScheduleManagement";
 import { runScheduledScreeningSteps } from "../services/scheduledScreeningSteps";
 import { nlqSchedulingPort, nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps, type ScheduledAgentScheduleStub } from "./orchestrator/nlqPorts";
-import { formatTraceparent, newTraceContext, parseTraceparent } from "../observability/observabilityPorts";
+import { formatTraceparent, newTraceContext } from "../observability/observabilityPorts";
 import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { createSocialBriefStoreFromEnv } from "../data/d1SocialAdapter";
-import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
-import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
+import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";
+import { readActingLoginSetting, resolveSupraSet, writeActingLoginSetting } from "@supra/set";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
-import { resolveAttributionEnvelope, resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
-import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
+import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
+import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
-import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
+import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
-import type { ScreenerRunOutcome } from "../services/screenerFollowups";
-import { AUTOPILOT_STATE_KEY, marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
-import { REPORT_DISPATCH_HITL_KEY, readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchHitl, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "./orchestrator/reportDispatch";
+import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort, createDeliveryClaimsDoor, type DeliveryClaimInput, type DeliveryClaimResult, type DeliveryClaimsDoor } from "@supra/pub/delivery";
+import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
+import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
+import { deliverResearchReport } from "@supra/pub/delivery";
+import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
-import { runResearchAndPublish, createScheduledResearchExecute, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishDeps } from "./orchestrator/researchPublish";
-import { executeResearchScheduleRun } from "./orchestrator/researchScheduleRun";
+import { executeResearchScheduleRun } from "@supra/pub/research";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
 import {
   runWithResearchRunId,
@@ -172,29 +166,7 @@ import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandof
 import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
-import { runGovernanceSeed } from "./orchestrator/governanceSeed";
-import {
-  runGetIdpProfileConfig,
-  runSetIdpProfileConfig,
-} from "./orchestrator/idpProfileConfig";
-import type { IdpProfileConfigShape } from "../config/idpProfile";
-import { runShardJobReconcile, type ReconcileShardJobsReport } from "./orchestrator/shardJobReconcile";
-import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, type UsageEventsDoorsDeps } from "./orchestrator/usageEventsDoors";
-import {
-  deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome,
-  persistWorkflowGoalScreenReport,
-  type WorkflowGoalScreenEnvelope,
-} from "./orchestrator/goalScreenDispatch";
-import type { ScreeningChannel } from "../services/screeningDelivery";
-import type { GovernedHaltState } from "../data/governedHalt";
-import { createFollowupDeliveryPort } from "../services/screenerFollowupDelivery";
-import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
-import {
-  createDeliveryClaimsDoor,
-  type DeliveryClaimInput,
-  type DeliveryClaimResult,
-  type DeliveryClaimsDoor,
-} from "../services/deliveryClaimsDoor";
+import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
 import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../services/scheduledTasks";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 // Issue #308: the single generate→store seam + canonical report bodies.
@@ -226,7 +198,6 @@ import { handleReportsRoutes } from "../server/routes/handlers/reports";
 
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { createEnsuredAuditPolicyAdapter } from "../data/createAuditPolicyPorts";
-import { auditEventPort } from "../data/createAuditEventPorts";
 import type { AuditPolicyPort } from "../data/auditPolicyPorts";
 import type { D1ProviderConfigAdapter } from "../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter";
@@ -258,7 +229,6 @@ import { handleScheduledJobOutcomeRoute } from "../server/routes/handlers/schedu
 import type {
   Env,
   AgentName,
-  AuditEvent,
   MessageRecord,
   TransactionRecord,
   CategoryRecord,
@@ -394,13 +364,9 @@ export class OrchestratorAgent extends PortThink {
   private actorSession?: ActorSessionPort;
 
   private getActorSession(): ActorSessionPort {
-    return (this.actorSession ??= createCfActorSession({
-      get: (key) => this.ctx.storage.get(key) as Promise<unknown>,
-      put: (key, value) => this.ctx.storage.put(key, value),
-      delete: async (key) => {
-        await this.ctx.storage.delete(key);
-      },
-    }));
+    // #7977: transcript lives in D1 mas_messages, session-scoped,
+    // fail-closed when AGENT_DB is unbound — no DO KV fallback.
+    return (this.actorSession ??= createD1ActorSessionFromEnv(this.env, this.sessionKey()));
   }
 
   /**
@@ -431,9 +397,7 @@ export class OrchestratorAgent extends PortThink {
           ? this.portOnChatResponse(result)
           : Promise.resolve(),
       onChatError: (error) => this.portOnChatError(error),
-      // Issue #3471: the settings-change webhook (the port verifies
-      // and dispatches it, #3474) — the Stock Copilot push leg.
-      onWebhook: (event) => this.portOnSettingsWebhook(event),
+      // #7577: no onWebhook — SupraSet subscriber is called directly.
       // Issue #3490: the email channel's first consumer is the
       // orchestrator's hook stub (no behavior) — the port accepts
       // and logs the mail, and real per-copilot email behavior is
@@ -441,34 +405,6 @@ export class OrchestratorAgent extends PortThink {
       onEmail: (event) => this.portOnEmail(event),
       maxSteps: this.maxSteps,
     };
-  }
-
-  /**
-   * Issue #3471: a verified settings-change delivery (broker/mode
-   * selection writes notify this instance through the built-in
-   * webhook channel). The handler re-resolves the selection,
-   * records a real change in the copilot activity feed, and
-   * setStates the held selection — the base Agent broadcast,
-   * unwrapped, is what pushes it to connected clients (#3472).
-   * Extracted to ./orchestrator/settingsWebhook.ts (#992 pattern);
-   * this method only binds the class's own members.
-   */
-  private async portOnSettingsWebhook(event: ActorWebhookEvent): Promise<void> {
-    await handleSettingsWebhook(undefined, undefined, 
-      {
-        env: this.env,
-        activity: createStockCopilotActivityPort(this.ctx.storage.sql),
-        readSettingRaw: (key) => this.readSettingRaw(key),
-        getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
-        getState: () => this.state,
-        setState: (next) => {
-          const self = this as { setState?: (s: unknown) => void };
-          self.setState?.(next);
-        },
-        audit: (type, agent, payload) => this.audit(type, agent, payload),
-      },
-      event,
-    );
   }
 
   /**
@@ -651,7 +587,7 @@ export class OrchestratorAgent extends PortThink {
       agentCtx: this.ctx,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      readSettingRaw: (key) => this.readSettingRawD1(key),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
@@ -702,8 +638,8 @@ export class OrchestratorAgent extends PortThink {
               env: this.env,
               getResearchAgent: (login: string) => this.getResearchAgent(login),
               getOrm: () => this.getOrm(),
-              readSettingRaw: (key) => this.readSettingRaw(key),
-              writeSetting: (key, value) => this.writeSetting(key, value),
+              readSettingRaw: async (key) => this.readSettingRaw(key),
+              writeSetting: async (key, value) => this.writeSetting(key, value),
               runResearchAndPublish: (trigger, login, selection) =>
                 this.runResearchAndPublish(
                   trigger,
@@ -1015,8 +951,9 @@ export class OrchestratorAgent extends PortThink {
           userLogin,
           agent: this.getResearchAgent(userLogin),
           orm: this.getOrm(),
+          // #7577 named exception: screening-flags pair stays DO (own slice).
           readSetting: (key) => this.readSettingRaw(key),
-          writeSetting: (key, value) => this.writeSetting(key, value),
+          writeSetting: async (key, value) => this.writeSetting(key, value),
           env: this.env as unknown as Record<string, string | undefined>,
         });
       } catch {
@@ -1242,7 +1179,8 @@ export class OrchestratorAgent extends PortThink {
       engine: this.asyncCapabilityEngine(),
       // Issue #3922: the instance's settings reader, forwarded
       // into mcp.tool executions (the ND gate's stored layer).
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      // #7577 named exception: ND gate stays DO (own slice).
+      readSettingRaw: async (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
       schedule: (when, callback, payload, options) => this.scheduledAgentSchedule().schedule(when, callback, payload, options),
@@ -1267,7 +1205,7 @@ export class OrchestratorAgent extends PortThink {
         getOrm: () => this.getOrm(),
         getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
       }),
-      deliverySuppressor: createDeliverySuppressor(createSqlDeliverySuppressionStore(() => this.ensureTables())), // Issue #2913 (G6): durable suppression — one claims table shared by every context built here (lazy store).
+      deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
       serviceMembershipStore: wiredMembershipStore(this.env),
       notifyStuckRun: async (info) => {
         // Issue #5083 (S4) — the stuck-running alert routes
@@ -1300,15 +1238,6 @@ export class OrchestratorAgent extends PortThink {
     };
   }
 
-  private autopilotContext(): AutopilotDeps {
-    return {
-      env: this.env,
-      ensureTables: () => this.ensureTables(),
-      getOrm: () => this.getOrm(),
-      audit: (type, agent, payload) => this.audit(type, agent, payload),
-    };
-  }
-
   reportDispatchContext(): ReportDispatchDeps {
     return {
       env: this.env,
@@ -1332,6 +1261,7 @@ export class OrchestratorAgent extends PortThink {
       env: this.env,
       // Issue #3922: the instance's settings reader, forwarded
       // into the turn's tool context (the ND gate's stored layer).
+      // #7577 named exception: ND gate stays DO (own slice).
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
@@ -1369,13 +1299,16 @@ export class OrchestratorAgent extends PortThink {
   private researchPublishContext(): ResearchPublishDeps {
     return {
       env: this.env,
-      readSettingRaw: (key) => this.readSettingRaw(key),
-      agentCtx: this.ctx,
+      readSettingRaw: (key) => this.readSettingRawD1(key),
+      usageSql: this.ctx.storage.sql,
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
       runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
-      getReportDispatchHitl: () => this.getReportDispatchHitl(),
+      getReportDispatchHitl: async () => {
+        const services = resolveSupraSet(this.env);
+        return services ? services.getReportDispatchHitl() : true;
+      },
       createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
         this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
     };
@@ -1408,9 +1341,12 @@ export class OrchestratorAgent extends PortThink {
    * ResearchAgent stub (issue #319) — one agent owns options research.
    * Per-tenant instance id: research:<userLogin>.
    */
-  /** Issue #5976 — the chat/MCP config door (execution in researchConfigDoor.ts). */
+  /** #5976/#7577: research config via SupraSet D1 door (login kept for MCP callers). */
   async researchConfigForMcp(userLogin: string | undefined, patch?: Record<string, unknown>) {
-    return patch === undefined ? readResearchConfig(this.getResearchAgent(userLogin)) : writeResearchConfig(this.getResearchAgent(userLogin), patch);
+    void userLogin;
+    if (patch === undefined) return readResearchConfigD1(this.env);
+    const result = await writeResearchConfigD1(this.env, patch as Partial<import("../services/researchConfig").ResearchConfig>);
+    return { config: result.config as unknown as Record<string, unknown>, errors: result.errors };
   }
 
   private getResearchAgent(userLogin?: string): ResearchAgent | null {
@@ -1527,21 +1463,7 @@ export class OrchestratorAgent extends PortThink {
     return sendResearchSummaryEmail(undefined, undefined, this.researchPublishContext(), recipient, summary, ideaCount, reportId, userLogin);
   }
 
-  /** Issue #1559 — thin wrapper for the operator route's one-time halt seed (execution in ./orchestrator/governanceSeed.ts). */
-  async seedGovernanceHalt(setBy: string, tenantId: string): Promise<{ seeded: boolean; state: GovernedHaltState }> {
-    return runGovernanceSeed(undefined, undefined, { doSql: this.ctx.storage.sql, env: this.env }, setBy, tenantId);
-  }
-
-  /** Issue #5160 — thin wrappers for the IAAA Admin "Identity profile" config surface (execution in ./orchestrator/idpProfileConfig.ts). The runtime values live in this instance's mas_settings; the worker-side routes reach them through these RPC methods. */
-  async getIdpProfileConfig(): Promise<IdpProfileConfigShape> {
-    return runGetIdpProfileConfig(undefined, undefined, { sql: this.ctx.storage.sql });
-  }
-
-  async setIdpProfileConfig(value: IdpProfileConfigShape): Promise<IdpProfileConfigShape> {
-    return runSetIdpProfileConfig(undefined, undefined, { sql: this.ctx.storage.sql }, value);
-  }
-
-  /** Issue #1676 — thin wrapper; execution in ./orchestrator/shardJobReconcile.ts. */
+  /** Issue #1676 — thin wrapper; execution in SupraLin core (#7790). */
   async reconcileShardJobProjection(tenantId: string): Promise<ReconcileShardJobsReport> {
     return runShardJobReconcile(undefined, undefined, { env: this.env, listRailsJobs: () => this.listAsyncJobs(100) }, tenantId, Date.now());
   }
@@ -1738,93 +1660,62 @@ export class OrchestratorAgent extends PortThink {
     }
   }
 
-  // Issue #2496 (Mesh Improvement S1): the in-flight openaimp MCP
-  /** Cloudflare Agents lifecycle: initialize SQLite and recover durable work. */
-  async onStart(props?: Record<string, unknown>): Promise<void> {
-    this.ensureTables();
+  /**
+   * Issue #7893 — onStart is empty, by design. Mars 2026-12-17:
+   * "get rid of this on start activity we don't want anything in
+   * on start. at all." The nine deterministic legs that ran here
+   * on every instance wake now live where they belong:
+   * - table ensure: lazy request-time ensure (ensureTables) for
+   *   the DO-backed doors that remain (slices 6/7/9); every table
+   *   family already has a D1 home in the Drizzle schema.
+   * - async-job queued/stale recovery + stale sweep: SupraFlo
+   *   functions on the stored-schedule sweep trigger (#6503).
+   * - legacy screen-schedule migration + IV adoption: the
+   *   authenticated maintenance path in onRequest; unowned
+   *   baseline cleanup: the scheduled callbacks.
+   * - copilot reconcile + declared-task prune: config-change
+   *   reconcile (reconcileScheduledTasks + context-change path).
+   * - alarm retirement + legacy chat lift: no zero-inventory
+   *   proof yet, so gated behind the managed setting
+   *   `orchestrator.legacyOnStartLegsEnabled` (default OFF) in
+   *   runLegacyOnStartLegs; removal tracked in #7897.
+   * - framework queue indexes: the lazy table ensure.
+   * Pinned by tests/agent_onstart_empty_7893.test.ts.
+   */
+  override async onStart(): Promise<void> {}
 
+  /**
+   * Issue #7893 — the gated legacy legs (see onStart above).
+   * Runs only when an operator explicitly enables the managed
+   * setting (default OFF); called from the authenticated request
+   * path, never on wake. Each leg best-effort, isolated.
+   * Removal after zero-inventory proof: #7897.
+   */
+  private async runLegacyOnStartLegs(): Promise<void> {
+    const enabled = resolveLegacyOnStartLegsEnabled({
+      managed: readScheduleManagedSetting(
+        this.ctx.storage.sql as never,
+        LEGACY_ONSTART_LEGS_SETTING_KEY,
+      ),
+      env: (this.env as unknown as Record<string, unknown>)[
+        LEGACY_ONSTART_LEGS_ENV_VAR
+      ],
+    });
+    if (!enabled) return;
     try {
-      // Issue #7506 (fix) — retirement lives in the SupraTik service (SRP).
+      // Issue #7506 — retirement lives in the SupraTik service.
       await retireAsyncJobAlarmsOnStart({
         recoverQueued: () => this.recoverQueuedAsyncJobs(),
         listSchedules: () => this.listSchedules(),
         cancelSchedule: (id) => this.cancelSchedule(id),
       });
     } catch (error) {
-      structuredLog.error("orchestrator.on_start_queued_async_jobs_reschedule_failed", {
-        message: "[OrchestratorAgent][onStart] Could not reschedule queued async jobs:",
+      structuredLog.error("orchestrator.legacy_async_job_alarm_retirement_failed", {
+        message: "[OrchestratorAgent] Legacy async-job alarm retirement failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
-
-    // Issue #3907: fail fast the orphaned `running` rows whose
-    // executor died with the DO — same seam as the queued
-    // recovery above, its own try/catch so a bad row never fails
-    // startup.
     try {
-      await this.recoverStaleRunningAsyncJobs();
-    } catch (error) {
-      structuredLog.error("orchestrator.on_start_stale_running_async_jobs_recovery_failed", {
-        message: "[OrchestratorAgent][onStart] Could not recover stale running async jobs:",
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-
-    try {
-      // A newly initialized Agent has only an opaque DO id, not its account
-      // owner. Never use that id as an E*TRADE login. Authenticated requests
-      // perform the one-time migration away from app-created baseline jobs.
-      const context = await this.getScreenerExecutionContext();
-      if (context?.userLogin) {
-        await this.migrateLegacyScreenSchedules(context);
-        // Issue #3121 #4238: the armed IV history collection alarm
-        // rides the same path as a record-only adoption (never armed
-        // or cancelled here) so the home can list it.
-        // (SupraTik phase 1, item 6: ensureStrategyScanSchedule
-        // moved to ScheduledAgent's onStart with the dispatch; the
-        // legacy migration and the IV adoption stay here — both are
-        // host-bound to this host's alarms.)
-        await this.ensureIvHistoryCollectionRecord(context);
-      } else await this.removeUnownedBaselineSchedules();
-    } catch (schedErr) {
-      structuredLog.warn("orchestrator.on_start_legacy_schedule_reconciliation_failed", {
-        message: "[OrchestratorAgent][onStart] Legacy maintenance schedule reconciliation failed:",
-        error: schedErr instanceof Error ? schedErr.message : String(schedErr),
-      });
-    }
-
-    try {
-      // Issue #3784: run the stale-async-job sweep once, on the same
-      // maintenance path as the #618 ledger sweep. Session-scoped
-      // (this instance's mas_async_jobs rows), so no screener context
-      // is needed. Best-effort: a sweep problem never blocks startup.
-      // The recurring sweep itself is a stored schedule now (issue
-      // #6503): the reconcile on ScheduledAgent's onStart seeds it,
-      // it does not arm here.
-      // (SupraTik phase 1, item 6: the #618 ledger-sweep one-shot
-      // that used to run here moved to ScheduledAgent's onStart with
-      // the job's home — the ledger sweep targets shared tables, so
-      // a second one-shot here would be pure duplication.)
-      await this.sweepStaleAsyncJobs();
-    } catch (sweepErr) {
-      structuredLog.warn("orchestrator.on_start_stale_async_job_sweep_failed", {
-        message: "[OrchestratorAgent][onStart] Stale async-job sweep setup failed:",
-        error: sweepErr instanceof Error ? sweepErr.message : String(sweepErr),
-      });
-    }
-
-    try {
-      // Issue #3121 (SupraTik phase 1, item 3) — retire this
-      // instance's old system-schedule alarms (token-renewal,
-      // retention, nightly-research, the two sweeps, the watchdog).
-      // The reconcile that seeds + re-arms those six now runs on
-      // ScheduledAgent's onStart; it only sees its own host's
-      // alarms, so without this leg the old alarms here would keep
-      // firing through the item-2/3 shims alongside the new arms.
-      // Best-effort: a retirement failure cancels nothing, and the
-      // next start retries. (The missed-schedule watchdog one-shot
-      // that used to run here moved to ScheduledAgent's onStart
-      // with the watchdog itself.)
       const retired = await retireSystemScheduleAlarms({
         store: createD1UnifiedSchedulePorts({
           d1: this.env.AGENT_DB,
@@ -1842,60 +1733,22 @@ export class OrchestratorAgent extends PortThink {
           { resolveFloor: () => resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds },
         ),
       });
-      structuredLog.info("orchestrator.on_start_system_schedule_alarms_retired", {
-        message: "[OrchestratorAgent][onStart] System schedule alarms retired.",
+      structuredLog.info("orchestrator.legacy_system_schedule_alarms_retired", {
+        message: "[OrchestratorAgent] System schedule alarms retired.",
         cancelled: retired.cancelled,
       });
     } catch (retireErr) {
-      structuredLog.warn("orchestrator.on_start_system_schedule_alarms_retire_failed", {
-        message: "[OrchestratorAgent][onStart] System schedule alarm retirement failed:",
+      structuredLog.warn("orchestrator.legacy_system_schedule_alarm_retirement_failed", {
+        message: "[OrchestratorAgent] System schedule alarm retirement failed:",
         error: retireErr instanceof Error ? retireErr.message : String(retireErr),
       });
     }
-
     try {
-      // Issue #686: residual legacy-session lift (see
-      // liftLegacyChatMessages). Best-effort: never blocks startup.
       await this.liftLegacyChatMessages();
     } catch (liftErr) {
-      structuredLog.warn("orchestrator.on_start_legacy_session_lift_failed", {
-        message: "[OrchestratorAgent][onStart] Legacy session lift failed:",
+      structuredLog.warn("orchestrator.legacy_session_lift_failed", {
+        message: "[OrchestratorAgent] Legacy session lift failed:",
         error: liftErr instanceof Error ? liftErr.message : String(liftErr),
-      });
-    }
-
-    try {
-      // Issue #2280: the framework alarm queue (cf_agents_jobs) has no index
-      // on time, so every alarm scans it. Create the seek indexes last: the
-      // schedule reconciliation above has forced the framework table to
-      // exist by touching the queue, and the framework creates it lazily.
-      // Best-effort: a failure never blocks startup; the next start retries.
-      ensureFrameworkQueueIndexes(this.ctx.storage.sql);
-    } catch (idxErr) {
-      structuredLog.warn("orchestrator.on_start_framework_queue_index_failed", {
-        message: "[OrchestratorAgent][onStart] Framework queue index setup failed:",
-        error: idxErr instanceof Error ? idxErr.message : String(idxErr),
-      });
-    }
-
-    // Issue #3899 (RC1): a cold start that lands AFTER the execution
-    // context exists (a redeploy, an eviction) must re-evaluate the
-    // declaration against it — the onStart reconcile is the
-    // best-effort arm for that path. Best-effort: a failure never
-    // blocks startup.
-    await this.reconcileCopilotScheduledTasks();
-
-    try {
-      // Issue #5890 — cancel superseded declared-task occurrence
-      // alarms (the same occurrence armed twice by racing reconciles).
-      // Think's wake reconcile runs after onStart and re-arms anything
-      // the prune wrongly cancels, so this can only converge, never
-      // strand a task. Best-effort: a failure never blocks startup.
-      await this.pruneSupersededDeclaredTaskAlarms();
-    } catch (pruneErr) {
-      structuredLog.warn("orchestrator.on_start_declared_task_prune_failed", {
-        message: "[OrchestratorAgent][onStart] Superseded declared-task alarm prune failed:",
-        error: pruneErr instanceof Error ? pruneErr.message : String(pruneErr),
       });
     }
   }
@@ -2140,8 +1993,9 @@ export class OrchestratorAgent extends PortThink {
   // declarations moved to ScheduledAgent's getScheduledTasks (superseded by ScheduledAgent.getScheduledTasks). This
   // host declares nothing now: Think cancels the schedule of a task
   // it no longer sees, so the old per-user copilot/observe tasks
-  // retire when each orchestrator instance reconciles (the onStart
-  // `reconcileCopilotScheduledTasks` leg below drives that). The
+  // retire when each orchestrator instance reconciles (the
+  // config-change reconcile drives that; #7893 removed the
+  // onStart reconcile leg). The
   // cycle/observe execution never moved — it runs through the
   // orchestrator's `executeCopilotCycle` entry point (copilot) and
   // the observe handler on ScheduledAgent.
@@ -2424,7 +2278,18 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private ensureTables() {
-    return ensureOrchestratorTables(this.ctx.storage.sql);
+    const sql = ensureOrchestratorTables(this.ctx.storage.sql);
+    // Issue #7893: the framework queue seek indexes (#2280) moved
+    // here from onStart — lazy request-time DDL beside the table
+    // ensure, best-effort (the framework creates cf_agents_jobs
+    // lazily; until it exists this throws and is ignored, the
+    // next ensure retries). Dies with the DO alarm queue.
+    try {
+      ensureFrameworkQueueIndexes(sql);
+    } catch {
+      // Framework queue table absent yet; retry on next ensure.
+    }
+    return sql;
   }
 
   /**
@@ -2457,34 +2322,33 @@ export class OrchestratorAgent extends PortThink {
   }
 
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (submitAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (submitAsyncJob);
   private async submitAsyncJob(
     job: AsyncJobSubmission,
   ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
     return submitAsyncJob(undefined, undefined, this.asyncJobsContext(), job);
   }
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (recoverQueuedAsyncJobs);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (recoverQueuedAsyncJobs);
   private async recoverQueuedAsyncJobs() {
     return recoverQueuedAsyncJobs(undefined, undefined, this.asyncJobsContext());
   }
 
-  // Issue #3907: extracted to ../supra/supraflo/asyncJobs.ts (recoverStaleRunningAsyncJobs);
-  private async recoverStaleRunningAsyncJobs(): Promise<{ examined: number; failed: number }> {
-    return recoverStaleRunningAsyncJobs(undefined, undefined, this.asyncJobsContext());
-  }
+  // Issue #7893: stale-running recovery is SupraFlo's, folded
+  // into the stored-schedule sweep (sweepStaleAsyncJobs) — the
+  // onStart wrapper is deleted, nothing recovers on wake.
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (getAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (getAsyncJob);
   private getAsyncJob(jobId: string): Promise<AsyncJobRecord | undefined> {
     return getAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
   }
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (listAsyncJobs);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (listAsyncJobs);
   private listAsyncJobs(limit = 50): Promise<AsyncJobRecord[]> {
     return listAsyncJobs(undefined, undefined, this.asyncJobsContext(), limit);
   }
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
@@ -2498,10 +2362,12 @@ export class OrchestratorAgent extends PortThink {
     await this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule);
   }
 
-  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
-  // a read. Armed from onStart beside the #618 ledger sweep.
+  // a read. Fired by the stored schedule (#6503); #7893 folded
+  // queued/stale recovery into that sweep — nothing arms or
+  // recovers on wake.
   // Issue #3121 #4242: the method records its own run
   // (recordScheduleCallbackRun, the #3394 wrapper, mirroring the
   // ledger sweep) — before this slice, SDK firings of the sweep left
@@ -2520,8 +2386,9 @@ export class OrchestratorAgent extends PortThink {
   // Issue #3788: extracted to ./orchestrator/scheduleWatchdog.ts
   // (watchdogMissedSchedules) — the scheduled callback that flags
   // durable schedules whose last callback run is older than their
-  // expected tick + grace. Armed from onStart on the same 15-minute
-  // tick as the #3784 sweep: one tick implementation, two consumers.
+  // expected tick + grace. Fired by the stored schedule on the
+  // same tick as the #3784 sweep: one tick implementation, two
+  // consumers.
   /**
    * Issue #3121 (SupraTik phase 1, item 3) — DEPRECATED: the
    * missed-schedule watchdog moved to ScheduledAgent (same method
@@ -2537,7 +2404,7 @@ export class OrchestratorAgent extends PortThink {
     return stub.watchdogMissedSchedules();
   }
 
-  // Consolidation C3 (#1277): extracted to ../supra/supraflo/asyncJobs.ts (retryAsyncJob);
+  // Consolidation C3 (#1277): extracted to ../supra/supraflo/core/asyncJobs.ts (retryAsyncJob);
   private async retryAsyncJob(jobId: string): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
     return retryAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
   }
@@ -2563,58 +2430,12 @@ export class OrchestratorAgent extends PortThink {
     return orm;
   }
 
-  /**
-   * Inserts one audit row into mas_events (D1, #6102) and returns
-   * the stored record. Single owner of audit-row inserts (issue
-   * #270): this.audit() and the POST /audit/event route both
-   * funnel through here.
-   * Issue #2178 (Q7 S1): via the chained events port, not raw SQL.
-   * Issue #6100: stamps the attribution envelope here — trace id from the
-   * turn's traceparent (null, never fabricated), principal from its login,
-   * tenant/correlation from an explicit caller override only.
-   * Issue #6102: the write goes to D1 through the async event-log
-   * port. A null port (AGENT_DB unbound) throws — audit() swallows
-   * it as before, POST /api/audit/event 500s as before on a write
-   * failure. No DO fallback: the DO table is frozen history.
-   */
-  private async recordAudit(
-    type: string,
-    agent: string,
-    payload: Record<string, unknown>,
-    envelope?: AttributionEnvelopeOverride,
-  ): Promise<{ id: string; type: string; agent: string; payload: Record<string, unknown>; created_at: string }> {
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const traceparent = this.turnTraceparent();
-    const stamped = resolveAttributionEnvelope(
-      {
-        platformId: resolvePlatformId(this.env.PLATFORM_ID),
-        sessionId: this.sessionKey(),
-        action: type,
-        traceId: traceparent ? (parseTraceparent(traceparent)?.traceId ?? null) : null,
-        principalId: this.pendingTurn?.userLogin ?? null,
-      },
-      envelope,
-    );
-    const port = await auditEventPort(this.env);
-    if (!port) {
-      throw new Error("recordAudit: no audit event port (AGENT_DB unbound)");
-    }
-    await port.create({
-      id,
-      // Issue #6100: the session is this boundary's own key.
-      sessionId: this.sessionKey(),
-      type,
-      agent: agent as AuditEvent["agent"],
-      payload,
-      createdAt: now,
-      platformId: stamped.platformId,
-      tenantId: stamped.tenantId,
-      principalId: stamped.principalId,
-      correlationId: stamped.correlationId,
-      traceId: stamped.traceId,
-    });
-    return { id, type, agent, payload, created_at: now };
+  /** #7790: audit execution lives in the SupraLin audit door; this
+   * stays sync and fire-and-forgets, registering the settled
+   * promise on waitUntil — a failed write never fails execution. */
+  /** #7790: one-line delegation; route deps bind this name. */
+  private recordAudit(type: string, agent: string, payload: Record<string, unknown>, envelope?: AttributionEnvelopeOverride) {
+    return recordSupraLinAudit(this.env, { sessionId: this.sessionKey(), traceparent: this.turnTraceparent(), principalId: this.pendingTurn?.userLogin ?? null }, type, agent, payload, envelope);
   }
 
   private audit(
@@ -2623,11 +2444,6 @@ export class OrchestratorAgent extends PortThink {
     payload: Record<string, unknown>,
     envelope?: AttributionEnvelopeOverride,
   ) {
-    // #6102: recordAudit is async (D1); audit stays sync and
-    // fire-and-forgets. The settled promise is registered on the
-    // agent context's waitUntil so the write is not lost when the
-    // turn ends — and a failed write is swallowed exactly as
-    // before: audit never fails execution.
     const settled = this.recordAudit(type, agent, payload, envelope).catch(
       () => undefined,
     );
@@ -2642,46 +2458,24 @@ export class OrchestratorAgent extends PortThink {
   // a page reload. Policy decisions are recorded with a server-side signature.
   // ---------------------------------------------------------------------------
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (marketDateKey);
-  private marketDateKey(now: Date = new Date()): string {
-    return marketDateKey(now);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (readAutopilotStateRaw);
-  private async readAutopilotStateRaw(): Promise<Record<string, any>> {
-    return readAutopilotStateRaw(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState);
-  private async getAutopilotState() {
-    return getAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (writeAutopilotState);
-  private async writeAutopilotState(patch: Record<string, unknown>) {
-    return writeAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, patch);
-  }
-
-  /** Pending report confirmations expire unconfirmed after this long. */
-
+  // #7577 named exceptions only: screening-flags, ND/NLQ gates (own slices).
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
   private readSettingRaw(key: string): string | null {
     return readSettingRaw(undefined, undefined, this.reportDispatchContext(), key);
   }
 
+  // #7577: deterministic settings logic lives in SupraSet; delegate only.
+  private readSettingRawD1(key: string, login?: string): Promise<string | null> {
+    return readActingLoginSetting(this.env, async () => (await this.getScreenerExecutionContext())?.userLogin, key, login);
+  }
+
+  private writeSettingD1(key: string, value: string, login?: string): Promise<void> {
+    return writeActingLoginSetting(this.env, async () => (await this.getScreenerExecutionContext())?.userLogin, key, value, login);
+  }
+
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
   private writeSetting(key: string, value: string): void {
     return writeSetting(undefined, undefined, this.reportDispatchContext(), key, value);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportDispatchHitl);
-  private getReportDispatchHitl(): boolean {
-    return getReportDispatchHitl(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (setReportDispatchHitl);
-  private setReportDispatchHitl(enabled: boolean): void {
-    return setReportDispatchHitl(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY, enabled);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation);
@@ -2696,12 +2490,12 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportConfirmation);
-  private getReportConfirmation(id: string): any | null {
+  private getReportConfirmation(id: string): Promise<any | null> {
     return getReportConfirmation(undefined, undefined, this.reportDispatchContext(), id);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (decideReportConfirmation);
-  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): void {
+  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): Promise<void> {
     return decideReportConfirmation(undefined, undefined, this.reportDispatchContext(), id, status, decidedBy);
   }
 
@@ -2852,11 +2646,7 @@ export class OrchestratorAgent extends PortThink {
 
   /** The claims door over this instance's durable claims store (#4438). */
   private deliveryClaimsDoor(): DeliveryClaimsDoor {
-    return createDeliveryClaimsDoor(
-      createDeliverySuppressor(
-        createSqlDeliverySuppressionStore(() => this.ensureTables()),
-      ),
-    );
+    return createDeliveryClaimsDoor(createLazySupraPubSuppressor(this.env)); // #7893 D1 only
   }
 
   async deliverWorkflowScreenOutcome(
@@ -2929,11 +2719,11 @@ export class OrchestratorAgent extends PortThink {
    * audit step: the prompt (the run's screenIntent), the raw
    * artifact the interpreter produced, and the deterministic
    * validator's verdict land in mas_events. Deliberately
-   * built on recordAudit, NOT the swallowing audit() helper:
+   * built on the SupraLin audit door, NOT the swallowing audit() helper:
    * the workflow's contract is no-audit-no-execution, so a
    * failed insert must throw back into the audit step (which
    * retries, then fails the run before any shard executes).
-   * The insert still funnels through the #270 single owner.
+   * The insert still funnels through the #270 single owner (SupraLin audit door, #7790).
    */
   async recordWorkflowScreenInterpretationAudit(record: {
     jobId: string;
@@ -2975,54 +2765,19 @@ export class OrchestratorAgent extends PortThink {
     return sendReportWebhook(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
   }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday);
-  private async incrementAutopilotOrdersToday(): Promise<void> {
-    return incrementAutopilotOrdersToday(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (fetchBrokerBalanceSnapshot);
-  private async fetchBrokerBalanceSnapshot(userLogin: string, requestedEnv: unknown): Promise<unknown | null> {
-    return fetchBrokerBalanceSnapshot(undefined, undefined, this.autopilotContext(), userLogin, requestedEnv);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (openNotionalForSymbol);
-  // async since #7221 — the notional reads the D1 trades home
-  // through the port, scoped by the caller's session key + login.
-  private async openNotionalForSymbol(symbol: string, sessionId: string, userLogin: string): Promise<number | null> {
-    return openNotionalForSymbol(undefined, undefined, this.autopilotContext(), symbol, sessionId, userLogin);
-  }
-
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (evaluateAndRecordAutopilotVerdict);
-  private async evaluateAndRecordAutopilotVerdict(params: {
-    userLogin: string;
-    requestedEnv: unknown;
-    sessionId: string;
-    intent: OrderIntent;
-    draftId?: string | null;
-    dryRun?: boolean;
-    /** Issue #5100 (F3 of #5094): the validated binding resolution,
-     *  recorded on the verdict. (The resolved context, not just the
-     *  tuple — the verdict also carries the binding scope + source.) */
-    binding?: ExecutionAccountContext;
-  }): Promise<{ verdict: PolicyVerdict; attestation: PolicyVerdictAttestation }> {
-    return evaluateAndRecordAutopilotVerdict(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, params);
-  }
-
   private recordMessage(role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") {
+    // #7977: message log lives in D1 mas_messages (same row shape);
+    // fire-and-forget so a failed write never fails execution, and
+    // unbound AGENT_DB fails closed inside requireMessageDb.
     try {
-      const sql = this.ensureTables();
-      // Issue #2359 (#1976 step 4d): the write serves through
-      // the step-3a message port (the table's port home)
-      // instead of the raw INSERT it replaces — same row,
-      // same insert-or-throw conflict policy, same swallow.
-      createOrmPorts(sql).messages.create({
+      void recordMessageD1(requireMessageDb(this.env), {
         id: crypto.randomUUID(),
         sessionId: this.sessionKey(),
         role,
         content: content.slice(0, 30000),
         agent,
         createdAt: new Date().toISOString(),
-      });
+      }).catch(() => undefined);
     } catch {
       // Don't fail execution if record insertion fails
     }
@@ -3302,21 +3057,9 @@ export class OrchestratorAgent extends PortThink {
       }
     }
 
-    // Issue #4515 (BizCopilot slice 1): the BizCopilot tenant
-    // branch — the auto-options-research branch's shape. The
-    // branch lives in src/services/bizCopilotTenants.ts (the
-    // orchestrator stays within its #992 size budget); the
-    // deterministic outcome below is narrated by the model.
-    const bizCopilotTenantContext = await runBizCopilotTenantBranch({ sourceTab, userText, env: this.env, userLogin,
-      audit: (type, payload) => this.audit(type, "orchestrator", payload) });
-
-    // Issue #4516 (BizCopilot slice 2): the account branch, same shape as the tenant branch above (see src/services/bizCopilotAccounts.ts).
-    const bizCopilotAccountContext = await runBizCopilotAccountBranch({ sourceTab, userText, env: this.env, userLogin,
-      getOrm: () => this.getOrm(), audit: (type, payload) => this.audit(type, "orchestrator", payload) });
-
-    // Issue #4517 (BizCopilot slice 3): the channel branch, same shape as the branches above (see src/services/bizCopilotChannels.ts).
-    const bizCopilotChannelContext = await runBizCopilotChannelBranch({ sourceTab, userText, env: this.env, userLogin,
-      audit: (type, payload) => this.audit(type, "orchestrator", payload) });
+    // Issue #7466: BizCopilot tenant/account/channel administration
+    // runs only through the manage_tenants / manage_accounts /
+    // manage_channels MCP tools — no deterministic branch in the turn.
 
     const { memoryContext, vectorContext } = await this.assembleGrounding(userText);
     // #2488/#2496: the CHAT_NLQ_MODE gate at the Think layer. The
@@ -3337,6 +3080,7 @@ export class OrchestratorAgent extends PortThink {
             // the one resolver (stored layer included). With
             // nothing stored — production today — the resolution
             // is the pre-#3741 env chain exactly.
+            // #7577 named exception: NLQ gate stays DO (own slice).
             className: "OrchestratorAgent",
             registrationId: copilotRegistrationForSourceTab(sourceTab),
             readSettingRaw: (key) => this.readSettingRaw(key),
@@ -3361,8 +3105,8 @@ export class OrchestratorAgent extends PortThink {
         state: stockMcpActivation.state,
       });
     }
-    const chatExecSetting = this.readSettingRaw("stock_copilot:chat_execution_mode");
-    const apState = await this.getAutopilotState();
+    const chatExecSetting = await this.readSettingRawD1("stock_copilot:chat_execution_mode", userLogin);
+    const apState = await getAutopilotState(undefined, undefined, { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) }, AUTOPILOT_STATE_KEY);
     const copilotExecutionMode: "autonomous" | "hitl" =
       chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
         ? "autonomous"
@@ -3391,7 +3135,7 @@ export class OrchestratorAgent extends PortThink {
     if (copilotRegistration === "stock" || copilotRegistration === "options") {
       const copilotSelection = await resolveCopilotTradingSelection({
         env: this.env,
-        readSettingRaw: (key) => this.readSettingRaw(key),
+        readSettingRaw: (key) => this.readSettingRawD1(key, userLogin),
       });
       if (
         stockMcpActivation.active &&
@@ -3469,16 +3213,9 @@ export class OrchestratorAgent extends PortThink {
         // the gate; its steering stays the flagged-off default.
         chatNlqEnabled: nlqGate.mode === "on",
         copilotExecutionMode,
-        // Issue #4515: the BizCopilot tenant outcome, when the
-        // branch executed — the model narrates it, nothing else.
-        bizCopilotTenantContext,
-        // Issue #4516: the BizCopilot account outcome — the model narrates it, nothing else.
-        bizCopilotAccountContext,
-        // Issue #4517: the BizCopilot channel outcome — the model narrates it, nothing else.
-        bizCopilotChannelContext,
       }),
       maxSteps: this.maxSteps,
-      ...(isAutoOptionsResearchRequest || bizCopilotTenantContext || bizCopilotAccountContext || bizCopilotChannelContext
+      ...(isAutoOptionsResearchRequest
         ? { activeTools: [] as string[] }
         : nlqGate.activeTools
           ? { activeTools: nlqGate.activeTools }
@@ -3726,6 +3463,12 @@ export class OrchestratorAgent extends PortThink {
       await storage.put(SCREENER_EXECUTION_CONTEXT_KEY, context);
       try {
         await this.migrateLegacyScreenSchedules(context);
+        // Issue #7893: IV history record adoption moved here from
+        // onStart — the authenticated maintenance path is its
+        // documented home (record-only, never arms or cancels).
+        await this.ensureIvHistoryCollectionRecord(context);
+        // Issue #7893: gated legacy legs (default OFF, #7897).
+        await this.runLegacyOnStartLegs();
       } catch (scheduleError) {
         // Authentication-context persistence must not make unrelated API
         // routes fail if Durable Object schedule registration is unavailable.

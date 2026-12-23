@@ -3,7 +3,7 @@
  *
  * POST /opportunity-hunt/run runs the hunt synchronously and returns the
  * full result (setups per symbol/strategy, scanned/skipped counts, asOf),
- * so the Stock Hub sub-tab can show the hunt's output instead of only
+ * so the Equity Hub sub-tab can show the hunt's output instead of only
  * the one-line ledger descriptor the scheduled goal records.
  *
  * Reuse, not a new hunt: the run is `executeOpportunityHunt` over the
@@ -39,7 +39,12 @@ import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry, brokerSupports } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
 import {
   buildHuntRunRecordInput,
@@ -52,7 +57,7 @@ import {
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -90,6 +95,8 @@ export interface OpportunityHuntRouteDeps {
   /** Issue 6406 — the holdings read reuses the broker-reads blocks, so the route needs the same two. */
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
 }
 
 /**
@@ -142,8 +149,11 @@ export async function loadHuntHoldings(
       );
     }
     const userLogin = request.headers.get("x-user-login") || "";
+    // #7577 (f): the stored env comes from D1 when the host supplies the
+    // D1 reader; the sync resolver is fed the awaited value.
+    const storedEnv = await readBrokerEnvironmentStored(deps);
     const environment = resolveBrokerEnvironmentFromSettings(
-      (key) => deps.readSettingRaw(key) ?? null,
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
       deps.env as Partial<Env>,
     );
     const platform = TradingPlatformRegistry.getPlatform(
@@ -196,7 +206,7 @@ export async function handleOpportunityHuntRoutes(
 ): Promise<Response | null> {
   void execution;
   void universal;
-  // Issue 6273: on-demand hunt run for the Stock Hub sub-tab.
+  // Issue 6273: on-demand hunt run for the Equity Hub sub-tab.
   if (path.endsWith("/opportunity-hunt/run") && request.method === "POST") {
     // Issue #6734 — the frozen fallback still records its runs
     // (same shape as the Worker route): a direct DO call that
@@ -328,7 +338,7 @@ export async function handleOpportunityHuntRoutes(
         );
       }
       const { runReportPipeline, storeReportStage } = await import(
-        "../../../services/unifiedReportPipeline"
+        "@supra/doc"
       );
       const timestamp = result.asOf;
       const pipelineResult = await runReportPipeline(

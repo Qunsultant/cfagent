@@ -31,7 +31,7 @@ import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
@@ -338,7 +338,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
     expect(family, "the Public family is registered").toBeTruthy();
     expect(family!.commands).toContain("public_account");
     expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
-    const audit = readFileSync("docs/architecture/security/tool-attribution-audit-1763.md", "utf8");
+    const audit = readFileSync("docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "utf8");
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
@@ -348,6 +348,14 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
 
 describe("Issue #4048 — the tool inventory accounts for itself", () => {
   const doc = readFileSync("docs/architecture/agentic/mcp-server-inventory.md", "utf8");
+
+  // Derived invariant (pin discipline): every count in the inventory
+  // doc is checked against the single-source scope map
+  // (MCP_TOOL_SCOPES) and the synchronous-tool predicate, never
+  // against a hand-maintained literal. Adding a tool updates the
+  // doc's rows; this suite proves the doc still accounts for the
+  // whole catalogue, by domain, by scope, and by execution mode.
+  const total = Object.keys(MCP_TOOL_SCOPES).length;
 
   function between(startHeading: string, endHeading: string): string {
     const start = doc.indexOf(startHeading);
@@ -367,7 +375,11 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(stated, "the table states a total").not.toBeNull();
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(Number(stated![1]));
-    expect(sum).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum).toBe(total);
+    // Every scoped tool is named in the domain accounting.
+    for (const name of Object.keys(MCP_TOOL_SCOPES)) {
+      expect(body, `${name} named in the inventory domain rows`).toContain(`\`${name}\``);
+    }
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -378,7 +390,7 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     }));
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
-    expect(sum).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum).toBe(total);
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
       expect(row.count, `scope ${row.scope}`).toBe(actual);
@@ -395,7 +407,6 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(queuedInBody).not.toBeNull();
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
-    const total = Object.keys(MCP_TOOL_SCOPES).length;
     expect(Number(headings![1])).toBe(sync);
     expect(Number(headings![2])).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);

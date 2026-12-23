@@ -1,0 +1,161 @@
+/**
+ * Issue #8018 — the one client seam for Stock Screener v2.
+ *
+ * No generated/typed client exists yet (generation is CLO #8005,
+ * consumed when it lands — this seam is its replacement point,
+ * not a parallel client). Until then every v2 page call goes
+ * through here: endpoint resolution from the one screening
+ * provider registry derivation (screeningAdapters), the run body
+ * carrying the UX/config delivery selection (never hardcoded
+ * off), and coded failures surfaced by name through the one
+ * outcome catalog — raw server error text never reaches the
+ * surface (#2573), and an uncatalogued code still names itself
+ * instead of collapsing into a generic failure.
+ */
+import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
+
+export interface StockScreenerRunSelection {
+  universe: string;
+  providerId: string;
+  dataMode: "broker-yahoo" | "yahoo-only";
+  pushToSlack: boolean;
+  generatePdf: boolean;
+  /** Checkout contact for the paid async path only (#2373 gate-before-email:
+   * demanded only when the gate says payment is actually needed). */
+  checkoutEmail?: string;
+}
+
+/**
+ * #8103 — the exact wire body of a v2 run, built in ONE place.
+ * The page form data and the POST body both come from
+ * buildStockScreenRunPayload, so the fields the generated form
+ * validates are the fields the strict door schema receives —
+ * no hand-built copy on either side to drift. Pinned against
+ * StockScreenRequestSchema + the strict parser + dispatch in
+ * tests/stock_screener_v2_run_form_8103.test.ts. Hand-built
+ * residue, honestly: this builder is still hand-typed until
+ * the generated typed client (CLO #8005) replaces this seam;
+ * the pin fails in CI if a field here is not declared there.
+ */
+export interface StockScreenRunPayload {
+  universe: string;
+  dataMode: StockScreenerRunSelection["dataMode"];
+  providerId: string;
+  pushToSlack: boolean;
+  generatePdf: boolean;
+}
+
+export function buildStockScreenRunPayload(
+  selection: StockScreenerRunSelection,
+): StockScreenRunPayload {
+  return {
+    universe: selection.universe,
+    dataMode: selection.dataMode,
+    providerId: selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
+    pushToSlack: selection.pushToSlack,
+    generatePdf: selection.generatePdf,
+  };
+}
+
+export type StockScreenerClientResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; code?: string; message: string };
+
+type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** Catalogued outcome renders its coded message plus the door's exact
+ * detail (`error`/`message` on the wire body — e.g. the run result's
+ * failure cause); discarding it collapsed every run failure into the
+ * generic catalog line. Any other code names itself with its detail. */
+export function screenerOutcomeMessage(body: unknown, fallback: string): { code?: string; message: string } {
+  const record =
+    body !== null && typeof body === "object" ? (body as Record<string, unknown>) : undefined;
+  const code = typeof record?.code === "string" ? record.code : undefined;
+  // Auth/audience refusals never echo raw door detail (pinned
+  // #8018); run/operational failures surface their exact cause.
+  const suppressDetail = !!code && /(FORBIDDEN|UNAUTHORIZED|AUTH)/.test(code);
+  const detail = suppressDetail
+    ? undefined
+    : typeof record?.error === "string" && record.error.trim()
+      ? record.error.trim()
+      : typeof record?.message === "string" && record.message.trim()
+        ? record.message.trim()
+        : undefined;
+  if (code && resolveOutcome(code).entry) {
+    const entry = resolveOutcome(code).entry!;
+    return { code, message: codedMessage(code, detail && detail !== entry.businessMessage ? detail : undefined) };
+  }
+  if (code) return { code, message: `[${code}] ${detail ?? fallback}` };
+  return { message: detail ?? fallback };
+}
+
+async function readBody(res: Response): Promise<Record<string, unknown>> {
+  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
+}
+
+export async function runStockScreen(
+  selection: StockScreenerRunSelection,
+  fetchFn: FetchFn = fetch,
+): Promise<StockScreenerClientResult<Record<string, unknown>>> {
+  const variantId = selection.dataMode === "yahoo-only" ? "yahoo-finance" : "selected-broker";
+  const { getScreeningProviders } = await import("../../../../../client/screeningAdapters");
+  const endpoint = getScreeningProviders("stocks").find((x) => x.id === variantId)?.endpointByAssetClass.stocks;
+  if (!endpoint) {
+    return { ok: false, message: "No screening provider endpoint is configured for this mode." };
+  }
+  const post = async (payload: Record<string, unknown>) => {
+    const res = await fetchFn(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return { res, body: await readBody(res) };
+  };
+  let first: Awaited<ReturnType<typeof post>>;
+  try {
+    first = await post({ ...buildStockScreenRunPayload(selection) });
+  } catch {
+    return { ok: false, message: "Screening request failed. Try again later." };
+  }
+  // Monetization ON (#2373/#3239): the sync run is refused 402
+  // monetization_enabled_workflow_required. No bypass — resubmit
+  // through the paid async workflow, where the gate consumes the
+  // user's credits/subscription/free coverage first (gate-before-
+  // email: checkout email rides only when supplied, demanded only
+  // when payment is actually needed). 202 payment_started is a
+  // started run request, not rows.
+  const { isMonetizationWorkflowError, buildPaidScreenBody, isPaymentStarted } =
+    await import("../../../../../client/paidScreenSubmit");
+  if (isMonetizationWorkflowError(first.res.status, String(first.body.error ?? first.body.code ?? ""))) {
+    let retry: Awaited<ReturnType<typeof post>>;
+    try {
+      retry = await post(buildPaidScreenBody(
+        { ...buildStockScreenRunPayload(selection) },
+        { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
+      ));
+    } catch {
+      return { ok: false, message: "Screening request failed. Try again later." };
+    }
+    if (!retry.res.ok) return { ok: false, ...screenerOutcomeMessage(retry.body, "Screening request failed. Try again later.") };
+    if (isPaymentStarted(retry.body)) return { ok: true, value: { ...retry.body, async: true } };
+    return { ok: true, value: retry.body };
+  }
+  if (!first.res.ok) return { ok: false, ...screenerOutcomeMessage(first.body, "Screening request failed. Try again later.") };
+  if (isPaymentStarted(first.body)) return { ok: true, value: { ...first.body, async: true } };
+  return { ok: true, value: first.body };
+}
+
+export async function listStockScreenerRuns(
+  fetchFn: FetchFn = fetch,
+): Promise<StockScreenerClientResult<Array<Record<string, unknown>>>> {
+  let res: Response;
+  try {
+    res = await fetchFn("/api/v2/screener/runs");
+  } catch {
+    return { ok: false, message: "Run history could not be loaded. Try again later." };
+  }
+  const body = await readBody(res);
+  if (!res.ok) return { ok: false, ...screenerOutcomeMessage(body, "Run history could not be loaded. Try again later.") };
+  const list = body.ok === true && Array.isArray(body.result) ? (body.result as Array<Record<string, unknown>>) : [];
+  return { ok: true, value: list };
+}

@@ -154,7 +154,7 @@ describe("suprapub deliver-once (#7165)", () => {
   });
 
   it("the channel registry is exactly slack, email, webhook", () => {
-    expect([...SUPRAPUB_CHANNELS]).toEqual(["slack", "email", "webhook"]);
+    expect([...SUPRAPUB_CHANNELS]).toEqual(["slack", "email", "webhook", "social"]);
     expect(isSupraPubChannel("slack")).toBe(true);
     expect(isSupraPubChannel("sms")).toBe(false);
   });
@@ -182,7 +182,17 @@ describe("suprapub deliver-once (#7165)", () => {
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const content = readSrcFile(file);
-      if (!file.includes("/adapters/")) {
+      // Slice 5 (#7579): core/ports/doors now also hold moved
+      // delivery modules whose pre-existing contracts name
+      // transport/config fallbacks; the lexical no-fallback pin
+      // scopes to the claim store itself, which is its subject.
+      const isClaimStore =
+        file.endsWith("core/deliver.ts") ||
+        file.endsWith("core/suppression.ts") ||
+        file.endsWith("core/suppressor.ts") ||
+        file.endsWith("ports/claimStorePorts.ts") ||
+        file.endsWith("doors/deliveryClaimsDoor.ts");
+      if (isClaimStore) {
         expect(
           content,
           `${file} must not contain a fallback (no fallback at all, #7165)`,
@@ -252,10 +262,10 @@ describe("the dedup guard is gone from the OrchestratorAgent (#7165)", () => {
 describe("the delivered notification does not re-post to the delivered channel (#7165)", () => {
   it("planLifecycleNotifications honors suppressChannels for 'delivered'", async () => {
     const { planLifecycleNotifications } = await import(
-      "../src/services/screenerFollowups"
+      "@supra/pub/delivery"
     );
     const { resolveScreenerFollowupConfig } = await import(
-      "../src/services/screenerFollowups"
+      "@supra/pub/delivery"
     );
     const config = resolveScreenerFollowupConfig({
       SCREENER_SLACK_CHANNEL: "#screener",

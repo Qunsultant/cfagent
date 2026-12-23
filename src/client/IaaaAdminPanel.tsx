@@ -4,7 +4,7 @@
  *
  * v1: the platform admin's own memberships + role bindings, the
  * tenant's platform-genesis status, and recent tenant audit events
- * from GET /api/iaaa/overview. v2 adds a tabbed endpoint/event
+ * from GET /api/v2/sec/iaaa/overview. v2 adds a tabbed endpoint/event
  * explorer on top of the same gate: the API route table from
  * server.ts, the served MCP catalogue (GET /api/mcp/catalog, #6438),
  * the IAAA audit-event taxonomy, and the mapping tables between them.
@@ -579,7 +579,7 @@ export function IaaaAdminPanel() {
           </Stack>
         </Flex>
         {/* Issue #4839 G3: dead ends get a way forward — verified against
-        docs/architecture/security/iaaa-admin-bootstrap-genesis.md: genesis is the
+        docs/architecture/design/sechub-design.md: genesis is the
         one-shot first platform: grant from the bootstrap list, and a role comes
         from a platform admin's grant, not from signing in. Notices, not new
         bespoke note paragraphs (interior ceiling, see G1). */}
@@ -840,10 +840,10 @@ export function IaaaAdminPanel() {
         {grantNotice && <Notice>{grantNotice}</Notice>}
         <CardHeader title="Grant membership" />
         {/* Issue #4839 G6: where the id comes from — the Memberships table
-        below lists them; a wired sign-in's /api/me shows the caller's own. */}
+        below lists them; a wired sign-in's /api/v2/me shows the caller's own. */}
         <TextInput
           label="Target login or internal user id"
-          hint="A login is resolved server-side via the alias record; an internal user id is used as-is. Find it in the Memberships table below, or from /api/me after a wired sign-in."
+          hint="A login is resolved server-side via the alias record; an internal user id is used as-is. Find it in the Memberships table below, or from /api/v2/me after a wired sign-in."
           value={grantTarget}
           onChange={(e) => setGrantTarget(e.target.value)}
         />

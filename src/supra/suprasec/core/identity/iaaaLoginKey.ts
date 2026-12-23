@@ -6,7 +6,7 @@
  * rendered another provider's prefix in the UI (F-23). The fix is
  * NOT a relabelling: the DID's provider segment is resolved from
  * the session's own providerIssuer through the provider registry
- * (the same source /api/me uses for its provider field), never
+ * (the same source /api/v2/me uses for its provider field), never
  * from user input and never from a hardcoded default.
  *
  * Resolution rules (each is a deliberate non-merge choice):

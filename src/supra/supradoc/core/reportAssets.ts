@@ -49,10 +49,11 @@ import { ensureAuditReportSchema } from "../../../data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import type { ScreenerPdfOptions } from "../../../trading";
+import type { ScreenerPdfOptions } from "../index";
 
 /** Report families the report-asset door can generate. */
-export type AssetType = "research" | "screener" | "options" | "opportunity-hunt";
+export type AssetType = "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
+export type AssetFormat = "pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat";
 
 /** One report-asset generation request, owned by this seam. */
 export interface AssetRequest {
@@ -67,12 +68,15 @@ export interface AssetRequest {
   userLogin?: string;
   /** PDF options, threaded to the screener generator. */
   pdfOptions?: ScreenerPdfOptions;
+  formats?: readonly AssetFormat[];
+  config?: { title?: string; summary?: string };
 }
 
 /** A generated report asset's storage identity. */
 export interface AssetResult {
   key: string;
   fileName: string;
+  outcomes?: Array<{ format: string; status: string; key?: string; fileName?: string; error?: string }>;
 }
 
 /** Metadata for one generated report asset; bytes never ride a listing. */
@@ -191,7 +195,18 @@ export async function getSupraDocReportAsset(
   // a row owned by someone else all fail the same way — not found.
   if (!row || row.userLogin !== actingLogin) return null;
   const found = await fetchSupraDocArtifact({ env }, key);
-  return found ? { bytes: found.bytes, fileName: found.fileName } : null;
+  if (found) return { bytes: found.bytes, fileName: found.fileName };
+  // Issue #7800 inline fallback (no blob store at write time).
+  try {
+    const body = JSON.parse(row.body) as { formats?: Array<{key?:string;fileName?:string;inlineBase64?:string}> };
+    const hit = body.formats?.find((f) => f.key === key && f.inlineBase64);
+    if (hit?.inlineBase64) {
+      const bin = atob(hit.inlineBase64); const bytes = new Uint8Array(bin.length);
+      for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return { bytes, fileName: hit.fileName ?? "report" };
+    }
+  } catch { /* fall through */ }
+  return null;
 }
 
 /**
@@ -215,12 +230,10 @@ export async function generateSupraDocReportAsset(
     const generationId = crypto.randomUUID();
     const generateRequest = {
       type: request.type,
-      formats: ["pdf"] as const,
+      formats: (request.formats?.length ? [...request.formats] : ["pdf"]) as never,
       analyzedArtifact: request.data,
       result: request.data,
-      ...(request.pdfOptions
-        ? { config: { pdfOptions: request.pdfOptions } }
-        : {}),
+      config: { ...(request.config ?? {}), ...(request.pdfOptions ? { pdfOptions: request.pdfOptions } : {}) },
       generationId,
       userLogin: request.userLogin,
     };
@@ -230,15 +243,10 @@ export async function generateSupraDocReportAsset(
       { request: generateRequest, result },
     );
     if (!canonical) return null;
-    const pdf = outcomes.find(
-      (outcome) =>
-        outcome.format === "pdf" &&
-        outcome.status === "generated" &&
-        typeof outcome.key === "string" &&
-        outcome.key.length > 0,
-    );
-    if (!pdf?.key) return null;
-    return { key: pdf.key, fileName: pdf.fileName ?? `${request.type}.pdf` };
+    const generated = outcomes.filter((o) => o.status === "generated" && typeof o.key === "string" && o.key.length > 0);
+    const primary = generated.find((o) => o.format === "pdf") ?? generated[0];
+    if (!primary?.key) return null;
+    return { key: primary.key, fileName: primary.fileName ?? `${request.type}.${primary.format}`, outcomes: outcomes.map((o) => ({ format: o.format, status: o.status, ...(o.key ? { key: o.key } : {}), ...(o.fileName ? { fileName: o.fileName } : {}), ...(o.error ? { error: o.error } : {}) })) };
   } catch {
     return null;
   }

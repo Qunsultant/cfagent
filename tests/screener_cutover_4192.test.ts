@@ -39,13 +39,12 @@ import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import {
   createScreenerStepRegistryRetired5828,
   readGoalOptionsLegScreen,
@@ -767,6 +766,10 @@ describe("dispatch switch (#4192)", () => {
     const h = await makeCutoverHarness({
       supraDocWriter: {
         env: {},
+        // #7146: generated only with a stored key — wire the
+        // blob seam so formats generate; the canonical refusal
+        // is what this test pins.
+        putFormat: async () => {},
         storeReport: async () => null,
       },
     });
@@ -1466,7 +1469,7 @@ describe("definition builder (#4192)", () => {
     expect(paramsByKind.get("feed")).toEqual(
       // No universe here: the 4192 command carries explicit
       // symbols shards, which name no universe (6b0).
-      expect.objectContaining({ feedJobId: "yahoo-nasdaq100-quotes" }),
+      expect.objectContaining({ feedJobId: "yahoo-quotes" }),
     );
     expect(paramsByKind.get("analyze")).toEqual(
       expect.objectContaining({ ruleSets: ["screen", "factors"], inputMode: "handOff" }),

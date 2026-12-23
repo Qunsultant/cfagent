@@ -29,7 +29,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { unifiedSchedules } from "./drizzleSchema";
 import { unifiedScheduleRowToRecord } from "./doSqliteUnifiedScheduleAdapter";
 import {
@@ -195,6 +195,41 @@ export class D1UnifiedScheduleAdapter implements ScheduleStore {
       .delete(unifiedSchedules)
       .where(eq(unifiedSchedules.id, id));
     return true;
+  }
+
+  /**
+   * Compare-and-swap claim: one conditional UPDATE keyed on the
+   * updatedAt the caller read. D1 executes it atomically, so of two
+   * concurrent firer ticks exactly one sees a changed row.
+   */
+  async claim(
+    record: UnifiedScheduleRecord,
+    expectedUpdatedAt: string,
+  ): Promise<boolean> {
+    await this.ensureSchema();
+    const values = toValues(record);
+    const result = await this.db
+      .update(unifiedSchedules)
+      .set({
+        kind: values.kind,
+        state: values.state,
+        callback: values.callback,
+        operation: values.operation,
+        definitionJson: values.definitionJson,
+        ownerLogin: values.ownerLogin,
+        provenanceJson: values.provenanceJson,
+        alarmId: values.alarmId,
+        pausedAt: values.pausedAt,
+        updatedAt: values.updatedAt,
+      })
+      .where(
+        and(
+          eq(unifiedSchedules.id, record.id),
+          eq(unifiedSchedules.updatedAt, expectedUpdatedAt),
+        ),
+      );
+    const meta = (result as { meta?: { changes?: number } }).meta;
+    return (meta?.changes ?? 0) > 0;
   }
 
   async clear(): Promise<void> {

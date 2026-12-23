@@ -4,7 +4,7 @@ import {
   enabledChannels,
   resolveChannelDisposition,
   canPublish,
-} from "../src/agents/social/config";
+} from "@supra/pub";
 
 describe("social config parsing", () => {
   // Phase 3 (#6550): the social settings moved to

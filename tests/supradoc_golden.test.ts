@@ -5,7 +5,7 @@ import { generateReport } from "../src/supra/supradoc/core/engine";
 import { verifySupraDocServe } from "../src/supra/supradoc/adapters/serve";
 import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
 import type { SupraDocGenerateRequest } from "../src/supra/supradoc/core/types";
-import type { GenerateJobDefinition } from "../src/services/generateJobs";
+import type { GenerateJobDefinition } from "@supra/doc";
 import type { AnalyzedDatasetArtifact } from "../src/data/analyzedDatasetPorts";
 import type { DataProviderId, IndexId } from "../src/trading";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
@@ -34,10 +34,10 @@ const FINISHED_AT = "2026-11-07T12:00:00.000Z";
 
 function def(): GenerateJobDefinition {
   return {
-    id: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-    analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    id: "yahoo-quotes-enrich-analyze-generate",
+    analyzeJobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -51,9 +51,9 @@ function def(): GenerateJobDefinition {
 function analyzedArtifact(): AnalyzedDatasetArtifact {
   return {
     id: "analyzed-1",
-    jobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {

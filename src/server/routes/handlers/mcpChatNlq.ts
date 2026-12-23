@@ -36,6 +36,7 @@
  *   already mislabeled in orchestrator.ts before this move.
  */
 
+import { agentDb } from "../../../config/agentDb";
 import { unauthenticatedResponse } from "./routeIdentity";
 import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
@@ -54,7 +55,7 @@ import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { resolveAiModelName } from "../../../agents/model";
 import { getUserDid } from "../../../agents/did";
-import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
@@ -87,7 +88,7 @@ export interface McpChatNlqRouteDeps {
   /**
    * Issue #3922: optional per-login settings reader (owner:
    * OrchestratorAgent — the readSettingRaw idiom), forwarded
-   * into the MCP tool context so the mesh screen door's ND
+   * into the MCP tool context so the generated screener door's ND
    * gate resolves its stored layer on this surface. Absent →
    * the gate stays env-only, exactly as before.
    */
@@ -344,7 +345,7 @@ export async function handleMcpChatNlqRoutes(
             deps.env,
             userLogin,
             userDid,
-            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: createOptionsDiscoveryPorts({ sql: deps.getStorageSql(), storage: deps.getStorage?.() }).scanRuns, profileStore: createOptionsDiscoveryPorts({ sql: deps.getStorageSql(), storage: deps.getStorage?.() }).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(deps.env, deps.getStorageSql(), (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: deps.env.AGENT_DB }).unifiedSchedules, {
+            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.getStorageSql(), storage: deps.getStorage?.() })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.getStorageSql(), storage: deps.getStorage?.() })).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(deps.env, deps.getStorageSql(), (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: agentDb(deps.env) }).unifiedSchedules, {
               // Issue #6503 — the start-paused control, resolved here so
               // a schedule created through chat/NLQ starts active when
               // the control is off (resume arms it through the NLQ

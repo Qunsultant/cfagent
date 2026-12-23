@@ -611,7 +611,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   }, [fetchSchedules]);
 
   // Issue #5893 — the empty action is platform-admin gated, with the
-  // same probe the queue view uses (GET /api/iaaa/overview): a
+  // same probe the queue view uses (GET /api/v2/sec/iaaa/overview): a
   // 403/Forbidden refusal means "not an admin" (the same gate test
   // ScheduleQueueView.isOverviewGateRefusal makes — duplicated here
   // rather than imported, because importing ScheduleQueueView would

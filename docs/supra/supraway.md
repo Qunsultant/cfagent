@@ -82,27 +82,44 @@ inside `docs/supra/supraways/<capability>-supraway.md` (for example
 updating different capabilities concurrently cannot collide. Every way is
 approved; every name is final; every entry states pattern and enforcement.
 
+### Thin-way guideline — one home per subject
+
+A way file holds binding rules only: pattern + enforcement, one
+paragraph per way, stable `<capability>-SW-<n>` citation. Design
+substance lives in `docs/architecture/design/<capability>-design.md`,
+sequence and status in `docs/plans/<capability>-platform-plan.md`,
+what the capability is in `docs/supra/<capability>.md` (header links
+plan, design, ways). This index holds the catalogue table, the
+cross-cutting `suprahub-SW-<n>` ways, and the doctrine — it never
+restates a capability's ways; §3 rows are one-line pointers to the
+way file, and the catalogue count must match the file. A slice PR
+that changes a way, design, or plan updates that document in the
+same PR. Reference example: `supraways/supraexp-supraway.md` with
+`docs/architecture/design/supraexp-design.md` and
+`docs/plans/supraexp-platform-plan.md`.
+
 ### Per-capability way files
 
 | Capability | Way file | Ways owned |
 |---|---|---|
 | suprabox | [suprabox-supraway.md](supraways/suprabox-supraway.md) | 0 |
 | supracap | [supracap-supraway.md](supraways/supracap-supraway.md) | 0 |
-| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 0 |
+| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 5 |
 | supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) | 0 |
-| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 2 |
+| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 5 |
 | supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) | 7 |
 | suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) | 0 |
 | supralin | [supralin-supraway.md](supraways/supralin-supraway.md) | 0 |
 | supramkt | [supramkt-supraway.md](supraways/supramkt-supraway.md) | 0 |
 | suprapay | [suprapay-supraway.md](supraways/suprapay-supraway.md) | 2 |
 | suprapre | [suprapre-supraway.md](supraways/suprapre-supraway.md) | 0 |
-| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) | 0 |
+| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) | 4 |
 | supraque | [supraque-supraway.md](supraways/supraque-supraway.md) | 0 |
 | suprarec | [suprarec-supraway.md](supraways/suprarec-supraway.md) | 3 |
 | suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) | 0 |
 | suprares | [suprares-supraway.md](supraways/suprares-supraway.md) | 21 |
 | suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) | 0 |
+| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) | 3 |
 | suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) | 1 |
 | supraset | [supraset-supraway.md](supraways/supraset-supraway.md) | 1 |
 | suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) | 0 |
@@ -114,12 +131,12 @@ approved; every name is final; every entry states pattern and enforcement.
 | supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
 | supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
 | supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) | 1 |
-| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 7 |
+| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 8 |
 | suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
 
 ### Cross-cutting ways (index series)
 
-21 cross-cutting ways: suprahub-SW-1…suprahub-SW-21, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
+23 cross-cutting ways: suprahub-SW-1…suprahub-SW-23, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
 
 ### Singular responsibility and implementation way (suprahub-SW-1)
 
@@ -374,6 +391,125 @@ the same change; external citations (issues, PRs) resolve here.
 | SW-18 | supravia-SW-1 | The service way |
 | SW-19 | suprares-SW-3 | Residency-agnostic code way |
 | SW-20 | suprares-SW-4 | Full-deps, no `as never` way |
+
+### The direct full-stack generated way (suprahub-SW-22)
+
+**Pattern:** Every solution is built full-stack, once, from one definition.
+One operation is defined once — one Zod schema for input, one for output,
+field-level, in its capability home — and everything else generates from
+that definition: the v2 API door (`/api/v2/<slug>/<operation>`), the MCP
+door (`mcp_<slug>_<operation>`), the catalogue identity
+(`api_<slug>_<operation>`), the OpenAPI spec, the typed client
+(`platformApiClient`), the SupraReg registration, and the generated UX
+sections. Registration with SupraReg is mechanical, part of the definition,
+never a separate hand step. Consumption is direct: UX through
+`platformApiClient` to the API door, agents through the MCP door,
+capabilities through each other's doors. The solution itself is declared
+as one composition manifest — data, SupraReg-registered, SupraSet-configured
+— naming its capabilities (all 32 ownable capabilities group as substrate,
+shared, runtime, and domain over the SupraPod base), operations, surfaces,
+sections, schedules, workflows, records, reports, payment, and data; every
+surface, section, and operation carries exactly one audience (`consumer`,
+`tenant`, `platform`, `admin`), and identity maps to audience exactly:
+`platform-admin` -> `admin`, `tenant-admin` -> `tenant`, paid and non-paid
+members -> `consumer` (the difference is SupraSub entitlement, gated by
+SupraPay), `platform` is the operator role, and service, agent, workflow,
+and cron principals are named identities resolved by SupraSec, carried by
+SupraWho, and checked at every door. The generated door is the one PDP
+enforcement point and the one payment seam: caller resolution, audience,
+scope, tenant, entitlement and SupraPay gate, domain refusal gates, schema
+validation, direct execution, door audit, response projection — identically
+for API, MCP, scheduled, and agent callers; every failure answers in the
+one error/refusal envelope, refusing by name. Execution runs on SupraFlo
+workflow — workflow bindings are correct and required; DO-free does not
+mean workflow-free — timing on SupraTik (schedules arm as D1 rows and fire
+from the Worker cron handler into SupraFlo, claimed exactly once), records
+in SupraRec, reports generated by SupraDoc, served by SupraSrv, delivered
+by SupraPub, data through the Drizzle layer, identity and authorization
+through SupraSec/SupraWho, context through the one PlatformContext. No
+Durable Object anywhere in the solution — no DO binding, class, alarm, or
+storage. No legacy route, handler, or
+endpoint. No platform command. No intermediary of any kind between caller
+and service — no hop, mesh door, bridge, dispatch, handler layer,
+proxy/normalization step, or hop recording. No fallback, alias, or
+redirect: what is not registered refuses by name. The machinery already
+exists (CTO SupraVia generation and operation definitions, CISO SupraSec
+registry/auth/identity, CDO data layer, CFO SupraTik one-schema doors, CEO
+PlatformContext/SupraReg catalogue); a solution composes and registers, it
+does not rebuild machinery. Hubs own and compose; no hub sits in a call
+path. This way assembles suprahub-SW-1 (singular, holistic, platform-wide,
+full-stack), suprahub-SW-3 (consume), suprahub-SW-15/16/17/18
+(agent-independence, deterministic-first, thin-agent, dependence-direction),
+supralab §1, supravia-SW-2/3/5/7/8, door naming #7843, and
+supraexp-SW-2/5/6 without duplicating them; where they conflict with older
+text, the owner rulings of 2026-12-15…17 govern.
+
+**Intent:** one definition, generated everywhere, consumed directly — a
+change to the schema reaches API, MCP, catalogue, client, and UX at once,
+and there is exactly one place to change it.
+
+**Determinism:** deterministic core; the agent is thin, judgment and
+delegation only (suprahub-SW-15…18). **Dispatch:** direct door consumption;
+background execution submitted to SupraFlo workflow. **Residency:** records
+and data in D1 through Drizzle; run state in SupraRec; no DO residency.
+**Exec mode:** as the consumed capability's; screener-class work executes
+as SupraFlo workflow runs. **Attendance:** consumer surfaces show research
+and execution only — never schedules, workflows, jobs, or worker runs;
+tenant composition carries schedules and settings; machinery surfaces are
+platform/admin composition (supraexp-SW-6). Composition filtering is
+presentation; the door PDP is authority, for every principal kind.
+
+**Evidence:** the registry entry and generated doors for every operation,
+the gate census results, zero-caller proofs for everything retired, and the
+§15 completion report naming the one home, the registered operations, the
+generated doors, and what was retired — verified on fresh main, merged
+split from deployed.
+
+**Enforcement:** the control is in the build, not in review comments.
+(1) Registry census pin: every operation is registered in SupraReg with its
+schema; the census fails on an unregistered operation, a registered
+operation with no generated door, or a door with no registration.
+(2) Generation parity pin: API door, MCP door, catalogue, OpenAPI, client
+types, and UX sections generate from the one schema; regeneration diff,
+hand-edited generated output, a missing door, or a name breaking
+`api_<slug>_<operation>`/`mcp_<slug>_<operation>` fails.
+(3) Typed-schema pin: no `looseObject`, no untyped row, no document-only
+schema — schemas enforce at the door.
+(4) Direct-consumption pin: the solution's import graph and runtime config
+fail on DO binding/class/storage reference, legacy `/api/` path outside
+`/api/v2/`, `PlatformCommandRegistry` import or registration, hand `fetch`
+in UX, MCP client in browser, intermediary bridge/dispatch/hop module;
+SupraFlo workflow submission and the Worker cron fire handler pass — they
+are the execution and timing machinery.
+(5) Persona pin: every surface, section, and operation carries exactly one
+audience; consumer composition contains no machinery section; the
+role-to-audience mapping and PDP sequence are test-proved per principal
+kind. (6) Timing pin: schedules arm only as D1 rows, fire only from the
+Worker cron handler, claim exactly once, and advance by the declared
+misfire policy; a DO alarm in the timing path fails. (7) Payment seam pin:
+every operation declares a SupraSku product or `free`; the entitlement and
+SupraPay gate evaluate at the door for every caller kind; a charge path
+outside the seam fails. (8) Envelope pin: every failure answers in the one
+error/refusal envelope with the uniform status mapping; latest and history
+share the one record shape. (9) Zero-caller proof: legacy
+routes/handlers/commands/surfaces retired in the same PR
+deprecate→archive (path-mirrored, ledger-recorded) only with grep-proved
+zero callers both directions; a remaining caller fails; surface replacement
+(StockHub -> EquityHub) proves section-for-section equivalence by census
+before the legacy surface exits. (10) Planted-violation proof: each pin
+ships with a planted violation test proving it bites — a gate that has
+never failed is not evidence. (11) Preflight + Policy Gate: the pins run
+in `npm run preflight` before push and in CI required checks
+(suprahub-SW-21); Tier 1 is the full gate on exact PR body/title/labels;
+rendered verification in the non-cloud browser where a live surface
+exists, with expected-versus-actual counts; merged is stated split from
+deployed, and cron trigger state is declared configuration.
+(12) §15 close-out as in Evidence above. First application:
+`tests/screener_direct_doors_7838.test.ts` (#7838). Added 2026-12-17
+(owner direction, #7838).
+Composition design: [`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+
+
 | SW-21 | suprares-SW-5 | Failed-load-is-never-an-empty-state way |
 | SW-22 | suprares-SW-6 | One-implementation-irrespective-of-dispatch-mode way |
 | SW-23 | suprares-SW-7 | Run-ledger-as-the-one-record way |
@@ -430,6 +566,45 @@ the same change; external citations (issues, PRs) resolve here.
 | SW-74 | suprahub-SW-19 | The RSI governed loop way |
 | SW-75 | suprahub-SW-20 | The fleet coordination way |
 | SW-76 | suprahub-SW-21 | The quality way |
+| SW-77 | suprahub-SW-22 | The direct full-stack generated way |
+| SW-78 | suprahub-SW-23 | The pin-discipline way |
+
+### The pin-discipline way (suprahub-SW-23)
+
+**Pattern:** a pin proves an invariant, never a snapshot. Every pin/census
+derives its expected set from the one source of truth — the SupraReg
+catalogue, the capability registry, `config/pin-registry.json`, or the
+capability home itself — generated at test time, never a hand-maintained
+count, list, or path table copied into the test. The assertion states the
+invariant (exactly one implementation/home/door; zero occurrences outside
+the owning home; every catalogue entry resolves) so adding a legitimate
+entry through the source passes without editing the pin, and a second
+parallel path fails by construction. A pin that must be edited for every
+legitimate change is drift: fix the pin to derive, in the same PR.
+**Intent:** end recurring pin-fix churn — pins fail only on real design
+violations, never on stale numbers.
+**Determinism:** deterministic — expected set is a pure function of the
+catalogue/registry/home; same source, same verdict.
+**Dispatch:** triggered (PR/merge-group) + manual (Tier 1 local).
+**Residency:** R2 workflow (CI) + R1 sync-host (local before push).
+**Exec mode:** full pin + census set locally before every push
+(`npm run preflight`, suprahub-SW-21), not only affected subsets; census
+and ratchet suites live in the full suite, so a change adding counted
+sites runs them locally too.
+**Attendance:** unattended in CI; attended diagnosis on failure.
+**Evidence:** preflight/pin run naming suites and counts, pin-registry
+entry for every pin/census, PR naming the invariant each new pin proves.
+**Enforcement:** Policy Gate check (n) (`scripts/ci/policy_gate.py`,
+run by CI and by `npm run preflight`) rejects added literal-count
+pins (>=2) and hand-maintained expected lists in pin/census suites
+and new census suites showing no derivation, unless the file names
+its fixed source with a `pin-source:` marker; pin-registry catalogue
+test enforces every pin/census is registered with triggers; existing
+literal pins ratchet out on touch; **a pin failure is a design question first** — diagnose
+whether code or pin contradicts the agreed design, fix the wrong side,
+never flip a pin to match behavior contradicting the design for CI green
+(suprahub-SW-1/SW-12). Implementation fact: pin registry, preflight, and Policy Gate
+check (n) with proving tests in `tests/policy_gate_guards.test.ts`.
 
 ## 3. Per-capability ways
 
@@ -447,7 +622,7 @@ the same change; external citations (issues, PRs) resolve here.
 | SupraRec | Evidence ways: checkpointed stage record, stamped run detail, malformed-row refusal. |
 | SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. Delivery way (suprapub-SW-1): one exactly-once delivery path through SupraPub only. Channel way (suprapub-SW-2): channels are adapters behind the one transport port. |
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
-| SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (supraexp-SW-1): every surface renders conforming, verified by the §8 page-touch checklist. |
+| SupraExp | Human ways over the same doors — defined in [`supraways/supraexp-supraway.md`](supraways/supraexp-supraway.md) (reference thin-way example). |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (supraaud-SW-1) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
 | SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraaud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), the AOP-by-default way (suprahub-SW-6), the One-Way family ways (suprahub-SW-10…suprahub-SW-14), the agentic-platform ways (suprahub-SW-15…suprahub-SW-20: agent-independence, deterministic-first, thin-agent, dependence-direction, RSI governed loop, fleet coordination), and the quality way (suprahub-SW-21: mirrored capability test suites, affected-test PR runs, nightly full suite). Cross-cutting series: suprahub-SW-1…suprahub-SW-21 (21 ways). |
@@ -647,7 +822,7 @@ those standards where necessary").
 - SupraStack updates: `docs/supra/`.
 
 (All paths verified to exist 2026-12-01. The investment platform already
-lives in `docs/agentic-org/platforms.md` — CIO, Investment and portfolio
+lives in `docs/supra/hubs/README.md` — CIO, Investment and portfolio
 platform; CFO row covers FinOps and investment appraisal. The
 platform-plan already lives in
 `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
@@ -677,7 +852,7 @@ per enhancement.
 - Operational excellence: anomalies discovered/resolved to ensure
   consistency across the platform.
 - Platform improvements / enhancements / optimizations / consolidation:
-  one of everything, `platforms.md`, `docs/supra`.
+  one of everything, `hubs/README.md`, `docs/supra`.
 
 ## 8. How SupraStack gets improved
 
@@ -1011,7 +1186,7 @@ not resolve.
   OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
   §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
   SOLID, GRASP, 15-factor, AOP, OTEL).
-- Platforms and gaps: `docs/agentic-org/platforms.md` (investment
+- Platforms and gaps: `docs/supra/hubs/README.md` (investment
   platform: CIO row). Target architecture:
   `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad

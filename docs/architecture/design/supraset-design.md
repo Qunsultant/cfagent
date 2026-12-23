@@ -62,3 +62,10 @@ the barrel — one UX, one store, same stored values.
 - SupraReg says what may be selected; SupraSet resolves its values.
   Key registration into SupraReg waits for CIO's home (#7625).
 - No DO in the config path; residency R2 default.
+
+`pub` family (#7890): retry policy values defined once in
+`core/pubRetrySettings.ts` (key list, recorded defaults, validator by
+name, reader/resolver — pipeline/quota pattern), consumed by the
+SupraPub send door (publish gate) and retry consumer (exhaustion
+gate) per caller scope. Sequence with B1 #7885 deliver-job keys:
+union into the one `pub` family entry on rebase.

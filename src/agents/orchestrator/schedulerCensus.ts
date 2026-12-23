@@ -93,6 +93,85 @@ export interface SchedulerCensusEntry {
  * glance.
  */
 export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
+  {
+    file: "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Elapsed-seconds ticker while a manual screen runs; UI progress only, cleared on completion, schedules no work (#7838).",
+    supratikPath: "Client progress display, not a scheduler: it never starts work.",
+  },
+  {
+    file: "src/supra/supradoc/client/runExport.ts",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Browser download spacing delay between consecutive export downloads so popup blockers do not suppress the second file; moved out of src/client into the SupraDoc client entry in #7800, which brought it inside this census scan.",
+    supratikPath: "A client-side awaitable delay inside one download action: it starts no work and arms nothing.",
+  },
+  {
+    file: "src/supra/supratik/core/asyncJobsHost.ts",
+    kind: "sdk-schedule",
+    count: 1,
+    disposition: "supratik-path",
+    what:
+      "The heartbeat arm plus 9 context binding arrows (onStart reconcile, schedules route, maintenance, async jobs, NLQ ports, tick reflection deps — arming happens in the alarms port, not inline). (moved to asyncJobsHost.ts in SupraTik extraction #7848)",
+    supratikPath: "SupraTik's host: the heartbeat arm is the one recurring alarm, armed with its stamped system source (#6861 slice 1); the arrows only bind the alarms port.",
+  },
+  {
+    file: "src/supra/supratik/core/agenticLoop.ts",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what:
+      "Agentic-loop duration cap: a one-shot timer that aborts the loop controller when its configured duration is reached. (moved to agenticLoop.ts in SupraTik extraction #7848)",
+    supratikPath: "A cap on a running loop, not a scheduler: it ends work, it never starts it.",
+  },
+  {
+    file: "src/supra/supratik/core/approvals.ts",
+    kind: "manual-trigger",
+    count: 1,
+    disposition: "declared-consumer",
+    what:
+      "The trigger-goal method (definition), its two context binding arrows, and the approval-continuation call. (moved to approvals.ts in SupraTik extraction #7848)",
+    supratikPath: "Run-now through the SupraTik firing path: a manual trigger fires one due goal through the same callback methods the tick uses.",
+  },
+  {
+    file: "src/supra/supratik/core/goalExecution.ts",
+    kind: "manual-trigger",
+    count: 1,
+    disposition: "declared-consumer",
+    what:
+      "The trigger-goal method (definition), its two context binding arrows, and the approval-continuation call. (moved to goalExecution.ts in SupraTik extraction #7848)",
+    supratikPath: "Run-now through the SupraTik firing path: a manual trigger fires one due goal through the same callback methods the tick uses.",
+  },
+  {
+    file: "src/supra/supratik/doors/a2a.ts",
+    kind: "manual-trigger",
+    count: 1,
+    disposition: "declared-consumer",
+    what:
+      "The trigger-goal method (definition), its two context binding arrows, and the approval-continuation call. (moved to a2a.ts in SupraTik extraction #7848)",
+    supratikPath: "Run-now through the SupraTik firing path: a manual trigger fires one due goal through the same callback methods the tick uses.",
+  },
+  {
+    file: "src/supra/supratik/doors/nlq.ts",
+    kind: "manual-trigger",
+    count: 1,
+    disposition: "declared-consumer",
+    what:
+      "The trigger-goal method (definition), its two context binding arrows, and the approval-continuation call. (moved to nlq.ts in SupraTik extraction #7848)",
+    supratikPath: "Run-now through the SupraTik firing path: a manual trigger fires one due goal through the same callback methods the tick uses.",
+  },
+  {
+    file: "src/supra/supratik/ports/host.ts",
+    kind: "manual-trigger",
+    count: 1,
+    disposition: "declared-consumer",
+    what:
+      "The trigger-goal method (definition), its two context binding arrows, and the approval-continuation call. (moved to host.ts in SupraTik extraction #7848)",
+    supratikPath: "Run-now through the SupraTik firing path: a manual trigger fires one due goal through the same callback methods the tick uses.",
+  },
   // --- SDK schedule surface: the one arming surface. ---
   {
     file: "src/actors/cfAgentsAdapter.ts",
@@ -118,14 +197,37 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     what: "Context binding arrows for the remaining class-owned modules plus the onStart reconcile bindings (arming happens in the alarms port, not inline).",
     supratikPath: "Bindings only; the actual arms go through the SupraTik alarms port.",
   },
-  {
-    file: "src/agents/scheduled-agent.ts",
+    {
+    file: "src/supra/supratik/core/goalExecution.ts",
     kind: "sdk-schedule",
-    count: 10,
+    count: 1,
     disposition: "supratik-path",
-    what: "The heartbeat arm plus 9 context binding arrows (onStart reconcile, schedules route, maintenance, async jobs, NLQ ports, tick reflection deps — arming happens in the alarms port, not inline).",
+    what:
+      "The tick reflection binding arrow only (#7838: the heartbeat SDK alarm arm is retired — ensureHeartbeatAlarm cancels and arms nothing; the Worker cron firer over D1 records is the clock).",
+    supratikPath: "Binding only; the actual arms go through the SupraTik D1 alarms port, fired by the Worker cron.",
+  },
+  // #7838: src/supra/supratik/core/serviceTriggers.ts is deliberately
+  // ABSENT from the sdk-schedule census — its onStart reconcile arms
+  // through the D1 alarms port directly, no SDK schedule call site.
+  {
+    file: "src/supra/supratik/doors/nlq.ts",
+    kind: "sdk-schedule",
+    count: 2,
+    disposition: "supratik-path",
+    what:
+      "The heartbeat arm plus 9 context binding arrows (onStart reconcile, schedules route, maintenance, async jobs, NLQ ports, tick reflection deps — arming happens in the alarms port, not inline). (moved to nlq.ts in SupraTik extraction #7848)",
     supratikPath: "SupraTik's host: the heartbeat arm is the one recurring alarm, armed with its stamped system source (#6861 slice 1); the arrows only bind the alarms port.",
   },
+  {
+    file: "src/supra/supratik/doors/request.ts",
+    kind: "sdk-schedule",
+    count: 3,
+    disposition: "supratik-path",
+    what:
+      "The heartbeat arm plus 9 context binding arrows (onStart reconcile, schedules route, maintenance, async jobs, NLQ ports, tick reflection deps — arming happens in the alarms port, not inline). (moved to request.ts in SupraTik extraction #7848)",
+    supratikPath: "SupraTik's host: the heartbeat arm is the one recurring alarm, armed with its stamped system source (#6861 slice 1); the arrows only bind the alarms port.",
+  },
+
   {
     file: "src/agents/nlq/execution.ts",
     kind: "sdk-schedule",
@@ -135,7 +237,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "NLQ arms through the SupraTik scheduling port with an agent provenance stamp on every payload.",
   },
   {
-    file: "src/supra/supraflo/asyncJobs.ts",
+    file: "src/supra/supraflo/core/asyncJobs.ts",
     kind: "sdk-schedule",
     count: 3,
     disposition: "supratik-path",
@@ -445,13 +547,14 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A sleep inside a drain loop: it waits for turns to finish, it never arms or re-drives work on a cadence.",
   },
   {
-    file: "src/agents/scheduled-agent.ts",
+    file: "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
-    what: "Agentic-loop duration cap: a one-shot timer that aborts the loop controller when its configured duration is reached.",
-    supratikPath: "A cap on a running loop, not a scheduler: it ends work, it never starts it.",
+    what: "Listings fetch retry backoff: an awaitable delay between attempts of the in-flight Nasdaq listings fetch (#7838 census).",
+    supratikPath: "A backoff inside a fetch: it waits between retries, it never arms or re-drives work on a cadence.",
   },
+  
   {
     file: "src/agents/scheduledTasksPipeline.ts",
     kind: "timer",
@@ -461,7 +564,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Polling for an outcome SupraTik already dispatched: the dispatch is the workflow start, the timer only waits.",
   },
   {
-    file: "src/supra/supraflo/asyncJobs.ts",
+    file: "src/supra/supraflo/core/asyncJobs.ts",
     kind: "timer",
     count: 2,
     disposition: "declared-consumer",
@@ -469,12 +572,12 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A deadline and a heartbeat on work SupraTik already started: neither arms a future run.",
   },
   {
-    file: "src/agents/orchestrator/meshScreenDoor.ts",
+    file: "src/supra/supraflo/core/startupGate.ts",
     kind: "timer",
-    count: 2,
+    count: 1,
     disposition: "declared-consumer",
-    what: "Injectable sleep defaults: awaitable delays the door uses when no sleep is injected.",
-    supratikPath: "Sleep defaults: they pause the current operation, they never schedule a future one.",
+    what: "Startup-gate readiness timeout (#7857): a one-shot timer that bounds how long a readiness request waits for migration -> seeding, answering named 503 STARTUP_GATE_TIMEOUT when it fires.",
+    supratikPath: "A deadline on an in-flight gate wait: it ends the wait, it never arms or re-drives work on a cadence.",
   },
   {
     file: "src/agents/orchestrator/nlqPorts.ts",
@@ -485,7 +588,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Sleep defaults: they pause the current operation, they never schedule a future one.",
   },
   {
-    file: "src/agents/orchestrator/researchPublish.ts",
+    file: "src/supra/suprapub/adapters/researchPublish.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -581,7 +684,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The one recurring cycle outside the scheduler: a market-data refresh loop, not a schedule — it re-drives its own refresh, it never arms a schedule row or dispatches a job.",
   },
   {
-    file: "src/services/reportBodyStore.ts",
+    file: "src/supra/supradoc/adapters/reportBodyStore.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -677,14 +780,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A sleep default: it pauses the current operation, it never schedules a future one.",
   },
   // --- Manual triggers: run-now through the callback methods. ---
-  {
-    file: "src/agents/scheduled-agent.ts",
-    kind: "manual-trigger",
-    count: 4,
-    disposition: "declared-consumer",
-    what: "The trigger-goal method (definition), its two context binding arrows, and the approval-continuation call.",
-    supratikPath: "Run-now through the SupraTik firing path: a manual trigger fires one due goal through the same callback methods the tick uses.",
-  },
+  
   {
     file: "src/agents/scheduledA2aDispatch.ts",
     kind: "manual-trigger",
@@ -708,14 +804,6 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     disposition: "declared-consumer",
     what: "The mesh-door trigger-goal declaration plus its call into the door.",
     supratikPath: "Run-now through the SupraTik mesh door: the door triggers a goal, it never arms one.",
-  },
-  {
-    file: "src/server/routes/trading.ts",
-    kind: "manual-trigger",
-    count: 2,
-    disposition: "declared-consumer",
-    what: "The Worker trigger-goal route's door declaration plus its call (the run-now route for a goal).",
-    supratikPath: "Run-now through the SupraTik Worker route: the route triggers a goal, it never arms one.",
   },
   {
     file: "src/server/routes/handlers/schedules.ts",
@@ -826,7 +914,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
     status: "declared-consumer",
     evidence: [
       "src/services/marketStream.ts",
-      "src/supra/supraflo/asyncJobs.ts",
+      "src/supra/supraflo/core/asyncJobs.ts",
       "src/services/discreteJobDispatch.ts",
     ],
     note: "Execution and polling, not schedule creation: the timer census (29 files) dispositions every in-process timer as a consumer — sleeps, timeout guards, heartbeats, polls, and the one market-stream refresh cycle.",
