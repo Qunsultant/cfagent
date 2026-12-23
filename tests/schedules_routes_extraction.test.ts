@@ -2,7 +2,7 @@
  * Issue #359-16: characterization for the schedules route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/server/routes/handlers/schedules.ts - the matching order in routeRequest
+ * in src/supra/supratik/doors/schedulesHandler.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in
  * the same sequence as the original inline block; (b) the single
  * delegation call site in orchestrator.ts, at the exact original position
@@ -80,7 +80,7 @@ import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAud
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/doors/schedulesHandler";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -285,7 +285,7 @@ beforeEach(() => {
 
 describe("schedules route inventory (extraction #379)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("supra/supratik/doors/schedulesHandler.ts");
     const markers = [
       'path.endsWith("/schedules")',
       'path.endsWith("/api/schedules")',
@@ -360,7 +360,7 @@ describe("schedules route inventory (extraction #379)", () => {
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("supra/supratik/doors/schedulesHandler.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });

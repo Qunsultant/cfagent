@@ -1475,6 +1475,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archive: `archive/src/supra/supratap/adapters/providers/alpaca/README.deprecated.md`.
 - Consumers at deprecation: none on old paths — all repointed in same PR, pinned by `tests/supratap_alpaca_provider_8043.test.ts` and `tests/feed_registry_move_7412.test.ts`.
 
+## 2026-12-23 — SupraTik move slice D meshDoors/handler (#8306)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/services/goalScheduleService.ts` → `archive/src/services/goalScheduleService.deprecated.ts`; `src/agents/scheduledA2aDispatch.ts` → `archive/src/agents/scheduledA2aDispatch.deprecated.ts`; `src/server/routes/handlers/schedules.ts` → `archive/src/server/routes/handlers/schedules.deprecated.ts`. Scheduled-goal mesh door section extracted from `src/agents/orchestrator/meshDoors.ts` (file stays live for CBO #8193 6c-1+ families; unique logic moved, not archived).
+- Date: 2026-12-23
+- Reason: SupraTik-owned goal/schedule code lives in the SupraTik folder; consumers reach it only through `@supra/tik` / `api_tik_*`/`mcp_tik_*` doors.
+- Replacement: `src/supra/supratik/core/goalScheduleService.ts`, `src/supra/supratik/doors/{scheduledA2aDispatch,schedulesHandler,scheduledGoalsDoor}.ts` behind `@supra/tik`.
+- Consumers at deprecation: none on old paths — repointed in the same PR, zero callers both ways (`tests/supratik_meshdoors_handler_home_8306.test.ts`).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
 ## 2026-12-23 — Stock Copilot door out of Orchestrator (#8129, 6d-1 of #7466)
 
 - File deprecated by rename + archive move (path-mirrored, superseded-by header, identical apart from header): `src/agents/orchestrator/meshStockCopilotDoor.ts` -> `archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts`.

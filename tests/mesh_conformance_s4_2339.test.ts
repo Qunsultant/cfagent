@@ -766,7 +766,7 @@ describe("identity pins — round 1 (#2339)", () => {
     // name survives only as the record RPCs' address (schedules.ts).
     expect(read("src/server.ts")).toContain("acceptMarketQuotesWebSocket(strippedRequest, env)");
     expect(read("src/server.ts")).not.toContain("actorGateway.dispatch(env.TICKER_AGENT");
-    expect(read("src/server/routes/handlers/schedules.ts")).toContain("TICKER_INSTANCE_NAME");
+    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain("TICKER_INSTANCE_NAME");
   });
 
   it("AiSearchAgent's runner still enforces the report login discipline its identity cell cites", () => {

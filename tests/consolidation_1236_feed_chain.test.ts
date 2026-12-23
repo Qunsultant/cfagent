@@ -25,7 +25,7 @@ import {
   retryAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
 
 const mockedExecute = vi.mocked(executeFeedSnapshotJob);

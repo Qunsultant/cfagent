@@ -46,7 +46,7 @@ vi.mock("agents", () => {
 });
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/supra/supratik/doors/schedulesHandler";
 import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
