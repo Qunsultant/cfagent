@@ -124,8 +124,6 @@ export interface RouteRequestDeps {
   // read/write through it; the pipeline-policy settings route moved
   // to the Worker in #6914).
   reportDispatchContext(): ReportDispatchDeps;
-  getReportConfirmation: NonNullable<ReportsRouteDeps["getReportConfirmation"]>;
-  decideReportConfirmation: NonNullable<ReportsRouteDeps["decideReportConfirmation"]>;
   createReportConfirmation: NonNullable<ReportsRouteDeps["createReportConfirmation"]>;
   confirmationDeliveryMeta: NonNullable<ReportsRouteDeps["confirmationDeliveryMeta"]>;
   deliverStoredReportEmail: NonNullable<ReportsRouteDeps["deliverStoredReportEmail"]>;
@@ -276,14 +274,11 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     setReportDispatchHitl: supraSetSettings
       ? (enabled) => setReportDispatchHitlD1(supraSetSettings, enabled)
       : undefined,
-    getReportConfirmation: (id) => deps.getReportConfirmation(id),
-    decideReportConfirmation: (id, status, decidedBy) =>
-      deps.decideReportConfirmation(id, status, decidedBy),
     // Issue #7146 (Gap 4b) — the D1 confirmation store (migration
     // 0110) is the single store: creation (reportDispatchContext)
     // is D1-first, so the read/confirm routes must use the same
     // store or the row is "not found". Null when AGENT_DB is
-    // unbound; the DO ports above are then the fallback.
+    // unbound fails closed (#7884, no DO fallback).
     reportConfirmationStore: createReportConfirmationAdapter(deps.env),
     createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
       deps.createReportConfirmation(kind, payloadJson, reportId, createdBy),

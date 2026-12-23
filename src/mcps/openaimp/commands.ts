@@ -172,8 +172,6 @@ import {
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
-  SlackSendPreTradeApprovalCommand,
-  SlackDispatchTransactionSnapCommand,
   StockCopilotRemediateGapsCommand,
 } from "./meshDoorCommands";
 import {
@@ -1582,8 +1580,9 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new BrowserSnapTransactionCommand());
     self.registerTool(new BrowserCapturePageCommand());
     self.registerTool(new BrowserScrapeTablesCommand());
-    self.registerTool(new SlackSendPreTradeApprovalCommand());
-    self.registerTool(new SlackDispatchTransactionSnapCommand());
+    // #7884: Slack delivery tools are SupraPub registry operations
+    // (pub_slack_pre_trade_approval / pub_slack_transaction_snap)
+    // on /mcp/v2 — no hand IMcpToolCommand delivery tools here.
 
     // #7838: stock screen is mcp_screener_screen_run, generated from the
     // SupraRes registry — no platform command for this operation.

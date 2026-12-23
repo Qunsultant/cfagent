@@ -610,7 +610,6 @@
           "src/supra/suprapub/adapters/optionsRunEmail.ts",
           "src/supra/suprapub/adapters/provisioningWelcome.ts",
           "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
-          "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
           "src/supra/suprapub/adapters/slackFiles.ts",
           "src/supra/suprapub/adapters/slackTransport.ts",
           "src/supra/suprapub/adapters/slackWebhookRateLimit.ts",

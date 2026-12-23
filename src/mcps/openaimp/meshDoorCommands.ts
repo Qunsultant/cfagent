@@ -70,12 +70,11 @@
  *   - `browser_scrape_tables`         (mcp:read)  — DOM tables
  *     scraped through BrowserAgent; a placeholder-labelled
  *     screenshot stays labelled in the result.
- *   - `slack_send_pre_trade_approval` (mcp:trade) — post the
- *     strict HITL pre-trade approval ticket through SlackAgent.
- *     The command only requests the human decision; it approves
- *     and executes nothing.
- *   - `slack_dispatch_transaction_snap` (mcp:write) — a
- *     transaction snap dispatched through SlackAgent.
+ *   - Slack delivery (pre-trade approval ticket, transaction
+ *     snap) is SupraPub registry operations
+ *     `pub_slack_pre_trade_approval` (mcp:trade) /
+ *     `pub_slack_transaction_snap` (mcp:write) since #7884 —
+ *     the hand IMcpToolCommand delivery tools are deleted.
  * No command in this batch accepts a webhookUrl: delivery targets
  * are env configuration only (the #2223 A2A delivery-target
  * discipline, adopted as the mesh-door policy in meshDoors.ts).
@@ -129,8 +128,6 @@ import {
   sendTransactionSnapViaDoor,
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
-  sendPreTradeApprovalTicketViaDoor,
-  dispatchTransactionSnapViaDoor,
   type ScheduledGoalsDoorResult,
   type ScheduledGoalTriggerDoorResult,
   type PaymentBudgetDoorResult,
@@ -807,103 +804,10 @@ export class BrowserScrapeTablesCommand implements IMcpToolCommand<{ url: string
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* slack_send_pre_trade_approval (#2351)                               */
-/* ------------------------------------------------------------------ */
-
-const approvalDraftSchema = z.object({
-  orderId: z.string().min(1).describe("The draft order id"),
-  symbol: z.string().min(1).describe("The draft symbol"),
-  action: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]).describe("The draft action"),
-  quantity: z.number().positive().describe("The draft quantity"),
-  orderType: z.enum(["MARKET", "LIMIT", "STOP", "STOP_LIMIT"]).optional().describe("Order type (optional)"),
-  limitPrice: z.number().positive().optional().describe("Limit price (optional)"),
-  estimatedPrice: z
-    .union([z.number(), z.string()])
-    .optional()
-    .describe("Estimated price (optional)"),
-  estimatedTotal: z
-    .union([z.number(), z.string()])
-    .optional()
-    .describe("Estimated total (optional)"),
-  commission: z.union([z.number(), z.string()]).optional().describe("Commission (optional)"),
-  proposerDid: z.string().optional().describe("Proposer DID (optional)"),
-  expiresAt: z.string().optional().describe("Expiry (optional)"),
-  notes: z.string().optional().describe("Notes (optional)"),
-});
-
-export interface SlackSendPreTradeApprovalInput {
-  draft: PreTradeApprovalDraftDoorInput;
-  channel?: string;
-  threadTs?: string;
-}
-
-export class SlackSendPreTradeApprovalCommand implements IMcpToolCommand<SlackSendPreTradeApprovalInput> {
-  readonly name = "slack_send_pre_trade_approval";
-  readonly description =
-    "Post a pre-trade approval ticket — the strict human-in-the-loop gate card — for an existing order draft to the configured Slack destination through SlackAgent. This command only REQUESTS the human decision: it approves nothing and executes nothing, and no trade can proceed without the human authorization the ticket asks for. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    draft: approvalDraftSchema.describe("The order draft"),
-    channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
-    threadTs: z.string().min(1).optional().describe("Thread timestamp (optional)"),
-  });
-
-  async execute(
-    input: SlackSendPreTradeApprovalInput,
-    context: McpToolContext,
-  ): Promise<PreTradeApprovalTicketDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "SlackAgent");
-    const result = await sendPreTradeApprovalTicketViaDoor(context.env, actingLogin, input);
-    context.audit("slack_send_pre_trade_approval", "mcp", {
-      actingLogin: actingLogin ?? null,
-      orderId: result.orderId,
-      symbol: input.draft.symbol,
-      success: result.success,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* slack_dispatch_transaction_snap (#2351)                             */
-/* ------------------------------------------------------------------ */
-
-export interface SlackDispatchTransactionSnapInput {
-  transaction: TransactionSnapDoorInput;
-  channel?: string;
-  caption?: string;
-}
-
-export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<SlackDispatchTransactionSnapInput> {
-  readonly name = "slack_dispatch_transaction_snap";
-  readonly description =
-    "Dispatch a transaction snap to the configured Slack destination through SlackAgent (which coordinates BrowserAgent for the receipt image). Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    transaction: transactionSnapSchema.describe("The transaction to snap"),
-    channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
-    caption: z.string().optional().describe("Caption (optional)"),
-  });
-
-  async execute(
-    input: SlackDispatchTransactionSnapInput,
-    context: McpToolContext,
-  ): Promise<BrowserAgentSnapResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "SlackAgent");
-    const result = await dispatchTransactionSnapViaDoor(context.env, actingLogin, input);
-    context.audit("slack_dispatch_transaction_snap", "mcp", {
-      actingLogin: actingLogin ?? null,
-      transactionId: input.transaction.transactionId,
-      symbol: input.transaction.symbol,
-      success: result.success,
-    });
-    return result;
-  }
-}
-
-/* #7838: mcp_screener_screen_run command retired — mcp_screener_screen_run is
-   generated from the SupraRes registry (screenerRoutes.ts). */
+/* #7884: slack_send_pre_trade_approval / slack_dispatch_transaction_snap
+   hand commands retired — pub_slack_* SupraPub registry operations.
+   #7838: legacy screen command retired — mcp_screener_screen_run
+   is generated from the SupraRes registry (screenerRoutes.ts). */
 
 /* ------------------------------------------------------------------ */
 /* run_options_strategy_screen (#2581)                                 */

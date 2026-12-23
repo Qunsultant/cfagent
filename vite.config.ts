@@ -42,7 +42,7 @@ export default defineConfig({
       // client code, which would otherwise drag mppx into the client graph.)
       // The mppx root is external for the same reason: Credential.fromRequest
       // is loaded lazily from it in the same flows (issue #700).
-      external: ["mppx/server", "mppx"],
+      external: ["mppx/server", "mppx", /^cloudflare:/],
     },
   },
   resolve: {
@@ -51,8 +51,8 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)tradeExecutionPreview$/, replacement: configPath("./src/client/tradeExecutionPreview.ts") },
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
-      { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
       { find: "@supra/via/door-identity", replacement: configPath("./src/supra/supravia/core/doorIdentity.ts") },
+      { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
       { find: "@supra/tap/doors", replacement: configPath("./src/supra/supratap/doors/index.ts") },
       { find: "@supra/tap/commands", replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts") },
       { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
@@ -75,6 +75,7 @@ export default defineConfig({
       { find: "@supra/pub/report", replacement: configPath("./src/supra/suprapub/report.ts") },
       { find: "@supra/pub/brief", replacement: configPath("./src/supra/suprapub/brief.ts") },
       { find: "@supra/pub/screen", replacement: configPath("./src/supra/suprapub/screen.ts") },
+      { find: "@supra/pub/draft", replacement: configPath("./src/supra/suprapub/draft.ts") },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
       { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
       { find: "@supra/rec/ports", replacement: configPath("./src/supra/suprarec/ports/index.ts") },
@@ -259,6 +260,7 @@ export default defineConfig({
     // under Node resolves `cloudflare:workers` — a scheme the ESM loader cannot
     // load. The stub only provides the base class; tests never instantiate one.
     alias: {
+      "@supra/via/door-identity": configPath("./src/supra/supravia/core/doorIdentity.ts"),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
       "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
@@ -276,6 +278,7 @@ export default defineConfig({
       "@supra/pub/report": configPath("./src/supra/suprapub/report.ts"),
       "@supra/pub/brief": configPath("./src/supra/suprapub/brief.ts"),
       "@supra/pub/screen": configPath("./src/supra/suprapub/screen.ts"),
+      "@supra/pub/draft": configPath("./src/supra/suprapub/draft.ts"),
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
       "@supra/tik": configPath("./src/supra/supratik/index.ts"),
       "@supra/rec/ports": configPath("./src/supra/suprarec/ports/index.ts"),

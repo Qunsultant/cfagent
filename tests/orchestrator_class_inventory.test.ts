@@ -514,8 +514,6 @@ const DELEGATED_METHODS = [
   "readSettingRaw",
   "writeSetting",
   "createReportConfirmation",
-  "getReportConfirmation",
-  "decideReportConfirmation",
   "storeResearchReportCanonicalAsync",
   "confirmationDeliveryMeta",
   "deliverStoredReportEmail",
