@@ -732,6 +732,7 @@ def evaluate_policy(
                 _archive_candidates = {
                     f"archive/{deleted}",
                     f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+                    f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
                 }
                 for added in added_all:
                     if added in _archive_candidates:
@@ -817,6 +818,7 @@ def evaluate_policy(
             _candidates = {
                 f"archive/{deleted}",
                 f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+                f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
             }
             _old = _show(merge_base, deleted)
             if _old is None:
