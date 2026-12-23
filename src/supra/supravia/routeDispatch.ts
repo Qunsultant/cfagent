@@ -39,13 +39,6 @@ import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/ro
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
 import { createDirectSettingsChangeNotifier } from "../supraset/service/settingsService";
 import type { SettingsChangeNotifier } from "@supra/pub";
-import { createScreenerService } from "../suprares/core/screenerService";
-import {
-  handleMarketDataScreenServiceRoutes,
-  handleScreenerPresetServiceRoutes,
-  handleScreenerReportServiceRoutes,
-} from "../suprares/doors/legacyScreenerDispatch";
-import { getScreenerConfig } from "../../trading";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../../server/routes/handlers/adsRevenueReferrals";
@@ -210,26 +203,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const autopilotDeps = { env: deps.env, audit: (type: Parameters<RouteRequestDeps["audit"]>[0], agent: Parameters<RouteRequestDeps["audit"]>[1], payload: Record<string, unknown>) => deps.audit(type, agent, payload) };
   const sql = deps.ensureTables();
   const sessionId = deps.sessionKey();
-  // #7838: the SupraRes screener service — legacy screener paths
-  // (presets, latest, report downloads/regenerate, market-data
-  // screen) invoke it directly; identity is the resolved login
-  // parameter, never a header read inside the service.
-  const screenerService = createScreenerService(deps.env, {
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    // Lazy doors: constructing the service must not require the
-    // screener doors on routes that never touch the screener.
-    doors: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerDoors"]>, {
-      get: (_target, prop) => {
-        const doors = deps.getScreenerDoors() as unknown as Record<string | symbol, unknown>;
-        const value = doors[prop];
-        return typeof value === "function" ? value.bind(doors) : value;
-      },
-    }),
-  });
-  const screenerIdentity = request.headers.get("x-user-login") || sessionId;
-  const screenerHistoryLimit = getScreenerConfig(deps.env).acquisition.historyLimit;
+  // The 12 screener operations serve only at the generated
+  // SupraRes doors (/api/v2/screener/*, #7949) — this DO-chain
+  // dispatch serves no screener operation and no legacy path.
 
   // Phase 5 (#6983) — the composed pair the DO shell resolved once per
   // request (carried on the Request). Absent/denied — or a direct
@@ -310,12 +286,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   }, request, url, path, sessionId);
   if (reportsResponse) return reportsResponse;
 
-  // Issue #1495 (#940-A) / #7838: screener presets via the SupraRes
-  // service (D1 only), invoked at this exact position in the
-  // sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
-  if (presetsResponse) return presetsResponse;
-
+  // Issue #7949: screener presets are served only by the
+  // generated SupraRes door (D1 through the store port) — the
+  // Durable Object chain no longer serves any screener operation.
   // Issue #359-02: MCP + chat + NLQ routes are handled by
   // src/server/routes/handlers/mcpChatNlq.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.
@@ -905,11 +878,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   }, request, url, path, sessionId);
   if (marketDataScreeningResponse) return marketDataScreeningResponse;
 
-  // #7838: the market-data screen runs through the SupraRes
-  // service; identity is the server-set login only (no session
-  // fallback — an anonymous screen refuses 401, as before).
-  const screenResponse = await handleMarketDataScreenServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit, screenUserLogin: request.headers.get("x-user-login") ?? "" }, request, url, path, sessionId);
-  if (screenResponse) return screenResponse;
 
   // ==========================================
   // Cloudflare Agents Task Scheduling Management APIs
@@ -921,11 +889,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // sequential path.endsWith sequence (after the market-data compare/screen
   // delegation, before the task schedules block); a non-null return
   // matched. Orchestrator-owned helpers arrive via the context object.
-  // #7838: /screener/latest + report downloads/regenerate via the
-  // SupraRes service (the #7146 collation read), at the position
-  // the handler branches occupied.
-  const screenerServiceResponse = await handleScreenerReportServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
-  if (screenerServiceResponse) return screenerServiceResponse;
   const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),

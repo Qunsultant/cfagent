@@ -255,16 +255,13 @@ export function resetStartupGateForTests(): void {
  */
 const STARTUP_GATE_PATHS: ReadonlySet<string> = new Set([
   "/api/workflow-runs/catalogue",
-  "/api/market-data/screen",
   "/api/broker/screen",
   "/api/foss/screen",
   "/api/yfinance/screen",
-  "/api/screener/latest",
-  "/api/screener/history",
-  "/api/screener/tasks",
+  // #7949 conforming screener doors (legacy spellings retired:
+  // gating a dead route would mask its 404 with a 503).
   "/api/v2/screener/screens",
   "/api/v2/screener/runs",
-  "/api/v2/screener/runs/latest",
   "/api/v2/screener/tasks",
   // NOT /api/schedules/trigger-screen: legacy schedules routes are
   // archived (404) — gating a dead route masks its 404 with a 503.
