@@ -85,14 +85,14 @@ import {
   startTradeApprovalViaDoor,
   decideTradeApprovalViaDoor,
   getTradeApprovalStatusViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/supraexe/doors/tradingDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
-import {
-  ProposeStockTradeCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-  GetTradeApprovalStatusCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
+const tradingOp = (name: string) => TRADING_OPERATIONS.find((o) => o.name === name)!;
+const ProposeStockTradeCommand = class { name = tradingOp("propose_stock_trade").name; execute = (i: any, c: any) => tradingOp("propose_stock_trade").execute(i, c); };
+const StartTradeApprovalCommand = class { name = tradingOp("start_trade_approval").name; zodSchema = tradingOp("start_trade_approval").inputSchema; execute = (i: any, c: any) => tradingOp("start_trade_approval").execute(i, c); };
+const DecideTradeApprovalCommand = class { name = tradingOp("decide_trade_approval").name; zodSchema = tradingOp("decide_trade_approval").inputSchema; execute = (i: any, c: any) => tradingOp("decide_trade_approval").execute(i, c); };
+const GetTradeApprovalStatusCommand = class { name = tradingOp("get_trade_approval_status").name; execute = (i: any, c: any) => tradingOp("get_trade_approval_status").execute(i, c); };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -442,9 +442,9 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
   });
 
   it("the three commands are registered in the factory, each declaring exactly one scope (#1744)", () => {
-    expect(McpToolFactory.getTool("start_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("decide_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("get_trade_approval_status")).toBeDefined();
+    expect(McpToolFactory.getTool("start_trade_approval")).toBeUndefined(); expect(tradingOp("start_trade_approval")).toBeDefined();
+    expect(McpToolFactory.getTool("decide_trade_approval")).toBeUndefined(); expect(tradingOp("decide_trade_approval")).toBeDefined();
+    expect(McpToolFactory.getTool("get_trade_approval_status")).toBeUndefined(); expect(tradingOp("get_trade_approval_status")).toBeDefined();
     expect(MCP_TOOL_SCOPES["start_trade_approval"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["decide_trade_approval"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["get_trade_approval_status"]).toBe("mcp:read");

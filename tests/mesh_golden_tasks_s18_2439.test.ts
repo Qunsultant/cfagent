@@ -542,11 +542,7 @@ import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { getUserDid } from "../src/agents/did";
 import { MeshDoorError } from "@supra/via/door-identity";
-import {
-  ProposeStockTradeCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";
 
@@ -1158,16 +1154,19 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const h = makeTradeHarness();
         const ctx = makeCommandContext(h.env, () => LOGIN);
-        const proposed: { proposal: { orderId: string } } = await new ProposeStockTradeCommand().execute(
+        const proposed = (await executeTradingTool(
+          "propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           ctx,
-        );
+        )) as { proposal: { orderId: string } };
         const orderId = proposed.proposal.orderId;
-        const started: { workflowId: string } = await new StartTradeApprovalCommand().execute(
+        const started = (await executeTradingTool(
+          "start_trade_approval",
           { orderId },
           ctx,
-        );
-        await new DecideTradeApprovalCommand().execute(
+        )) as { workflowId: string };
+        await executeTradingTool(
+          "decide_trade_approval",
           { workflowId: started.workflowId, decision: "approved" },
           ctx,
         );
@@ -1190,12 +1189,14 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const h = makeTradeHarness();
         const idCtx = makeCommandContext(h.env, () => LOGIN);
-        const proposed: { proposal: { orderId: string } } = await new ProposeStockTradeCommand().execute(
+        const proposed = (await executeTradingTool(
+          "propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           idCtx,
-        );
+        )) as { proposal: { orderId: string } };
         try {
-          await new StartTradeApprovalCommand().execute(
+          await executeTradingTool(
+            "start_trade_approval",
             { orderId: proposed.proposal.orderId },
             makeCommandContext(h.env),
           );
