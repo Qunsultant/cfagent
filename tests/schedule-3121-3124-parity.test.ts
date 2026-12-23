@@ -81,20 +81,20 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   isTokenExpiredEt: vi.fn(() => false),
 }));
 
-import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/data/d1UnifiedScheduleAdapter";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { JobRunRecord } from "../src/services/jobRunRecords";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { compileGoal } from "../src/orchestrate";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { fileURLToPath } from "node:url";
 
 function source(rel: string): string {
@@ -121,7 +121,7 @@ function liveSrcFiles(): string[] {
 }
 
 /** The D1 statement shapes the adapter actually emits (verified
- * against src/data/d1UnifiedScheduleAdapter.ts): `listByKind` is
+ * against src/supra/supratik/adapters/d1UnifiedScheduleAdapter.ts): `listByKind` is
  * one `select ... where "kind" = ?`; `list()` one bare `select ...
  * order by`; `save` one upsert `insert ... on conflict ... do
  * update`; `remove` one `delete ... where "id" = ?`. Migration
@@ -588,7 +588,7 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
   });
 
   it("the new indexes exist by name in the schema modules", () => {
-    expect(source("src/data/unifiedScheduleIndexSchema.ts")).toContain(
+    expect(source("src/supra/supratik/adapters/unifiedScheduleIndexSchema.ts")).toContain(
       "unified_schedules_created_idx",
     );
     expect(source("src/data/jobRunRecordIndexSchema.ts")).toContain("job_run_records_recent_idx");

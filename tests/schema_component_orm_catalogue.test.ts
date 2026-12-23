@@ -62,7 +62,7 @@ import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
 import {
   UNIFIED_SCHEDULE_INDEXES,
   ensureUnifiedScheduleIndexes,
-} from "../src/data/unifiedScheduleIndexSchema";
+} from "../src/supra/supratik/adapters/unifiedScheduleIndexSchema";
 import {
   JOB_RUN_RECORD_INDEXES,
   ensureJobRunRecordIndexes,
@@ -310,7 +310,7 @@ describe("ORM + index-schema catalogue — delegates to externalized SQL (#7279,
       "data/ormFacade.ts",
       "data/frameworkQueueIndexSchema.ts",
       "data/masRetentionIndexSchema.ts",
-      "data/unifiedScheduleIndexSchema.ts",
+      "supra/supratik/adapters/unifiedScheduleIndexSchema.ts",
       "data/jobRunRecordIndexSchema.ts",
     ];
     const inline: string[] = [];

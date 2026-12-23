@@ -44,7 +44,7 @@
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../../../data/unifiedSchedulePorts";
+} from "../ports/unifiedSchedulePorts";
 import { isDue } from "../../../schedule";
 import {
   DECLARED_TASK_CALLBACK,

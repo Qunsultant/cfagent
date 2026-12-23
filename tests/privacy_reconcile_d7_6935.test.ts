@@ -22,7 +22,7 @@ import path from "node:path";
 import {
   createD1ChainScheduleDb,
   ensureChainScheduleSchema,
-} from "../src/data/d1ChainScheduleAdapter";
+} from "../src/supra/supratik/adapters/d1ChainScheduleAdapter";
 import {
   createD1SynthesizedSourceDb,
   ensureSynthesizedSourceSchema,

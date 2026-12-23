@@ -3029,9 +3029,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/1116-alpaca-provider-survey.md", "alpaca", 35],
   ["docs/architecture/survey/1116-alpaca-provider-survey.md", "yahoo", 12],
   ["docs/architecture/survey/1116-alpaca-provider-survey.md", "nasdaq", 11],
-  ["docs/architecture/survey/1116-data-provider-storage-survey.md", "etrade", 5],
-  ["docs/architecture/survey/1116-data-provider-storage-survey.md", "alpaca", 2],
-  ["docs/architecture/survey/1116-data-provider-storage-survey.md", "yahoo", 4],
   ["docs/architecture/survey/1116-e2-screening-cutover-survey.md", "etrade", 29],
   ["docs/architecture/survey/1116-e2-screening-cutover-survey.md", "alpaca", 1],
   ["docs/architecture/survey/1116-e2-screening-cutover-survey.md", "yahoo", 10],
@@ -3076,9 +3073,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/4770-dispatch-modes-research-notes-addendum.md", "etrade", 1],
   ["docs/architecture/survey/4770-dispatch-modes-research-notes.md", "etrade", 1],
   ["docs/architecture/survey/4770-dispatch-modes-research-notes.md", "yahoo", 2],
-  ["docs/architecture/survey/958-screening-consolidation-survey.md", "etrade", 21],
-  ["docs/architecture/survey/958-screening-consolidation-survey.md", "yahoo", 3],
-  ["docs/architecture/survey/958-screening-consolidation-survey.md", "nasdaq", 1],
   ["docs/architecture/survey/982-screening-s2-verify-first-survey.md", "etrade", 6],
   // Stop-the-line CI baseline for consolidated survey + dispatch-modes docs on main
   ["docs/architecture/survey/2012-2405-dedup-audit-survey.md", "etrade", 1],
@@ -3962,6 +3956,19 @@ const BASELINE: Array<[string, string, number]> = [
   // existing provider options handler; its identifier and import
   // path are named verbatim (2 lines). Prose mentions neutralized.
   ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
+  // #8051 slice 6 HISTORICAL: generated per-folder indexes list each
+  // document by its title/path verbatim; rows below are existing
+  // record names naming their subject, not new platform framing.
+  // Regenerating after a rename shrinks or moves them.
+  ["docs/architecture/adr/data/index.md", "public.com", 1],
+  ["docs/architecture/adr/data/index.md", "alpaca", 2],
+  ["docs/architecture/adr/data/index.md", "yahoo", 1],
+  ["docs/architecture/survey/index.md", "etrade", 2],
+  ["docs/architecture/survey/index.md", "public.com", 1],
+  ["docs/architecture/survey/index.md", "alpaca", 1],
+  ["docs/architecture/survey/index.md", "fidelity", 1],
+  ["docs/architecture/survey/index.md", "nasdaq", 1],
+  ["docs/compliance/index.md", "etrade", 1],
 ];
 
 

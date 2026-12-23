@@ -40,7 +40,8 @@ docs/
     process.md                      Lifecycle and definition of done
     standards.md                    Documentation standards (extends architecture standards)
     impact-and-synchronization.md   Documentation impact, synchronization, completion
-    templates/                      architecture / design / capability / hub / supraway / plans
+    index.md                        Generated per-folder index (do not hand-edit between markers)
+    templates/                      architecture / design / capability / hub / supraway / plans / test-plan
   operations/
     supraone.md (docs/supra/)       SupraOne — the operating model (single document)
   plans/
@@ -212,6 +213,38 @@ Every new document starts from a template in
 | [supraway.md](../documentation/templates/supraway.md) | SupraWay documents |
 | [plans.md](../documentation/templates/plans.md) | `<hub>-plans.md` |
 | [test-plan.md](../documentation/templates/test-plan.md) | Classified test plan per capability/operation (quality assurance standard) |
+
+## Generated index and reachability pin
+
+Reachability is generated and pinned, not hand-maintained — and
+generation is not one-time. `scripts/generate-document-index.mjs`
+(config: `config/document-index.json`) scans the `docs/` folder tree
+and each document's frontmatter (title, type, owner, status) and
+emits a generated section in **every folder's** `index.md` (creating
+the index where none exists, preserving hand-written content outside
+the markers), plus a generated folder-tree section in the master
+entry [../index.md](../index.md) linking every folder index, so every
+document is listed exactly once in its folder index and reachable
+from the master entry. Whenever documents are added, moved, renamed,
+or removed, regenerate in the same PR — source-folder,
+destination-folder, and master indexes all update:
+
+```text
+npm run docs:index
+```
+
+`tests/document_index_pin_8051.test.ts` enforces this in existing CI
+(selected by the affected-test mechanism for any `docs/` change,
+registered in `config/pin-registry.json`, and in `test:pins`): it
+fails **by name** (`DOCUMENT_INDEX_STALE`, naming the stale index
+files and the regenerate command) on any index not regenerated after
+a document move, a document missing from its folder index or listed
+twice, a loose document at the
+`docs/` root (only `index.md` belongs there) or the
+`docs/architecture/` root (documents live in their domain folder), a
+template missing from either templates table, or the master entry no
+longer linking every folder index. No new workflow carries this; the
+existing affected/pin mechanism does.
 
 ## PR update matrix — which documents change with each PR
 

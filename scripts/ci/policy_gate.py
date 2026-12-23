@@ -684,6 +684,27 @@ def evaluate_policy(
         added_all = [
             line.split("\t", 1)[1] for line in status_lines if line.startswith("A\t")
         ]
+        # Archive filename lifecycle (owner, 2026-12-21): code archived
+        # under archive/ carries .deprecated before the extension. A
+        # deprecation marker in file content is no substitute.
+        _archive_targets = list(added_all) + [
+            line.split("\t")[2]
+            for line in status_lines
+            if line.startswith("R") and len(line.split("\t")) == 3
+        ]
+        _bad_archive = [
+            p
+            for p in _archive_targets
+            if p.startswith("archive/")
+            and (p.endswith(".ts") or p.endswith(".tsx"))
+            and not (p.endswith(".deprecated.ts") or p.endswith(".deprecated.tsx"))
+        ]
+        if _bad_archive:
+            failures.append(
+                "(i) archive filename: archived code must carry .deprecated "
+                "before the extension (deprecation lifecycle): "
+                + ", ".join(sorted(_bad_archive)[:5])
+            )
         allowed: List[str] = []
         if deleted_all:
             paired_lines = subprocess.run(
@@ -711,6 +732,7 @@ def evaluate_policy(
                 _archive_candidates = {
                     f"archive/{deleted}",
                     f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+                    f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
                 }
                 for added in added_all:
                     if added in _archive_candidates:
@@ -796,6 +818,7 @@ def evaluate_policy(
             _candidates = {
                 f"archive/{deleted}",
                 f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+                f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
             }
             _old = _show(merge_base, deleted)
             if _old is None:

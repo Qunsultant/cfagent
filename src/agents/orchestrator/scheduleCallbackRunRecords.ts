@@ -47,7 +47,7 @@ import {
   checkScheduleFiringRate,
   resolveEffectiveScheduleFiringEnabled,
 } from "../../services/scheduleControls";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import { findStoredRecordForFiring } from "../../services/unifiedScheduleManagement";
 
 type OutcomeInput = ScheduledCallbackOutcome | void;

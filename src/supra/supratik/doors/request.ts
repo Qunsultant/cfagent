@@ -8,7 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 import {

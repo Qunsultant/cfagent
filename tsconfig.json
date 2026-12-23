@@ -46,6 +46,9 @@
       "@supra/tap": [
         "./src/supra/supratap/index.ts"
       ],
+      "@supra/tik/data-ports": [
+        "src/supra/supratik/dataPorts.ts"
+      ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
       ],

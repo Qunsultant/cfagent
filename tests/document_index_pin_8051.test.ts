@@ -1,0 +1,123 @@
+// @vitest-environment node
+// Document index pin (#8051 slice 6, owner clarification 2026-12-23):
+// index generation is not one-time. Every folder under docs/ has a
+// generated index.md section listing its documents exactly once; the
+// master docs/index.md generated section links every folder index.
+// Whenever documents move, `npm run docs:index` regenerates source,
+// destination, and master indexes; this pin fails by name
+// (DOCUMENT_INDEX_STALE + regenerate command) on any stale index.
+// Selected by existing CI for any docs/ change (see
+// scripts/ci/select-affected-tests.mjs), registered in
+// config/pin-registry.json, and in test:pins for Tier 1.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, sep } from "node:path";
+import { describe, expect, it } from "vitest";
+// @ts-expect-error plain .mjs generator, no types
+import { generateDocumentIndexes, loadConfig } from "../scripts/generate-document-index.mjs";
+
+const root = process.cwd();
+const cfg = loadConfig(root);
+const posix = (p: string) => p.split(sep).join("/");
+
+function walkFolders(abs: string): string[] {
+  const out = [posix(relative(root, abs))];
+  for (const name of readdirSync(abs).sort()) {
+    const child = join(abs, name);
+    if (statSync(child).isDirectory()) out.push(...walkFolders(child));
+  }
+  return out;
+}
+
+describe("generated document indexes (#8051)", () => {
+  it("no index is stale; failure names the files and regenerate command", () => {
+    const result = generateDocumentIndexes(root, { check: true });
+    expect(
+      result.changed,
+      `DOCUMENT_INDEX_STALE: ${result.changed.join(", ")} — regenerate with: ${result.regenerateCommand}`,
+    ).toEqual([]);
+    expect(result.folders).toBeGreaterThan(0);
+    expect(result.documents).toBeGreaterThan(0);
+  });
+
+  it("every folder has an index; every document listed exactly once; master links every folder index", () => {
+    const folders = walkFolders(join(root, cfg.docsRoot));
+    const listed: string[] = [];
+    for (const folder of folders) {
+      const indexPath = join(root, folder, cfg.indexFile);
+      expect(existsSync(indexPath), `${folder}/${cfg.indexFile} missing — regenerate with: ${cfg.regenerateCommand}`).toBe(true);
+      const text = readFileSync(indexPath, "utf8");
+      const section = text.slice(text.indexOf(cfg.beginMarker), text.indexOf(cfg.endMarker));
+      for (const m of section.matchAll(/\]\(([^)]+\.md)\)/g)) {
+        const target = m[1];
+        if (target.endsWith(`/${cfg.indexFile}`) || target === cfg.indexFile) continue;
+        listed.push(`${folder}/${target}`);
+      }
+    }
+    const onDisk: string[] = [];
+    for (const folder of folders) {
+      for (const name of readdirSync(join(root, folder))) {
+        if (name.endsWith(".md") && name !== cfg.indexFile && statSync(join(root, folder, name)).isFile()) {
+          onDisk.push(`${folder}/${name}`);
+        }
+      }
+    }
+    expect(listed.sort()).toEqual(onDisk.sort());
+    const master = readFileSync(join(root, cfg.masterIndex), "utf8");
+    for (const folder of folders) {
+      const rel = folder === cfg.docsRoot ? cfg.indexFile : `${folder.slice(cfg.docsRoot.length + 1)}/${cfg.indexFile}`;
+      expect(master, `master index does not link ${rel}`).toContain(`](${rel})`);
+    }
+  });
+
+  it("no loose document at a configured loose root", () => {
+    for (const looseRoot of cfg.looseRoots) {
+      const loose = readdirSync(join(root, looseRoot)).filter(
+        (name) => name.endsWith(".md") && name !== cfg.indexFile && statSync(join(root, looseRoot, name)).isFile(),
+      );
+      expect(loose, `loose documents at ${looseRoot}/: ${loose.join(", ")}`).toEqual([]);
+    }
+  });
+
+  it("every template are indexed and in the documentation templates table", () => {
+    const templates = readdirSync(join(root, "docs/documentation/templates"))
+      .filter((n) => n.endsWith(".md") && n !== cfg.indexFile)
+      .sort();
+    expect(templates.length).toBeGreaterThan(0);
+    const folderIndex = readFileSync(join(root, "docs/documentation/templates", cfg.indexFile), "utf8");
+    const docIndex = readFileSync(join(root, "docs/documentation/index.md"), "utf8");
+    for (const t of templates) {
+      expect(folderIndex).toContain(`](${t})`);
+      expect(docIndex).toContain(`templates/${t}`);
+    }
+  });
+
+  it("moving a document regenerates source, destination, and master indexes; stale check fails named first", () => {
+    const fixture = mkdtempSync(join(tmpdir(), "doc-index-8051-"));
+    const put = (rel: string, body: string) => {
+      mkdirSync(join(fixture, rel, ".."), { recursive: true });
+      writeFileSync(join(fixture, rel), body);
+    };
+    put("config/document-index.json", JSON.stringify(cfg));
+    put("docs/index.md", "# Master\n");
+    put("docs/a/moving.md", "---\ntype: guide\nowner: CEO-aimp\nstatus: active\n---\n\n# Moving Document\n");
+    put("docs/a/staying.md", "# Staying Document\n");
+    put("docs/b/other.md", "# Other Document\n");
+    generateDocumentIndexes(fixture);
+    expect(readFileSync(join(fixture, "docs/a/index.md"), "utf8")).toContain("](moving.md)");
+
+    renameSync(join(fixture, "docs/a/moving.md"), join(fixture, "docs/b/moving.md"));
+    const stale = generateDocumentIndexes(fixture, { check: true });
+    expect(stale.changed).toContain("docs/a/index.md");
+    expect(stale.changed).toContain("docs/b/index.md");
+    expect(stale.changed).toContain("docs/index.md");
+
+    generateDocumentIndexes(fixture);
+    expect(readFileSync(join(fixture, "docs/a/index.md"), "utf8")).not.toContain("](moving.md)");
+    expect(readFileSync(join(fixture, "docs/b/index.md"), "utf8")).toContain("](moving.md)");
+    const master = readFileSync(join(fixture, "docs/index.md"), "utf8");
+    expect(master).toContain("| docs/a/ | 1 |");
+    expect(master).toContain("| docs/b/ | 2 |");
+    expect(generateDocumentIndexes(fixture, { check: true }).changed).toEqual([]);
+  });
+});
