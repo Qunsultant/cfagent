@@ -35,7 +35,7 @@ import {
   listWorkspaceSqlFiles,
   readWorkspaceSqlFile,
   writeWorkspaceSqlFile,
-} from "../supra/suprakno";
+} from "@supra/kno";
 
 /** DO ctx.storage satisfies this; the cast keeps the port free of SDK types. */
 export function createCfActorSession(storage: SessionStorageBackend): ActorSessionPort {
