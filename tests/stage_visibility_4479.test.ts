@@ -27,8 +27,8 @@ import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 

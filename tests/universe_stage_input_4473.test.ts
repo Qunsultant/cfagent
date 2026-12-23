@@ -61,12 +61,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   OPTIONS_SCREEN_STEP,
   optionsScreenJobDefinition,
@@ -88,7 +88,7 @@ import {
   startStrategyScreenWorkflow,
 } from "../src/workflows/optionsWorkflowHost";
 import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
 import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";

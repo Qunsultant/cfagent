@@ -81,7 +81,7 @@ describe("issue #6064 — the enrich stage", () => {
   });
 
   it("runs as the research.enrich engine step and hands the output to analyze", async () => {
-    const { createBuiltinStepRegistry } = await import("../src/services/jobPipelineSteps");
+    const { createBuiltinStepRegistry } = await import("../src/supra/supraflo/core/jobPipelineSteps");
     const { registerResearchSteps } = await import("../src/services/researchPipelineJobs");
     const runOodaAnalysis = vi.fn(async () => ({ runId: "run-enrich-1" }));
     const registry = registerResearchSteps(createBuiltinStepRegistry(), {

@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,
   SCREENER_NODE_STEPS,

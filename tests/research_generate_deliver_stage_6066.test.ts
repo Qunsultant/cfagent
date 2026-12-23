@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { registerResearchSteps } from "../src/services/researchPipelineJobs";
 import type { ResearchEnrichStageOutput } from "../src/services/researchEnrichHandoff";
 

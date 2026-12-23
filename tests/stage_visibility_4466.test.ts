@@ -180,7 +180,7 @@ describe("4466-P04 the route and the client carry the values", () => {
 
 describe("4466-P05 the engine already honors a per-node override", () => {
   it("merges node.executionMode over the root mode and validates it", () => {
-    const engine = readFileSync(join(root, "src/services/jobPipelineEngine.ts"), "utf8");
+    const engine = readFileSync(join(root, "src/supra/supraflo/core/jobPipelineEngine.ts"), "utf8");
     expect(engine).toContain("private effectiveMode(ctx: RunContext, node: JobNodeConfig)");
     expect(engine).toContain("...(node.executionMode ?? {}),");
     const ports = readFileSync(join(root, "src/data/jobPipelinePorts.ts"), "utf8");

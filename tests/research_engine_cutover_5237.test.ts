@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   ANALYZE_OODA_STEP,
   EVALUATE_APPLY_STEP,
