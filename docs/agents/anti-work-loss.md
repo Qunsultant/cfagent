@@ -78,12 +78,24 @@ A successor PR declares `Supersedes #<old>` in its body. On successor merge,
 `close-superseded` at merge) verifies with
 `python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json>`
 (bundle built by `scripts/ci/superseded_proof_bundle.sh`): same referenced
-issue on both PRs and the old changed-file set a subset of the successor's,
-except named old-only docs/changelog files. PASS posts the proof bundle,
+issue on both PRs, successor merged, and **named main-absorption evidence
+for every functional file the old PR changed** — `identical` (old-head blob
+equals main), `moved` (blob present at a named different main path),
+`deleted` (present at old base, absent on main), or `obsolete` (structured
+`Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim in an old-PR
+comment); old-only docs/changelog files are a named allowance. A successor
+changed-file subset is **not** proof: the successor may have touched the
+same file while dropping the old delta, so any functional file without
+absorption evidence FAILS as unabsorbed delta. For security/money paths,
+`deleted`/`obsolete` additionally require the equivalence claim to be
+approved by someone other than the proposer (the claim comment's author is
+the approver; approver ≠ proposer). PASS posts the proof bundle,
 auto-closes the old PR, and deletes its branch; mismatch alerts and does
-not close. The watchdog accepts recorded proof only after re-verifying it —
-a `superseded` label alone is never proof. A `workflow_dispatch` replay
-naming an already-merged successor runs the same closure retroactively.
+not close, and an unmerged successor leaves the old PR open. The watchdog
+accepts recorded proof only after re-verifying it — a `superseded` label
+alone is never proof and never bypasses absorption. A `workflow_dispatch`
+replay naming an already-merged successor runs the same closure
+retroactively.
 
 ### 3.2 Regression Suite (`tests/safe_pr_closure_workflow.test.ts`)
 The tool is covered by 5/5 automated Vitest tests executing in an isolated temporary Git repository:
