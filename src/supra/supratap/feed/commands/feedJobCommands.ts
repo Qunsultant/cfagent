@@ -28,7 +28,7 @@ import {
   type FeedJobManagementAction,
 } from "../../../../agents/orchestrator/meshDoors";
 import { requireActingLogin } from "@supra/via/door-identity";
-import { createRunBridgePorts } from "../../../../agents/orchestrator/runBridge";
+import { createRunBridgePorts } from "../../../supraflo/adapters/runBridge";
 
 const SOURCE_PROPERTY = {
   type: "string",

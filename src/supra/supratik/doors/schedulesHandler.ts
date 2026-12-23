@@ -253,7 +253,7 @@ import {
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
 } from "../../../services/workflowStageSchedule";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, shouldBlockAction } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";

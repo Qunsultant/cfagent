@@ -47,8 +47,8 @@ import {
   WebhookNoHandlerError,
   type SlackDeliveryEnv,
 } from "@supra/pub";
-import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
-import { fireDuePipelineSchedules } from "../../services/pipelineTick";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
+import { fireDuePipelineSchedules } from "../../supra/supraflo/doors/pipelineTick";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
 import { canDispatchScheduleCallbackFromWorker, dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
