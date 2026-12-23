@@ -1,3 +1,4 @@
+// superseded-by: src/services/researchPipeline.ts (#8142 evidence; archived #8339)
 // @ts-nocheck
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.

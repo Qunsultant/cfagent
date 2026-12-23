@@ -1,5 +1,6 @@
+// superseded-by: src/supra/suprareg/api/catalogRoutes.ts (#8142 evidence; archived #8339)
 /**
- * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: see docs/supra/supraflo.md slice 8 mapping.
+ * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: src/supra/suprareg/api/catalogRoutes.ts
  */
 /**
  * DEPRECATED (#7558, 2026-12-11) — superseded by src/supra/suprareg/api/catalogRoutes.ts

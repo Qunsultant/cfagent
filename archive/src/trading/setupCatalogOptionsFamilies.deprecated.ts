@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprares/assets/options/strategies/call_debit_spread.json (#8142 evidence; archived #8339)
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * The setup-catalog options families (defined_risk_spread, pmcc)

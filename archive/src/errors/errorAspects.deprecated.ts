@@ -1,3 +1,4 @@
+// superseded-by: src/outcomes/outcomeAspects.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated Superseded by src/outcomes/outcomeAspects.ts and
  * src/outcomes/outcomeCatalog.json (issue #2381). Frozen: no new

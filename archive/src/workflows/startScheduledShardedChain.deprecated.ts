@@ -1,3 +1,4 @@
+// superseded-by: src/workflows/runStockScreenViaEngine.ts (#8142 evidence; archived #8339)
 /**
  * RETIRED by issue #4280 ([One engine] #3550 S5) — the scheduled sharded
  * chain moved onto the engine (`submitStockScreenViaEngine`,

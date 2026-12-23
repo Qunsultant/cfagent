@@ -1,5 +1,6 @@
+// superseded-by: src/client/WorkflowJobsPanel.tsx (#8142 evidence; archived #8339)
 /**
- * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: see docs/supra/supraflo.md slice 8 mapping.
+ * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: src/client/WorkflowJobsPanel.tsx
  */
 /**
  * Deprecated: Superseded by src/client/WorkflowJobsPanel.tsx (Workflows Jobs view) in #7523 — owner 2026-12-11: one run place, no Feeds page. Mapping: docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md section 18.1. Frozen original body (gitops section 22); no new consumers.
