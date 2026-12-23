@@ -311,3 +311,12 @@ Evidence (verified 2026-12-13):
   `!scripts/**`, so `config/watchdogs.json` and the parameterized scripts
   enter the build context with no ignore-file change. Layer caching keys
   on `package-lock.json`, method-independent.
+
+## CI optimization implementation (#8168)
+
+Pull requests run related tests only in one cached job using the direct
+selector in `scripts/ci/select-affected-tests.mjs` (direct importers plus one
+barrel pass-through). The full suite runs sharded on the nightly schedule;
+the nightly release follows only a green scheduled run. Parameters and
+defaults live in `config/quality-gates.json` under `ci.*`; repository
+variables are not used. Deployment remains disabled and Docker only.

@@ -5,5 +5,57 @@
   "vitestFailureSummaryMaxMessageChars": 1200,
   "minimumStatementCoveragePercent": 0,
   "affectedTestFullThreshold": 600,
-  "affectedTestMaxDepth": 2
+  "affectedTestMaxDepth": 1,
+  "ci": {
+    "_comment": "Single source for CI parameters/defaults (owner 2026-12-23). load-environment reads this JSON and exposes outputs; every downstream job consumes outputs. No repository variables. Only bootstrap job load-environment and cron trigger carry platform literals because GitHub evaluates them before checkout/config exists. PR/merge-group: single cached Fast-gates job runs typecheck/build + related tests (direct selector), no PR shards. Shards only nightly full suite.",
+    "runner": "ubuntu-24.04",
+    "nodeVersionFile": ".nvmrc",
+    "timeoutsMinutes": {
+      "dependencyReview": 10,
+      "fastGates": 20,
+      "playwright": 30,
+      "coverageGate": 10,
+      "aggregator": 5,
+      "release": 15,
+      "nightlyTestShard": 20
+    },
+    "release": {
+      "_comment": "Owner 2026-12-23: PR/merge-group related tests only; nightly full suite green, then nightly release tag/notes. Hotfix is the only manual exception and still requires green CI for the exact commit. Deployment is NOT enabled anywhere: Docker only, deploy remains paused/disabled.",
+      "mode": "nightly",
+      "fullSuiteEvent": "schedule",
+      "hotfixManualException": true,
+      "deployEnabled": false,
+      "runtime": "docker-only",
+      "tagPrefix": "v0.1.",
+      "ciWorkflowName": "Continuous Integration & Test Verification"
+    },
+    "fetchDepth": 50,
+    "checkoutFetchDepth": 1,
+    "dedupWindowHours": 24,
+    "artifactRetentionDays": 7,
+    "apiPageSizes": {
+      "jobs": 30,
+      "workflowRuns": 40,
+      "prRuns": 10
+    },
+    "dependencyReviewFailOnSeverity": "high",
+    "playwrightPathPatterns": [
+      "^e2e/",
+      "^src/.*\\.(tsx|css)$",
+      "^index\\.html$",
+      "^playwright\\.config\\."
+    ],
+    "cache": {
+      "nodeModulesKeyPrefix": "node-modules",
+      "playwrightKeyPrefix": "playwright-chromium",
+      "viteKeyPrefix": "vite-transform"
+    },
+    "nightlyShardCount": 4,
+    "nightlyShards": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
 }
