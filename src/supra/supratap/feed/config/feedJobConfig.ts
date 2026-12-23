@@ -39,7 +39,7 @@ import {
   INDEX_MIN_MEMBERS,
   WIKIPEDIA_LAYOUTS,
   type WikipediaLayout,
-} from "../../../../trading";
+} from "../../../../trading/client";
 import {
   FEED_JOB_DEFAULTS,
   FEED_JOB_OPTIONS_CHAINS_KNOBS,

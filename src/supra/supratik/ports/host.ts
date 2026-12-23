@@ -43,7 +43,7 @@ import type {
   PipelineCompletionNote,
 } from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
-import type { ReconcileReport } from "../../../data/chainScheduleProjection";
+import type { ReconcileReport } from "../core/chainScheduleProjection";
 import type { HaltReader } from "../../../data/governancePorts";
 import type {
   JobDefinition,
@@ -64,17 +64,17 @@ import type {
   AgentScheduleExecutorDeps,
   PendingScheduleApproval,
 } from "../../../services/agentScheduleCapability";
-import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
+import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
-import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
+import type { EnrichJobSurfaceView } from "../../supraflo/adapters/enrichPipelineJobs";
+import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
 import type {
   JobStagesRead,
   JobStatusView,
-} from "../../../services/jobPipelineEngine";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobPipelineEngine";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,
@@ -82,7 +82,7 @@ import type {
 import type { AsyncJobPayload } from "../../../types";
 import type { ScheduledAgentCronOpts } from "../config/host";
 import type { FeedJobSurfaceView } from "@supra/tap";
-import type { ScheduleStore, UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
+import type { ScheduleStore, UnifiedScheduleRecord } from "./unifiedSchedulePorts";
 import type { GoalScheduleService } from "../core/goalScheduleService";
 import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
 import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTasksPipeline";
@@ -107,10 +107,10 @@ import type { AutopilotDeps } from "../../../services/autopilotPolicy";
 import type { ResearchScheduleRunDeps } from "../core/research";
 import type { ScheduleBindingGuardDeps } from "../../../agents/orchestrator/scheduleBindingGuard";
 import type { GoalScheduleAuditEvent } from "../../../services/consolidatedScheduling";
-import type { ChainScheduleTransition } from "../../../data/chainScheduleProjection";
+import type { ChainScheduleTransition } from "../core/chainScheduleProjection";
 import type {
   AgentScheduleLoopSettingsResolution,
-} from "../../../services/agentScheduleLoopSettings";
+} from "../config/agentScheduleLoopSettings";
 import type { NlqPortsDeps } from "../../../agents/orchestrator/nlqPorts";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
@@ -119,8 +119,8 @@ import type {
   AgenticLoopRunOutcome,
 } from "../config/host";
 
-import type { D1ScheduleTickHistoryAdapter } from "../../../data/d1ScheduleTickHistoryAdapter";
-import type { PendingScheduleApprovalPort } from "../../../data/d1PendingScheduleApprovalsAdapter";
+import type { D1ScheduleTickHistoryAdapter } from "../adapters/d1ScheduleTickHistoryAdapter";
+import type { PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
 import type { ScheduledCallbacksDeps } from "../core/callbacks";
 import type { ResearchAgent } from "../../../agents/research-agent";
 

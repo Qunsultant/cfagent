@@ -1,4 +1,4 @@
-import { readScheduleSetting, writeScheduleSetting } from "../../../data/d1ScheduleSettings";
+import { readScheduleSetting, writeScheduleSetting } from "../adapters/d1ScheduleSettings";
 import { scheduleControlsViewFromSettings, applyScheduleControlsPatchAsync } from "../../../services/scheduleControls";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { resolveScheduleChannelFlagsView, applyScheduleChannelToggle } from "../../../features/scheduleChannelFlags";
@@ -7,8 +7,8 @@ import { getBuiltinScheduledGoals } from "../config/builtinScheduledGoals";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../../services/scheduleSystems";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
 import type { Env } from "../../../types";
-import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
-import { tikGoalDelete, tikGoalGet, tikGoalList, tikGoalPut } from "../../../data/tikGoalStore";
+import { createD1UnifiedSchedulePortsFromEnv } from "../adapters/createUnifiedSchedulePorts";
+import { tikGoalDelete, tikGoalGet, tikGoalList, tikGoalPut } from "../adapters/tikGoalStore";
 import type { TikDoorExecutor } from "./operations";
 
 /**

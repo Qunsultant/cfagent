@@ -43,6 +43,24 @@
  * changes, not rewrites.
  */
 export * from "./ports";
+// Data-ports home move (2026-12-23): the unified schedule store,
+// settings/tick/pending/tikGoal adapters and the chain schedule
+// ports/projection/authority/status door live in this capability;
+// external consumers address them only through this barrel.
+export * from "./adapters/d1UnifiedScheduleAdapter";
+export * from "./adapters/inMemoryUnifiedScheduleAdapter";
+export * from "./adapters/unifiedScheduleIndexSchema";
+export * from "./adapters/d1ScheduleSettings";
+export * from "./adapters/d1AgentScheduleLoopSettingsAdapter";
+export * from "./adapters/d1ScheduleTickHistoryAdapter";
+export * from "./adapters/d1PendingScheduleApprovalsAdapter";
+export * from "./adapters/tikGoalStore";
+export * from "./adapters/createChainSchedulePorts";
+export * from "./adapters/d1ChainScheduleAdapter";
+export * from "./adapters/inMemoryChainScheduleAdapter";
+export * from "./core/chainScheduleProjection";
+export * from "./core/chainAuthority";
+export * from "./doors/chainStatusRoute";
 /**
  * The D1 adapters are exported through the ports above (same
  * functions, same homes) — re-exporting `./adapters` wholesale
@@ -89,6 +107,7 @@ export {
   type ScheduledAgentCronOpts,
 } from "./config/host";
 export { resolveEffectiveScheduleFloor } from "../../services/scheduleControls";
+export * from "./config/agentScheduleLoopSettings";
 export * from "./core/callbacks";
 export * from "./core/research";
 export * from "./core/copilot";

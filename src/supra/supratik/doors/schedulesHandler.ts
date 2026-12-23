@@ -104,8 +104,8 @@ import {
   stampScheduleProvenance,
 } from "../../../services/consolidatedScheduling";
 import { runStorageRetention } from "@supra/sec/audit/storageRetention";
-import { createAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { createAuditPolicyAdapter } from "@supra/aud";
+import { auditEventPort } from "@supra/aud";
 // #7216: the D1 retention bundle (messages/memory/settings ports,
 // job-outcomes prune, report-body keys, D1 snapshot) — the
 // retention pass's D1 legs.
@@ -116,17 +116,17 @@ import {
   pruneJobOutcomesD1,
   resolveRetentionD1,
 } from "../../../data/d1RetentionAdapters";
-import { pruneAuditChainForTenant } from "../../../data/auditPolicyPorts";
+import { pruneAuditChainForTenant } from "@supra/aud";
 import { createProfileAdapter } from "../../../data/createProfilePorts";
 import { loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
-import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
+import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "@supra/aud";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   verifyStoredAuditChainAndAlertCheckpointedD1Async,
   type CheckpointedTamperAlertResult,
-} from "../../../services/auditChainVerification";
+} from "@supra/aud";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
-import { pruneJobOutcomes } from "../../../services/jobOutcomes";
+import { pruneJobOutcomes } from "../../../supra/supraflo/core/jobOutcomes";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import {
   applyScheduleChannelToggle,
@@ -220,15 +220,16 @@ import {
 } from "../../../agents/tickerAgentName";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import type { TickerPushRecordStub } from "../../../services/actorGatewayPorts";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
-import type { ScheduleStore, UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import type { ScheduleStore, UnifiedScheduleRecord } from "../ports/unifiedSchedulePorts";
+import { createD1PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
   resolveLedgerAttribution,
   type D1JobRunRecordStore,
 } from "../../../data/createJobRunRecordPorts";
-import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../services/jobRunRecords";
+import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../supra/supraflo/core/jobRunRecords";
 import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../../services/heartbeatDueChecks";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import type { DatabaseORM } from "../../../orm";
@@ -252,7 +253,7 @@ import {
   createWorkflowStageScheduleAdapter,
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
-} from "../../../services/workflowStageSchedule";
+} from "../../../supra/supraflo/core/workflowStageSchedule";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, shouldBlockAction } from "@supra/sec/audit/iaaaAudit";
@@ -265,7 +266,6 @@ import {
   SCHEDULE_WEBHOOK_AUDIT_EVENTS,
 } from "../../../services/scheduleWebhookFollowup";
 import { deriveScheduleWebhookIdempotencyKey, OrmReplayStore, resolveScheduleWebhookIdempotencyTtlMs, sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
-import { createD1PendingScheduleApprovalPort } from "../../../data/d1PendingScheduleApprovalsAdapter";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

@@ -5,7 +5,7 @@
  * create form's 3 hardcoded jobs (`CreatableJob` in
  * `src/client/scheduledOptionsManager/types.ts`), OPERATION_CATALOG's
  * 21 operations (`src/orchestrate.ts`), the 9 seeded goals
- * (`src/supra/supratik/config/builtin-scheduled-goals.json`), the 9 schedule kinds
+ * (`config/builtin-scheduled-goals.json`), the 9 schedule kinds
  * (`src/supra/supratik/config/scheduleListModes.ts` + `src/services/scheduleKinds.ts`),
  * and the worker-duty registry (`src/services/scheduleSystems.ts`,
  * the #4237 ticker-push feed and the #4238–#4242 stored system
@@ -30,7 +30,7 @@
  * The id resolution work is reused, not reinvented — a job's id
  * resolves through `declaredTaskIdOf` (a code-declared task is
  * identified by its TASK id), the record-id-is-list-id rule, and
- * `canonicalJson` dedupe; see `src/services/jobCatalogueResolution.ts`
+ * `canonicalJson` dedupe; see `src/supra/supraflo/core/jobCatalogueResolution.ts`
  * for the one reader that applies them. This module itself carries no
  * new id scheme: lookups are by the id, callback, operation, or form
  * job the catalogue already names.
@@ -45,20 +45,19 @@
  * cycle for the modules that import this reader.
  *
  * Environment-free: this module imports the JSON, types, and the
- * broker registry through `src/trading/index.ts` (the sole public
- * surface of src/trading/, #290), so the client bundle may import it
+ * broker registry through `src/trading/client.ts` (the browser-safe
+ * public surface of src/trading/, #290/#8328), so the client bundle may import it
  * (the create-form picker and the kind classifier do) exactly like
  * `src/client/navConfig.ts` imports its JSON. Nothing here touches
  * the Worker, the DOM, or node APIs.
  */
 import raw from "./job-catalogue.json";
 import type { ScheduleListKind } from "./scheduleListModes";
-// Trading boundary (#290): the ONLY public surface of src/trading/ is
-// its index — import the broker registry through it, never a
-// trading-internal path. The client already imports the index
-// (brokerEnvironment.ts, jobDefinitionParamRegistry.ts), so this stays
-// client-safe.
-import { isBrokerId, type BrokerId } from "../../../trading";
+// Trading boundary (#290/#8328): two public surfaces — index.ts
+// (server) and client.ts (browser). This module is client-reachable,
+// so it imports the broker registry through client.ts; the server
+// barrel drags node:async_hooks into the browser bundle.
+import { isBrokerId, type BrokerId } from "../../../trading/client";
 
 /** The Schedules home kind family a job belongs to. */
 export type JobCatalogueKind = ScheduleListKind;

@@ -5,7 +5,7 @@
  * job-run records (newest first, shared-ledger merge + legacy KV
  * key) and the short-term tick history (newest first, the proof a
  * tick ran). The literals were `SCHEDULED_AGENT_JOB_RUN_CAP = 500`
- * in `src/services/jobRunRecords.ts` and an inline `slice(0, 50)`
+ * in `src/supra/supraflo/core/jobRunRecords.ts` and an inline `slice(0, 50)`
  * in `src/agents/scheduled-agent.ts` (recordTick) — the defaults
  * below ARE those literals, unchanged: with no managed or env
  * value the histories keep exactly as many entries as today.

@@ -35,6 +35,7 @@
 import type { DataProviderId } from "../../../trading";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
+
 import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
 import type { StageChainConfig } from "../../../types";
@@ -55,14 +56,14 @@ import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
-import { GENERATE_PIPELINE_CATALOG } from "../../../services/generatePipelineJobs";
+import { GENERATE_PIPELINE_CATALOG } from "../../supraflo/adapters/generatePipelineJobs";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "../../../services/jobPipelineEngine";
-import { withSchedulePreserved } from "../../../services/jobPipelineEngine";
-import { JobStepRegistry, type JobStepContext, type JobStepResult } from "../../../services/jobPipelineSteps";
+} from "../../supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../../supraflo/core/jobPipelineEngine";
+import { JobStepRegistry, type JobStepContext, type JobStepResult } from "../../supraflo/core/jobPipelineSteps";
 
 /** The step name a deliver job's configuration references. */
 export const DELIVER_APPLY_STEP = "deliver.apply";
@@ -303,7 +304,7 @@ export const DELIVER_NOT_CONFIGURED = "DELIVER_JOB_NOT_CONFIGURED";
  * the door the screener's deliver stage calls (market outcomes
  * through deliverWorkflowScreenOutcome, goal outcomes through
  * deliverWorkflowGoalScreenOutcome, both behind the one door in
- * src/services/screenerPipelineJobs.ts). The signature mirrors
+ * src/supra/supraflo/adapters/screenerPipelineJobs.ts). The signature mirrors
  * ScreenerStepDeps["deliverOutcome"] structurally; the parity
  * test (tests/screener_deliver_generic_5826.test.ts) pins the two
  * together by passing one fake sink to both.
@@ -344,7 +345,7 @@ function stringParam(value: unknown): string | null | undefined {
  * Issue #5826 — this unit's serve output: the hand-off itself,
  * or its shard's entry of the per-shard map the engine hands a
  * sharded unit (the bespoke screener step's priorFor idiom,
- * src/services/screenerPipelineJobs.ts — the map read, not a
+ * src/supra/supraflo/adapters/screenerPipelineJobs.ts — the map read, not a
  * rule, so it lives here rather than as a cross-module import).
  */
 function screenerPriorFor(input: unknown, shardKey: string | null): Record<string, unknown> {

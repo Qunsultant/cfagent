@@ -21,7 +21,7 @@ import type {
   OutboundWebhookConfig,
   AuditEvent,
 } from "../../../types";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { DatabaseORM } from "../../../orm";
 import { AGENT_DIDS, createDidAttestation } from "../../../agents/did";
 import { ETradeService } from "../../../services/etrade";

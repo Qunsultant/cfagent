@@ -29,8 +29,8 @@ import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import type {
   ChainScheduleTransition,
   ReconcileReport,
-} from "../../../data/chainScheduleProjection";
-import { projectAfterTransition } from "../../../data/createChainSchedulePorts";
+} from "./chainScheduleProjection";
+import { projectAfterTransition } from "../adapters/createChainSchedulePorts";
 import { readAgentDbHalt } from "../../../data/createGovernancePorts";
 import { projectRunLegs } from "../../../data/createShardJobPorts";
 import type { HaltReader } from "../../../data/governancePorts";
@@ -46,7 +46,7 @@ import {
   systemProvenance,
 } from "../../../services/consolidatedScheduling";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import { reconcileChainSchedulesFromSource } from "../../../services/privacyReconcileService";
 import {
   chainFromRecord,

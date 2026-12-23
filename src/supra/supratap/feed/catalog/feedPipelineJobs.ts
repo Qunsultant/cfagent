@@ -84,18 +84,18 @@ import { createLayeredJobDefinitionStore } from "../../../../data/layeredJobDefi
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "../../../../services/jobPipelineEngine";
-import { withSchedulePreserved } from "../../../../services/jobPipelineEngine";
+} from "../../../supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../../../supraflo/core/jobPipelineEngine";
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../../../supraflo/config/jobPipelineConfig";
+} from "../../../supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
   refuseGoalScreenParam,
   type JobStepContext,
-} from "../../../../services/jobPipelineSteps";
+} from "../../../supraflo/core/jobPipelineSteps";
 
 /** The step names a feed job's configuration references. */
 export const FEED_PULL_STEP = "feed.pull";

@@ -58,19 +58,19 @@
  * deterministic. The goals UI never sends `executionMode`, so no UI
  * behavior changes; chat/MCP creates ride the agent's own methods.
  */
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import { auditEventPort } from "@supra/aud";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../../../data/unifiedSchedulePorts";
+} from "../ports/unifiedSchedulePorts";
 import {
   getBuiltinScheduledGoals,
   isBuiltinScheduledGoalId,
 } from "@supra/tik/config";
 import type { ScheduledGoal } from "../../../schedule";
 import type { AuditEvent, Env } from "../../../types";
-import type { AgentScheduleLoopSettingsResolution } from "../../../services/agentScheduleLoopSettings";
+import type { AgentScheduleLoopSettingsResolution } from "../config/agentScheduleLoopSettings";
 import {
   buildGoalScheduleAuditEvent,
   buildScheduleProvenance,
