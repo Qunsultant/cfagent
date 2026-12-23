@@ -215,11 +215,18 @@ describe("4363-P04 a mid-run change refuses by name", () => {
 
 describe("4363-P05 the tool surfaces", () => {
   it("mcp_screener_screen_run accepts the mode; set_job_execution_mode is registered and gated", () => {
-    // #7838: no mesh command — the generated mcp_screener_screen_run
-    // tool's input schema is the one RunStockScreenInputSchema,
-    // carried by the operation definition itself.
-    const door = readFileSync(join(root, "src/supra/suprares/doors/screenerRoutes.ts"), "utf8");
-    expect(door).toContain("mcpInputSchema: asSchema(RunStockScreenInputSchema)");
+    const door = readFileSync(join(root, "src/mcps/openaimp/index.ts"), "utf8");
+    // G1 #7055: the mode input is declared once, in the zod schema —
+    // the hand-written jsonSchema literal is gone. #7949: the MCP
+    // door is generated from the one definition; its zodSchema is
+    // the definition's mcpInputSchema (ScreenerScreenRunInputSchema
+    // for the screen run, declared in screenerRoutes.ts).
+    expect(door).toContain("op.mcpInputSchema");
+    const routes = readFileSync(
+      join(root, "src/supra/suprares/doors/screenerRoutes.ts"),
+      "utf8",
+    );
+    expect(routes).toContain("mcpInputSchema: asSchema(ScreenerScreenRunInputSchema),");
     const schemaHome = readFileSync(
       join(root, "src/supra/suprares/doors/screenerSchemas.ts"),
       "utf8",

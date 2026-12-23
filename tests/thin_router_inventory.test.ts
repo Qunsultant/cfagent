@@ -80,8 +80,8 @@
  * handleScreenerResearchRoutes, after /screening/controls, before
  * /screening/goal-screen) — bringing the pinned array to 203 entries.
  * Issue #1278 (#1173 R5) added one more — POST
- * /screener/report/regenerate (in handleScreenerResearchRoutes, after
- * /screener/report.pdf, before /screener/report.xlsx) — bringing the
+ * /screener/reports:regenerate (in handleScreenerResearchRoutes, after
+ * /screener/reports.pdf, before /screener/reports.xlsx) — bringing the
  * pinned array to 204 entries.
  * Issue #1361 (consolidation C5) added two more — GET
  * /trading/options/comparison/outcomes and POST
@@ -564,7 +564,7 @@
  * Issue #6799 added one — GET/POST /data-providers/feed-jobs/config
  * (in handleDataProviderRoutes, after the bare list conditions;
  * GET and POST share the path condition, so the scan counts one) —
- * bringing the pinned inventory to 511 entries.
+ * bringing the pinned inventory to 511 entries. Issue #7949: the screener preset/screen/report branches left the legacy chain for the SupraRes generated doors (9 inventory entries retired, handler archived).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -573,11 +573,6 @@ const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const HANDLER_FILE: Record<string, string> = {
   "handleReportsRoutes": "reports.ts",
-  // #7838: screener presets/screen/reports serve through the
-  // SupraRes service delegations in legacyScreenerDispatch.ts.
-  "handleScreenerPresetServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
-  "handleMarketDataScreenServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
-  "handleScreenerReportServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
   "handleMcpChatNlqRoutes": "mcpChatNlq.ts",
   "handleSchemaRoutes": "schema.ts",
   "handleAdsRevenueReferralsRoutes": "adsRevenueReferrals.ts",
@@ -640,7 +635,6 @@ const HANDLER_FILE: Record<string, string> = {
 
 const EXPECTED_DELEGATIONS = [
   "handleReportsRoutes",
-  "handleScreenerPresetServiceRoutes",
   "handleMcpChatNlqRoutes",
   "handleSchemaRoutes",
   "handleAdsRevenueReferralsRoutes",
@@ -682,8 +676,6 @@ const EXPECTED_DELEGATIONS = [
   "handleMarketDataQuoteResearchRoutes",
   "handleAlpacaMarketDataRoutes",
   "handleMarketDataCompareScreenRoutes",
-  "handleMarketDataScreenServiceRoutes",
-  "handleScreenerReportServiceRoutes",
   "handleScreenerResearchRoutes",
   "handleOpportunityHuntRoutes",
   "handleMaintenanceRoutes",
