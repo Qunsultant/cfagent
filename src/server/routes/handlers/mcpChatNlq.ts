@@ -56,7 +56,7 @@ import { universalModesOf } from "../../../config/universalModes";
 import { resolveAiModelName } from "../../../agents/model";
 import { getUserDid } from "../../../agents/did";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
