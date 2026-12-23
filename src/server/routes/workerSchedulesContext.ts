@@ -15,7 +15,7 @@ import type { Schedule, ScheduleCriteria } from "agents";
 import { agentDbBinding } from "../../config/envBindings";
 import type { Env } from "../../types";
 import type { SchedulesRouteDeps } from "@supra/tik";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import { resolveEffectiveScheduleFloor } from "../../services/scheduleControls";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,

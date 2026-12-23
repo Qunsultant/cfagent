@@ -25,7 +25,7 @@ import { getPipelineJobStatus } from "../../../agents/scheduledTasksPipeline";
 import { createSocialBriefStoreFromEnv } from "../../../data/d1SocialAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { makeRunScheduleCallback } from "./schedulesHandler";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
 import {
   createAgentSchedulePdpDeps,
