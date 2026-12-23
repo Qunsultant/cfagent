@@ -1,3 +1,15 @@
+# Deprecated — Platform improvements — prioritized survey (survey copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051).**
+> Duplicate of the single-source owning document
+> `docs/architecture/enterprise/platform-improvements.md` — identical except
+> two lines where the enterprise copy is newer (`hubs/README.md` conformance
+> audit; vendor-neutral hedge-analysis endpoint wording). No unique content
+> in this copy. Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/enterprise/platform-improvements.md
+
+---
+
 # Platform improvements — prioritized survey (not one-off fixes)
 
 **Checked:** Mon 2026-11-23. Every issue below was verified open by GitHub

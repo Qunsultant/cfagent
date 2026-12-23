@@ -2755,7 +2755,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/ooda-suprahub-conformance.md", "etrade", 6],
   ["docs/architecture/survey/ooda-suprahub-conformance.md", "nasdaq", 1],
   ["docs/architecture/survey/ooda-suprahub-conformance.md", "yahoo", 1],
-  ["docs/architecture/survey/platform-improvements-prioritized.md", "etrade", 1],
   ["docs/architecture/survey/stockscr-reference.md", "yahoo", 1],
   ["docs/plans/ooda-full-conformance-plan.md", "etrade", 5],
   // ---- NOT-PROVIDER (74 rows / 298 lines) ----
