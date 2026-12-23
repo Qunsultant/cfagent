@@ -7,19 +7,19 @@
 
 /** Deprecated former catalog sources; zero importers, census-pinned. */
 export const CATALOG_DEPRECATED_FILES = [
-  "src/client/options/strategyLibrary.deprecated.ts",
-  "src/trading/options/strategies/catalog.deprecated.ts",
-  "src/shared/optionsStrategyVocabulary.deprecated.ts",
-  "src/services/researchStructureArms.deprecated.ts",
-  "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
-  "src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
-  "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
-  "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
+  "archive/src/client/options/strategyLibrary.deprecated.ts",
+  "archive/src/trading/options/strategies/catalog.deprecated.ts",
+  "archive/src/shared/optionsStrategyVocabulary.deprecated.ts",
+  "archive/src/services/researchStructureArms.deprecated.ts",
+  "archive/src/trading/setupCatalogOptionsFamilies.deprecated.ts",
+  "archive/src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
+  "archive/src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
+  "archive/src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
   "public/strategies/long_call.deprecated.html",
   "public/strategies/short_put.deprecated.html",
-  "src/server/routes/handlers/catalog.deprecated.ts",
-  "src/server/catalog.deprecated.ts",
-  "src/client/catalog/index.deprecated.ts",
+  "archive/src/server/routes/handlers/catalog.deprecated.ts",
+  "archive/src/server/catalog.deprecated.ts",
+  "archive/src/client/catalog/index.deprecated.ts",
 ] as const;
 
 /**

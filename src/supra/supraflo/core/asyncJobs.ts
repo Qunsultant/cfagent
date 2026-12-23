@@ -89,11 +89,11 @@ import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipeli
 import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
+import { createJobPipelineControl } from "./jobPipelineControlFactory";
 import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
-} from "../../../services/jobPipelineEngine";
+} from "./jobPipelineEngine";
 import {
   createAsyncCapabilityStepRegistry,
   type AsyncCapability,

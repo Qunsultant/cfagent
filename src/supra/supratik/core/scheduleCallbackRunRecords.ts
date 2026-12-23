@@ -37,7 +37,7 @@ import {
   resolveScheduleRunJobId,
   resolveScheduleRunTrigger,
   type JobRunRecord,
-} from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobRunRecords";
 import { buildLedgerLinkage } from "../../../services/consolidatedScheduling";
 import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import { createStructuredLogger } from "../../../observability/structuredLogger";

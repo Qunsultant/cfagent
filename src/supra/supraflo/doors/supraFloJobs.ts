@@ -23,7 +23,7 @@ import {
   DISCRETE_JOB_IDS,
   isDiscreteJobId,
   runDiscreteJobExecutor,
-} from "../../../services/discreteJobExecutors";
+} from "../core/discreteJobExecutors";
 import { newAsyncJobId, newRunId, parseId } from "../../../services/executionTreeIds";
 import { toIdResolution, type IdResolution } from "../../../services/idResolution";
 

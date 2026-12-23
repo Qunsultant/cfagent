@@ -33,7 +33,7 @@
 
 import type { StageName } from "../../../messaging/messagingPorts";
 import type { PipelinePolicy, RetryPolicy } from "@supra/set";
-import type { StageStatus } from "../../../services/stageChain";
+import type { StageStatus } from "../core/stageChain";
 import type { PipelineStage } from "../../../types";
 import type {
   JobRunKind,

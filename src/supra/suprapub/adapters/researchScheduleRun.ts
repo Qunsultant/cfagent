@@ -42,7 +42,7 @@ import {
   type PublishEntry,
   type ResearchRunSelection,
 } from "../../../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../../../services/researchPipelineJobs";
+import { createAgentResearchStepDeps } from "../../supraflo/adapters/researchPipelineJobs";
 import { runScheduledScreeningSteps } from "../../../services/scheduledScreeningSteps";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -14,11 +14,12 @@ import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { type ScreenerRunOutcome, type DeliveryClaimsDoor } from "@supra/pub/delivery";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
+
 import {
   buildScreenerMarketOutcome,
   overlayEngineDelivery,
   type ScreenerStepDeps,
-} from "../../../services/screenerPipelineJobs";
+} from "../adapters/screenerPipelineJobs";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { createScreenerStageServices } from "../../../services/screenerStageServices";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";

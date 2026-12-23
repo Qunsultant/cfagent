@@ -126,7 +126,7 @@ import {
   type CheckpointedTamperAlertResult,
 } from "@supra/aud";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
-import { pruneJobOutcomes } from "../../../services/jobOutcomes";
+import { pruneJobOutcomes } from "../../../supra/supraflo/core/jobOutcomes";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import {
   applyScheduleChannelToggle,
@@ -229,7 +229,7 @@ import {
   resolveLedgerAttribution,
   type D1JobRunRecordStore,
 } from "../../../data/createJobRunRecordPorts";
-import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../services/jobRunRecords";
+import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../supra/supraflo/core/jobRunRecords";
 import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../../services/heartbeatDueChecks";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import type { DatabaseORM } from "../../../orm";
@@ -253,7 +253,7 @@ import {
   createWorkflowStageScheduleAdapter,
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
-} from "../../../services/workflowStageSchedule";
+} from "../../../supra/supraflo/core/workflowStageSchedule";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, shouldBlockAction } from "@supra/sec/audit/iaaaAudit";

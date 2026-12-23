@@ -4,7 +4,7 @@
  *
  * The mesh door for `options_copilot_stage_control`: given (runId,
  * stageId, operation) it drives ONE stage of one options run through
- * the engine's control plane (src/workflows/optionsStageControl.ts)
+ * the engine's control plane (src/supra/supraflo/core/optionsStageControl.ts)
  * from the copilot turn. Issue #4272 (#3552 S2): the same door drives
  * ONE stage of one strategy run — the strategy vocabulary is the same
  * 8 stages by design, and the control plane resolves the strategy job
@@ -34,9 +34,9 @@ import {
   type OptionsStageControlInput,
   type OptionsStageControlOperation,
   type OptionsStageControlResult,
-} from "../../../workflows/optionsStageControl";
+} from "../../supraflo/core/optionsStageControl";
 import type { OptionsEngineStores } from "../../../workflows/optionsScreenEngine";
-import { optionsWorkflowRunDepsFromEnv } from "../../../workflows/optionsWorkflowHost";
+import { optionsWorkflowRunDepsFromEnv } from "../../supraflo/adapters/optionsWorkflowHost";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import type { McpToolContext } from "../../../patterns/interfaces";

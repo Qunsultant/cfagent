@@ -64,17 +64,17 @@ import type {
   AgentScheduleExecutorDeps,
   PendingScheduleApproval,
 } from "../../../services/agentScheduleCapability";
-import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
+import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
-import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
+import type { EnrichJobSurfaceView } from "../../supraflo/adapters/enrichPipelineJobs";
+import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
 import type {
   JobStagesRead,
   JobStatusView,
-} from "../../../services/jobPipelineEngine";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobPipelineEngine";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,

@@ -40,7 +40,7 @@ import {
 import {
   buildJobRunRecord,
   type JobRunRecord,
-} from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobRunRecords";
 import { structuredLog } from "../config/host";
 
 export const scheduledAgentStoresService = {
