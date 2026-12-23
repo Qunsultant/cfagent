@@ -119,11 +119,11 @@ export interface OptionsWorkflowDeps {
 function memoryStageClaimStore(): StageClaimStore {
   const claimed = new Set<string>();
   return {
-    has: (key) => claimed.has(key),
-    add: (key) => {
+    has: async (key) => claimed.has(key),
+    add: async (key) => {
       claimed.add(key);
     },
-    delete: (key) => {
+    delete: async (key) => {
       claimed.delete(key);
     },
   };

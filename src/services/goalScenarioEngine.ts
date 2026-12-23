@@ -308,18 +308,18 @@ export function buildScenario(input: {
  * typed seam) so a stored scenario stays reproducible after the live
  * config changes — the researchConfig snapshot idiom.
  */
-export function persistScenario(
-  sql: any,
+export async function persistScenario(
+  env: { AGENT_DB?: unknown } | undefined,
   input: { userLogin?: string; goalId: string; scenario: ScenarioDefinition; status?: string }
-): ScenarioRecord | null {
-  return createScenario(sql, {
+): Promise<ScenarioRecord | null> {
+  return createScenario(undefined, {
     userLogin: input.userLogin,
     goalId: input.goalId,
     portfolioRef: input.scenario.portfolioRef,
     shocks: input.scenario.shocks,
     constraints: { ...input.scenario.constraints, configSnapshot: input.scenario.configSnapshot },
     status: input.status,
-  });
+  }, env);
 }
 
 /* ------------------------------------------------------------------ */
@@ -940,22 +940,22 @@ export async function runGoalScenarioDiscovery(input: {
  * and limitations in the payload, and its scenario attached through
  * the Phase 0 store. There is deliberately no activation path here.
  */
-export function persistDiscoveredGoals(
-  sql: any,
+export async function persistDiscoveredGoals(
+  env: { AGENT_DB?: unknown } | undefined,
   userLogin: string,
   proposals: DiscoveredGoalProposal[]
-): GoalRecord[] {
+): Promise<GoalRecord[]> {
   const created: GoalRecord[] = [];
   for (const p of proposals) {
-    const goal = createGoal(sql, {
+    const goal = await createGoal(undefined, {
       userLogin,
       kind: p.kind,
       title: p.title,
       source: "discovered",
       status: "proposed",
       payload: { trigger: p.trigger, evidence: p.evidence, limitations: p.limitations },
-    });
-    persistScenario(sql, { userLogin, goalId: goal.id, scenario: p.scenario, status: "proposed" });
+    }, env);
+    await persistScenario(env, { userLogin, goalId: goal.id, scenario: p.scenario, status: "proposed" });
     created.push(goal);
   }
   return created;

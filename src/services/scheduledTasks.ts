@@ -17,7 +17,8 @@ import {
 import { paymentWorkflowBinding } from "../config/envBindings";
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
-import { DatabaseORM, type SqlStorage } from "../orm";
+import type { DatabaseORM } from "../orm";
+import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
@@ -67,7 +68,7 @@ import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import {
   isPortfolioContextEnabled,
-  settingReadFromSql,
+  settingReadFromEnv,
 } from "./screeningFlags";
 import {
   UnifiedOptionsService,
@@ -172,10 +173,11 @@ import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
-import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
+import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { generateOptionsXlsx, optionsXlsxFileName } from "@supra/doc";
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
 import { OPTIONS_CSV_KEY_PREFIX } from "@supra/doc";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 
 const OPTIONS_XLSX_KEY_PREFIX = "options:xlsx:";
 
@@ -783,17 +785,6 @@ export class ScheduledTasksService {
      * seam â€” it never selects a different engine.
      */
     private runStockScreenViaEngine?: RunStockScreenViaEngine,
-    /** Issue #4275: the host Durable Object's SQL handle, for the
-     *  scheduled firer's engine run record. Wired by the
-     *  orchestrator-side constructors that own a Durable Object
-     *  storage handle (the same storage the injected scanRunStore
-     *  is built over). Present, each scheduled panel screen
-     *  defines its strategy job and records its run durably;
-     *  absent, the firer runs over in-memory engine stores (the
-     *  #4069 accepted-absent discipline, as the scheduled scan) â€”
-     *  the screen still executes on the engine, only its run
-     *  record is run-duration. */
-    private engineSql?: SqlStorage,
     /**
      * Issue #4280: the one engine seam's submit-only entry
      * (submitStockScreenViaEngine) the scheduled sharded screen
@@ -850,21 +841,23 @@ export class ScheduledTasksService {
   private async scheduledUniverseDeps(
     userLogin: string
   ): Promise<import("../trading").NasdaqUniverseDeps | undefined> {
-    if (!this.platformDeps?.sql) return undefined;
+    if (!this.platformDeps) return undefined;
     try {
       const {
         nasdaqUniverseRouteBundle,
         nasdaqUniverseProviderFromRoute,
         bindNasdaqUniverseDeps,
       } = await import("../trading");
+      const ports = await buildDataProviderPorts(this.env);
       const bundle = await nasdaqUniverseRouteBundle({
-        sql: this.platformDeps.sql as never,
         ...(this.platformDeps.blobStorage
           ? { storage: this.platformDeps.blobStorage as never }
           : {}),
         env: this.platformDeps.env as never,
         userLogin,
         runId: newRunId(),
+        configPort: ports.config,
+        capturePort: this.platformDeps.capturePort ?? ports.captures,
       });
       const provider = nasdaqUniverseProviderFromRoute(
         bundle.registry,
@@ -1854,8 +1847,8 @@ export class ScheduledTasksService {
       // flag yet (its ShardChainContext has no field for it), so a
       // sharded scheduled run simply runs unmodified; the
       // monolithic path â€” the default â€” carries it.
-      const portfolioContext = this.platformDeps?.sql
-        ? await isPortfolioContextEnabled(settingReadFromSql(this.platformDeps.sql))
+      const portfolioContext = resolveAgentDbBinding(this.env)
+        ? await isPortfolioContextEnabled(settingReadFromEnv(this.env))
         : false;
       // Issue #3655: the effective provider resolves from the tenant's
       // dataProviderId at RUN time (explicit payload provider wins;
@@ -2144,7 +2137,7 @@ export class ScheduledTasksService {
 
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -2273,12 +2266,12 @@ export class ScheduledTasksService {
       let scenarioSource: "built" | "stored";
       if (options.scenarioId) {
         const store = await import("./goalScenarioStore");
-        store.ensureGoalScenarioTables(this.orm as any);
-        const record = store.getScenario(this.orm as any, userLogin, options.scenarioId);
+        await store.ensureGoalScenarioTables(undefined, this.env);
+        const record = await store.getScenario(undefined, userLogin, options.scenarioId, this.env);
         if (!record) {
           throw new Error(`Stored scenario '${options.scenarioId}' was not found for this account.`);
         }
-        const goal = store.getGoal(this.orm as any, userLogin, record.goalId);
+        const goal = await store.getGoal(undefined, userLogin, record.goalId, this.env);
         if (!goal) {
           throw new Error(`The goal owning scenario '${options.scenarioId}' was not found for this account.`);
         }
@@ -2654,7 +2647,7 @@ export class ScheduledTasksService {
       });
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -2697,7 +2690,7 @@ export class ScheduledTasksService {
       };
     }
 
-    const trade = this.orm.trades.findById(orderId);
+    const trade = await this.orm.trades.findById(orderId);
     if (!trade) {
       return {
         success: false,
@@ -2710,7 +2703,7 @@ export class ScheduledTasksService {
     // Only expire if still in 'previewed' status (not executed, rejected, or cancelled)
     if (trade.status === "previewed") {
       const notes = `${trade.previewNotes || ""} [Auto-expired: 15-minute HITL window elapsed without human authorization]`.trim();
-      this.orm.trades.update(orderId, {
+      await this.orm.trades.update(orderId, {
         status: "expired",
         updatedAt: timestamp,
         previewNotes: notes,
@@ -2780,7 +2773,7 @@ export class ScheduledTasksService {
     let messageError: string | undefined;
     if (this.orm?.messages) {
       try {
-        this.orm.messages.create({
+        await this.orm.messages.create({
           id: crypto.randomUUID(),
           sessionId: this.userLogin,
           role: "assistant",
@@ -3071,9 +3064,9 @@ export class ScheduledTasksService {
         // universe-resolution time (the sharded chain id is minted
         // only after symbols resolve, below), so the universe
         // capture is recorded under a minted id.
-        if (!this.platformDeps?.sql) {
+        if (!this.platformDeps) {
           throw new Error(
-            "options_analysis universe resolution requires platformDeps.sql â€” no platform store is configured (#1378)"
+            "options_analysis universe resolution requires platformDeps — no platform store is configured (#1378)"
           );
         }
         const {
@@ -3083,14 +3076,16 @@ export class ScheduledTasksService {
           resolveUniverse,
           UNIVERSES,
         } = await import("../trading");
+        const providerPorts = await buildDataProviderPorts(this.env);
         const bundle = await nasdaqUniverseRouteBundle({
-          sql: this.platformDeps.sql as never,
           ...(this.platformDeps.blobStorage
             ? { storage: this.platformDeps.blobStorage as never }
             : {}),
           env: this.platformDeps.env as never,
           userLogin,
           runId: newRunId(),
+          configPort: providerPorts.config,
+          capturePort: this.platformDeps.capturePort ?? providerPorts.captures,
         });
         const provider = nasdaqUniverseProviderFromRoute(
           bundle.registry,
@@ -3119,7 +3114,6 @@ export class ScheduledTasksService {
         options.environment,
         this.orm,
         this.scanRunStore,
-        undefined,
         undefined,
         this.platformDeps
       );
@@ -3586,7 +3580,6 @@ export class ScheduledTasksService {
         const { runReportPipeline } = await import("@supra/doc");
         const pipelineResult = await runReportPipeline(
           this.env as any,
-          null as any, // Storage handled by ReportAssetAgent internally
           {
             type: "options",
             trigger: "scheduled",
@@ -3599,8 +3592,7 @@ export class ScheduledTasksService {
         );
         if (pipelineResult.pdfStatus === "generated") {
           optionsPdfKey = pipelineResult.pdfKey;
-          const storage = this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage;
-          const pdfData = await getReportPdf(this.env, storage as never, optionsPdfKey);
+          const pdfData = await getReportPdf(this.env, optionsPdfKey);
           if (pdfData) {
             optionsPdf = pdfData.bytes;
             optionsPdfFile = pdfData.fileName;
@@ -3628,11 +3620,10 @@ export class ScheduledTasksService {
         const bytes = generateOptionsXlsx(result);
         const fileName = optionsXlsxFileName(result);
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
-        const storage = this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage;
-        await putReportPdf(this.env, storage as never, key, fileName, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        await putReportPdf(this.env, key, fileName, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         optionsXlsxKey = key;
         optionsXlsxFile = fileName;
-        const data = await getReportPdf(this.env, storage as never, key);
+        const data = await getReportPdf(this.env, key);
         if (data) optionsXlsx = data.bytes;
       } catch (xlsxErr) {
         structuredLog.warn("scheduledTasks.options_xlsx_generation_failed", {
@@ -3650,11 +3641,10 @@ export class ScheduledTasksService {
         const bytes = new TextEncoder().encode(generateOptionsCsv(result));
         const fileName = optionsCsvFileName(result);
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
-        const storage = this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage;
-        await putReportPdf(this.env, storage as never, key, fileName, bytes, "text/csv");
+        await putReportPdf(this.env, key, fileName, bytes, "text/csv");
         optionsCsvKey = key;
         optionsCsvFile = fileName;
-        const data = await getReportPdf(this.env, storage as never, key);
+        const data = await getReportPdf(this.env, key);
         if (data) optionsCsv = data.bytes;
       } catch (csvErr) {
         structuredLog.warn("scheduledTasks.options_csv_generation_failed", {
@@ -3936,7 +3926,7 @@ export class ScheduledTasksService {
 
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -4034,7 +4024,7 @@ export class ScheduledTasksService {
       // not only in the audit log.
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -4258,7 +4248,7 @@ export class ScheduledTasksService {
       await this.notifyStrategyDiscoveryFailure({ error, symbols, trigger: options.trigger });
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -4411,7 +4401,7 @@ export class ScheduledTasksService {
 
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -4491,7 +4481,6 @@ export class ScheduledTasksService {
       };
       const artifacts = await generateAndStoreDiscoveryReport({
         env: this.env,
-        storage: (this.platformDeps as { blobStorage?: unknown } | undefined)?.blobStorage as any,
         input: reportInput,
       });
       // SupraDoc (#7152): the discovery row writes through the one
@@ -4615,10 +4604,10 @@ export class ScheduledTasksService {
         env: this.env,
         getOrm: () => this.orm as DatabaseORM,
         getScreenerDoors: () => ({
-          getPdfByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
-          getOptionsPdfByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
-          getOptionsXlsxByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
-          getOptionsCsvByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
+          getPdfByKey: (key: string) => getReportPdf(this.env, key),
+          getOptionsPdfByKey: (key: string) => getReportPdf(this.env, key),
+          getOptionsXlsxByKey: (key: string) => getReportPdf(this.env, key),
+          getOptionsCsvByKey: (key: string) => getReportPdf(this.env, key),
         } as never),
       });
       const results = await deliverDiscoveryDirect({
@@ -4770,7 +4759,7 @@ export class ScheduledTasksService {
               userLogin: userLogin ?? this.userLogin,
               trigger: "scheduled",
               runId,
-              engineStores: this.engineSql || this.env?.AGENT_DB
+              engineStores: resolveAgentDbBinding(this.env)
                 ? optionsEngineStoresFromEnv(this.env)
                 : null,
               queue: this.stageQueue ?? null,
@@ -4829,10 +4818,10 @@ export class ScheduledTasksService {
    * stored watchlist matches (or the ORM is unavailable); the caller
    * fails honestly and persists nothing.
    */
-  private resolveWatchlistSymbols(name: string, userLogin: string): string[] | null {
+  private async resolveWatchlistSymbols(name: string, userLogin: string): Promise<string[] | null> {
     if (!this.orm?.watchlists) return null;
     try {
-      const rows = this.orm.watchlists.findMany({ where: { userLogin } }) as Array<{
+      const rows = (await this.orm.watchlists.findMany({ where: { userLogin } })) as Array<{
         name?: string;
         symbolsJson?: string | null;
       }>;
@@ -4920,7 +4909,7 @@ export class ScheduledTasksService {
       await this.notifyStrategyDiscoveryFailure({ error, symbols: attemptedSymbols, trigger: options.trigger, inputModel: "profile-derived" });
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -5012,7 +5001,7 @@ export class ScheduledTasksService {
         }
       } else {
         const name = typeof options.watchlistName === "string" ? options.watchlistName : "";
-        const resolved = name.trim() ? this.resolveWatchlistSymbols(name, userLogin) : null;
+        const resolved = name.trim() ? await this.resolveWatchlistSymbols(name, userLogin) : null;
         if (!resolved) {
           return await fail(
             `Watchlist "${options.watchlistName}" was not found among this account's stored watchlists; no run was recorded.`
@@ -5199,7 +5188,7 @@ export class ScheduledTasksService {
           const abstainNote = abstentions.length > 0
             ? `; abstained: ${abstentions.map((a) => `${a.symbol} (${a.reason})`).join("; ")}`
             : "";
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -5299,7 +5288,7 @@ export class ScheduledTasksService {
       await this.notifyStrategyDiscoveryFailure({ error, symbols, trigger: options.trigger, inputModel: "no-view" });
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -5505,7 +5494,7 @@ export class ScheduledTasksService {
           const abstainNote = abstentions.length > 0
             ? `; abstained: ${abstentions.map((a) => `${a.symbol} (${a.reason})`).join("; ")}`
             : "";
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -5742,7 +5731,7 @@ export class ScheduledTasksService {
       }
 
       const curatedSymbols = options.symbols ?? getCuratedStockUniverse().map((s) => s.symbol);
-      const watchlistSymbols = options.symbols ? [] : this.flattenWatchlistSymbols();
+      const watchlistSymbols = options.symbols ? [] : await this.flattenWatchlistSymbols();
 
       const report = await collectIvHistory({
         store: this.ivHistoryStore,
@@ -5763,7 +5752,7 @@ export class ScheduledTasksService {
 
       if (this.orm?.messages) {
         try {
-          this.orm.messages.create({
+          await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
             role: "assistant",
@@ -5810,10 +5799,10 @@ export class ScheduledTasksService {
 
   /** All symbols across all stored watchlists (symbolsJson arrays);
    *  a watchlist read failure degrades to the curated universe only. */
-  private flattenWatchlistSymbols(): string[] {
+  private async flattenWatchlistSymbols(): Promise<string[]> {
     if (!this.orm?.watchlists) return [];
     try {
-      return flattenWatchlistSymbols(this.orm.watchlists.findMany({}));
+      return flattenWatchlistSymbols(await this.orm.watchlists.findMany({}));
     } catch {
       return [];
     }

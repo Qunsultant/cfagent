@@ -14,68 +14,81 @@
  * staged-promotion service; readers are used by the weight job and
  * the evaluation/promotion services.
  *
- * @deprecated Superseded by src/data/strategyPolicyPorts.ts (port),
- * src/data/doSqliteStrategyPolicyAdapter.ts (production adapter) and
- * src/data/createStrategyClusterPorts.ts (composition root) —
- * #1976 step 4b (#2357, ADR 0022 D-I step 4). This module is a
- * re-export shim: every function delegates to the DO adapter over
- * the caller's sql handle, statement-for-statement identical to
- * the pre-port implementation. New code should compose the port
- * through createStrategyClusterPorts.
+ * #7530 DO-exit: every function delegates to the D1 store
+ * (SupraRes adapters barrel) over the host's AGENT_DB binding;
+ * unbound AGENT_DB fails closed. Schema is pre-deploy in D1.
  */
 
-import { DoSqliteStrategyPolicyStore } from "../data/doSqliteStrategyPolicyAdapter";
-import type { StrategyPolicySqlExecutor } from "../data/strategyPolicyPorts";
+import { D1StrategyPolicyStore } from "../supra/suprares/adapters";
+import {
+  requireAgentDb,
+  type StrategyClusterEnv,
+} from "../data/createStrategyClusterPorts";
 
-export type { StrategyPolicyStore } from "../data/strategyPolicyPorts";
+export type { StrategyClusterEnv };
 
-function store(sql: StrategyPolicySqlExecutor): DoSqliteStrategyPolicyStore {
-  return new DoSqliteStrategyPolicyStore(sql);
+function store(env: StrategyClusterEnv): D1StrategyPolicyStore {
+  return new D1StrategyPolicyStore(requireAgentDb(env, "strategy-policy"));
 }
 
-export function ensureStrategyPolicyTables(sql: any): void {
-  store(sql).ensureTables();
+export async function ensureStrategyPolicyTables(
+  env: StrategyClusterEnv,
+): Promise<void> {
+  await store(env).ensureSchema(); // D1 schema pre-deploy (#7530)
 }
 
 /** The strategy's cap override, or null when the global bound applies. */
-export function getStrategyWeightCap(sql: any, strategy: string): number | null {
-  return store(sql).getCap(strategy);
+export async function getStrategyWeightCap(
+  env: StrategyClusterEnv,
+  strategy: string,
+): Promise<number | null> {
+  return store(env).getCap(strategy);
 }
 
 /** All cap overrides as a strategy → cap record (for the policy fn). */
-export function getStrategyWeightCaps(sql: any): Record<string, number> {
-  return store(sql).getCaps();
+export async function getStrategyWeightCaps(
+  env: StrategyClusterEnv,
+): Promise<Record<string, number>> {
+  return store(env).getCaps();
 }
 
 /** Set a cap override; null deletes the row (exact-restore semantics). */
-export function setStrategyWeightCap(
-  sql: any,
+export async function setStrategyWeightCap(
+  env: StrategyClusterEnv,
   strategy: string,
   cap: number | null,
-  now: Date = new Date()
-): void {
-  store(sql).setCap(strategy, cap, now);
+  now: Date = new Date(),
+): Promise<void> {
+  await store(env).setCap(strategy, cap, now);
 }
 
-export function isStrategyGatedOff(sql: any, strategy: string): boolean {
-  return store(sql).isGatedOff(strategy);
+export async function isStrategyGatedOff(
+  env: StrategyClusterEnv,
+  strategy: string,
+): Promise<boolean> {
+  return store(env).isGatedOff(strategy);
 }
 
 /** Whether a gate ROW exists at all (snapshot fidelity for rollback). */
-export function hasStrategyGateRow(sql: any, strategy: string): boolean {
-  return store(sql).hasGateRow(strategy);
+export async function hasStrategyGateRow(
+  env: StrategyClusterEnv,
+  strategy: string,
+): Promise<boolean> {
+  return store(env).hasGateRow(strategy);
 }
 
-export function getStrategyGates(sql: any): Record<string, boolean> {
-  return store(sql).getGates();
+export async function getStrategyGates(
+  env: StrategyClusterEnv,
+): Promise<Record<string, boolean>> {
+  return store(env).getGates();
 }
 
 /** Set the gate; null deletes the row (exact-restore semantics). */
-export function setStrategyGate(
-  sql: any,
+export async function setStrategyGate(
+  env: StrategyClusterEnv,
   strategy: string,
   gatedOff: boolean | null,
-  now: Date = new Date()
-): void {
-  store(sql).setGate(strategy, gatedOff, now);
+  now: Date = new Date(),
+): Promise<void> {
+  await store(env).setGate(strategy, gatedOff, now);
 }

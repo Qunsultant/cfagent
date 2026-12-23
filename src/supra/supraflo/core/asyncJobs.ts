@@ -2948,21 +2948,21 @@ async function executeNlqExecuteCapability(
         ctx.env,
         jobUserLoginForNlq,
         getUserDid(ctx.sessionKey()),
-        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
+        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(ctx.env, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
             // Issue #6503 — the start-paused control, resolved here so
             // a schedule created through chat/NLQ starts active when
             // the control is off (resume arms it through the NLQ
             // port's alarms).
-            startPaused: resolveEffectiveScheduleStartPaused(ctx.agentCtx.storage.sql, ctx.env).paused,
+            startPaused: (await resolveEffectiveScheduleStartPaused(ctx.env)).paused,
             // Issue #6722 — the paused-trigger switch, resolved here
             // so a paused record can be triggered through chat/NLQ
             // when the switch is on (default OFF keeps the 409).
             allowPausedTrigger:
-              resolveEffectiveSchedulePausedTriggerEnabled(ctx.agentCtx.storage.sql, ctx.env).enabled,
-            alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), () =>
-              resolveEffectiveScheduleFloor(ctx.agentCtx.storage.sql, ctx.env).seconds,
+              (await resolveEffectiveSchedulePausedTriggerEnabled(ctx.env)).enabled,
+            alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), async () =>
+              (await resolveEffectiveScheduleFloor(ctx.env)).seconds,
             ),
-          }) }), stockScreenPort: ctx.nlqStockScreenPort(), discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin: jobUserLoginForNlq, orm: ctx.getOrm(), sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, ctx.getOrm(), jobUserLoginForNlq), ...(nlqDpPorts?.config ? { configPort: nlqDpPorts.config } : {}), ...(nlqDpPorts?.captures ? { capturePort: nlqDpPorts.captures } : {}) }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin: jobUserLoginForNlq, sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }),
+          }) }), stockScreenPort: ctx.nlqStockScreenPort(), discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin: jobUserLoginForNlq, orm: ctx.getOrm(), blobStorage: ctx.agentCtx.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, ctx.getOrm(), jobUserLoginForNlq), configPort: nlqDpPorts!.config, capturePort: nlqDpPorts!.captures }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin: jobUserLoginForNlq, storage: ctx.agentCtx.storage }),
             // Issue #6558: the deadline signal rides the NLQ
             // options; the runners do not consume it yet —
             // follow-up work, not this slice.

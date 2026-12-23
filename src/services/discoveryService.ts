@@ -102,7 +102,6 @@ import {
   type OptionsDiscoveryPorts,
 } from "../data/createOptionsDiscoveryPorts";
 import type { IvHistoryStore } from "../data/ivHistoryPorts";
-import type { DoTransactionStorage } from "../aspects/transactionAspect";
 import {
   classifyDiscoveryDeltas,
   type DiscoveryDelta,
@@ -595,7 +594,6 @@ export function createDiscoveryService(args: {
   userLogin: string;
   overrideEnv?: TradingMode;
   orm?: DatabaseORM;
-  sql: { exec(query: string, ...params: unknown[]): Iterable<unknown> };
   /**
    * Issue #1331: blob handle for history capture. When supplied,
    * discovery bars are captured (raw + normalized, run-linked);
@@ -612,8 +610,8 @@ export function createDiscoveryService(args: {
    * port and captures land through the capture port; otherwise
    * the sql path runs unchanged.
    */
-  configPort?: ProviderConfigStore | null;
-  capturePort?: ProviderCaptureStore | null;
+  configPort: ProviderConfigStore;
+  capturePort: ProviderCaptureStore;
   /** Issue #18: opt into Decision 2 alert dispatch for runs from
    *  this service instance. Channels are built from the
    *  environment: SLACK_WEBHOOK_URL (Slack), and
@@ -648,11 +646,6 @@ export function createDiscoveryService(args: {
   // production caller passes the Durable Object storage object
   // there (ctx.storage); a blob handle without transactionSync
   // composes sequentially, exactly the legacy behaviour.
-  const txStorage =
-    args.blobStorage &&
-    typeof (args.blobStorage as { transactionSync?: unknown }).transactionSync === "function"
-      ? (args.blobStorage as unknown as DoTransactionStorage)
-      : undefined;
   // #7217: resolve the D1-backed ports lazily on first use, the
   // ensureIvHistory shape below. Building eagerly here created a
   // rejected promise at construction whenever AGENT_DB is unbound;
@@ -663,10 +656,7 @@ export function createDiscoveryService(args: {
   let optionsPortsPromise: Promise<OptionsDiscoveryPorts> | null = null;
   function ensureOptionsPorts(): Promise<OptionsDiscoveryPorts> {
     if (!optionsPortsPromise) {
-      optionsPortsPromise = buildOptionsDiscoveryPorts(args.env, {
-        sql: args.sql,
-        ...(txStorage ? { storage: txStorage } : {}),
-      });
+      optionsPortsPromise = buildOptionsDiscoveryPorts(args.env);
       optionsPortsPromise.catch(() => {
         optionsPortsPromise = null;
       });
@@ -708,10 +698,7 @@ export function createDiscoveryService(args: {
   let ivHistoryPromise: Promise<IvHistoryStore> | null = null;
   function ensureIvHistory(): Promise<IvHistoryStore> {
     if (!ivHistoryPromise) {
-      ivHistoryPromise = buildOptionsDiscoveryPorts(args.env, {
-        sql: args.sql,
-        ...(txStorage ? { storage: txStorage } : {}),
-      }).then((built) => built.ivHistory);
+      ivHistoryPromise = buildOptionsDiscoveryPorts(args.env).then((built) => built.ivHistory);
     }
     return ivHistoryPromise;
   }
@@ -729,12 +716,11 @@ export function createDiscoveryService(args: {
   function ensureHistoryProvider(): Promise<DataProvider> {
     if (!historyProviderPromise) {
       historyProviderPromise = resolveYahooHistoryProvider({
-        sql: args.sql,
         env: args.env,
         userLogin: args.userLogin,
         ...(args.blobStorage ? { blobStorage: args.blobStorage } : {}),
-        ...(args.configPort ? { configPort: args.configPort } : {}),
-        ...(args.capturePort ? { capturePort: args.capturePort } : {}),
+        configPort: args.configPort,
+        capturePort: args.capturePort,
       });
     }
     return historyProviderPromise;

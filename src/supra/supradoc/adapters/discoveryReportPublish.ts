@@ -26,11 +26,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/discoveryReportPublish",
 });
 
-export interface DiscoveryReportStorage {
-  get<T = unknown>(key: string): Promise<T | undefined>;
-  put(key: string, value: unknown): Promise<void>;
-}
-
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 function reportId(input: DiscoveryReportInput): string {
@@ -40,7 +35,6 @@ function reportId(input: DiscoveryReportInput): string {
 
 export async function generateAndStoreDiscoveryReport(args: {
   env: { REPORTS_BUCKET?: unknown } | Record<string, unknown>;
-  storage: DiscoveryReportStorage | undefined;
   input: DiscoveryReportInput;
   // Issue #4782 S3 — the per-tenant settings map, when the
   // caller has one (settings beat env in the resolver). Absent
@@ -52,15 +46,6 @@ export async function generateAndStoreDiscoveryReport(args: {
     xlsxStatus: "failed",
     csvStatus: "failed",
   };
-  if (!args.storage) {
-    const message = "blob storage is not configured for this discovery run";
-    return {
-      ...outcome,
-      pdfError: message,
-      xlsxError: codedMessage("FAILURE_REPORT_XLSX_GENERATION", message),
-      csvError: codedMessage("FAILURE_REPORT_CSV_GENERATION", message),
-    };
-  }
   const { withRetry } = await import("../../../services/resilience");
   const { resolvePipelinePolicy } = await import("@supra/set");
   const { putReportPdf } = await import("./reportBlobStore");
@@ -71,7 +56,7 @@ export async function generateAndStoreDiscoveryReport(args: {
     const key = `discovery:pdf:${id}`;
     const bytes = await generateDiscoveryReportPdf(args.input);
     await withRetry(
-      () => putReportPdf(args.env as any, args.storage as any, key, discoveryReportFileName(args.input, "pdf"), bytes),
+      () => putReportPdf(args.env as any, key, discoveryReportFileName(args.input, "pdf"), bytes),
       policy,
       { label: "discovery-pdf" },
     );
@@ -92,7 +77,6 @@ export async function generateAndStoreDiscoveryReport(args: {
       () =>
         putReportPdf(
           args.env as any,
-          args.storage as any,
           key,
           discoveryReportFileName(args.input, "xlsx"),
           bytes,
@@ -116,7 +100,7 @@ export async function generateAndStoreDiscoveryReport(args: {
     const bytes = new TextEncoder().encode(generateDiscoveryReportCsv(args.input));
     await withRetry(
       () =>
-        putReportPdf(args.env as any, args.storage as any, key, discoveryReportFileName(args.input, "csv"), bytes, "text/csv"),
+        putReportPdf(args.env as any, key, discoveryReportFileName(args.input, "csv"), bytes, "text/csv"),
       policy,
       { label: "discovery-csv" },
     );

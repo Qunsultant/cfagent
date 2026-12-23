@@ -21,7 +21,6 @@ import type { Env } from "../types";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
-import type { SqlStorage } from "../orm";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -93,17 +92,12 @@ export function tradingRunOutcomeId(orderId: string): string {
 }
 
 export async function recordTradingRunOutcome(
-  sql: SqlStorage | null | undefined,
   input: TradingRunOutcomeInput,
   // Issue #6101 — when the caller passes `project` (its env), the
   // outcome facts fold directly onto the D1 run ledger; best-effort,
   // never fails the run.
   project?: { env: Partial<Env>; userLogin?: string | null },
 ): Promise<void> {
-  // Issue #6101 — `sql` is kept for call compatibility only; the
-  // outcome no longer touches the DO. The fold runs when the caller
-  // passes `project` (its env).
-  void sql;
   try {
     // Issue #6101 — the outcome folds directly onto D1 (no DO row,
     // no projection); best-effort, never fails the run.

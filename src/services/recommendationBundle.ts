@@ -665,12 +665,12 @@ export function normalizeBundleCandidates(body: {
  * the outcome to expiry; this records that the bundle was produced,
  * under its goal/scenario when they are known.
  */
-export function persistRecommendationBundle(
-  sql: any,
+export async function persistRecommendationBundle(
+  env: { AGENT_DB?: unknown } | undefined,
   bundle: RecommendationBundle,
   refs: { userLogin?: string; goalId?: string; scenarioId?: string },
-): OutcomeRecord | null {
-  return recordOutcome(sql, {
+): Promise<OutcomeRecord | null> {
+  return recordOutcome(undefined, {
     userLogin: refs.userLogin,
     goalId: refs.goalId,
     scenarioId: refs.scenarioId,
@@ -691,7 +691,7 @@ export function persistRecommendationBundle(
       repairOptions: bundle.repairs.options.length,
       asOf: bundle.asOf,
     },
-  });
+  }, env);
 }
 
 /**
