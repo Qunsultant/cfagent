@@ -14,7 +14,7 @@ import {
   validateUserRequestQuotaSetting,
 } from "@supra/set";
 import { checkAndChargeUserRequestQuota, quotaExceededDetails, resolveUserRequestQuota, UserRequestQuotaExceededError } from "@supra/sec/throttle/userRequestQuota";
-import { createInMemoryUserRequestQuotaPort } from "../src/data/createUserRequestQuotaPorts";
+import { createInMemoryUserRequestQuotaPort } from "@supra/sec";
 
 describe("#7322 quota policy config layer", () => {
   it("defines exactly the four quota keys, once", () => {

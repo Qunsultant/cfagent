@@ -46,7 +46,7 @@ import {
   D1SessionQuota,
   D1UserLoginCountsStore,
   ensureIaaaSessionsSchema,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
@@ -61,7 +61,7 @@ import {
 } from "../src/data/drizzleSchema";
 import { activeSessionsForUser, enforceSessionCap } from "@supra/sec/sessions/sessionCap";
 import { buildLoggedInUserRows } from "@supra/sec/sessions/iaaaLoggedInUsers";
-import { createSession, deleteSession, getSession, getUserLoginCounts, listSessionFamilyEntries, recordLoginCount, renewSession, updateSession } from "@supra/sec/sessions/session";
+import { createSession, deleteSession, getSession, getUserLoginCounts, listSessionFamilyEntries, recordLoginCount, renewSession, updateSession } from "@supra/sec";
 import { createAliasRoutingKv, createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { lookupInternalUserIdByLogin, lookupLoginByUserId, lookupMigratedUserId, recordIdMigration, recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
