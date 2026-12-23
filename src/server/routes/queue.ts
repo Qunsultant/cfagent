@@ -27,7 +27,7 @@
  */
 
 import type { Env } from "../../types";
-import { agentDbBinding } from "../../config/envBindings";
+import { agentDbBinding, discreteJobWorkflowBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
@@ -51,7 +51,8 @@ import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
-import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
+import { canDispatchScheduleCallbackFromWorker, dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
+import { createWorkerTickFetch } from "../../supra/supratik/core/workerTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../../data/createDeadLetterStorePorts";
@@ -463,6 +464,20 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
         env as unknown as Record<string, unknown>,
       ),
       orchestrator: agent,
+      // Issue #7734 — Worker-cron tick riders direct: reflection,
+      // reports-index-backfill, digest, and the outcome recorder
+      // run in process; adaptation and corpus-sync alone fall
+      // through to the Orchestrator stub (named residue in
+      // core/workerTick.ts). No service identity or no discrete-job
+      // workflow binding → no direct door (the backfill/digest legs
+      // dispatch discrete jobs; without the binding they cannot run
+      // in process and the stub path remains); the tick gate skips
+      // before any rider dispatch anyway.
+      tickRiderFetch: userLogin && discreteJobWorkflowBinding(env)
+        ? createWorkerTickFetch(env, userLogin, (request) =>
+            agent.fetch(request),
+          )
+        : undefined,
       // Issue #7838 — no ScheduledAgent RPC legs: the watchdog
       // observation reads the D1 run ledger directly, and due
       // schedules fire through unifiedTick below.
@@ -487,6 +502,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
               .unifiedSchedules,
             dispatch: (callback, payload) =>
               dispatchScheduleCallbackFromWorker(env, callback, payload),
+            canDispatch: canDispatchScheduleCallbackFromWorker,
           },
           now,
         ),
