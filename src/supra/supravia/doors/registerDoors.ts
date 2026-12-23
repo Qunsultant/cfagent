@@ -142,7 +142,7 @@ export function registerDoors(
 
     server.registerTool(
       door.mcpName,
-      { description: door.description, inputSchema: door.inputSchema },
+      { description: door.description, inputSchema: door.inputSchema as never },
       async (args: unknown) => {
         const auditEvents: DoorAuditEvent[] = [];
         const collectAudit = (type: string, agent: string, payload: Record<string, unknown>) => {

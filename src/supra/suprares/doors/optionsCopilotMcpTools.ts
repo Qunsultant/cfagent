@@ -140,7 +140,7 @@ export const OptionsCopilotStageControlInputSchema = z.object({
  * lands, from these same input schemas.
  */
 /** Heterogeneous door list; each declaration is fully typed at its defineDoor call. */
-export const OPTIONS_COPILOT_DOORS: readonly DoorDeclaration<any, any>[] = [
+export const OPTIONS_COPILOT_DOORS: readonly DoorDeclaration<never, never>[] = [
   defineDoor({
     capability: "suprares",
     slug: "res",

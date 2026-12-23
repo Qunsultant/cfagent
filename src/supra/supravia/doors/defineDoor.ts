@@ -190,9 +190,9 @@ export function doorOperationDeclaration(door: DoorDeclaration<never, never>) {
     method: door.method,
     path: door.path,
     description: door.description,
-    inputSchema: door.inputSchema as z.ZodTypeAny,
+    inputSchema: door.inputSchema as z.ZodType,
     ...(door.outputSchema
-      ? { outputSchema: door.outputSchema as z.ZodTypeAny }
+      ? { outputSchema: door.outputSchema as z.ZodType }
       : {}),
     source: door.source,
   };
