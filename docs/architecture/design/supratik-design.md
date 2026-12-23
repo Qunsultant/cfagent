@@ -208,6 +208,10 @@ never SupraTik's).
 
 The Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
 
+## #7734 slice: Worker-cron tick riders direct (2026-12-22)
+
+The Worker tick wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts) over the one existing `createDirectTickFetch`: reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; adaptation and corpus-sync alone fall through to the Orchestrator stub (named residue, DO data homes; corpus consumes CLO SupraKno doors when landed). Reflection ORM leg has no Worker home yet, resolves undefined counted. Retention entry not swapped (no clean Worker host). Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts`. Crons off, no cutover claimed.
+
 ## Slice status (updated by every slice PR)
 
 | Slice | State |
@@ -294,6 +298,8 @@ Legacy /api/schedules and /api/schedule route registrations removed: schedulesRu
 
 Design: deterministic autopilot/trading policy is a Worker service consumed over existing doors (Worker autopilot handler, SupraTik monthly evaluation); agents hold no autopilot state, tables, or storage ports. Alarm plane stays SupraTik-only; shim deletion is gated on zero-inventory proof, not on code removal. Close-out pin ratchets remaining Orchestrator DO counts to zero as parallel extraction PRs merge.
 
+
+Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
 ## DO-exit programme 2026-12-21 (#7585 slice)
 
 One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.

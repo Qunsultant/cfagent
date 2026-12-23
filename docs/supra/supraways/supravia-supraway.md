@@ -350,3 +350,34 @@ Implements: REQ-5, REQ-4.
 Combines: SupraVia, SupraReg, SupraExp.
 
 Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
+
+### The capability door home way (supravia-SW-9)
+
+Every API operation lives in its owning capability's existing door
+home (`src/supra/<capability>/doors/`, behind the one barrel),
+categorized by owning capability in the catalogue with counts
+pin-enforced. Existing capabilities and folders only: an operation
+with no existing capability home stops for discussion — a new
+folder is never created to receive it. The door enforces response
+projection: only fields the operation's complete schema declares
+leave the door; undeclared fields are stripped at the door
+(table-backed schemas derive via drizzle-zod pick/omit/extend,
+never a raw row), and a pin test proves the strip. Emptied route
+modules archive lossless to repo-root `archive/`; no bridges,
+fallbacks, or aliases are kept. Moves land in balanced batches by
+operation count, each batch green before the next.
+
+**Intent:** one home per operation, one contract per door — the
+catalogue reader sees the owning capability and exactly the fields
+the operation promises. **Determinism:** generation determinism;
+projection is a pure function of schema + payload. **Evidence:**
+the batch pin tests (e.g. `tests/supravia_phase_b_batch1_7388.test.ts`
+— archive, barrels, catalogue counts, projection strip), the
+generated OpenAPI document. Added 2026-12-16 by #7388 Phase B
+batch 1 (programme #7677).
+
+Implements: REQ-5, REQ-4.
+
+Combines: SupraVia, SupraReg, and each owning capability.
+
+Owned by: TekHub (SupraVia, SupraReg).
