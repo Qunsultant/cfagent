@@ -1705,13 +1705,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratik/core/contexts.ts", "etrade", 1],
   ["src/supra/supratik/doors/request.ts", "etrade", 1],
   ["src/supra/supratik/ports/host.ts", "etrade", 2],
-  ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
+  ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the
   // provider's client directly (the shared residency factory
   // does) — only the pre-existing header line remains.
-  ["src/agents/scheduledTasksPipeline.ts", "etrade", 1],
-  ["src/agents/scheduledTasksPipeline.ts", "yahoo", 2],
+  ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "etrade", 1],
+  ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
   ["src/agents/slackA2aDispatch.ts", "etrade", 11],
@@ -2451,9 +2451,9 @@ const BASELINE: Array<[string, string, number]> = [
   // the provider is the integration's subject, and the refusal
   // names it so the run record says what could not resolve.
   ["src/workflows/universeDepsResidency.ts", "nasdaq", 2],
-  ["src/workflows/workflowCatalog.ts", "etrade", 2],
-  ["src/workflows/workflowPorts.ts", "etrade", 2],
-  ["src/workflows/workflowPorts.ts", "yahoo", 5],
+  ["src/supra/supraflo/core/workflowCatalog.ts", "etrade", 2],
+  ["src/supra/supraflo/ports/workflowPorts.ts", "etrade", 2],
+  ["src/supra/supraflo/ports/workflowPorts.ts", "yahoo", 5],
   ["wrangler.jsonc", "alpaca", 1],
   ["wrangler.jsonc", "etrade", 5],
   ["src/client/BrokerDynamicMenu.tsx", "alpaca", 24],
