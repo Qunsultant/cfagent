@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masStageClaims } from "./drizzleSchema";
-import type { StageClaimStore } from "../workflows/stageReportConsumer";
+import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
 
 export const STAGE_CLAIMS_TABLE = "mas_stage_claims";
 

@@ -36,7 +36,7 @@ import {
   type OptionsStagePort,
 } from "../src/workflows/optionsScreenWorkflow";
 import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../src/supra/supraflo/core/stageRuntimeIds";
-import type { StageClaimStore } from "../src/workflows/stageReportConsumer";
+import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import type { ScanRunStore } from "../src/data/scanRunPorts";

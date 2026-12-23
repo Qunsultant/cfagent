@@ -32,7 +32,7 @@ import {
   type OptionsStagePort,
 } from "../src/workflows/optionsScreenWorkflow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
-import type { StageClaimStore } from "../src/workflows/stageReportConsumer";
+import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import { SAGA_BLOCKS } from "../src/workflows/blocks/sagaBlocks";
 
 const resolves = (code: string) => resolveOutcome(code).resolved;

@@ -63,3 +63,4 @@ export * from "./core/stageMessage";
 export * from "./core/stageRunnerPlan";
 export * from "./core/stageRunnerCheckpoint";
 export * from "./ports/stageRunnerPorts";
+export * from "./adapters/index";
