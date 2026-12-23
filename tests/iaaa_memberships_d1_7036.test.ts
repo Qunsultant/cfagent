@@ -58,7 +58,7 @@ import {
   D1GenesisMarkerStore,
   D1MembershipStore,
   ensureIaaaMembershipsSchema,
-} from "../src/data/d1MembershipAdapter";
+} from "@supra/sec";
 import {
   createD1SessionDb,
   createD1SessionFamilyPorts,
@@ -66,7 +66,7 @@ import {
   D1SessionQuota,
   D1UserLoginCountsStore,
   ensureIaaaSessionsSchema,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
@@ -80,7 +80,7 @@ import {
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1FamilyKv, createD1FamilyKvForEnv, createD1GenesisMarkerKv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { buildLoggedInUserRows } from "@supra/sec/sessions/iaaaLoggedInUsers";
-import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec";
 import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env, SessionData } from "../src/types";
 

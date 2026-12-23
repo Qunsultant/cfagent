@@ -33,7 +33,7 @@ import {
   renewFailureDetail,
   etradeIdentityFromSession,
 } from "../src/services/etradeOAuth";
-import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
+import { createD1SessionDb, D1LoginAliasStore } from "@supra/sec";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";

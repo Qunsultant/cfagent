@@ -41,7 +41,7 @@ import {
   createD1SlackPrincipalLinkStore,
   SLACK_LINK_CODE_TTL_MS,
   SLACK_LINK_STORE_NAMESPACE,
-} from "../../data/d1SlackLinkAdapter";
+} from "@supra/sec";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { executeNaturalLanguageQuery } from "../../agents/nlq";
 
@@ -121,12 +121,12 @@ export type {
   SlackLinkCodeRecord,
   SlackPrincipalLink,
   SlackPrincipalLinkStore,
-} from "../../data/slackLinkPorts";
+} from "@supra/sec";
 import type {
   SlackLinkCodeRecord,
   SlackPrincipalLink,
   SlackPrincipalLinkStore,
-} from "../../data/slackLinkPorts";
+} from "@supra/sec";
 
 export { SLACK_LINK_CODE_TTL_MS, SLACK_LINK_STORE_NAMESPACE };
 

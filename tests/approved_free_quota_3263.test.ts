@@ -41,14 +41,14 @@ import {
   type ApprovedFreeQuota,
   type ApprovedFreeQuotaErrorKind,
   type ApprovedFreeQuotaSettings,
-} from "../src/data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";
 import {
   createD1ApprovedFreeQuotaDb,
   D1ApprovedFreeQuotaAdapter,
   ensureApprovedFreeQuotaSchema,
-} from "../src/data/d1ApprovedFreeQuotaAdapter";
-import { InMemoryApprovedFreeQuotaAdapter } from "../src/data/inMemoryApprovedFreeQuotaAdapter";
+} from "@supra/sec";
+import { InMemoryApprovedFreeQuotaAdapter } from "@supra/sec";
 import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 
 const NOV_15 = Date.UTC(2026, 10, 15, 12, 0, 0);

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1MembershipDb, D1GenesisMarkerStore, D1MembershipStore } from "../src/data/d1MembershipAdapter";
+import { createD1MembershipDb, D1GenesisMarkerStore, D1MembershipStore } from "@supra/sec";
 
 // Same worker-fetch harness pattern as tests/iaaa_login_routes.test.ts.
 vi.mock("@cloudflare/ai-chat", () => {
