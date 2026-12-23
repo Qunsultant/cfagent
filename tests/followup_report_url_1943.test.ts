@@ -23,7 +23,7 @@ describe("issue #1943: follow-up report links are absolute", () => {
   it("the event bridge builds an absolute stock report URL on the fallback base", () => {
     const outcome = screenerOutcomeFromEvent(stockCompletedEvent());
     expect(outcome.reportUrl).toBe(
-      `${FALLBACK}/api/v2/screener/report.pdf?key=${ENCODED}`,
+      `${FALLBACK}/api/v2/screener/reports.pdf?key=${ENCODED}`,
     );
   });
 
@@ -33,7 +33,7 @@ describe("issue #1943: follow-up report links are absolute", () => {
       "https://staging.example.com/",
     );
     expect(outcome.reportUrl).toBe(
-      `https://staging.example.com/api/v2/screener/report.pdf?key=${ENCODED}`,
+      `https://staging.example.com/api/v2/screener/reports.pdf?key=${ENCODED}`,
     );
   });
 
@@ -43,7 +43,7 @@ describe("issue #1943: follow-up report links are absolute", () => {
       success: true,
     });
     expect(stock.reportUrl).toBe(
-      `${FALLBACK}/api/v2/screener/report.pdf?key=${ENCODED}`,
+      `${FALLBACK}/api/v2/screener/reports.pdf?key=${ENCODED}`,
     );
     const options = screenerOutcomeFromRunResult("options", {
       pdfKey: PDF_KEY,
@@ -56,18 +56,18 @@ describe("issue #1943: follow-up report links are absolute", () => {
 
   it("a relative carried reportUrl is absolutized, an absolute one is unchanged", () => {
     const rel = screenerOutcomeFromRunResult("stock", {
-      reportUrl: `/api/screener/report.pdf?key=${ENCODED}`,
+      reportUrl: `/api/v2/screener/reports.pdf?key=${ENCODED}`,
       success: true,
     });
     expect(rel.reportUrl).toBe(
-      `${FALLBACK}/api/v2/screener/report.pdf?key=${ENCODED}`,
+      `${FALLBACK}/api/v2/screener/reports.pdf?key=${ENCODED}`,
     );
     const abs = screenerOutcomeFromRunResult("stock", {
-      reportUrl: `${FALLBACK}/api/v2/screener/report.pdf?key=${ENCODED}`,
+      reportUrl: `${FALLBACK}/api/v2/screener/reports.pdf?key=${ENCODED}`,
       success: true,
     });
     expect(abs.reportUrl).toBe(
-      `${FALLBACK}/api/v2/screener/report.pdf?key=${ENCODED}`,
+      `${FALLBACK}/api/v2/screener/reports.pdf?key=${ENCODED}`,
     );
   });
 
@@ -91,7 +91,7 @@ describe("issue #1943: follow-up report links are absolute", () => {
     const delivered = formatLifecycleNotification("delivered", outcome);
     for (const text of [completed, delivered]) {
       expect(text).toContain(
-        `${FALLBACK}/api/v2/screener/report.pdf?key=${ENCODED}`,
+        `${FALLBACK}/api/v2/screener/reports.pdf?key=${ENCODED}`,
       );
       expect(text).not.toContain("\n📄 Report: /api/");
     }
