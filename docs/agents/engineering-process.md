@@ -116,6 +116,8 @@ between.
 
 ### Reuse before you build
 
+This section implements SupraOne Create/Survivor ([`../supra/supraone.md`](../supra/supraone.md), programme #8287): Create on reuse proof, one survivor on evidence, identification on every issue and PR. Deprecate/Archive proof is `deprecation-process.md` §9/§10.
+
 Every change MUST start from what already exists. Locate the capability, then extend it in preference to adding another path beside it. Parallel and near-duplicate implementations are the most expensive rework this repository produces: they drift silently, they disagree at the edges, and every later change must be made twice to stay consistent.
 
 1. **Search before writing.** Look for the behavior you are about to add, its synonyms, its tests, and its documentation (§4). "There was nothing to reuse" is a finding to state, not an assumption to skip.

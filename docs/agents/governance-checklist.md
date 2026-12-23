@@ -1,4 +1,4 @@
-# Governance checklist — daily lead duty
+# Governance checklist — daily lead duty (sole duty: prove SupraOne today)
 
 Status: Active, 2026-12-13 (#7724). Home:
 `docs/agents/governance-checklist.md`, indexed from the process index
@@ -36,9 +36,14 @@ Counting detects; it never substitutes for fixing.
 
 ## Duty outcome
 
-A duty day produces: failures named by class, root causes, mechanism
-fixes made or filed, improvement sub-issues filed under capability
-programs. A run producing none reports itself as failed duty. Lead
+Canonical duty definition: [`../supra/supraone.md`](../supra/supraone.md) §5. This checklist is the lead's mechanical instrument for that duty; it does not define a competing duty.
+
+A duty day produces mechanically generated SupraOne proof: gate
+results, census deltas, dispositions, archive-review convergence
+(94 successor-less baseline to zero by 2026-12-30), failures named by
+class, root causes, mechanism fixes made or filed, improvement
+sub-issues only for verified gaps under capability programs. A run
+producing no proof reports itself as failed duty. Lead
 posts morning, confirms evening; co-lead 1 checks by midday, co-lead 2
 by evening; owner only for decisions. Measurement is daily by failure
 class, target zero, no monthly rollup.

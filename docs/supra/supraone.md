@@ -171,13 +171,61 @@ SupraOne today from mechanically generated evidence, not prose:
    proof generated is a failed duty day; silence is a named failure, not
    a pass.
 
-The duty definition lives in the operating plan
-([`../agentic-org/operating-plan.md`](../agentic-org/operating-plan.md))
-and is indexed from
-[`../agents/process-index.md`](../agents/process-index.md). Schedule and
-cron bodies change only on owner approval of the exact proposed change,
-tracked under #8292 — documenting the duty does not silently reschedule
-it.
+### How the duty is defined
+
+- **Rotation kept.** The existing 11-lane lead → co-lead 1 → co-lead 2
+  chain, availability order and anchor are unchanged. What changes is
+  what the chain proves: not assorted daily checks, but SupraOne.
+- **Lead, morning:** generate the proof above for yesterday and today —
+  gate results, census deltas, dispositions, archive-review convergence
+  (94 successor-less baseline to zero by 2026-12-30), survivor
+  retirements due or overdue — name every failure by class, root-cause
+  it, mechanism fix made or filed the same day under the owning
+  capability programme, post the proof in #agentic-org.
+- **Lead, evening:** confirm fixes landed or escalate naming the
+  blocker. **Co-leads:** check by midday/evening that the lead posted;
+  act if absent. Escalation lead → co-lead 1 → co-lead 2 → owner for
+  decisions only.
+- **Every lane, every day:** review `archive/` and everything it
+  archived (restore-or-equivalent per file, §6), carry SupraOne
+  identification on every issue and PR it opens (§2), and disposition
+  its own duplicates toward the named survivor. Silence is a named
+  failure, not a pass.
+- **Products, not reports:** dispositions made, duplicates converged,
+  successor-less entries reduced, mechanism fixes landed or filed,
+  improvement sub-issues only for verified gaps — never filed to fill
+  a quota. The daily post proves the products; it is not itself the
+  product.
+- **Failed duty day:** no mechanically generated proof, or proof
+  generated with failures unnamed, unowned, or without a same-day
+  mechanism fix made or filed. A clean proof with zero failures is a
+  passed day; manufacturing failures or issues to look busy is itself
+  a failure class.
+
+### Reconciliation with the Composable Platform duty
+
+SupraOne duty **absorbs** the Composable Platform daily duty: the
+rotation, lead/co-lead chain, failures-by-class, mechanism-fix-same-day,
+daily post, products-not-reports and no-monthly-measurements all
+continue, now proving one implementation instead of assorted checks.
+It **replaces** improvement-filing as a daily quota: sub-issues are
+filed for verified SupraOne gaps (duplicate born, successor-less
+archive, survivor retirement overdue, archive entry undispositioned)
+under the owning capability programme. It **keeps** deployment
+improvement as a slice of each capability programme and the governance
+checklist as the lead's mechanical checklist, both read through
+SupraOne. No document may prescribe a second, competing daily duty;
+where an older prescription conflicts with this section, this section
+governs and the older text is corrected in the same PR that finds it.
+
+The duty is defined here and in the operating plan
+([`../agentic-org/operating-plan.md`](../agentic-org/operating-plan.md)),
+indexed from [`../agents/process-index.md`](../agents/process-index.md),
+and pointed to — never restated — by AGENTS.md, the skills router, the
+governance checklist and each lane's role document. Every lane updates
+its own daily/duty tasks to this definition and confirms in
+#agentic-org. Tracking: #8292 (tracking only — the duty change itself
+is documents, fleet notification, and lanes updating daily tasks).
 
 ## 6. Every lane reviews the archive — restore or equivalent, discussed
 
@@ -243,6 +291,12 @@ model those criteria serve and makes it the enterprise standard.
   process index; points here.
 - [`../agentic-org/operating-plan.md`](../agentic-org/operating-plan.md)
   — the fleet operating plan; carries the sole-duty definition.
+- `AGENTS.md`, [`../agents/skills.md`](../agents/skills.md),
+  [`../agents/engineering-process.md`](../agents/engineering-process.md),
+  [`../agents/governance-checklist.md`](../agents/governance-checklist.md),
+  [`../agentic-org/agentic-roles.md`](../agentic-org/agentic-roles.md)
+  and each lane role document — point here; none restates the model or
+  the duty as a competing prescription.
 
 Vendor-neutral throughout: capability terms only; vendor specifics live
 behind adapters and configuration, never in the model.
@@ -256,7 +310,7 @@ workstream sub-issues created in the same motion:
 - #8289 — consolidate duplicate implementations to one survivor.
 - #8290 — mechanical gate and generated census.
 - #8291 — every lane reviews `archive/` and what it archived.
-- #8292 — sole agentic duty adoption.
+- #8292 — sole agentic duty adoption (tracking only; the duty change is documentation, fleet notification, and lanes updating daily tasks).
 
 Every action becomes SupraOne: work that creates, consolidates,
 deprecates or archives anything identifies itself under §2 and, where it
