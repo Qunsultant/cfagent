@@ -4,7 +4,7 @@
  * generate stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern, the
  * analyzed store's shape transposed):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory, D1 (drizzle)
  *    adapters share one semantics: newest-first per generate
  *    job, keep-per-job prune, latestUsable skipping
  *    failed/empty runs so a failed run never poisons reads;
@@ -33,11 +33,6 @@ import {
   D1GeneratedDatasetStore,
   ensureGeneratedDatasetSchema,
 } from "../src/data/d1GeneratedDatasetAdapter";
-import {
-  DoSqliteGeneratedDatasetStore,
-  GENERATED_DATASET_SCHEMA_MIGRATION,
-  GENERATED_DATASET_SCHEMA_STORE,
-} from "../src/data/doSqliteGeneratedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { createGeneratedDatasetPorts } from "../src/data/createGeneratedDatasetPorts";
 import {
@@ -102,18 +97,6 @@ class MockD1Database {
   }
 }
 
-/** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
 
 const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
@@ -250,12 +233,6 @@ describe("generated-dataset store conformance (#3538)", () => {
     await conformance(() => new InMemoryGeneratedDatasetStore());
   });
 
-  it("DO-SQLite residency (legacy ensure)", async () => {
-    const sql = new SqliteTestStorage();
-    await conformance(
-      () => new DoSqliteGeneratedDatasetStore(sql as unknown as SqlStorage),
-    );
-  });
 
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
@@ -278,25 +255,6 @@ describe("generated-dataset store conformance (#3538)", () => {
     ]);
   });
 
-  it("the DO managed mode records its declared migration in the ledger", async () => {
-    const sql = new SqliteTestStorage();
-    const store = new DoSqliteGeneratedDatasetStore(sql as unknown as SqlStorage, {
-      schemaMigrationMode: "managed",
-    });
-    await store.store(input("run-1", T0));
-    const ledger = sql.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = ?",
-      )
-      .all(GENERATED_DATASET_SCHEMA_STORE) as Array<{ version: number; name: string }>;
-    expect(ledger).toEqual([
-      {
-        version: GENERATED_DATASET_SCHEMA_MIGRATION.version,
-        name: GENERATED_DATASET_SCHEMA_MIGRATION.name,
-      },
-    ]);
-    expect((await store.latest(JOB))?.run.runId).toBe("run-1");
-  });
 
   it("job_generated_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);

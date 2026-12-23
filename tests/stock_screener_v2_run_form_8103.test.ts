@@ -103,7 +103,7 @@ describe("#8103 generated run form accepts the exact page form data", () => {
 
   it("extra caller formData keys can never AJV-block a generated form (projection)", () => {
     const descriptor = EQUITY_GENERATED_SECTIONS.find(
-      (section) => section.id === "invhub.equity.run-screen",
+      (section) => section.id === "invhub.equity.new-screen",
     )!;
     const derived = deriveGeneratedSection(publishedDoc(), descriptor);
     const projected = projectFormDataToSchema(

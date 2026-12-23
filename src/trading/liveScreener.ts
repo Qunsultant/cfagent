@@ -14,7 +14,7 @@
  * its actual source.
  */
 
-import { type NasdaqStockListing } from "../services/nasdaqListings";
+import { type NasdaqStockListing } from "@supra/tap";
 import { withRetry } from "../services/resilience";
 
 const MAX_RETRIES = 3;

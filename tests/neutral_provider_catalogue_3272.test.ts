@@ -13,8 +13,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("../src/services/nasdaqListings", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../src/services/nasdaqListings")>()),
+vi.mock("@supra/tap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/tap")>()),
   fetchAllUsStockListings: async () =>
     Array.from({ length: 30 }, (_, i) => ({
       symbol: `SYM${i}`,

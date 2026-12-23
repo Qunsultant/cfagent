@@ -953,7 +953,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/providerConnections.ts", "resolveScreenExecutionContext", "standalone", 1, "CANONICAL"],
   ["src/services/providerConnections.ts", "resolveScreenSelection", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/adapters/provisioningWelcome.ts", "resolveTier", "standalone", 1, "CANONICAL"],
-  ["src/services/publicData.ts", "resolveAccountId", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/adapters/brokers/public/publicData.ts", "resolveAccountId", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveGatewayProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveMeterProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/referralAttribution.ts", "resolveSignupReferrer", "standalone", 1, "CANONICAL"],

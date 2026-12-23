@@ -37,7 +37,7 @@ import {
   getCachedQuote,
   setCachedQuote,
 } from "../src/services/quoteCache";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type {
   ETradeQuote,
   MarketDataResearchHistoricalBar,
