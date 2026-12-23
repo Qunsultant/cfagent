@@ -310,6 +310,9 @@ settings door (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
 
+
+**Screener legacy exit (#7949):** Configuration (async job modes, env bindings, feature flags) names only the conforming screener doors and delivery settings (#7949 legacy exit); no retired screener spelling is configurable.
+
 ## #8128 6c-0 config retirement (2026-12-23)
 
 `config/pin-registry.json` drops the trigger row for the archived
