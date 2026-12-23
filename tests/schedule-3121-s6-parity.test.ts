@@ -355,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames plus the eight #8135 zero-consumer DO-adapter renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -371,11 +371,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/agents/orchestrator/governanceSeed.deprecated.ts",
-      "src/agents/orchestrator/idpProfileConfig.deprecated.ts",
-      "src/agents/orchestrator/meshResearchDoor.deprecated.ts",
-      "src/agents/orchestrator/researchConfigDoor.deprecated.ts",
-      "src/agents/orchestrator/settingsWebhook.deprecated.ts",
       "src/client/FeedsPanel.deprecated.tsx",
       "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/accountPanels.deprecated.css",

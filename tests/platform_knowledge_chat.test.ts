@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { searchPlatformKnowledge, PLATFORM_WORKFLOWS_KNOWLEDGE } from "../src/services/platformKnowledge";
 import { McpToolFactory, QueryPlatformKnowledgeCommand, KnowledgeSearchCommand } from "../src/mcps/openaimp/commands";
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
-import { handlerDispatch, makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
+import { createPlatformCatalogTurnTools } from "../src/services/platformTurnTools";
 import { McpSystemFacade } from "../src/patterns/facade";
 import { LLMJudge } from "../src/agents/judge";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -192,8 +192,8 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       });
 
       // #2496: catalog commands are no longer adapted into the
-      // native set — the turn DISCOVERS them from the openaimp
-      // server under tool_openaimp_<name> keys, and the camelCase
+      // native set — the turn composes them in-process under
+      // tool_openaimp_<name> keys, and the camelCase
       // aliases were retired with the hand-wired layer.
       expect(tools["query_platform_knowledge"]).toBeUndefined();
       expect(tools["queryPlatformKnowledge"]).toBeUndefined();
@@ -201,16 +201,17 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       expect(tools["knowledge_search"]).toBeUndefined();
       expect(tools["searchKnowledge"]).toBeUndefined();
 
-      // No sql override: the MCP manager's lifecycle storage is
-      // framework substrate (cf_agents_mcp_servers, sync DO sql),
-      // supplied by the testkit default — not the async app D1.
-      const discovered = makeDiscoveredPlatformTools({
-        dispatch: handlerDispatch(),
-        resolveActingLogin: () => "knowledge-suite",
+      // #6771/#8128: catalog commands reach the turn in-process via
+      // createPlatformCatalogTurnTools, under tool_openaimp_<name>
+      // keys. The retired mesh MCP client discovery leg and its
+      // testkit are archived (6c-0).
+      const discoveredTools = createPlatformCatalogTurnTools({
+        env: mockEnv,
+        orm,
+        sessionId,
+        actingLogin: () => "knowledge-suite",
+        audit: auditMock,
       });
-      const ensured = await discovered.ensure();
-      expect(ensured.ready).toBe(true);
-      const discoveredTools = discovered.aiTools();
       expect(discoveredTools["tool_openaimp_query_platform_knowledge"]).toBeDefined();
       expect(discoveredTools["tool_openaimp_knowledge_search"]).toBeDefined();
     });

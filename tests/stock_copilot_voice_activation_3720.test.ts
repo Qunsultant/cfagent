@@ -105,7 +105,7 @@ import {
   resolveStockCopilotVoiceActivation,
   STOCK_COPILOT_VOICE_SOURCE_TAB,
 } from "../src/trading/voice/stockCopilotVoiceActivation";
-import { STOCK_COPILOT_SOURCE_TAB } from "../src/agents/orchestrator/meshMcpClient";
+import { STOCK_COPILOT_SOURCE_TAB } from "../src/services/platformTurnTools";
 import {
   CHANNEL_BROKER_UNAVAILABLE,
   handleTradingIntegrationsRoutes,

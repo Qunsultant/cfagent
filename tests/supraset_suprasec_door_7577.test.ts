@@ -133,17 +133,24 @@ describe("suprasec door (#7577)", () => {
 });
 
 describe("orchestrator settings estate moved (#7577 (g))", () => {
-  it("moved modules are gone; pipeline-policy stub stays per Policy Gate (i)/(j)", () => {
+  it("moved modules are gone from src; originals archived path-mirrored (#8128 6c-0)", () => {
     expect(existsSync("src/agents/orchestrator/researchConfigDoor.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/idpProfileConfig.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/governanceSeed.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/settingsWebhook.ts")).toBe(false);
     expect(existsSync("src/agents/settingsWebhookNotify.ts")).toBe(false);
-    // §22: moved modules retire by deprecation rename, frozen.
-    expect(existsSync("src/agents/orchestrator/settingsWebhook.deprecated.ts")).toBe(true);
-    expect(existsSync("src/agents/orchestrator/researchConfigDoor.deprecated.ts")).toBe(true);
-    expect(existsSync("src/agents/orchestrator/idpProfileConfig.deprecated.ts")).toBe(true);
-    expect(existsSync("src/agents/orchestrator/governanceSeed.deprecated.ts")).toBe(true);
-    expect(existsSync("src/agents/orchestrator/pipelinePolicySettings.ts")).toBe(true);
+    // §22: moved modules retire by deprecation rename, then archive
+    // path-mirrored out of the agent folder (#8128 6c-0).
+    for (const name of [
+      "settingsWebhook",
+      "researchConfigDoor",
+      "idpProfileConfig",
+      "governanceSeed",
+      "pipelinePolicySettings",
+    ]) {
+      expect(existsSync(`src/agents/orchestrator/${name}.deprecated.ts`)).toBe(false);
+      expect(existsSync(`archive/src/agents/orchestrator/${name}.deprecated.ts`)).toBe(true);
+    }
+    expect(existsSync("src/agents/orchestrator/pipelinePolicySettings.ts")).toBe(false);
   });
 });

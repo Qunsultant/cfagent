@@ -696,7 +696,6 @@
     "src/agents/nlqOptionsStrategy.ts",
     "src/agents/orchestrator/chatAwaitBudget.ts",
     "src/agents/orchestrator/meshDoors.ts",
-    "src/agents/orchestrator/meshMcpClient.ts",
     "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
     "src/agents/orchestrator/meshStockCopilotDoor.ts",
     "src/agents/orchestrator/scheduleMaintenance.ts",
