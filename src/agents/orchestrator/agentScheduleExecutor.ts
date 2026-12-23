@@ -1,4 +1,3 @@
-import type { AgentContext } from "agents";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
@@ -32,8 +31,6 @@ type ScheduleActionAudit = (
 
 export interface AgentScheduleExecutorInput {
   env: Env;
-  sql: AgentContext["storage"]["sql"];
-  storage: AgentContext["storage"];
   audit: ScheduleActionAudit;
   schedulingPort: Parameters<typeof nlqPortToAgentSdkAdapter>[0];
   alarms: ReturnType<typeof makeScheduleAlarmsPort>;
@@ -56,9 +53,9 @@ export interface AgentScheduleExecutorInput {
   getPipelineJobStatus?: (jobId: string) => Promise<JobStatusView>;
 }
 
-export function createOrchestratorAgentScheduleExecutorDeps(
+export async function createOrchestratorAgentScheduleExecutorDeps(
   context: AgentScheduleExecutorInput,
-): AgentScheduleExecutorDeps {
+): Promise<AgentScheduleExecutorDeps> {
   // Issue #6503 — the one unified schedule store is D1 only (owner
   // direction 2026-11-25): the executor's sdk + stages adapters both
   // read/write the D1 store, fail-closed when AGENT_DB is unbound.
@@ -138,9 +135,8 @@ export function createOrchestratorAgentScheduleExecutorDeps(
       scheduledAgent().triggerGoal(id, context.env, actor),
   };
 
-  const deps = createAgentScheduleExecutorDepsForDo(
+  const deps = await createAgentScheduleExecutorDepsForDo(
     context.env,
-    context.sql,
     context.audit,
     {
       sdk: nlqPortToAgentSdkAdapter(
@@ -151,14 +147,14 @@ export function createOrchestratorAgentScheduleExecutorDeps(
           // a schedule created through chat/NLQ starts active when
           // the control is off (resume arms it through the NLQ
           // port's alarms).
-          startPaused: resolveEffectiveScheduleStartPaused(context.sql, context.env).paused,
+          startPaused: (await resolveEffectiveScheduleStartPaused(context.env)).paused,
           // Issue #6722 — the paused-trigger switch, resolved here so
           // a paused record can be triggered through chat/NLQ when
           // the switch is on (default OFF keeps the 409).
           allowPausedTrigger:
-            resolveEffectiveSchedulePausedTriggerEnabled(context.sql, context.env).enabled,
-          alarms: nlqPortToScheduleAlarms(context.schedulingPort, () =>
-            resolveEffectiveScheduleFloor(context.sql, context.env).seconds,
+            (await resolveEffectiveSchedulePausedTriggerEnabled(context.env)).enabled,
+          alarms: nlqPortToScheduleAlarms(context.schedulingPort, async () =>
+            (await resolveEffectiveScheduleFloor(context.env)).seconds,
           ),
         },
         {
@@ -181,7 +177,7 @@ export function createOrchestratorAgentScheduleExecutorDeps(
         // a paused stage schedule can be triggered when the switch
         // is on (default OFF keeps the 409).
         allowPausedTrigger:
-          resolveEffectiveSchedulePausedTriggerEnabled(context.sql, context.env).enabled,
+          (await resolveEffectiveSchedulePausedTriggerEnabled(context.env)).enabled,
       }),
     },
   );

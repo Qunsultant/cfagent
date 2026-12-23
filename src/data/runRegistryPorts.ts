@@ -16,7 +16,7 @@
  * async-job trio's shape: src/data/createAsyncJobPorts.ts).
  *
  * This module carries the record types and the port interfaces
- * ONLY (ADR 0002 R1/R2). Adapters: doSqliteRunRegistryAdapter.ts
+ * ONLY (ADR 0002 R1/R2). Adapters: src/supra/suprarec/adapters/d1RunRegistryAdapter.ts
  * (production), inMemoryRunRegistryAdapter.ts (test double).
  * The resolver API + MCP resolve_id (slice 5) serve through the
  * resolve port; no call site is migrated here (slice 3).

@@ -24,7 +24,6 @@ import {
   type ResearchStorageMode,
 } from "../../config/researchJobConfig";
 import { createSettingsPort } from "../../data/createSettingsPorts";
-import type { SqlStorage } from "../../orm";
 import type { JobPipelineDeps, JobRunRecorder } from "../../services/jobPipelineEngine";
 import type { ResearchStepDeps } from "../../services/researchPipelineJobs";
 import { codedMessage } from "../../outcomes/outcomeAspects";
@@ -79,7 +78,6 @@ export async function runDeterministicResearchViaDoor(input: {
   hitlHold?: boolean;
   approved?: boolean;
   now?: Date;
-  sql?: SqlStorage;
   d1?: D1Database;
   stores?: JobPipelineDeps["stores"];
   runRecorder?: JobRunRecorder;
@@ -99,9 +97,10 @@ export async function runDeterministicResearchViaDoor(input: {
   // store reads as "no managed value", never a throw — the env /
   // default still apply.
   let managedHour: unknown;
-  if (input.sql) {
+  if (input.d1) {
     try {
-      managedHour = createSettingsPort(input.sql as never).get(
+      // #7530 DO-exit: settings over D1 (AGENT_DB), async.
+      managedHour = await createSettingsPort(input.d1).get(
         RESEARCH_SCHEDULE_UTC_HOUR_SETTING_KEY,
       );
     } catch {
@@ -131,7 +130,6 @@ export async function runDeterministicResearchViaDoor(input: {
     runId: input.runId,
     userLogin: login,
     trigger: input.trigger,
-    ...(input.sql ? { sql: input.sql } : {}),
     ...(input.d1 ? { d1: input.d1 } : {}),
     ...(input.stores ? { stores: input.stores } : {}),
     ...(input.runRecorder ? { runRecorder: input.runRecorder } : {}),
@@ -218,7 +216,6 @@ export async function executeAgentComposedResearchViaDoor(input: {
   stages?: readonly ResearchPipelineStage[];
   hitlHold?: boolean;
   approved?: boolean;
-  sql?: SqlStorage;
   d1?: D1Database;
   stores?: JobPipelineDeps["stores"];
   runRecorder?: JobRunRecorder;
@@ -246,8 +243,7 @@ export async function executeAgentComposedResearchViaDoor(input: {
           stageId,
           op: "stop",
           userLogin: login,
-          ...(input.sql ? { sql: input.sql } : {}),
-          ...(input.d1 ? { d1: input.d1 } : {}),
+                ...(input.d1 ? { d1: input.d1 } : {}),
           ...(input.stores ? { stores: input.stores } : {}),
           ...(input.runRecorder ? { runRecorder: input.runRecorder } : {}),
           ...(input.env ? { env: input.env } : {}),
@@ -267,8 +263,7 @@ export async function executeAgentComposedResearchViaDoor(input: {
         stageId,
         op: "run",
         userLogin: login,
-        ...(input.sql ? { sql: input.sql } : {}),
-        ...(input.d1 ? { d1: input.d1 } : {}),
+            ...(input.d1 ? { d1: input.d1 } : {}),
         ...(input.stores ? { stores: input.stores } : {}),
         ...(input.runRecorder ? { runRecorder: input.runRecorder } : {}),
         ...(input.env ? { env: input.env } : {}),

@@ -5125,6 +5125,10 @@ export const stockCopilotActivity = sqliteTable("stock_copilot_activity", {
   exitsJson: text("exits_json").notNull(),
   detail: text("detail"),
   session: text("session"),
+  // #7530: dual-mode execution mode + critic verdict, added by
+  // migration 20261223040147_stock_copilot_activity_mode_7530.
+  mode: text("mode"),
+  criticVerdictJson: text("critic_verdict_json"),
   tenantId: text("tenant_id").references(() => tenants.id),
 },
   (table) => [

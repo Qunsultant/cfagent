@@ -35,9 +35,11 @@
  * change takes effect at the next cycle without any redeclaration.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import type { AgentContext } from "agents";
 import type { SettingsReader } from "../../data/settingsReadPorts";
-import type { DatabaseORM, SqlStorage } from "../../orm";
+import type { DatabaseORM } from "../../orm";
 import type {
   ThinkScheduledTaskContext,
   ThinkScheduledTasks,
@@ -317,12 +319,9 @@ export async function runStockCopilotCycleCore(
 ): Promise<ScheduledCallbackOutcome> {
   void execution;
   void universal;
-  // The entry point guards the no-sql case before calling here; this
-  // throw is the defensive backstop — the core's ports all read the
-  // sql of the ctx it runs against, so a missing handle cannot run.
-  const sql = (deps.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
-  if (!sql) {
-    throw new Error("Stock Copilot cycle execution has no SQL storage");
+  // #7530 DO-exit: cycle ports over D1 (AGENT_DB), fail-closed.
+  if (!resolveAgentDbBinding(deps.env)) {
+    throw new BusinessError("Stock Copilot cycle execution requires the D1 AGENT_DB binding (#7530)");
   }
   const userLogin = executionContext.userLogin;
       // #3451: resolve the active broker + mode for this login from the
@@ -371,12 +370,13 @@ export async function runStockCopilotCycleCore(
       });
       const result = await runStockCopilotCycle({
         env: deps.env,
-        positions: createStockCopilotPositionPort(sql),
+        // D1 async stores; runStockCopilotCycle (outside this set) still types sync ports.
+        positions: createStockCopilotPositionPort(resolveAgentDbBinding(deps.env)) as never,
         // #3422: the chat-tab surface's ports over the same storage —
         // the pause control the cycle reads at firing, and the
         // activity log the panel reads back.
-        control: createStockCopilotControlPort(sql),
-        activity: createStockCopilotActivityPort(sql),
+        control: createStockCopilotControlPort(resolveAgentDbBinding(deps.env)) as never,
+        activity: createStockCopilotActivityPort(resolveAgentDbBinding(deps.env)) as never,
         userLogin,
         triggerSource: "scheduled_task",
         taskId: taskCtx.taskId,
@@ -397,7 +397,7 @@ export async function runStockCopilotCycleCore(
           readSettingRaw: deps.readSettingRaw,
           env: deps.env,
         }),
-        memory: createStockCopilotMemoryPort(sql),
+        memory: createStockCopilotMemoryPort(resolveAgentDbBinding(deps.env)) as never,
         loadBars: async (symbol: string) => {
           // The facade's provider order with explicit-unavailable failure
           // (#923): no synthetic bars are ever substituted, so a data
@@ -464,18 +464,6 @@ export async function runStockCopilotCycleForInstance(
 ): Promise<void> {
   void execution;
   void universal;
-  const sql = (deps.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
-  if (!sql) {
-    // Issue #3788: the silent early return is now an auditable signal
-    // with a cause code, so "copilot never ran" is distinguishable
-    // from "copilot ran and did nothing".
-    deps.audit("stock_copilot.no_sql_storage", "orchestrator", {
-      code: "no_sql_storage",
-      taskId: taskCtx.taskId,
-      userLogin: executionContext.userLogin,
-    });
-    return;
-  }
   const userLogin = executionContext.userLogin;
   // Issue #3788: Think task firings are recorded in the runs ledger
   // (recordScheduleCallbackRun, the orchestrator-schedule seam) with
@@ -491,7 +479,6 @@ export async function runStockCopilotCycleForInstance(
   // died with zero trace (the 9:05 slot). Inside the wrapper, any
   // such throw records a named failure ledger row.
   await recordScheduleCallbackRun(
-    sql,
     "stock-copilot-paper-cycle",
     { scheduleId: STOCK_COPILOT_TASK_ID, trigger: "scheduled" },
     { id: taskCtx.taskId },

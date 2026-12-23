@@ -23,9 +23,9 @@ export class InMemoryStockCopilotPositionStore
   private readonly rows = new Map<string, StoredPosition>();
   private seq = 0;
 
-  ensureSchema(): void {}
+  async ensureSchema(): Promise<void> {}
 
-  insertPosition(record: CopilotPositionRecord): void {
+  async insertPosition(record: CopilotPositionRecord): Promise<void> {
     if (this.rows.has(record.id)) {
       throw new Error(
         `UNIQUE constraint failed: stock_copilot_positions.id`
@@ -34,7 +34,7 @@ export class InMemoryStockCopilotPositionStore
     this.rows.set(record.id, { record: { ...record }, seq: this.seq++ });
   }
 
-  listOpenPositions(userLogin: string): CopilotPositionRecord[] {
+  async listOpenPositions(userLogin: string): Promise<CopilotPositionRecord[]> {
     return [...this.rows.values()]
       .filter(
         (s) => s.record.userLogin === userLogin && s.record.status === "open"
@@ -49,7 +49,7 @@ export class InMemoryStockCopilotPositionStore
       .map((s) => ({ ...s.record }));
   }
 
-  closePosition(id: string, patch: CloseCopilotPositionPatch): void {
+  async closePosition(id: string, patch: CloseCopilotPositionPatch): Promise<void> {
     const stored = this.rows.get(id);
     if (!stored) return;
     stored.record = {
@@ -62,10 +62,10 @@ export class InMemoryStockCopilotPositionStore
     };
   }
 
-  listClosedPositions(
+  async listClosedPositions(
     userLogin: string,
     limit: number,
-  ): CopilotPositionRecord[] {
+  ): Promise<CopilotPositionRecord[]> {
     return [...this.rows.values()]
       .filter(
         (s) => s.record.userLogin === userLogin && s.record.status === "closed"

@@ -7,7 +7,7 @@
  * NlqPortsContext.
  */
 
-import type { AgentContext, ScheduleOptions } from "agents";
+import type { ScheduleOptions } from "agents";
 import { paymentWorkflowBinding } from "../../config/envBindings";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 import { defaultUniverseId } from "../../config/defaultUniverse";
@@ -110,12 +110,6 @@ export interface NlqPortsDeps {
    * R2 resolution all read it.
    */
   env: Env;
-  /**
-   * Issue #2369: the orchestrator instance's SQL storage —
-   * the mas_reports read-back for workflow-run results (the
-   * canonical copies live in this instance's own store).
-   */
-  ensureTables: () => AgentContext["storage"]["sql"];
   /**
    * Issue #2369 test seam: workflow port override (a
    * binding-seam fake). Absent → createWorkflowPorts(env)

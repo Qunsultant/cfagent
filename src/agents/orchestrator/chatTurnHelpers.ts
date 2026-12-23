@@ -7,8 +7,8 @@
  * ChatTurnHelpersContext.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import type { ToolSet } from "ai";
-import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
 import type {
   AgentName,
@@ -44,7 +44,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  */
 export interface ChatTurnHelpersDeps {
   env: Env;
-  ensureTables: () => AgentContext["storage"]["sql"];
   getOrm: () => DatabaseORM;
   /**
    * #1686: optional DO blob handle for full capture, supplied by the
@@ -251,11 +250,8 @@ export async function assembleGrounding(
 ): Promise<{ memoryContext: string; vectorContext: string }> {
   void execution;
   void universal;
-  const sql = deps.ensureTables();
-  // Issue #2359 (#1976 step 4d): the read serves through the
-  // step-3a memory port's listRecent (the identical
-  // newest-first, limit-8 projection) instead of raw SQL.
-  const activeMemories = createOrmPorts(sql as never).memory.listRecent(8);
+  // #7530 DO-exit: memory port over D1 (AGENT_DB), async.
+  const activeMemories = await createOrmPorts(resolveAgentDbBinding(deps.env)).memory.listRecent(8);
   const memoryContext = activeMemories.length > 0
     ? `\nActive Persistent Memory (SQLite Session Facts):\n` + activeMemories.map((m) => `- ${m.key}: "${m.value}"`).join("\n")
     : "";

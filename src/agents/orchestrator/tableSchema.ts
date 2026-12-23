@@ -10,9 +10,11 @@
  * async-job ports. The ensure order below is the legacy order and is
  * load-bearing (retention indexes need mas_messages/mas_events first).
  */
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { ensureSharedTable, ensurePromotionsIndex, ensureTransactionTenantColumn } from "../../orm/schema";
 import { ensureAsyncJobTables } from "../../supra/supraflo/index";
-import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
+import { createD1RunRegistryPorts } from "../../data/createRunRegistryPorts";
+import type { Env } from "../../types";
 import { ensureMasRetentionIndexes } from "../../services/masRetentionIndexes";
 import { createOrmPorts } from "../../data/createOrmPorts";
 import type { AgentContext } from "agents";
@@ -21,7 +23,11 @@ import type { AgentContext } from "agents";
 type SqlStorage = AgentContext["storage"]["sql"];
 
 /** Ensure every table the orchestrator owns or shares; returns the SQL handle. */
-export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
+export function ensureOrchestratorTables(sql: SqlStorage, env: Env): SqlStorage {
+  // #7530 DO-exit: D1 families below compose over AGENT_DB and
+  // fail closed when it is unbound (their ensureSchema is a
+  // pre-deploy no-op; construction is the fail-closed gate).
+  const d1 = resolveAgentDbBinding(env);
   // Shared mas_* tables come from the canonical DDL in src/orm/schema
   // (issue #782) — do not re-add their DDL here.
   ensureSharedTable(sql, "mas_messages");
@@ -40,7 +46,7 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // reference run ids, and the registry must be reachable from
   // the same DO handle. This one call runs the family's whole
   // schema ensure: both tables + the alias reverse-lookup index.
-  createRunRegistryPorts(sql).record.ensureSchema();
+  void createD1RunRegistryPorts(d1).record.ensureSchema();
   ensureSharedTable(sql, "mas_events");
   // Issue #2280 (slice 3): the nightly retention batches' covering indexes.
   // Both tables exist by now (mas_messages above, mas_events just created),
@@ -69,7 +75,7 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // composition invokes its ensureSchema() and the class file
   // no longer carries the CREATE. (Issue #2359 deliberately
   // left the DDL here pending exactly this ruling.)
-  createOrmPorts(sql).settings.ensureSchema();
+  void createOrmPorts(d1).settings.ensureSchema();
   // Issue #277: pending HITL confirmations for research-report dispatch.
   // Payloads are stored verbatim at creation time; the actual email or
   // webhook send happens only when a human approves via
@@ -115,9 +121,9 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
     // Issue #2359 (#1976 step 4d): the purge serves through
     // the step-3a transaction-ledger port (the table's port
     // home) instead of raw DELETEs here.
-    const transactions = createOrmPorts(sql).transactions;
-    transactions.delete("pay_init_stripe");
-    transactions.delete("pay_init_paypal");
+    const transactions = createOrmPorts(d1).transactions;
+    void transactions.delete("pay_init_stripe").catch(() => {});
+    void transactions.delete("pay_init_paypal").catch(() => {});
   } catch {
     // Ignore if the purge fails
   }

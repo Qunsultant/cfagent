@@ -1,81 +1,59 @@
 /**
- * Issue #2361 (#1976 step 4e) — composition root for the
- * ResearchAgent-private store family. This is the ONLY module
- * that maps a host's storage handle to the family's production
- * implementations: the agent imports this helper and the port
- * types, never a store client. It replaces the agent's
- * hand-rolled facade shim (a hand-built `{ exec }` wrapper over
- * ctx.storage.sql plus a dead DatabaseORM construction).
+ * Issue #7530 DO-exit — composition root for the research
+ * store family over D1 (AGENT_DB). A missing binding fails
+ * closed; there is no Durable Object fallback. The ports are
+ * the async D1 family (ResearchStorePortsAsync); construction
+ * executes nothing and D1 DDL runs pre-deploy.
  *
- * The four tables live in the research instance's own storage;
- * each port is served by its own DO adapter over the shared
- * handle (one owner per table, ADR 0022 D-A). Construction
- * executes NOTHING — the family's DDL runs only through the
- * ports' ensureSchema, and only for these agent-private tables
- * (the R-7 invariant: the shared ORM schema is never touched).
+ * This module is SERVER-ONLY in effect; client-reachable
+ * modules must import the port TYPES from
+ * researchStoreD1Ports.ts (type-only), never this root.
  *
- * This module is SERVER-ONLY in effect (it wires the DO
- * adapters); client-reachable modules must import the port
- * TYPES from researchStorePorts.ts (type-only, erased at
- * compile time), never this root.
+ * #CDO-mha7
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
-  DoSqliteResearchEvaluationStore,
-  DoSqliteResearchRunStore,
-  DoSqliteResearchSettingsStore,
-  DoSqliteResearchTaskStore,
-} from "./doSqliteResearchStoreAdapter";
+  createD1ResearchStoreDb,
+  createD1ResearchStorePorts,
+} from "./d1ResearchStoreAdapter";
 import {
   InMemoryResearchEvaluationStore,
   InMemoryResearchRunStore,
   InMemoryResearchSettingsStore,
   InMemoryResearchTaskStore,
 } from "./inMemoryResearchStoreAdapters";
-import type {
-  ResearchStorePorts,
-  ResearchStoreSqlExecutor,
-} from "./researchStorePorts";
+import type { ResearchStorePortsAsync } from "./researchStoreD1Ports";
+import type { ResearchStorePorts } from "./researchStorePorts";
 
-function aggregate(
-  settings: ResearchStorePorts["settings"],
-  tasks: ResearchStorePorts["tasks"],
-  runs: ResearchStorePorts["runs"],
-  evaluations: ResearchStorePorts["evaluations"]
-): ResearchStorePorts {
+/** Compose the family's async ports over the bound AGENT_DB. */
+export function createResearchStorePorts(
+  d1: D1Database | undefined | null,
+): ResearchStorePortsAsync {
+  if (!d1) {
+    throw new BusinessError(
+      "Research store storage requires the D1 AGENT_DB binding " +
+        "(fail closed, no DO fallback, #7530)",
+    );
+  }
+  return createD1ResearchStorePorts(createD1ResearchStoreDb(d1));
+}
+
+/** Compose the family's in-memory ports (test doubles). */
+export function createInMemoryResearchStorePorts(): ResearchStorePorts {
+  const settings = new InMemoryResearchSettingsStore();
+  const tasks = new InMemoryResearchTaskStore();
+  const runs = new InMemoryResearchRunStore();
+  const evaluations = new InMemoryResearchEvaluationStore();
   return {
     settings,
     tasks,
     runs,
     evaluations,
     ensureSchema(): void {
-      // The legacy ensureTables order: settings, runs,
-      // evaluations, task store.
       settings.ensureSchema();
       runs.ensureSchema();
       evaluations.ensureSchema();
       tasks.ensureSchema();
     },
   };
-}
-
-/** Compose the family's ports over a host's DO storage. */
-export function createResearchStorePorts(
-  sql: ResearchStoreSqlExecutor
-): ResearchStorePorts {
-  return aggregate(
-    new DoSqliteResearchSettingsStore(sql),
-    new DoSqliteResearchTaskStore(sql),
-    new DoSqliteResearchRunStore(sql),
-    new DoSqliteResearchEvaluationStore(sql)
-  );
-}
-
-/** Compose the family's in-memory ports (test doubles). */
-export function createInMemoryResearchStorePorts(): ResearchStorePorts {
-  return aggregate(
-    new InMemoryResearchSettingsStore(),
-    new InMemoryResearchTaskStore(),
-    new InMemoryResearchRunStore(),
-    new InMemoryResearchEvaluationStore()
-  );
 }

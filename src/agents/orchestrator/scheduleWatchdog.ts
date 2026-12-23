@@ -46,7 +46,6 @@ import {
   resolveLedgerAttribution,
 } from "../../data/createJobRunRecordPorts";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
-import type { SqlStorage } from "../../orm";
 import { resolveEffectiveMissedScheduleGrace } from "../../services/scheduleControls";
 
 import {
@@ -82,7 +81,6 @@ export interface ScheduleWatchdogSweepResult {
 
 export interface ScheduleWatchdogDeps {
   env: Record<string, unknown>;
-  sql: SqlStorage;
   /**
    * Agent storage for the first-seen map (get/put of one key).
    * @deprecated Issue #7424 — superseded by
@@ -153,7 +151,7 @@ export async function watchdogMissedSchedules(
   // same key from its own storage and cannot see this store, so
   // that path keeps the env/default behavior until the cross-DO
   // mirror follow-up lands.)
-  const graceMs = resolveEffectiveMissedScheduleGrace(deps.sql, deps.env).ms;
+  const graceMs = (await resolveEffectiveMissedScheduleGrace(deps.env)).ms;
   if (graceMs <= 0) return empty;
 
   const schedules = await deps.listSchedules().catch(() => [] as ScheduleWatchdogSchedule[]);

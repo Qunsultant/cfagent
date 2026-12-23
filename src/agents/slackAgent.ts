@@ -57,6 +57,7 @@
  * unset, so a direct Think turn uses Think defaults.
  */
 
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { PortThink } from "../actors/thinkAdapter";
 import {
   dispatchSlackA2A,
@@ -133,7 +134,7 @@ export class SlackAgent extends PortThink {
     // the shared schema the store's initializer ensured (an
     // uninitialized store fails loud at the service's requireOrm,
     // #781).
-    return new DatabaseORM(this.ctx.storage.sql);
+    return new DatabaseORM(resolveAgentDbBinding(this.env));
   }
 
   /**
@@ -204,7 +205,6 @@ export class SlackAgent extends PortThink {
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       agentCtx: this.ctx,
       nlqSchedulingPort: () => this.refusingNlqSchedulingPort(),
-      getStorageSql: () => this.ctx.storage.sql,
     };
   }
 
