@@ -330,27 +330,22 @@ async function driveAll(): Promise<BaseCapture[]> {
   return captures;
 }
 
-/** The 49 delegated files (the DO adapters + the two schema-marker modules). */
+/** The delegated files (the DO adapters + the two schema-marker modules). */
 const DO_DELEGATED_FILES: string[] = [
   "data/doSchemaMarker.ts",
   "data/doSchemaMigrations.ts",
   "data/doSqliteAdaptationAuditAdapter.ts",
-  "data/doSqliteAnalyzedDatasetAdapter.ts",
   "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteAutopilotStateAdapter.ts",
   "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteChallengerAdapter.ts",
   "data/doSqliteComparisonLedgerAdapter.ts",
-  "data/doSqliteDeliveryDatasetAdapter.ts",
   "data/doSqliteDiscoveryAlertAdapter.ts",
   "data/doSqliteDiscoveryRunAdapter.ts",
   "data/doSqliteDiscoverySetupAdapter.ts",
-  "data/doSqliteEnrichedDatasetAdapter.ts",
   "data/doSqliteEnrichmentAdapter.ts",
   "data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-  "data/doSqliteGeneratedDatasetAdapter.ts",
   "data/doSqliteGoalScenarioAdapter.ts",
-  "data/doSqliteIndexListAdapter.ts",
   "data/doSqliteIvHistoryAdapter.ts",
   "data/doSqliteJobOutcomeAdapter.ts",
   "data/doSqliteJobPipelineAdapter.ts",
@@ -361,7 +356,6 @@ const DO_DELEGATED_FILES: string[] = [
   // deleted likewise (the DO stage-event leg is gone); same rule.
   "data/doSqliteOrmAdapters.ts",
   "data/doSqliteOutcomeTrackingAdapter.ts",
-  "data/doSqlitePendingScheduleApprovalsAdapter.ts",
   "data/doSqlitePolicyVerdictAdapter.ts",
   "data/doSqliteProviderCaptureAdapter.deprecated.ts",
   "data/doSqliteProviderConfigAdapter.deprecated.ts",
