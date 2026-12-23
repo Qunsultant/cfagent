@@ -48,7 +48,7 @@ import {
   JOB_RUN_RECORD_INDEXES,
   JOB_RUN_RECORDS_RECENT_SQL,
 } from "../src/data/jobRunRecordIndexSchema";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {

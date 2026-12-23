@@ -37,8 +37,8 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { runIdBody } from "../src/services/executionTreeIds";
 import {
   buildComparisonQuestion,
@@ -47,7 +47,7 @@ import {
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   COMPARISON_STEP,
   comparisonJobDefinition,
@@ -59,12 +59,12 @@ import {
   awaitOptionsWorkflowRun,
   readOptionsWorkflowRun,
   startComparisonWorkflow,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,
 } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";

@@ -88,7 +88,7 @@
  * agents. This slice introduces NO shared base class for them.
  *
  * TDD Red: this file fails module-missing before
- * src/config/asyncJobModes.ts exists, and its delivery/envelope
+ * src/supra/supraflo/core/asyncJobModes.ts exists, and its delivery/envelope
  * behavior pins fail before the call-site wiring lands.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -134,7 +134,7 @@ import {
   shouldQueueApiRequest,
   type HttpDeliveryMode,
   type JobListEnvelope,
-} from "../src/config/asyncJobModes";
+} from "../src/supra/supraflo/core/asyncJobModes";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import {
   GetAsyncJobCommand,
@@ -152,7 +152,7 @@ import {
   listJobOutcomes,
   recordJobOutcome,
   type JobOutcomeInput,
-} from "../src/services/jobOutcomes";
+} from "../src/supra/supraflo/core/jobOutcomes";
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,

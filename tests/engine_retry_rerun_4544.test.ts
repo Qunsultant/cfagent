@@ -28,8 +28,8 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineControl,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 interface StepCall {
   step: string;

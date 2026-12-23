@@ -39,8 +39,8 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   buildComparisonQuestion,
   comparisonEmptySnapshotError,
@@ -60,7 +60,7 @@ import {
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   COMPARISON_RESULT_ARTIFACT,
   comparisonJobDefinition,
@@ -73,8 +73,8 @@ import {
   readOptionsWorkflowRun,
   startComparisonWorkflow,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   DynamicOptionsScreener,
   OptionsDataAgent,

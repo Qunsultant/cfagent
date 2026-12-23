@@ -37,7 +37,7 @@ import {
 import {
   ACTIVE_JOB_PAYLOADS_SQL,
   hasActiveChain,
-} from "../src/services/asyncJobGate";
+} from "../src/supra/supraflo/core/asyncJobGate";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";

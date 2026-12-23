@@ -26,27 +26,27 @@ import {
   jobRunRecorderFromStore,
   projectStageViews,
   type JobStageView,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   buildWorkflowRunsPage,
   runFromReportDocument,
   stagesFromEngineViews,
   type WorkflowRunDocuments,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { handleWorkflowRunsRoutes, reportDocumentsFromCanonicalHit } from "../src/server/routes/handlers/workflowRuns";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
-import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
+import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/createRunLedgerPorts";
 import {
   createD1AuditReportDb,
   D1AuditReportAdapter,
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
-import type { JobStagesRead } from "../src/services/jobPipelineEngine";
+import type { JobStagesRead } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 const T0 = Date.parse("2026-11-28T19:30:34.235Z");
 
