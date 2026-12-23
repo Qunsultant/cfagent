@@ -98,6 +98,11 @@ deployment improvement is a slice of each capability program.
   (`docs/architecture/design/<capability>-design.md`), and SupraWays
   (`docs/supra/supraways/<capability>-supraway.md`) in the same PR
   (`docs/agents/documentation-promotion.md` §6).
+- **Doc-sync (owner direction 2026-12-20):** every code change updates its
+  relevant documentation in the same PR. Enforced by Policy Gate check (o)
+  against `config/doc-sync-map.json` (code patterns → owning docs): mapped
+  code without a mapped doc in the diff fails named, unless the PR body
+  declares `Process documentation impact: none — <reason>`.
 - Role operating mechanisms: `docs/agentic-org/agentic-roles.md` and each
   role document. Delivery policy: `docs/agents/gitops.md` governs on any
   conflict.

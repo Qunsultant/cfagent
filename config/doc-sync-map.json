@@ -1,0 +1,60 @@
+{
+ "description": "Doc-sync mapping registry: code path patterns -> owning documentation. Policy Gate check (o) fails a PR that touches mapped code without a mapped doc in the diff, unless the PR body declares 'Process documentation impact: none \u2014 <reason>'. Capability rules use the {cap} template derived from src/supra/<cap>/ directory names \u2014 never hand-list capabilities here.",
+ "exemption": {
+  "bodyPattern": "process documentation impact\\s*:\\s*none\\s*[\u2014\u2013-]\\s*\\S.{9,}",
+  "description": "Exempt only with an explicit reason of at least 10 characters after 'none \u2014'."
+ },
+ "rules": [
+  {
+   "code": [
+    "src/supra/{cap}/**"
+   ],
+   "docsAny": [
+    "docs/supra/{cap}.md",
+    "docs/supra/supraways/{cap}-supraway.md",
+    "docs/architecture/design/{cap}-design.md"
+   ],
+   "id": "supra-capability",
+   "owner": "capability doc / SupraWays / design doc (three-document sync)"
+  },
+  {
+   "code": [
+    ".github/workflows/**",
+    "scripts/ci/**"
+   ],
+   "docsAny": [
+    "docs/architecture/infrastructure/cicd.md",
+    "docs/agents/gitops.md"
+   ],
+   "id": "cicd",
+   "owner": "CI/CD machinery reference / gitops rulebook"
+  },
+  {
+   "code": [
+    "src/config/**",
+    "config/**"
+   ],
+   "docsAny": [
+    "docs/supra/supraset.md",
+    "docs/architecture/design/supraset-design.md",
+    "docs/agents/gitops.md",
+    "docs/architecture/infrastructure/cicd.md"
+   ],
+   "id": "config",
+   "owner": "SupraSet configuration capability"
+  },
+  {
+   "code": [
+    "scripts/**"
+   ],
+   "docsAny": [
+    "docs/agents/gitops.md",
+    "docs/agents/process-index.md",
+    "docs/architecture/infrastructure/cicd.md"
+   ],
+   "id": "process",
+   "owner": "process index / gitops"
+  }
+ ],
+ "version": 1
+}
