@@ -17,9 +17,9 @@ import { auditBrokerCredentialEvent } from "../audit/iaaaAuditStore";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../../../../data/d1CredentialAdapter";
+} from "@supra/sec";
 import type { KvLike } from "../../ports/kvResilience";
-import { createState, verifyState } from "../sessions/session";
+import { createState, verifyState } from "@supra/sec";
 import {
   buildAuthorizationUrl,
   createPkcePair,

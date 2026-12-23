@@ -48,14 +48,14 @@ import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 // #7195 (#6803 DO-exit): the membershipStore fallback below
 // reads the D1 membership store (#7036); no sessionQuota
 // remains in this file. Every credential read here is D1.
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import {
   createD1AgentAccessKv,
   createD1CredentialDb,
-} from "../../../data/d1CredentialAdapter";
-import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
+} from "@supra/sec";
+import { createD1SessionFamilyPorts } from "@supra/sec";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createDelegation, revokeDelegation, type DelegationStore } from "@supra/sec/authz/delegation";
 import { createKvAgentGrantStore, createKvDelegationStore, parseAgentIdentityId, revokeGrantsForDelegation, type AgentGrantStore } from "@supra/sec/authz/agentAccess";

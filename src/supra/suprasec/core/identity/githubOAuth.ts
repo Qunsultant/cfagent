@@ -11,7 +11,7 @@
 import type { Env, SessionData } from "../../../../types";
 import { resolveEnvironmentConfig } from "../../../../config/environment";
 import { getBrandPort } from "../../../../config/brand";
-import { clearSessionCookie, getSessionIdCandidates, getSession, deleteSession } from "../sessions/session";
+import { clearSessionCookie, getSessionIdCandidates, getSession, deleteSession } from "@supra/sec";
 import { invalidateSessionCache } from "../sessions/sessionCache";
 import {
   buildLogoutAuditEventInput,

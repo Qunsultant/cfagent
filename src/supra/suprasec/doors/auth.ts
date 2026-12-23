@@ -9,10 +9,10 @@
  */
 
 import type { Env, SessionData } from "../../../types";
-import { getSessionIdCandidates } from "../../../session";
+import { getSessionIdCandidates } from "@supra/sec";
 import { getSessionCached, getSessionCachedFetchedAt, invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveIdleTimeoutMs } from "@supra/sec/config/sessionLimits";
-import { getSession, updateSession } from "@supra/sec/sessions/session";
+import { getSession, updateSession } from "@supra/sec";
 import { resolveWiredFreshnessMs, validateAndTouchWiredSession } from "@supra/sec/sessions/iaaaEnforcement";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { createResourceUsagePort } from "../../../telemetry/createResourceUsagePorts";
