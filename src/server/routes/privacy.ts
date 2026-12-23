@@ -13,8 +13,8 @@
  */
 
 import type { Env } from "../../types";
-import { clearSessionCookie } from "../../session";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { clearSessionCookie } from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import { requiresStepUpForAction } from "@supra/sec/authz/iaaaGates";

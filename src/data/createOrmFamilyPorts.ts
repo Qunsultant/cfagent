@@ -39,14 +39,14 @@ import { D1OptionsChainCacheAdapter } from "./d1OptionsChainCacheAdapter";
 import { D1PromotionsAdapter } from "./d1PromotionsAdapter";
 import { D1TransactionLedgerAdapter } from "./d1TransactionLedgerAdapter";
 import { D1WatchlistAdapter } from "./d1WatchlistAdapter";
-import { D1WebhookReplayAdapter } from "./d1WebhookReplayAdapter";
+import { D1WebhookReplayAdapter } from "@supra/sec";
 import type { AsyncEventLogReaderPort } from "./eventLogPorts";
 import type { AsyncMemoryPort } from "./memoryPorts";
 import type { AsyncOptionsChainCachePort } from "./optionsChainCachePorts";
 import type { AsyncPromotionsPort } from "./promotionsPorts";
 import type { AsyncTransactionLedgerPort } from "./transactionLedgerPorts";
 import type { AsyncWatchlistPort } from "./watchlistPorts";
-import type { AsyncWebhookReplayPort } from "./webhookReplayPorts";
+import type { AsyncWebhookReplayPort } from "@supra/sec";
 
 /** The ORM-core families' D1 port set for one AGENT_DB binding. */
 export interface OrmFamilyPorts {

@@ -48,7 +48,7 @@ import { registerV2OAuthRoutes } from "@supra/sec/doors/oauthRoutes";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
 import { withErrorBoundary } from "@supra/sec/doors/workerErrorBoundary";
-import { COOKIE_NAME } from "@supra/sec/sessions/session";
+import { COOKIE_NAME } from "@supra/sec";
 
 // Same server-only registrations the SupraHub entry performs, so
 // doors that resolve data/transaction ports behave identically.

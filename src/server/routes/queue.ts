@@ -36,7 +36,7 @@ import { consumeAnalysisDoneMessage } from "../../supra/supraflo/adapters/stageR
 import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import type { DoStubLike } from "../../services/actorGatewayPorts";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";

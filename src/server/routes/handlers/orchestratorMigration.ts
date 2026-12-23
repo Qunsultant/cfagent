@@ -35,7 +35,7 @@
  */
 import { resolveCaller, type ServiceUserRouteDeps } from "@supra/sec/doors/serviceUser";
 import { canonicalJson } from "../../../services/scheduleDedupe";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";

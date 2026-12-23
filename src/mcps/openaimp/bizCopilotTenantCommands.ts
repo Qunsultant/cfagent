@@ -54,7 +54,7 @@ import {
 } from "../../services/bizCopilotTenants";
 import type { CommercialStore } from "../../data/commercialPorts";
 import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import { axisIds, resolveValue } from "../../config/vocabulary";
 
