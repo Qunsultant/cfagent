@@ -120,6 +120,21 @@ services:
       - suprahub_wrangler_state:/app/.wrangler/state
     restart: unless-stopped
 
+  # OPA (Open Policy Agent) — policy-as-code evaluation for SupraSec
+  # authorization, opt-in via the `tools` profile. Localhost only: OPA
+  # has no authentication by default. Policies live in policy/opa/.
+  #   docker compose --profile tools up -d opa
+  #   curl localhost:8181/v1/data/suprahub/authz/allow -d '{"input":{"roles":["member"],"action":"read"}}'
+  opa:
+    image: openpolicyagent/opa:1.23.2
+    container_name: suprahub-opa
+    profiles:
+      - tools
+    ports:
+      - "127.0.0.1:8181:8181"
+    command: ["run", "--server", "--addr", "0.0.0.0:8181", "/policy"]
+    volumes:
+      - ./policy/opa:/policy:ro
   # SecHub (#7781) — FUTURE, off by default (owner 2026-12-17):
   # one hub for now, SupraHub only; plain `docker compose up` runs
   # suprahub (+ ollama sidecar), security in-process, sechubdb not

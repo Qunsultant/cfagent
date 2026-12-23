@@ -114,11 +114,12 @@ export function verdictReasons(evaluation: {
  * and would only add noise to the inbox. Returns created + skipped
  * so the route can report both.
  */
-export function generateChallengersFromProposals(
+export async function generateChallengersFromProposals(
   sql: any,
-  userLogin: string
-): GeneratedChallengerOutcome {
-  const proposals = listReselectionProposals(sql, userLogin);
+  userLogin: string,
+  env?: { AGENT_DB?: D1Database }
+): Promise<GeneratedChallengerOutcome> {
+  const proposals = await listReselectionProposals(sql, userLogin, 20, env);
   const existing = new Set(
     listChallengers(sql, userLogin)
       .map((c) => c.sourceProposalId)

@@ -1,4 +1,13 @@
 /**
+ * SupraSoc remainder of the commercial family (Phase B batch 1 split,
+ * #7388): every non-soc slice moved to its capability door
+ * (SupraSku/Sub/Pay/Mkt/Rev/Sec, 120 operations, projection at the
+ * door). This module registers ONLY the SupraSoc slice (24
+ * operations) until CLO #8008 direct api_soc_/mcp_soc_ doors land;
+ * then it archives lossless with zero importers. Registering a
+ * second soc door definition before #8008 would duplicate that
+ * lane's mechanism.
+ *
  * Unified OpenAPIHono Commercial, Billing, Subscriptions & Payments routes
  * (Domain #5 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
  *
@@ -35,41 +44,16 @@
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { cboSchemasFor, EMPTY_CBO_REQUEST_SCHEMA } from "../../commercialSchemas";
 import { COMMERCIAL_ROUTES, type CatalogRouteParam } from "../../../data/commercialUrlCatalog";
-import { PLATFORM_ROUTES } from "../../../data/platformUrlCatalog";
 import { handleCommercialWorkerRoutes } from "../../../server/routes/commercialWorkerApi";
-import { handlePaymentsCopilotWorkerRoutes } from "../../../server/routes/paymentsCopilotApi";
 import { handlePaymentsWorkerRoutes } from "../../../server/routes/paymentsWorkerApi";
 import { handlePlatformAdminWorkerRoutes } from "../../../server/routes/platformAdminApi";
 import { handlePlatformPaymentsRoutes } from "../../../server/routes/platform";
-import { handlePrivacyChainsRoutes } from "../../../server/routes/privacy";
 import type { Env } from "../../../types";
 import {
-  AdBodySchema,
-  AdSaveResponseSchema,
-  AdsListResponseSchema,
-  CategoriesListResponseSchema,
-  CategoryBodySchema,
-  CategorySaveResponseSchema,
-  ExternalAdBodySchema,
-  ExternalAdSaveResponseSchema,
-  ExternalAdsListResponseSchema,
-  PassthroughResponseSchema,
-  PaymentWebhookQuerySchema,
-  PaymentWebhookResponseSchema,
-  PaymentWebhookStatusResponseSchema,
-  PaymentWorkflowStatusQuerySchema,
-  PaymentWorkflowStatusResponseSchema,
-  ProductCatalogResponseSchema,
   ReferralBodySchema,
   ReferralCreateResponseSchema,
-  ReferralsListResponseSchema,
-  RevenueSummaryResponseSchema,
-  AdClickBodySchema, AdsBannerConfigResponseSchema,
-  ClickBeaconBodySchema, ClickBeaconResponseSchema,
-  PaymentConfirmBodySchema, PaymentConfirmResponseSchema,
-  PaymentCreateBodySchema, PaymentCreateResponseSchema,
-  PaymentsStatusResponseSchema, PaymentsTransactionsQuerySchema,
-  PaymentsTransactionsResponseSchema,
+  ReferralsListResponseSchema, AdsBannerConfigResponseSchema,
+  ClickBeaconBodySchema, ClickBeaconResponseSchema, PaymentConfirmResponseSchema, PaymentCreateResponseSchema, PaymentsTransactionsQuerySchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -109,7 +93,8 @@ function paramsSchema(route: { params?: CatalogRouteParam[] }): z.ZodTypeAny | u
 
 export function registerCommercialRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
   // 1. Programmatically register all COMMERCIAL_ROUTES using shared CBO Zod schemas.
-  for (const route of COMMERCIAL_ROUTES) {
+  const SOC_ROUTE_IDS = new Set(["referralBalance", "referralRecordEarn", "referralRules", "referralAttribute", "lifecyclePreferences", "lifecycleWelcome", "lifecycleDigestSend", "lifecycleDigestRunDue", "lifecycleUnsubscribe", "referralCodeRules", "referralCodeIssue", "referralCodes", "referralCodeRevoke", "referralCodeRedeem", "referralCodesMine", "referralCodesMineRevoke", "referralCodesBalance"]);
+  for (const route of COMMERCIAL_ROUTES.filter((r) => SOC_ROUTE_IDS.has(r.id))) {
     for (const method of route.methods) {
       const m = method.toLowerCase() as "get" | "post";
       const schemas = cboSchemasFor("commercial", route.id, method);
@@ -136,29 +121,6 @@ export function registerCommercialRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     }
   }
 
-  // 2. Programmatically register all PLATFORM_ROUTES using shared CBO Zod schemas.
-  for (const route of PLATFORM_ROUTES) {
-    for (const method of route.methods) {
-      const m = method.toLowerCase() as "get" | "post" | "put" | "patch";
-      const schemas = cboSchemasFor("platform", route.id, method);
-      const path = toOpenApiPath(route.bare, true);
-      registerBridgedDomainRoute(app, {
-        method: m,
-        path,
-        tag: TAG,
-        summary: `Platform ${method} ${route.id}`,
-        requestParams: paramsSchema(route),
-        requestBody:
-          m !== "get" && schemas.request !== EMPTY_CBO_REQUEST_SCHEMA
-            ? (schemas.request as unknown as z.ZodTypeAny)
-            : undefined,
-        requestQuery: m === "get" ? (schemas.request as unknown as z.ZodTypeAny) : undefined,
-        responseSchema: schemas.response as unknown as z.ZodTypeAny,
-        handler: wrapPaymentsChain,
-      });
-    }
-  }
-
   // 3. Non-CBO commercial, ads, referrals & assurance endpoints.
   const extraRoutes: Array<{
     method: "get" | "post" | "delete";
@@ -169,29 +131,6 @@ export function registerCommercialRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     requestQuery?: z.ZodTypeAny;
     responseSchema: z.ZodTypeAny;
   }> = [
-    {
-      method: "get",
-      path: "/api/categories",
-      summary: "List marketplace categories",
-      handler: wrapCommercial,
-      responseSchema: CategoriesListResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/api/categories",
-      summary: "Update marketplace categories",
-      handler: wrapCommercial,
-      // Auth-first: the handler 400s a missing name with its own message.
-      requestBody: CategoryBodySchema.partial(),
-      responseSchema: CategorySaveResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/revenue",
-      summary: "Read marketplace revenue summary",
-      handler: wrapCommercial,
-      responseSchema: RevenueSummaryResponseSchema,
-    },
     {
       method: "get",
       path: "/api/referrals",
@@ -208,102 +147,8 @@ export function registerCommercialRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       requestBody: ReferralBodySchema.partial(),
       responseSchema: ReferralCreateResponseSchema,
     },
-    {
-      method: "get",
-      path: "/api/ads",
-      summary: "List ads inventory",
-      handler: wrapCommercial,
-      responseSchema: AdsListResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/api/ads",
-      summary: "Create or update ad placement",
-      handler: wrapCommercial,
-      // Auth-first: the handler 400s a missing title/url with its own message.
-      requestBody: AdBodySchema.partial(),
-      responseSchema: AdSaveResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/external-ads",
-      summary: "List external ad campaigns",
-      handler: wrapCommercial,
-      responseSchema: ExternalAdsListResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/api/external-ads",
-      summary: "Manage external ad campaign",
-      handler: wrapCommercial,
-      // Auth-first: the handler 400s a missing title/targetUrl with its own message.
-      requestBody: ExternalAdBodySchema.partial(),
-      responseSchema: ExternalAdSaveResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/payments/webhook",
-      summary: "Inspect payment webhook status",
-      handler: wrapPaymentsChain,
-      // No GET branch serves the webhook (handlers/payments.ts is
-      // POST-only); the chain answers 404 {error: "Not found"}.
-      responseSchema: PaymentWebhookStatusResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/api/payments/webhook",
-      summary: "Handle signed Stripe/payment webhook",
-      handler: wrapPaymentsChain,
-      // The body is raw and signature-verified, so no requestBody
-      // is declared; the provider rides the query string.
-      requestQuery: PaymentWebhookQuerySchema,
-      responseSchema: PaymentWebhookResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/payments/webhook",
-      summary: "Handle signed payment webhook (bare alias)",
-      handler: wrapPaymentsChain,
-      requestQuery: PaymentWebhookQuerySchema,
-      responseSchema: PaymentWebhookResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/products/catalog",
-      summary: "List marketplace product catalog",
-      handler: (req, env, url, path) => handlePrivacyChainsRoutes(req, env, url, path),
-      responseSchema: ProductCatalogResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/assurance/payment-workflow/status",
-      summary: "Read payment assurance workflow live status",
-      handler: (req, env, url, path) => handlePaymentsCopilotWorkerRoutes(req, env, url, path),
-      requestQuery: PaymentWorkflowStatusQuerySchema,
-      responseSchema: PaymentWorkflowStatusResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/api/assurance/payment-workflow/run",
-      summary: "Trigger payment assurance live check",
-      handler: (req, env, url, path) => handlePaymentsCopilotWorkerRoutes(req, env, url, path),
-      // Dead route: no handler branch serves it anywhere in
-      // src/server (the assurance handler serves start / event /
-      // status / check-payment only). Kept declared with the
-      // passthrough and no requestBody — the slice-2 dead-route
-      // precedent; deleting it is a later slice's decision.
-      responseSchema: PassthroughResponseSchema,
-    },
     // #7706: live legacy ads/referrals/payments routes registered.
-    { method: "get", path: "/api/ads/banner-config", summary: "Read server-resolved ad banner config", handler: wrapCommercial, responseSchema: AdsBannerConfigResponseSchema },
-    { method: "post", path: "/api/ads/click", summary: "Record sponsored ad click", handler: wrapCommercial, requestBody: AdClickBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
-    { method: "post", path: "/api/external-ads/impression", summary: "Record external ad impression", handler: wrapCommercial, requestBody: ClickBeaconBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
-    { method: "post", path: "/api/external-ads/click", summary: "Record external ad click", handler: wrapCommercial, requestBody: ClickBeaconBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
     { method: "post", path: "/api/referrals/click", summary: "Record referral click", handler: wrapCommercial, requestBody: ClickBeaconBodySchema.partial(), responseSchema: ClickBeaconResponseSchema },
-    { method: "get", path: "/api/payments/status", summary: "Read payment gateway status and agent DIDs", handler: wrapPaymentsChain, responseSchema: PaymentsStatusResponseSchema },
-    { method: "get", path: "/api/payments/transactions", summary: "List payment transaction ledger", handler: wrapPaymentsChain, requestQuery: PaymentsTransactionsQuerySchema, responseSchema: PaymentsTransactionsResponseSchema },
-    { method: "post", path: "/api/payments/create", summary: "Create payment draft (HITL) or checkout (immediate)", handler: wrapPaymentsChain, requestBody: PaymentCreateBodySchema.partial(), responseSchema: PaymentCreateResponseSchema },
-    { method: "post", path: "/api/payments/confirm", summary: "Confirm or reject a payment draft", handler: wrapPaymentsChain, requestBody: PaymentConfirmBodySchema.partial(), responseSchema: PaymentConfirmResponseSchema },
   ];
 
   for (const r of extraRoutes) {

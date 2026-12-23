@@ -7,7 +7,7 @@ checked without pretending it can be grepped.
 **Canonical sources.** `docs/architecture/standards/options-gof-grasp-solid-3186.md`,
 `docs/architecture/standards/options-15-factor-3186.md`,
 `docs/architecture/standards/stock-15-factor-reaudit.md` (the per-programme
-reviews, in the #3186 format), `docs/agentic-org/architecture.md` §6 (the
+reviews, in the #3186 format), `docs/architecture/enterprise/ADD.md` §10.1 (the
 15-factor numbering authority), the gitops §5 issue template.
 
 **Measurement honesty.** Adherence to design principles is not mechanically
@@ -22,7 +22,7 @@ one-controller-per-run shape, registry-not-hardwired — are enforced
 structurally under their own standards, not by principle name.
 
 **Factor numbering.** "15-factor" in this repository follows
-`docs/agentic-org/architecture.md` §6 ordering (factor 15 = auth) — not the
+`docs/architecture/enterprise/ADD.md` §10.1 ordering (factor 15 = auth) — not the
 classic 12-factor-plus-3 ordering a reader may assume. Both #3186 reviews
 warn about this; every future audit uses the §6 numbering or states its
 deviation.

@@ -214,7 +214,7 @@ alternatives, owning lane, enforcing test):
 - Framework: `docs/architecture/business/investment-research-and-strategy-selection.md`
   (landed with this document, #7725)
 - Lane role: `docs/agentic-org/cio.md`; platform list:
-  `docs/agentic-org/platforms.md` §1
+  `docs/supra/hubs/README.md` §1
 - Programs: Investment Program #6593; catalog #6606 / #7711; API
   conformance #7710 under SupraVia #7677; Composable Platform Program
   #7665 (InvHub programs #7692–#7695)

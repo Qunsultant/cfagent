@@ -23,7 +23,7 @@ uses both. They answer different questions.
 
 ### 1.1 The federated executive platforms (governance model)
 
-`docs/agentic-org/platforms.md` proposes a **federated** agentic operating
+`docs/supra/hubs/README.md` proposes a **federated** agentic operating
 model: each executive owns a domain platform over a shared architecture and
 control plane, and every platform improves through a governed
 evidence-to-change loop. **That document is a PROPOSAL, not adopted policy.**
@@ -868,7 +868,7 @@ domains their tenant uses. Tenant-level management is:
   (Analytics Engine mapping), `tenantObservabilityView.ts`
   (per-tenant view), `resourceEventGuard.ts` (fold + cardinality
   guard), `scheduledJobOutcomes.ts`, `alertingList.ts`.
-- `docs/agentic-org/platforms.md` — the federated executive
+- `docs/supra/hubs/README.md` — the federated executive
   platforms (PROPOSAL, not adopted policy).
 - `docs/architecture/agentic/job-system.md` — the J1–J7 job system
   (Epic #3533). Note: that doc still shows J2 IN PROGRESS; the

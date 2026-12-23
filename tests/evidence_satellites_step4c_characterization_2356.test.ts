@@ -477,7 +477,7 @@ describe("characterization 4c: comparison ledger", () => {
 // ---------------------------------------------------------------------------
 
 describe("characterization 4c: screeningActivity", () => {
-  it("records and lists tenant-scoped, newest first, with detail round-trip", () => {
+  it("records and lists tenant-scoped, newest first, with detail round-trip", async () => {
     const sql = freshSql();
     const id = recordScreeningActivity(sql as never, {
       userLogin: "alice", kind: "screen_run", summary: "ran",
@@ -498,7 +498,7 @@ describe("characterization 4c: screeningActivity", () => {
     expect(tableNames(sql)).toContain("mas_screening_activity");
   });
 
-  it("record never throws: missing fields return null; feed merges the activity source", () => {
+  it("record never throws: missing fields return null; feed merges the activity source", async () => {
     const sql = freshSql();
     expect(
       recordScreeningActivity(sql as never, {
@@ -509,7 +509,7 @@ describe("characterization 4c: screeningActivity", () => {
       userLogin: "alice", kind: "screen_run", summary: "ran",
       createdAt: "2026-10-29T00:00:00.000Z",
     });
-    const feed = buildScreeningActivityFeed(sql as never, "alice");
+    const feed = await buildScreeningActivityFeed(sql as never, "alice");
     expect(feed).toHaveLength(1);
     expect(feed[0].source).toBe("activity");
   });

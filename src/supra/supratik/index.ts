@@ -78,6 +78,7 @@ export * from "./core/research";
 export * from "./core/copilot";
 export * from "./core/retention";
 export * from "./core/tick";
+export { createWorkerTickFetch } from "./core/workerTick";
 export * from "./core/tickEngine";
 export * from "./core/audit";
 export * from "./core/jobs";

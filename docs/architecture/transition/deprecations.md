@@ -1005,11 +1005,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-11-11 — unified schedule store supersedes the duplicated per-kind schedule paths (#3123)
 
-- File: `src/data/pausedSchedulePorts.ts` → `src/data/pausedSchedulePorts.deprecated.ts`
-- File: `src/data/doSqlitePausedScheduleAdapter.ts` → `src/data/doSqlitePausedScheduleAdapter.deprecated.ts`
-- File: `src/data/inMemoryPausedScheduleAdapter.ts` → `src/data/inMemoryPausedScheduleAdapter.deprecated.ts`
-- File: `src/services/scheduleManagement.ts` → `src/services/scheduleManagement.deprecated.ts`
-- File: `src/client/scheduleApi.ts` → `src/client/scheduleApi.deprecated.ts`
+- File: `src/data/pausedSchedulePorts.ts` → `archive/src/data/pausedSchedulePorts.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/data/doSqlitePausedScheduleAdapter.ts` → `archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/data/inMemoryPausedScheduleAdapter.ts` → `archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/services/scheduleManagement.ts` → `archive/src/services/scheduleManagement.deprecated.ts` (archived 2026-12-22 #7865)
+- File: `src/client/scheduleApi.ts` → `archive/src/client/scheduleApi.deprecated.ts` (archived 2026-12-22 #7865)
 - Date: 2026-11-11
 - Reason: Issue #3123 (sub-issue of #3121) unifies the six schedule
   stores, the split run ledger, and the ten management code paths

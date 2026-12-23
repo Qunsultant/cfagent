@@ -11,7 +11,7 @@ and scoped issuance of credentials to capabilities through its port.
 No capability holds its own secret store; a secret a capability needs is
 issued by SupraSec, never copied into config, code, or another store. It guards the platform. A security finding
 cannot be overruled by an agent seeking release — that is the CISO boundary
-(platforms.md §2), and it holds for every lane.
+(hubs/README.md §2), and it holds for every lane.
 
 SupraSec does not execute jobs, decide when work fires, or carry the
 execution context. It decides trust; SupraWho carries the context that trust
@@ -151,6 +151,7 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
+Commercial doors (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 ## Future technology evaluation (#7736, after extraction)
 
 Existing-only extraction first; the following are evaluation candidates

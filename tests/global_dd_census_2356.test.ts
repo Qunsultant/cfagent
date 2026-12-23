@@ -585,9 +585,8 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   paused_schedules: {
-    // #3123: the legacy table is frozen — its only writer is the
-    // deprecated adapter; live pause state lives in unified_schedules.
-    layer: ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts"],
+    // #7865: writer archived (zero callers); live pause state in unified_schedules.
+    layer: [],
   },
   unified_schedules: {
     layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],

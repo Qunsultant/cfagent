@@ -57,6 +57,7 @@ import {
   type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "./opportunityHunt";
+import { huntPlatformContextFor } from "@supra/res/doors";
 import {
   createD1IndexListDb,
   D1IndexListStore,
@@ -175,6 +176,16 @@ export async function executeOpportunityHuntJob(
     ...(serviceLogin ? { actorId: serviceLogin } : {}),
   });
   const recorder = jobRunRecorderFromEnv(env);
+  // #7743: scheduled hunt consumes the one PlatformContext/
+  // catalogue (SupraRes home); this executor delegates only.
+  const huntSelection = huntPlatformContextFor({
+    ...(serviceLogin ? { userLogin: serviceLogin } : {}),
+  });
+  logger.info("opportunity_hunt.platform_context", {
+    serviceId: huntSelection.platformContext.identity.serviceId,
+    universeId: huntSelection.universeId,
+    providerIds: huntSelection.platformContext.providers.map((x) => x.providerId),
+  });
   const recordRun = async (input: {
     result: OpportunityHuntResult | null;
     bars: HuntBarsMeta | null;

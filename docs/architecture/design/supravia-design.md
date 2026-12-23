@@ -301,7 +301,14 @@ Pins fail CI on drift; each slice adds its pins with its definitions:
    (#7388), existing capability folders only, one concern one home,
    define-once generation folded into each batch as operations land —
    route + MCP + catalogue generated from the one definition, projection
-   enforced, duplicates collapsed to one door.
+   enforced, duplicates collapsed to one door. Batch 1 (commercial
+   family) non-soc split moves 120 of 144 operations from the central
+   commercial route module into the SupraSku/SupraSub/SupraPay/
+   SupraMkt/SupraRev/SupraSec doors; SupraSoc (24) remains in the
+   remainder module pending CLO #8008, archiving with that slice.
+   Enforces
+   response projection at the door (supravia-SW-9, pinned by
+   `tests/supravia_phase_b_batch1_7388.test.ts`).
 4. **Naming programme #7843** (under #7665, folding #7707): census every
    spelling, migrate family by family to `api_<slug>_<operation>` /
    `mcp_<slug>_<operation>` from one registry SSOT per capability,

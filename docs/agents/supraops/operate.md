@@ -30,7 +30,15 @@ Workflow changes are security-sensitive and require appropriate review.
 
 ## 14. Collaboration and exception handling
 
-Moved to [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+Collaboration substance lives in
+[`../../collaboration/`](../../collaboration/index.md) (operating
+model); channel cadence in
+[`../../communication/`](../../communication/index.md). Claiming,
+parallel streams, and the exception record moved to
+[`../collaboration-and-exceptions.md`](../collaboration-and-exceptions.md)
+under #7724 — process document indexed in
+[`../process-index.md`](../process-index.md). This section is a pointer
+only; those documents govern their domains.
 
 ## 16. Agent execution checklist
 
