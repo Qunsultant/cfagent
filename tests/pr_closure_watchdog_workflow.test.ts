@@ -27,9 +27,12 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
     expect(content).toContain('gh pr close "$OLD"');
   });
 
-  it("watchdog accepts recorded successor proof only after re-verification (#8112)", () => {
+  it("watchdog builds and verifies successor proof itself (#8112)", () => {
     expect(content).toContain("superseded-proof: old=$PR_NUMBER successor=");
-    expect(content).toContain("Recorded successor proof re-verified");
+    expect(content).toContain("--parse-successor-refs");
+    expect(content).toContain("Successor proof verified by watchdog");
+    expect(content).toContain("is not merged; superseded closure cannot stand yet");
+    expect(content).toContain('gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md');
     expect(content).toContain(
       "github.event.action == 'closed' && github.event.pull_request.merged == false",
     );
