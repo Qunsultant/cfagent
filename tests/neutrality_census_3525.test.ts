@@ -1289,9 +1289,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/agentic/think-conformance.md", "etrade", 1],
   ["docs/architecture/agentic/think-roles-decision.md", "etrade", 1],
   ["docs/architecture/UX/consolidated-design-system.md", "etrade", 1],
-  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "etrade", 20],
-  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "nasdaq", 5],
-  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "yahoo", 7],
   ["docs/architecture/survey/suprapub-rca.md", "etrade", 4],
   ["docs/architecture/survey/suprares-7047-diagnosis.md", "etrade", 5],
   // #5828 inventory (2026-12-12): dated survey record naming the
