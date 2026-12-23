@@ -91,7 +91,11 @@ describe("screener direct generated doors (#7838)", () => {
       expect(checkPathGrammar(op.path, op.resource)).toEqual([]);
       expect(op.id).toBe(`api_${op.name}`);
       expect(op.mcpTool).toBe(`mcp_${op.name}`);
-      expect(op.access.persona).toBe("consumer");
+      // Task ledger (schedules:list) is tenant-minimum (#7838);
+      // every other operation is consumer research/execution.
+      expect(op.access.persona).toBe(
+        op.name === "screener_tasks_list" ? "tenant" : "consumer",
+      );
     }
     expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
       SCREENER_OPERATIONS.map((o) => o.mcpTool),

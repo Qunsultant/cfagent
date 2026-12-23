@@ -37,6 +37,10 @@ import { composePlatformContext } from "../src/supra/supraset/core/composePlatfo
 const env = {} as never;
 const caller = { userLogin: "alice", principalKind: "service-token" };
 const asConsumer = async () => "consumer" as const;
+// Task ledger is tenant-minimum (schedules:list, #7838/#7946);
+// every other operation is consumer research/execution.
+const atMinimumPersona = (id: ScreenerOperationId) => async () =>
+  id === "api_screener_tasks_list" ? ("tenant" as const) : ("consumer" as const);
 
 function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
   const calls: Array<{ method: string; input: unknown; userLogin: string }> = [];
@@ -102,7 +106,7 @@ describe("screener service execute-level (#7838)", () => {
         env,
         undefined,
         caller,
-        { service, classifyCaller: asConsumer },
+        { service, classifyCaller: atMinimumPersona(op.id) },
       );
       expect(res.status, op.id).toBe(op.id === "api_screener_presets_create" ? 201 : 200);
     }
@@ -115,7 +119,7 @@ describe("screener service execute-level (#7838)", () => {
     for (const id of ["api_screener_latest_read", "api_screener_history_list", "api_screener_run_read", "api_screener_tasks_list"] as const) {
       const res = await executeScreenerInput(id, {}, env, undefined, caller, {
         service,
-        classifyCaller: asConsumer,
+        classifyCaller: atMinimumPersona(id),
       });
       const body = (await res.json()) as Record<string, unknown>;
       expect(body.ok, id).toBe(true);

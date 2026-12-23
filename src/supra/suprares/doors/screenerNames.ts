@@ -46,6 +46,7 @@ import {
   resourcePath,
   type ResourceDecl,
 } from "../../supravia/doors/pathGrammar";
+import type { PersonaId } from "../../supraset/core/personaSettings";
 
 export type { ResourceDecl };
 
@@ -123,7 +124,8 @@ export const SCREENER_OPERATION_METHODS: Record<
  * scope is the MCP scope the operation requires.
  */
 export interface ScreenerOperationAccess {
-  persona: "consumer";
+  /** Minimum persona (consumer < tenant < platform < admin). */
+  persona: PersonaId;
   audience: readonly (
     | "session"
     | "service-token"
@@ -144,6 +146,17 @@ const CONSUMER_WRITE: ScreenerOperationAccess = {
   audience: ["session", "service-token", "api-key", "bearer-jwt", "system"],
   scope: "mcp:write",
 };
+// The task ledger is the schedules/jobs surface (schedules:list),
+// which first appears in the tenant persona composition
+// (nav-config personaCompositions; #7838/#7946) — tenant minimum,
+// identical to the A2A list_tasks door. Every other screener
+// operation is consumer research/execution. Declaring tasks
+// consumer would silently widen the ledger to consumer callers.
+const TENANT_READ: ScreenerOperationAccess = {
+  persona: "tenant",
+  audience: ["session", "service-token", "api-key", "bearer-jwt", "system"],
+  scope: "mcp:read",
+};
 
 export const SCREENER_OPERATION_ACCESS: Record<
   ScreenerOperationName,
@@ -161,7 +174,7 @@ export const SCREENER_OPERATION_ACCESS: Record<
   screener_latest_read: CONSUMER_READ,
   screener_run_read: CONSUMER_READ,
   screener_history_list: CONSUMER_READ,
-  screener_tasks_list: CONSUMER_READ,
+  screener_tasks_list: TENANT_READ,
 };
 
 /** API operation id (OpenAPI operationId, catalogue id): api_<remainder>. */

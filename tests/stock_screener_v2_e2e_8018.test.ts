@@ -84,7 +84,7 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
         generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
       }),
     });
-    const res = await executeScreenerOperation("screen_run", req, {} as never, undefined, caller, {
+    const res = await executeScreenerOperation("api_screener_screen_run", req, {} as never, undefined, caller, {
       service,
       classifyCaller: asConsumer,
     });
@@ -92,8 +92,8 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
     const body = (await res.json()) as Record<string, any>;
     expect(body.totalScanned).toBe(100);
     expect(body.pdfKey).toBe("screener:pdf:abc");
-    expect(body.reportUrl).toContain("report.pdf?key=");
-    expect(body.xlsxUrl).toContain("report.xlsx?key=");
+    expect(body.reportUrl).toContain("reports.pdf?key=");
+    expect(body.xlsxUrl).toContain("reports.xlsx?key=");
     // Delivery legs: resolved on, Slack + email configured, PDF on.
     expect(spec.deliver).toBe(true);
     expect(spec.delivery.pushToSlack).toBe(true);
@@ -105,7 +105,7 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
   it("recorded run reads back through history and the report download", async () => {
     const service = dispatchService(async () => ({ results: [engineResult()] }));
     const history = await executeScreenerOperation(
-      "history",
+      "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
       {} as never, undefined, caller, { service, classifyCaller: asConsumer },
     );
@@ -116,8 +116,8 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
     expect(hbody.result[0].pdfKey).toBe("screener:pdf:abc");
 
     const pdf = await executeScreenerOperation(
-      "report_pdf",
-      new Request("https://platform.internal/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc"),
+      "api_screener_report_pdf_download",
+      new Request("https://platform.internal/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aabc"),
       {} as never, undefined, caller, { service, classifyCaller: asConsumer },
     );
     expect(pdf.status).toBe(200);
@@ -133,7 +133,7 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ universe: "NASDAQ100", dataMode: "yahoo-only", providerId: "yahoo" }),
     });
-    const res = await executeScreenerOperation("screen_run", req, {} as never, undefined, caller, {
+    const res = await executeScreenerOperation("api_screener_screen_run", req, {} as never, undefined, caller, {
       service,
       classifyCaller: asConsumer,
     });
@@ -146,7 +146,7 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
   it("audience refusal code resolves in the outcome catalog", async () => {
     const service = dispatchService(async () => ({ results: [engineResult()] }));
     const res = await executeScreenerOperation(
-      "history",
+      "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
       {} as never, undefined, caller,
       { service, classifyCaller: async () => null },
@@ -160,7 +160,7 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
   it("unbound run ledger is a catalogued coded 503, not silent 0 runs", async () => {
     const service = createScreenerService({} as never, { audit: () => {} });
     const res = await executeScreenerOperation(
-      "history",
+      "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
       {} as never, undefined, caller, { service, classifyCaller: asConsumer },
     );

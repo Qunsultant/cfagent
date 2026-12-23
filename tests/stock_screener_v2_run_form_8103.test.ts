@@ -103,7 +103,7 @@ describe("#8103 generated run form accepts the exact page form data", () => {
 
   it("extra caller formData keys can never AJV-block a generated form (projection)", () => {
     const descriptor = EQUITY_GENERATED_SECTIONS.find(
-      (section) => section.id === "invhub.equity.run-screen",
+      (section) => section.id === "invhub.equity.new-screen",
     )!;
     const derived = deriveGeneratedSection(publishedDoc(), descriptor);
     const projected = projectFormDataToSchema(
@@ -172,7 +172,7 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildStockScreenRunPayload(PAGE_SELECTION)),
     });
-    const res = await executeScreenerOperation("screen_run", req, {} as never, undefined, caller, {
+    const res = await executeScreenerOperation("api_screener_screen_run", req, {} as never, undefined, caller, {
       service,
       classifyCaller: async () => "consumer" as const,
     });
@@ -183,7 +183,7 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
     expect(spec.delivery.generatePdf).toBe(PAGE_SELECTION.generatePdf);
 
     const history = await executeScreenerOperation(
-      "history",
+      "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
       {} as never, undefined, caller,
       { service, classifyCaller: async () => "consumer" as const },
