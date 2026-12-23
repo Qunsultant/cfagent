@@ -60,7 +60,7 @@ import {
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 import { controlOptionsStageViaDoor } from "../src/supra/suprares/doors/optionsStageControlDoor";
 import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

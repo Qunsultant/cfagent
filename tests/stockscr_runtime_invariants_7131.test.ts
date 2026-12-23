@@ -59,7 +59,7 @@ describe("stockscr runtime invariants (#7131)", () => {
     // The binding stays retired (#6836): no SCREENER_WORKFLOW binding.
     expect(read("wrangler.jsonc")).not.toContain("SCREENER_WORKFLOW");
     // Exactly one job:screener definition in the catalogue.
-    const catalog = read("src/config/jobDefinitionCatalog.ts");
+    const catalog = read("src/supra/supraflo/core/jobDefinitionCatalog.ts");
     expect(catalog.match(/id: "screener"/g)?.length ?? 0).toBe(1);
     // No live reference to the retired class anywhere in the seam or dispatch.
     expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain("ScreenerScreenWorkflow");

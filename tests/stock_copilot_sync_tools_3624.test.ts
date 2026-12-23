@@ -19,7 +19,7 @@ import React from "react";
 import {
   SYNCHRONOUS_MCP_TOOLS,
   isSynchronousMcpTool,
-} from "../src/config/asyncJobModes";
+} from "../src/supra/supraflo/core/asyncJobModes";
 import { renderInlineFormatted } from "../src/client/chat/renderInlineFormatted";
 import { handleOpenaimpMcpHttpRequest } from "../src/mcps/openaimp/handler";
 import type { OpenaimpMcpHandlerContext } from "../src/mcps/openaimp/handler";

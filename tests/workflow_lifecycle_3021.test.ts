@@ -27,7 +27,7 @@ import {
   runFromJobs,
   type WorkflowRun,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 function job(overrides: Partial<WorkflowRunJobRow> = {}): WorkflowRunJobRow {
   return {

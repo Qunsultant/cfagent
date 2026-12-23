@@ -31,15 +31,15 @@ import {
   feedStepDepsForWorkflow,
   generateStepDepsForWorkflow,
 } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { screenerStepDepsForWorkflow } from "../src/services/screenerPipelineJobs";
-import { createWorkflowResearchStepDeps } from "../src/workflows/researchWorkflowStageDeps";
+import { screenerStepDepsForWorkflow } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
+import { createWorkflowResearchStepDeps } from "../src/supra/supraflo/adapters/researchWorkflowStageDeps";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner.deprecated";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { registerResearchSteps } from "../src/services/researchPipelineJobs";
+import { registerResearchSteps } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../src/services/researchEnrichHandoff";
 import type { ResearchReport } from "../src/services/researchPipeline";
@@ -97,7 +97,7 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("screenerStepDepsForWorkflow body", () => {
     expectNoStubWiring(
       "screenerStepDepsForWorkflow",
-      functionBody(readSrc("src/services/screenerPipelineJobs.ts"), "screenerStepDepsForWorkflow"),
+      functionBody(readSrc("src/supra/supraflo/adapters/screenerPipelineJobs.ts"), "screenerStepDepsForWorkflow"),
     );
   });
 
@@ -105,7 +105,7 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
     expectNoStubWiring(
       "optionsChainStepDepsForWorkflow",
       functionBody(
-        readSrc("src/services/optionsChainPipelineJobs.ts"),
+        readSrc("src/supra/supraflo/adapters/optionsChainPipelineJobs.ts"),
         "optionsChainStepDepsForWorkflow",
       ),
     );
@@ -114,7 +114,7 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("createWorkflowResearchStepDeps body", () => {
     expectNoStubWiring(
       "createWorkflowResearchStepDeps",
-      functionBody(readSrc("src/workflows/researchWorkflowStageDeps.ts"), "createWorkflowResearchStepDeps"),
+      functionBody(readSrc("src/supra/supraflo/adapters/researchWorkflowStageDeps.ts"), "createWorkflowResearchStepDeps"),
     );
   });
 
