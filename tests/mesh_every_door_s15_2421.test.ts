@@ -657,8 +657,14 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #8127: run_options_strategy_screen + options_copilot_stage_control
     // are direct SupraRes doors now, no longer mesh-door commands —
     // out of this family, exactly like the screener door (#7838).
+    // #8340/#8358: Trading + SupraDoc report tools are Declared
+    // Doors in their capability homes — out of this family.
+    const directDoorOps = new Set([
+      ...EXPECTED_CHAT_OPS.TradingAgent,
+      ...EXPECTED_CHAT_OPS.SupraDoc,
+    ]);
     expect([
-      ...union,
+      ...union.filter((op) => !directDoorOps.has(op)),
       // #5976: the OODA config door — one command on the OrchestratorAgent
       // (researchConfigForMcp), no census door class of its own, so it joins
       // this family as a standalone exactly like #4066's stage-control door.

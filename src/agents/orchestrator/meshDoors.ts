@@ -41,13 +41,9 @@
  * idempotency) is touched.
  *
  * Batch B (#2349, G1) added the TradingAgent and ReportAssetAgent
- * doors; the TradingAgent family has since moved to SupraExe
- * (src/supra/supraexe/doors/tradingDoor.ts, Declared Doors).
- * doors below, under the same discipline. Addressing is per-user:
- * each door resolves the ACTING user's own instance through the
- * fleet's one instance-name scheme per agent (tradingAgentName /
- * reportAssetAgentName — the bare "trading" / "default" instances
- * belong to the configured service identity alone, #1185).
+ * doors; both families have since moved home (TradingAgent to
+ * SupraExe Declared Doors; report assets to SupraDoc Declared
+ * Doors, #8358 — no report code remains in this module).
  *
  * Batch B deliberately did NOT expose the TradingAgent approval
  * door: executeApprovedOrder, startTradeApproval, and
@@ -112,13 +108,6 @@ import {
 } from "../../payments/ledger";
 import type { JobStatusRouteDeps } from "../../server/routes/handlers/jobStatus";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import {
-  getSupraDocReportAsset,
-  listSupraDocReportAssets,
-  generateSupraDocReportAsset,
-  SupraDocReportAssetUnavailableError,
-  type ReportAssetMeta,
-} from "@supra/doc";
 import type {
   JobDefinition,
   JobInstanceRecord,
@@ -1671,119 +1660,6 @@ export async function getPaymentsOverviewViaDoor(
   const todaySpentCents = await door.todaySpent();
   const recentPayments = await door.listPayments(limit);
   return { todaySpentCents, recentPayments };
-}
-
-// ---------------------------------------------------------------------------
-// Report-asset door (#2349) — list + get, owner-scoped, via the
-// SupraDoc seam (#7214). The deprecated ReportAssetAgent no longer
-// serves any door: list reads the D1 read projection
-// (agentdb.reports.list, filtered by the acting login) and get
-// reads the one SupraDoc fetch behind a D1-row owner check. No
-// REPORT_ASSET_AGENT instance is resolved here — the door never
-// touches the Durable Object.
-// ---------------------------------------------------------------------------
-
-export interface ReportAssetsDoorResult {
-  assets: ReportAssetMeta[];
-}
-
-/**
- * List the acting user's report assets (metadata only, newest
- * first) from the D1 read projection — the assets the SupraDoc
- * writer generated for them. Owner-scoped: the D1 adapter filters
- * by the acting login, so a caller only ever sees their own rows.
- * Assets generated under the service identity (e.g. via the A2A
- * door) are listed only for a turn acting as that identity.
- *
- * An unbound AGENT_DB fails honestly as door_unavailable.
- */
-export async function listReportAssetsViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  limit = 20,
-): Promise<ReportAssetsDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  try {
-    const assets = await listSupraDocReportAssets(env, login, limit);
-    return { assets };
-  } catch (err) {
-    if (err instanceof SupraDocReportAssetUnavailableError) {
-      throw new MeshDoorError(
-        "door_unavailable",
-        "Report assets are unavailable: AGENT_DB is not bound on this deployment.",
-      );
-    }
-    throw err;
-  }
-}
-
-export interface ReportAssetDoorResult {
-  key: string;
-  fileName: string;
-  byteLength: number;
-  bytesBase64: string;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
-
-/**
- * Fetch one of the acting user's report assets by key, shaped
- * exactly as the report-asset A2A door shapes it (reportAsset
- * A2A dispatch: key, fileName, byteLength, bytesBase64).
- *
- * Owner-scoped: the seam finds the canonical row for the key's
- * generation id and requires row.userLogin === actingLogin. A
- * missing row, an ownerless row, and a row owned by someone else
- * all read the same way — an honest typed asset_not_found error,
- * never an empty success and never another user's bytes.
- * Legacy blobs with no canonical row stay unservable through the
- * door (fail closed).
- *
- * An unbound AGENT_DB fails honestly as door_unavailable.
- */
-export async function getReportAssetViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  key: string,
-): Promise<ReportAssetDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  let stored: { bytes: Uint8Array; fileName: string } | null;
-  try {
-    stored = await getSupraDocReportAsset(env, login, key);
-  } catch (err) {
-    if (err instanceof SupraDocReportAssetUnavailableError) {
-      throw new MeshDoorError(
-        "door_unavailable",
-        "Report assets are unavailable: AGENT_DB is not bound on this deployment.",
-      );
-    }
-    throw err;
-  }
-  if (!stored) {
-    throw new MeshDoorError(
-      "asset_not_found",
-      `No report asset stored under key "${key}" for this user (or the asset store could not be read).`,
-    );
-  }
-  return {
-    key,
-    fileName: stored.fileName,
-    byteLength: stored.bytes.length,
-    bytesBase64: bytesToBase64(stored.bytes),
-  };
-}
-
-export async function generateReportAssetViaDoor(env: Env, actingLogin: string | undefined | null, input: Record<string, unknown>) {
-  const login = requireActingLogin(actingLogin);
-  const { supraDocMcpDoor } = await import("@supra/doc");
-  return supraDocMcpDoor.dispatch(env, login, "generate_report_asset", input);
 }
 
 // ---------------------------------------------------------------------------

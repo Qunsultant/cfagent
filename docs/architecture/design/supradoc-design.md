@@ -149,3 +149,7 @@ Live verification is blocked while deploy is held by the owner; a merge is
 not a deploy and no live proof is claimed until then. Slice states above
 reflect only what was verified on main at writing (2026-12-11); a slice PR
 that changes a state updates this table in the same PR.
+
+## Reports Declared Doors (#8358)
+
+One declaration per report endpoint in the SupraDoc home; identity from context, fail-closed, owner-scoped seam unchanged. No platform command, no registry besides SupraReg.

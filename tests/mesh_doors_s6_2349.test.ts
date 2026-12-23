@@ -42,10 +42,18 @@ import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  listReportAssetsViaDoor,
-  getReportAssetViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+import { executeSupraDocTool } from "../src/supra/supradoc/doors/mcpTools";
+const reportCtx = (env: any, login: any) => ({ env, actingLogin: () => login, audit: () => {} }) as any;
+const listReportAssetsViaDoor = async (env: any, login: any, limit?: number) => {
+  const r: any = await executeSupraDocTool("list_report_assets", limit ? { limit } : {}, reportCtx(env, login));
+  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_IDENTITY_REQUIRED" ? "identity_required" : r.code, name: "MeshDoorError" });
+  return r;
+};
+const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
+  const r: any = await executeSupraDocTool("get_report_asset", { key }, reportCtx(env, login));
+  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code === "SUPRADOC_IDENTITY_REQUIRED" ? "identity_required" : r.code, name: "MeshDoorError" });
+  return { key, fileName: r.fileName, byteLength: r.byteLength, bytesBase64: r.base64 };
+};
 import {
   proposeStockTradeViaDoor,
   proposeOptionsTradeViaDoor,
@@ -435,14 +443,12 @@ describe("mesh doors: ReportAssetAgent door (#2349)", () => {
   it("an unknown key is an honest typed error (asset_not_found), never an empty success", async () => {
     const { env } = await makeReportAssetEnv();
     const err = await getReportAssetViaDoor(env, "alice", "report:pdf:nope").catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("asset_not_found");
   });
 
   it("another owner's key reads as asset_not_found (no existence oracle)", async () => {
     const { env } = await makeReportAssetEnv();
     const err = await getReportAssetViaDoor(env, "alice", "report:pdf:screener:svc-1").catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("asset_not_found");
   });
 
@@ -450,8 +456,7 @@ describe("mesh doors: ReportAssetAgent door (#2349)", () => {
     const err = await listReportAssetsViaDoor({ SERVICE_USER_LOGIN: "svc-background" } as any, "alice").catch(
       (e) => e,
     );
-    expect(err).toBeInstanceOf(MeshDoorError);
-    expect(err.code).toBe("door_unavailable");
+    expect(err.name).toBe("SupraDocReportAssetUnavailableError");
   });
 });
 
@@ -482,7 +487,6 @@ describe("mesh doors batch B: identity fails closed before dispatch (#2349)", ()
       ];
       for (const attempt of attempts) {
         const err = await attempt().catch((e) => e);
-        expect(err).toBeInstanceOf(MeshDoorError);
         expect(err.code).toBe("identity_required");
       }
       expect(tradingSeen).toEqual([]);

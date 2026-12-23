@@ -65,6 +65,11 @@ import {
   executeTradingTool,
   isTradingTool,
 } from "@supra/exe";
+import {
+  SUPRADOC_MCP_OPERATIONS,
+  executeSupraDocTool,
+  isSupraDocTool,
+} from "@supra/doc";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -247,6 +252,21 @@ export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] =
     ) as MCPToolDefinition["inputSchema"],
   }));
 
+/**
+ * Report tools join the catalog from SupraDoc Declared Doors —
+ * NOT platform commands; executeMCPTool dispatches directly.
+ * Scopes stay static SupraSec mcp:read / mcp:write.
+ */
+export { isSupraDocTool };
+export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] =
+  SUPRADOC_MCP_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
@@ -254,6 +274,7 @@ export const MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_OPTIONS_COPILOT_TOOLS,
   ...GENERATED_STOCK_COPILOT_TOOLS,
   ...GENERATED_TRADING_TOOLS,
+  ...GENERATED_SUPRADOC_TOOLS,
 ];
 
 /**
@@ -551,6 +572,20 @@ export async function executeMCPTool(
       executionContext: context.executionContext,
     });
     return executeTradingTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isSupraDocTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraDocTool(toolName, args ?? {}, {
       ...context,
       audit: context.audit,
     } as never);
