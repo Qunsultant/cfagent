@@ -63,7 +63,7 @@ import {
 } from "../src/services/accountBindings";
 import { defaultAccountTypeForCallback } from "../src/config/accountBindings";
 import { TradingPlatformRegistry } from "../src/trading";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -321,7 +321,6 @@ describe("recordScheduleCallbackRun ledger stamping (#6301)", () => {
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousOptionsAnalysis",
       { userLogin: "venus" },
       { id: "sched-6301-blank" },
@@ -346,7 +345,6 @@ describe("recordScheduleCallbackRun ledger stamping (#6301)", () => {
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousOptionsAnalysis",
       { userLogin: "venus", brokerId: "etrade", mode: "paper", accountType: "options", accountId: "ET-1" },
       { id: "sched-6301-stamped" },
@@ -372,7 +370,6 @@ describe("recordScheduleCallbackRun ledger stamping (#6301)", () => {
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       { userLogin: "alice", brokerId: "etrade", mode: "paper", accountType: "stock", accountId: "ET-GONE" },
       { id: "sched-6301-legacy" },

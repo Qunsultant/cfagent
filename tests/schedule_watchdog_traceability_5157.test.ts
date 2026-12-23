@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { watchdogMissedSchedules } from "../src/agents/orchestrator/scheduleWatchdog";
+import { watchdogMissedSchedules } from "../src/supra/supratik/core/scheduleWatchdog";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
