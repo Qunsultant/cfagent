@@ -22,8 +22,8 @@
  * drives the generic steps.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import {
   createBuiltinStepRegistry,
   GOAL_SCREEN_ON_MARKET_CHAIN,
@@ -38,7 +38,7 @@ import {
   registerEnrichStep,
   ENRICH_APPLY_STEP,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   registerAnalyzeStep,
   ANALYZE_APPLY_STEP,

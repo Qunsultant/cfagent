@@ -95,7 +95,7 @@ import {
   mergeLedgerRuns,
 } from "../src/services/unifiedLedger";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   goalToRecord,
   recordToGoal,

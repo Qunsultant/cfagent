@@ -20,10 +20,10 @@ import { describe, it, expect } from "vitest";
 import {
   attachWorkflowRuns,
   WORKFLOW_RUNS_LEDGER_SYSTEM,
-} from "../src/services/runLedgerWorkflowRuns";
+} from "../src/supra/supraflo/core/runLedgerWorkflowRuns";
 import { classifyRunKind } from "../src/services/runLedgerKinds";
 import { legacySchedulesRedirect } from "../src/client/schedulesHomeView";
-import type { WorkflowRun } from "../src/services/workflowRuns";
+import type { WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
 
 function run(overrides: Partial<WorkflowRun> = {}): WorkflowRun {

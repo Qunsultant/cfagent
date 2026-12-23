@@ -19,7 +19,7 @@
 import { describe, it, expect } from "vitest";
 import { researchReportToStoreInput } from "../src/workflows/researchCanonicalLeg";
 import { runSummaryFromReport } from "../src/services/runSummaries";
-import { runFromReportDocument } from "../src/services/workflowRuns";
+import { runFromReportDocument } from "../src/supra/supraflo/core/workflowRuns";
 import type { ResearchReport } from "../src/services/researchPipeline";
 
 function report(overrides: Partial<ResearchReport> = {}): ResearchReport {

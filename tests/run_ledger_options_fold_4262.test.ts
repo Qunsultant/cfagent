@@ -15,9 +15,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { attachWorkflowRuns } from "../src/services/runLedgerWorkflowRuns";
+import { attachWorkflowRuns } from "../src/supra/supraflo/core/runLedgerWorkflowRuns";
 import { classifyRunKind } from "../src/services/runLedgerKinds";
-import type { WorkflowRun } from "../src/services/workflowRuns";
+import type { WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const panelSource = readFileSync(

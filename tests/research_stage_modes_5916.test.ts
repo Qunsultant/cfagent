@@ -11,7 +11,7 @@
  *    invalid JSON refuses by name — a typo never silently keeps the job mode.
  */
 import { describe, it, expect } from "vitest";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import { resolveResearchStageModes } from "../src/config/researchJobConfig";
 
 const build = (stageModes?: Record<string, Record<string, string>>) =>

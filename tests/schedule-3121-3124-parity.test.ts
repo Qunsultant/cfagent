@@ -89,7 +89,7 @@ import {
 } from "../src/data/d1JobRunRecordAdapter";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { compileGoal } from "../src/orchestrate";
 import { MockD1Database } from "./mock-d1";

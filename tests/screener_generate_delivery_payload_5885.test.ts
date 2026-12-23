@@ -32,7 +32,7 @@ import {
   type GenerateJobDefinition,
   type GenerateReportDocument,
 } from "@supra/doc";
-import { buildScreenerMarketOutcome } from "../src/services/screenerPipelineJobs";
+import { buildScreenerMarketOutcome } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import {
   GENERATE_APPLY_STEP,
   registerGenerateStep,
