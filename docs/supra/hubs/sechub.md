@@ -238,7 +238,7 @@ key fails closed) — check whether #6819 can close.
 
 ## 9. References
 
-- Fleet operating plan: `docs/agentic-org/operating-plan.md`
+- Fleet operating plan: `docs/plans/agentic-fleet-operating-plan.md`
 - Security-out-of-DO program: #6803 (Phase 0 #6804; slices #6837, #6989, #7036,
   #7080, #7126, #7143, #7173)
 - Security Hub service catalog (12 services):

@@ -17,7 +17,7 @@ Owner lane: CBO-mlops (`lane:cbo-mlops`). Hub document, consolidated
 2026-12-22 from `docs/agentic-org/platforms-cbo.md` (documentation reorganization slice 2,
 Qunsultant/cfagent#8051); the original is archived path-mirrored at
 `archive/docs/agentic-org/platforms-cbo.deprecated.md`. Companion to the fleet
-operating plan (`docs/agentic-org/operating-plan.md`); this document
+operating plan (`docs/plans/agentic-fleet-operating-plan.md`); this document
 holds the CBO-mlops lane's hub substance so the overall plan holds no
 lane's work. Capability detail stays in the capability documents;
 this document defines the hub and links them. Hubs overview:
@@ -30,7 +30,7 @@ BizHub is the business architecture and commercial hub of SupraHub: the product 
 ## Hub substance (consolidated from the lane platform document)
 
 Owner lane: CBO-mlops (`lane:cbo-mlops`). Companion to the fleet operating plan
-(`docs/agentic-org/operating-plan.md`); this doc holds the CBO lane's substance so the
+(`docs/plans/agentic-fleet-operating-plan.md`); this doc holds the CBO lane's substance so the
 overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
@@ -155,7 +155,7 @@ consumes when it lands — CBO does not build it.
 
 ## 6. References
 
-- Fleet operating plan: `docs/agentic-org/operating-plan.md`
+- Fleet operating plan: `docs/plans/agentic-fleet-operating-plan.md`
 - Unidirectional program: #6928 (slices 1–6 closed; #6935 open, fix slices 1–5 merged + S6 D7 re-wire in this PR)
 - One-Way process: #7048 (CPO); seed audit #7049
 - One Agent Platform program: #7118 (CAIO)

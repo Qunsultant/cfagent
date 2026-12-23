@@ -1,3 +1,9 @@
+# @deprecated — superseded by `docs/operations/operating-model.md`
+#
+# Deprecated 2026-12-23 (#8297, parent SupraOne #8287): consolidated
+# into `docs/operations/operating-model.md`, archived path-mirrored here. Do not edit;
+# successor above is live. Archived original below.
+
 ---
 type: index
 hub: platform

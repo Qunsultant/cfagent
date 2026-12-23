@@ -1314,10 +1314,10 @@ Workflow changes are security-sensitive and require appropriate review.
 
 Collaboration substance — structured identity, handoffs, event routes,
 canonical state, autonomy envelopes — lives in
-[`../collaboration/`](../collaboration/index.md) (operating model);
-channel cadence in [`../communication/`](../communication/index.md).
+[`../collaboration/`](../operations/operating-model.md) (operating model);
+channel cadence in [`../communication/`](../operations/operating-model.md).
 Claiming, parallel streams, and the exception record moved to
-[`collaboration-and-exceptions.md`](collaboration-and-exceptions.md)
+[`docs/operations/operating-model.md`](../operations/operating-model.md)
 under #7724 — process document indexed in
 [`process-index.md`](process-index.md). This section is a pointer only;
 those documents govern their domains, and this document keeps the
