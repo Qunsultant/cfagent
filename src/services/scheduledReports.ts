@@ -903,7 +903,7 @@ export async function refreshCanonicalReportPdfFields(
       input.userLogin,
     );
     if (!row) return { status: "missing-row", reason: `no canonical row for generation ${input.generationId} owned by ${input.userLogin}` };
-    const reportUrl = `${appBaseUrl(env)}/api/v2/screener/report.pdf?key=${encodeURIComponent(input.pdfKey)}`;
+    const reportUrl = `${appBaseUrl(env)}/api/v2/screener/reports.pdf?key=${encodeURIComponent(input.pdfKey)}`;
     const incoming = {
       pdfKey: input.pdfKey,
       pdfStatus: input.pdfStatus ?? "generated",
@@ -2082,7 +2082,7 @@ export function scheduledReportPdfUrl(source: string, body: unknown): string | u
     const pdfKey =
       parsed?.pdfKey ?? parsed?.result?.pdfKey ?? (parsed?.format === "pdf" ? parsed?.key : undefined);
     if (typeof pdfKey === "string" && pdfKey) {
-      if (source === "screener") return `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`;
+      if (source === "screener") return `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`;
       if (source === "options_scanner") return `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #2162: strategy screens store their report under the same options
       // key families, so they serve from the same options route.

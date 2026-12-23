@@ -91,6 +91,7 @@ import {
 import { generateStrategyReportCsv, generateStrategyReportPdf, generateStrategyReportXlsx, strategyReportFileName, type StrategyReportArtifactOutcome, type StrategyReportInput } from "@supra/doc";
 import type { OptionScreenResult } from "../../../types";
 import type { ScreenerRunResult } from "../ports/screenerPorts";
+import { agentDbBinding, reportsBucketBinding } from "../../../config/envBindings";
 import type { PlatformContext } from "../../supraset/core/platformContext";
 import { screenerPlatformContextFor } from "./screenerPlatformContext";
 import {
@@ -193,8 +194,11 @@ export function createScreenerDoors(
     typeof depsOrUserLogin === "string"
       ? { userLogin: depsOrUserLogin }
       : depsOrUserLogin;
-  const bindings = env ?? {};
-  const { AGENT_DB, REPORTS_BUCKET } = bindings;
+  // Bindings arrive through the one env port (envBindings) —
+  // doors never read AGENT_DB / REPORTS_BUCKET directly.
+  const bindings = (env ?? {}) as Record<string, unknown>;
+  const AGENT_DB = agentDbBinding(env);
+  const REPORTS_BUCKET = reportsBucketBinding(env);
   // #7743: resolved once per doors instance from catalogue defaults.
   const platformContext = screenerPlatformContextFor({
     serviceId: deps.serviceId,

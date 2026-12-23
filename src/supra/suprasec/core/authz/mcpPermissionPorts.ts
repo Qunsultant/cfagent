@@ -93,8 +93,8 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { ObligationAuditWriter } from "@supra/sec/authz/obligations";
 import { createExecutionStore, type ExecutionRecord, type ExecutionSeal } from "../../../../mcps/openaimp/executionStore";
 import {
+  SCREENER_OPERATION_ACCESS,
   SCREENER_OPERATION_NAMES,
-  SCREENER_OPERATION_SCOPES,
   screenerMcpToolName,
 } from "../../../suprares/doors/screenerNames";
 
@@ -361,15 +361,13 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   browser_snap_transaction: "mcp:write",
   browser_capture_page: "mcp:write",
   slack_dispatch_transaction_snap: "mcp:write",
-  // #2488: the generated screener door — starting a screen workflow
-  // changes state (and is budget-gated inside the door when
-  // monetization is on); the command itself moves no money.
-  // All 12 generated screener tools, derived from the one operation
-  // definition — registered on the v2 MCP server, scopes declared here.
+  // #7949: all 12 screener MCP doors declare scope in the one
+  // definition (SCREENER_OPERATION_ACCESS) — generated here,
+  // never hand-listed.
   ...Object.fromEntries(
     SCREENER_OPERATION_NAMES.map((name) => [
       screenerMcpToolName(name),
-      SCREENER_OPERATION_SCOPES[name] === "write" ? "mcp:write" : "mcp:read",
+      SCREENER_OPERATION_ACCESS[name].scope,
     ]),
   ),
   // #2581: the mesh options-strategy door — runs the options
