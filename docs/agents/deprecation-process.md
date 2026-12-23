@@ -35,6 +35,16 @@ If none of these is true, the code is not deprecated — it is fixed, moved on
 touch, or split on touch instead. Deprecation is never a way to abandon code
 that still owns something.
 
+**Planned future use is not deprecation.** Code with a planned future use —
+named in a registry or catalogue, tracked by an open issue, or owned by a
+named lane with a stated purpose — is **kept**, even with zero current
+callers. Zero callers alone never makes code a deprecation candidate. Only
+an **orphan** — no registry/catalogue entry, no tracking issue, no named
+owner, no stated purpose — is a candidate, and candidacy still requires
+all twelve §9 criteria before anything archives. When in doubt, the
+evidence record must state the planned-use check result explicitly:
+registry entry, issue, and owner searched, with what was found.
+
 ## 2. Step 1 — Extract deterministic ownership; prove zero callers both ways
 
 Before anything is renamed:
@@ -207,6 +217,14 @@ all twelve criteria, recorded per file in the structured evidence record
 12. **Mechanical gate** — Policy Gate fails any archive rename missing
     the structured evidence record (§10). Prose claims in a PR body are
     not evidence.
+
+**Planned-future-use rule (applies to criteria 4 and 9):** zero current
+callers does not prove dead code. If the code has a planned future use —
+a registry/catalogue entry, an open tracking issue, or a named owner with
+a stated purpose — it is kept, not deprecated. Only an orphan (no
+registry entry, no issue, no owner, no stated purpose) is a candidate,
+and the evidence record must show the planned-use search and its result
+before any archive rename.
 
 ## 10. Structured evidence record and mechanical enforcement
 

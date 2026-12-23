@@ -108,6 +108,13 @@ the conflict is corrected in the same PR that finds it.
     structured evidence record. Prose claims in a PR body are not
     evidence.
 
+**Planned future use is kept:** zero current callers does not prove dead
+code. Code named in a registry/catalogue, tracked by an open issue, or
+owned by a named lane with a stated purpose is kept; only an orphan — no
+registry entry, no issue, no owner, no stated purpose — is a deprecation
+candidate, and the evidence record shows the planned-use search
+(deprecation-process §1/§9).
+
 The same standard applies in mirror image to creation: a new
 implementation that duplicates an existing one fails Create on reuse
 proof, and the duplicate-creation reuse evidence is part of the
