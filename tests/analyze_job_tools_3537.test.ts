@@ -23,7 +23,7 @@ import {
   ListAnalyzeJobsCommand,
   ManageAnalyzeJobCommand,
 } from "../src/mcps/openaimp/analyzeJobCommands";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";

@@ -36,7 +36,6 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  MeshDoorError,
   sendTransactionSnapViaDoor,
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
@@ -45,6 +44,7 @@ import {
   type TransactionSnapDoorInput,
   type PreTradeApprovalDraftDoorInput,
 } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,

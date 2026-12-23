@@ -96,7 +96,7 @@ import {
   runOptionsStrategyAction,
   type OptionsStrategyIntent,
 } from "../../../agents/nlqOptionsStrategy";
-import { MeshDoorError, requireActingLogin } from "../../../agents/orchestrator/meshDoors";
+import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
