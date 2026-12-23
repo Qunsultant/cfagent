@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createState, getSession, listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { createState, getSession, listSessionFamilyEntries } from "@supra/sec";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { createOidcProvider, type OidcProviderOptions } from "@supra/sec/identity/oidcProvider";
 import type { Env } from "../src/types";

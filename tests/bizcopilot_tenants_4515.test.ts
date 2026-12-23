@@ -17,7 +17,7 @@ import {
 } from "../src/services/bizCopilotTenants";
 import type { CommercialStore, TenantSettingsRecord, CommercialAccountRecord } from "../src/data/commercialPorts";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
-import type { StoreOperators, StoreOperatorEntry } from "../src/data/storeOperatorsPorts";
+import type { StoreOperators, StoreOperatorEntry } from "@supra/sec";
 
 const OPERATOR = "op@example.com";
 const NON_OPERATOR = "mallory@example.com";

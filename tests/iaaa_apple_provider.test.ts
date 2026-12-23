@@ -15,7 +15,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createState, listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { createState, listSessionFamilyEntries } from "@supra/sec";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { getAppleClientSecretExpiry, mintAppleClientSecret } from "@supra/sec/identity/appleClientSecret";
 import { createOidcProvider, type OidcProviderOptions } from "@supra/sec/identity/oidcProvider";

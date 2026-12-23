@@ -28,7 +28,7 @@
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type {
   ScheduledCallbacksDeps,

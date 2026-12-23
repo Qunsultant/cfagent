@@ -18,7 +18,7 @@ import {
   createStockCopilotPositionPort,
 } from "../src/data/createStockCopilotStorePorts";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
-import { createUserRequestQuotaPort } from "../src/data/createUserRequestQuotaPorts";
+import { createUserRequestQuotaPort } from "@supra/sec";
 import { DatabaseORM } from "../src/data/ormFacade";
 
 function db() {

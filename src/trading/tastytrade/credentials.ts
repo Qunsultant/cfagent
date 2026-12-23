@@ -21,7 +21,7 @@ import { TASTYTRADE_CONFIG } from "../../config/tastytrade";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../../data/d1CredentialAdapter";
+} from "@supra/sec";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 
 export type TastytradeSide = "paper" | "live";

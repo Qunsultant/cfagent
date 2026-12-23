@@ -134,7 +134,7 @@ vi.mock("../src/services/marketDataResearch", () => ({
 
 import worker from "../src/server";
 import { PREMIUM_GATEWAY_INSTANCE } from "../src/server";
-import { createSession } from "@supra/sec/sessions/session";
+import { createSession } from "@supra/sec";
 import type { Env, X402PaymentProof } from "../src/types";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
