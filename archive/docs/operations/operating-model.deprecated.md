@@ -1,3 +1,4 @@
+<!-- superseded-by: docs/supra/supraone.md (SupraOne #8287, CBO takeover after CAIO #8297) -->
 # Operating model — communication, collaboration, coordination
 
 > Single document (owner direction 2026-12-23, #8297, parent SupraOne
