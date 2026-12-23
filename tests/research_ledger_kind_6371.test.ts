@@ -23,8 +23,8 @@ import { describe, it, expect } from "vitest";
 import {
   engineFamilyForReportOnlyRun,
   runFromReportDocument,
-} from "../src/services/workflowRuns";
-import { attachWorkflowRuns } from "../src/services/runLedgerWorkflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
+import { attachWorkflowRuns } from "../src/supra/supraflo/core/runLedgerWorkflowRuns";
 
 function run(engineFamily: Parameters<typeof runFromReportDocument>[0]["engineFamily"]) {
   return runFromReportDocument({

@@ -46,7 +46,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { buildJobRunRecord, scheduleIdToLedgerJobId } from "../src/services/jobRunRecords";
+import { buildJobRunRecord, scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { RETENTION_DISPATCH_CRON } from "../src/services/heartbeatDueChecks";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";

@@ -65,7 +65,7 @@ import {
   JOB_DEFINITION_SPECS,
   listJobDefinitionSpecs,
   resolveJobDefinitionSpec,
-} from "../src/config/jobDefinitionCatalog";
+} from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import {

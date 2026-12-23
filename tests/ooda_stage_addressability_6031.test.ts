@@ -20,13 +20,13 @@ import {
   addressableStages,
   JOB_DEFINITION_SPECS,
   jobDefinitionSpec,
-} from "../src/config/jobDefinitionCatalog";
-import { resolveEnumSource } from "../src/config/jobDefinitionParamRegistry";
+} from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { resolveEnumSource } from "../src/supra/supraflo/core/jobDefinitionParamRegistry";
 import {
   bindJobDefinitionParams,
   bindStageOverrides,
-} from "../src/services/jobDefinitionParamBinders";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
+} from "../src/supra/supraflo/core/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { researchUniverseIds } from "../src/trading";
 
 const RESEARCH_KINDS = ["feed", "enrich", "analyze", "generate", "deliver", "evaluate"];

@@ -26,7 +26,7 @@ import {
   JOB_RUN_TRIGGERS,
   normalizeJobRunTrigger,
 } from "../src/data/jobRunRecordPorts";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

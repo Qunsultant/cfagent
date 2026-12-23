@@ -53,7 +53,7 @@ import {
 import {
   buildScreenerJobDefinition,
   overlayEngineDelivery,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { shardCommandFor } from "../src/workflows/screenerCollation";
 import { planInitialFollowups, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {

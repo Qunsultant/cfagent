@@ -33,7 +33,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
@@ -54,7 +54,7 @@ import {
   SCREENER_STORE_STEP,
   screenerFamilyJobIds,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";

@@ -125,7 +125,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(engine).not.toContain("function shardScanRunId");
     expect(engine).not.toContain("`shard-scan:${chainId}:${symbol}`");
     for (const rel of [
-      "src/services/optionsChainPipelineJobs.ts",
+      "src/supra/supraflo/adapters/optionsChainPipelineJobs.ts",
       "src/services/shardExecutors.ts",
     ]) {
       expect(read(rel)).toContain('import { shardScanRunId } from "./executionTreeIds"');

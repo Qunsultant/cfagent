@@ -13,7 +13,7 @@ import {
   EVALUATE_APPLY_STEP,
   assertResearchAopCompliance,
   registerResearchSteps,
-} from "../src/services/researchPipelineJobs";
+} from "../src/supra/supraflo/adapters/researchPipelineJobs";
 
 describe("Issue #5119 (Sub-issue 3 of #5109) — Research AOP Compliance", () => {
   it("externalizes OODA budget, guard window, and concurrency caps via resolveResearchJobConfig", () => {

@@ -14,13 +14,13 @@
  * the leg resolves the generic steps.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { ENRICH_APPLY_STEP } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,
   SCREENER_NODE_STEPS,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 function marketCommand(): WorkflowJobCommand {

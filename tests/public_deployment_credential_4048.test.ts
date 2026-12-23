@@ -33,7 +33,7 @@ import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSou
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";

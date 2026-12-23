@@ -35,14 +35,14 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
-import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
+import { ensureEnrichPipelineJobs } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import {
@@ -50,7 +50,7 @@ import {
   readGoalOptionsLegScreen,
   saveGoalOptionsLegDefinition,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
@@ -962,7 +962,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
     // (the D1 residency in production). A second control over
     // DIFFERENT stores (the host residency) must not see it.
     const { buildScreenerJobDefinition, ensureStableScreenerJob } = await import(
-      "../src/services/screenerPipelineJobs"
+      "../src/supra/supraflo/adapters/screenerPipelineJobs"
     );
     const { vocabularyStageNodePath } = await import("../src/supra/supraflo/core/jobPipelineEngine");
     const { createInMemoryJobPipelineStores: freshStores } = await import(
@@ -1087,7 +1087,7 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
 });
 
 import { composeScreenerCollation, projectScreenerAnnounce } from "../src/workflows/screenerCollation";
-import { buildScreenerJobDefinition, ensureScreenerJob, ensureStableScreenerJob } from "../src/services/screenerPipelineJobs";
+import { buildScreenerJobDefinition, ensureScreenerJob, ensureStableScreenerJob } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { vocabularyStageNodePath } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { JobRunOutcome } from "../src/supra/supraflo/core/jobPipelineEngine";
 

@@ -9,7 +9,7 @@
  *  - 5912-P06 a run that names none carries neither (today's default path).
  */
 import { describe, it, expect } from "vitest";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 
 const analyze = (config: Record<string, unknown>) =>
   (buildResearchJobDefinition("r-sel", {

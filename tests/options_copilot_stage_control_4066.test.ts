@@ -46,7 +46,7 @@ import {
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
 import { runOptionsStrategyScreenViaDoor } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";

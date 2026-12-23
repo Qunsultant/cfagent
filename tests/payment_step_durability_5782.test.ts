@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTerminalPaymentError, paymentStepDurability } from "../src/supra/supraflo/config/paymentStepPolicy";
+import { isTerminalPaymentError, paymentStepDurability } from "../src/supra/supraflo/core/paymentStepPolicy";
 import { PaymentNonRetryableError } from "../src/workflows/paymentWorkflowFlow";
 import { PAYMENT_STEP_IDS } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";

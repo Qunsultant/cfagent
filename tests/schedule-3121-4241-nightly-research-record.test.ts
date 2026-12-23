@@ -54,7 +54,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { scheduleIdToLedgerJobId } from "../src/services/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { nightlyResearchDispatchCron } from "../src/services/researchScheduleGuard";
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../src/config/researchJobConfig";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
