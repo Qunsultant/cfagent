@@ -115,7 +115,20 @@ without a merge commit, any declared joint member missing from the
 bundle, or any undeclared successor FAILS the whole proof closed — a
 partial union never closes the old PR. A `workflow_dispatch`
 replay naming an already-merged successor runs the same closure
-retroactively.
+retroactively. The bundle builder passes every JSON payload through
+files, never argv/env: a large old PR (#8346, 677 files) makes the
+absorption JSON exceed Linux `MAX_ARG_STRLEN` (128 KiB per argument),
+and `jq --argjson "$big"` died with `Argument list too long` inside
+`close-superseded` on successor #8354's merge — no proof, no held
+comment, old PR left open dirty; the proof comment likewise caps
+file/evidence lists with counts (full evidence in verifier JSON) to
+fit GitHub's 65,536-char comment limit. Large-PR bundle building is covered
+by a behaviour test. Blob lookups read recursive trees fetched once
+per ref (old head/base, each merge commit; truncated tree falls back
+to the contents API), not one contents call per file, and joint
+`deleted` evidence requires absence from every successor merge tree.
+A bundle-builder failure must still fail closed
+(old PR stays open) and surface as a held alert, never a silent crash.
 
 ### 3.2 Regression Suite (`tests/safe_pr_closure_workflow.test.ts`)
 The tool is covered by 5/5 automated Vitest tests executing in an isolated temporary Git repository:

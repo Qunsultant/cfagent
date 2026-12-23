@@ -78,9 +78,16 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
     console.log(JSON.stringify({ content: Buffer.from(text).toString("base64") }));
   }
 } else if ((m = endpoint.match(/\\/git\\/trees\\/([^?]+)/))) {
-  for (const [sha, p] of (scenario.trees || {})[m[1]] || []) {
-    console.log(sha + "\\t" + p);
+  let entries = (scenario.trees || {})[m[1]];
+  if (!entries) {
+    entries = Object.entries(scenario.blobs || {})
+      .filter(([k]) => k.endsWith("@" + m[1]))
+      .map(([k, sha]) => [sha, k.slice(0, -m[1].length - 1)]);
   }
+  console.log(JSON.stringify({
+    truncated: false,
+    tree: entries.map(([sha, p]) => ({ sha, path: p, type: "blob" })),
+  }));
 } else if (endpoint.includes("/compare/")) {
   if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
   console.log(JSON.stringify(scenario.compare));
@@ -899,5 +906,55 @@ describe("successor-proof verifier (#8112)", () => {
     expect(JSON.parse(verdict.stdout).message).toContain(
       "#3 is not merged",
     );
+  });
+
+  it("bundle builder handles a large PR without passing JSON via argv (#8346 jq failure)", () => {
+    // #8346 changed 677 files; the absorption JSON exceeded Linux
+    // MAX_ARG_STRLEN (128 KiB) when passed to jq via --argjson, so the
+    // close-superseded job crashed before any proof/held comment.
+    const files = Array.from(
+      { length: 500 },
+      (_, i) => `src/supra/supraflo/core/a-very-long-module-name-for-argv-limit-${String(i).padStart(4, "0")}-padding-padding-padding-padding-padding-padding-padding-padding.ts`,
+    );
+    const blobs: Record<string, string> = {};
+    for (const [i, f] of files.entries()) {
+      blobs[`${f}@oldhead`] = `blob${i}`;
+      blobs[`${f}@mergesha`] = `blob${i}`;
+      blobs[`${f}@oldbase`] = `base${i}`;
+    }
+    const bundle = runBundleScenario("8346", "8354", {
+      pulls: {
+        "8346": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "oldbase" },
+            title: "Old (#7948)",
+            body: "Refs #7948",
+            labels: [{ name: "superseded" }],
+          },
+          files,
+        },
+        "8354": {
+          json: {
+            merged: true,
+            merge_commit_sha: "mergesha",
+            title: "New (#7948)",
+            body: "Fixes #7948\nSupersedes #8346",
+          },
+          files,
+        },
+      },
+      blobs,
+      trees: { mergesha: files.map((f, i) => [`blob${i}`, f] as [string, string]) },
+      compare: { files: [] },
+    });
+    expect(bundle.old_files).toHaveLength(500);
+    expect(bundle.absorption).toHaveLength(500);
+    expect(runProof(bundle).status).toBe(0);
+    // Proof comment must fit GitHub's 65,536-char comment limit.
+    const md = runProof(bundle, ["--proof-markdown"]);
+    expect(md.status).toBe(0);
+    expect(md.stdout.length).toBeLessThan(65536);
+    expect(md.stdout).toContain("more (500 total");
   });
 });

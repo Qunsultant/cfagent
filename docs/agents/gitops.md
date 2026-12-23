@@ -1146,7 +1146,11 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    - On mismatch (unabsorbed functional delta, issue mismatch, missing
      declaration, unmerged successor) it alerts on the old PR and does
      **not** close it —
-     harvest the old-only delta or fix the declaration.
+     harvest the old-only delta or fix the declaration. The bundle
+     builder passes JSON through files, never argv/env — a large old PR
+     (#8346, 677 files) overflowed `MAX_ARG_STRLEN` via
+     `jq --argjson` and crashed `close-superseded` silently; a
+     bundle-builder failure must fail closed with a held alert.
    - Manual superseded closure also works: label the old PR `superseded`
      and name the successor in a comment (`Superseded by #<new>` or
      `Content successor: #<new>`), then close. The closure watchdog
