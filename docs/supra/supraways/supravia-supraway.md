@@ -387,7 +387,7 @@ Door-identity way (#8128 slice 6c-1): resolve acting identity through the
 one SupraVia gate before any stub/dispatch; refuse missing, blank, or retired
 synthetic identities with the coded `MeshDoorError`; never default an identity.
 
-### The declaration way (supravia-SW-11)
+### Declared Doors — one declaration per endpoint (supravia-SW-11)
 
 Every API operation and every MCP tool is declared once, in its
 owning capability's door home, in one standard format; everything
@@ -410,8 +410,10 @@ lists per door drift from what is actually registered — a tool can
 be callable, invisible, and ungated at once. This is a security
 defect first and a duplication defect second.
 
-**The declaration.** One typed object per operation/tool, in the
-owning capability's `doors/` home beside its service and schemas:
+**The declaration.** One declaration per endpoint: one typed object
+per operation/tool, in the owning capability's `doors/` home
+beside its service and schemas. SupraVia owns the way; it applies
+platform-wide to every API and MCP endpoint, no exceptions by hand.
 
 ```ts
 export const stockEvaluateDoor = defineDoor({
