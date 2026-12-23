@@ -8,7 +8,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { handleV2HttpRequest, getV2OpenApiDocument } from "../src/api/v2/app";
 import { createV2ApiClient } from "../src/client/v2/apiClient";
-import { evaluateCronExpression } from "../src/config/cronV2";
+import { evaluateCronExpression } from "@supra/tik/config";
 import { createV2ResiliencePolicy } from "../src/data/resilienceV2";
 import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
 import { startV2NodeServer } from "../src/runtime/nodeServer";

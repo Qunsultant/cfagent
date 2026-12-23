@@ -43,6 +43,12 @@
       "@supra/tap": [
         "./src/supra/supratap/index.ts"
       ],
+      "@supra/tik/catalogue": [
+        "src/supra/supratik/config/catalogue.ts"
+      ],
+      "@supra/tik/config": [
+        "src/supra/supratik/config/client.ts"
+      ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
       ],

@@ -82,7 +82,7 @@ import { labelForBroker, useTenantProviders } from "./tenantProviders";
 import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForOperation,
-} from "../config/jobCatalogue";
+} from "@supra/tik/catalogue";
 import { fetchAdminOverview } from "./iaaaAdminApi";
 import { CadenceModal } from "./scheduledOptionsManager/CadenceModal";
 import { ConfirmModal } from "./scheduledOptionsManager/ConfirmModal";
@@ -130,7 +130,7 @@ export interface ScheduleItem {
 }
 
 // Issue #4329 S2 (#4331): the owner's ten filters, configured in
-// src/config/scheduleListModes.ts — one vocabulary, not a second one here.
+// src/supra/supratik/config/scheduleListModes.ts — one vocabulary, not a second one here.
 type ScheduleGroup = ScheduleListFilter;
 
 /** Frequency presets for the one cadence dialog — defined once in the
@@ -148,7 +148,7 @@ import {
   type ScheduleListFilter,
   type ScheduleListKind,
   type ScheduleListStatusFilter,
-} from "../config/scheduleListModes";
+} from "@supra/tik/config";
 import {
   SCHEDULE_SOURCE_FILTER_LABELS,
   resolveScheduleSourceFilters,
@@ -158,9 +158,9 @@ import {
   scheduleSourceWorkflows,
   type ScheduleSource,
   type ScheduleSourceFilter,
-} from "../config/scheduleSourceModes";
+} from "@supra/tik/config";
 import type { ScheduleProvenance } from "../schedule";
-import { SCHEDULE_ROW_COLUMN_LABELS } from "../config/scheduleRowModes";
+import { SCHEDULE_ROW_COLUMN_LABELS } from "@supra/tik/config";
 import {
   nextTableSort,
   sortTableRows,
@@ -171,7 +171,7 @@ import { classifyScheduleKind, countSchedulesByKind } from "../services/schedule
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { createClientLogger } from "./clientLogger";
 import { deepLinkHrefForNavNode } from "./deepLinks";
-import { resolveScheduleRowColumns } from "../config/scheduleRowModes";
+import { resolveScheduleRowColumns } from "@supra/tik/config";
 
 /**
  * Issue #7320 — raw diagnostics go here (OTEL via the client logger),
@@ -1102,7 +1102,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   const showGenericSection = filtered.length > 0 || effectiveActiveTab === "system" || effectiveActiveTab === "queued";
 
   // The filter buttons are configuration (#4329 S2): the set and the default
-  // live in src/config/scheduleListModes.ts, with the owner's order as the
+  // live in src/supra/supratik/config/scheduleListModes.ts, with the owner's order as the
   // built-in default.
   // Issue #7320 S2 — one filter pattern: the label is the noun, never a
   // count; an empty kind hides (except "All", which always shows).
@@ -1396,7 +1396,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   ];
 
   // Issue #4333 — the columns this surface shows come from the shared row
-  // vocabulary (`src/config/scheduleRowModes.ts`), the same one the goals and
+  // vocabulary (`src/supra/supratik/config/scheduleRowModes.ts`), the same one the goals and
   // queue tables resolve: the base identity columns and this list's own
   // `source` lead, the action column closes. A deployment can hide a column
   // from config; the order is the vocabulary's.

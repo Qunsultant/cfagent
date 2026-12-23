@@ -44,26 +44,26 @@ import type {
 import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
 import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, HEARTBEAT_ALARM_ORIGIN, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";
-import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
-import { isBuiltinScheduledGoalId } from "../config/builtinScheduledGoals";
-import { getSystemSchedules, getSystemScheduleById } from "../config/systemSchedules";
+import { HEARTBEAT_ALARM_CALLBACK } from "@supra/tik/config";
+import { isBuiltinScheduledGoalId } from "@supra/tik/config";
+import { getSystemSchedules, getSystemScheduleById } from "@supra/tik/config";
 import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForId,
   jobCatalogueEntryForOperation,
-} from "../config/jobCatalogue";
-import type { ScheduleSource } from "../config/scheduleSourceModes";
+} from "@supra/tik/catalogue";
+import type { ScheduleSource } from "@supra/tik/config";
 import {
   WORKER_CRON_TRIGGERS_INVENTORY,
 } from "./scheduleSystems";
 import { resolveCronEntryPoint } from "./consolidatedCronEntries";
 import { canonicalJson } from "./scheduleDedupe";
 import { classifyScheduleKind } from "./scheduleKinds";
-import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "../config/scheduleListModes";
+import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "@supra/tik/config";
 import { RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "./heartbeatDueChecks";
 import { NIGHTLY_RESEARCH_RECORD_ID } from "./researchScheduleGuard";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../agents/orchestrator/scheduleCallbacks";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../config/scheduleFrequencyFloor";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import { isBelowFrequencyFloorError } from "./scheduleFrequencyFloor";
 import {
   STALE_LEDGER_SWEEP_RECORD_ID,
@@ -1185,8 +1185,8 @@ export interface SystemScheduleSeedSpec {
 
 /**
  * Issue #7420 — the six stored system duties, from config
- * (`config/system-schedules.json`, read by
- * `src/config/systemSchedules.ts`). The seed shape is unchanged:
+ * (`src/supra/supratik/config/system-schedules.json`, read by
+ * `src/supra/supratik/config/systemSchedules.ts`). The seed shape is unchanged:
  * kind "internal", the config entry's callback + origin, and the
  * ledger sweep's per-user payload. A duty removed from config
  * produces no spec here, so the reconcile never seeds it; a duty
@@ -1214,7 +1214,7 @@ export function systemScheduleSeedSpecs(userLogin?: string | null): SystemSchedu
  * Issue #6798 (slice A3, D5) — the nightly-research cadence: NIGHTLY (daily).
  *
  * Issue #7420 — derived alias of the config value
- * (`config/system-schedules.json`, nightly-research entry), kept so
+ * (`src/supra/supratik/config/system-schedules.json`, nightly-research entry), kept so
  * existing imports keep compiling. The config is the source of
  * truth; the 86400 fallback only covers a config read failure, and
  * the #7420 pin test asserts the two agree.
@@ -2984,7 +2984,7 @@ export type BulkScheduleVerb = "pause" | "resume" | "trigger";
 
 /**
  * A bulk scope: `all` (every row the home lists) or one filter kind
- * (the kinds `src/config/scheduleListModes.ts` already names).
+ * (the kinds `src/supra/supratik/config/scheduleListModes.ts` already names).
  */
 export type BulkScheduleScope = "all" | ScheduleListKind;
 

@@ -72,6 +72,10 @@ export {
   createDeprecatedOrchestratorLegacyFetch,
 } from "./adapters/orchestratorDelegation.deprecated";
 export * from "./config";
+// Server-only catalogue resolution (#7585 slice 1): imports the
+// management service, so it rides the main barrel only — never the
+// light `@supra/tik/config` client entry (cycle / bundle weight).
+export * from "./config/jobCatalogueResolution";
 export * from "./core/callbacks";
 export * from "./core/research";
 export * from "./core/copilot";

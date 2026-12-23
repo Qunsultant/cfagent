@@ -124,7 +124,7 @@ import {
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
 } from "../../../features/scheduleChannelFlags";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../../config/scheduleFrequencyFloor";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   isBelowFrequencyFloorError,

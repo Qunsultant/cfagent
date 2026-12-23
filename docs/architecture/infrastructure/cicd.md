@@ -320,3 +320,5 @@ barrel pass-through). The full suite runs sharded on the nightly schedule;
 the nightly release follows only a green scheduled run. Parameters and
 defaults live in `config/quality-gates.json` under `ci.*`; repository
 variables are not used. Deployment remains disabled and Docker only.
+
+The job-definition seed generator (`scripts/ci/jobDefinitionSeedRows.ts`) reads builtin scheduled goals through the light `@supra/tik/config` entry after the #7585 slice 1 config move into `src/supra/supratik/config/`.

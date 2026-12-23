@@ -309,3 +309,5 @@ SupraPub failed-send retry policy on the one settings contract
 settings door (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
+
+SupraTik catalogue/config values moved into the capability folder (`src/supra/supratik/config/`, #7585 slice 1); SupraSet still owns managed-setting values, the capability owns the config address/readers via `@supra/tik/config`.

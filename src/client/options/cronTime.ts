@@ -16,7 +16,7 @@
  * shifts by one hour until it is re-saved. The UI discloses this next
  * to the presets; nothing here pretends the problem away.
  *
- * Evaluated and validated through `croner` (`src/config/cronV2.ts`, #7352).
+ * Evaluated and validated through `croner` (`src/supra/supratik/config/cronV2.ts`, #7352).
  */
 import { Cron } from "croner";
 

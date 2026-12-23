@@ -220,7 +220,7 @@ Way applied: one service home for autopilot policy, consumed by Worker doors and
 Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
 ## DO-exit programme 2026-12-21 (#7585 slice)
 
-One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
+One job catalogue: `src/supra/supratik/config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
 
 ## #7865 archive-the-rest slice (2026-12-22)
 
@@ -236,3 +236,24 @@ orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
 
+## Owned-code move slice 1 — catalogue/config into folder (#7585, 2026-12-23)
+
+The 21 census catalogue/config files (18 config readers/modes in
+`src/config/`, plus `config/job-catalogue.json`,
+`config/builtin-scheduled-goals.json`, `config/system-schedules.json`)
+and `src/services/jobCatalogueResolution.ts` moved physically into
+`src/supra/supratik/config/`; old homes emptied, no re-export shim.
+Outside consumers import the light client-safe entry
+`@supra/tik/config` (`config/client.ts`: pure config modules only —
+no host, no engine/doors graph, no cycle into client/pipeline
+graphs) and `@supra/tik/catalogue` (`config/catalogue.ts`: the
+catalogue reader alone, split out because its broker-registry
+import reaches schedule services that read pure config at top
+level); server-only catalogue resolution
+rides the main `@supra/tik` barrel. The job catalogue is SupraTik
+capability config data, not the SupraReg platform catalogue; it
+conforms to the #8116 generated-catalogue direction (open issue) as
+capability-definition input, with no manual pins added. Host remains
+49 lines; DO binding/host retirement and the remaining owned-code
+slices (data ports, services, orchestrator schedule*, handler) are
+named residue, not done by this slice.

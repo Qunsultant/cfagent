@@ -96,7 +96,7 @@ import {
 import {
   resolveScheduleListFilters,
   type ScheduleListFilter,
-} from "../config/scheduleListModes";
+} from "@supra/tik/config";
 import { getDefaultView } from "./routes";
 import { parseRawViewFromSearch, resolveView } from "./viewResolution";
 

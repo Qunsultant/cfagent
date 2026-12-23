@@ -3,7 +3,7 @@
  * Issue #4234 (ADR 0030) — the hourly heartbeat watchdog.
  *
  * Pinned behaviors:
- * - Config (src/config/heartbeatWatchdog.ts): the watchdog cron is
+ * - Config (src/supra/supratik/config/heartbeatWatchdog.ts): the watchdog cron is
  *   hourly (`0 * * * *`); the heartbeat interval defaults to 1800s
  *   (today's 30-minute tick cadence; #4235 may change it later) and the
  *   staleness threshold defaults to 120 minutes. Blank, unparseable,
@@ -57,7 +57,7 @@ import {
   resolveHeartbeatIntervalSeconds,
   resolveHeartbeatWatchdogStaleAfterMs,
   resolveHeartbeatWatchdogConfig,
-} from "../src/config/heartbeatWatchdog";
+} from "@supra/tik/config";
 import {
   decideHeartbeatWatchdog,
 } from "../src/services/heartbeatWatchdog";

@@ -25,8 +25,7 @@ const MONTHLY_SECONDS = 2592000;
 const GOALS_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
-  "config",
-  "builtin-scheduled-goals.json",
+  "src/supra/supratik/config/builtin-scheduled-goals.json",
 );
 
 const schedules = SPINE_SEED_AREAS.find((a) => a.table === "unified_schedules")!;
@@ -48,7 +47,7 @@ const rows = schedules.rows.map((r) => ({
 const byId = new Map(rows.map((r) => [r.id, r]));
 
 describe("schedule seeds agree with their automatic paths (#6503, #7654)", () => {
-  it("the goals seed carries exactly config/builtin-scheduled-goals.json", () => {
+  it("the goals seed carries exactly src/supra/supratik/config/builtin-scheduled-goals.json", () => {
     const goals = JSON.parse(readFileSync(GOALS_PATH, "utf8")) as Array<Record<string, unknown>>;
     expect(goals).toHaveLength(7);
     for (const goal of goals) {

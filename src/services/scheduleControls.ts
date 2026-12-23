@@ -43,7 +43,7 @@ import {
   resolveGoalRunJobRunRecordCap,
   resolveGoalRunTickHistoryCap,
   type GoalRunRetentionSource,
-} from "../config/goalRunRetention";
+} from "@supra/tik/config";
 import {
   DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
   DEFAULT_HEARTBEAT_WATCHDOG_STALE_AFTER_MINUTES,
@@ -58,7 +58,7 @@ import {
   resolveHeartbeatIntervalSecondsFrom,
   resolveHeartbeatWatchdogStaleAfterMsFrom,
   type HeartbeatWatchdogSource,
-} from "../config/heartbeatWatchdog";
+} from "@supra/tik/config";
 import {
   DEFAULT_MISSED_SCHEDULE_GRACE_MINUTES,
   MISSED_SCHEDULE_GRACE_ENV_VAR,
@@ -67,7 +67,7 @@ import {
   parseMissedScheduleGraceMinutes,
   resolveMissedScheduleGraceMinutesFrom,
   type MissedScheduleGraceSource,
-} from "../config/missedScheduleAlert";
+} from "@supra/tik/config";
 import {
   DEFAULT_RESEARCH_JOB_CONFIG,
   RESEARCH_SCHEDULE_UTC_HOUR_ENV_VAR,
@@ -85,7 +85,7 @@ import {
   resolveScheduleDueGuardMs,
   scheduleDueGuardSource,
   type ScheduleDueGuardSource,
-} from "../config/scheduleDueGuard";
+} from "@supra/tik/config";
 import {
   AGENT_SCHEDULE_MIN_INTERVAL_ENV_VAR,
   DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
@@ -94,7 +94,7 @@ import {
   resolveScheduleMinIntervalSeconds,
   scheduleMinIntervalSource,
   type ScheduleMinIntervalSource,
-} from "../config/scheduleFrequencyFloor";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_FIRING_ENABLED,
   SCHEDULE_FIRING_ENABLED_ENV_VAR,
@@ -103,7 +103,7 @@ import {
   resolveScheduleFiringEnabled,
   scheduleFiringEnabledSource,
   type ScheduleFiringEnabledSource,
-} from "../config/scheduleFiringKillSwitch";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_ALLOW_PAUSED_TRIGGER,
   SCHEDULE_ALLOW_PAUSED_TRIGGER_ENV_VAR,
@@ -112,7 +112,7 @@ import {
   resolveScheduleAllowPausedTrigger,
   scheduleAllowPausedTriggerSource,
   type ScheduleAllowPausedTriggerSource,
-} from "../config/schedulePausedTrigger";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_THRESHOLD,
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES,
@@ -127,7 +127,7 @@ import {
   scheduleFiringRateAlertThresholdSource,
   scheduleFiringRateAlertWindowMinutesSource,
   type ScheduleFiringRateAlertSource,
-} from "../config/scheduleFiringRateAlert";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_START_PAUSED,
   SCHEDULE_START_PAUSED_ENV_VAR,
@@ -136,7 +136,7 @@ import {
   resolveScheduleStartPaused,
   scheduleStartPausedSource,
   type ScheduleStartPausedSource,
-} from "../config/scheduleStartPaused";
+} from "@supra/tik/config";
 import {
   DEFAULT_STALE_RUNNING_REAP_MS,
   DEFAULT_STALE_SWEEP_BATCH_LIMIT,

@@ -64,7 +64,7 @@ import type {
 import {
   getBuiltinScheduledGoals,
   isBuiltinScheduledGoalId,
-} from "../config/builtinScheduledGoals";
+} from "@supra/tik/config";
 import type { ScheduledGoal } from "../schedule";
 import type { AuditEvent, Env } from "../types";
 import type { AgentScheduleLoopSettingsResolution } from "./agentScheduleLoopSettings";
@@ -155,7 +155,7 @@ export interface GoalScheduleService {
  * Issue #6293 — one-time reconciliation of the stale
  * opportunity-hunt cron (user decision 2026-11-23: run it daily).
  * The deployed stored goal still carries the cron it shipped with,
- * "0 *\/6 * * *" (every 6 hours; see src/config/builtinScheduledGoals.ts),
+ * "0 *\/6 * * *" (every 6 hours; see src/supra/supratik/config/builtinScheduledGoals.ts),
  * while the config says "0 7 * * *" (daily 07:00). The seed only
  * runs on an empty store and never backfills, so the stale value
  * persists indefinitely — and the no-timeZone isDue branch can

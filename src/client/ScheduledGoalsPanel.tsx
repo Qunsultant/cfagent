@@ -8,13 +8,13 @@
  *
  *   Goals · Add goal · Resource goals · Seed built-in goals · Ticks · Goal runs
  *
- * - The section vocabulary lives in `src/config/scheduleSections.ts`, the tab
+ * - The section vocabulary lives in `src/supra/supratik/config/scheduleSections.ts`, the tab
  *   writes `?section=<id>` (a stable deep link), and the panels are retained
  *   so an in-flight form or a loaded result survives a section switch.
  * - Goals render as ONE TABLE — one row per goal, the actions on the row —
  *   with the schedules list's identity columns (schedule · id · cadence) plus
  *   the goal's own (operation · budget · last run · provenance). Both lists
- *   resolve their columns from `src/config/scheduleRowModes.ts`, so "the same
+ *   resolve their columns from `src/supra/supratik/config/scheduleRowModes.ts`, so "the same
  *   columns, plus its own" is configured once, not restated here.
  * - The action set is the schedules tab's: Trigger Now · Pause/Resume ·
  *   Delete (the destructive action is Delete, matching the list).
@@ -66,12 +66,12 @@ import {
   resolveGoalScheduleDefaultSection,
   resolveGoalScheduleSections,
   type GoalScheduleSection,
-} from "../config/scheduleSections";
+} from "@supra/tik/config";
 import {
   SCHEDULE_ROW_COLUMN_LABELS,
   resolveScheduleRowColumns,
   type ScheduleRowColumn,
-} from "../config/scheduleRowModes";
+} from "@supra/tik/config";
 import { cronToEnglish } from "./SchedulesPanel";
 
 export interface ScheduledGoalsPanelProps {
@@ -324,7 +324,7 @@ export function ScheduledGoalsPanel(_props: ScheduledGoalsPanelProps = {}) {
   };
 
   // Issue #4333 — one table, the schedules list's columns first. The column
-  // set is configuration (`src/config/scheduleRowModes.ts`); this map only
+  // set is configuration (`src/supra/supratik/config/scheduleRowModes.ts`); this map only
   // supplies a renderer per column the goals surface can carry.
   const goalRowCells = useMemo<Record<string, TableColumn<ScheduledGoal>>>(() => {
     return {
