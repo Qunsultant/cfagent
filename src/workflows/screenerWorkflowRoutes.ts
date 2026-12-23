@@ -32,7 +32,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/screenerWorkflowRoutes",
 });
 
-
 /** POST body `async: true` (the flag is stripped before schema validation by callers). */
 export function asyncRequestedFromBody(body: unknown): boolean {
   return (

@@ -67,7 +67,7 @@ import {
 } from "../src/supra/supraflo/core/stageMessage";
 import type { Env } from "../src/types";
 import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { MockD1Database } from "./mock-d1";
 

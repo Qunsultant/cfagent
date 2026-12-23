@@ -77,7 +77,7 @@ import {
 import type { StockScreenRunSpec } from "./stockScreenRunSpec";
 import type { BrokerId } from "../trading";
 import { workflowTriggerForSpec } from "./stockScreenRunSpec";
-import { resolveStockScreenAwaitDeadlineMs } from "../services/stageTimeouts";
+import { resolveStockScreenAwaitDeadlineMs } from "../supra/supraflo/core/stageTimeouts";
 import {
   assertWorkflowJobCommand,
   workflowStatusUrl,

@@ -34,7 +34,7 @@ import {
   executeResourceComparisonJob,
   executeResourceRollupJob,
   runDiscreteJobExecutor,
-} from "../src/services/discreteJobExecutors";
+} from "../src/supra/supraflo/core/discreteJobExecutors";
 import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/data/d1ResourceUsageAdapter";
 import {
   ensureResourceRollupTables,
