@@ -89,7 +89,7 @@ vi.mock("../src/supra/supratik/core/callbacks", async (importOriginal) => {
 // in-scope tuple by default. A test that pins a refusal overrides it
 // with mockResolvedValueOnce.
 const mockEnforceScheduleBinding = vi.hoisted(() => vi.fn());
-vi.mock("../src/agents/orchestrator/scheduleBindingGuard", () => ({
+vi.mock("../src/supra/supratik/core/scheduleBindingGuard", () => ({
   enforceScheduleBinding: mockEnforceScheduleBinding,
   outcomeWithBinding: (outcome: any, binding: any) => ({
     ...outcome,

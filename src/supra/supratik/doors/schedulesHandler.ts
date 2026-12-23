@@ -151,7 +151,7 @@ import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
 
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../supra/supratik/core/scheduleCallbackRunRecords";
 import {
   buildSnapshotManifest,
   ORPHAN_SWEEP_PREFIX,
@@ -270,7 +270,7 @@ import { deriveScheduleWebhookIdempotencyKey, OrmReplayStore, resolveScheduleWeb
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { handleCronDispatchRecordRoute } from "../../../server/routes/handlers/cronDispatchRecord";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
+import { RECORDED_SCHEDULE_CALLBACKS } from "../core/scheduleCallbacks";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

@@ -59,7 +59,7 @@ export const SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID = "schedule-watchdog-heartbeat";
  *   (src/agents/scheduled-agent.ts `runScheduleWatchdog`).
  * - `schedule.watchdog_sweep`: the Orchestrator durable-schedule
  *   sweep's heartbeat, one row per sweep
- *   (src/agents/orchestrator/scheduleWatchdog.ts).
+ *   (src/supra/supratik/core/scheduleWatchdog.ts).
  * A plain latest-by-job read returns whichever wrote most
  * recently — a fresh row of one operation masks a stale row of
  * the other. The outer observation (step 12) reads the heartbeat
