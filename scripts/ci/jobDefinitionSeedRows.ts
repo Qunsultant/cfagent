@@ -43,7 +43,7 @@
  * agent_report_identities (created by their owning flows). Those FKs
  * resolve when their flows create the parent row.
  */
-import { listJobDefinitionSpecs } from "../../src/config/jobDefinitionCatalog";
+import { listJobDefinitionSpecs } from "../../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   jobPipelineDefinitionInsertSchema,
   jobPipelineDefinitionVersionInsertSchema,
@@ -52,18 +52,18 @@ import {
   buildAllFeedPipelineJobDefinitions,
   FEED_PIPELINE_CATALOG,
 } from "../../src/supra/supratap/feed/catalog/feedPipelineJobs";
-import { buildJobConfigFromSpec } from "../../src/services/jobDefinitionSpecBuilder";
+import { buildJobConfigFromSpec } from "../../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
   STALE_LEDGER_SWEEP_RECORD_ID,
 } from "../../src/services/sweepWatchdogSchedule";
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../src/services/scheduleWatchdog";
-import { resolveJobDefinition } from "../../src/supra/supraflo/config/jobPipelineConfig";
-import { buildAllEnrichPipelineJobDefinitions } from "../../src/services/enrichPipelineJobs";
-import { buildAllAnalyzePipelineJobDefinitions } from "../../src/services/analyzePipelineJobs";
-import { buildAllGeneratePipelineJobDefinitions } from "../../src/services/generatePipelineJobs";
+import { resolveJobDefinition } from "../../src/supra/supraflo/core/jobPipelineConfig";
+import { buildAllEnrichPipelineJobDefinitions } from "../../src/supra/supraflo/adapters/enrichPipelineJobs";
+import { buildAllAnalyzePipelineJobDefinitions } from "../../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { buildAllGeneratePipelineJobDefinitions } from "../../src/supra/supraflo/adapters/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
-import { buildAllChainPipelineJobDefinitions } from "../../src/services/chainPipelineJobs";
+import { buildAllChainPipelineJobDefinitions } from "../../src/supra/supraflo/adapters/chainPipelineJobs";
 import { buildSeedingJobDefinition } from "../../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "../../src/supra/supraset/core/seedingConfig";
 import { getBuiltinScheduledGoals } from "../../src/config/builtinScheduledGoals";

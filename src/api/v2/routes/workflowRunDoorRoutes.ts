@@ -35,7 +35,7 @@ import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
 import { authenticateWorkerApiRequest } from "../../../server/routes/workerApiDispatch";
 import { resolveScheduleControlCaller } from "@supra/tik";
 import type { Env } from "../../../types";
-import type { PipelineChainSurfaceView } from "../../../services/chainPipelineJobs";
+import type { PipelineChainSurfaceView } from "../../../supra/supraflo/adapters/chainPipelineJobs";
 import { FEED_JOB_SEEDS } from "@supra/tap/seeds";
 import { SEEDING_JOB_ID } from "@supra/flo";
 import { canTriggerReseed, seedingAccessRefusal } from "@supra/who";

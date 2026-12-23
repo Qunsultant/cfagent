@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Button, CardHeader, PageSection, Select, Table } from "./components/ui";
-import { brokerSupports, isBrokerId } from "../trading";
+import { brokerSupports, isBrokerId } from "../trading/client";
 import { readTenantProvidersState } from "./tenantProviders";
 import { ivHistoryEndpoint } from "./brokerEndpoints";
 

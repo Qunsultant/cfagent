@@ -34,7 +34,7 @@
 import React, { useEffect, useState } from "react";
 import { Notice, Select, Stack } from "./components/ui";
 import { maskAccountId } from "../config/accountBindings";
-import type { AccountType } from "../trading";
+import type { AccountType } from "../trading/client";
 import {
   fetchBrokerAccounts,
   switchAccountBinding,

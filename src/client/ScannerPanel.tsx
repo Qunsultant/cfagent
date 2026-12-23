@@ -92,7 +92,7 @@ import type {
   ScanMatrixRow,
   ScanTargetSource,
   ScanTypeRollup,
-} from "../trading";
+} from "../trading/client";
 import {
   downloadScanExport,
   scanExportRunFromResult,
@@ -102,8 +102,8 @@ import {
   candidateToTradeContext,
   type TradeOrderContext,
 } from "./trading/tradeOrderContext";
-import type { ExpectedIvDirection, OptionThesis } from "../trading";
-import type { UnifiedOptionsRequest } from "../trading";
+import type { ExpectedIvDirection, OptionThesis } from "../trading/client";
+import type { UnifiedOptionsRequest } from "../trading/client";
 
 // Mode switch (surface 1) -----------------------------------------------
 

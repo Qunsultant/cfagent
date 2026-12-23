@@ -37,7 +37,7 @@ import {
   createProductionMcpPermissionPort,
   executeWithPermissionGate,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { isSynchronousMcpTool } from "../config/asyncJobModes";
+import { isSynchronousMcpTool } from "../supra/supraflo/core/asyncJobModes";
 import {
   createAgentScheduleManagementTool as buildAgentScheduleManagementTool,
   type AgentScheduleToolOptions,

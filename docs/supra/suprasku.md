@@ -31,7 +31,7 @@ retired), product↔capability mapping, and title validation input.
 | Concern | Cloudflare surface today |
 |---|---|
 | Master document | Repository docs (`docs/supra/product-master.md`) |
-| Product evidence | Worker routes + job catalogue (`src/config/jobDefinitionCatalog.ts`), D1 job stores |
+| Product evidence | Worker routes + job catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`), D1 job stores |
 | Runtime product state | D1 (definitions, schedules); R2 bucket for report bodies |
 
 SupraSku is independently configurable (master content is data, edited by
