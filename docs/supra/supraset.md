@@ -310,5 +310,10 @@ settings door (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
 
+## #8128 6c-0 config retirement (2026-12-23)
 
-**Screener legacy exit (#7949):** Configuration (async job modes, env bindings, feature flags) names only the conforming screener doors and delivery settings (#7949 legacy exit); no retired screener spelling is configurable.
+`config/pin-registry.json` drops the trigger row for the archived
+Orchestrator mesh client (`meshMcpClient.ts`, archived path-mirrored
+under `archive/src/agents/orchestrator/`). Config data only: no
+setting, default, or limit changes; the pin-registry mechanism itself
+is legacy retiring under the generated-census programme.

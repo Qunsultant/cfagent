@@ -169,10 +169,10 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   identity: {
-    // Field-for-field the handler body (toPlatformIdentityView + code,
-    // agenticPayments identity read) in handler order: door projection
-    // (#7388) strips undeclared fields, so a code-only schema would
-    // silently drop the identity view from the /api spelling.
+    // #8261: declare the full identity view the handler returns
+    // (toPlatformIdentityView + code, in handler order) — door
+    // projection strips undeclared fields, so { code } alone made
+    // the /api spelling lose the identity the bare spelling keeps.
     GET: entry(
       empty,
       z.object({
@@ -490,17 +490,13 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         code,
         monetizationEnabled: z.boolean(),
         prices: unknown,
+        // #8261: handler returns topUpLimits (null when the policy
+        // store is unavailable) between prices and network; declare
+        // it in handler order or door projection strips it.
         topUpLimits: z
           .object({ minUSD: z.number(), maxUSD: z.number() })
-          .nullable()
-          .optional(),
-        network: z
-          .object({
-            stripeMode: z.string(),
-            x402Network: z.string().nullable(),
-            acceptsMainnet: z.boolean(),
-          })
-          .optional(),
+          .nullable(),
+        network: unknown.optional(),
         browserPaymentScope: unknown.optional(),
         failurePolicy: unknown.optional(),
       }),
