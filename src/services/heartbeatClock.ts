@@ -25,7 +25,7 @@
 import {
   HEARTBEAT_ALARM_CALLBACK,
   resolveHeartbeatIntervalSeconds,
-} from "../config/heartbeatWatchdog";
+} from "@supra/tik/config";
 
 /**
  * Whether this `onCron` invocation is the heartbeat alarm firing:

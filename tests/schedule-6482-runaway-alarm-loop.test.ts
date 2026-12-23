@@ -53,37 +53,37 @@ import {
   SCHEDULE_MIN_INTERVAL_SETTING_KEY,
   parseScheduleMinIntervalSeconds,
   resolveScheduleMinIntervalSeconds,
-} from "../src/config/scheduleFrequencyFloor";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_FIRING_ENABLED,
   SCHEDULE_FIRING_ENABLED_ENV_VAR,
   SCHEDULE_FIRING_ENABLED_SETTING_KEY,
   parseScheduleFiringEnabled,
   resolveScheduleFiringEnabled,
-} from "../src/config/scheduleFiringKillSwitch";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_THRESHOLD,
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES,
   resolveScheduleFiringRateAlertThreshold,
   resolveScheduleFiringRateAlertWindowMinutes,
-} from "../src/config/scheduleFiringRateAlert";
+} from "@supra/tik/config";
 import {
   DEFAULT_GOAL_RUN_JOB_RUN_RECORD_CAP,
   DEFAULT_GOAL_RUN_TICK_HISTORY_CAP,
   resolveGoalRunJobRunRecordCap,
   resolveGoalRunTickHistoryCap,
-} from "../src/config/goalRunRetention";
+} from "@supra/tik/config";
 import {
   DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
   DEFAULT_HEARTBEAT_WATCHDOG_STALE_AFTER_MINUTES,
   resolveHeartbeatIntervalSecondsFrom,
   resolveHeartbeatWatchdogConfigFrom,
   resolveHeartbeatWatchdogStaleAfterMsFrom,
-} from "../src/config/heartbeatWatchdog";
+} from "@supra/tik/config";
 import {
   DEFAULT_MISSED_SCHEDULE_GRACE_MINUTES,
   resolveMissedScheduleGraceMsFrom,
-} from "../src/config/missedScheduleAlert";
+} from "@supra/tik/config";
 import {
   parseResearchScheduleUtcHour,
   resolveResearchJobConfig,
@@ -92,12 +92,12 @@ import {
 import {
   DEFAULT_SCHEDULE_DUE_GUARD_MS,
   resolveScheduleDueGuardMs,
-} from "../src/config/scheduleDueGuard";
+} from "@supra/tik/config";
 import {
   DEFAULT_STALE_RUNNING_REAP_MS,
   DEFAULT_STALE_SWEEP_BATCH_LIMIT,
   resolveStaleAsyncJobReapPolicy,
-} from "../src/config/staleAsyncJobReap";
+} from "@supra/tik/config";
 import { isDue } from "../src/schedule";
 import {
   isHeartbeatStale,

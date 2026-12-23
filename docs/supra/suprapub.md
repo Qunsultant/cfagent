@@ -318,3 +318,5 @@ Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLaz
 imported from `src/supra/supraflo/adapters/stageQueueTransport`
 (SupraFlo capability home; formerly `src/workflows/`). Import path
 only — SupraPub semantics unchanged.
+
+Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.

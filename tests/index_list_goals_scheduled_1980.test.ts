@@ -3,7 +3,7 @@
  * rides the parameterized feed job (group universe jobs + the
  * hydration step), not the goals list: `index-refresh-wikipedia`
  * and `index-refresh-holdings` are removed from
- * config/builtin-scheduled-goals.json, the goal tick branches are
+ * src/supra/supratik/config/builtin-scheduled-goals.json, the goal tick branches are
  * gone, and the J6 discrete wrapper is deprecated in place.
  *
  * This file pins the retirement (it replaces the #1980 goal-tick
@@ -50,7 +50,7 @@ import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { DEFAULT_SCHEDULES } from "../src/schedule";
-import { isBuiltinScheduledGoalId } from "../src/config/builtinScheduledGoals";
+import { isBuiltinScheduledGoalId } from "@supra/tik/config";
 
 /**
  * Issue #6503 — the fixture goal is planted in the D1 schedule

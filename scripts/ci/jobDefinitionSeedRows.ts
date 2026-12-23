@@ -66,7 +66,7 @@ import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../../src/services/chainPipelineJobs";
 import { buildSeedingJobDefinition } from "../../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "../../src/supra/supraset/core/seedingConfig";
-import { getBuiltinScheduledGoals } from "../../src/config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import type { JobDefinition } from "../../src/data/jobPipelinePorts";
 
 /**

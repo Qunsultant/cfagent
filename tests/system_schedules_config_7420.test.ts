@@ -2,8 +2,8 @@
  * Issue #7420 — the externalized system-schedule config agrees
  * with the code that used to carry its literals.
  *
- * The seven definitions live in `config/system-schedules.json` and
- * are read by the one reader (`src/config/systemSchedules.ts`).
+ * The seven definitions live in `src/supra/supratik/config/system-schedules.json` and
+ * are read by the one reader (`src/supra/supratik/config/systemSchedules.ts`).
  * The old literal sites survive only as derived aliases, marked
  * @deprecated, so existing importers keep compiling; this test is
  * the guard against the two copies drifting. Values move, they do
@@ -30,7 +30,7 @@ import {
   getSystemScheduleById,
   getStrategyScanBaseline,
   setSystemSchedules,
-} from "../src/config/systemSchedules";
+} from "@supra/tik/config";
 import { STRATEGY_SCAN_CRON } from "../src/agents/orchestrator/scheduleMaintenance";
 import {
   NIGHTLY_RESEARCH_INTERVAL_SECONDS,
@@ -45,6 +45,9 @@ import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedSchedul
 const CONFIG_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
+  "src",
+  "supra",
+  "supratik",
   "config",
   "system-schedules.json",
 );

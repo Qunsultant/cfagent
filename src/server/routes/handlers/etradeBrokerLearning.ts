@@ -14,7 +14,7 @@
 
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,
   buildScheduledJobOutcomePayload,

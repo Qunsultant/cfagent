@@ -3223,7 +3223,7 @@ const BASELINE: Array<[string, string, number]> = [
   // spelling — so the row is baselined instead. No new brand mention was
   // written: the token was already in the callback's name before this slice.
   // Appended at the END so the platform slice (first 188 rows) is untouched.
-  ["src/config/runLedgerModes.ts", "etrade", 1],
+  ["src/supra/supratik/config/runLedgerModes.ts", "etrade", 1],
   // #6423 INTEGRATION: the data-layer docs move adds six documents
   // under docs/architecture/data/ that name the providers they survey
   // (E*TRADE, Yahoo, Alpaca, Nasdaq) by definition — the surveys and

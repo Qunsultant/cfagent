@@ -57,7 +57,7 @@ import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../../data/createDeadLetterStorePorts";
 import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
-import { resolveHeartbeatWatchdogConfig } from "../../config/heartbeatWatchdog";
+import { resolveHeartbeatWatchdogConfig } from "@supra/tik/config";
 import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
 import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";

@@ -66,7 +66,7 @@ import { buildAllAnalyzePipelineJobDefinitions } from "../../../services/analyze
 import { buildAllGeneratePipelineJobDefinitions } from "../../../services/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../../../services/chainPipelineJobs";
-import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import type { JobDefinition } from "../../../data/jobPipelinePorts";
 
 /**

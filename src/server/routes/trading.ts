@@ -18,7 +18,7 @@
 
 import { createScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { Env } from "../../types";
-import { getBuiltinScheduledGoals } from "../../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import { OPERATION_CATALOG } from "../../orchestrate";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../services/scheduleSystems";
 import { actorGateway } from "../../services/cloudflareActorGateway";

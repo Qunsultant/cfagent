@@ -371,3 +371,5 @@ result (failure or job-timeout cancellation), same pattern as coverage.
 - **Screenshots.** Diff vs a committed baseline is recorded where one
   exists (threshold from config); other routes are captured to the
   artifact. The spec creates no new baseline pins.
+
+Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.

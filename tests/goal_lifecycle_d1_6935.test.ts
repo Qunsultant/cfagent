@@ -21,7 +21,7 @@ import type {
   UnifiedScheduleRecord,
 } from "../src/data/unifiedSchedulePorts";
 import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
-import { getBuiltinScheduledGoals } from "../src/config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {

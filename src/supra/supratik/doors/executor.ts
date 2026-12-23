@@ -3,7 +3,7 @@ import { scheduleControlsViewFromSettings, applyScheduleControlsPatchAsync } fro
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { resolveScheduleChannelFlagsView, applyScheduleChannelToggle } from "../../../features/scheduleChannelFlags";
 import { OPERATION_CATALOG } from "../../../orchestrate";
-import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "../config/builtinScheduledGoals";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../../services/scheduleSystems";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
 import type { Env } from "../../../types";

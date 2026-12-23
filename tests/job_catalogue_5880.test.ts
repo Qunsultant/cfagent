@@ -7,7 +7,7 @@
  * create form's 3 hardcoded jobs, OPERATION_CATALOG's 21 operations,
  * the 9 seeded goals, the 9 schedule kinds, the worker-duty /
  * derived registries). This slice externalizes the ONE catalogue
- * (`config/job-catalogue.json`, #4253 precedent) and makes the
+ * (`src/supra/supratik/config/job-catalogue.json`, #4253 precedent) and makes the
  * planner view, the create-form picker, the system-job maps and the
  * Schedules home kind classification read it.
  *
@@ -72,12 +72,12 @@ import {
   jobCatalogueEntryForFormJob,
   creatableJobCatalogueEntries,
   type JobCatalogueFile,
-} from "../src/config/jobCatalogue";
+} from "@supra/tik/config/catalogue";
 import { OPERATION_CATALOG, plannerPrompt, validateSteps } from "../src/orchestrate";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { jobCatalogueIdOf } from "../src/services/jobCatalogueResolution";
 import { findDuplicateSchedule } from "../src/services/scheduleDedupe";
-import { getBuiltinScheduledGoals } from "../src/config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import {
   JOB_CALLBACKS,
   SYSTEM_JOBS,
@@ -95,7 +95,7 @@ import { DECLARED_TASK_CALLBACK } from "../src/services/unifiedScheduleManagemen
 
 const here = dirname(fileURLToPath(import.meta.url));
 const catalogueJson = JSON.parse(
-  readFileSync(join(here, "..", "config/job-catalogue.json"), "utf8"),
+  readFileSync(join(here, "..", "src/supra/supratik/config/job-catalogue.json"), "utf8"),
 ) as JobCatalogueFile;
 const modalSource = readFileSync(
   join(here, "..", "src/client/scheduledOptionsManager/ScheduleFormModal.tsx"),

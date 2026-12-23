@@ -69,7 +69,7 @@ import {
   HEARTBEAT_ALARM_CALLBACK,
   HEARTBEAT_WATCHDOG_CRON,
   type HeartbeatWatchdogConfig,
-} from "../config/heartbeatWatchdog";
+} from "@supra/tik/config";
 import {
   decideHeartbeatWatchdog,
   decideScheduleWatchdogHeartbeat,

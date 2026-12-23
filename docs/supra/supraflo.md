@@ -336,3 +336,5 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 ## Login OOM bounding, minimal (#7916)
 
 Startup gate switch reads one setting key (`getSetting`), never load-all; seeding definitions count is COUNT(*) via `countDefinitions`.
+
+Folder-move slice A (SupraTik config/catalogue): SupraFlo consumers (`core/asyncJobs.ts` stale-reap policy, `core/catalogueDefinitions.ts` built-in goals) repoint to `@supra/tik/config`; SupraFlo semantics, values, and doors unchanged.

@@ -22,7 +22,7 @@ import {
   parseScheduleAllowPausedTrigger,
   resolveScheduleAllowPausedTrigger,
   SCHEDULE_ALLOW_PAUSED_TRIGGER_SETTING_KEY,
-} from "../src/config/schedulePausedTrigger";
+} from "@supra/tik/config";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
 

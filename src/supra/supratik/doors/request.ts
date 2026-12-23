@@ -142,7 +142,7 @@ export const scheduledAgentRequestService = {
         .unifiedSchedules,
       {
         // System maintenance arms config-declared system duties
-        // (hourly strategy-scan baseline, config/system-schedules.json);
+        // (hourly strategy-scan baseline, src/supra/supratik/config/system-schedules.json);
         // the frequency floor guards user-created schedules, and the
         // schedules route context above enforces the effective floor.
         resolveFloor: async () => 0,
