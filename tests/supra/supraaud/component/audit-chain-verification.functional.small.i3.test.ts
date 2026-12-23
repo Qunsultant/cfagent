@@ -10,19 +10,19 @@
  * the persisted record.
  */
 import { describe, it, expect, vi } from "vitest";
-import { MockD1Database } from "./mock-d1";
-import { DatabaseORM } from "../src/orm";
-import type { AuditEvent } from "../src/types";
+import { MockD1Database } from "../../../mock-d1";
+import { DatabaseORM } from "../../../../src/orm";
+import type { AuditEvent } from "../../../../src/types";
 import { diagnoseAuditChainWindow } from "@supra/sec/audit/auditChain";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   parseAuditChainVerificationRecord,
   verifyStoredAuditChainAndAlertCheckpointedD1Async,
-} from "../src/services/auditChainVerification";
-import { createAuditEventAdapter } from "../src/data/createAuditEventPorts";
-import { createSettingsPort } from "../src/data/createSettingsPorts";
-import type { AsyncEventLogPort } from "../src/data/asyncEventLogPorts";
-import { handleAuditRoutes, type AuditRouteDeps } from "../src/server/routes/handlers/audit";
+} from "@supra/aud";
+import { createAuditEventAdapter } from "@supra/aud";
+import { createSettingsPort } from "../../../../src/data/createSettingsPorts";
+import type { AsyncEventLogPort } from "../../../../src/data/asyncEventLogPorts";
+import { handleAuditRoutes, type AuditRouteDeps } from "../../../../src/server/routes/handlers/audit";
 
 function makeOrm() {
   const db = new MockD1Database();

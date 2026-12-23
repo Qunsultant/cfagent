@@ -11,18 +11,18 @@
  * hide the original break.
  */
 import { describe, it, expect } from "vitest";
-import { MockD1Database } from "./mock-d1";
-import { createAuditEventAdapter } from "../src/data/createAuditEventPorts";
-import type { AsyncEventLogPort } from "../src/data/asyncEventLogPorts";
-import { DatabaseORM, verifyStoredAuditChain } from "../src/orm";
-import type { AuditEvent } from "../src/types";
+import { MockD1Database } from "../../../mock-d1";
+import { createAuditEventAdapter } from "@supra/aud";
+import type { AsyncEventLogPort } from "../../../../src/data/asyncEventLogPorts";
+import { DatabaseORM, verifyStoredAuditChain } from "../../../../src/orm";
+import type { AuditEvent } from "../../../../src/types";
 import { diagnoseAuditChain } from "@supra/sec/audit/auditChain";
 import {
   recordTamperAlertAsync,
   verifyStoredAuditChainAndAlertD1,
   verifyAndAlertD1Chain,
-} from "../src/services/auditTamperAlert";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+} from "@supra/aud";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 
 function makeOrm() {
   const db = new MockD1Database();

@@ -36,7 +36,7 @@ import {
   type OptionsStageControlOperation,
 } from "../../workflows/optionsStageControl";
 import type { DatabaseORM } from "../../orm";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { listMessagesBySessionD1, requireMessageDb } from "../../data/d1MessageAdapter";
 import { createTradePorts } from "../../data/createTradePorts";
 import { sessionScopeWhere } from "../../data/tradePorts";

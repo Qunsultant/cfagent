@@ -26,15 +26,15 @@ import {
   createD1AuditDb,
   D1AuditStore,
   ensureIaaaAuditSchema,
-} from "../src/data/d1AuditAdapter";
+} from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { classifyAuditFailure, isAuditedSuccess, recordAuditEvent, shouldBlockAction, verifyChain, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
-import type { Env } from "../src/types";
-import { MockD1Database } from "./mock-d1";
+import type { Env } from "../../../../src/types";
+import { MockD1Database } from "../../../mock-d1";
 
 const NOW = 1792660000000;
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
@@ -97,11 +97,11 @@ async function freshD1() {
 
 describe("S5 single-sourcing (structural pin, D1 — #7080)", () => {
   const iaaaStoreSrc = readFileSync(
-    new URL("../src/supra/suprasec/core/audit/iaaaAuditStore.ts", import.meta.url),
+    new URL("../../../../src/supra/suprasec/core/audit/iaaaAuditStore.ts", import.meta.url),
     "utf8",
   );
   const d1AdapterSrc = readFileSync(
-    new URL("../src/data/d1AuditAdapter.ts", import.meta.url),
+    new URL("../../../../src/supra/supraaud/adapters/d1AuditAdapter.ts", import.meta.url),
     "utf8",
   );
 

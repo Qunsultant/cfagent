@@ -34,7 +34,7 @@ import { COMMERCIAL_DEFAULTS } from "../src/config/commercialDefaults";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 /** Minimal D1Database stand-in over node:sqlite (mirrors store_operators_ports). */
 class MockD1Database {

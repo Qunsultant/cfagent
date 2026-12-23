@@ -75,7 +75,7 @@ import {
   createD1SessionDb,
   D1LoginAliasStore,
 } from "../src/data/d1SessionAdapter";
-import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 import { CREDENTIAL_DECRYPT_FAILED, CREDENTIAL_ENCRYPTION_KEY_MISSING, createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import { mintServiceToken, rotateServiceToken, revokeServiceToken, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
 import { apiKeyStore, listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";

@@ -7,7 +7,7 @@
  * Absence of the binding is a normal, non-error state:
  * `createAuditPolicyAdapter` returns null and callers keep their
  * fail direction. NOTE (#3156, owner directive 2026-11-04): the
- * gate helper in src/services/auditGate.ts now FAILS CLOSED on a
+ * gate helper in src/supra/supraaud/core/auditGate.ts now FAILS CLOSED on a
  * null adapter or an unreadable store — audit-only is OFF for
  * live money paths. A present-but-unreadable store fails at the
  * call site, where the helper decides the direction (block).
@@ -18,7 +18,7 @@ import {
   ensureAuditPolicySchema,
   type AuditPolicyDb,
 } from "./d1AuditPolicyAdapter";
-import type { AuditPolicyPort } from "./auditPolicyPorts";
+import type { AuditPolicyPort } from "../ports/auditPolicyPorts";
 
 /** Build the audit-policy adapter from Worker env, or null if unbound. */
 export function createAuditPolicyAdapter(env: {

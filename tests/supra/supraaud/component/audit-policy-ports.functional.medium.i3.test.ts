@@ -42,20 +42,20 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditPolicyDb,
   D1AuditPolicyAdapter,
   ensureAuditPolicySchema,
-} from "../src/data/d1AuditPolicyAdapter";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+} from "@supra/aud";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 import { DatabaseSync } from "node:sqlite";
-import { externalTableSql } from "../src/data/externalDdl";
+import { externalTableSql } from "../../../../src/data/externalDdl";
 import {
   agentAuditChain,
   agentAuditPolicyActions,
   agentAuditPolicySettings,
-} from "../src/data/drizzleSchema";
+} from "../../../../src/data/drizzleSchema";
 import {
   AUDIT_POLICY_BLOCKING_ACTIONS,
   AUDIT_POLICY_NON_BLOCKING_ACTIONS,
@@ -68,11 +68,11 @@ import {
   verifyAuditChain,
   type AuditPolicy,
   type AuditPolicyPort,
-} from "../src/data/auditPolicyPorts";
+} from "@supra/aud";
 import {
   appendAuditChainBestEffort,
   checkAuditGate,
-} from "../src/services/auditGate";
+} from "@supra/aud";
 
 async function makeD1Store(): Promise<{
   port: AuditPolicyPort;
@@ -428,13 +428,13 @@ describe("audit-policy gate helper (#2183, enforcement forced ON by #3156)", () 
 
 describe("audit-policy structural pins (#2183)", () => {
   function importLines(file: string): string[] {
-    return readFileSync(resolve(__dirname, `../src/${file}`), "utf8")
+    return readFileSync(resolve(__dirname, `../../../../src/${file}`), "utf8")
       .split("\n")
       .filter((line) => line.startsWith("import "));
   }
 
   it("port and gate-helper modules import no store client", () => {
-    for (const file of ["data/auditPolicyPorts.ts", "services/auditGate.ts"]) {
+    for (const file of ["supra/supraaud/ports/auditPolicyPorts.ts", "supra/supraaud/core/auditGate.ts"]) {
       const imports = importLines(file).join("\n");
       expect(imports).not.toContain("drizzle-orm");
       expect(imports).not.toContain("D1Database");

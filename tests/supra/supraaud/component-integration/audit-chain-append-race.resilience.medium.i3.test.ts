@@ -18,19 +18,19 @@
  * the other is a layer defect, not an application bug.
  */
 import { describe, it, expect, vi } from "vitest";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditPolicyDb,
   D1AuditPolicyAdapter,
   ensureAuditPolicySchema,
-} from "../src/data/d1AuditPolicyAdapter";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+} from "@supra/aud";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 import {
   verifyAuditChain,
   type AuditPolicyPort,
-} from "../src/data/auditPolicyPorts";
-import { appendAuditChainBestEffort } from "../src/services/auditGate";
-import { OBS_AUDIT_CHAIN_APPEND_FAILED } from "../src/observability/otelMessages";
+} from "@supra/aud";
+import { appendAuditChainBestEffort } from "@supra/aud";
+import { OBS_AUDIT_CHAIN_APPEND_FAILED } from "../../../../src/observability/otelMessages";
 
 async function makeD1Store(): Promise<{ port: AuditPolicyPort }> {
   const mock = new MockD1Database();

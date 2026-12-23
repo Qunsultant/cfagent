@@ -1,3 +1,4 @@
+// @deprecated Archived 2026-12-23 (#8125 slice 2): superseded by src/supra/supraaud/adapters/inMemoryAuditPolicyAdapter.ts; consumers import @supra/aud. Zero-caller proof in PR pin test. #CISO-bhdm
 /**
  * Issue #2183 — in-memory audit-policy adapter.
  *

@@ -1,3 +1,4 @@
+// @deprecated Archived 2026-12-23 (#8125 slice 2): superseded by src/supra/supraaud/ports/auditPolicyPorts.ts; consumers import @supra/aud. Zero-caller proof in PR pin test. #CISO-bhdm
 /**
  * Issue #2183 (Q7 audit-policy mechanism, sub-issue of #2012;
  * proposal slice for CISO+CDO review under #945, consumed by #1999)

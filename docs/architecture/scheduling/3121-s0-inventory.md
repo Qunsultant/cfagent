@@ -1,5 +1,21 @@
 # #3121 Slice S0 — Scheduling feature inventory + target design + parity harness
 
+**Status as of promotion (2026-12-11):** historical S0 inventory. The
+consolidation slices S1–S6 have merged; #3121 remains open for deploy
+verification, live proof (a signed-in ledger showing a cron-dispatch row)
+and the completion report. Open items are owned, not dangling: the filed
+sub-issues named in §9 (including #3312 live proof, #3314, #3361,
+#3640–#3645 unbuilt per owner direction, #3652, #4110), Phase 2 goal-store
+unification (#3123) and the Phase 3 chat scheduler surface (#3122). This
+file is the single source: it carries the S6 final-parity amendment (§9.7)
+and the later amendments recorded below, which govern where they differ
+from the 2026-12-11 status above (for example #3314, #3361 and #4110 have
+since landed — see §9). The duplicate survey copies
+(`supratik-3121-s0-inventory.md`, `supratik-3121-s0-inventory-p2.md`) were
+archived path-mirrored under `archive/docs/architecture/survey/` on
+2026-12-23 (documentation folder-by-folder consolidation, #8051); this
+status header is the unique content reconciled from them.
+
 - **Program:** Qunsultant/cfagent#3121 — consolidate scheduled implementations and
   schedule surfaces into one scheduler and one surface family, losslessly.
 - **Slice:** S0 only — inventory + target design + parity-test harness.

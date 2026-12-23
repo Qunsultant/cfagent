@@ -32,12 +32,12 @@ import { diagnoseAuditChain, type AuditChainRow } from "@supra/sec/audit/auditCh
 import {
   verifyAuditChain as verifyPolicyChain,
   type AuditPolicyPort,
-} from "../data/auditPolicyPorts";
-import type { AuditEvent } from "../types";
+} from "../ports/auditPolicyPorts";
+import type { AuditEvent } from "../../../types";
 import { recordBlockingAuditAsync, type AsyncBlockingAuditEvents } from "@supra/sec/audit/auditChain";
-import type { AsyncEventLogPort } from "../data/asyncEventLogPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { AsyncEventLogPort } from "../../../data/asyncEventLogPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -197,8 +197,8 @@ import { handleReportsRoutes } from "../server/routes/handlers/reports";
 
 
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import { createEnsuredAuditPolicyAdapter } from "../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../data/auditPolicyPorts";
+import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
+import type { AuditPolicyPort } from "@supra/aud";
 import type { D1ProviderConfigAdapter } from "../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter";
 
