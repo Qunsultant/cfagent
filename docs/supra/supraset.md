@@ -332,3 +332,9 @@ through the SupraSet per-login settings reader and the autopilot
 envelope, and the legacy `STOCK_COPILOT_CHAT_EXECUTION_MODE` env
 fallback retired with the move. No setting key, default, or limit
 changes.
+
+## #8303 SupraTik move slice C (2026-12-23)
+
+`config/pin-registry.json` repoints its schedule-module row to the
+moved SupraTik core home. Config data only: no setting, default, or
+limit changes.

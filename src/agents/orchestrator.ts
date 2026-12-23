@@ -89,7 +89,7 @@ import {
   type AgentScheduleExecutorDeps,
 } from "../services/agentScheduleCapability";
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
-import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
+import { createOrchestratorAgentScheduleExecutorDeps } from "../supra/supratik/core/agentScheduleExecutor";
 import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
 import {
@@ -105,11 +105,12 @@ import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnowne
 
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
-import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
+import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
+import type { ScheduledAgentScheduleCallbackStub, ScheduledAgentWatchdogStub, ScheduleCallbackExecutionResult, ScheduledCallbackBroker, ScheduledCallbackOutcome } from "../supra/supratik/core/scheduleCallbackTypes";
 import {
   enforceScheduleBinding as enforceScheduleBindingGuard,
   outcomeWithBinding as outcomeWithBindingGuard,
-} from "./orchestrator/scheduleBindingGuard";
+} from "../supra/supratik/core/scheduleBindingGuard";
 import {
   staleLedgerSweepOutcome,
   staleAsyncJobSweepOutcome,
@@ -135,7 +136,7 @@ import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
-import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
+import { type ScheduleWatchdogSweepResult } from "../supra/supratik/core/scheduleWatchdog";
 import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
@@ -258,7 +259,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * transcript store.
  */
 
-export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "./orchestrator/scheduleCallbacks";
+export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "../supra/supratik/core/scheduleCallbacks";
 // Issue #3121 (SupraTik phase 1, item 1) — the strategy-scan cron lives
 // in scheduleMaintenance.ts with the other maintenance keys now; the
 // re-export keeps existing importers (incl. tests) working.
@@ -2020,8 +2021,8 @@ export class OrchestratorAgent extends PortThink {
    *  outcome so the runs ledger records the run's broker/mode. */
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the guard now
-   * lives in ./orchestrator/scheduleBindingGuard.ts as the one
-   * implementation both schedule hosts use (superseded by outcomeWithBinding in ./orchestrator/scheduleBindingGuard.ts). This wrapper stays so the
+   * lives in ../supra/supratik/core/scheduleBindingGuard.ts as the one
+   * implementation both schedule hosts use (superseded by outcomeWithBinding in ../supra/supratik/core/scheduleBindingGuard.ts). This wrapper stays so the
    * method keeps working; ScheduledAgent's callback methods call the
    * module directly.
    */
@@ -2318,7 +2319,7 @@ export class OrchestratorAgent extends PortThink {
     return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
   }
 
-  // Issue #3788: extracted to ./orchestrator/scheduleWatchdog.ts
+  // Issue #3788: extracted to ../supra/supratik/core/scheduleWatchdog.ts
   // (watchdogMissedSchedules) — the scheduled callback that flags
   // durable schedules whose last callback run is older than their
   // expected tick + grace. Fired by the stored schedule on the
