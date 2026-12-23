@@ -15,7 +15,7 @@
  * Test helper only — never imported by src/.
  */
 import { LEDGER_READ_ROUTE, LEDGER_RECORD_ROUTE } from "../src/services/unifiedLedger";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 export interface LedgerStub {
   /** The ORCHESTRATOR_AGENT namespace value to bind as env. */

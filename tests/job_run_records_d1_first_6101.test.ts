@@ -45,7 +45,7 @@ import {
   recordLedgerRunD1,
   resolveLedgerAttribution,
 } from "../src/data/createJobRunRecordPorts";
-import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 /** Minimal D1Database stand-in over node:sqlite (the J1 suite's double). */
 class MockD1Database {

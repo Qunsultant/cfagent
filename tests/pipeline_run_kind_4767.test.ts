@@ -31,7 +31,7 @@ import {
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

@@ -62,7 +62,7 @@ import {
   startOptionsScreenWorkflow,
   startStrategyScreenWorkflow,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { workflowIdForJob } from "../src/supra/supraflo/ports/workflowPorts";
 import type { BrokerStageInput, Env } from "../src/types";
 

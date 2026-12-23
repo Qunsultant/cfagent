@@ -49,7 +49,7 @@ import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {
   listJobOutcomes,
   recordJobOutcome,
-} from "../src/services/jobOutcomes";
+} from "../src/supra/supraflo/core/jobOutcomes";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";

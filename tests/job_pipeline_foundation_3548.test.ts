@@ -41,7 +41,7 @@ import type {
   JobDefinition,
   JobInstanceRecord,
 } from "../src/data/jobPipelinePorts";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {

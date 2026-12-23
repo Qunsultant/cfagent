@@ -22,13 +22,13 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import {
   GOAL_COMPOSITION_STEPS,
   buildScreenerJobDefinition,
   createScreenerStepRegistryRetired5828,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";

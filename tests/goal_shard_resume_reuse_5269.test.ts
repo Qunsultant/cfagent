@@ -53,7 +53,7 @@ import {
   type JobPipelineDeps,
   type JobRunRecorder,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
@@ -94,7 +94,7 @@ import type {
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 

@@ -27,7 +27,7 @@ import {
   jobRunRecorderFromStore,
   type JobChildRunOutcome,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const PARENT = "parent-job";

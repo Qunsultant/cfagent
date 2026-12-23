@@ -41,7 +41,7 @@ import {
 } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
-import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/services/enrichPipelineJobs";
+import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 
