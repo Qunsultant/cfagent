@@ -33,7 +33,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 /** A D1 whose every statement throws — the throwing-audit-store seam (#6102). */
 function throwingD1(message: string): unknown {

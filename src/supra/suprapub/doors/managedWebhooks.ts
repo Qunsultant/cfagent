@@ -14,7 +14,7 @@ import {
   resolveWebhookEndpointSecret,
   type WebhookEndpointConfig,
 } from "../core/config";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
 import { sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import {

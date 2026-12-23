@@ -110,7 +110,7 @@ import {
   type PaymentWorkflowHost,
 } from "../../../services/paymentWorkflowSubmission";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
 import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
 import {

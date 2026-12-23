@@ -40,7 +40,7 @@ import {
   D1AuditStore,
   ensureIaaaAuditSchema,
   rowToAuditEvent,
-} from "../src/data/d1AuditAdapter";
+} from "@supra/aud";
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
