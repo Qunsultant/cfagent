@@ -51,7 +51,7 @@ import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
-import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
+import { canDispatchScheduleCallbackFromWorker, dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
 import { createWorkerTickFetch } from "../../supra/supratik/core/workerTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
@@ -502,6 +502,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
               .unifiedSchedules,
             dispatch: (callback, payload) =>
               dispatchScheduleCallbackFromWorker(env, callback, payload),
+            canDispatch: canDispatchScheduleCallbackFromWorker,
           },
           now,
         ),
