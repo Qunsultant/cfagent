@@ -120,7 +120,7 @@ import {
 import {
   getTradeApprovalStatusViaDoor,
   proposeStockTradeViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/supraexe/doors/tradingDoor";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";

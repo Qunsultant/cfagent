@@ -60,6 +60,11 @@ import {
   executeStockCopilotTool,
   isStockCopilotTool,
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
+import {
+  TRADING_OPERATIONS,
+  executeTradingTool,
+  isTradingTool,
+} from "@supra/exe";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -227,12 +232,28 @@ export const GENERATED_STOCK_COPILOT_TOOLS: MCPToolDefinition[] =
     ) as MCPToolDefinition["inputSchema"],
   }));
 
+/**
+ * Trading tools join the catalog from SupraExe Declared Doors —
+ * NOT platform commands; executeMCPTool dispatches directly.
+ * Scopes stay static SupraSec mcp:trade / mcp:read.
+ */
+export { isTradingTool };
+export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] =
+  TRADING_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
   ...GENERATED_OPTIONS_COPILOT_TOOLS,
   ...GENERATED_STOCK_COPILOT_TOOLS,
+  ...GENERATED_TRADING_TOOLS,
 ];
 
 /**
@@ -516,6 +537,20 @@ export async function executeMCPTool(
       executionContext: context.executionContext,
     });
     return executeStockCopilotTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isTradingTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeTradingTool(toolName, args ?? {}, {
       ...context,
       audit: context.audit,
     } as never);

@@ -1,3 +1,21 @@
+# Deprecated — Screener workflow (survey copy)
+
+> **Deprecated 2026-12-23 (documentation folder-by-folder consolidation, #8051).**
+> Duplicate of the single-source owning document
+> `docs/architecture/business/screener-workflow.md`, which is the superset:
+> it carries the later amendments (Q1/Q2 consumer and DLQ wiring, #1999
+> swallowed-failure dispositions, Phase 2/3 implementation shapes,
+> stuck-job decision, trace surfacing). The only unique content in this
+> copy — the 2026-12-11 promotion status header — was reconciled into the
+> business single source in the same PR.
+> No live consumers: inbound references cite the business copy; only the
+> generated survey index entry and neutrality-census rows pointed here,
+> both updated in this PR. Archived path-mirrored; original preserved
+> verbatim below.
+> superseded-by: docs/architecture/business/screener-workflow.md
+
+---
+
 # Screener workflow: current state and transformation to the unified workflow
 
 **Status as of promotion (2026-12-11):** historical snapshot (v2,

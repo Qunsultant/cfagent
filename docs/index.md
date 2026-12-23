@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 88. Documents listed in folder indexes: 729.
+Folders: 88. Documents listed in folder indexes: 728.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -299,7 +299,7 @@ Folders: 88. Documents listed in folder indexes: 729.
 | docs/architecture/standards/ | 19 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 1 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/strategy/ | 1 | [architecture/strategy/index.md](architecture/strategy/index.md) |
-| docs/architecture/survey/ | 147 | [architecture/survey/index.md](architecture/survey/index.md) |
+| docs/architecture/survey/ | 146 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/world-class-platform-architecture-sources/ | 5 | [architecture/survey/world-class-platform-architecture-sources/index.md](architecture/survey/world-class-platform-architecture-sources/index.md) |
 | docs/architecture/technical/ | 4 | [architecture/technical/index.md](architecture/technical/index.md) |
 | docs/architecture/transition/ | 1 | [architecture/transition/index.md](architecture/transition/index.md) |

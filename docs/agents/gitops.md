@@ -1111,7 +1111,12 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      carry named successor merge-tree absorption evidence** — `identical`
      (old-head blob equals the blob in the successor's merge-commit
      tree), `moved` (blob at a named different merge-tree path),
-     `deleted` (present at old base, absent in the merge tree), or
+     `deleted` (present at old base, absent in the merge tree),
+     `successor-evolved` (shared file evolved past the old-head blob in
+     the successor merge tree, but **every substantive old-delta hunk —
+     old head vs old base, added lines present and removed lines absent —
+     is covered** in the merge-tree union, with hunks/delta-lines
+     covered == total named; one uncovered hunk is unabsorbed), or
      `obsolete` (structured
      `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim);
      old-only docs/changelog files are a named allowance. A successor
@@ -1124,6 +1129,17 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      reached main later was not absorbed by this successor. Security/money paths need
      equivalence approved by someone other than the proposer for
      `deleted`/`obsolete` (claim comment author = approver ≠ proposer).
+   - **Joint successors** (content landed through several PRs, e.g.
+     #7813 via #8242 + #8296): declare the set with a structured
+     `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
+     (or `Supersedes #<old> jointly with #<other>`), and the bundle
+     (`superseded_proof_bundle.sh <old> <a>,<b> <out>`) proves absorption
+     as the **union** over every successor's merge tree — per file, and
+     per old-delta hunk for `successor-evolved`. Fail closed: **any**
+     joint successor unmerged or without a merge commit, any declared
+     joint member missing from the bundle, or any successor without a
+     declaration fails the whole proof; a partial union never closes
+     the old PR, and unabsorbed delta is never force-closed.
    - On PASS it posts the proof bundle comment (successor PR, file-set
      comparison, verifier output, `superseded-proof` marker), labels,
      auto-closes the old PR, and deletes its branch.

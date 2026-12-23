@@ -54,6 +54,7 @@ import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
+import { TRADING_OPERATIONS } from "../../supraexe/doors/tradingMcpTools";
 import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
 import {
   defineOperation,
@@ -232,6 +233,23 @@ const stockCopilotOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const tradingOperations = (): OperationDeclaration[] =>
+  TRADING_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supraexe",
+      slug: "exe",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:trade" ? "write" : "read",
+      method: op.scope === "mcp:trade" ? "post" : "get",
+      path: `/api/v2/exe/trading/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "supraexe/doors/tradingMcpTools.ts:TRADING_OPERATIONS",
+    }),
+  );
+
 const optionsOperations = (): OperationDeclaration[] =>
   OPTIONS_OPERATIONS.map((op) =>
     defineOperation({
@@ -268,6 +286,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...socOperations(),
   ...optionsCopilotOperations(),
   ...stockCopilotOperations(),
+  ...tradingOperations(),
   ...optionsOperations(),
 ];
 

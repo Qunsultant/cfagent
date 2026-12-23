@@ -1,0 +1,391 @@
+/**
+ * SupraExe trading MCP doors — Declared Doors (supravia-SW-11).
+ * The eight trading tools formerly registered as mesh-door
+ * command classes declare once here; registerDoors owns direct
+ * registerTool, the SupraSec gate, audit-once, OTEL span.
+ * Parity: same names, descriptions, schemas, scopes
+ * (mcp:trade proposals/approval, mcp:read reads/status — static
+ * SupraSec declarations unchanged), execution parity
+ * (proposals/approval sync per SYNCHRONOUS_MCP_TOOLS; the four
+ * reads queued via SupraFlo, as before), identity from context,
+ * tenant-broker resolution, trace hop, audit payloads.
+ * HITL: start/decide declare "approval" (the durable human
+ * decision workflow they drive); proposals/reads "none"
+ * (preview-only / read-only, exactly as before).
+ */
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { z } from "zod";
+import type { Env } from "../../../types";
+import type { McpToolContext } from "../../../patterns/interfaces";
+import {
+  defineDoor,
+  doorMcpToolMetadata,
+  registerDoors,
+  type AnyDoorDeclaration,
+} from "@supra/via";
+import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
+import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import { resolveTenantBrokerSelection } from "../../../services/tenantProviders";
+import { resolveIaaaTenant } from "@supra/sec";
+import { newAsyncJobId } from "../../../services/executionTreeIds";
+import { submitSupraFloMcpJob } from "../../supraflo/doors/supraFloJobs";
+import {
+  DecideTradeApprovalInputSchema,
+  GetTradeApprovalStatusInputSchema,
+  GetTradingAccountsInputSchema,
+  GetTradingPositionsInputSchema,
+  GetTradingQuoteInputSchema,
+  ProposeOptionsTradeInputSchema,
+  ProposeStockTradeInputSchema,
+  StartTradeApprovalInputSchema,
+} from "../core/tradingDoorSchemas";
+import {
+  decideTradeApprovalViaDoor,
+  getTradeApprovalStatusViaDoor,
+  getTradingAccountsViaDoor,
+  getTradingPositionsViaDoor,
+  getTradingQuoteViaDoor,
+  proposeOptionsTradeViaDoor,
+  proposeStockTradeViaDoor,
+  startTradeApprovalViaDoor,
+} from "./tradingDoor";
+
+async function recordDoorHop(
+  context: McpToolContext,
+  toolName: string,
+): Promise<void> {
+  const child = childContextOfTraceparent(context.traceparent?.());
+  if (!child) return;
+  await recordTraceHopBestEffort(context.env, {
+    traceId: child.traceId,
+    spanId: child.spanId,
+    parentSpanId: child.parentSpanId,
+    kind: "door",
+    operation: toolName,
+    timestampMs: Date.now(),
+    caller: context.actingLogin?.() ?? undefined,
+    agent: "TradingAgent",
+  });
+}
+
+async function providerFor(
+  context: McpToolContext,
+  provider: string | undefined,
+): Promise<string | undefined> {
+  const tenantBroker = await resolveTenantBrokerSelection(context.env);
+  return provider || tenantBroker || undefined;
+}
+
+const base = {
+  capability: "supraexe",
+  slug: "exe",
+  source: "supraexe/doors/tradingMcpTools.ts:TRADING_DOORS",
+  execution: "sync" as const,
+};
+
+export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
+  defineDoor({
+    ...base,
+    operation: "propose_stock_trade",
+    apiName: "propose_stock_trade",
+    mcpName: "propose_stock_trade",
+    scope: "write",
+    method: "post",
+    path: "/api/v2/exe/trading/propose_stock_trade",
+    description:
+      "Create a stock trade PROPOSAL through the TradingAgent door: the broker preview for the acting user's own account, returned as a pending-approval proposal. Preview only — this command never places an order; placement happens only through TradingAgent's approval door with an explicit authorizer decision. Requires the chat turn's acting identity.",
+    inputSchema: ProposeStockTradeInputSchema,
+    auth: { scope: "mcp:trade", mode: "session" },
+    hitl: "none",
+    audit: { event: "propose_stock_trade" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "propose_stock_trade");
+      const provider = await providerFor(context, input.provider);
+      const result = await proposeStockTradeViaDoor(
+        context.env,
+        actingLogin,
+        provider ? { ...input, provider } : input,
+      );
+      context.audit("propose_stock_trade", "mcp", {
+        actingLogin: actingLogin ?? null,
+        symbol: input.symbol,
+        action: input.action,
+        quantity: input.quantity,
+        status: result.status,
+        orderId: result.proposal?.orderId ?? null,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    operation: "propose_options_trade",
+    apiName: "propose_options_trade",
+    mcpName: "propose_options_trade",
+    scope: "write",
+    method: "post",
+    path: "/api/v2/exe/trading/propose_options_trade",
+    description:
+      "Create an options trade PROPOSAL through the TradingAgent door: single-leg or multi-leg (spreads) via optionLegs, priced from the strategy net debit when given. Returns the broker preview as a pending-approval proposal. Preview only — this command never places an order; placement happens only through TradingAgent's approval door with an explicit authorizer decision. Requires the chat turn's acting identity.",
+    inputSchema: ProposeOptionsTradeInputSchema,
+    auth: { scope: "mcp:trade", mode: "session" },
+    hitl: "none",
+    audit: { event: "propose_options_trade" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "propose_options_trade");
+      const provider = await providerFor(context, input.provider);
+      const result = await proposeOptionsTradeViaDoor(
+        context.env,
+        actingLogin,
+        provider ? { ...input, provider } : input,
+      );
+      context.audit("propose_options_trade", "mcp", {
+        actingLogin: actingLogin ?? null,
+        symbol: input.symbol,
+        action: input.action,
+        quantity: input.quantity,
+        legs: input.optionLegs.length,
+        status: result.status,
+        orderId: result.proposal?.orderId ?? null,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    execution: "supraflo" as const,
+    operation: "get_trading_accounts",
+    apiName: "get_trading_accounts",
+    mcpName: "get_trading_accounts",
+    scope: "read",
+    method: "get",
+    path: "/api/v2/exe/trading/get_trading_accounts",
+    description:
+      "Read the acting user's broker accounts through their own TradingAgent instance. Read-only. Requires the chat turn's acting identity.",
+    inputSchema: GetTradingAccountsInputSchema,
+    auth: { scope: "mcp:read", mode: "session" },
+    hitl: "none",
+    audit: { event: "get_trading_accounts" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "get_trading_accounts");
+      const provider = await providerFor(context, input.provider);
+      const result = await getTradingAccountsViaDoor(context.env, actingLogin, provider);
+      context.audit("get_trading_accounts", "mcp", {
+        actingLogin: actingLogin ?? null,
+        provider: provider ?? null,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    execution: "supraflo" as const,
+    operation: "get_trading_positions",
+    apiName: "get_trading_positions",
+    mcpName: "get_trading_positions",
+    scope: "read",
+    method: "get",
+    path: "/api/v2/exe/trading/get_trading_positions",
+    description:
+      "Read the acting user's broker positions through their own TradingAgent instance, optionally for one account. Read-only — this is the broker's live view. Requires the chat turn's acting identity.",
+    inputSchema: GetTradingPositionsInputSchema,
+    auth: { scope: "mcp:read", mode: "session" },
+    hitl: "none",
+    audit: { event: "get_trading_positions" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "get_trading_positions");
+      const provider = await providerFor(context, input.provider);
+      const result = await getTradingPositionsViaDoor(
+        context.env,
+        actingLogin,
+        provider ? { ...input, provider } : input,
+      );
+      context.audit("get_trading_positions", "mcp", {
+        actingLogin: actingLogin ?? null,
+        accountKey: input.accountKey ?? null,
+        provider: provider ?? null,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    execution: "supraflo" as const,
+    operation: "get_trading_quote",
+    apiName: "get_trading_quote",
+    mcpName: "get_trading_quote",
+    scope: "read",
+    method: "get",
+    path: "/api/v2/exe/trading/get_trading_quote",
+    description:
+      "Read a quote for one symbol through the acting user's own TradingAgent instance. Read-only. Requires the chat turn's acting identity.",
+    inputSchema: GetTradingQuoteInputSchema,
+    auth: { scope: "mcp:read", mode: "session" },
+    hitl: "none",
+    audit: { event: "get_trading_quote" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "get_trading_quote");
+      const provider = await providerFor(context, input.provider);
+      const result = await getTradingQuoteViaDoor(
+        context.env,
+        actingLogin,
+        provider ? { ...input, provider } : input,
+      );
+      context.audit("get_trading_quote", "mcp", {
+        actingLogin: actingLogin ?? null,
+        symbol: input.symbol,
+        provider: provider ?? null,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    operation: "start_trade_approval",
+    apiName: "start_trade_approval",
+    mcpName: "start_trade_approval",
+    scope: "write",
+    method: "post",
+    path: "/api/v2/exe/trading/start_trade_approval",
+    description:
+      "Submit an existing trade proposal (the orderId returned by propose_stock_trade / propose_options_trade) to TradingAgent's approval door: starts the durable TradingTradeWorkflow run that waits for the human's decision (up to 24h) and, on an approved decision, settles the trade exactly once through TradingAgent. Returns the workflowId and awaiting_approval status. Places nothing by itself. Requires the chat turn's acting identity.",
+    inputSchema: StartTradeApprovalInputSchema,
+    auth: { scope: "mcp:trade", mode: "session" },
+    hitl: "approval",
+    audit: { event: "start_trade_approval" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "start_trade_approval");
+      const result = await startTradeApprovalViaDoor(
+        context.env,
+        actingLogin,
+        input,
+        context.traceparent?.(),
+      );
+      context.audit("start_trade_approval", "mcp", {
+        actingLogin: actingLogin ?? null,
+        orderId: input.orderId,
+        workflowId: result.workflowId,
+        status: result.status,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    operation: "decide_trade_approval",
+    apiName: "decide_trade_approval",
+    mcpName: "decide_trade_approval",
+    scope: "write",
+    method: "post",
+    path: "/api/v2/exe/trading/decide_trade_approval",
+    description:
+      "Deliver the human's approval decision for a trade approval run started by start_trade_approval. The authorizer identity is derived from the chat turn's acting identity server-side — it cannot be supplied as an argument. An approved decision settles the trade exactly once through TradingAgent; a rejected decision settles the proposal as rejected and places nothing. Requires the chat turn's acting identity.",
+    inputSchema: DecideTradeApprovalInputSchema,
+    auth: { scope: "mcp:trade", mode: "session" },
+    hitl: "approval",
+    audit: { event: "decide_trade_approval" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "decide_trade_approval");
+      const result = await decideTradeApprovalViaDoor(context.env, actingLogin, input);
+      context.audit("decide_trade_approval", "mcp", {
+        actingLogin: actingLogin ?? null,
+        workflowId: input.workflowId,
+        decision: input.decision,
+        delivered: result.delivered,
+      });
+      return result;
+    },
+  }),
+  defineDoor({
+    ...base,
+    execution: "supraflo" as const,
+    operation: "get_trade_approval_status",
+    apiName: "get_trade_approval_status",
+    mcpName: "get_trade_approval_status",
+    scope: "read",
+    method: "get",
+    path: "/api/v2/exe/trading/get_trade_approval_status",
+    description:
+      "Read the status of a trade approval run (from start_trade_approval) from the TradingTradeWorkflow binding's own status surface: the run's status, and its outcome (settled/expired) once complete. Read-only. Requires the chat turn's acting identity.",
+    inputSchema: GetTradeApprovalStatusInputSchema,
+    auth: { scope: "mcp:read", mode: "session" },
+    hitl: "none",
+    audit: { event: "get_trade_approval_status" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "get_trade_approval_status");
+      const result = await getTradeApprovalStatusViaDoor(context.env, actingLogin, input);
+      context.audit("get_trade_approval_status", "mcp", {
+        actingLogin: actingLogin ?? null,
+        workflowId: input.workflowId,
+        status: result.status,
+      });
+      return result;
+    },
+  }),
+];
+
+export interface TradingOperation {
+  name: string;
+  description: string;
+  scope: "mcp:trade" | "mcp:read";
+  executionMode: "sync" | "supraflo";
+  inputSchema: z.ZodType;
+  execute: (input: unknown, context: McpToolContext) => Promise<unknown>;
+}
+
+export const TRADING_OPERATIONS: readonly TradingOperation[] = TRADING_DOORS.map(
+  (door) => ({
+    name: door.mcpName,
+    description: door.description,
+    scope: ("scope" in door.auth ? door.auth.scope : "mcp:read") as TradingOperation["scope"],
+    executionMode: door.execution,
+    inputSchema: door.inputSchema as unknown as z.ZodType,
+    execute: (input: unknown, context: McpToolContext) =>
+      door.handler(door.inputSchema.parse(input ?? {}) as never, context),
+  }),
+);
+
+export const TRADING_MCP_TOOL_METADATA = doorMcpToolMetadata(TRADING_DOORS);
+
+export function isTradingTool(name: string): boolean {
+  return TRADING_DOORS.some((door) => door.mcpName === name);
+}
+
+export async function executeTradingTool(
+  name: string,
+  input: unknown,
+  context: McpToolContext,
+): Promise<unknown> {
+  const op = TRADING_OPERATIONS.find((o) => o.name === name);
+  if (!op) return { error: `unknown Trading tool: ${name}` };
+  return op.execute(input, context);
+}
+
+export function registerTradingMcpTools(
+  server: McpServer,
+  env: Env,
+  caller: { userLogin: string; principalKind?: string },
+): void {
+  registerDoors(server, env, caller, TRADING_DOORS, {
+    submitQueued: ({ env: jobEnv, ownerLogin, toolName, payload, runner }) =>
+      submitSupraFloMcpJob({
+        env: jobEnv,
+        jobId: newAsyncJobId(),
+        ownerLogin,
+        tenantId: resolveIaaaTenant(jobEnv) || "global",
+        capability: toolName,
+        toolName,
+        payload,
+        traceparent: null,
+        runner,
+      }),
+  });
+}

@@ -1,7 +1,13 @@
 /**
- * SupraExe doors — empty by design (issue #7631 structure). Capability
- * code converges here; until then this module declares the boundary
- * and exports nothing else. Outside code imports SupraExe only through
- * the @supra/exe barrel.
+ * SupraExe doors barrel. Trading Declared Doors land here
+ * (Orchestrator extraction); outside code imports via @supra/exe.
  */
-export const SUPRAEXE_DOORS = [] as const;
+export {
+  TRADING_DOORS,
+  TRADING_OPERATIONS,
+  TRADING_MCP_TOOL_METADATA,
+  executeTradingTool,
+  isTradingTool,
+  registerTradingMcpTools,
+} from "./tradingMcpTools";
+export * from "./tradingDoor";
