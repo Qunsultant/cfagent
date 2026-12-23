@@ -1312,7 +1312,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     binding: "JOB_PIPELINE_WORKFLOW",
     sourceFile: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     starters: [
-      "JobPipelineControl dispatch (src/services/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
+      "JobPipelineControl dispatch (src/supra/supraflo/core/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
       "Screen dispatch (src/workflows/screenDispatch.ts via the workflow port): manual, scheduled, and goal screens (#6836)",
     ],
     role: "Generic configured job pipeline (#3534): recursive producer/consumer job trees (feed -> enrich -> analyze -> generate -> deliver) executed on the stage-runner contract (#2869/#2601), with the uniform stage control plane (#3549). Since #6836 also the screen host: durable staged screen execution with qualified partials, collated by the flow tail.",
@@ -1331,7 +1331,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     binding: "DISCRETE_JOB_WORKFLOW",
     sourceFile: "src/supra/supraflo/adapters/discreteJobWorkflow.ts",
     starters: [
-      "Discrete-job dispatch trio (src/services/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt goal tick",
+      "Discrete-job dispatch trio (src/supra/supraflo/core/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt goal tick",
     ],
     role: "Discrete scheduled jobs on R2 (#6798, #7218): one step.do per job calling the Worker-side executor (opportunity-hunt, lifecycle-digest, reports-index-backfill, resource.rollup_daily, resource.cap_alert, resource.dashboard_comparison); research, goal screens, strategy discovery, and options analysis ride their own workflow submissions, not this registry.",
   },

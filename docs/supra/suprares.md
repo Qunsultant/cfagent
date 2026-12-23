@@ -289,3 +289,5 @@ home (`@supra/via/door-identity`) instead of the Orchestrator folder.
 Import repoint only: no tool, schema, auth, or behaviour change.
 
 SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraRes semantics unchanged.
+
+SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.

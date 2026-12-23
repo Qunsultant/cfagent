@@ -17,7 +17,7 @@
  *
  * Issue #159: client API for the ScheduledAgent dashboard.
  */
-import type { ScheduleProvenance } from "../schedule";
+import type { ScheduleProvenance } from "../../../src/schedule";
 
 export interface ScheduledGoal {
   id: string;

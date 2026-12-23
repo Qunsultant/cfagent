@@ -115,7 +115,8 @@ import { getUserDid } from "../did";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   getSupraDocReportAsset,
-  listSupraDocReportAssets, generateSupraDocReportAsset,
+  listSupraDocReportAssets,
+  generateSupraDocReportAsset,
   SupraDocReportAssetUnavailableError,
   type ReportAssetMeta,
 } from "@supra/doc";
@@ -124,7 +125,7 @@ import type {
   JobInstanceRecord,
   JobScheduleConfig,
 } from "../../data/jobPipelinePorts";
-import type { JobStagesRead, JobStatusView } from "../../services/jobPipelineEngine";
+import type { JobStagesRead, JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
 import { JobPipelineError } from "../../supra/supraflo/config/jobPipelineConfig";
@@ -140,16 +141,16 @@ import {
 import {
   resolveAnalyzeJob,
   type AnalyzeJobSurfaceView,
-} from "../../services/analyzePipelineJobs";
+} from "../../supra/supraflo/adapters/analyzePipelineJobs";
 import {
   resolveGenerateJob,
   type GenerateJobSurfaceView,
-} from "../../services/generatePipelineJobs";
+} from "../../supra/supraflo/adapters/generatePipelineJobs";
 import { resolveDeliverJob, type DeliverJobSurfaceView } from "@supra/pub/jobs";
 import {
   resolvePipelineChain,
   type PipelineChainSurfaceView,
-} from "../../services/chainPipelineJobs";
+} from "../../supra/supraflo/adapters/chainPipelineJobs";
 import {
   bridgeRunComplete,
   bridgeRunFail,

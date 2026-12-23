@@ -53,7 +53,7 @@ import type {
 import type {
   WorkflowLifecycleState,
   WorkflowScheduleMechanism,
-} from "../services/workflowLifecycle";
+} from "../supra/supraflo/core/workflowLifecycle";
 import {
   WORKFLOW_RUN_SORT_DEFAULT,
   nextWorkflowRunSort,

@@ -301,7 +301,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The SupraTik alarms port (capability side): same shape as the routes port, one arming template.",
   },
   {
-    file: "src/services/jobPipelineEngine.ts",
+    file: "src/supra/supraflo/core/jobPipelineEngine.ts",
     kind: "sdk-schedule",
     count: 3,
     disposition: "declared-consumer",
@@ -474,7 +474,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik dispatches the saga to the workflow residency through the one start seam; the workflow executes.",
   },
   {
-    file: "src/services/discreteJobDispatch.ts",
+    file: "src/supra/supraflo/core/discreteJobDispatch.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -652,7 +652,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A timeout guard on a live call: it ends the wait, it never starts work.",
   },
   {
-    file: "src/services/discreteJobDispatch.ts",
+    file: "src/supra/supraflo/core/discreteJobDispatch.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -668,7 +668,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A pacing pause inside a preview: it spaces the current work, it never schedules a future run.",
   },
   {
-    file: "src/services/jobPipelineEngine.ts",
+    file: "src/supra/supraflo/core/jobPipelineEngine.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -830,7 +830,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The one unified trigger: every run-now route and door funnels through this implementation.",
   },
   {
-    file: "src/services/workflowStageSchedule.ts",
+    file: "src/supra/supraflo/core/workflowStageSchedule.ts",
     kind: "manual-trigger",
     count: 1,
     disposition: "declared-consumer",
@@ -906,7 +906,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
   {
     id: "workflows",
     status: "declared-consumer",
-    evidence: ["src/supra/supraflo/adapters/workflowInstanceSeam.ts", "src/services/discreteJobDispatch.ts"],
+    evidence: ["src/supra/supraflo/adapters/workflowInstanceSeam.ts", "src/supra/supraflo/core/discreteJobDispatch.ts"],
     note: "SupraTik dispatches TO the workflow residency: the workflow executes the job SupraTik scheduled (including the 07:00 hunt dispatch); the workflow never schedules.",
   },
   {
@@ -915,7 +915,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
     evidence: [
       "src/services/marketStream.ts",
       "src/supra/supraflo/core/asyncJobs.ts",
-      "src/services/discreteJobDispatch.ts",
+      "src/supra/supraflo/core/discreteJobDispatch.ts",
     ],
     note: "Execution and polling, not schedule creation: the timer census (29 files) dispositions every in-process timer as a consumer — sleeps, timeout guards, heartbeats, polls, and the one market-stream refresh cycle.",
   },

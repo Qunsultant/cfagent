@@ -48,7 +48,7 @@ import {
   createOtelJobPipelineTracesStepJournal,
   type OtelJobPipelineTracesObserverDeps,
 } from "./otelJobPipelineTraces";
-import type { JobStepJournal } from "../services/jobPipelineEngine";
+import type { JobStepJournal } from "../supra/supraflo/core/jobPipelineEngine";
 
 /** The three per-signal observer deps, one set per host. */
 export interface OtelJobPipelineObserverSet {
