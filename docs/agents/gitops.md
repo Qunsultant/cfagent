@@ -239,6 +239,14 @@ Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning 
 - Enhancement sub-kind and what changes (enhance / optimize / consolidate; or "n/a"):
 - Search confirming nothing exists (for New: terms + what was checked; or "n/a"):
 
+## SupraOne identification (required — every issue, from 2026-12-23)
+SupraOne: <create | consolidate | deprecate | archive | none — reason>
+Existing implementation searched: <what was searched, where, result>
+Survivor: <the one implementation that survives, or n/a with reason>
+Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
+Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
+
 ## Related issues
 Parent epic:
 Blocks / Blocked by:
@@ -838,6 +846,14 @@ Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with fi
 
 ## Dependencies
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>
+
+## SupraOne identification (required — every issue, from 2026-12-23)
+SupraOne: <create | consolidate | deprecate | archive | none — reason>
+Existing implementation searched: <what was searched, where, result>
+Survivor: <the one implementation that survives, or n/a with reason>
+Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
+Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
 ```
 
 Use automatic closing keywords only when the PR fully resolves the issue.
@@ -1660,6 +1676,7 @@ implement.
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
+- **SupraOne (owner direction 2026-12-23, programme #8287).** One implementation is the operating model: [`../supra/supraone.md`](../supra/supraone.md) is canonical — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence. SupraOne identification is required on every issue and every PR from 2026-12-23 (§5/§9 templates); the deprecation process (§9/§10 there) is the retirement implementation, and mechanical gate/census enforcement beyond checks (i)/(j) is tracked under #8290 — documentation is not the gate until it lands.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
   bypass (the `allow-test-deletion` label no longer permits deletions).
