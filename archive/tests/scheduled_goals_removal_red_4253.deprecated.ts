@@ -22,26 +22,26 @@ vi.mock("agents", () => ({
   },
 }));
 
-vi.mock("../../src/orchestrate", async (importOriginal) => {
+vi.mock("../src/orchestrate", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return { ...actual };
 });
 
-vi.mock("../../src/services/scheduledTasks", () => ({
+vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../../src/supra/suprasec/core/audit/storageRetention", () => ({
+vi.mock("../src/supra/suprasec/core/audit/storageRetention", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("../../src/supra/suprasec/core/identity/etradeOAuth", () => ({
+vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
 }));
 
-import type { SqlStorage } from "../../src/orm";
-import { SqlUnifiedScheduleStore } from "../../src/data/doSqliteUnifiedScheduleAdapter";
-import { ScheduledAgent } from "../../src/agents/scheduled-agent";
-import { DEFAULT_SCHEDULES } from "../../src/schedule";
+import type { SqlStorage } from "../src/orm";
+import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdapter";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { DEFAULT_SCHEDULES } from "../src/schedule";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2964). */
 class SqliteTestStorage {

@@ -23,8 +23,8 @@
  * - Leg generator function based on spot price, DTE, and IV
  */
 
-import type { SentimentType, StrategyLegItem } from "../../../../src/client/options/strategyDiscoveryEngine";
-import { blackScholes } from "../../../../src/client/options/blackScholes";
+import type { SentimentType, StrategyLegItem } from "./strategyDiscoveryEngine";
+import { blackScholes } from "./blackScholes";
 
 export interface StrategyDefinition {
   id: string;

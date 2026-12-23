@@ -12,7 +12,7 @@
  * amendment; deletion is never part of a program slice. Ledger:
  * `docs/architecture/transition/deprecations.md`.
  */
-import type { AsyncJobSubmission, ShardChainContext } from "../../../src/types";
+import type { AsyncJobSubmission, ShardChainContext } from "../types";
 
 /**
  * @deprecated Superseded by submitStockScreenViaEngine
@@ -24,6 +24,6 @@ export async function startScheduledShardedChain(args: {
   /** Injectable for tests; production passes the async-job submission port. */
   submit: (submission: AsyncJobSubmission) => Promise<{ jobId: string }>;
 }): Promise<{ jobId: string }> {
-  const { planFeedStart } = await import("../../../src/supra/supraflo/core/shardJobs");
+  const { planFeedStart } = await import("../supra/supraflo/core/shardJobs");
   return args.submit(planFeedStart(args.chain));
 }

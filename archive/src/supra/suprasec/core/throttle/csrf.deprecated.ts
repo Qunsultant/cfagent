@@ -46,8 +46,8 @@
  * SameSite=Lax. That residual is recorded in the Q5 doc.
  */
 
-import { SESSION_LIMITS } from "../../../../../../src/supra/suprasec/config/sessionLimits";
-import { COOKIE_NAME } from "../../../../../../src/supra/suprasec/core/sessions/session";
+import { SESSION_LIMITS } from "../../config/sessionLimits";
+import { COOKIE_NAME } from "../sessions/session";
 
 /** Name of the CSRF token cookie (readable by client JS by design). */
 export const CSRF_COOKIE_NAME = "csrf_token";

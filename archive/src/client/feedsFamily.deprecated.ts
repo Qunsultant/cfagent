@@ -13,7 +13,7 @@
  * declared by the server catalog (`FeedPipelineCatalogEntry.family`), never
  * by a job-id pattern in the client.
  */
-import type { DataProvidersList, FeedJobView } from "../../../src/client/dataProvidersApi";
+import type { DataProvidersList, FeedJobView } from "./dataProvidersApi";
 
 /** The catalog family the feeds view renders. */
 export const FEEDS_FAMILY = "index100";

@@ -1,4 +1,7 @@
 /**
+ * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: see docs/supra/supraflo.md slice 8 mapping.
+ */
+/**
  * Deprecated: Superseded by src/client/WorkflowJobsPanel.tsx (Workflows Jobs view) in #7523 — owner 2026-12-11: one run place, no Feeds page. Mapping: docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md section 18.1. Frozen original body (gitops section 22); no new consumers.
  */
 /**
@@ -25,7 +28,6 @@ import { Badge, Button, Card, CardHeader, Flex, Notice, Stack, Table, type Table
 import { navigateToTab } from "./router";
 import { downloadTextFile } from "@supra/doc/client";
 import type { BadgeTone } from "./components/ui/Badge";
-
 import {
   fetchDataProviders,
   fetchFeedArtifact,
@@ -35,9 +37,9 @@ import {
   type FeedArtifactPreviewView,
   type FeedJobActionName,
   type FeedJobView,
-} from "../../../src/client/dataProvidersApi";
+} from "./dataProvidersApi";
 
-import { storedIndexFeedJobs } from "../../../src/client/feedsFamily.deprecated";
+import { storedIndexFeedJobs } from "./feedsFamily.deprecated";
 
 function stateTone(state: string): BadgeTone {
   switch (state) {

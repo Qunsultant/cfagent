@@ -1,4 +1,7 @@
 /**
+ * @deprecated Archived path-mirrored (#7948 slice 8); superseded-by: see docs/supra/supraflo.md slice 8 mapping.
+ */
+/**
  * DEPRECATED (#7558, 2026-12-11) — superseded by src/supra/suprareg/api/catalogRoutes.ts
  * (v2 Hono/Zod/OpenAPI routes, registered in src/api/v2/platformApp.ts).
  * Retained per gitops §22 (deprecate, never delete); zero importers,
@@ -55,20 +58,20 @@ import {
   type CatalogEntryInput,
   type CatalogEntryStatus,
   type CatalogGates,
-} from "../../../../../src/supra/suprareg/core/catalogPorts";
+} from "../../../supra/suprareg/core/catalogPorts";
 import {
   CATALOG_FILE_DEFINITIONS,
   FILE_DEFINITION_IDS,
   getLayer,
-} from "../../../../../src/supra/suprareg/seeding/fileDefinitions";
-import { buildCatalogPorts } from "../../../../../src/supra/suprareg/store/createCatalogPorts";
+} from "../../../supra/suprareg/seeding/fileDefinitions";
+import { buildCatalogPorts } from "../../../supra/suprareg/store/createCatalogPorts";
 import {
   CatalogService,
   canonicalCatalogJson,
   catalogVersionStamp,
-} from "../../../../../src/supra/suprareg/core/catalogService";
-import { isDemoCalibratedChainsEnabled } from "../../../../../src/config/demoMode";
-import type { Env } from "../../../../../src/types";
+} from "../../../supra/suprareg/core/catalogService";
+import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
+import type { Env } from "../../../types";
 
 /** Worker-native catalog route dependencies: env + verified identity only. */
 export interface CatalogRouteDeps {

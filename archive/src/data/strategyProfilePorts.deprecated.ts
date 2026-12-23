@@ -48,8 +48,8 @@
  * re-export shim.
  */
 
-import type { StrategyProfile, StrategyProfileSpec } from "../../../src/trading";
-import type { ScanSqlExecutor } from "../../../src/data/scanRunPorts";
+import type { StrategyProfile, StrategyProfileSpec } from "../trading";
+import type { ScanSqlExecutor } from "./scanRunPorts";
 
 export interface StrategyProfileStore {
   /** Create a profile at version 1. Throws on a duplicate name (per user, case-insensitive). */

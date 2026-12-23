@@ -16,8 +16,8 @@
  */
 
 import catalog from "./errorCatalog.deprecated.json";
-import { createStructuredLogger } from "../../../src/observability/structuredLogger";
-import { createObservabilitySink } from "../../../src/observability/createObservabilityPorts";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

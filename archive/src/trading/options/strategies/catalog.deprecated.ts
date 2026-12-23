@@ -7,9 +7,9 @@
  * is retained per gitops §22 (deprecate, never delete) and the
  * census pin test proves zero importers.
  */
-import { createTemplateStrategy, type LegTemplate, type TemplateSpec } from "../../../../../src/trading/options/strategies/template";
-import { StrategyRegistry, normalizeStrategyName } from "../../../../../src/trading/options/strategies/registry";
-import type { NameLedgerEntry, StrategyDefinition, StrategyEvaluation } from "../../../../../src/trading/options/strategies/types";
+import { createTemplateStrategy, type LegTemplate, type TemplateSpec } from "./template";
+import { StrategyRegistry, normalizeStrategyName } from "./registry";
+import type { NameLedgerEntry, StrategyDefinition, StrategyEvaluation } from "./types";
 
 type Side = "BUY" | "SELL";
 
