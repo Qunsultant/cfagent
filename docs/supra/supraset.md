@@ -317,3 +317,7 @@ Orchestrator mesh client (`meshMcpClient.ts`, archived path-mirrored
 under `archive/src/agents/orchestrator/`). Config data only: no
 setting, default, or limit changes; the pin-registry mechanism itself
 is legacy retiring under the generated-census programme.
+
+## Login OOM bounding, minimal (#7916)
+
+Settings store port carries single-key `getSetting(scopeId, key)` beside `listSettings` for bounded one-key reads (#7916).
