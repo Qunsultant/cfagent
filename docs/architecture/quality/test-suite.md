@@ -34,9 +34,11 @@ nightly all configured routes, PR related routes + critical smoke,
 params/duration budget/fail-fast in `config/quality-gates.json`
 `ci.playwright`, #8168) that never block the required check. The merge queue reuses shard results for an
 identical tree within its dedup window instead of re-running cold.
-The auto-merge bot judges the whole check rollup: any red check,
-however unrelated, blocks enrollment until it is green or a new
-commit replaces the head.
+The auto-merge bot judges the required checks by name
+(`config/auto-merge.json` `requiredChecks`, one mechanism
+`scripts/ci/enrollment-verdict.mjs`, #8168): advisory checks
+(Playwright shards, coverage) never block enrollment, and a required
+check missing from the rollup fails closed.
 
 ## How we improve these tests
 

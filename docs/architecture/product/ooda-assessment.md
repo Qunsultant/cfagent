@@ -414,7 +414,7 @@ Research quota family + run metering, replay-based "historical proof" reports, s
 
 | Claim | Where to look |
 |---|---|
-| Six stages, kinds, id mapping | `src/workflows/researchScreenEngine.ts`, `src/services/researchPipelineJobs.ts` |
+| Six stages, kinds, id mapping | `src/workflows/researchScreenEngine.ts`, `src/supra/supraflo/adapters/researchPipelineJobs.ts` |
 | Engine ops, run kinds, version pin, replay | `src/services/jobPipelineEngine.ts`, `src/services/jobPipelineConfig.ts` |
 | Exec-mode axes and defaults | `src/data/jobPipelinePorts.ts` |
 | Stage rows, checkpoint, D1 mirror | `src/services/jobPipelineEngine.ts`, `src/workflows/stageRunnerPorts.ts` |

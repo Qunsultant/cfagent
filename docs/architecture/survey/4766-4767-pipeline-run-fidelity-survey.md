@@ -10,7 +10,7 @@
 ## 0. Generic-scope verification — one funnel
 
 - **The engine is the single dispatch funnel for every chain.** All 13 real `runJob(` call sites (scan: 14 grep hits, one is a comment) go through `JobPipelineEngine.runJob` → `executeRun` → `execNode` per stage: host doors (`scheduled-agent.ts` runPipelineJob/Stage/Chain), schedule firing + downstream chain dispatches (`scheduledTasksPipeline.ts`), completion firing (`scheduledTasksCompletion.ts`), workflow residency (`jobPipelineWorkflowFlow.ts`), options screen engine (`optionsScreenEngine.ts`), screener workflow (`screenerWorkflow.ts`). A persistence fix in the engine covers every chain; a trigger fix in `executeRun` covers every dispatch path.
-- **Definition families:** the static catalog holds exactly ONE family (`screener` in `JOB_DEFINITION_SPECS`, `src/config/jobDefinitionCatalog.ts:84`). Every other chain is built dynamically: feed jobs (`buildFeedJobRegistry` / `buildFeedPipelineJobDefinition`), enrich/analyze/generate/deliver stage jobs (`*PipelineJobs.ts`), per-run screener definitions (`ensureScreenerJob`). The definition count does NOT multiply the work — all definitions flow through `defineJob` → `resolveJobConfig` → the engine.
+- **Definition families:** the static catalog holds exactly ONE family (`screener` in `JOB_DEFINITION_SPECS`, `src/supra/supraflo/core/jobDefinitionCatalog.ts:84`). Every other chain is built dynamically: feed jobs (`buildFeedJobRegistry` / `buildFeedPipelineJobDefinition`), enrich/analyze/generate/deliver stage jobs (`*PipelineJobs.ts`), per-run screener definitions (`ensureScreenerJob`). The definition count does NOT multiply the work — all definitions flow through `defineJob` → `resolveJobConfig` → the engine.
 - **Yahoo-only surface work (separate from the generic change):** the five feed-job runners (`runFeedJob`, `runFeedFundamentalsJob`, `runFeedTechnicalsJob`, `runFeedSentimentJob`, `runFeedOptionsChainsJob` in `src/services/feedJobs.ts`), the feed pull step's hardcoded trigger (`src/services/feedPipelineJobs.ts:583` area), and the feed outcome's Last-run line (`src/client/DataProvidersPanel.tsx:149`). These are Yahoo feed paths; the generic mechanism is the engine + step context + run record. The step-context wiring (see §3) is generic; only the feed step's use of it is Yahoo.
 
 ## 1. #4766 — trace of the resolved mode (verified on the base)
@@ -61,9 +61,9 @@ The filed Medium assumed "ports + stage checkpoint/unit adapters". The adapters 
 | Vocabulary | Type | Values today | Where |
 |---|---|---|---|
 | Instance `runTrigger` | `JobInstanceRecord.runTrigger` (`src/data/jobPipelinePorts.ts:222`) | `"scheduled" \| "manual" \| null` | Stamped at dispatch (`executeRun`, engine :2162 `runTrigger: opts.trigger`); read at settle (`:873/:940/:2064/:2090`, `?? "manual"`) |
-| Record `triggeredBy` | `JobRunTrigger` (`src/data/jobRunRecordPorts.ts:54`) | `"scheduled" \| "manual"` | Comment: "scheduled = the cadence fired it; manual = a Run-now / trigger". Validated by `TRIGGERS` (`src/services/jobRunRecords.ts:64`) in `buildJobRunRecord` |
+| Record `triggeredBy` | `JobRunTrigger` (`src/data/jobRunRecordPorts.ts:54`) | `"scheduled" \| "manual"` | Comment: "scheduled = the cadence fired it; manual = a Run-now / trigger". Validated by `TRIGGERS` (`src/supra/supraflo/core/jobRunRecords.ts:64`) in `buildJobRunRecord` |
 | Ledger `trigger` | `JobRunLedgerTrigger` (`src/data/jobRunRecordPorts.ts:66`) | `"scheduled" \| "manual" \| "worker-cron" \| "async-chain" \| "unknown"` | `LEDGER_TRIGGERS` + `isLedgerTrigger` + `resolveLedgerTrigger` (`src/services/consolidatedScheduling.ts:72-112`); derived from `triggeredBy` when not stamped explicitly; "unknown" is legacy-rows-only |
-| (Separate ledger — out of scope pending ruling) | `WorkflowRunTrigger` (`src/services/workflowRuns.ts:81`) | `"manual" \| "scheduled" \| "autonomous" \| "webhook" \| "agent" \| "unknown"` | Workflow runs (ThinkWorkflow residency), surfaced in `WorkflowRunsPanel.tsx` (filter enumerates scheduled/manual/autonomous/webhook/unknown) |
+| (Separate ledger — out of scope pending ruling) | `WorkflowRunTrigger` (`src/supra/supraflo/core/workflowRuns.ts:81`) | `"manual" \| "scheduled" \| "autonomous" \| "webhook" \| "agent" \| "unknown"` | Workflow runs (ThinkWorkflow residency), surfaced in `WorkflowRunsPanel.tsx` (filter enumerates scheduled/manual/autonomous/webhook/unknown) |
 
 The O4 decision (`docs/architecture/scheduling/3121-s0-inventory.md` §4, pinned): "`triggeredBy` stays the two-valued human-facing origin (scheduled | manual); `trigger` is the five-valued ledger vocabulary." The three-way split overturns the first half of O4 — the inventory doc must be updated in the same change.
 
@@ -108,7 +108,7 @@ The O4 decision (`docs/architecture/scheduling/3121-s0-inventory.md` §4, pinned
 | 1 | `src/data/jobPipelinePorts.ts` | `runTrigger` gains `"triggered"` |
 | 2 | `src/data/jobRunRecordPorts.ts` | `JobRunTrigger` gains `"triggered"`; `JobRunLedgerTrigger` gains `"triggered"` (six-valued) |
 | 3 | `src/services/consolidatedScheduling.ts` | `LEDGER_TRIGGERS`, `isLedgerTrigger`, `resolveLedgerTrigger` derivation, `buildLedgerLinkage` |
-| 4 | `src/services/jobRunRecords.ts` | `TRIGGERS` validation list (+ read-normalizer coverage via #3) |
+| 4 | `src/supra/supraflo/core/jobRunRecords.ts` | `TRIGGERS` validation list (+ read-normalizer coverage via #3) |
 | 5 | `src/services/jobPipelineEngine.ts` | `runJob` opts type; `executeRun` derives "triggered" from the definition schedule; terminal stamping (:873/:940/:2064/:2090) carries the widened type; re-run (:1032) under the derivation rule |
 | 6 | `src/agents/scheduled-agent.ts` | Door trigger params widen (`runPipelineStage`); door `runPipelineJob`/`runPipelineChain` keep passing "manual"/nothing — the engine derives (no behavior change in the doors themselves; verify in build) |
 | 7 | `src/services/jobPipelineSteps.ts` | `JobStepContext` gains the run's trigger |
@@ -124,7 +124,7 @@ The O4 decision (`docs/architecture/scheduling/3121-s0-inventory.md` §4, pinned
 | 17 | `changelog.d/4767-*.md` (new) | Fragment |
 | — | `src/agents/routes/dataProviders.ts` (7 door call sites), `src/agents/orchestrator/meshScreenDoor.ts` (3 "manual" literals) | No change under engine-derivation (verify in build); mesh literals stay valid |
 | — | `src/client/DataProvidersPanel.tsx`, `src/services/runDetails.ts` | No change (trigger is `string` / `string \| null` — "triggered" renders as-is) |
-| — | `src/client/WorkflowRunsPanel.tsx` + `src/services/workflowRuns.ts` | Only if Q3 brings workflow runs in scope (filter enumerates trigger values) |
+| — | `src/client/WorkflowRunsPanel.tsx` + `src/supra/supraflo/core/workflowRuns.ts` | Only if Q3 brings workflow runs in scope (filter enumerates trigger values) |
 | — | Existing trigger tests (~8–10 pipeline/feed files: `chain_firing_scheduled_agent`, `completion_trigger_4425`, `job-run-records-2964`, `job_pipeline_3534`, `job_pipeline_foundation_3548`, `pipeline_orphan_settle_4002`, `pipeline_orphan_settle_host_4002`, `feed_copilot_outcomes_3530`, `feed_jobs_routes_3530`) | Update assertions that pin the two-valued vocabulary; the raw grep counts (59 test files mention triggeredBy/runTrigger, 270 mention "manual") are mostly OTHER ledgers (options runs, screen submissions, NLQ) and are NOT in scope |
 
 ### 2g. Size verdict — #4767: MEDIUM (filed Medium — confirmed)

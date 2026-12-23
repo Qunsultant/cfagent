@@ -34,7 +34,7 @@ Stage-job builders (`src/services/*PipelineJobs.ts`, epic #3533):
 - Feed runners (`src/services/feedJobs.ts`): `runFeedJob` :927, `runFeedFundamentalsJob` :1221, `runFeedTechnicalsJob` :1512, `runFeedSentimentJob` :1853, `runFeedOptionsChainsJob` :2290; options `trigger?: "manual" | "scheduled"` :739; `buildFeedJobRegistry` :374. Feed definition builder `buildFeedPipelineJobDefinition` (`feedPipelineJobs.ts:352`); feed step hardcodes `trigger: "manual"` in `runOpts` (:583).
 
 Job definitions:
-- Static catalog holds exactly ONE family: `screener` (`src/config/jobDefinitionCatalog.ts:85`), six stages feed/enrich/analyze/store/serve/deliver (:91–96), explicit mode sequential/batch/async/monolith (:107–112). All other chains are built dynamically (feed registry, stage-job builders, per-run screener definitions via `ensureScreenerJob`).
+- Static catalog holds exactly ONE family: `screener` (`src/supra/supraflo/core/jobDefinitionCatalog.ts:85`), six stages feed/enrich/analyze/store/serve/deliver (:91–96), explicit mode sequential/batch/async/monolith (:107–112). All other chains are built dynamically (feed registry, stage-job builders, per-run screener definitions via `ensureScreenerJob`).
 
 ## Dispatch-site table (verified on this base — 14 engine `runJob` sites)
 
@@ -67,9 +67,9 @@ hardcoded `"manual"`); `runBridge.ts:59` (`trigger: "manual" | "scheduled"`).
 ## Trigger vocabularies (verified)
 
 - Instance `runTrigger`: `"scheduled" | "manual" | null` (`src/data/jobPipelinePorts.ts:222`); stamped in `executeRun` (engine :2162); terminal stamping reads `instance.runTrigger ?? "manual"` (:873/:940/:2064/:2090).
-- Record `triggeredBy`: `JobRunTrigger = "scheduled" | "manual"` (`src/data/jobRunRecordPorts.ts:54`); validated by `TRIGGERS` (`src/services/jobRunRecords.ts:64`, enforced :97).
+- Record `triggeredBy`: `JobRunTrigger = "scheduled" | "manual"` (`src/data/jobRunRecordPorts.ts:54`); validated by `TRIGGERS` (`src/supra/supraflo/core/jobRunRecords.ts:64`, enforced :97).
 - Ledger `trigger`: five-valued (`scheduled|manual|worker-cron|async-chain|unknown`, `jobRunRecordPorts.ts:66–71`); `LEDGER_TRIGGERS` (`src/services/consolidatedScheduling.ts:70`); read normalizer degrades unlisted values to `"unknown"` (`:176`).
-- Separate: `WorkflowRunTrigger` six-valued (`src/services/workflowRuns.ts:81`).
+- Separate: `WorkflowRunTrigger` six-valued (`src/supra/supraflo/core/workflowRuns.ts:81`).
 - O4 decision: `docs/architecture/scheduling/3121-s0-inventory.md:803` — `trigger` sits ALONGSIDE `triggeredBy`, does not supersede it.
 - Current state (honest): Run now on a scheduled job records `"manual"` (door :935 + feed step :583 hardcode it); the three-way split is filed as #4767, not built. Q1 ruled 2026-11-16: chain/completion firings keep `"scheduled"`.
 
@@ -131,7 +131,7 @@ researcher.
 - **What:** The static catalog's `screener` spec sets
   `executionMode: { concurrency: "sequential", pacing: "batch",
   delivery: "async", shape: "monolith" }` as an inline literal
-  (`src/config/jobDefinitionCatalog.ts:107–112`). That is the
+  (`src/supra/supraflo/core/jobDefinitionCatalog.ts:107–112`). That is the
   third copy of the same four values: `DEFAULT_JOB_EXECUTION_MODE`
   (`src/data/jobPipelinePorts.ts`) and
   `SCREENER_DEFAULT_EXECUTION_MODE`
@@ -141,7 +141,7 @@ researcher.
   The catalog literal ignores the env override, so the catalog's
   screener can run a different mode than the env-configured
   screener default.
-- **Evidence:** `src/config/jobDefinitionCatalog.ts:107–112`,
+- **Evidence:** `src/supra/supraflo/core/jobDefinitionCatalog.ts:107–112`,
   `src/config/screenerExecutionMode.ts:19–25`.
 - **Why it needs remediation:** three copies of the same four
   values can silently diverge; the env override path (#4447's
@@ -167,12 +167,12 @@ researcher.
   pipeline": the J-stack feed chain (feed → enrich → analyze →
   generate → deliver; `src/services/chainPipelineJobs.ts`, J7
   #3540) and the screener chain (feed → enrich → analyze →
-  store → serve → deliver; `src/config/jobDefinitionCatalog.ts:91–96`).
+  store → serve → deliver; `src/supra/supraflo/core/jobDefinitionCatalog.ts:91–96`).
   They share the first three stage names and the last one, but
   the middle differs (generate vs store/serve), and a "deliver"
   stage in one is not the same stage as "deliver" in the other.
 - **Evidence:** `src/services/chainPipelineJobs.ts:1`,
-  `src/config/jobDefinitionCatalog.ts:91–96`,
+  `src/supra/supraflo/core/jobDefinitionCatalog.ts:91–96`,
   `src/workflows/workflowCatalog.ts:169` (stock-screener stages).
 - **Why it needs remediation:** the shared names make the two
   chains easy to confuse in conversation, in the UI, and in
@@ -292,7 +292,7 @@ researcher.
 
 - **What:** The separate `WorkflowRunTrigger` vocabulary
   (six-valued: manual/scheduled/autonomous/webhook/agent/unknown,
-  `src/services/workflowRuns.ts:81`) — in or out of the #4767
+  `src/supra/supraflo/core/workflowRuns.ts:81`) — in or out of the #4767
   three-way split? That is Q3 on #4767, and it needs the user's
   ruling before any issue can be filed: bringing workflow runs
   into the split changes the `WorkflowRunsPanel` filter and a

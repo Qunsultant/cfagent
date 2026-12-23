@@ -43,22 +43,22 @@
  *    No change ⇒ silence: no record, no broadcast.
  */
 
-import type { ActorWebhookEvent } from "../../actors/actorPorts";
-import type { CommercialStore } from "../../data/commercialPorts";
-import type { StockCopilotActivityPort } from "../../data/stockCopilotStorePorts";
-import type { Env } from "../../types";
+import type { ActorWebhookEvent } from "../../../../src/actors/actorPorts";
+import type { CommercialStore } from "../../../../src/data/commercialPorts";
+import type { StockCopilotActivityPort } from "../../../../src/data/stockCopilotStorePorts";
+import type { Env } from "../../../../src/types";
 import {
   resolveCopilotTradingSelection,
   type CopilotTradingSelection,
-} from "../copilotTradingMode";
+} from "../../../../src/agents/copilotTradingMode";
 import {
   SETTINGS_WEBHOOK_SOURCE,
   type SettingsChangeKind,
 } from "@supra/pub";
-import type { ScreenerExecutionContext } from "./scheduleMaintenance";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
+import type { ScreenerExecutionContext } from "../../../../src/agents/orchestrator/scheduleMaintenance";
+import { createStructuredLogger } from "../../../../src/observability/structuredLogger";
+import { createObservabilitySink } from "../../../../src/observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../../src/config/environment";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

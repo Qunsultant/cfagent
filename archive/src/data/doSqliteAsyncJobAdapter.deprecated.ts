@@ -12,7 +12,7 @@
  * Issue #2358 (#1976 step 4a) — the DO-SQLite implementation
  * of the async-job ports: every statement of the legacy family
  * (src/supra/supraflo/core/asyncJobs.ts' queue statements,
- * src/services/asyncJobGate.ts' index, the readers in
+ * src/supra/supraflo/core/asyncJobGate.ts' index, the readers in
  * shardJobs / workflowRuns, and the maintenance route's
  * async-job clears), moved into the data layer statement-for-
  * statement. The legacy modules are now domain logic over
@@ -37,10 +37,10 @@ import {
   type AsyncJobWorkflowRow,
   type InsertQueuedJobInput,
   type InsertTerminalJobInput,
-} from "./asyncJobPorts";
-import type { SqlStorage } from "../orm";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
+} from "../../../src/data/asyncJobPorts";
+import type { SqlStorage } from "../../../src/orm";
+import { doIndexSql, doTableSql } from "../../../src/data/schemaComponent/doCatalogue.deprecated";
+import { remainderAlterSql } from "../../../src/data/schemaComponent/remainderCatalogue.deprecated";
 
 function rowsWritten(result: unknown): number {
   const cursor = result as { rowsWritten?: number };

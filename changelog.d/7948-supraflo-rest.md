@@ -1,0 +1,2 @@
+### Changed
+- SupraFlo remaining moves (#7948) + seeds/config shape (#8208): final 22 census MOVE files into src/supra/supraflo/{core,adapters}, config/ (5) evacuated into core/, seeds/ created carrying catalogueDefinitions with registered SEED_SET in the generated SupraReg seed index (6 sets); directed shape exactly {core,ports,adapters,doors,seeds}, importers rewired, old paths absent; runtime seed-row proof with expected-vs-actual counts.

@@ -149,7 +149,7 @@ Not a job registry — two pre-existing idioms, both in the routes:
      Slack alerting. Wired in `src/agents/routes/knowledgeCorpus.ts`
      (`recordCorpusSyncOutcome`) and `src/agents/routes/reports.ts`
      (`recordReportsBackfillOutcome`).
-   - `recordJobOutcome(sql, …)` — `src/services/jobOutcomes.ts:59` (shim over
+   - `recordJobOutcome(sql, …)` — `src/supra/supraflo/core/jobOutcomes.ts:59` (shim over
      `src/data/jobOutcomePorts.ts` / `doSqliteJobOutcomeAdapter`, table
      `mas_job_outcomes`, the #1333 store): `recordCorpusSyncRun`
      (knowledgeCorpus.ts, kind `"corpus"`, id `corpus-sync:<ranAt>`) and
@@ -180,7 +180,7 @@ job-outcomes store:
 2. **The pipeline run record**: the engine's recorder
    (`jobRunRecorderFromStore(SqlJobRunRecordStore)` on the ScheduledAgent
    host; D1 store in the workflow residency) writes a `JobRunRecord` with
-   `system: "job-pipeline"` (`src/services/jobRunRecords.ts` SYSTEMS list,
+   `system: "job-pipeline"` (`src/supra/supraflo/core/jobRunRecords.ts` SYSTEMS list,
    #3534). Status surfaces read it through `control.getJob(jobId).latestRun`.
 
 The manual route specifically: `POST /data-providers/:id/feed-run`
@@ -419,7 +419,7 @@ still actively extending (chains landed last), every central file above:
   `src/client/dataProvidersApi.ts` — the surface files; the same files carry
   the enrich/analyze/generate/deliver/chain blocks in identical idiom.
 - Lower risk (CDO-side / shared platform): `src/data/jobOutcomePorts.ts`,
-  `src/services/jobOutcomes.ts`, `src/client/components/AutopilotControlCenter.tsx`,
+  `src/supra/supraflo/core/jobOutcomes.ts`, `src/client/components/AutopilotControlCenter.tsx`,
   `src/services/feedJobs.ts` (read-only for these slices).
 
 Because the ruling on file (comment 6703795326 on #3530) assigned exactly

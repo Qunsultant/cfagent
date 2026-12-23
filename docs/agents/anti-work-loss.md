@@ -83,7 +83,12 @@ issue on both PRs, successor merged with a named `successor_merge_commit`
 absorption evidence for every functional file the old PR changed** —
 `identical` (old-head blob equals the blob in the successor's
 merge-commit tree), `moved` (blob present at a named different merge-tree
-path), `deleted` (present at old base, absent in the merge tree), or
+path), `deleted` (present at old base, absent in the merge tree),
+`successor-evolved` (shared file evolved past the old-head blob, but
+every substantive old-delta hunk — old head vs old base, added lines
+present, removed lines absent — covered in the successor merge-tree
+union, hunks/delta-lines covered == total; one uncovered hunk FAILS
+closed as unabsorbed), or
 `obsolete` (structured
 `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim in an old-PR
 comment); old-only docs/changelog files are a named allowance. A successor
@@ -100,7 +105,15 @@ the approver; approver ≠ proposer). PASS posts the proof bundle,
 auto-closes the old PR, and deletes its branch; mismatch alerts and does
 not close, and an unmerged successor leaves the old PR open. The watchdog
 accepts recorded proof only after re-verifying it — a `superseded` label
-alone is never proof and never bypasses absorption. A `workflow_dispatch`
+alone is never proof and never bypasses absorption. Joint successors
+(content landed through several PRs, e.g. #7813 via #8242 + #8296) are
+declared with `Joint-Successors: #<a>, #<b>` (or `Supersedes #<old>
+jointly with #<other>`); the bundle takes the comma-separated set
+(`superseded_proof_bundle.sh <old> <a>,<b> <out>`) and absorption is the
+union over all their merge trees. Any joint successor unmerged or
+without a merge commit, any declared joint member missing from the
+bundle, or any undeclared successor FAILS the whole proof closed — a
+partial union never closes the old PR. A `workflow_dispatch`
 replay naming an already-merged successor runs the same closure
 retroactively.
 

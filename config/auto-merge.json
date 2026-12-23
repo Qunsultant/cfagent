@@ -1,5 +1,5 @@
 {
-  "_comment": "Merge-queue automation tunables \u2014 the single source for both workflow halves (auto-merge-trusted.yml and auto-ready-drafts.yml). Edit here, not in the workflow YAML: .github/workflows/* is not writable through the GitHub connector, config/ is. See docs/agents/gitops.md \u00a711.",
+  "_comment": "Merge-queue automation tunables — the single source for both workflow halves (auto-merge-trusted.yml and auto-ready-drafts.yml). Edit here, not in the workflow YAML: .github/workflows/* is not writable through the GitHub connector, config/ is. See docs/agents/gitops.md §11.",
   "_mergeMethod_comment": "Queue merge method (SQUASH default; REBASE also allowed by ruleset for linear branches). Owner flip 2026-12-15 after PR #7752: squash avoids rebase replay failure on merge-commit/large branches; rebase remains allowed. Workflows/scripts read this + allowedMergeMethods.",
   "mergeMethod": "SQUASH",
   "_deadMethodHandling_comment": "Auto-merge request whose method is not in allowedMergeMethods can never merge. disable-and-enroll: disable dead request, enroll via merge queue.",
@@ -27,5 +27,13 @@
   "allowedMergeMethods": [
     "SQUASH",
     "REBASE"
+  ],
+  "_requiredChecks_comment": "Enrollment/ready verdict is required-checks-by-name (#8168): only these ruleset check names decide; every other check (Playwright rendered-page shards, coverage, auto-merge's own checks) is advisory and excluded, failing/pending/cancelled advisory never blocks. A required name missing from the rollup fails closed (MISSING, never enroll). Keep in sync with ruleset protectmain; renaming a required job requires updating this list and the ruleset together.",
+  "requiredChecks": [
+    "Load Active Environment",
+    "Test & Build (Node 22) [PROD]",
+    "Policy Gate",
+    "Gitleaks secret scan",
+    "Analyze (javascript-typescript)"
   ]
 }
