@@ -56,8 +56,8 @@ import {
   type PipelineChainSurfaceView,
   type PipelineCompletionNote,
   type ScheduledTasksPipelineDeps,
-} from "../../../agents/scheduledTasksPipeline";
-import { createPipelineDoDoors } from "../../../agents/scheduledTasksPipelineDoors";
+} from "../../supraflo/core/scheduledTasksPipeline";
+import { createPipelineDoDoors } from "../../supraflo/doors/scheduledTasksPipelineDoors";
 import type {
   JobDefinition,
   JobInstanceRecord,

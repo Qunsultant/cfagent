@@ -1562,7 +1562,7 @@ export async function handleScreenerResearchRoutes(
         const { createObservabilitySink } =
           await import("../../../observability/createObservabilityPorts");
         const { WorkflowError } =
-          await import("../../../workflows/workflowPorts");
+          await import("../../../supra/supraflo/ports/workflowPorts");
         const idempotencyKey = `goal-screen:manual:${userLogin}:${scenario.goalKind}:${new Date().toISOString()}`;
         // Issue #2186 (slice 10): monetization ON routes the workflow
         // submission through PaymentWorkflow instead of starting the
@@ -1758,7 +1758,7 @@ export async function handleScreenerResearchRoutes(
           // is diagnosable without worker-log access. The panel reads
           // only data.error; the raw message stays in the server log.
           const { workflowPortsUnavailableReason } = await import(
-            "../../../workflows/createWorkflowPorts"
+            "../../../supra/supraflo/adapters/createWorkflowPorts"
           );
           const reason = workflowPortsUnavailableReason(deps.env) ?? "start_failed";
           const code = err instanceof WorkflowError ? err.code : "start_failed";

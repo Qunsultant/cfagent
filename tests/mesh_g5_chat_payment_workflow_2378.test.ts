@@ -32,7 +32,7 @@ import {
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import type {
   ScreenerWorkflowDeps,
@@ -41,7 +41,7 @@ import type {
 import type {
   WorkflowJobCommand,
   WorkflowPort,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   runPaymentWorkflowFlow,
   type PaymentWorkflowDeps,

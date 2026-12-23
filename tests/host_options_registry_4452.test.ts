@@ -5,7 +5,7 @@
  * Only the workflow residency composed the options steps (#4289 wired
  * optionsStepDepsForWorkflow into createJobPipelineWorkflowDeps). The
  * host-side registry — the createPipelineStepRegistry call sites in
- * src/agents/scheduledTasksPipeline.ts — lacked them, so a job
+ * src/supra/supraflo/core/scheduledTasksPipeline.ts — lacked them, so a job
  * dispatched from the host side (dispatchScheduledPipelineJob runs it
  * on the host control, invocation "sync") could not execute options
  * steps in the host residency: runJob failed job_step_unknown on
@@ -30,7 +30,7 @@ import {
   createScheduledAgentPipelineControl,
   optionsStepDepsForScheduledAgent,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import {
   createD1JobRunRecordDb,
