@@ -622,11 +622,11 @@ describe("reconcile route (#1651)", () => {
 
 describe("port purity (#1651, R1/R9)", () => {
   it("port and projection modules never import a store client or write SQL", () => {
-    for (const file of ["chainSchedulePorts.ts", "chainScheduleProjection.ts"]) {
-      const text = readFileSync(
-        resolve(__dirname, "../src/data", file),
-        "utf8",
-      );
+    for (const file of [
+      "../src/supra/supratik/ports/chainSchedulePorts.ts",
+      "../src/supra/supratik/core/chainScheduleProjection.ts",
+    ]) {
+      const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
       expect(text).not.toMatch(/D1Database/);
       expect(text).not.toMatch(/env\.AGENT_DB/);

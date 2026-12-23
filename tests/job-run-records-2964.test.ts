@@ -84,7 +84,7 @@ import {
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/doors/schedulesHandler";
 import {
   JOB_RUN_RECORD_FIELDS,
   SCHEDULE_UNIFICATION_ANSWERS,

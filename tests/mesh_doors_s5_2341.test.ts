@@ -27,11 +27,13 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
+import {
+  listScheduledGoalsViaDoor,
+  triggerScheduledGoalViaDoor,
+} from "../src/supra/supratik/doors/scheduledGoalsDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
 import {
   ListScheduledGoalsCommand,

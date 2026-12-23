@@ -69,7 +69,7 @@ import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/cre
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/doors/schedulesHandler";
 import {
   handleMaintenanceRoutes,
   type MaintenanceRouteDeps,

@@ -28,7 +28,7 @@ import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { BROKER_CATALOG } from "../src/trading";
 import { createPublicDataProvider } from "../src/trading/dataProviders/adapters";
 import { parsePublicActivity, parsePublicTaxLots } from "../src/services/publicTrading";
-import { parsePublicPriceHistory } from "../src/services/publicData";
+import { parsePublicPriceHistory } from "@supra/tap";
 import { publicActivityPageSize, resolvePublicBarsRequest } from "../src/config/publicData";
 import type { Env } from "../src/types";
 

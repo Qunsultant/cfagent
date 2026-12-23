@@ -15,7 +15,7 @@ import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
-import { createGoalScheduleService } from "../src/services/goalScheduleService";
+import { createGoalScheduleService } from "../src/supra/supratik/core/goalScheduleService";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
