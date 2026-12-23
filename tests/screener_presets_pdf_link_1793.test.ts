@@ -35,7 +35,14 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
       path.join(repoRoot, "src/supra/suprares/doors/screenerDoors.ts"),
       "utf-8",
     );
-    expect(doors).toContain('screenerPdf: "screener:latest.pdf"');
+    // #8007: the latest-key literals live in the core artifact plan;
+    // the doors consume them by name.
+    expect(doors).toContain("SCREENER_LATEST_KEYS.screenerPdf");
+    const artifactPlan = readFileSync(
+      path.join(repoRoot, "src/supra/suprares/core/screenerArtifactPlan.ts"),
+      "utf-8",
+    );
+    expect(artifactPlan).toContain('screenerPdf: "screener:latest.pdf"');
   });
 
   it("EquityHub wraps preset manager and criteria panel in full-width responsive deck (#2896)", () => {
