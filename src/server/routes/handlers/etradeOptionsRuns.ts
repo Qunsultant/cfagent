@@ -13,7 +13,7 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { readOptionsRuns } from "../../../agents/optionsRuns";
+import { optionsRunsStorageFromEnv, readOptionsRuns } from "../../../agents/optionsRuns";
 import {
   diffScanRuns,
   getIvHistoryEntry,
@@ -30,7 +30,7 @@ import type { EtradeOptionsRouteDeps as OptionsRouteDeps } from "./etradeOptions
 
 export async function handleOptionsLatestRuns(ctx: OptionsRouteDeps): Promise<Response> {
   try {
-    const runs = await readOptionsRuns((ctx.agentCtx as { storage?: unknown } | undefined)?.storage);
+    const runs = await readOptionsRuns(optionsRunsStorageFromEnv(ctx.env) ?? (ctx.agentCtx as { storage?: unknown } | undefined)?.storage);
     return Response.json({
       count: runs.length,
       runs,

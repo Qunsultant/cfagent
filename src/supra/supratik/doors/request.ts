@@ -24,7 +24,6 @@ import {
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import {
   handleSchedulesRoutes,
-  isDelegatedScheduleExecutionPath,
   makeRunScheduleCallback,
   type SchedulesRouteDeps,
 } from "../../../server/routes/handlers/schedules";
@@ -37,12 +36,10 @@ export const scheduledAgentRequestService = {
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1
-  // unified store and this host's settings/alarms. The execution
-  // branches whose data still lives on the orchestrator (retention)
-  // delegate to the
-  // shared orchestrator instance instead — see
-  // isDelegatedScheduleExecutionPath below — until their data moves
-  // (item 5, or P5/#4239 for retention). The manual callback triggers
+  // unified store and this host's settings/alarms. Every execution
+  // branch serves on this host (archive-all domain C:
+  // trigger-retention included — its stores are D1-resident). The
+  // manual callback triggers
   // (:id/trigger, bulk trigger) and trigger-screen/trigger-renew run
   // here through the callback methods (item 2).
   // ---------------------------------------------------------------------
@@ -72,9 +69,11 @@ export const scheduledAgentRequestService = {
 
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === "POST" && isDelegatedScheduleExecutionPath(path)) {
-      return this.delegateScheduleExecutionToOrchestrator(request);
-    }
+    // Archive-all (domain C): trigger-retention serves on this
+    // host — the retention pass's stores are D1-resident (#7216
+    // bundle + D1 ORM), so no schedules path delegates to the
+    // orchestrator any more; delegation is superseded by this
+    // host serving the routes directly.
     const response = await handleSchedulesRoutes(undefined, undefined, this.schedulesRouteContext(), request, url, path, this.sessionKey());
     if (response) return response;
     return new Response("Not found", { status: 404 });
@@ -89,11 +88,9 @@ export const scheduledAgentRequestService = {
    * unwired by design (item 5): the followup jobs it mints need the
    * orchestrator-owned followup ports, and no non-delegated route
    * consumes the field — the service keeps its event-bus behavior
-   * on this host. The trigger routes that need the followups
-   * (options analysis/discovery/IV) delegate to the orchestrator
-   * (see isDelegatedScheduleExecutionPath). The trigger-screen/renew
-   * routes run through the real callback methods below; their
-   * execution RPCs to the orchestrator, where the follow-ups are wired.
+   * on this host. The trigger-screen/renew routes run through the
+   * real callback methods below, whose executions are direct
+   * module doors on this host.
    */
   schedulesRouteContext(this: ScheduledAgentRuntime): SchedulesRouteDeps {
     const scheduling = createD1SchedulingPort(

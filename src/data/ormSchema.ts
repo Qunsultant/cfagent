@@ -6,7 +6,7 @@
  * src/data/ormSchema.ts — the data layer is the canonical home
  * now; src/orm/schema.ts is a §22 re-export shim. #4282 P2a moved
  * the DDL strings themselves into the schema catalogue
- * (src/data/schemaComponent/ormCatalogue.ts); this module re-exports
+ * (src/data/externalDdl.ts); this module re-exports
  * them by code (SHARED_TABLE_DDL below), so it stays the canonical
  * module every consumer imports while the catalogue is the single
  * home for the text.
@@ -22,7 +22,7 @@
  * DDL of both initialization paths equals these strings). Never define
  * a shared table's DDL anywhere else — the same lesson as mas_reports
  * (issue #389), whose DDL text lives only in the schema catalogue
- * (src/data/schemaComponent/doCatalogue.ts, parameterized on the
+ * (src/data/externalDdl.ts, parameterized on the
  * table name) and is ensured only by
  * DoSqliteCanonicalReportStore.ensureSchema in
  * src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts for the same reason.
@@ -61,7 +61,7 @@ import {
   ormIndexSql,
   ormTableSql,
   ormTransactionTenantAlterSql,
-} from "./schemaComponent/ormCatalogue.deprecated";
+} from "./externalDdl";
 
 /** The eight mas_* tables shared by the ORM and the orchestrator. */
 export const SHARED_MAS_TABLES = [
@@ -91,7 +91,7 @@ export type SharedMasTable = (typeof SHARED_MAS_TABLES)[number];
  * Canonical DDL per shared table, byte-identical to the former copies.
  *
  * #4282 P2a: the DDL strings live in the schema catalogue
- * (src/data/schemaComponent/ormCatalogue.ts) — this record is the
+ * (src/data/externalDdl.ts) — this record is the
  * same strings by code, so the drift pin's canonical-module
  * assertions and every SHARED_TABLE_DDL consumer keep working
  * unchanged. Never define a shared table's DDL anywhere else.
@@ -149,7 +149,7 @@ export function ensureAuditChainColumns(sql: SqlStorage): void {
  * the columns is untouched. The columns are nullable by design —
  * legacy rows without a resolvable dimension stay explicitly NULL,
  * never invented — and fresh tables get the columns from the
- * catalogue DDL (src/data/schemaComponent/ormCatalogue.ts), in the
+ * catalogue DDL (src/data/externalDdl.ts), in the
  * same (last) position, so fresh and migrated tables agree. The
  * ALTER statements live in the catalogue too (#4282 single home
  * for statement text) — this helper only executes them.
@@ -174,7 +174,7 @@ export function ensureAttributionEnvelopeColumns(sql: SqlStorage): void {
  * NULL, never invented — and tenant-filtered reads exclude nulls.
  * The index keeps the tenant-scoped read from table-scanning the
  * ledger; fresh tables get the column from the catalogue DDL
- * (src/data/schemaComponent/ormCatalogue.ts), in the same (last)
+ * (src/data/externalDdl.ts), in the same (last)
  * position, so fresh and migrated tables agree. The ALTER and the
  * index statements live in the catalogue too (#4282 single home
  * for statement text) — this helper only executes them.

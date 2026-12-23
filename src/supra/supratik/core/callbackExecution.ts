@@ -53,11 +53,16 @@ import { structuredLog } from "../config/host";
 import {
   autonomousGoalScreen as autonomousGoalScreenModule,
   autonomousMarketScreen as autonomousMarketScreenModule,
+  autonomousOptionsAnalysis as autonomousOptionsAnalysisModule,
   autonomousStrategyDiscovery as autonomousStrategyDiscoveryModule,
   autoRenewETradeTokens as autoRenewETradeTokensModule,
   collectIvHistory as collectIvHistoryModule,
+  expireStaleOrderDraft as expireStaleOrderDraftModule,
   runWorkflowStage as runWorkflowStageModule,
+  sendScheduledReminder as sendScheduledReminderModule,
+  sweepStaleLedgerTasks as sweepStaleLedgerTasksModule,
 } from "../core/callbacks";
+import { executeScheduleCallbackOnOrchestrator } from "../core/orchestratorExecution";
 import {
   executeAsyncJobOnHost,
   isAsyncJobLocal,
@@ -463,12 +468,16 @@ export const scheduledAgentCallbackExecutionService = {
         }
         await this.host.storage.put(key, { slot });
       }
-      const executed = await this.executeScheduleCallbackOnOrchestrator("autonomousOptionsAnalysis", {
+      // Archive-all (domain C): direct module door, no RPC — the
+      // delegation RPC is superseded by the execution core in
+      // scheduledCallbacks.ts and the run history lands in D1
+      // (optionsRunsStorageFromEnv).
+      const executed = await autonomousOptionsAnalysisModule(undefined, undefined, this.directScheduledCallbacksDeps(), {
         ...payload,
         userLogin,
         environment,
       });
-      return (outcome = executed.outcome ?? { outcome: "skipped", detail: "callback did not run" });
+      return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
 
     // Issue #2964: record the run, then return void as before. A
@@ -537,7 +546,7 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("expireStaleOrderDraft", payload);
+        await expireStaleOrderDraftModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "stale order draft expired" };
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -557,7 +566,7 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("sendScheduledReminder", payload);
+        await sendScheduledReminderModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "reminder dispatched" };
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -592,7 +601,7 @@ export const scheduledAgentCallbackExecutionService = {
         if (await isAsyncJobLocal(this.asyncJobsContext(), payload.jobId)) {
           await executeAsyncJobOnHost(this.asyncJobsContext(), payload);
         } else {
-          await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);
+          await executeScheduleCallbackOnOrchestrator(this.host.bindings.orchestratorAgent, "executeAsyncJob", payload);
         }
         return { outcome: "success", descriptor: "async job executed" };
       },
@@ -626,7 +635,7 @@ export const scheduledAgentCallbackExecutionService = {
         // (core/jobs.ts); the remote leg stays on the deprecated
         // RPC (same R2-dispatch blocker as executeAsyncJob).
         const local = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
-        const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleAsyncJobs", payload);
+        const executed = await executeScheduleCallbackOnOrchestrator(this.host.bindings.orchestratorAgent, "sweepStaleAsyncJobs", payload);
         const remote = (executed.result ?? { examined: 0, alerted: 0, reaped: 0 }) as {
           examined: number;
           alerted: number;
@@ -657,10 +666,16 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       { id: STALE_LEDGER_SWEEP_RECORD_ID },
       async () => {
-        const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleLedgerTasks", payload);
-        if (executed.result) {
-          result = executed.result as { userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number };
-        }
+        result = await sweepStaleLedgerTasksModule(
+          {
+            env: this.host.workerEnv(),
+            sessionKey: () => this.sessionKey(),
+            getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+            getResearchAgent: (login) => this.getResearchAgent(login),
+            getScreenerDoors: (login) => this.getScreenerDoors(login),
+          },
+          payload,
+        );
         return staleLedgerSweepOutcome(result);
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },

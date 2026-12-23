@@ -8,6 +8,7 @@
  */
 import type {
   CatalogueEntry,
+  SchemaPlane,
   StatementKind,
 } from "./catalogueTypes";
 import {
@@ -16,6 +17,7 @@ import {
   statementCodePlane,
   statementCodeTable,
 } from "./statementCodes";
+import type { ExecutionReport } from "./executor";
 import {
   createSchemaError,
   SchemaErrorCode,
@@ -235,6 +237,131 @@ export function createCatalogue(): SchemaCatalogue {
 
     size(): number {
       return ordered.length;
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Recreate planner + report (#4282 P0)                               */
+/*                                                                    */
+/* The planner turns a catalogue into an ordered recreate plan.       */
+/* Ordering rule at P0: schema entries first (catalogue order), then  */
+/* seed entries (catalogue order). The report is the honest-failure   */
+/* artefact: executed, failed, and skipped (steps never reached       */
+/* because an earlier step failed) are listed separately. Layers the  */
+/* component cannot create are reported with a reason and a remedy,   */
+/* never faked as recreated — the caller supplies the uncreatable     */
+/* layers, so the list stays a deployment fact, not a component       */
+/* constant. The production recreate runner (executor.ts) resolves    */
+/* its own phased plan; the planner types are named Catalogue* so     */
+/* the two plan shapes never collide in the barrel.                   */
+/* ------------------------------------------------------------------ */
+
+export interface UncreatableLayer {
+  /** e.g. "vectorize:vector-memory", "r2:screener:knowledge/". */
+  layer: string;
+  /** Why the component cannot create it from a route. */
+  reason: string;
+  /** The step that provides it instead (deploy/provisioning/owner action). */
+  remedy: string;
+}
+
+export interface CatalogueRecreateStep {
+  code: string;
+  kind: StatementKind;
+  plane: SchemaPlane;
+  table: string;
+  /** Position in the plan (0-based). */
+  order: number;
+}
+
+export interface CatalogueRecreatePlan {
+  steps: CatalogueRecreateStep[];
+  uncreatable: UncreatableLayer[];
+  summary: {
+    schemaSteps: number;
+    seedSteps: number;
+    totalSteps: number;
+    uncreatableLayers: number;
+  };
+}
+
+export interface PlanRecreateOptions {
+  uncreatableLayers?: UncreatableLayer[];
+}
+
+export function planRecreate(
+  catalogue: SchemaCatalogue,
+  options: PlanRecreateOptions = {},
+): CatalogueRecreatePlan {
+  const entries = catalogue.entries();
+  const ordered = [
+    ...entries.filter((entry) => entry.kind === "schema"),
+    ...entries.filter((entry) => entry.kind === "seed"),
+  ];
+  const steps: CatalogueRecreateStep[] = ordered.map((entry, index) => ({
+    code: entry.code,
+    kind: entry.kind,
+    plane: entry.plane,
+    table: entry.table,
+    order: index,
+  }));
+  const uncreatable = options.uncreatableLayers ?? [];
+  return {
+    steps,
+    uncreatable,
+    summary: {
+      schemaSteps: steps.filter((step) => step.kind === "schema").length,
+      seedSteps: steps.filter((step) => step.kind === "seed").length,
+      totalSteps: steps.length,
+      uncreatableLayers: uncreatable.length,
+    },
+  };
+}
+
+export interface RecreateReport {
+  executed: string[];
+  failed: { code: string; error: string }[];
+  skipped: string[];
+  uncreatable: UncreatableLayer[];
+  summary: {
+    totalSteps: number;
+    executed: number;
+    failed: number;
+    skipped: number;
+    uncreatableLayers: number;
+  };
+}
+
+/**
+ * Build the truthful report for a plan + an execution report. A step
+ * is "skipped" when it is in the plan but neither executed nor failed
+ * — i.e. the run stopped before reaching it.
+ */
+export function buildRecreateReport(
+  plan: CatalogueRecreatePlan,
+  execution: ExecutionReport,
+): RecreateReport {
+  const executed = execution.results.map((result) => result.code);
+  const failed = execution.failures.map((failure) => ({
+    code: failure.code,
+    error: failure.error,
+  }));
+  const settled = new Set([...executed, ...failed.map((f) => f.code)]);
+  const skipped = plan.steps
+    .map((step) => step.code)
+    .filter((code) => !settled.has(code));
+  return {
+    executed,
+    failed,
+    skipped,
+    uncreatable: plan.uncreatable,
+    summary: {
+      totalSteps: plan.steps.length,
+      executed: executed.length,
+      failed: failed.length,
+      skipped: skipped.length,
+      uncreatableLayers: plan.uncreatable.length,
     },
   };
 }

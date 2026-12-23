@@ -14,6 +14,9 @@
  * Direct today:
  * - reflection → `handleReflectionRun` in process (the module
  *   `runReflection` + the D1 outcome sink, same as the route).
+ * - adaptation → `handleScreenerResearchRoutes` in process
+ *   (deprecated-archive-all domain C; ResearchAgent stub + D1
+ *   settings markers through the host legs).
  * - reports-index-backfill → `dispatchDiscreteJob` (registered
  *   discrete job, R2 workflow residency).
  * - lifecycle digest → `dispatchDiscreteJob` (registered discrete
@@ -22,18 +25,10 @@
  *   `handleScheduledJobOutcomeRoute` in process (the D1 outcome
  *   sink the tick observer records failures through).
  *
- * Still on the deprecated DO stub fetch (open decisions, #7215
- * PR body) — superseded by the direct doors above
- * (src/supra/supratik/doors/) for riders with a door; the stub
- * fetch remains only as the fallback for these two until their
- * Worker doors exist:
- * - adaptation — the route reads the ResearchAgent DO's track
- *   record (`getTrackRecord`); no Worker door exists for it.
- * - corpus-sync — the route needs the knowledge route's full
- *   deps (blob store + AI Search backfill); calling the route
- *   handler in process from the tick would duplicate that deps
- *   construction. It stays on the stub until the corpus-sync
- *   route has a Worker-side entry point.
+ * Still on the orchestrator stub fetch: corpus-sync only — its
+ * document metadata lives in the orchestrator instance's DO
+ * storage KV with no D1 home yet. Blocker and successor are
+ * named in core/orchestratorExecution.ts.
  */
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
@@ -41,6 +36,8 @@ import type { EtradeBrokerRouteDeps } from "../../../server/routes/handlers/etra
 import { dispatchDiscreteJob } from "../../../services/discreteJobDispatch";
 import { handleReflectionRun } from "../../../server/routes/handlers/etradeBrokerLearning";
 import { handleScheduledJobOutcomeRoute } from "../../../server/routes/handlers/scheduledJobOutcome";
+import { handleScreenerResearchRoutes } from "../../../server/routes/handlers/screenerResearch";
+import type { ResearchAgent } from "../../../agents/research-agent";
 
 /**
  * The broker-route legs the reflection route handler requires.
@@ -72,7 +69,11 @@ export interface DirectTickFetchHost extends ReflectionBrokerDeps {
     agent: string,
     payload: Record<string, unknown>,
   ) => void;
-  /** The deprecated DO stub fetch — the fallback for riders with no direct door yet. */
+  /** ResearchAgent stub accessor for the adaptation rider. */
+  getResearchAgent: (userLogin?: string) => ResearchAgent | null;
+  /** Settings writer for the adaptation rider's week marker. */
+  writeSetting: (key: string, value: string) => Promise<void>;
+  /** The orchestrator stub fetch — corpus-sync only (core/orchestratorExecution.ts). */
   legacyFetch: (request: Request) => Promise<unknown>;
 }
 
@@ -109,7 +110,7 @@ export function createDirectTickFetch(host: DirectTickFetchHost): TickFetch {
       return handleReflectionRun({
         env: host.env,
         getOrm: () => host.getOrm(),
-        readSettingRaw: (key) => host.readSettingRaw(key),
+        readSettingRaw: (key: string) => host.readSettingRaw(key),
         audit: (type, agent, payload) => host.audit(type, agent, payload),
         getScreenerDoors: (userLogin) => host.getScreenerDoors(userLogin),
         persistScreenerReportCanonical: (result) => host.persistScreenerReportCanonical(result),
@@ -140,9 +141,31 @@ export function createDirectTickFetch(host: DirectTickFetchHost): TickFetch {
       });
       return okResponse();
     }
-    // No direct door yet (adaptation, corpus-sync): the
-    // deprecated DO stub fetch, named here so the fallback is
-    // explicit and grep-able — never a silent second path.
+    // Adaptation: the route handler in process on this host
+    // (deprecated-archive-all domain C) — its stores are the
+    // ResearchAgent stub and the D1 settings markers, both
+    // reachable through the host legs.
+    if (path.endsWith("/adaptation/weights/run") && request.method === "POST") {
+      const response = await handleScreenerResearchRoutes(
+        undefined,
+        undefined,
+        {
+          env: host.env,
+          getResearchAgent: (login: string) => host.getResearchAgent(login),
+          readSettingRaw: (key: string) => host.readSettingRaw(key),
+          writeSetting: (key: string, value: string) => host.writeSetting(key, value),
+        } as never,
+        request,
+        url,
+        path,
+        host.userLogin,
+      );
+      if (response) return response;
+    }
+    // No direct door yet (corpus-sync): the orchestrator stub
+    // fetch, named here so the fallback is explicit and
+    // grep-able — never a silent second path. Blocker:
+    // core/orchestratorExecution.ts.
     return host.legacyFetch(request);
   };
 }

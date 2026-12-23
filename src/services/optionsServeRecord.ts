@@ -26,7 +26,7 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 
-import { recordOptionsRun } from "../agents/optionsRuns";
+import { optionsRunsStorageFromEnv, recordOptionsRun } from "../agents/optionsRuns";
 import { vocabularyDefaults } from "../config/vocabulary";
 import type { Env } from "../types";
 import {
@@ -832,7 +832,7 @@ export async function recordOptionsServeReport(
   }
   let historyOk = false;
   try {
-    await recordOptionsRun(deps.storage, {
+    await recordOptionsRun(optionsRunsStorageFromEnv(deps.env) ?? deps.storage, {
       timestamp,
       success: outcome.success,
       trigger: outcome.trigger,
@@ -917,7 +917,7 @@ export async function recordOptionsOrchestratorRun(
   run: OptionsOrchestratorRun,
 ): Promise<void> {
   try {
-    await recordOptionsRun(deps.storage, {
+    await recordOptionsRun(optionsRunsStorageFromEnv(deps.env) ?? deps.storage, {
       timestamp: run.timestamp,
       success: run.success,
       trigger: normalizeJobRunTrigger(run.trigger),

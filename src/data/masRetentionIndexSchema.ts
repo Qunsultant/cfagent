@@ -24,7 +24,7 @@
  * in tests/masRetentionIndexes.test.ts.
  */
 import type { SqlStorage } from "../orm";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
+import { ormIndexSql } from "./externalDdl";
 
 /** Exact retention-batch query for mas_messages (storageRetention.ts). */
 export const MAS_MESSAGES_RETENTION_SQL =
@@ -41,7 +41,7 @@ export const MAS_EVENTS_RETENTION_SQL =
  * created earlier in the same method).
  *
  * #4282 P2a: the index SQL lives in the schema catalogue
- * (src/data/schemaComponent/ormCatalogue.ts); this function
+ * (src/data/externalDdl.ts); this function
  * executes the catalogue statements by name.
  */
 export function ensureMasRetentionIndexes(sql: SqlStorage): void {

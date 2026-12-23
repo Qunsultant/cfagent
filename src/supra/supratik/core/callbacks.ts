@@ -93,6 +93,7 @@ export function createDirectScheduledCallbacksDeps(
 
 /** The callback module functions — the direct doors. */
 export {
+  autonomousOptionsAnalysis,
   autoRenewETradeTokens,
   autonomousGoalScreen,
   autonomousMarketScreen,
@@ -101,29 +102,19 @@ export {
   expireStaleOrderDraft,
   runWorkflowStage,
   sendScheduledReminder,
+  sweepStaleLedgerTasks,
   type ScheduledCallbackOutcome,
   type ScheduledCallbacksDeps,
 } from "../../../agents/orchestrator/scheduledCallbacks";
 
 /**
- * Deliberately NOT re-exported: `autonomousOptionsAnalysis` has no
- * module function yet — the core still lives in the orchestrator's
- * private `executeOptionsAnalysisRun`, and its `options:last_runs`
- * history write lands in the host DO KV that
- * GET /api/options/latest reads on the orchestrator (the panel's
- * Latest Runs section). Moving the execution alone would freeze
- * that panel at pre-cutover runs. It stays on the deprecated RPC
- * until the options-discovery store move (#7216 family) gives the
- * last-runs list a D1 home. See the per-site table in the #7215
- * PR body.
- *
- * Likewise `expireStaleOrderDraft` IS re-exported above but its
- * host must not call it yet: it reads/writes `mas_trades` on the
- * host DO sql, where the live order drafts live. Same for
- * `sendScheduledReminder`, whose chat record lands in the host's
- * `mas_messages`. Both stay on the deprecated RPC until those
- * tables move to D1; the exports exist so the seam is visible, and
- * the ScheduledAgent host wires them only when their stores move.
+ * Archive-all (domain C): `autonomousOptionsAnalysis`,
+ * `expireStaleOrderDraft`, `sendScheduledReminder`, and
+ * `sweepStaleLedgerTasks` are direct doors now — their stores are
+ * D1-resident (ORM over AGENT_DB, options run history in D1
+ * settings), so no execution rides the orchestrator delegation
+ * RPC, superseded by these direct doors (#7215/#7615 decisions
+ * closed by the archive).
  */
 
 /** The recording wrapper every callback method runs through. */

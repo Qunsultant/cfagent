@@ -159,7 +159,7 @@ export function ServiceTokensPanel() {
   };
 
   return (
-    // #6164 (A3) — retired serviceTokensPanel.deprecated.css: layout and
+    // #6164 (A3) — retired serviceTokensPanel.css (archived: archive/src/client/serviceTokensPanel.deprecated.css): layout and
     // text come from the ui primitives only (Stack/Flex/Card/Notice +
     // ui-meta/ui-mono), the ApiKeysPanel pattern. The roles fieldset is
     // now a Stack with a strong group label — no ui utility resets a
