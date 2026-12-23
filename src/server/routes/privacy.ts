@@ -519,7 +519,7 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
         // Fallback: a workflow job id — the D1 job run records,
         // matched on the async-job link first, then on the job id.
         const { listD1JobRunRecords } = await import(
-          "../../services/jobRunRecordReads"
+          "../../supra/supraflo/core/jobRunRecordReads"
         );
         const records = await listD1JobRunRecords(env, 100);
         const record =

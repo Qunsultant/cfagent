@@ -19,15 +19,15 @@
  * `storeErrors` and the rest of the ledger still renders.
  *
  * Only summaries leave this module: raw job payloads/results are
- * normalized by src/services/workflowRuns.ts (secret-shaped keys
+ * normalized by src/supra/supraflo/core/workflowRuns.ts (secret-shaped keys
  * redacted, long values clipped) and the raw rows are never returned.
  */
 import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import type { ScanRunSummary } from "../../../data/scanRunPorts";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
 import type { ShardJobReader, ShardJobRow } from "../../../data/shardJobPorts";
-import { d1JobRunRecordId, listD1JobRunRecords } from "../../../services/jobRunRecordReads";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import { d1JobRunRecordId, listD1JobRunRecords } from "../../../supra/supraflo/core/jobRunRecordReads";
+import type { JobRunRecord } from "../../../supra/supraflo/core/jobRunRecords";
 import { listScreeningActivity } from "../../../services/screeningActivity";
 import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../../services/runSummaries";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
@@ -52,20 +52,20 @@ import {
   type WorkflowRunOutcomeRow,
   type WorkflowRunStage,
   type WorkflowRunStageTransition,
-} from "../../../services/workflowRuns";
+} from "../../../supra/supraflo/core/workflowRuns";
 import {
   scheduleRunsFromItems,
-} from "../../../services/workflowLifecycle";
+} from "../../../supra/supraflo/core/workflowLifecycle";
 import { mapSagaAuditToJobs } from "./sagaStatus";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
-import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
+import { resolveWorkflowRunsStageReadLimit } from "../../../supra/supraflo/core/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,
   type JobPipelineDeps,
   type JobRunRecorder,
   type JobStageView,
   type JobStagesRead,
-} from "../../../services/jobPipelineEngine";
+} from "../../../supra/supraflo/core/jobPipelineEngine";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";
@@ -1000,7 +1000,7 @@ export async function handleWorkflowRunsRoutes(
       // one row).
       let keptRecords = records;
       if (linkedJobRunIds.size > 0) {
-        const { d1JobRunRecordId } = await import("../../../services/jobRunRecordReads");
+        const { d1JobRunRecordId } = await import("../../../supra/supraflo/core/jobRunRecordReads");
         keptRecords = records.filter((r) => !linkedJobRunIds.has(d1JobRunRecordId(r)));
       }
       // Issue #4357 — the join key: an engine D1 record whose

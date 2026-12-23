@@ -37,7 +37,7 @@ import {
   triggerManualResearch,
   runWithResearchRunId,
 } from "../../../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../../../services/researchPipelineJobs";
+import { createAgentResearchStepDeps } from "../../../supra/supraflo/adapters/researchPipelineJobs";
 import {
   NIGHTLY_RESEARCH_RECORD_ID,
 } from "../../../services/researchScheduleGuard";
@@ -165,7 +165,7 @@ async function storedResearchLimitsFor(
 }
 
 export interface ScreenerResearchRouteDeps {
-  stores?: import("../../../services/jobPipelineEngine").JobPipelineDeps["stores"];
+  stores?: import("../../../supra/supraflo/core/jobPipelineEngine").JobPipelineDeps["stores"];
   /**
    * Issue #7131 — the DO-bound members are OPTIONAL. The Worker
    * dispatcher (brokerScreenerWorkerApi) passes only `{ env }` (the

@@ -33,7 +33,7 @@
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { ResearchStepDeps } from "./researchPipelineJobs";
+import type { ResearchStepDeps } from "../supra/supraflo/adapters/researchPipelineJobs";
 import {
   runEnrichStage as runEnrichStagePipeline,
   runFeedStage as runFeedStagePipeline,
@@ -69,8 +69,11 @@ import { createReportConfirmationAdapter } from "../data/createReportConfirmatio
 import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { getReportPdf } from "@supra/doc/storage";
-import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
+
 import { GenerateJobRegistry } from "@supra/doc";
+
+import { JobStepRegistry, directStepContextFields } from "../supra/supraflo/core/jobPipelineSteps";
+
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,

@@ -42,7 +42,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/goalScreenWorkflowSubmission",
 });
 
-
 /** Inputs to a goal-screen workflow submission (both entries build the same shape). */
 export interface GoalScreenSubmissionInput {
   /** Idempotency key: the run's key (manual timestamp key, scheduled minute-slot key). */

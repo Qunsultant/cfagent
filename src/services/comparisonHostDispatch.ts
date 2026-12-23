@@ -32,7 +32,7 @@
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import { mintComparisonRunId } from "./recommendationKernel";
 import {
@@ -54,7 +54,7 @@ import {
   startComparisonWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import type { RiskProfile, StrategyRequest, StrategyScreenFilter } from "../trading";
 
 /** The comparison legs' dispatch decision: the host, or the unchanged sync dispatch. */
