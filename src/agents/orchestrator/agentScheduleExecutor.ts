@@ -21,7 +21,7 @@ import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoop
 import type { AgentScheduleLoopSettingsResolution } from "../../services/agentScheduleLoopSettings";
 import { createGoalScheduleService } from "../../services/goalScheduleService";
 import { getScheduledAgentDoor } from "./meshDoors";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../../server/routes/handlers/schedules";
 
 type ScheduleActionAudit = (

@@ -39,7 +39,7 @@ import {
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
 } from "../src/services/paymentWorkflowSubmission";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 
 function stubCfpay(status = "fulfilled"): CfPayCheckoutClient {

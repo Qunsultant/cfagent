@@ -167,3 +167,5 @@ They currently sit under `adapters/providers/alpaca/` from #8196, which
 predates this correction; moving them is code work outside the document
 change that recorded the decision. Orders, lifecycle, and fills are
 SupraExe; credentials stay SupraSec references.
+
+SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraTap semantics unchanged.

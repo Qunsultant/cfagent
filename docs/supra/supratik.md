@@ -173,3 +173,4 @@ orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
 
+SupraFlo slice 5 (#7948): schedule callback/trigger imports of scheduledTasksPipeline and its doors now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraTik semantics unchanged.

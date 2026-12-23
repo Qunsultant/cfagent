@@ -15,7 +15,7 @@ import {
   SCREENER_NODE_KINDS,
 } from "../src/services/screenerPipelineJobs";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 function listing(symbol: string) {
   return {

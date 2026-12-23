@@ -11,7 +11,7 @@
  */
 import { buildFeedJobRegistry } from "./feedJobs";
 import { FEED_PIPELINE_CATALOG, resolveFeedJob } from "../catalog/feedPipelineJobs";
-import { envStrings } from "../../../../workflows/envStrings";
+import { envStrings } from "../../../supraflo/core/envStrings";
 import type { DataProviderId } from "../../../../trading";
 import type { Env } from "../../../../types";
 
