@@ -5,7 +5,7 @@ import {
 } from "../src/services/stockCopilotIntrospection";
 import {
   introspectStockCopilotViaDoor,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import {
   StockCopilotIntrospectCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";

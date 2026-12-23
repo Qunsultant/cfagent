@@ -107,7 +107,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "Per-instance webhook settlement routing (money path); settlement store is per-instance DO.",
     owner: "payments",
   },
-  "src/server/routes/handlers/schedules.ts:actorGateway": {
+  "src/supra/supratik/doors/schedulesHandler.ts:actorGateway": {
     reason: "Ticker-push record RPCs (TickerAgent DO, ADR 0029 D-0) + screener door builders.",
     owner: "#4237 / #6928",
   },
@@ -182,7 +182,7 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     reason: "Same settlement routing as the call entry above.",
     owner: "payments",
   },
-  "src/server/routes/handlers/schedules.ts:cloudflareActorGateway": {
+  "src/supra/supratik/doors/schedulesHandler.ts:cloudflareActorGateway": {
     reason: "Same ticker-push RPCs as the call entry above.",
     owner: "#4237 / #6928",
   },
@@ -244,7 +244,7 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "payments",
   },
-  "src/server/routes/handlers/schedules.ts": {
+  "src/supra/supratik/doors/schedulesHandler.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "#4237 / #6928",
   },

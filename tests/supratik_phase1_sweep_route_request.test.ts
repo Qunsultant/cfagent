@@ -28,7 +28,7 @@ import {
   handleSchedulesRoutes,
   isDelegatedScheduleExecutionPath,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/doors/schedulesHandler";
 import {
   migrateLegacyScreenSchedules,
   LEGACY_SCHEDULE_MIGRATION_KEY,
@@ -115,7 +115,7 @@ describe("narrowed-branch wiring (source pins)", () => {
   });
 
   it("the gate lives in the routes module, not inline in routeRequest", () => {
-    expect(src("server/routes/handlers/schedules.ts")).toContain(
+    expect(src("supra/supratik/doors/schedulesHandler.ts")).toContain(
       // #6983: the routes module's bag param was renamed ctx -> deps by an
       // earlier retirement; the gate reads the same field off deps.
       "deps.serveOnlyDelegatedExecutionPaths",

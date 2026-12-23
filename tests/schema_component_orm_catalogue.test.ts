@@ -310,7 +310,7 @@ describe("ORM + index-schema catalogue — delegates to externalized SQL (#7279,
       "data/ormFacade.ts",
       "data/frameworkQueueIndexSchema.ts",
       "data/masRetentionIndexSchema.ts",
-      "data/unifiedScheduleIndexSchema.ts",
+      "supra/supratik/adapters/unifiedScheduleIndexSchema.ts",
       "data/jobRunRecordIndexSchema.ts",
     ];
     const inline: string[] = [];

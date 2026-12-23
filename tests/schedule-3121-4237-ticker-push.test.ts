@@ -51,7 +51,7 @@ import {
   TickerAgent,
   resolveTickerPushStaleAfterIntervals,
 } from "../src/agents/ticker-agent";
-import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");

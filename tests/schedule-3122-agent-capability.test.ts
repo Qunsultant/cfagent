@@ -4,7 +4,7 @@ import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
 } from "../src/agents/orchestrator/scheduleCallbacks";
-import { makeRunScheduleCallback } from "../src/server/routes/handlers/schedules";
+import { makeRunScheduleCallback } from "../src/supra/supratik/doors/schedulesHandler";
 import {
   AGENT_APPROVAL_BOUND_GOAL_OPERATIONS,
   AGENT_EXCLUDED_CALLBACKS,

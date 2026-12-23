@@ -45,7 +45,7 @@ import { describe, it, expect, vi } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 import { MockSqlStorage } from "./mock-sql";
 import {
   AGENT_SCHEDULE_MIN_INTERVAL_ENV_VAR,
@@ -138,7 +138,7 @@ function ledgerD1() {
   return { mock, store, env: { AGENT_DB: d1 } };
 }
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
-import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
+import { makeScheduleAlarmsPort } from "../src/supra/supratik/doors/schedulesHandler";
 import {
   agentScheduleProvenance,
   classifyAgentScheduleRequest,

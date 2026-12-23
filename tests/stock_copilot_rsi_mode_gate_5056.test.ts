@@ -21,8 +21,8 @@ import {
   resolveStockCopilotRsiMode,
   resolveStockCopilotRsiModeState,
 } from "../src/services/stockCopilotRsiMode";
-import { controlStockCopilotViaDoor } from "../src/agents/orchestrator/meshStockCopilotDoor";
-import type { StockCopilotDoorDeps } from "../src/agents/orchestrator/meshStockCopilotDoor";
+import { controlStockCopilotViaDoor } from "../src/supra/suprares/doors/stockCopilotDoor";
+import type { StockCopilotDoorDeps } from "../src/supra/suprares/doors/stockCopilotDoor";
 
 describe("Issue #5056 — self-RSI mode gate", () => {
   it("states the §7 pipeline as specified-only, with what is missing", () => {

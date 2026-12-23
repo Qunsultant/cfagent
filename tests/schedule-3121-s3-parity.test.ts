@@ -325,7 +325,7 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
     // Issue #6935 slice 5 — cron validation moved with the lifecycle
     // into the Worker-side goal service: the agent no longer imports
     // isValidCron; the service validates through the same re-export.
-    const service = source("src/services/goalScheduleService.ts");
+    const service = source("src/supra/supratik/core/goalScheduleService.ts");
     const serviceConsolidatedImports = [
       ...service.matchAll(
         /import \{([^}]*)\} from "\.\/consolidatedScheduling"/gs,
@@ -797,7 +797,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
     for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
     }
-    const service = source("src/services/goalScheduleService.ts");
+    const service = source("src/supra/supratik/core/goalScheduleService.ts");
     for (const event of [
       "schedule.goal.added",
       "schedule.goal.enabled",
