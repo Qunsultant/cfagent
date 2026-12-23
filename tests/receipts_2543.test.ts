@@ -35,7 +35,7 @@ vi.mock("agents", () => {
 
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { createAuditEventAdapter } from "../src/data/createAuditEventPorts";
+import { createAuditEventAdapter } from "@supra/aud";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { ensureSharedTable } from "../src/data/ormSchema";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";

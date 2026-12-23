@@ -1,2 +1,4 @@
-/** SupraAud ports — landing home per DO-exit census 2026-12-15 (#7530). */
-export const SUPRAAUD_PORTS = [] as const;
+/** SupraAud ports — security-audit residency (#8125 slice 2). Consumers use @supra/aud. */
+export type { AuditStore, AuditLogPort } from "./auditLogPorts";
+export { AUDIT_POLICY_BLOCKING_ACTIONS, AUDIT_POLICY_NON_BLOCKING_ACTIONS, AUDIT_POLICY_PROPOSED_RETENTION_DAYS, AUDIT_POLICY_SETTING_ENFORCEMENT_MODE, AUDIT_POLICY_SETTING_RETENTION_DAYS, AUDIT_POLICY_DEFAULT_MODE, AUDIT_CHAIN_PRUNE_DEFAULT_BATCH_SIZE, AUDIT_CHAIN_PRUNE_DEFAULT_MAX_PER_RUN, AUDIT_CHAIN_GENESIS_PREV_HASH, evaluateAuditGate, resolveAuditPolicy, sha256Hex, canonicalJson, auditPayloadHash, auditChainEntryHash, verifyAuditChain, pruneAuditChainForTenant } from "./auditPolicyPorts";
+export type { AuditEnforcementMode, AuditPolicyActionRow, AuditPolicySettingRow, AuditChainEntry, AuditChainEntryInput, AuditPolicy, AuditPolicyPort, AuditGateDecision, AuditChainVerification, AuditChainPruneOptions, AuditChainPruneReport } from "./auditPolicyPorts";

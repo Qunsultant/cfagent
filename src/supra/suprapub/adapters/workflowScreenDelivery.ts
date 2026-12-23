@@ -20,7 +20,7 @@ import type { Env } from "../../../types";
 import type { AsyncJobChannel } from "../../../types";
 import { createD1DeliveryClaims } from "../../../data/d1DeliveryClaimsAdapter";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";

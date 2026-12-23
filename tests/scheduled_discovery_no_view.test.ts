@@ -63,7 +63,7 @@ import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { Env, ETradeOptionChain } from "../src/types";
 

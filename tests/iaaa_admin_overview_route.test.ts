@@ -28,7 +28,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 
 /**
  * #945 IAAA-UI v1 (read-only) — GET /api/v2/sec/iaaa/overview route gating.

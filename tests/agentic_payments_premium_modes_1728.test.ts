@@ -58,7 +58,7 @@ vi.mock("../src/services/marketDataResearch", async (importOriginal) => ({
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 import { APPROVED_PREMIUM_PRICES, approvedPremiumCatalogue } from "./premiumPriceCatalogueFixture";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 

@@ -143,7 +143,7 @@ import { seedD1LoginAlias } from "./d1-session-seed";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import {
   applyMigrations,
   type MigrationDb,
