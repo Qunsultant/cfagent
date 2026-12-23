@@ -53,6 +53,10 @@ import {
   getToolFamily,
 } from "../src/agents/registry";
 import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import {
+  SCREENER_OPERATION_NAMES,
+  screenerMcpToolName,
+} from "../src/supra/suprares/doors/screenerNames";
 import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
 import { ORCHESTRATOR_A2A_OPERATIONS } from "../src/agents/orchestrator/a2aDispatch";
@@ -659,6 +663,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // out of this family, exactly like the screener door (#7838).
     expect([
       ...union,
+
       // #5976: the OODA config door — one command on the OrchestratorAgent
       // (researchConfigForMcp), no census door class of its own, so it joins
       // this family as a standalone exactly like #4066's stage-control door.
@@ -678,7 +683,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // reaches exactly. #2581 added the options-strategy door
     // command to the same cell.
     expect(capabilityDoor("ScreenerAgent", "chat-turn")!.operations).toEqual([
-      "mcp_screener_screen_run",
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
       "run_options_strategy_screen",
       "nlq.execute",
     ]);

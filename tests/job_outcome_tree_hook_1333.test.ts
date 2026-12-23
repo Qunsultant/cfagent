@@ -59,7 +59,7 @@ describe("job-tree outcome hook (#1333)", () => {
       matchedCount: 12,
       totalScanned: 98,
       universe: "SP100",
-      reportUrl: "/api/screener/report.pdf?key=stocks/abc.pdf",
+      reportUrl: "/api/v2/screener/reports.pdf?key=stocks/abc.pdf",
       deliveryId: "sched:sp100:2026-10-24",
     };
     const ctx = makeCtx(sql);

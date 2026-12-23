@@ -37,7 +37,7 @@ beforeEach(() => {
             createdAt: "2026-10-27T13:05:00.000Z",
             status: "completed",
             resultCount: 12,
-            reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
+            reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
             xlsxUrl: null,
             csvUrl: null,
             source: "screener",

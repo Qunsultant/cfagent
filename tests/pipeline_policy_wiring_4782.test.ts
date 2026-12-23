@@ -109,7 +109,7 @@ const STOCK_BODY = JSON.stringify({
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 });
 
 const outcome: ScreenerRunOutcome = {
@@ -121,7 +121,7 @@ const outcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 function makeCtx(
@@ -370,17 +370,18 @@ describe("report-path settings seam (#4782 S3)", () => {
       },
     };
     const env = {
+      REPORTS_BUCKET: storage,
       PIPELINE_RETRY_BASE_DELAY_MS: "1",
       PIPELINE_RETRY_MAX_DELAY_MS: "1",
       PIPELINE_RETRY_JITTER_RATIO: "0",
     };
-    const out1 = await generateAndStoreGoalScreenArtifacts(env, storage as never, emptyGoalResult(), {
+    const out1 = await generateAndStoreGoalScreenArtifacts(env as never, emptyGoalResult(), {
       "pipeline.retry.report.attempts": "1",
     });
     expect(out1.pdfStatus).toBe("failed");
     expect(puts).toBe(3); // 3 formats x 1 attempt, no retries
     puts = 0;
-    const out2 = await generateAndStoreGoalScreenArtifacts(env, storage as never, emptyGoalResult(), {
+    const out2 = await generateAndStoreGoalScreenArtifacts(env as never, emptyGoalResult(), {
       "pipeline.retry.report.attempts": "2",
     });
     expect(out2.pdfStatus).toBe("failed");
@@ -398,12 +399,12 @@ describe("report-path settings seam (#4782 S3)", () => {
     };
     const out = await generateAndStoreGoalScreenArtifacts(
       {
+        REPORTS_BUCKET: storage,
         PIPELINE_RETRY_BASE_DELAY_MS: "1",
         PIPELINE_RETRY_MAX_DELAY_MS: "1",
         PIPELINE_RETRY_JITTER_RATIO: "0",
         PIPELINE_REPORT_RETRY_ATTEMPTS: "1",
-      },
-      storage as never,
+      } as never,
       emptyGoalResult(),
     );
     expect(out.pdfStatus).toBe("failed");

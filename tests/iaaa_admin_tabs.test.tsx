@@ -94,7 +94,7 @@ beforeEach(() => {
       // #6438: the panel fetches the served catalogue once the
       // overview gate passes — the stub serves a valid payload for
       // it, so the MCP tab lists served tools.
-      if (String(url).includes("/api/v2/mcp/catalog")) {
+      if (String(url).includes("/api/v2/mcp/catalogs")) {
         return new Response(
           JSON.stringify({
             tools: [
