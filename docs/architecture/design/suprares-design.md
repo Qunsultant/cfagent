@@ -25,3 +25,14 @@ Fix round (#8127): the two options command classes are retired; both tools regis
 ## Stock Copilot door home (#8129, 6d-1)
 
 Design: same copilot-door way as Options (#8127). The Stock door moved verbatim from `src/agents/orchestrator/meshStockCopilotDoor.ts` to `src/supra/suprares/doors/stockCopilotDoor.ts`; only relative import depth changed. Field-level zod schemas live in the capability core (`core/stockCopilotSchemas.ts`), extracted verbatim from the retired command classes — one schema generating the MCP surface now and the API surface in 6d-3 (the REST handler already validates its evaluate symbol through it). One operations registry (`doors/stockCopilotMcpTools.ts`) generates /mcp/v2 direct registration, openaimp catalogue definitions + dispatch, chat turn tools (`tool_openaimp_stock_copilot_*`, #3721 declaration/steering revived against platformTurnTools), and the SupraReg catalogue adapter. Scopes, identity gate, HITL proposal filing, synchronous execution (#3624, never queued) and audit payloads are unchanged; no live-order path is created. `stock_copilot_remediate_gaps` is excluded: platform remediation with fail-open identity and DO-sql, identify-and-filed as Qunsultant/cfagent#8300 under SupraVia #7677. Remaining: cycle core (6d-2, SupraTik coordination), turn binding + stage/job doors + API generation (6d-3).
+
+## Options Copilot framework doors (#8167)
+
+Design: the two options doors keep their handlers, schemas, and
+mesh-door identity gate verbatim; declaration replaces the local
+operations registry as the one definition. The SupraVia wrapper
+owns gate/parse/span/audit/queue dispatch; this home injects the
+SupraFlo queue port. The compatibility operations view derived
+from the declarations keeps the SupraReg aggregator and
+catalog/chat dispatch unchanged in this slice.
+

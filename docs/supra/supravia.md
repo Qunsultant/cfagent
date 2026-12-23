@@ -247,3 +247,22 @@ Door identity convergence (#8128 slice 6c-1): `requireActingLogin` and the
 into SupraVia core (`src/supra/supravia/core/doorIdentity.ts`), consumed via
 the `@supra/via/door-identity` subpath by every mesh/capability door; identity
 resolves first, refusals stay coded and fail-closed, no behaviour change.
+
+## Declared Doors mechanism (supravia-SW-11) (#8167, 2026-12-23)
+
+One declaration, one wrapper: a capability declares each MCP
+operation once with `defineDoor` (`src/supra/supravia/doors/defineDoor.ts`)
+and the framework wrapper `registerDoors`
+(`src/supra/supravia/doors/registerDoors.ts`) owns direct
+`server.registerTool` on the one MCP server, the SupraSec gate
+(`authorizeMcpToolCall`; registration refuses when the declared
+scope disagrees with SupraSec's static scope), zod parsing, the
+OTEL span, audit-once forwarding, and queued-vs-sync dispatch.
+Auth is required with no default; a public door needs an explicit
+reviewable reason. The declaration's catalogue fields are
+field-for-field the SupraReg operation shape, so the generated
+catalogue (#8116/#8168) consumes the same declaration — no
+parallel registry, no platform commands. PR1 migrates the
+SupraRes Options Copilot doors; the remaining hand-rolled door
+modules migrate in follow-up slices until `registerTool` outside
+the wrapper is zero.
