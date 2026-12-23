@@ -88,7 +88,7 @@
  * Phase 4 (#6714) lowers the baseline 214 → 211:
  * FIVE rows removed: the 5 `ScreenerExecutionContext` mirrors
  * (`src/agents/orchestrator.ts`, `src/server/routes/handlers/screenerResearch.ts`,
- * `src/server/routes/handlers/schedules.ts`, `src/server/routes/handlers/copilotChannels.ts`,
+ * `src/supra/supratik/doors/schedulesHandler.ts`, `src/server/routes/handlers/copilotChannels.ts`,
  * `src/server/routes/handlers/stockCopilot.ts`) — each now imports the canonical
  * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
  * stays as the single definition. The 2 inline shadows

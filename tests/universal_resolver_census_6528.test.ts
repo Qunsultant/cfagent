@@ -145,7 +145,7 @@
  * `src/services/scheduleControls.ts` (one per managed key, delegating
  * to the config `*From` resolvers above); G1 gate —
  * `resolveScheduleControlCaller` / `resolveScheduleControlLevel`
- * (`src/server/routes/handlers/schedules.ts`); firing-rate alert —
+ * (`src/supra/supratik/doors/schedulesHandler.ts`); firing-rate alert —
  * `resolveEffectiveScheduleFiringRateAlertThreshold` /
  * `resolveEffectiveScheduleFiringRateAlertWindowMinutes`
  * (`src/config/scheduleFiringRateAlert.ts`). All 29 are CANONICAL.
@@ -476,8 +476,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/orchestrator/meshDoors.ts", "resolveStub", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveRiskProfile", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveThesis", "standalone", 1, "CANONICAL"], // #8127 moved verbatim into the SupraRes home (original archived), same question/count
-  ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
   ["src/supra/supralin/core/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],
@@ -518,11 +518,11 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/doors/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/premium.ts", "resolvePremiumRouteMode", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/premium.ts", "resolvePremiumTier", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleControlCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleControlLevel", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleFlagsCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveScheduleControlCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveScheduleControlLevel", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveScheduleFlagsCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchD1", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchSql", "standalone", 1, "CANONICAL"],
   // #7146: the D1 read-back adapter — resolves a stored report row's
@@ -720,7 +720,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
   // #7530: D1 twin implements the same runRegistryPorts.resolveId port method as the DO/in-memory adapters; duplicate retires with the DO adapter in #7531.
   ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
-  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
   ["src/data/feedSnapshotPorts.ts", "resolveFeedSnapshotForSymbol", "standalone", 1, "CANONICAL"],
   ["src/data/inMemoryJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
@@ -969,7 +969,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/providerConnections.ts", "resolveScreenExecutionContext", "standalone", 1, "CANONICAL"],
   ["src/services/providerConnections.ts", "resolveScreenSelection", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/adapters/provisioningWelcome.ts", "resolveTier", "standalone", 1, "CANONICAL"],
-  ["src/services/publicData.ts", "resolveAccountId", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/adapters/brokers/public/publicData.ts", "resolveAccountId", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveGatewayProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveMeterProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/referralAttribution.ts", "resolveSignupReferrer", "standalone", 1, "CANONICAL"],
@@ -1058,7 +1058,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/trading/accountBindings.ts", "resolveAccountByLabel", "standalone", 1, "CANONICAL"],
   ["src/trading/accountBindings.ts", "resolveEffectiveAccountBinding", "standalone", 1, "CANONICAL"],
   ["src/trading/alpaca/credentialResolution.ts", "resolveAlpacaPair", "standalone", 1, "CANONICAL"],
-  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "CANONICAL"],
   ["src/trading/baseBreakout.ts", "resolveBaseBreakoutCaps", "standalone", 1, "CANONICAL"],
   ["src/trading/brokerCatalog.ts", "resolveBrokerSelection", "standalone", 1, "CANONICAL"],
   ["src/trading/cancelFilters.ts", "resolveCancelTargets", "standalone", 1, "CANONICAL"],
