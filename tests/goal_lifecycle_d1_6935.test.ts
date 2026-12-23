@@ -13,14 +13,14 @@
 import { describe, it, expect, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { createGoalScheduleService } from "../src/supra/supratik/core/goalScheduleService";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
-import { D1AuditEventStore, createD1AuditEventDb } from "@supra/aud";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
+import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
 import { getBuiltinScheduledGoals } from "../src/config/builtinScheduledGoals";
 
 vi.mock("@cloudflare/ai-chat", () => {

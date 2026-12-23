@@ -10,8 +10,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import { createD1ScheduleTickHistoryAdapter } from "../src/data/d1ScheduleTickHistoryAdapter";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { createD1ScheduleTickHistoryAdapter } from "../src/supra/supratik/adapters/d1ScheduleTickHistoryAdapter";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 
 vi.mock("@cloudflare/ai-chat", () => {

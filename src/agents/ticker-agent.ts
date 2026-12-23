@@ -37,7 +37,7 @@
  */
 import type { Env } from "../types";
 import { PortThink } from "../actors/thinkAdapter";
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "@supra/tik";
 import {
   readTickerPushRecord,
   saveTickerPushRecord,

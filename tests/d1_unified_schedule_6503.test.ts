@@ -24,10 +24,10 @@ import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
   ensureUnifiedScheduleSchema,
-} from "../src/data/d1UnifiedScheduleAdapter";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import * as unifiedSchedulePortsModule from "../src/data/createUnifiedSchedulePorts";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+} from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import * as unifiedSchedulePortsModule from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
   applyMigrations,
   type MigrationDb,
@@ -37,7 +37,7 @@ import { unifiedSchedules } from "../src/data/drizzleSchema";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 1). */
 class MockD1Database {

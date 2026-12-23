@@ -12,7 +12,7 @@ import type {
   SocialTransport,
 } from "@supra/pub";
 import type { HaltReader } from "../../../data/governancePorts";
-import type { UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../ports/unifiedSchedulePorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import type {
@@ -20,7 +20,7 @@ import type {
   CompiledChainStep,
 } from "../../../orchestrate";
 import type { ScheduledGoal } from "../../../schedule";
-import type { AgentScheduleLoopSettings } from "../../../services/agentScheduleLoopSettings";
+import type { AgentScheduleLoopSettings } from "./agentScheduleLoopSettings";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
 import type { AutopilotMonthlyEvaluationResult } from "../core/autopilot";
 import {

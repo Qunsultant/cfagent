@@ -51,7 +51,7 @@ import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import { D1JobOutcomeStore } from "@supra/rec";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
   auditScheduleControlBeforeWrite,
   auditScheduleControlRefusal,

@@ -40,7 +40,7 @@ import { createSocialBriefStoreFromEnv, createSocialStoresFromEnv } from "../src
 import { createMemoryDryRunSink } from "@supra/pub";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z.

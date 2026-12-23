@@ -26,7 +26,7 @@
 
 import type { AgentContext } from "agents";
 import type { AgentName, Env } from "../../types";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
   filterUndeclaredTasks,
   seedDeclaredTaskRecords,

@@ -5,8 +5,8 @@ import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
 } from "../src/supra/supratik/doors/schedulesHandler";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */

@@ -30,7 +30,7 @@ import { workerDutiesFromInventory } from "../../services/unifiedScheduleManagem
 import type { JobRunRecord } from "../../services/jobRunRecords";
 import { scheduleIdToLedgerJobId } from "../../services/jobRunRecords";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { createD1ScheduleTickHistoryAdapter } from "../../data/d1ScheduleTickHistoryAdapter";
+import { createD1ScheduleTickHistoryAdapter } from "@supra/tik";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
