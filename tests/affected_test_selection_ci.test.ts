@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs CI script, no types
-import { classify, selectAffected, shardPartition } from "../scripts/ci/select-affected-tests.mjs";
+import { classify, selectAffected, shardPartition, DOCUMENT_INDEX_PIN } from "../scripts/ci/select-affected-tests.mjs";
 
 describe("classify: affected-only, no full fallback (#8168)", () => {
   it("src/tests/docs diff is affected", () => {
@@ -39,32 +39,41 @@ describe("selectAffected: depth-bounded importers + changed tests, pins excluded
   put("src/far.ts", "import { y } from './mid'; export const z = y;");
   put("tests/far.test.ts", "import { z } from '../src/far';");
   put("src/supra/suprasec/index.ts", "export const s = 1;");
-  put("tests/direct.test.ts", "import { y } from '../src/mid';");
+  put("tests/direct.test.ts", "import { x } from '../src/core';");
+  put("tests/mid.test.ts", "import { y } from '../src/mid';");
   put("tests/alias.test.ts", "import { s } from '@supra/sec';");
   put("tests/census.test.ts", "import { readFileSync } from 'node:fs'; readFileSync('src/core.ts');");
   put("tests/unrelated.test.ts", "export {};");
   put("tests/changed.test.ts", "export {};");
+  put(DOCUMENT_INDEX_PIN, "export {};");
 
-  it("selects importers within the depth bound, excludes pin/census tests and unrelated", () => {
+  it("selects direct importers only, excludes pin/census tests and unrelated", () => {
     const got = selectAffected(["src/core.ts"], root);
     expect(got).toContain("tests/direct.test.ts");
+    expect(got).not.toContain("tests/mid.test.ts");
     expect(got).not.toContain("tests/census.test.ts");
     expect(got).not.toContain("tests/unrelated.test.ts");
     expect(got).not.toContain("tests/alias.test.ts");
   });
-  it("depth bound stops unbounded closure (full suite in disguise, #8168)", () => {
-    // core -> mid (1) -> direct.test (2, in bound);
-    // core -> mid -> far -> far.test (3, beyond default bound 2).
-    const bounded = selectAffected(["src/core.ts"], root);
-    expect(bounded).toContain("tests/direct.test.ts");
-    expect(bounded).not.toContain("tests/far.test.ts");
-    const deeper = selectAffected(["src/core.ts"], root, 3);
-    expect(deeper).toContain("tests/far.test.ts");
+  it("no transitive closure through non-barrel modules (full suite in disguise, #8168)", () => {
+    // Owner ruling 2026-12-23: PRs run related tests only — direct
+    // importers plus one barrel pass-through. core -> mid -> mid.test
+    // and core -> mid -> far -> far.test are not selected.
+    const got = selectAffected(["src/core.ts"], root);
+    expect(got).toContain("tests/direct.test.ts");
+    expect(got).not.toContain("tests/mid.test.ts");
+    expect(got).not.toContain("tests/far.test.ts");
   });
   it("resolves tsconfig aliases and includes changed test files", () => {
     const got = selectAffected(["src/supra/suprasec/index.ts", "tests/changed.test.ts"], root);
     expect(got).toContain("tests/alias.test.ts");
     expect(got).toContain("tests/changed.test.ts");
+  });
+  it("docs/ change selects the document index pin despite pin exclusion (#8051)", () => {
+    expect(selectAffected(["docs/new-document.md"], root)).toContain(DOCUMENT_INDEX_PIN);
+    expect(selectAffected(["scripts/generate-document-index.mjs"], root)).toContain(DOCUMENT_INDEX_PIN);
+    expect(selectAffected(["config/document-index.json"], root)).toContain(DOCUMENT_INDEX_PIN);
+    expect(selectAffected(["src/core.ts"], root)).not.toContain(DOCUMENT_INDEX_PIN);
   });
   it("shard partition is disjoint and complete", () => {
     const all = ["a", "b", "c", "d", "e"];

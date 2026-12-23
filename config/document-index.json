@@ -1,0 +1,10 @@
+{
+  "docsRoot": "docs",
+  "indexFile": "index.md",
+  "masterIndex": "docs/index.md",
+  "beginMarker": "<!-- BEGIN GENERATED DOCUMENT INDEX (#8051) -->",
+  "endMarker": "<!-- END GENERATED DOCUMENT INDEX (#8051) -->",
+  "frontmatterFields": ["type", "owner", "status"],
+  "looseRoots": ["docs", "docs/architecture"],
+  "regenerateCommand": "npm run docs:index"
+}

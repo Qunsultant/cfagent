@@ -3,7 +3,7 @@
 Capability: SupraExp (ExpHub), program SupraExp #7672 under Composable
 Platform #7665. Capability doc: `docs/supra/supraexp.md`; ways:
 `docs/supra/supraways/supraexp-supraway.md` (supraexp-SW-6); plan:
-`docs/plans/exphub-composed-experience-7838.md` (3 coarse slices).
+`docs/plans/supraexp-plan.md` (3 coarse slices).
 
 ## Model
 
@@ -162,7 +162,7 @@ capability home; SupraExp renders and gathers through ports only.
 
 ## Living design record
 
-Plan: [`../../plans/supraexp-platform-plan.md`](../../plans/supraexp-platform-plan.md).
+Plan: [`../../plans/supraexp-plan.md`](../../plans/supraexp-plan.md).
 This document is the living design record for the SupraExp
 platform. Every slice PR updates the status table in the plan and
 the affected section here, in the same PR that moves code; a slice

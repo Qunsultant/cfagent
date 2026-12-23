@@ -177,6 +177,16 @@
    ]
   },
   {
+   "test": "tests/document_index_pin_8051.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "docs",
+    "scripts/generate-document-index.mjs",
+    "config/document-index.json",
+    "scripts/ci/select-affected-tests.mjs"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
