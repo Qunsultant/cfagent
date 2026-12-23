@@ -98,6 +98,31 @@ documentation explicitly marked technical.
 | Principles | Unconditional platform rules with enforcement | [architecture/principles/README.md](architecture/principles/README.md) |
 | Technical | The one home for vendor/technology/product information | [architecture/technical/README.md](architecture/technical/README.md) |
 
+## Document homes (no loose documents)
+
+No document sits loose at the `docs/` root (only this index) or at the
+`docs/architecture/` root; each document lives in its home folder below
+(documentation reorganization slice 5, #8051).
+
+| Document | Home |
+|---|---|
+| Analysis and execution workflows | [architecture/business/analysis-and-execution-workflows.md](architecture/business/analysis-and-execution-workflows.md) |
+| Broker parity matrix | [architecture/business/broker-parity-matrix.md](architecture/business/broker-parity-matrix.md) |
+| Scheduling and engine tuning (technical) | [architecture/technical/scheduling-and-engine-tuning.md](architecture/technical/scheduling-and-engine-tuning.md) |
+| System configuration tiers and models (technical) | [architecture/technical/system-config-tiers-and-models.md](architecture/technical/system-config-tiers-and-models.md) |
+| Compliance review / financial disclaimer | [compliance/compliance.md](compliance/compliance.md); [compliance/disclaimer.md](compliance/disclaimer.md) |
+| External APIs and endpoints directory | [architecture/integration/external-apis-and-endpoints-directory.md](architecture/integration/external-apis-and-endpoints-directory.md) |
+| Observability | [architecture/observability/observability.md](architecture/observability/observability.md) |
+| Threat model | [architecture/security/threat-model.md](architecture/security/threat-model.md) |
+| Asynchronous capability execution | [architecture/platform/async-capabilities.md](architecture/platform/async-capabilities.md) |
+| Autopilot policy enforcement | [architecture/agentic/autopilot-policy-enforcement.md](architecture/agentic/autopilot-policy-enforcement.md) |
+| Knowledge-corpus seed manifest | [architecture/data/knowledge-corpus-seed-manifest.json](architecture/data/knowledge-corpus-seed-manifest.json) |
+| Selective testing strategy | [architecture/cicd/selective-testing-strategy.md](architecture/cicd/selective-testing-strategy.md) |
+| Feed-run residency and scheduled silence | [architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md](architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md) |
+| One-Way Register | [architecture/enterprise/one-way-register.md](architecture/enterprise/one-way-register.md) |
+| Server refactor contract | [architecture/application/server-refactor-contract.md](architecture/application/server-refactor-contract.md) |
+| Quota plan (move only; plans reorganization is the last item) | [plans/KV_QUOTA_PLAN.md](plans/KV_QUOTA_PLAN.md) |
+
 ## Hubs
 
 Every hub has exactly three hub-level documents — plans, architecture,

@@ -41,7 +41,7 @@ import type {
   ProviderCaptureStore,
 } from "../data/providerCapturePorts";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
-import type { NasdaqStockListing } from "../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { Env } from "../types";
 import {
   bindNasdaqUniverseDeps,

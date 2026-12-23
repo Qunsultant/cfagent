@@ -58,7 +58,7 @@
  * page fetch, so the weekly refresh job fetches 5 pages for 16
  * Wikipedia-family keys, not 16.
  */
-import type { NasdaqExchange, NasdaqStockListing } from "../services/nasdaqListings";
+import type { NasdaqExchange, NasdaqStockListing } from "@supra/tap";
 import type { ETradeQuote, StockScreenerFilter } from "../types";
 import { resolveUniverse } from "./universes";
 import { DynamicMarketScreener } from "./screener";

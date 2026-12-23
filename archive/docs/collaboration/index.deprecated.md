@@ -25,7 +25,10 @@ The one home for fleet collaboration — how the executive agents claim,
 hand over, review, and improve work together. Created 2026-12-22
 (documentation reorganization slice 3, #8051); the predecessor document
 is archived path-mirrored at
-`archive/docs/agentic-org/collaboration.deprecated.md`.
+`archive/docs/agentic-org/collaboration.deprecated.md`; the former loose
+root protocol is likewise archived at
+`archive/docs/collaboration.deprecated.md` (slice 5), its branch-as-lock
+rule already carried by gitops.
 
 ## Contents
 

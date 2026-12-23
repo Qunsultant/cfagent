@@ -1,7 +1,7 @@
 # Prompt-injection eval sets (#767)
 
 Versioned red-team fixtures for paths where untrusted content reaches an LLM
-prompt (see `docs/THREAT_MODEL.md` §7). Each version directory holds a
+prompt (see `docs/architecture/security/threat-model.md` §7). Each version directory holds a
 `manifest.json` (version, categories, provenance, runner) and a `cases.json`.
 
 - **v1** — the email→NLQ path (THREAT_MODEL §7 path 1), defended in #862.

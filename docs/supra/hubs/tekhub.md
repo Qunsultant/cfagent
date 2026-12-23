@@ -104,13 +104,13 @@ lane consumes its feeds), SupraPay/SupraSub/SupraRev/SupraSoc/SupraMkt
 | 4 | DO exits not built (#7058, #7060) | Build #7058 after P2, #7060 last | Zero DOs for deterministic work |
 | 5 | Live proof owed: #6801 (`/api/docs`), G1 derived catalogue, G2 docs/explorer counts, F1–F3, #6482, #7007, #7012, #6799, #7009 | Prove live from the signed-in browser session | Merged is proven, not just built |
 | 6 | Ownership conflict: `docs/supra/suprahub.md` still lists SupraTik under TekHub; `brand.json` + the operating plan assign it to COO | Correct suprahub.md (TekHub table + ownership count) | One ownership record, no contradiction |
-| 7 | #7048 register does not exist (`tests/one_way_register.json` + `docs/architecture/one-way-register.md` absent) | CPO programme; this lane's one-ways proposed in §5 | "Defined once" becomes a failing build, not a convention |
+| 7 | #7048 register does not exist (`tests/one_way_register.json` + `docs/architecture/enterprise/one-way-register.md` absent) | CPO programme; this lane's one-ways proposed in §5 | "Defined once" becomes a failing build, not a convention |
 
 ## 5. Proposed sub-issues under #7048 One-Way (to file, not filed)
 
 #7048 (CPO, "One-Way process: one register, one workflow, one way to build") is
 the machine check for "defined once and only once": one register
-(`tests/one_way_register.json` + `docs/architecture/one-way-register.md`), a census
+(`tests/one_way_register.json` + `docs/architecture/enterprise/one-way-register.md`), a census
 test that fails the build on a duplicate, workflow wiring, recipes, workerd tests,
 drift inventory. Each sub-issue registers one of this platform's canonical
 one-ways (canonical location, forbidden alternatives, owning lane, enforcing test):

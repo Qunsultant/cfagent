@@ -25,17 +25,35 @@ by the successor PR body (`Supersedes #<old>`) or by the old PR itself
 `Content successor: #<new>`, `successor #<new>`). The second form covers
 manual superseded closures and duplicate old PRs a successor declaration
 does not name — the closure watchdog builds the proof bundle itself from
-that reference instead of requiring a pre-recorded proof marker. Once the
-successor has merged, the old PR may close automatically iff both PRs
-reference the same issue and every functional file the old PR changed is
-also changed by the successor. Old-only docs/changelog files, and old-only
-files the bundle proves already absorbed (identical to main/successor head,
-or present at the old base but since moved/deleted on main), are allowed
-and named. Successor-improved content therefore passes, while an old-only
-functional file or an issue mismatch fails closed (alert, no close).
-The bundle is JSON: {old_pr, successor_pr, old_files, successor_files,
-old_text, successor_text, old_comments, old_only_absorbed} where *_text is
-title + body and old_only_absorbed is [{path, reason}].
+that reference instead of requiring a pre-recorded proof marker.
+
+Main-absorption rule: a successor file-subset is NOT proof. The old PR may
+close automatically iff the successor is merged, both PRs reference the
+same issue, and EVERY functional file the old PR changed carries named
+main-absorption evidence in the bundle, one of:
+  identical — old-head blob equals the blob on main (evidence names it);
+  moved     — old-head blob equals the blob at a named different main path;
+  deleted   — present at the old base, absent on main (surface removed by
+              merged work), evidence named;
+  obsolete  — a structured `Obsolete-Evidence:` claim naming the path and
+              the equivalence that makes the old delta unnecessary.
+Any functional file without such evidence is an unabsorbed delta and FAILS
+closed (alert, no close), even when the successor touched the same file —
+the successor may have dropped the old change. Docs/changelog files are a
+named allowance. For security/money paths, deleted/obsolete additionally
+require an equivalence statement approved by someone other than the
+proposer: the claim line names `proposed-by: @<login>` and sits in a
+comment authored by the approver (bundle old_comments carry authors), and
+approver != proposer. Labels in the bundle are ignored: a `superseded`
+label is a claim, never proof, and never bypasses absorption.
+
+The bundle is JSON: {old_pr, successor_pr, successor_merged, old_files,
+successor_files, old_text, successor_text, old_comments, absorption}
+where *_text is title + body, old_comments is [{author, body}] (a plain
+string is still accepted, but then no obsolete approval can be proven),
+and absorption is [{path, kind, evidence, moved_to?}]. The legacy
+old_only_absorbed list is honoured only as absorption evidence for the
+files it names; it cannot excuse a file the successor touched.
 """
 
 import argparse
@@ -223,10 +241,79 @@ def is_allowance_file(path: str) -> bool:
     )
 
 
+# Security/money paths: deleted/obsolete absorption for these needs an
+# equivalence statement approved by someone other than the proposer.
+SENSITIVE_PATH_RE = re.compile(
+    r"(?i)(auth|secur|crypto|credential|password|secret|token|session|"
+    r"permission|billing|payment|paywall|ledger|invoice|subscription|"
+    r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub)"
+)
+
+ABSORPTION_KINDS = ("identical", "moved", "deleted", "obsolete")
+
+# Structured obsolete claim, one per line in an old-PR comment:
+#   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
+# The comment author is the approver. Equivalence runs to end of line.
+OBSOLETE_CLAIM_RE = re.compile(
+    r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
+    r"equivalence=(.+?)\s*$"
+)
+
+
+def is_sensitive_path(path: str) -> bool:
+    return bool(SENSITIVE_PATH_RE.search(path))
+
+
+def parse_obsolete_claims(comments: object) -> Dict[str, Dict[str, str]]:
+    """Obsolete claims by path from old-PR comments [{author, body}].
+
+    A plain-string comments value carries no authors, so its claims have
+    no approver and cannot satisfy the security/money rule.
+    """
+    entries: List[Tuple[str, str]] = []
+    if isinstance(comments, str):
+        entries.append(("", comments))
+    elif isinstance(comments, list):
+        for entry in comments:
+            if isinstance(entry, dict):
+                entries.append(
+                    (str(entry.get("author") or ""), str(entry.get("body") or ""))
+                )
+            elif isinstance(entry, str):
+                entries.append(("", entry))
+    claims: Dict[str, Dict[str, str]] = {}
+    for author, body in entries:
+        for match in OBSOLETE_CLAIM_RE.finditer(body):
+            claims[match.group(1)] = {
+                "path": match.group(1),
+                "proposer": match.group(2),
+                "approver": author,
+                "equivalence": match.group(3).strip(),
+            }
+    return claims
+
+
+def comments_text(comments: object) -> str:
+    if isinstance(comments, str):
+        return comments
+    if isinstance(comments, list):
+        return "\n".join(
+            str(e.get("body") or "") if isinstance(e, dict) else str(e)
+            for e in comments
+        )
+    return ""
+
+
 def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
-    """Decide automatic superseded closure from a successor-proof bundle."""
+    """Decide automatic superseded closure from a successor-proof bundle.
+
+    PASS requires successor merged + declaration + shared issue + named
+    main-absorption evidence for every old functional file. Successor
+    file-subset alone never passes; labels are ignored.
+    """
     old_pr = int(bundle.get("old_pr") or 0)
     successor_pr = int(bundle.get("successor_pr") or 0)
+    successor_merged = bundle.get("successor_merged") is True
     old_files = [str(f) for f in bundle.get("old_files") or []]
     successor_files = [str(f) for f in bundle.get("successor_files") or []]
     old_issues = extract_issue_refs(
@@ -238,28 +325,96 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     shared_issues = [n for n in old_issues if n in successor_issues]
     successor_set = set(successor_files)
     old_only = [f for f in old_files if f not in successor_set]
-    absorbed: Dict[str, str] = {}
+    old_only_allowance = [f for f in old_only if is_allowance_file(f)]
+
+    # Absorption evidence by path. Legacy old_only_absorbed counts only
+    # for the files it names, with its reason as the named evidence.
+    absorption: Dict[str, Dict[str, str]] = {}
     for entry in bundle.get("old_only_absorbed") or []:
         if isinstance(entry, dict) and entry.get("path"):
-            absorbed[str(entry["path"])] = str(entry.get("reason") or "absorbed")
-        elif isinstance(entry, str):
-            absorbed[entry] = "absorbed"
-    old_only_absorbed = [
-        {"path": f, "reason": absorbed[f]} for f in old_only if f in absorbed
-    ]
-    old_only_functional = [
-        f
-        for f in old_only
-        if not is_allowance_file(f) and f not in absorbed
-    ]
-    old_only_allowance = [f for f in old_only if is_allowance_file(f)]
+            reason = str(entry.get("reason") or "")
+            kind = "deleted" if "absent on" in reason else "identical"
+            absorption[str(entry["path"])] = {
+                "path": str(entry["path"]),
+                "kind": kind,
+                "evidence": reason,
+            }
+    for entry in bundle.get("absorption") or []:
+        if isinstance(entry, dict) and entry.get("path"):
+            absorption[str(entry["path"])] = {
+                "path": str(entry["path"]),
+                "kind": str(entry.get("kind") or ""),
+                "evidence": str(entry.get("evidence") or ""),
+                "moved_to": str(entry.get("moved_to") or ""),
+            }
+    claims = parse_obsolete_claims(bundle.get("old_comments"))
+
+    absorbed: List[Dict[str, str]] = []
+    unabsorbed: List[str] = []
+    absorption_reasons: List[str] = []
+    for path in old_files:
+        if is_allowance_file(path):
+            continue
+        entry = absorption.get(path)
+        claim = claims.get(path)
+        # An obsolete claim is itself the named evidence for kind=obsolete,
+        # and the equivalence/approval record for kind=deleted.
+        if entry is None and claim is not None:
+            entry = {"path": path, "kind": "obsolete", "evidence": claim["equivalence"]}
+        if entry is None:
+            unabsorbed.append(path)
+            continue
+        kind = entry["kind"]
+        evidence = entry.get("evidence", "").strip()
+        problem = ""
+        if kind not in ABSORPTION_KINDS:
+            problem = f"unknown absorption kind '{kind}'"
+        elif kind == "moved" and (
+            not entry.get("moved_to") or entry["moved_to"] == path
+        ):
+            problem = "moved absorption must name a different main path (moved_to)"
+        elif kind in ("identical", "moved", "deleted") and not evidence:
+            problem = f"{kind} absorption must name its evidence"
+        elif kind == "obsolete" and not (claim and claim["equivalence"]):
+            problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
+        if (
+            not problem
+            and kind in ("deleted", "obsolete")
+            and is_sensitive_path(path)
+        ):
+            if not (claim and claim["equivalence"]):
+                problem = (
+                    "security/money path: deleted/obsolete needs an "
+                    "equivalence statement (Obsolete-Evidence claim)"
+                )
+            elif not claim["approver"] or claim["approver"] == claim["proposer"]:
+                problem = (
+                    "security/money path: equivalence approver must differ "
+                    f"from proposer (proposed-by @{claim['proposer']}, "
+                    f"approved-by @{claim['approver'] or 'unknown'})"
+                )
+        if problem:
+            unabsorbed.append(path)
+            absorption_reasons.append(f"{path}: {problem}")
+        else:
+            record = {"path": path, "kind": kind, "evidence": evidence}
+            if entry.get("moved_to"):
+                record["moved_to"] = entry["moved_to"]
+            if claim and kind in ("deleted", "obsolete"):
+                record["equivalence"] = claim["equivalence"]
+                record["proposer"] = claim["proposer"]
+                record["approver"] = claim["approver"]
+            absorbed.append(record)
+
+    old_only_functional = [f for f in unabsorbed if f in old_only]
+
     declared_by_successor = old_pr in parse_supersedes(
         str(bundle.get("successor_text") or "")
     )
     old_ref_text = (
         str(bundle.get("old_text") or "")
         + "\n"
-        + str(bundle.get("old_comments") or "")
+        + comments_text(bundle.get("old_comments"))
     )
     declared_by_old = successor_pr in parse_successor_refs(old_ref_text)
     declared = declared_by_successor or declared_by_old
@@ -272,6 +427,11 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     )
 
     reasons: List[str] = []
+    if not successor_merged:
+        reasons.append(
+            f"successor PR #{successor_pr} is not merged; old PR #{old_pr} "
+            "stays open until the successor lands on main"
+        )
     if not declared:
         reasons.append(
             f"no successor declaration: successor PR #{successor_pr} does not "
@@ -283,17 +443,19 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             f"issue mismatch: old PR references {old_issues or 'no issue'}, "
             f"successor references {successor_issues or 'no issue'}"
         )
-    if old_only_functional:
+    if unabsorbed:
         reasons.append(
-            "old-only functional file(s) not changed by successor: "
-            + ", ".join(old_only_functional)
+            "unabsorbed functional delta on main (no identical/moved/"
+            "deleted/obsolete evidence): " + ", ".join(unabsorbed)
         )
+    reasons.extend(absorption_reasons)
 
     safe = not reasons
     return {
         "mode": "successor-proof",
         "old_pr": old_pr,
         "successor_pr": successor_pr,
+        "successor_merged": successor_merged,
         "declared": declared,
         "declaration_source": declaration_source,
         "safe_to_close": safe,
@@ -304,22 +466,17 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "successor_files": successor_files,
         "old_only_functional": old_only_functional,
         "old_only_allowance": old_only_allowance,
-        "old_only_absorbed": old_only_absorbed,
+        "old_only_absorbed": [a for a in absorbed if a["path"] in old_only],
+        "absorption": absorbed,
+        "unabsorbed_functional": unabsorbed,
         "reasons": reasons,
         "message": (
             f"Safe to close: PR #{old_pr} is superseded by merged PR "
-            f"#{successor_pr}; same issue(s) {shared_issues}; old changed-file "
-            f"set is a subset of the successor's"
+            f"#{successor_pr}; same issue(s) {shared_issues}; every old "
+            "functional file is absorbed on main with named evidence "
+            f"{[(a['path'], a['kind']) for a in absorbed]}"
             + (
-                f" except docs/changelog allowance {old_only_allowance}"
-                if old_only_allowance
-                else ""
-            )
-            + (
-                " except already-absorbed "
-                f"{[e['path'] for e in old_only_absorbed]}."
-                if old_only_absorbed
-                else "."
+                f"; docs/changelog allowance {old_only_allowance}."
                 if old_only_allowance
                 else "."
             )
@@ -350,14 +507,24 @@ def proof_markdown(result: Dict[str, object]) -> str:
         f"### Successor PR changed files\n{bullets(result['successor_files'])}\n\n"
         f"### Old-only functional files\n{bullets(result['old_only_functional'])}\n\n"
         f"### Old-only docs/changelog allowance\n{bullets(result['old_only_allowance'])}\n\n"
-        f"### Old-only already absorbed on main\n"
+        f"### Main absorption evidence (every old functional file)\n"
         + (
             "\n".join(
-                f"- `{e['path']}` ({e['reason']})"
-                for e in result.get("old_only_absorbed") or []
+                f"- `{e['path']}` — {e['kind']}"
+                + (f" → `{e['moved_to']}`" if e.get("moved_to") else "")
+                + f": {e['evidence']}"
+                + (
+                    f" (equivalence approved by @{e['approver']}, "
+                    f"proposed by @{e['proposer']})"
+                    if e.get("approver")
+                    else ""
+                )
+                for e in result.get("absorption") or []
             )
             or "- (none)"
         )
+        + f"\n\n### Unabsorbed functional delta\n"
+        f"{bullets(result.get('unabsorbed_functional'))}"
         + "\n\n"
         f"*Verifier: `scripts/ci/verify_pr_closure.py --successor-proof` "
         f"(gitops §11/§24, #3437/#8112). The closure watchdog accepts this "

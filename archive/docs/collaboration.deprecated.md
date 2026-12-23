@@ -1,3 +1,15 @@
+# Deprecated — collaboration protocol (root copy)
+
+> **Deprecated 2026-12-22 (documentation reorganization slice 5, #8051).**
+> Superseded by the collaboration home `docs/collaboration/` (index plus
+> `operating-model.md`, slice 3) and the delivery mechanics in
+> `docs/agents/gitops.md`, which already carry the branch-as-lock claiming
+> rule; the merge-method section below is superseded by current automated
+> delivery. Original preserved verbatim below, path-mirrored.
+> superseded-by: docs/operations/operating-model.md
+
+---
+
 # Collaboration Protocol
 
 How the agents (and humans) working on this repo avoid duplicating each

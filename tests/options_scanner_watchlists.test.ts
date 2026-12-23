@@ -24,7 +24,7 @@ import {
   DEFAULT_MAX_DTE,
 } from "../src/trading/optionsScreener";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import { ETradeService } from "../src/services/etrade";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { DatabaseORM } from "../src/orm";

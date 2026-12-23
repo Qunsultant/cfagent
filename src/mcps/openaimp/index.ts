@@ -55,6 +55,11 @@ import {
   executeOptionsCopilotTool,
   isOptionsCopilotTool,
 } from "../../supra/suprares/doors/optionsCopilotMcpTools";
+import {
+  STOCK_COPILOT_OPERATIONS,
+  executeStockCopilotTool,
+  isStockCopilotTool,
+} from "../../supra/suprares/doors/stockCopilotMcpTools";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -202,11 +207,32 @@ export const GENERATED_OPTIONS_COPILOT_TOOLS: MCPToolDefinition[] =
     ) as MCPToolDefinition["inputSchema"],
   }));
 
+/**
+ * #8129 (6d-1): the Stock Copilot tools join the openaimp catalog
+ * from the one SupraRes operations registry — chat discovery
+ * exactly like every catalog tool, but NOT platform commands: no
+ * command-registry registration (#7793 shrink-only), and
+ * executeMCPTool dispatches them directly to the SupraRes door.
+ * Scopes stay the static SupraSec declarations (mcp:read for
+ * status/introspect/learnings/evaluate, mcp:write for control);
+ * synchronous execution (#3624) is preserved.
+ */
+export { isStockCopilotTool };
+export const GENERATED_STOCK_COPILOT_TOOLS: MCPToolDefinition[] =
+  STOCK_COPILOT_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
   ...GENERATED_OPTIONS_COPILOT_TOOLS,
+  ...GENERATED_STOCK_COPILOT_TOOLS,
 ];
 
 /**
@@ -474,6 +500,22 @@ export async function executeMCPTool(
     // storage, traceparent) reach the door exactly as the factory
     // spread forwarded them to the retired command classes.
     return executeOptionsCopilotTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isStockCopilotTool(toolName)) {
+    // Direct consumption (#8129 6d-1): caller -> SupraRes door ->
+    // executor, under the same SupraSec scope gate as catalog tools.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeStockCopilotTool(toolName, args ?? {}, {
       ...context,
       audit: context.audit,
     } as never);

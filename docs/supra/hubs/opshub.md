@@ -90,7 +90,7 @@ scope).
 
 #7048 (CPO, "One-Way process: one register, one workflow, one way to build") is
 the machine check for "defined once and only once": one register
-(`tests/one_way_register.json` + `docs/architecture/one-way-register.md`), a census
+(`tests/one_way_register.json` + `docs/architecture/enterprise/one-way-register.md`), a census
 test that fails the build on a duplicate, workflow wiring, recipes, workerd tests,
 drift inventory. Each sub-issue registers one of this platform's canonical
 one-ways (canonical location, forbidden alternatives, owning lane, enforcing test):

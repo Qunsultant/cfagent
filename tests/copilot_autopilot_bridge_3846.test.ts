@@ -14,7 +14,7 @@ import {
   controlStockCopilotViaDoor,
   getStockCopilotStatusViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";

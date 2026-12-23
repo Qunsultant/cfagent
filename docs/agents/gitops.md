@@ -1105,25 +1105,32 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    - On successor merge, the `close-superseded` job runs successor-proof
      verification (`scripts/ci/verify_pr_closure.py --successor-proof`):
      both PRs must reference the same issue (closing/refs keyword or title
-     `(#N)`; bare `#N` mentions do not count) and the old PR's changed-file
-     set must be a subset of the successor's, except old-only
-     docs/changelog files and old-only files proven already absorbed on
-     main (identical to main/successor head, or present at the old base
-     but since moved/deleted on main), which are allowed and named.
-     Successor-improved or condensed content therefore passes;
-     patch-equivalence is not required.
+     `(#N)`; bare `#N` mentions do not count), the successor must be
+     merged, and **every functional file the old PR changed must carry
+     named main-absorption evidence** — `identical` (old-head blob equals
+     main), `moved` (blob at a named different main path), `deleted`
+     (present at old base, absent on main), or `obsolete` (structured
+     `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim);
+     old-only docs/changelog files are a named allowance. A successor
+     changed-file subset alone is not proof — the successor may have
+     touched the same file while dropping the old delta — so an
+     unabsorbed functional file fails closed. Security/money paths need
+     equivalence approved by someone other than the proposer for
+     `deleted`/`obsolete` (claim comment author = approver ≠ proposer).
    - On PASS it posts the proof bundle comment (successor PR, file-set
      comparison, verifier output, `superseded-proof` marker), labels,
      auto-closes the old PR, and deletes its branch.
-   - On mismatch (old-only functional file, issue mismatch, missing
-     declaration) it alerts on the old PR and does **not** close it —
+   - On mismatch (unabsorbed functional delta, issue mismatch, missing
+     declaration, unmerged successor) it alerts on the old PR and does
+     **not** close it —
      harvest the old-only delta or fix the declaration.
    - Manual superseded closure also works: label the old PR `superseded`
      and name the successor in a comment (`Superseded by #<new>` or
      `Content successor: #<new>`), then close. The closure watchdog
      parses that successor reference (or a recorded proof marker, or the
      successor's `Supersedes` declaration), builds the proof bundle
-     itself, and verifies successor merged + same issue + file subset;
+     itself, and verifies successor merged + same issue + main
+     absorption of every old functional file;
      on PASS it posts the proof marker, deletes the branch, and the PR
      stays closed. This covers duplicate old PRs a successor declaration
      does not name. An unmerged successor or a proof mismatch reopens

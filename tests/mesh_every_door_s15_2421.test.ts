@@ -649,9 +649,9 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // chat cell also records the NLQ surface's nlq.execute
     // capability, which is not a mesh-door command. #2581 added
     // run_options_strategy_screen to the same cell and family.
-    // #3513: Stock Copilot chat door added stock_copilot_status and
-    // stock_copilot_control to the mesh-door family. #3588 added stock_copilot_introspect.
-    // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
+    // #3513/#3588/#3514: Stock Copilot tools joined the mesh-door
+    // family; #8129 (6d-1) they are direct SupraRes doors now — out
+    // of this family, exactly like the Options doors (#8127).
     // #7838: mcp_screener_screen_run is a generated SupraRes door now,
     // no longer a mesh-door command — out of this family.
     // #8127: run_options_strategy_screen + options_copilot_stage_control
@@ -663,11 +663,6 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       // (researchConfigForMcp), no census door class of its own, so it joins
       // this family as a standalone exactly like #4066's stage-control door.
       "research_config",
-      "stock_copilot_status",
-      "stock_copilot_control",
-      "stock_copilot_introspect",
-      "stock_copilot_learnings",
-      "stock_copilot_evaluate",
       "stock_copilot_remediate_gaps",
     ].sort()).toEqual([...family.commands].sort());
     expect(new Set(union).size).toBe(union.length);

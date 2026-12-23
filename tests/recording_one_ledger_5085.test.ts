@@ -144,7 +144,7 @@ import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import {
   getStockCopilotStatusViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import {

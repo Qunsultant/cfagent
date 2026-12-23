@@ -18,7 +18,7 @@ import {
   buildAlpacaOptionsConfig,
   fetchAlpacaOptionContracts,
   fetchAlpacaOptionSnapshots,
-} from "@supra/tap/providers/alpaca";
+} from "@supra/tap/brokers/alpaca";
 import { FEED_JOB_TIMEOUTS } from "@supra/tap";
 import type { Env } from "../src/types";
 

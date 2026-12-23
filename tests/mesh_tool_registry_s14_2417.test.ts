@@ -165,6 +165,8 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "suprasoc-bizcopilot-doors": "live",
   // #8127: SupraRes Options Copilot direct doors (non-factory toolNames).
   "suprares-options-copilot-doors": "live",
+  // #8129 (6d-1): SupraRes Stock Copilot direct doors (non-factory toolNames).
+  "suprares-stock-copilot-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {

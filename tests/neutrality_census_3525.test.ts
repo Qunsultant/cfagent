@@ -68,6 +68,11 @@
  * mapping verbatim; titles/filenames naming providers are the
  * records' own names, dispositioned HISTORICAL (alpaca 2->3,
  * yahoo 1->2, matching lines).
+ * Baseline update (#8051, 2026-12-22, slice 5): no loose documents at
+ * docs/ or docs/architecture/ roots — moved documents keep their census
+ * rows at their new home paths at the same counts (moved verbatim, not
+ * new mentions); rows for the archived root collaboration protocol and
+ * repository assessment are removed (archive/ is outside census scope).
  * Baseline update (#2363, 2026-12-11): SupraWay catalogue refactored
  * per capability (docs/supra/supraways/); the data-layer way's
  * token-boundary sentence naming the provider moved verbatim from
@@ -1253,12 +1258,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["README.md", "yahoo", 1],
   // #4038/#4039 INTEGRATION: the broker parity matrix names the brokers it
   // compares by definition; the table is the artefact, not platform framing.
-  ["docs/architecture/broker-parity-matrix.md", "etrade", 2],
-  ["docs/architecture/broker-parity-matrix.md", "public.com", 1],
-  ["docs/architecture/broker-parity-matrix.md", "alpaca", 2],
-  ["docs/architecture/broker-parity-matrix.md", "yahoo", 1],
-  ["docs/architecture/broker-parity-matrix.md", "nasdaq", 1],
-  ["docs/architecture/broker-parity-matrix.md", "tastytrade", 5],
+  ["docs/architecture/business/broker-parity-matrix.md", "etrade", 2],
+  ["docs/architecture/business/broker-parity-matrix.md", "public.com", 1],
+  ["docs/architecture/business/broker-parity-matrix.md", "alpaca", 2],
+  ["docs/architecture/business/broker-parity-matrix.md", "yahoo", 1],
+  ["docs/architecture/business/broker-parity-matrix.md", "nasdaq", 1],
+  ["docs/architecture/business/broker-parity-matrix.md", "tastytrade", 5],
   // #3992 PR-5 INTEGRATION: the residency decision doc names the incident
   // job by its registered id (a data-bearing identifier), per the note above.
   ["docs/architecture/design/supralin-aop-next-slices.md", "etrade", 1],
@@ -1267,19 +1272,19 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/design/supraset-6528-pin-design.md", "etrade", 5],
   ["docs/architecture/design/supraset-6528-pin-design.md", "fidelity", 2],
   ["docs/architecture/design/supraset-6528-pin-design.md", "public.com", 1],
-  ["docs/architecture/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "alpaca", 8],
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "etrade", 19],
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "yahoo", 5],
-  ["docs/COMPLIANCE.md", "alpaca", 9],
-  ["docs/COMPLIANCE.md", "etrade", 14],
-  ["docs/COMPLIANCE.md", "yahoo", 1],
-  ["docs/DISCLAIMER.md", "etrade", 2],
-  ["docs/KV_QUOTA_PLAN.md", "etrade", 9],
-  ["docs/OBSERVABILITY.md", "etrade", 3],
-  ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "etrade", 10],
-  ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "yahoo", 2],
-  ["docs/THREAT_MODEL.md", "etrade", 5],
+  ["docs/architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "alpaca", 8],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "etrade", 19],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "yahoo", 5],
+  ["docs/compliance/compliance.md", "alpaca", 9],
+  ["docs/compliance/compliance.md", "etrade", 14],
+  ["docs/compliance/compliance.md", "yahoo", 1],
+  ["docs/compliance/disclaimer.md", "etrade", 2],
+  ["docs/plans/KV_QUOTA_PLAN.md", "etrade", 9],
+  ["docs/architecture/observability/observability.md", "etrade", 3],
+  ["docs/architecture/technical/system-config-tiers-and-models.md", "etrade", 10],
+  ["docs/architecture/technical/system-config-tiers-and-models.md", "yahoo", 2],
+  ["docs/architecture/security/threat-model.md", "etrade", 5],
   ["docs/supra/hubs/README.md", "etrade", 2],
   ["docs/architecture/agentic/think-conformance.md", "etrade", 1],
   ["docs/architecture/agentic/think-roles-decision.md", "etrade", 1],
@@ -1362,7 +1367,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "etrade", 10],
   ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "alpaca", 1],
   ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "etrade", 1],
-  ["docs/architecture/server-refactor-contract.md", "etrade", 9],
+  ["docs/architecture/application/server-refactor-contract.md", "etrade", 9],
   ["docs/architecture/standards/options-gof-grasp-solid-3186.md", "etrade", 3],
   ["docs/architecture/standards/standards.md", "etrade", 1],
   ["docs/architecture/standards/stock-15-factor-reaudit.md", "etrade", 1],
@@ -1371,11 +1376,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/technical/cloudflare-01.md", "alpaca", 1],
   ["docs/architecture/technical/cloudflare-01.md", "etrade", 16],
   ["docs/architecture/technical/cloudflare-01.md", "yahoo", 1],
-  ["docs/async-capabilities.md", "etrade", 1],
-  ["docs/autopilot-policy-enforcement.md", "etrade", 4],
+  ["docs/architecture/platform/async-capabilities.md", "etrade", 1],
+  ["docs/architecture/agentic/autopilot-policy-enforcement.md", "etrade", 4],
   ["docs/business/valueprop/goal-screener-01.md", "etrade", 3],
   ["docs/business/valueprop/goal-screener-01.md", "yahoo", 5],
-  ["docs/knowledge-corpus-seed-manifest.json", "etrade", 1],
+  ["docs/architecture/data/knowledge-corpus-seed-manifest.json", "etrade", 1],
   ["docs/operations/runbook/alerting.md", "etrade", 2],
   ["docs/operations/runbook/alerting.md", "yahoo", 6],
   ["docs/operations/runbook/screening-system-runbook.md", "etrade", 1],
@@ -1489,11 +1494,11 @@ const BASELINE: Array<[string, string, number]> = [
   // #7838: census register names the listings-fetch file by path
   // (INTEGRATION — data-bearing identifier, same disposition).
   ["src/agents/orchestrator/schedulerCensus.ts", "nasdaq", 2],
-  ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
-  ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "etrade", 10],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "yahoo", 5],
+  ["docs/architecture/technical/scheduling-and-engine-tuning.md", "etrade", 12],
+  ["docs/architecture/technical/scheduling-and-engine-tuning.md", "yahoo", 1],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "alpaca", 3],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "etrade", 10],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "yahoo", 5],
   ["docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md", "alpaca", 17],
   ["docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md", "yahoo", 18],
   // #4935: ADR 0033's audit ledger names the broker publication module
@@ -2239,12 +2244,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/alpaca/credentials.ts", "alpaca", 6],
   ["src/trading/alpaca/fillLots.ts", "alpaca", 4],
   // #8043 INTEGRATION: Alpaca adapter home in SupraTap; brand names belong there.
-  ["docs/architecture/design/supratap-design.md", "alpaca", 4],
-  ["docs/supra/supratap.md", "alpaca", 7],
-  ["src/supra/supratap/adapters/providers/alpaca/index.ts", "alpaca", 3],
-  ["src/supra/supratap/adapters/providers/alpaca/occSymbol.ts", "alpaca", 8],
-  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "alpaca", 28], // #8043 path raise,
-  ["src/supra/supratap/adapters/providers/alpaca/optionsData.ts", "etrade", 5],
+  ["docs/architecture/design/supratap-design.md", "alpaca", 6],
+  ["docs/supra/supratap.md", "alpaca", 11],
+  ["src/supra/supratap/adapters/brokers/alpaca/index.ts", "alpaca", 3],
+  ["src/supra/supratap/adapters/brokers/alpaca/occSymbol.ts", "alpaca", 8],
+  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "alpaca", 28], // #8043 path raise,
+  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "etrade", 5],
   // #7402 S2 INTEGRATION: the new watchlist-write methods throw the
   // adapter's own credential error, naming the broker whose credentials
   // are missing — the same wording the list read already uses.
@@ -2496,8 +2501,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator.ts", "alpaca", 1],
   ["src/config/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----
-  ["docs/Assessment.md", "etrade", 6],
-  ["docs/Assessment.md", "yahoo", 2],
   ["docs/agents/options-report-inventory.md", "etrade", 4],
   ["docs/agents/options-report-inventory.md", "yahoo", 1],
   ["docs/architecture/product/options-report-inventory.md", "etrade", 4],
@@ -2756,10 +2759,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/stockscr-reference.md", "yahoo", 1],
   ["docs/plans/ooda-full-conformance-plan.md", "etrade", 5],
   // ---- NOT-PROVIDER (74 rows / 298 lines) ----
-  ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "nasdaq", 4],
-  ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "nasdaq", 1],
-  ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "nasdaq", 6],
-  ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "nasdaq", 1],
+  ["docs/architecture/business/analysis-and-execution-workflows.md", "nasdaq", 4],
+  ["docs/architecture/technical/scheduling-and-engine-tuning.md", "nasdaq", 1],
+  ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "nasdaq", 6],
+  ["docs/architecture/technical/system-config-tiers-and-models.md", "nasdaq", 1],
   ["docs/architecture/adr/integration/0008-market-data-circuit-breakers.md", "nasdaq", 2],
   ["docs/architecture/application/screener.md", "nasdaq", 6],
   ["docs/architecture/blueprint/abok-target-blueprint.md", "nasdaq", 4],
@@ -2774,7 +2777,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/infrastructure/infrastructure.md", "nasdaq", 1],
   ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "nasdaq", 1],
   ["docs/business/valueprop/goal-screener-01.md", "nasdaq", 1],
-  ["docs/collaboration.md", "nasdaq", 1],
   ["docs/compliance/facts-n-findings-01.md", "nasdaq", 1],
   ["docs/compliance/system-duplicates-scan-1717-appendix-e-market-data-quotes.md", "nasdaq", 3],
   ["docs/compliance/system-duplicates-scan-1717-appendix-f-etrade-mcp-rest.md", "nasdaq", 1],
@@ -3142,7 +3144,7 @@ const BASELINE: Array<[string, string, number]> = [
   // promoted verbatim into docs/plans/ name the providers in dated records;
   // migration 20261213172223 snapshot carries the same DEFAULT literals; the extracted
   // dataLifecycleStores module names the etrade token family it wipes.
-  ["docs/architecture/transition/deprecations.md", "alpaca", 1],
+  ["docs/architecture/transition/deprecations.md", "alpaca", 5], // #8046 INTEGRATION: ledger names Alpaca broker-home move/archive successor
   ["docs/architecture/transition/deprecations.md", "tastytrade", 1],
   ["docs/plans/completion_report_6167.md", "yahoo", 5],
   ["docs/plans/completion_report_6238.md", "etrade", 3],
@@ -3779,7 +3781,6 @@ const BASELINE: Array<[string, string, number]> = [
   // provider is its job; the listings README names the exchange
   // listing source file it maps. 6 rows, no PLATFORM growth, no
   // existing row raised.
-  ["src/supra/supratap/adapters/providers/alpaca/README.md", "alpaca", 9],
   ["src/supra/supratap/adapters/providers/etrade/README.md", "etrade", 9],
   ["src/supra/supratap/adapters/providers/nasdaq/README.md", "nasdaq", 6],
   ["src/supra/supratap/adapters/providers/public/README.md", "public.com", 1],
@@ -3847,11 +3848,11 @@ const BASELINE: Array<[string, string, number]> = [
   // the "nasdaq-listings" seed identity), and three-document sync name
   // the provider because naming it is the adapter/seed's job. Nasdaq
   // listings rows moved path-only from src/services/nasdaqListings.ts.
-  ["docs/architecture/design/supratap-design.md", "nasdaq", 3],
-  ["docs/architecture/transition/deprecations.md", "nasdaq", 1],
-  ["docs/supra/supratap.md", "nasdaq", 2],
+  ["docs/architecture/design/supratap-design.md", "nasdaq", 4],
+  ["docs/architecture/transition/deprecations.md", "nasdaq", 3],
+  ["docs/supra/supratap.md", "nasdaq", 5],
   ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
-  ["src/supra/supratap/index.ts", "nasdaq", 1],
+  ["src/supra/supratap/index.ts", "nasdaq", 3],
   ["src/supra/supratap/ports/indexListStrategy.ts", "nasdaq", 2],
   ["src/services/nasdaqListings.ts", "nasdaq", 3],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
@@ -3895,7 +3896,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
   ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
   // #8055 INTEGRATION: provider/broker folder boundary READMEs and design doc name each provider/broker because naming it is the adapter home's job; distinction by source stated in adapters READMEs.
-  ["docs/architecture/design/supratap-design.md", "yahoo", 1],
+  ["docs/architecture/design/supratap-design.md", "yahoo", 2],
   ["src/supra/suprares/adapters/brokers/alpaca/README.md", "alpaca", 3],
   ["src/supra/suprares/adapters/brokers/etrade/README.md", "etrade", 3],
   ["src/supra/suprares/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 3],
@@ -3909,7 +3910,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/adapters/providers/public/README.md", "nasdaq", 1],
   ["src/supra/suprares/adapters/providers/tastytrade/README.md", "tastytrade", 3],
   ["src/supra/suprares/adapters/providers/yahoo/README.md", "yahoo", 4],
-  ["src/supra/supratap/adapters/brokers/alpaca/README.md", "alpaca", 3],
+  ["src/supra/supratap/adapters/brokers/alpaca/README.md", "alpaca", 4], // #8046 broker-home README, disposition: path-only
   ["src/supra/supratap/adapters/brokers/etrade/README.md", "etrade", 3],
   ["src/supra/supratap/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 3],
   ["src/supra/supratap/adapters/brokers/tastytrade/README.md", "tastytrade", 3],
@@ -3947,12 +3948,22 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/cio/discussions-and-decisions.md", "yahoo", 1],
   ["docs/plans/cio/discussions-and-decisions.md", "nasdaq", 1],
   ["docs/supra/supratap.md", "etrade", 1],
-  ["docs/supra/supratap.md", "yahoo", 1],
+  ["docs/supra/supratap.md", "yahoo", 5],
+  // #8046 INTEGRATION: Yahoo/Nasdaq/Public provider move-in: adapter homes, strategy registry, and three-document sync name the provider because naming it is the adapter home's job.
+  ["docs/architecture/transition/deprecations.md", "yahoo", 2],
+  ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
+  ["src/supra/supratap/adapters/providers/providerStrategies.ts", "nasdaq", 1],
+  ["src/supra/supratap/adapters/brokers/public/publicData.ts", "etrade", 15],
+  ["src/supra/supratap/adapters/brokers/public/publicData.ts", "public.com", 2],
+  ["src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts", "yahoo", 2],
+  ["src/supra/supratap/index.ts", "yahoo", 2],
+  // #8046 INTEGRATION: provider homes docs union after rebase
   // #8031 INTEGRATION: the options door delegates execution to the
   // existing provider options handler; its identifier and import
   // path are named verbatim (2 lines). Prose mentions neutralized.
   ["src/supra/suprares/doors/optionsRoutes.ts", "etrade", 2],
 ];
+
 
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

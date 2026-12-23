@@ -40,7 +40,7 @@ import {
 import {
   controlStockCopilotViaDoor,
   getStockCopilotStatusViaDoor,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 

@@ -161,7 +161,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   area with an owning doc or archive is decided under #7250; no home
   is assigned by guess.
 - Related material: [CI/CD selective testing
-  strategy](../cicd-selective-testing-strategy.md).
+  strategy](../cicd/selective-testing-strategy.md).
 
 ## Retention
 
