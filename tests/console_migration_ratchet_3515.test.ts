@@ -189,7 +189,7 @@
  * default sink now emits the record as the fields of one
  * `storeMetrics.store_op` info event (the batch-5 `screenRunAspects`
  * precedent for a hand-built JSON line); the T1/T2 aggregation
- * queries in docs/OBSERVABILITY.md (§4) read the fields under
+ * queries in docs/architecture/observability/observability.md (§4) read the fields under
  * `fields`. One test asserted on the old default-sink JSON line and
  * was updated to the structured form (spy console.info, parse the
  * JSON event, assert on operation + level + fields) — no behavior
