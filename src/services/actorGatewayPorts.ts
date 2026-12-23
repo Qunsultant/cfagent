@@ -43,7 +43,7 @@
  * dispatch exactly as before).
  */
 
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "@supra/tik";
 
 /** A Durable Object stub as the gateway sees it: at minimum, `fetch`. */
 export interface DoStubLike {

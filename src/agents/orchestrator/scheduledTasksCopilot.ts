@@ -80,7 +80,7 @@ import {
 } from "../../services/scheduleWatchdog";
 import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "./scheduleCallbackRunRecords";
 import type { ScheduledCallbackOutcome } from "./scheduledCallbacks";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
   filterUndeclaredTasks,
   seedDeclaredTaskRecords,

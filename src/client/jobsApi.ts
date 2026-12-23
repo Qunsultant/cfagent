@@ -9,7 +9,7 @@
  */
 import type { JobRunRecord } from "../services/jobRunRecords";
 import type { OpportunityHuntResult } from "../services/opportunityHunt";
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "@supra/tik";
 import type { ScheduleProvenance } from "../schedule";
 import type { ScheduleSource } from "../config/scheduleSourceModes";
 import type { PendingScheduleApproval } from "../services/agentScheduleCapability";

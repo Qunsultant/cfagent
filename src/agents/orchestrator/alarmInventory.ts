@@ -128,7 +128,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/data/unifiedSchedulePorts.ts",
+    file: "src/supra/supratik/ports/unifiedSchedulePorts.ts",
     kind: "framework-queue-index",
     what: "The one ScheduleStore port (#3121 Phase 2, #3123): the record model + table name for unified_schedules; names cf_agents_jobs only to state the SDK table stays the alarm substrate.",
     documentedGap:
