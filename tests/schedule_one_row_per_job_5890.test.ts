@@ -42,8 +42,8 @@
  * path (#5891), the NaN rendering (#5896).
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   DECLARED_TASK_CALLBACK,
   collapseScheduleListItems,

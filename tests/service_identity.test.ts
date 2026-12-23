@@ -53,7 +53,7 @@ import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { createMembership } from "@supra/sec/authz/authorization";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 
 const SERVICE_LOGIN = "svc-background";
 

@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import {
   UNIFIED_SCHEDULE_KINDS,
   type UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   TICKER_PUSH_RECORD_ID,
   tickerPushScheduleToRecord,
@@ -43,10 +43,10 @@ import {
   handleMarketQuotesWebSocket,
   liveMarketCache,
 } from "../src/services/marketStream";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
   TickerAgent,
   resolveTickerPushStaleAfterIntervals,
