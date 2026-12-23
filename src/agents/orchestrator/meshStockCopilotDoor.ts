@@ -100,7 +100,7 @@ import {
   introspectStockCopilot,
   type StockCopilotIntrospectionResult,
 } from "../../services/stockCopilotIntrospection";
-import { MeshDoorError, requireActingLogin } from "./meshDoors";
+import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

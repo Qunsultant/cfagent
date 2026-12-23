@@ -39,10 +39,10 @@ import {
   type ReportsRouteDeps,
 } from "../src/server/routes/handlers/reports";
 import {
-  MeshDoorError,
   getReportAssetViaDoor,
   listReportAssetsViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import { readJobHistory } from "../src/data/createShardJobPorts";
 import {
   createD1ShardJobDb,

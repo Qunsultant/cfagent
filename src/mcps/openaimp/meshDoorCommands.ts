@@ -147,8 +147,8 @@ import {
   type TransactionSnapDoorInput,
   type PreTradeApprovalDraftDoorInput,
   type PreTradeApprovalTicketDoorResult,
-  MeshDoorError,
 } from "../../agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { readActingLoginSetting, writeActingLoginSetting } from "@supra/set"; // #7893 D1 settings

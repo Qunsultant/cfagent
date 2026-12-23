@@ -155,3 +155,101 @@ the retired code is preserved as record — not deleted, not lingering in
   watchdog, or the zero-caller proof. A configurable rule never lets a
   caller disable its own enforcement; switches are admin/platform-controlled
   and fail closed.
+
+## 9. Proof criteria — deprecate on proof, archive on evidence, never on a label
+
+Owner direction 2026-12-23, after PR #8276 archived files on deprecated
+labels and zero-consumer claims without per-file proven successors. A
+deprecated header or `.deprecated` in a filename is a **claim requiring
+verification**, never a basis to archive. Zero dependency on a substrate
+(for example Durable Objects) does not by itself mean archive: live code
+moves to its capability home; archive is only for dead legacy whose
+replacement is proven. Every deprecation/archival, every lane, must satisfy
+all twelve criteria, recorded per file in the structured evidence record
+(§10):
+
+1. **Named successor** — exact path or door, not a vague mechanism.
+2. **Equivalence proof** — successor is equivalent-or-better: behavior and
+   contract, error shapes, auth/audit, edge cases. Old tests pass against
+   the successor, or every difference is named and accepted in the record.
+3. **Successor consumed in production** — live callers carry load on it;
+   merely merged is not consumed.
+4. **Zero callers both ways** — imports, routes, schedules, config, and
+   tests-as-live for the old code; the old code calls and owns nothing.
+5. **Data accounted for** — migrated, retained with a named owner, or
+   discarded with recorded approval. No orphaned data, seeds, or state.
+6. **Duplicate survivor decision** — where duplicate or equivalent
+   functionality exists, the record names which implementation survives
+   and why (protocol over in-process, framework over custom, capability
+   home over agent folder, maintained over stale). The loser archives only
+   after the winner carries the load. Archiving the better implementation
+   while keeping the inferior duplicate is a process failure, however
+   clean the rename.
+7. **No behavior loss in the move** — archive copy is identical content
+   apart from the marker header; any edit in the move is reviewed as a
+   code change, not an archive.
+8. **Rollback path** — one revert restores the file, and the trigger for
+   using it is recorded.
+9. **Who and why** — the lane/person who deprecated it and the reason,
+   named at deprecation time. Anonymous labels carry no weight.
+10. **Observation window** — for user-visible, money, or security code,
+    the successor is live for a recorded window before the old code
+    archives. Deprecating and archiving in the same move gives a zero
+    window and must be justified in the record.
+11. **Documentation follows in the same PR** — capability, design, and
+    SupraWays documents updated; no document describes archived behavior
+    as live.
+12. **Mechanical gate** — Policy Gate fails any archive rename missing
+    the structured evidence record (§10). Prose claims in a PR body are
+    not evidence.
+
+## 10. Structured evidence record and mechanical enforcement
+
+Every PR that renames into `archive/` carries one record per archived
+file in the PR body, in this shape:
+
+```text
+Archival record: <archived path>
+- Successor: <exact path/door>
+- Equivalence: <proof — tests run against successor, differences named>
+- Consumed: <live caller evidence>
+- Zero callers: <search evidence both ways>
+- Data: <migrated / retained-with-owner / discarded-with-approval>
+- Survivor decision: <duplicate considered, winner, reason — or none>
+- Identical copy: <yes; edits in move named if any>
+- Rollback: <one-revert path + trigger>
+- Deprecated by: <lane/person, issue, reason>
+- Observation window: <window, or justification for none>
+- Docs: <documents updated in this PR>
+```
+
+Enforcement is mechanical, not aspirational:
+
+- **Policy Gate** fails an archive rename with no record, a record whose
+  successor path does not exist, a non-identical archive copy, or docs
+  not touched where the record claims they were. Criteria that cannot be
+  checked mechanically (equivalence, consumed-in-production, data
+  disposition, survivor rationale, observation window) are
+  structured-record-only: the record must state them, and for security
+  or money code a named approver different from the proposer signs the
+  record.
+- **Generated archival census:** the archive tree, successor markers,
+  and evidence records generate a census as a derived invariant. An
+  archive entry without a named, existing successor, a duplicate
+  archived copy, or a successor that is itself deprecated surfaces as a
+  failure — never a hand-maintained list.
+- **Marker discipline:** the successor marker uses the exact
+  machine-checkable form `superseded-by: <path>` so the census and gate
+  can verify it; free-text variants are not a record.
+- **Audit duty:** each lane audits its own archived code against these
+  criteria and reports counts (no successor, no equivalent, wrong
+  survivor). Restore or swap-survivor decisions stay with the owning
+  lane; other lanes identify and file under the owning capability
+  programme.
+
+Worked failure (2026-12-23, PR #8276): files archived on labels included
+a client whose claimed successor was an in-process duplicate the owner
+had already ruled against, a seed whose successor route never seeded, and
+an admin route still calling a method that no longer existed. Every one
+would have failed criteria 2, 3, 5, 6, or 12 had the record been required
+and checked.

@@ -278,3 +278,10 @@ Standard structure complete for SupraRes/SupraSet/SupraReg
 `tests/suprares_structure_7743.test.ts`); non-standard folders
 dispositioned there, remainder move-in filed under #7743.
 Census: context types 96 → 95 (`HuntAppContext` retired).
+
+## #8128 6c-1 identity gate home (2026-12-23)
+
+Options strategy/stage-control doors import the mesh door identity
+gate (`requireActingLogin`/`MeshDoorError`) from its SupraVia core
+home (`@supra/via/door-identity`) instead of the Orchestrator folder.
+Import repoint only: no tool, schema, auth, or behaviour change.

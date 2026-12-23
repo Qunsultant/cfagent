@@ -38,7 +38,7 @@ import {
   meshStockCopilotDoorContextFromMcp,
 } from "../src/mcps/openaimp/meshDoorCommands";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import type { Env } from "../src/types";
 
 class MockSqlExecutor {
