@@ -56,9 +56,11 @@ import {
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
-import { externalTableSql } from "../src/data/externalDdl";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
+} from "../src/data/migrationReconciler";
+import {
+  externalTableSql,
+  INITIAL_SCHEMA_SQL,
+} from "../src/data/externalDdl";
 import type { PolicyVerdictInsert } from "../src/data/orchestratorTablePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as #7167). */

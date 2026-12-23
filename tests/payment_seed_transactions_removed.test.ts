@@ -233,8 +233,12 @@ describe("seed transactions removed (#175)", () => {
       // the ids exist only as purge targets, never as seeds.
       expect(orchestrator).toContain(`transactions.delete("${id}")`);
     }
-    const samples = readFileSync("src/client/mcpEndpointsData.deprecated.ts", "utf8");
-    expect(samples).not.toContain(SEED_ID_STRIPE);
-    expect(samples).not.toContain(SEED_ID_PAYPAL);
+    // Live successors of the archived hand-maintained catalogue:
+    // the served MCP catalogue client + the REST entries home.
+    for (const live of ["src/client/mcpCatalog.ts", "src/client/restEndpointsData.ts"]) {
+      const samples = readFileSync(live, "utf8");
+      expect(samples).not.toContain(SEED_ID_STRIPE);
+      expect(samples).not.toContain(SEED_ID_PAYPAL);
+    }
   });
 });

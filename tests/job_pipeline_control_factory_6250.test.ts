@@ -277,6 +277,14 @@ describe("no second control construction survives (#6250)", () => {
     "workflows/researchScreenEngine.ts",
   ];
 
+  it("no `new JobPipelineControl(` in the archived screener workflow either", () => {
+    const text = fs.readFileSync(
+      path.resolve(__dirname, "../archive/src/workflows/screenerWorkflow.deprecated.ts"),
+      "utf8",
+    );
+    expect(text).not.toContain("new JobPipelineControl(");
+  });
+
   it.each(files)("no `new JobPipelineControl(` in src/%s — every site uses the factory", (file) => {
     const text = fs.readFileSync(path.join(srcRoot, file), "utf8");
     expect(text).not.toContain("new JobPipelineControl(");

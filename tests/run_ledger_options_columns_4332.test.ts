@@ -23,7 +23,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ledger = readFileSync(
-  join(here, "..", "src/client/ScheduleRunLedgerPanel.deprecated.tsx"),
+  join(here, "..", "src/client/WorkflowRunsPanel.tsx"),
   "utf8",
 );
 const manager = readFileSync(
@@ -82,6 +82,7 @@ describe("4332-P04 the ledger renders both columns", () => {
   it("Symbols and Actionable setups are columns of the one ledger", () => {
     expect(ledger).toContain('header: "Symbols"');
     expect(ledger).toContain('header: "Actionable setups"');
+    expect(ledger).toContain("optionsDetailForStart(optionsDetails, run.startedAt)");
     expect(ledger).toContain("/api/options/latest");
   });
 });

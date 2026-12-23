@@ -39,7 +39,7 @@ import {
 import { InMemoryGovernanceAdapter } from "../src/data/inMemoryGovernanceAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentGovernance } from "../src/data/drizzleSchema";
 import {

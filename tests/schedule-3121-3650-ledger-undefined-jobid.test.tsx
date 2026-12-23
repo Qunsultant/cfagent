@@ -4,7 +4,7 @@
  * button (jobId missing). Parent program #3121.
  *
  * RCA (recorded on #3650 and in the PR body):
- * - Render: the Job column in ScheduleRunLedgerPanel renders `r.jobId`
+ * - Render: the Job column in the ledger panel (now WorkflowRunsPanel) renders `r.jobId`
  *   inside a clickable Button with NO missing-id guard, unlike the
  *   Async-job column, which renders "—" for a null id. Any row whose
  *   jobId is missing — or the literal string "undefined" — renders a
@@ -52,10 +52,10 @@ import { createRoot, type Root } from "react-dom/client";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 import {
-  ScheduleRunLedgerPanel,
+  WorkflowRunsPanel,
   ledgerLinkageCell,
   ledgerLinkageTitle,
-} from "../src/client/ScheduleRunLedgerPanel.deprecated";
+} from "../src/client/WorkflowRunsPanel";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,
@@ -68,72 +68,60 @@ import {
   normalizeLedgerLinkage,
 } from "../src/services/consolidatedScheduling";
 
+function workflowRun(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "run-1",
+    runId: "run-1",
+    workflow: "Workflow",
+    family: "stock",
+    title: "Run",
+    source: "job-outcome",
+    trigger: "manual",
+    triggerDetail: "Manual",
+    triggeredBy: null,
+    status: "completed",
+    startedAt: "2026-11-12T10:00:00.000Z",
+    finishedAt: "2026-11-12T10:01:00.000Z",
+    durationMs: 60000,
+    stageCount: 0,
+    completedStages: 0,
+    failedStages: 0,
+    stages: [],
+    inputs: {},
+    outputs: {},
+    artifacts: [],
+    deliveryStates: {},
+    error: null,
+    fanoutCapReason: null,
+    resumedSkippedUnits: [],
+    ...over,
+  };
+}
+
+function ledgerRun(id: string, engineJobId: unknown, startedAt: string) {
+  return workflowRun({
+    id,
+    runId: id,
+    engineJobId,
+    title: "Market screen",
+    startedAt,
+    scheduleId: null,
+    asyncJobId: null,
+    workflowId: null,
+  });
+}
+
 const REAL_RUN = {
-  system: "orchestrator-schedule",
-  jobId: "sched-1",
-  operation: "autonomousMarketScreen",
-  started: "2026-11-05T10:00:00.000Z",
-  finished: "2026-11-05T10:01:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
-  trigger: "scheduled",
+  ...ledgerRun("run-real", "sched-1", "2026-11-05T10:00:00.000Z"),
   scheduleId: "sched-1",
   asyncJobId: "job-1",
   workflowId: "wf-1",
-  descriptor: "Scanned 400 symbols",
 };
-
-const POISONED_RUN = {
-  system: "orchestrator-schedule",
-  jobId: "undefined",
-  operation: "autonomousMarketScreen",
-  started: "2026-11-05T09:00:00.000Z",
-  finished: "2026-11-05T09:01:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
-  trigger: "unknown",
-  scheduleId: null,
-  asyncJobId: null,
-  workflowId: null,
-};
-
-const NULL_RUN = {
-  system: "orchestrator-schedule",
-  jobId: "null",
-  operation: "autonomousMarketScreen",
-  started: "2026-11-05T08:00:00.000Z",
-  finished: "2026-11-05T08:01:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
-  trigger: "unknown",
-  scheduleId: null,
-  asyncJobId: null,
-  workflowId: null,
-};
-
-const EMPTY_RUN = {
-  system: "orchestrator-schedule",
-  jobId: "",
-  operation: "autonomousMarketScreen",
-  started: "2026-11-05T07:00:00.000Z",
-  finished: "2026-11-05T07:01:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
-  trigger: "unknown",
-  scheduleId: null,
-  asyncJobId: null,
-  workflowId: null,
-};
-
-// A stored legacy row with no jobId key at all (JSON drops undefined).
-const MISSING_RUN = {
-  system: "scheduled-agent-goal",
-  operation: "qa.run_sweep",
-  started: "2026-11-05T06:00:00.000Z",
-  finished: "2026-11-05T06:01:00.000Z",
-  outcome: "success",
-  triggeredBy: "scheduled",
-} as unknown as JobRunRecord;
+const POISONED_RUN = ledgerRun("run-poisoned", "undefined", "2026-11-05T09:00:00.000Z");
+const NULL_RUN = ledgerRun("run-null", "null", "2026-11-05T08:00:00.000Z");
+const EMPTY_RUN = ledgerRun("run-empty", "", "2026-11-05T07:00:00.000Z");
+// A stored legacy row with no engineJobId key at all (JSON drops undefined).
+const MISSING_RUN = ledgerRun("run-missing", undefined, "2026-11-05T06:00:00.000Z");
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -187,10 +175,13 @@ function ledgerStub() {
     // The one merged read (#3123): the server merges both halves,
     // so the stub serves all five rows on the one endpoint, in
     // newest-first order (the panel renders them as received).
-    if (url.includes("/api/ledger/runs")) {
+    if (url.includes("/api/workflow-runs")) {
       return {
         status: 200,
-        body: { runs: [REAL_RUN, POISONED_RUN, NULL_RUN, EMPTY_RUN, MISSING_RUN] },
+        body: {
+          runs: [REAL_RUN, POISONED_RUN, NULL_RUN, EMPTY_RUN, MISSING_RUN],
+          totalMatched: 5,
+        },
       };
     }
     return null;
@@ -203,25 +194,38 @@ function buttonWithLabel(label: string): HTMLButtonElement | undefined {
   ) as HTMLButtonElement | undefined;
 }
 
-/** First <td> of every body row, in render order (newest first). */
-function jobCells(): string[] {
-  return Array.from(container.querySelectorAll("tbody tr")).map(
-    (tr) => (tr.querySelector("td")?.textContent ?? "").trim(),
-  );
+/** Linkage cell text of every body row (the Linkage column). */
+function linkageCells(): string[] {
+  return Array.from(container.querySelectorAll("tbody tr")).map((tr) => {
+    const cells = Array.from(tr.querySelectorAll("td"));
+    const linkage = cells.find((td) => (td.textContent ?? "").includes("schedule:"));
+    return (linkage?.textContent ?? "").replace(/\s+/g, " ").trim();
+  });
 }
 
 describe("3650-P01 Job cell — a missing or poisoned jobId renders '—', never a button (#3650)", () => {
   it("renders '—' in the Job cell for 'undefined', 'null', empty, and missing jobIds", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
-    // Newest first: sched-1, undefined, null, "", missing.
-    expect(jobCells()).toEqual(["sched-1", "—", "—", "—", "—"]);
+    // Newest first: the real row links its ids; every poisoned row
+    // renders dashes for job/schedule/async/workflow, never the literal.
+    const cells = linkageCells();
+    expect(cells).toHaveLength(5);
+    expect(cells[0]).toContain("sched-1");
+    for (const cell of cells.slice(1)) {
+      expect(cell).toContain("—");
+      expect(cell).toContain("schedule: —");
+      expect(cell).toContain("async: —");
+      expect(cell).toContain("workflow: —");
+      expect(cell).not.toContain("undefined");
+      expect(cell).not.toContain("null");
+    }
   });
 
   it("renders no button labeled 'undefined', 'null', or '—'", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     expect(buttonWithLabel("undefined")).toBeUndefined();
     expect(buttonWithLabel("null")).toBeUndefined();
@@ -234,10 +238,10 @@ describe("3650-P01 Job cell — a missing or poisoned jobId renders '—', never
   });
 });
 
-describe("3650-P02 Deep link — no run=undefined navigation exists (#3650)", () => {
-  it("clicking the real job id navigates to run=<that id>, never run=undefined", async () => {
+describe("3650-P02 Deep link — no job=undefined filter exists (#3650)", () => {
+  it("clicking the real job id filters to that job, never to undefined", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const jobButton = buttonWithLabel("sched-1");
     expect(jobButton).toBeDefined();
@@ -245,8 +249,9 @@ describe("3650-P02 Deep link — no run=undefined navigation exists (#3650)", ()
       jobButton!.click();
     });
     await settle();
-    expect(window.location.search).toContain("run=sched-1");
-    expect(window.location.search).not.toContain("run=undefined");
+    expect(container.textContent).toContain("Showing runs for");
+    expect(container.textContent).toContain("sched-1");
+    expect(container.textContent).not.toContain("undefined");
   });
 });
 

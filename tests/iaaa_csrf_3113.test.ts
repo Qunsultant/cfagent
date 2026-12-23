@@ -1,17 +1,31 @@
 /**
- * Issue #3113 (#945 Q5) — CSRF rule for cookie-authenticated mutations.
- * TDD Red-first: the gate module does not exist yet.
- *
- * Rule: a state-changing request (POST/PUT/PATCH/DELETE) that carries a
- * session cookie must carry a valid CSRF token (X-CSRF-Token header equal
- * to the csrf_token cookie value). Anything else is rejected before any
- * state change happens. Safe methods, requests without a session cookie
- * (token-authenticated callers are not ambient), and exempt paths
- * (login/callback, HMAC webhooks, token-authenticated /mcp and /a2a,
- * signature-verified Slack events) pass the gate.
+ * Issue #3113 (#945 Q5) — CSRF rule for cookie-authenticated mutations,
+ * as carried by the successor gate (issue #7387): Hono's built-in
+ * `csrf` middleware applied once at the Worker ingress
+ * (`createIngressApp` in src/api/v2/app.ts). The custom #3113
+ * double-submit gate is archived path-mirrored
+ * (`archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts`,
+ * deprecated-archive-all domain C); these assertions run against the
+ * live ingress gate at the same strength:
+ * - a cookie-authenticated mutation from a foreign origin is
+ *   rejected before the dispatcher runs;
+ * - the same mutation from an allowed origin passes;
+ * - safe methods pass; requests without a session cookie
+ *   (token-authenticated callers) pass; exempt paths (login/callback,
+ *   HMAC webhooks, token-authenticated /mcp and /a2a,
+ *   signature-verified Slack events) pass;
+ * - PUT/PATCH/DELETE are gated as well as POST.
  */
-import { describe, it, expect } from "vitest";
-import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME, csrfGateResult, setCsrfCookie } from "@supra/sec/throttle/csrf.deprecated";
+import { describe, it, expect, vi } from "vitest";
+import { createIngressApp } from "../src/api/v2/app";
+
+const SESSION_COOKIE = "session_id=11111111-1111-4111-8111-111111111111";
+
+function harness() {
+  const dispatch = vi.fn(async () => new Response("dispatched", { status: 200 }));
+  const app = createIngressApp(dispatch as never);
+  return { app, dispatch };
+}
 
 function req(
   method: string,
@@ -20,76 +34,79 @@ function req(
 ): Request {
   return new Request(`https://agent.openaimp.com${path}`, {
     method,
-    headers,
+    headers: {
+      // Hono's csrf middleware checks form-shaped mutations by
+      // origin; JSON mutations ride the CORS preflight instead
+      // (src/api/v2/app.ts, #7387 application-scope note).
+      "content-type": "application/x-www-form-urlencoded",
+      ...headers,
+    },
+    ...(method === "GET" || method === "HEAD" || method === "OPTIONS"
+      ? {}
+      : { body: "a=b" }),
   });
 }
 
-describe("csrf gate", () => {
-  it("rejects a cookie-authenticated POST without any token", () => {
-    const r = csrfGateResult(
+const foreign = { Cookie: SESSION_COOKIE, Origin: "https://evil.example" };
+const sameOrigin = {
+  Cookie: SESSION_COOKIE,
+  Origin: "https://agent.openaimp.com",
+};
+
+describe("csrf ingress gate (#7387 successor of #3113)", () => {
+  it("rejects a cookie-authenticated POST from a foreign origin", async () => {
+    const { app, dispatch } = harness();
+    const res = await app.request(
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", foreign),
+    );
+    expect(res.status).toBe(403);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("rejects a cookie-authenticated POST with no Origin header", async () => {
+    const { app, dispatch } = harness();
+    const res = await app.request(
       req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
-        Cookie: "session_id=11111111-1111-4111-8111-111111111111",
+        Cookie: SESSION_COOKIE,
       }),
     );
-    expect(r.pass).toBe(false);
-    expect(r.code).toBe("csrf_invalid");
+    expect(res.status).toBe(403);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it("rejects a cookie-authenticated POST whose header mismatches the cookie", () => {
-    const r = csrfGateResult(
-      req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
-        Cookie:
-          "session_id=11111111-1111-4111-8111-111111111111; csrf_token=token-a",
-        "X-CSRF-Token": "token-b",
-      }),
+  it("passes a cookie-authenticated POST from an allowed origin", async () => {
+    const { app, dispatch } = harness();
+    const res = await app.request(
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", sameOrigin),
     );
-    expect(r.pass).toBe(false);
-    expect(r.code).toBe("csrf_invalid");
+    expect(res.status).toBe(200);
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects a cookie-authenticated DELETE with a header but no token cookie", () => {
-    const r = csrfGateResult(
-      req("DELETE", "/api/referrals?id=x", {
-        Cookie: "session_id=11111111-1111-4111-8111-111111111111",
-        "X-CSRF-Token": "token-a",
-      }),
-    );
-    expect(r.pass).toBe(false);
-    expect(r.code).toBe("csrf_invalid");
-  });
-
-  it("passes a cookie-authenticated POST with a matching header and cookie", () => {
-    const r = csrfGateResult(
-      req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
-        Cookie:
-          "session_id=11111111-1111-4111-8111-111111111111; csrf_token=token-a",
-        "X-CSRF-Token": "token-a",
-      }),
-    );
-    expect(r.pass).toBe(true);
-  });
-
-  it("passes safe methods even with a session cookie and no token", () => {
+  it("passes safe methods even with a session cookie and a foreign origin", async () => {
     for (const method of ["GET", "HEAD", "OPTIONS"]) {
-      const r = csrfGateResult(
-        req(method, "/api/v2/sec/iaaa/logged-in-users", {
-          Cookie: "session_id=11111111-1111-4111-8111-111111111111",
-        }),
+      const { app, dispatch } = harness();
+      const res = await app.request(
+        req(method, "/api/v2/sec/iaaa/logged-in-users", foreign),
       );
-      expect(r.pass).toBe(true);
+      expect(res.status).toBe(200);
+      expect(dispatch).toHaveBeenCalledTimes(1);
     }
   });
 
-  it("passes requests without a session cookie (token-authenticated callers)", () => {
-    const r = csrfGateResult(
+  it("passes requests without a session cookie (token-authenticated callers)", async () => {
+    const { app, dispatch } = harness();
+    const res = await app.request(
       req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
-        Authorization: "Bearer some-api-key",
+        Authorization: "Bearer token",
+        Origin: "https://evil.example",
       }),
     );
-    expect(r.pass).toBe(true);
+    expect(res.status).toBe(200);
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
-  it("passes exempt paths even with a session cookie and no token", () => {
+  it("passes exempt paths even with a session cookie and a foreign origin", async () => {
     for (const path of [
       "/auth/login",
       "/auth/callback",
@@ -101,33 +118,21 @@ describe("csrf gate", () => {
       "/a2a/chat",
       "/slack/events",
     ]) {
-      const r = csrfGateResult(
-        req("POST", path, {
-          Cookie: "session_id=11111111-1111-4111-8111-111111111111",
-        }),
-      );
-      expect(r.pass).toBe(true);
+      const { app, dispatch } = harness();
+      const res = await app.request(req("POST", path, foreign));
+      expect(res.status).toBe(200);
+      expect(dispatch).toHaveBeenCalledTimes(1);
     }
   });
 
-  it("gates PUT and PATCH as well as POST and DELETE", () => {
-    for (const method of ["PUT", "PATCH"]) {
-      const r = csrfGateResult(
-        req(method, "/api/v2/sec/iaaa/membership/grant", {
-          Cookie: "session_id=11111111-1111-4111-8111-111111111111",
-        }),
+  it("gates PUT, PATCH and DELETE as well as POST", async () => {
+    for (const method of ["PUT", "PATCH", "DELETE"]) {
+      const { app, dispatch } = harness();
+      const res = await app.request(
+        req(method, "/api/v2/sec/iaaa/membership/grant", foreign),
       );
-      expect(r.pass).toBe(false);
+      expect(res.status).toBe(403);
+      expect(dispatch).not.toHaveBeenCalled();
     }
-  });
-
-  it("setCsrfCookie issues a readable, secure, same-site cookie", () => {
-    const header = setCsrfCookie("token-a");
-    expect(header).toContain(`${CSRF_COOKIE_NAME}=token-a`);
-    expect(header).toContain("Secure");
-    expect(header).toContain("SameSite=Lax");
-    expect(header).toContain("Path=/");
-    expect(header).not.toContain("HttpOnly");
-    expect(CSRF_HEADER_NAME).toBe("X-CSRF-Token");
   });
 });

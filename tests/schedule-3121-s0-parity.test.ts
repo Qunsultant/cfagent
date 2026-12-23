@@ -38,8 +38,10 @@ import {
   resolveScheduleRunTrigger,
 } from "../src/services/jobRunRecords";
 import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
-import { externalTableSql } from "../src/data/externalDdl";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import {
+  externalTableSql,
+  remainderAlterSql,
+} from "../src/data/externalDdl";
 import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_CRON, STORAGE_RETENTION_DEFAULT_BATCH_SIZE, STORAGE_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_DEFAULT_MAX_PER_RUN } from "@supra/sec/audit/storageRetention";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
 import { TICKER_PUSH_CALLBACK } from "../src/agents/ticker-agent";

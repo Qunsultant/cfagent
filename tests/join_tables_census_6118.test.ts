@@ -20,7 +20,7 @@ import {
   agentCalibrationDecisions,
   agentProductBundles,
 } from "../src/data/drizzleSchema";
-import { GENERATED_SQL_MIGRATIONS } from "../src/data/migrations/index.deprecated";
+import { GENERATED_SQL_MIGRATIONS } from "../src/data/externalDdl";
 
 type Table = Parameters<typeof getTableConfig>[0];
 

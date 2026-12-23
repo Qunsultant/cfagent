@@ -13,7 +13,7 @@
  *  - Docs & Reports (`DocsAndReportsPanel`, `/api/runs` mocked):
  *    bound + legacy rows, via the real `runSummaryFromReport` →
  *    `toDocumentRows` path;
- *  - the run ledger (`ScheduleRunLedgerPanel`, `listAllRuns`
+ *  - the one run ledger (`WorkflowRunsPanel`, workflow-runs read
  *    mocked): bound + legacy rows;
  *  - the audit vault card (`AuditEventCard`): the masked binding
  *    cell on a brokered event, no cell on a non-broker event.
@@ -39,10 +39,9 @@ import { formatRecordBindingLabel } from "../src/client/ActiveBindingBadge";
 import { maskAccountId } from "../src/config/accountBindings";
 import { LedgerPanel } from "../src/client/LedgerPanel";
 import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
 import { AuditEventCard } from "../src/client/components/AuditEventCard";
 import { RunDetailsModal } from "../src/client/components/RunDetailsModal";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import type { TradeRecord } from "../src/types";
 import type { AuditLogEvent } from "../src/client/chat/types";
@@ -50,11 +49,11 @@ import type { RunDetail } from "../src/services/runDetails";
 
 vi.mock("../src/client/jobsApi", () => ({
   listAllRuns: vi.fn(),
+  controlJobStage: vi.fn(),
   triggerGoal: vi.fn(),
   triggerResearchRun: vi.fn(),
 }));
 
-import { listAllRuns } from "../src/client/jobsApi";
 
 const FULL_ID = "PA-9001234";
 const MASKED = maskAccountId(FULL_ID);
@@ -199,36 +198,63 @@ describe("Docs & Reports rows (#5102)", () => {
 });
 
 describe("run ledger rows (#5102)", () => {
-  it("shows the masked account per row; a legacy row reads Unbound; the full id never renders", async () => {
-    const bound = buildJobRunRecord({
-      system: "orchestrator-schedule",
-      jobId: "sched-5102",
-      operation: "autonomousMarketScreen",
-      started: "2026-11-03T00:00:00.000Z",
-      finished: "2026-11-03T00:00:01.000Z",
-      outcome: "success",
-      triggeredBy: "scheduled",
+function workflowRun(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "run-1",
+    runId: "run-1",
+    workflow: "Workflow",
+    family: "stock",
+    title: "Run",
+    source: "job-outcome",
+    trigger: "manual",
+    triggerDetail: "Manual",
+    triggeredBy: null,
+    status: "completed",
+    startedAt: "2026-11-12T10:00:00.000Z",
+    finishedAt: "2026-11-12T10:01:00.000Z",
+    durationMs: 60000,
+    stageCount: 0,
+    completedStages: 0,
+    failedStages: 0,
+    stages: [],
+    inputs: {},
+    outputs: {},
+    artifacts: [],
+    deliveryStates: {},
+    error: null,
+    fanoutCapReason: null,
+    resumedSkippedUnits: [],
+    ...over,
+  };
+}
+
+  it("shows the masked account per row; a legacy broker row reads Unbound; the full id never renders", async () => {
+    const bound = workflowRun({
+      id: "sched-5102",
+      runId: "sched-5102",
+      engineJobId: "sched-5102",
+      title: "Stock screen",
+      brokerId: "alpaca",
+      mode: "paper",
       accountType: "stock",
       accountId: FULL_ID,
       bindingScope: "schedule",
       bindingSource: "binding",
     });
-    const legacy = buildJobRunRecord({
-      system: "scheduled-agent-goal",
-      jobId: "test-goal",
-      operation: "test.op",
-      started: "2026-11-02T00:00:00.000Z",
-      finished: "2026-11-02T00:00:01.000Z",
-      outcome: "success",
-      triggeredBy: "scheduled",
+    const legacy = workflowRun({
+      id: "test-goal",
+      runId: "test-goal",
+      engineJobId: "test-goal",
+      title: "Goal run",
+      brokerId: "alpaca",
+      mode: "paper",
     });
-    vi.mocked(listAllRuns).mockResolvedValue({ runs: [bound, legacy], partial: false });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ runs: [], jobs: [] })),
+      vi.fn(async () => Response.json({ runs: [bound, legacy], totalMatched: 2 })),
     );
-    const container = await mount(<ScheduleRunLedgerPanel />);
-    expect(container.textContent).toContain("Account");
+    const container = await mount(<WorkflowRunsPanel />);
+    expect(container.textContent).toContain("Linkage");
     expect(container.textContent).toContain(`Stock ${MASKED}`);
     expect(container.textContent).toContain("Unbound");
     expect(container.textContent).not.toContain(FULL_ID);

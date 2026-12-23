@@ -10,15 +10,16 @@
  *    missing key is an honest dash, a recorded leg failure keeps its reason.
  *  - 4262S4-P03 the Docs & Reports address is a folded view: `?tab=docs`
  *    redirects to the one ledger with kind=reports.
- *  - 4262S4-P04 the ledger renders the Documents cell for a report row and the
- *    run's details dialog is reachable from that row.
+ *  - 4262S4-P04 the one ledger (WorkflowRunsPanel) renders the PDF/XLSX/CSV
+ *    document cells for a report row and the run's details dialog is
+ *    reachable from that row.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { attachReportRuns } from "../src/client/runLedgerReportRuns";
 import { legacySchedulesRedirect } from "../src/client/schedulesHomeView";
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -90,17 +91,70 @@ async function render(element: React.ReactElement): Promise<void> {
   });
 }
 
-function stub(ledger: unknown[], workflow: unknown[], reports: unknown[], details?: unknown): void {
+function stub(rows: unknown[]): void {
   (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
     async (input: unknown) => {
       const url = String(input);
-      if (url.includes("/api/ledger/runs")) return new Response(JSON.stringify({ runs: ledger }), { status: 200 });
-      if (url.includes("/api/workflow-runs")) return new Response(JSON.stringify({ runs: workflow }), { status: 200 });
-      if (url.includes("/api/runs/details")) return new Response(JSON.stringify({ detail: details ?? null }), { status: 200 });
-      if (url.includes("/api/runs")) return new Response(JSON.stringify({ runs: reports }), { status: 200 });
+      if (url.includes("/api/workflow-runs")) {
+        return new Response(JSON.stringify({ runs: rows, totalMatched: rows.length }), { status: 200 });
+      }
       throw new Error(`unexpected fetch: ${url}`);
     },
   );
+}
+
+function workflowRun(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "run-1",
+    runId: "run-1",
+    workflow: "Workflow",
+    family: "stock",
+    title: "Run",
+    source: "job-outcome",
+    trigger: "manual",
+    triggerDetail: "Manual",
+    triggeredBy: null,
+    status: "completed",
+    startedAt: "2026-11-12T10:00:00.000Z",
+    finishedAt: "2026-11-12T10:01:00.000Z",
+    durationMs: 60000,
+    stageCount: 0,
+    completedStages: 0,
+    failedStages: 0,
+    stages: [],
+    inputs: {},
+    outputs: {},
+    artifacts: [],
+    deliveryStates: {},
+    error: null,
+    fanoutCapReason: null,
+    resumedSkippedUnits: [],
+    ...over,
+  };
+}
+
+function reportRow(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return workflowRun({
+    id: "rep-1",
+    runId: "rep-1",
+    engineJobId: "rep-1",
+    family: "stock",
+    title: "Docs run",
+    documents: {
+      reportId: "rep-1",
+      family: "stock",
+      pdfUrl: "/api/runs/artifact?key=pdf-1",
+      pdfStatus: null,
+      pdfError: null,
+      xlsxUrl: null,
+      xlsxStatus: null,
+      xlsxError: null,
+      csvUrl: null,
+      csvStatus: null,
+      csvError: null,
+    },
+    ...over,
+  });
 }
 
 describe("4262S4-P01 attachment and kind", () => {
@@ -150,21 +204,29 @@ describe("4262S4-P03 the docs address is a folded view", () => {
 
 describe("4262S4-P04 the ledger renders what the run produced", () => {
   it("shows the artifact links and the failed state in the row", async () => {
-    stub(
-      [],
-      [],
-      [
-        docRun(),
-        docRun({
-          id: "rep-2",
-          runId: "rep-2",
-          reportUrl: null,
+    window.history.replaceState({}, "", "/?tab=workflow-runs&reports=only");
+    stub([
+      reportRow(),
+      reportRow({
+        id: "rep-2",
+        runId: "rep-2",
+        engineJobId: "rep-2",
+        documents: {
+          reportId: "rep-2",
+          family: "stock",
+          pdfUrl: null,
+          pdfStatus: null,
+          pdfError: null,
+          xlsxUrl: null,
+          xlsxStatus: null,
+          xlsxError: null,
+          csvUrl: null,
           csvStatus: "failed",
           csvError: "renderer exploded",
-        }),
-      ],
-    );
-    await render(<ScheduleRunLedgerPanel kind="reports" />);
+        },
+      }),
+    ]);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const text = (container!.textContent ?? "").replace(/\s+/g, " ");
     expect(text).toContain("rep-1");
@@ -173,26 +235,25 @@ describe("4262S4-P04 the ledger renders what the run produced", () => {
       (a.textContent ?? "").trim() === "PDF",
     );
     expect(pdfLinks.length).toBe(1);
+    expect(pdfLinks[0].getAttribute("href")).toContain("key=pdf-1");
     expect(text).toContain("failed");
   });
 
   it("opens the run's details dialog from the report row", async () => {
-    // The details payload shape is the docs modal's own business; this pin
-    // proves the report row ROUTES to that dialog's fetch (the modal renders
-    // its error state for a null detail, which is why no sections are stubbed).
-    stub([], [], [docRun()], null);
-    await render(<ScheduleRunLedgerPanel kind="reports" />);
+    stub([reportRow()]);
+    await render(<WorkflowRunsPanel />);
     await settle();
-    const rowButton = Array.from(container!.querySelectorAll("button")).find(
-      (b) => (b.textContent ?? "").trim() === "rep-1",
+    const detailsButton = Array.from(container!.querySelectorAll("button")).find(
+      (b) => (b.textContent ?? "").trim() === "Details",
     );
-    expect(rowButton).toBeDefined();
+    expect(detailsButton).toBeDefined();
     await act(async () => {
-      rowButton!.click();
+      detailsButton!.click();
     });
     await settle();
-    expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some(
-      (call) => String(call[0]).includes("/api/runs/details?runId=rep-1"),
-    )).toBe(true);
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog!.textContent).toContain("Workflow run detail");
+    expect(dialog!.textContent).toContain("Docs run");
   });
 });

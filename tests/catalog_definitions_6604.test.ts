@@ -73,10 +73,14 @@ describe("catalog file definitions (JSON first)", () => {
         onDisk.push(file.replace(/\.json$/, ""));
       }
     }
-    expect(tombstones.sort()).toEqual([
-      "long_call.deprecated.json",
-      "short_put.deprecated.json",
-    ]);
+    // Deprecated-archive-all (domain C): tombstones archived
+    // path-mirrored; no live layer directory carries one.
+    expect(tombstones).toEqual([]);
+    expect(
+      readdirSync("archive/src/supra/suprares/assets/options/strategies")
+        .filter((f) => f.endsWith(".deprecated.json"))
+        .sort(),
+    ).toEqual(["long_call.deprecated.json", "short_put.deprecated.json"]);
     expect(onDisk.sort()).toEqual([...FILE_DEFINITION_IDS].sort());
     for (const id of FILE_DEFINITION_IDS) {
       expect(getFileDefinition(id)?.id).toBe(id);

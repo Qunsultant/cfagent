@@ -43,7 +43,7 @@ import {
   ensureJobRunRecordsSchema,
 } from "../src/data/d1JobRunRecordAdapter";
 import { externalIndexSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import {
   JOB_RUN_RECORD_INDEXES,
   JOB_RUN_RECORDS_RECENT_SQL,

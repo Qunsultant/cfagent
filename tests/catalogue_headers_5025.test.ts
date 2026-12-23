@@ -3,14 +3,16 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  D1_CATALOGUE_ENTRIES,
-  DO_CATALOGUE_ENTRIES,
   DO_DML_CATALOGUE_ENTRIES,
-  ORM_CATALOGUE_ENTRIES,
-  REMAINDER_CATALOGUE_ENTRIES,
   buildDoDmlCatalogue,
   executeDoDml,
 } from "../src/data/schemaComponent";
+import {
+  D1_CATALOGUE_ENTRIES,
+  DO_CATALOGUE_ENTRIES,
+  ORM_CATALOGUE_ENTRIES,
+  REMAINDER_CATALOGUE_ENTRIES,
+} from "../src/data/externalDdl";
 import { createKvMembershipStore, createSessionMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
 
 describe("#5025 schemaComponent barrel & membership store naming", () => {

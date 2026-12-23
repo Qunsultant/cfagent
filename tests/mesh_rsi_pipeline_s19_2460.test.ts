@@ -48,8 +48,10 @@ import {
   chargeDoorBudget,
   createMeshDoorBudgetLedger,
 } from "../src/services/meshDoorBudgets";
-import { externalTableSql } from "../src/data/externalDdl";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
+import {
+  externalTableSql,
+  INITIAL_SCHEMA_SQL,
+} from "../src/data/externalDdl";
 import { agentMeshProposals } from "../src/data/drizzleSchema";
 import { InMemoryMeshProposalStore } from "../src/data/inMemoryMeshProposalAdapter";
 import { meshProposalStoreForEnv } from "../src/data/createMeshProposalPorts";

@@ -481,7 +481,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/config/restTwinsModes.ts",
   "src/enrichment/enrichmentPorts.ts",
   "src/enrichment/enrichmentService.ts",
-  "src/errors/errorAspects.deprecated.ts",
   "src/events/screenerEvents.ts",
   "src/supra/suprapub/adapters/screenerPublishers.ts",
   "src/features/cfFlagshipAdapter.ts",

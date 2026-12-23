@@ -35,7 +35,7 @@ import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentDataCaptures,

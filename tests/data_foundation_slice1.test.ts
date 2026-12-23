@@ -36,7 +36,7 @@ import {
 import { InMemoryChainScheduleAdapter } from "../src/data/inMemoryChainScheduleAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentChains,

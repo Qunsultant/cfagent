@@ -37,7 +37,7 @@ import {
 import { InMemoryAuditReportAdapter } from "../src/data/inMemoryAuditReportAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentChainAudit,

@@ -1043,6 +1043,11 @@ function measure(): Map<string, number> {
  * 1392/11294 — the #6208 note's 1391/11293 is stale by the un-noted
  * #6160 row.)
  * Baseline totals move 1392/11294 -> 1410/11352.
+ * Baseline update (#CDO-mha7, 2026-12-23): the client deprecated set
+ * is archived under archive/src/client/ (outside census scope): the
+ * ScheduleRunLedgerPanel (2 rows) and mcpEndpointsData (3 rows)
+ * baselines are removed; the live styles.css / strategyDiscovery.css
+ * rows move with their verbatim rules at the same counts.
  * Baseline update (#6438, 2026-11-24): the UX client reads the served
  * MCP catalogue (GET /api/mcp/catalog) and the hand-maintained
  * src/client/mcpEndpointsData.ts is retired to
@@ -1699,7 +1704,6 @@ const BASELINE: Array<[string, string, number]> = [
   // #7606: the 9 etrade identifiers moved verbatim into the
   // SupraTik folders (1+5+1+1+2=10 with the surface signature);
   // code identifiers, not brand copy.
-  ["src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "etrade", 1],
   ["src/supra/supratik/core/callbackExecution.ts", "etrade", 5],
   ["src/supra/supratik/core/contexts.ts", "etrade", 1],
   ["src/supra/supratik/doors/request.ts", "etrade", 1],
@@ -1790,9 +1794,9 @@ const BASELINE: Array<[string, string, number]> = [
   // ("yahoo-finance") named verbatim — a data-bearing identifier.
   ["src/client/screeningAdapters.ts", "yahoo", 7],
   ["src/client/stockCopilotApi.ts", "alpaca", 1],
-  ["src/client/styles.deprecated.css", "alpaca", 8],
-  ["src/client/styles.deprecated.css", "etrade", 79],
-  ["src/client/styles.deprecated.css", "yahoo", 4],
+  ["src/client/styles.css", "alpaca", 8],
+  ["src/client/styles.css", "etrade", 79],
+  ["src/client/styles.css", "yahoo", 4],
   ["src/client/tenantProviders.ts", "alpaca", 10],
   ["src/client/tenantProviders.ts", "etrade", 4],
   ["src/client/tenantProviders.ts", "nasdaq", 1],
@@ -1964,8 +1968,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/enrichment/enrichmentPorts.ts", "yahoo", 19],
   ["src/enrichment/enrichmentService.ts", "alpaca", 11],
   ["src/enrichment/enrichmentService.ts", "yahoo", 13],
-  ["src/errors/errorCatalog.deprecated.json", "etrade", 10],
-  ["src/errors/errorCatalog.deprecated.json", "yahoo", 1],
   ["src/events/screenerEvents.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/screenerPublishers.ts", "etrade", 12],
   ["src/features/featureFlagPorts.ts", "alpaca", 2],
@@ -2461,8 +2463,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/application/client-assets.md", "etrade", 1],
   ["src/supra/supraflo/core/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "etrade", 1],
   ["src/client/SchedulesPanel.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "etrade", 2],
@@ -2845,7 +2845,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/components/UniversalChart.tsx", "polygon", 1],
   ["src/client/landing.ts", "polygon", 1],
   ["src/client/options/riskManagementEngine.ts", "etrade", 2],
-  ["src/client/options/strategyDiscovery.deprecated.css", "fidelity", 1],
+  ["src/client/options/strategyDiscovery.css", "fidelity", 1],
   ["src/client/tokens.css", "fidelity", 1],
   ["src/client/trading/strategyAutobuild.ts", "etrade", 1],
   ["src/config/curatedStockUniverse.json", "robinhood", 1],
@@ -3249,9 +3249,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/data/screening-consolidation-survey.md", "etrade", 21],
   ["docs/architecture/data/screening-consolidation-survey.md", "yahoo", 3],
   ["docs/architecture/data/screening-consolidation-survey.md", "nasdaq", 1],
-  ["src/client/mcpEndpointsData.deprecated.ts", "alpaca", 14],
-  ["src/client/mcpEndpointsData.deprecated.ts", "etrade", 53],
-  ["src/client/mcpEndpointsData.deprecated.ts", "yahoo", 5],
   ["src/client/restEndpointsData.ts", "alpaca", 4],
   ["src/client/restEndpointsData.ts", "etrade", 35],
   ["src/client/restEndpointsData.ts", "yahoo", 3],
@@ -3666,7 +3663,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/jelly_roll.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/leaps_call.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/leaps_put.json", "etrade", 1],
-  ["src/supra/suprares/assets/options/strategies/long_call.deprecated.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/long_call_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/long_call_condor.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/long_guts.json", "etrade", 1],
@@ -3699,7 +3695,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/short_call_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_call_condor.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_guts.json", "etrade", 1],
-  ["src/supra/suprares/assets/options/strategies/short_put.deprecated.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_put_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_put_condor.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/short_straddle.json", "etrade", 1],
@@ -3711,7 +3706,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/synthetic_short_stock.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/unbalanced_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/unbalanced_condor.json", "etrade", 1],
-  ["src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts", "etrade", 1],
   // Baseline update (#7523, 2026-12-10): one seeding place. 15 new rows
   // + 5 raises, all dispositioned INTEGRATION — naming the provider is
   // the file's job. The seed files ARE the provider/job registry (the

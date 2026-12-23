@@ -41,12 +41,12 @@ import {
   DRIZZLE_MIGRATIONS,
   migrateD1Database,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import {
   INITIAL_SCHEMA_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
-} from "../src/data/migrations/index.deprecated";
+} from "../src/data/externalDdl";
 import { etToUtcCron } from "../src/client/options/cronTime";
 import { MockD1Database } from "./mock-d1";
 import {

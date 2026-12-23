@@ -444,14 +444,20 @@ describe("3124-P04 behavior parity", () => {
 });
 
 describe("3124-P05 one ledger read path (census)", () => {
-  it("the three ledger-row panels read only through listAllRuns", () => {
-    for (const panel of ["JobsPanel.tsx", "ScheduleRunLedgerPanel.deprecated.tsx", "ScheduledGoalsPanel.tsx"]) {
+  it("the ledger-row panels read only through the one merged read", () => {
+    for (const panel of ["JobsPanel.tsx", "ScheduledGoalsPanel.tsx"]) {
       const body = source(`src/client/${panel}`);
       expect(body).toContain("listAllRuns");
       expect(body).not.toContain("/api/ledger/runs");
       expect(body).not.toContain("/api/schedule/runs");
       expect(body).not.toContain("/api/schedules/runs");
     }
+    // The one ledger (#7523) reads the merged workflow-runs endpoint.
+    const ledger = source("src/client/WorkflowRunsPanel.tsx");
+    expect(ledger).toContain('platformApiClientArchived("GET", "/api/workflow-runs"');
+    expect(ledger).not.toContain("/api/ledger/runs");
+    expect(ledger).not.toContain("/api/schedule/runs");
+    expect(ledger).not.toContain("/api/schedules/runs");
   });
 
   it("no client fetches the direct /api/schedule/runs route", () => {

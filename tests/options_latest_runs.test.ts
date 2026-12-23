@@ -128,14 +128,19 @@ describe("options run history (#223)", () => {
 
   it("is wired into the scheduled callback, not re-declared in the orchestrator", () => {
     const src = readFileSync(new URL("../src/agents/orchestrator.ts", import.meta.url), "utf-8");
-    // Issue #3121 (SupraTik phase 1, item 2) — the callback method is
-    // a thin shim on both hosts now; the service execution + history
-    // write live in the orchestrator's execute core
-    // (executeOptionsAnalysisRun), reached from ScheduledAgent via the
-    // execute RPC. The pin reads that core.
-    const start = src.indexOf("private async executeOptionsAnalysisRun(");
-    const end = src.indexOf("async autonomousStrategyDiscovery(", start);
-    const body = src.slice(start, end);
+    // Deprecated-archive-all (domain C): the execution core is the
+    // autonomousOptionsAnalysis module door in scheduledCallbacks.ts,
+    // called directly by the firing host (no execute RPC); the
+    // orchestrator class carries no private copy. The pin reads
+    // that module.
+    expect(src).not.toContain("executeOptionsAnalysisRun");
+    const callbacks = readFileSync(
+      new URL("../src/agents/orchestrator/scheduledCallbacks.ts", import.meta.url),
+      "utf-8",
+    );
+    const start = callbacks.indexOf("export async function autonomousOptionsAnalysis(");
+    const end = callbacks.indexOf("export interface SweepStaleLedgerTasksDeps", start);
+    const body = callbacks.slice(start, end);
     // Issue #2091: the wrapper delegates to the shared recorder
     // (recordOptionsOrchestratorRun) instead of inlining the writes —
     // the "not re-declared" intent holds, via delegation. The helper
@@ -143,7 +148,7 @@ describe("options run history (#223)", () => {
     // storage failure instead of swallowing it.
     expect(body).toContain("recordOptionsOrchestratorRun(");
     const helper = readFileSync(new URL("../src/services/optionsServeRecord.ts", import.meta.url), "utf-8");
-    expect(helper).toContain("recordOptionsRun(deps.storage");
+    expect(helper).toContain("recordOptionsRun(optionsRunsStorageFromEnv(deps.env) ?? deps.storage");
     expect(helper).toContain("Could not persist options run");
     // The route lives in the options route module.
     expect(src).not.toContain('path.endsWith("/options/latest")');

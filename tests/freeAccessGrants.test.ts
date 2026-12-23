@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationReconciler";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { agentFreeAccessGrants } from "../src/data/drizzleSchema";
 import {

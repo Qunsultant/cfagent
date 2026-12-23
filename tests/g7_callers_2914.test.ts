@@ -14,7 +14,8 @@
  *    direct agent call any more.
  *  - Issue #4280 ([One engine] #3550 S5): the scheduled sharded
  *    chain moved onto the engine — the broker's chain start is
- *    RETIRED (frozen in startScheduledShardedChain.deprecated.ts,
+ *    RETIRED (archived path-mirrored at
+ *    archive/src/workflows/startScheduledShardedChain.deprecated.ts,
  *    ledger entry), and scheduledTasks.ts contains no
  *    startScheduledShardedChain and no planFeedStart. The
  *    submission below is the engine seam's submit-only entry
@@ -49,7 +50,7 @@ import {
   shardsForUniverse,
   startStockScreenWorkflowOrNull,
 } from "../src/workflows/screenExecutionBroker";
-import { startScheduledShardedChain } from "../src/workflows/startScheduledShardedChain.deprecated";
+import { submitStockScreenViaEngine } from "../src/workflows/runStockScreenViaEngine";
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
@@ -169,28 +170,49 @@ describe("one parent command builder (#2914)", () => {
   });
 });
 
-describe("scheduled sharded start — retired chain start, frozen shape (#2914, #4280)", () => {
-  it("the retired chain start still submits the feed-start submission through the injected port (frozen, not deleted)", async () => {
-    const submitted: unknown[] = [];
-    const result = await startScheduledShardedChain({
-      chain: {
-        chainId: "chain-1",
-        universe: "TECH",
-        userLogin: "alice",
+describe("scheduled sharded start — engine seam submit (#2914, #4280)", () => {
+  it("the scheduled chain submits through the engine seam with jobId = chainId", async () => {
+    // Deprecated-archive-all (domain C): the retired chain start is
+    // archived; the live successor submit is exercised directly.
+    const started: Array<{ jobId: string; shards?: Array<{ universe?: string }> }> = [];
+    const result = await submitStockScreenViaEngine({
+      env: {} as never,
+      spec: {
+        source: "scheduled",
         trigger: "scheduled",
-        timestamp: "2026-11-03T12:00:00.000Z",
-        channels: ["slack"],
-      },
-      submit: async (s: unknown) => {
-        submitted.push(s);
-        return { jobId: "job-1" };
-      },
+        deliver: true,
+        filters: {},
+        universe: "TECH",
+        asyncRequested: false,
+        delivery: { channels: ["slack"] },
+        userLogin: "alice",
+      } as never,
+      userLogin: "alice",
+      commandOverrides: { jobId: "chain-1" },
+      chargeScreenQuota: async () => {},
+      readScreenerRunHistory: async () => [],
+      workflowPort: {
+        start: async (command: never) => {
+          started.push(command);
+          return {
+            workflowId: "wf-chain-1",
+            jobId: "chain-1",
+            status: "queued" as const,
+            existing: false,
+            statusUrl: "/api/jobs/history?chainId=chain-1",
+          };
+        },
+        status: async () => ({ workflowId: "wf-chain-1", status: "running" }),
+      } as never,
+      readWorkflowJobHistory: async () => null as never,
+      sleep: async () => {},
+      nowMs: () => Date.parse("2026-11-03T12:00:00.000Z"),
     });
-    expect(result.jobId).toBe("job-1");
-    expect(submitted).toHaveLength(1);
-    const sub = submitted[0] as { payload: { chain: { chainId: string; universe: string } } };
-    expect(sub.payload.chain.chainId).toBe("chain-1");
-    expect(sub.payload.chain.universe).toBe("TECH");
+    expect(result.jobId).toBe("chain-1");
+    expect(result.workflowId).toBe("wf-chain-1");
+    expect(started).toHaveLength(1);
+    expect(started[0].jobId).toBe("chain-1");
+    expect(started[0].shards?.[0]?.universe).toBe("TECH");
   });
 });
 

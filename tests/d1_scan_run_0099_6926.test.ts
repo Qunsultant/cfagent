@@ -17,7 +17,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationReconciler";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { opportunityScans } from "../src/data/drizzleSchema";
 import {

@@ -25,8 +25,11 @@ import {
   jobPipelineInstances,
   masDeliveryClaims,
 } from "../src/data/drizzleSchema";
-import { externalTableSql } from "../src/data/externalDdl";
-import { GENERATED_SQL_MIGRATIONS, splitSqlBreakpoints } from "../src/data/migrations/index.deprecated";
+import {
+  externalTableSql,
+  GENERATED_SQL_MIGRATIONS,
+  splitSqlBreakpoints,
+} from "../src/data/externalDdl";
 
 type Table = Parameters<typeof getTableConfig>[0];
 
