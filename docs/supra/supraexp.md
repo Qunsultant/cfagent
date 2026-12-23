@@ -546,7 +546,7 @@ navigation renders from the signed-in persona's composition; server-side
 door enforcement of the same classification is Slice 3 of 3 (#7838).
 Canonical option lists (universes, indexes, brokers, defaults) come from
 the SupraReg catalogue pickers everywhere; no hardcoded option lists in
-experience code. Plan: `docs/plans/exphub-composed-experience-7838.md`
+experience code. Plan: `docs/plans/supraexp-platform-plan.md`
 (3 coarse slices: foundation, Stock Screener first consumer page,
 enforcement + conversion).
 

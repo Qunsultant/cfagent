@@ -3,7 +3,7 @@
 Capability: SupraExp (ExpHub), program SupraExp #7672 under Composable
 Platform #7665. Capability doc: `docs/supra/supraexp.md`; ways:
 `docs/supra/supraways/supraexp-supraway.md` (supraexp-SW-6); plan:
-`docs/plans/exphub-composed-experience-7838.md` (3 coarse slices).
+`docs/plans/supraexp-platform-plan.md` (3 coarse slices).
 
 ## Model
 

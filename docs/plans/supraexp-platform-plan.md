@@ -6,11 +6,41 @@ Programme: #3695 (UX as product/platform). Capability: SupraExp
 [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md).
 Ways: [`../supra/supraways/supraexp-supraway.md`](../supra/supraways/supraexp-supraway.md).
 
-This is the living plan for building SupraExp as an independently
-deployable experience platform. Every slice PR updates the status
-table below in the same PR that moves code; a slice that changes the
-plan updates this document first, in that PR. Docs ride code PRs —
-no separate promotion.
+This is the one living plan for SupraExp. No second plan in chat, on a
+lane disk, or in another docs file: priorities and process changes land
+here, applied to existing issues — new issues are not created for
+process or priority changes. Every slice PR updates the status table
+below in the same PR that moves code; a slice that changes the plan
+updates this document first, in that PR. Docs ride code PRs — no
+separate promotion, no local-only documents
+(docs/agents/documentation-promotion.md).
+
+## Priorities (owner direction 2026-12-23)
+
+1. Research first: InvHub/StockHub/screener/research surfaces before
+   brokerage, goals, ads/commercial, Autopilot.
+2. Generation + individual deployment: SupraExp individually
+   deployable (own Docker build/entry, doors only out); one
+   declaration generates doors/catalogue/client/Fluent UX/Ctrl+K/
+   persona/entitlement. Frameworks/libraries wrapped once behind
+   seams; manual custom code deleted where a library/generator
+   covers it, justified in the PR where kept.
+3. Residency convergence (SupraOne way): all SupraExp code into
+   src/supra/supraexp/**. Baseline 2026-12-23, main 4c59cfc8:
+   108 files resident vs 484 in src/client/. Outside-residency census
+   goes down every slice, never up; research code moves first.
+   Consumers through doors; old path archived only on SupraOne
+   evidence (successor named, zero callers both ways,
+   consumed-equivalent proven rendered).
+4. SupraOps operationalization: automate building the platform as we
+   work — generated census, Policy Gate derived invariants,
+   related-tests PRs, nightly full suite, doc-sync, closure verifier,
+   daily SupraOne duty proof naming plan deviations. A manual step
+   repeated twice becomes a mechanism or is deleted.
+5. Duplicates out: reuse proof before create, survivor on evidence,
+   deprecate only consumed-equivalent. Existing issues that duplicate
+   or polish legacy in place are re-scoped to the generated/resident
+   surface or closed superseded with proof — not built as written.
 
 ## End state
 
@@ -28,18 +58,21 @@ MCP), Drizzle schema as single source of truth, no deterministic
 code in agents or Durable Objects, split-on-touch and move-on-touch,
 deprecation in place, agent thins with every slice.
 
-## Sequence
+## Sequence (existing issues only, priority order)
 
 | # | Issue | Slice | Enables | Status |
 |---|-------|-------|---------|--------|
-| 1 | #7610 | One-Way Register, whole-platform census | One canonical implementation per slot across all capabilities, machine-enforced | PR #7662 open, merge held behind fleet sequence |
-| 2 | #7494 | Deep links slice 2: typed route tree as source | Every button/tab/action addressable; registry and URL helpers generated | Slice 1 merged; slice 2 next |
-| 3 | #5268 | Wave 2 W2-3 → W2-6 shell migration | One template, one inset, one vocabulary on every route; interiors conforming | W2-1, W2-2 merged (17 template / 14 shell) |
-| 4 | #7320 | Slices 3–4: tokens/scheduler off DO, interiors | No deterministic code in DOs/agents; client talks only through doors | Slices 1–2 merged-and-held (deploy freeze #7431) |
-| 5 | #3837 follow-on | Whole-platform rendered-page tracking | All routes from the registry, configurable checks, recorded never blocking | To file |
-| 6 | — | Component-library adoption (after Wave 2) | Headless behavior layer under primitives; stop hand-building solved components | Evaluation done; decision after Wave 2 |
-| 7 | #3695 | Remaining standards, checklist gate last | Conformance by construction; non-conforming surface cannot merge | 28/38 sub-issues done (2026-12-08) |
-| 8 | #6946 | Standalone deployability S1–S8 | SupraExp as its own Docker platform, independent deploy proof | Plan written; slices to file; build awaits owner go |
+| 1 | #7838, #7788, #3835 | Research generated core: Fluent + schema-generated sections + persona, screener first | Research surfaces generated from one declaration, resident in supraexp/ | #8205/#8211 merged 2026-12-22; Docker/Chrome proof owed, merged != working |
+| 2 | #8257, #8258, #8259, #8272, #7972, #7945, #7946, #7947 | Derived census/invariants: URL, exactly-once sections, one picker definition, doc-sync, exact coded errors, persona enforcement, Ctrl+K generated | Generation proven by census, no hand lists/pins | Filed native under #7672; build per plan |
+| 3 | #6946, #7960 | Individual deployment: standalone SupraExp Docker platform | Independent deploy proof; standalone build is the residency test | Plan written; build awaits owner go |
+| 4 | #7793, #7950, #7016, #7011 | Doors/gates: remote MCP, command-registry retirement, first-attempt gate | Consumption through doors only; first-attempt merge | Open |
+| 5 | #6951 re-scoped, #7048/#7610, #7320, #7494, #4625, #7046/#4738, #7002-#7006, #6991-#6997, #6151/#6152, #5268 | Residency moves riding slices 1-4: src/client -> supraexp, URL/inset/Tabs/WCAG/nav contract on generated surfaces | Outside-residency census 484 -> 0, research first | Open; legacy polished only as it moves |
+| 6 | #4634, #5105-#5108, #4923, #4929-#4940, #4571, #6097/#4487, #6973, #3082/#3831/#3832 | Lower: brokerage/order, Autopilot, goals, ads/commercial, agentic | Product breadth after research/generation/deployment | Wait for generated shell |
+
+Proof per slice: generated census delta (outside-residency down),
+related tests green, standalone Docker build, rendered in owner's
+Chrome (research Run scanned > 0, exact coded error), SupraOne
+identification and doc-sync in the same PR.
 
 ## Maintenance rule
 
