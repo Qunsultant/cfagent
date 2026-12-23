@@ -143,8 +143,8 @@ export function memoryStageStorage(): OptionsStageStorage {
 export function memoryStageClaims(): StageClaimStore {
   const claimed = new Set<string>();
   return {
-    has: (key) => claimed.has(key),
-    add: (key) => {
+    has: async (key) => claimed.has(key),
+    add: async (key) => {
       claimed.add(key);
     },
     // Issue #4068: a failed stage's claim MUST be releasable — the
@@ -153,7 +153,7 @@ export function memoryStageClaims(): StageClaimStore {
     // retry would see the still-held claim and skip the stage as
     // already-claimed instead of re-executing it. The SQL claim
     // store already deletes; the in-memory one must too.
-    delete: (key) => {
+    delete: async (key) => {
       claimed.delete(key);
     },
   };
@@ -187,21 +187,21 @@ export async function runOptionsStageOnce(
   const warn = deps.warn ?? ((message: string) => structuredLog.warn("optionsScreenWorkflow.log", { message }));
   const stageId = input.stageId;
   const key = stageIdempotencyKey(input.runId, stageId, "options");
-  if (deps.claims.has(key)) {
+  if (await deps.claims.has(key)) {
     return {
       record: { stageId, status: "skipped-claimed" },
       nextArtifactKeys: [...input.artifactKeys],
       failed: false,
     };
   }
-  deps.claims.add(key);
+  await deps.claims.add(key);
   const port = deps.stages[stageId];
   if (!port) {
     throw new Error(`options workflow: no port for stage ${stageId}`);
   }
   assertBlockConforms(port as unknown as Record<string, unknown>, block);
-  const fail = (reason: string): OptionsStageRunResult => {
-    deps.claims.delete?.(key);
+  const fail = async (reason: string): Promise<OptionsStageRunResult> => {
+    await deps.claims.delete?.(key);
     return {
       record: { stageId, status: "failed", reason },
       nextArtifactKeys: [...input.artifactKeys],
@@ -213,22 +213,22 @@ export async function runOptionsStageOnce(
   try {
     output = await port.execute(input);
   } catch (err) {
-    return fail(err instanceof Error ? err.message : String(err));
+    return await fail(err instanceof Error ? err.message : String(err));
   }
   let terminal: string;
   try {
     terminal = readTerminal(output, new Set(Object.keys(block.stageContract.terminalSemantics)));
   } catch (err) {
-    return fail(err instanceof Error ? err.message : String(err));
+    return await fail(err instanceof Error ? err.message : String(err));
   }
   if (terminal === "violation") {
-    return fail("risk_violation: risk limits violated, failing closed");
+    return await fail("risk_violation: risk limits violated, failing closed");
   }
   let nextArtifactKeys: string[];
   try {
     nextArtifactKeys = await port.persist(input, output);
   } catch (err) {
-    return fail(err instanceof Error ? err.message : String(err));
+    return await fail(err instanceof Error ? err.message : String(err));
   }
   let publishedMessage: StageMessage | undefined;
   if (!input.userLogin) {

@@ -7,11 +7,14 @@
  * ReportDispatchContext.
  */
 
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { appBaseUrl } from "../../../config/envBindings";
 import { createReportConfirmationInD1 } from "../../../data/createReportConfirmationPorts";
-import { createSettingsPort } from "../../../data/createSettingsPorts";
-import type { SettingsPort } from "../../../data/settingsReadPorts";
+import {
+  createSettingsPort,
+  type AsyncSettingsFamilyPort,
+} from "../../../data/createSettingsPorts";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { defaultStockScreenProvider, ETradeEmailTradingService } from "../../../trading";
@@ -63,9 +66,7 @@ export const REPORT_DISPATCH_HITL_KEY = "report_dispatch_hitl";
  */
 export interface ReportDispatchDeps {
   env: Env;
-  ensureTables: () => SqlStorage;
   getOrm: () => DatabaseORM;
-  storage?: { sql: SqlStorage };
   /**
    * Issue #7146 (Gap 4b) — the D1 report-confirmation store
    * (migration 0110). When composed, createReportConfirmation
@@ -104,39 +105,39 @@ function settingsPort(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
-): SettingsPort {
+): AsyncSettingsFamilyPort {
   void execution;
   void universal;
-  return createSettingsPort(deps.ensureTables() as never);
+  return createSettingsPort(resolveAgentDbBinding(deps.env));
 }
 
-export function readSettingRaw(
+export async function readSettingRaw(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   key: string,
-): string | null {
+): Promise<string | null> {
   void execution;
   void universal;
   try {
-    return settingsPort(execution, universal, deps).get(key);
+    return await settingsPort(execution, universal, deps).get(key);
   } catch {
     return null;
   }
 }
 
-export function writeSetting(
+export async function writeSetting(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   key: string,
   value: string,
-): void {
+): Promise<void> {
   void execution;
   void universal;
-  settingsPort(execution, universal, deps).set(key, value);
+  await settingsPort(execution, universal, deps).set(key, value);
 }
 
 /**
@@ -643,8 +644,9 @@ export async function persistPipelineGenerateReportCanonical(
 
 /**
  * Issue #5170 — door for the engine options chain's serve step to write the
- * `recordOptionsServeReport` summary row through this DO's `DatabaseORM`
- * and `storage`. Never throws (`recordOptionsServeReport` warns and continues).
+ * `recordOptionsServeReport` summary row through this host's `DatabaseORM`.
+ * The DO history leg records nothing (storage undefined, #7530).
+ * Never throws (`recordOptionsServeReport` warns and continues).
  */
 export async function persistOptionsServeReport(
   // #6983: the composed pair leads every handler signature (see settingsPort).
@@ -662,7 +664,7 @@ export async function persistOptionsServeReport(
     return false;
   }
   return recordOptionsServeReport(
-    { orm: deps.getOrm() as never, storage: deps.storage, env: deps.env },
+    { orm: deps.getOrm() as never, storage: undefined, env: deps.env },
     outcome,
   );
 }
@@ -682,9 +684,7 @@ export function envOnlyReportDispatchContext(env: Env): ReportDispatchDeps {
   };
   return {
     env,
-    ensureTables: refuse,
     getOrm: refuse,
-    storage: undefined,
     sendReportEmail: refuse,
     sendReportWebhook: refuse,
   };
