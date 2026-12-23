@@ -65,7 +65,7 @@ import { ETradeService } from "./etrade";
 import { generationId, newRunId } from "./executionTreeIds";
 import { hasActiveChain } from "./asyncJobGate";
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import {
   isPortfolioContextEnabled,
   settingReadFromEnv,

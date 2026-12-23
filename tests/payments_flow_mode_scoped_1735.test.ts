@@ -76,7 +76,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";

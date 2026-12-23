@@ -61,7 +61,7 @@ import {
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { createAuditReportAdapter } from "../src/data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../src/data/d1AuditReportAdapter";
 

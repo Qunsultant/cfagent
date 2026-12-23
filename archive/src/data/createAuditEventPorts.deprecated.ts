@@ -1,3 +1,4 @@
+// @deprecated Archived 2026-12-23 (#8125 slice 2): superseded by src/supra/supraaud/adapters/createAuditEventPorts.ts; consumers import @supra/aud. Zero-caller proof in PR pin test. #CISO-bhdm
 /**
  * Issue #6102 — composition root for the D1 audit-event port. This
  * is the ONLY module that maps a Worker binding to the event-log

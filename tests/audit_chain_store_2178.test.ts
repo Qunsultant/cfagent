@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseORM, verifyStoredAuditChain } from "../src/orm";
-import { createAuditEventAdapter } from "../src/data/createAuditEventPorts";
+import { createAuditEventAdapter } from "@supra/aud";
 import { ensureAuditChainColumns } from "../src/orm/schema";
 import type { AuditEvent } from "../src/types";
 

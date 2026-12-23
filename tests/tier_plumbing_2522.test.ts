@@ -58,7 +58,7 @@ import { MockD1Database as SharedMockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
 
 // #5609 (G-7): the gate takes its price as an argument — the caller

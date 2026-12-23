@@ -36,18 +36,18 @@
 import { and, asc, desc, eq, lt } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import { masEvents } from "./drizzleSchema";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { masEvents } from "../../../data/drizzleSchema";
 import { linkAuditRow } from "@supra/sec/audit/auditChain";
-import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
-import { executeDmlSql } from "./schemaComponent/dmlExecutor";
+import { DML_CATALOGUE } from "../../../data/schemaComponent/dmlCatalogue";
+import { executeDmlSql } from "../../../data/schemaComponent/dmlExecutor";
 import type {
   AsyncAuditEventQueryOptions,
   AsyncEventLogPort,
   AuditChainWindowRow,
   AuditEventWhere,
-} from "./asyncEventLogPorts";
-import type { AuditEvent } from "../types";
+} from "../../../data/asyncEventLogPorts";
+import type { AuditEvent } from "../../../types";
 
 /** Drizzle D1 database object carrying the mas_events table. */
 export type AuditEventDb = DrizzleD1Database<{

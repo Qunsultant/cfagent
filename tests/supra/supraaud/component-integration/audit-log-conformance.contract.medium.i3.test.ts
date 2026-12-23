@@ -4,12 +4,12 @@ import {
   createD1AuditDb,
   D1AuditStore,
   ensureIaaaAuditSchema,
-} from "../src/data/d1AuditAdapter";
+} from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { createMemoryAuditStore, recordAuditAccess, recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
-import type { Env } from "../src/types";
-import { MockD1Database } from "./mock-d1";
+import type { Env } from "../../../../src/types";
+import { MockD1Database } from "../../../mock-d1";
 
 /**
  * Issue #2435 (#1976 step 5d) — AuditLog port conformance.

@@ -276,7 +276,7 @@ import { asyncJobTestDb } from "./async-job-test-db";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import judgeGolden from "./fixtures/judge-golden.json";
 import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 

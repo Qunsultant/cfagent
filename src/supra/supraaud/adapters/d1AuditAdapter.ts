@@ -50,11 +50,11 @@
  * to D1.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { createDrizzleD1Db } from "./d1QueryLogger";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import { desc, gte } from "drizzle-orm";
-import { iaaaAuditEvents } from "./drizzleSchema";
+import { iaaaAuditEvents } from "../../../data/drizzleSchema";
 import { computeEventHash, type AuditResult, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
-import type { AuditStore } from "./auditLogPorts";
+import type { AuditStore } from "../ports/auditLogPorts";
 
 /** Drizzle D1 database object carrying the Audit family schema. */
 export type IaaaAuditDb = DrizzleD1Database<{

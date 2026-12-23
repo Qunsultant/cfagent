@@ -29,7 +29,7 @@ import {
   executeQueryTableData,
 } from "../../services/platformDomainCommands";
 import { getMarketplacePortsForMcp } from "../../services/workerMcpResources";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
   BrokerOrderCancelAllCommand,

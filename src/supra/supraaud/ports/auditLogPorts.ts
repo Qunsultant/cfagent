@@ -3,7 +3,7 @@
  * log family port: the `AuditStore` contract only.
  *
  * The canonical store is deterministic SupraSec state on D1
- * (`iaaa_audit_events`, src/data/d1AuditAdapter.ts), wired
+ * (`iaaa_audit_events`, src/supra/supraaud/adapters/d1AuditAdapter.ts), wired
  * unconditionally by createWiredAuditStore. There is no
  * SessionQuota agent, no Durable Object, no segment substrate,
  * no audit-append op, and no capacity cap in production:

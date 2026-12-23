@@ -46,7 +46,7 @@ import { requireGatewayPorts } from "../../../gateway/createGatewayPorts";
 import { chainModels } from "../../../models/router";
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import {
   getCfpayConfig,
   cfpayPostToSlack,

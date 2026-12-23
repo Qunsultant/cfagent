@@ -8,15 +8,15 @@
  * conditional insert behave as on D1).
  */
 import { describe, expect, it } from "vitest";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
-import { DML_CATALOGUE } from "../src/data/schemaComponent/dmlCatalogue";
-import { executeDmlSql } from "../src/data/schemaComponent/dmlExecutor";
+} from "@supra/aud";
+import { DML_CATALOGUE } from "../../../../src/data/schemaComponent/dmlCatalogue";
+import { executeDmlSql } from "../../../../src/data/schemaComponent/dmlExecutor";
 import { diagnoseAuditChain, recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import type { AuditEvent } from "../src/types";
+import type { AuditEvent } from "../../../../src/types";
 
 function newStore(): D1AuditEventStore {
   const mock = new MockD1Database();
