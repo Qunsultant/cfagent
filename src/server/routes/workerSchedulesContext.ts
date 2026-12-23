@@ -20,7 +20,7 @@ import { resolveEffectiveScheduleFloor } from "../../services/scheduleControls";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
-} from "../../agents/orchestrator/scheduleCallbacks";
+} from "../../supra/supratik/core/scheduleCallbacks";
 import { createD1ScheduleAlarms, createD1SchedulingPort } from "../../supra/supratik/adapters/d1Alarms";
 import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
 

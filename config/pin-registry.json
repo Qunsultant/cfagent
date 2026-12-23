@@ -528,7 +528,7 @@
    "kind": "census",
    "triggers": [
     "src/a.ts",
-    "src/agents/orchestrator/schedulerCensus.ts",
+    "src/supra/supratik/core/schedulerCensus.ts",
     "src/b.ts",
     "src/c.ts",
     "src/client"

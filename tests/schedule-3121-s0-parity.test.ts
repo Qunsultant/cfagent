@@ -25,7 +25,7 @@ import {
   SCHEDULED_GOAL_IDS_INVENTORY,
   WORKER_CRON_TRIGGERS_INVENTORY,
 } from "../src/services/scheduleSystems";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import { DEFAULT_SCHEDULES, isDue } from "../src/schedule";
 import {
   researchTickDateKey,

@@ -35,7 +35,7 @@ import type {
 } from "../../../agents/orchestrator/scheduleMaintenance";
 import type {
   ScheduleWatchdogSweepResult,
-} from "../../../agents/orchestrator/scheduleWatchdog";
+} from "../core/scheduleWatchdog";
 import type { ScheduledA2AOutcome } from "../doors/scheduledA2aDispatch";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import type {
@@ -84,11 +84,11 @@ import type { ScheduledAgentCronOpts } from "../config/host";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import type { ScheduleStore, UnifiedScheduleRecord } from "./unifiedSchedulePorts";
 import type { GoalScheduleService } from "../core/goalScheduleService";
-import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import type { ScheduleCallbackRecordFailure } from "../core/scheduleCallbackRunRecords";
 import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTasksPipeline";
 import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
 import type { ScheduleMaintenanceDeps } from "../../../agents/orchestrator/scheduleMaintenance";
-import type { ScheduleWatchdogDeps } from "../../../agents/orchestrator/scheduleWatchdog";
+import type { ScheduleWatchdogDeps } from "../core/scheduleWatchdog";
 import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
 import type {
   CopilotCycleExecutionArgs,
@@ -97,7 +97,7 @@ import type {
 import type {
   ScheduleCallbackExecutionResult,
   ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+} from "../core/scheduleCallbackTypes";
 import type { AsyncJobsDeps } from "../../supraflo/index";
 import type { AsyncJobSubmission } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
@@ -105,7 +105,7 @@ import type { BudgetCheckPort } from "./budget";
 import type { ReportDispatchDeps, ResearchPublishDeps } from "@supra/pub/research";
 import type { AutopilotDeps } from "../../../services/autopilotPolicy";
 import type { ResearchScheduleRunDeps } from "../core/research";
-import type { ScheduleBindingGuardDeps } from "../../../agents/orchestrator/scheduleBindingGuard";
+import type { ScheduleBindingGuardDeps } from "../core/scheduleBindingGuard";
 import type { GoalScheduleAuditEvent } from "../../../services/consolidatedScheduling";
 import type { ChainScheduleTransition } from "../core/chainScheduleProjection";
 import type {
@@ -345,7 +345,7 @@ export interface ScheduledAgentServiceSurface {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
   // Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
   // enforcement point for the four account-scoped schedule callbacks
-  // (see ./orchestrator/scheduleBindingGuard.ts, the one implementation
+  // (see ../core/scheduleBindingGuard.ts, the one implementation
   // both schedule hosts use). Issue #6301: the guard's resolved binding
   // is stamped onto the outcome so the runs ledger records the run's
   // broker/mode.
@@ -977,7 +977,7 @@ export interface ScheduledAgentServiceSurface {
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the full-shape agent
    * schedule executor deps, built on this host via the shared
-   * builder (./orchestrator/agentScheduleExecutor): the sdk +
+   * builder (../core/agentScheduleExecutor): the sdk +
    * stages adapters arm on this host's SDK scheduler, and the goal
    * ops are direct local calls (goalScheduleAdapter above), not
    * door RPCs. This is the NLQ executor's capability when NLQ

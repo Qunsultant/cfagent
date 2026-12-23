@@ -900,7 +900,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
   });
 
   it("the firing callback is internal-only, recorded, and dispatches the scoped run through the door", () => {
-    const callbacks = source("src/agents/orchestrator/scheduleCallbacks.ts");
+    const callbacks = source("src/supra/supratik/core/scheduleCallbacks.ts");
     expect(callbacks).toContain("\"runWorkflowStage\"");
     expect(callbacks).toContain("INTERNAL_RECORDED_SCHEDULE_CALLBACKS");
     const delegate = source("src/agents/orchestrator/scheduledCallbacks.ts");

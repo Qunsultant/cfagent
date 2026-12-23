@@ -28,7 +28,7 @@ import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../src/config/jobDefinitionScheduling";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

@@ -129,7 +129,7 @@ vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
   };
 });
 
-import { recordScheduleCallbackRun, nameLedgerWriteFailure } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun, nameLedgerWriteFailure } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
@@ -303,7 +303,6 @@ describe("Issue #5085 — a run with no artifact still records its job/run ids (
     const sql = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as any,
       "stock-copilot-paper-cycle",
       { scheduleId: STOCK_COPILOT_TASK_ID, trigger: "scheduled" },
       { id: STOCK_COPILOT_TASK_ID },
@@ -655,7 +654,6 @@ describe("Issue #5085 — a failed ledger write is named through one shared name
     const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
     await expect(
       recordScheduleCallbackRun(
-        sql as any,
         "autonomousMarketScreen",
         { scheduleId: "autonomousMarketScreen", trigger: "scheduled" },
         { id: "autonomousMarketScreen" },
@@ -675,7 +673,6 @@ describe("Issue #5085 — a failed ledger write is named through one shared name
     const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
     await expect(
       recordScheduleCallbackRun(
-        sql as any,
         "autonomousMarketScreen",
         { scheduleId: "autonomousMarketScreen", trigger: "scheduled" },
         { id: "autonomousMarketScreen" },
@@ -695,7 +692,6 @@ describe("Issue #5085 — a failed ledger write is named through one shared name
     const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
     await expect(
       recordScheduleCallbackRun(
-        sql as any,
         "autonomousMarketScreen",
         { scheduleId: "autonomousMarketScreen", trigger: "scheduled" },
         { id: "autonomousMarketScreen" },
@@ -712,7 +708,6 @@ describe("Issue #5085 — the runs view reads the ledger (pin)", () => {
     const sql = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as any,
       "stock-copilot-paper-cycle",
       { scheduleId: STOCK_COPILOT_TASK_ID, trigger: "scheduled" },
       { id: STOCK_COPILOT_TASK_ID },

@@ -96,7 +96,7 @@ import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenanc
 import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
 import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
-import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
+import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../supratik/core/scheduleCallbacks";
 import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
 import { getReportConfirmationTtlMsD1 } from "../supraset/core/settings/confirmationTtl";
 import { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "../supraset/core/settings/hitl";

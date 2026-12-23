@@ -322,8 +322,8 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
     ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
     ["src/services/unifiedScheduleManagement.ts", "src/supra/supratik/doors/schedulesHandler.ts", "unifiedScheduleManagement"],
-    ["src/agents/orchestrator/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
-    ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
+    ["src/supra/supratik/core/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
+    ["src/supra/supratik/core/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/supra/supratik/core/goalExecution.ts", "schedule"],
     ["src/services/goalFiringClaims.ts", "src/supra/supratik/core/goalExecution.ts", "goalFiringClaims"],

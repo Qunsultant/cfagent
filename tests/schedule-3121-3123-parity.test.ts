@@ -506,8 +506,8 @@ describe("3123-P05 one ledger write entry", () => {
     // the one entry; no `store.record(` on a JobRunRecordStore
     // survives outside unifiedLedger.ts itself.
     for (const file of [
-      "src/agents/orchestrator/scheduleCallbackRunRecords.ts",
-      "src/agents/orchestrator/scheduleWatchdog.ts",
+      "src/supra/supratik/core/scheduleCallbackRunRecords.ts",
+      "src/supra/supratik/core/scheduleWatchdog.ts",
       "src/services/jobPipelineEngine.ts",
     ]) {
       const body = source(file);

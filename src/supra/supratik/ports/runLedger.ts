@@ -10,7 +10,7 @@
  * takes the host's sql handle for its kill-switch / firing-rate /
  * paused-gate reads — those gates read host settings — but the
  * RECORD it writes is the D1 row below. The wrapper itself lives
- * in its one home (./orchestrator/scheduleCallbackRunRecords) and
+ * in its one home (../core/scheduleCallbackRunRecords) and
  * is re-exported through core/callbacks.
  */
 export {

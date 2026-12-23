@@ -91,7 +91,7 @@ import {
   SCHEDULE_UNIFICATION_CARRIED,
   UNIFIED_JOBS_UI,
 } from "../src/services/scheduleSystems";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2337). */
 class SqliteTestStorage {
@@ -392,7 +392,6 @@ describe("job run record stores (#2964)", () => {
     const storage = new SqliteTestStorage();
     const mockD1 = new MockD1Database();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       { userLogin: "alice", brokerId: "etrade", mode: "paper", accountType: "stock", accountId: "ET-GONE" },
       { id: "sched-5100" },
@@ -725,7 +724,6 @@ describe("orchestrator runs routes (#2964)", () => {
     // a second invocation-level record.
     ctx.runScheduleCallback = vi.fn(async (callback: string, payload: unknown) => {
       await recordScheduleCallbackRun(
-        (ctx.agentCtx as any).storage.sql as never,
         callback,
         payload,
         { id: "sched-9" },
@@ -768,7 +766,6 @@ describe("orchestrator runs routes (#2964)", () => {
       // a second invocation-level record.
       ctx.runScheduleCallback = vi.fn(async (cb: string, payload: unknown) => {
         await recordScheduleCallbackRun(
-          (ctx.agentCtx as any).storage.sql as never,
           cb,
           payload,
           { id: "sched-9" },

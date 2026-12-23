@@ -68,12 +68,12 @@ import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
 import { scheduleIdToLedgerJobId } from "../src/services/jobRunRecords";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   watchdogMissedSchedules,
   type ScheduleWatchdogDeps,
-} from "../src/agents/orchestrator/scheduleWatchdog";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
+} from "../src/supra/supratik/core/scheduleWatchdog";
+import { RECORDED_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
@@ -598,7 +598,6 @@ describe("4242 the #3394 wrapper records a sweep run under the record id", () =>
       screenerPruned: 0,
     };
     await recordScheduleCallbackRun(
-      sql.sql as never,
       "sweepStaleLedgerTasks",
       {},
       { id: STALE_LEDGER_SWEEP_RECORD_ID },
@@ -622,7 +621,6 @@ describe("4242 the #3394 wrapper records a sweep run under the record id", () =>
     const sql = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      sql.sql as never,
       "sweepStaleAsyncJobs",
       {},
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },

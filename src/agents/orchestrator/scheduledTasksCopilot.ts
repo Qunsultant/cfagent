@@ -78,8 +78,8 @@ import {
   copilotCycleLedgerOutcome,
   type CopilotNonDeclarationCause,
 } from "../../services/scheduleWatchdog";
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "./scheduleCallbackRunRecords";
-import type { ScheduledCallbackOutcome } from "./scheduledCallbacks";
+import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../supra/supratik/core/scheduleCallbackRunRecords";
+import type { ScheduledCallbackOutcome } from "../../supra/supratik/core/scheduleCallbackTypes";
 import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
   filterUndeclaredTasks,

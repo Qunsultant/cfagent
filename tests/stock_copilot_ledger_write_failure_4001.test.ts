@@ -108,7 +108,7 @@ vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
   };
 });
 
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
@@ -291,7 +291,6 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
     const hook = vi.fn();
     const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
     await recordScheduleCallbackRun(
-      sql as any,
       "stock-copilot-paper-cycle",
       CYCLE_PAYLOAD,
       CYCLE_SCHEDULE,
@@ -317,7 +316,6 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
     const hook = vi.fn();
     await expect(
       recordScheduleCallbackRun(
-        sql as any,
         "stock-copilot-paper-cycle",
         CYCLE_PAYLOAD,
         CYCLE_SCHEDULE,
@@ -329,7 +327,6 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
     expect(hook).toHaveBeenCalledTimes(1);
     await expect(
       recordScheduleCallbackRun(
-        sql as any,
         "stock-copilot-paper-cycle",
         CYCLE_PAYLOAD,
         CYCLE_SCHEDULE,
@@ -345,7 +342,6 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
     const d1 = new MockD1Database();
     const hook = vi.fn();
     await recordScheduleCallbackRun(
-      sql as any,
       "stock-copilot-paper-cycle",
       CYCLE_PAYLOAD,
       CYCLE_SCHEDULE,
@@ -363,7 +359,6 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
     const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
     await expect(
       recordScheduleCallbackRun(
-        sql as any,
         "stock-copilot-paper-cycle",
         CYCLE_PAYLOAD,
         CYCLE_SCHEDULE,

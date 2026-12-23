@@ -22,7 +22,7 @@ import {
   type MissedScheduleAlertInfo,
   type ScheduleWatchdogDeps,
   type ScheduleWatchdogSchedule,
-} from "../src/agents/orchestrator/scheduleWatchdog";
+} from "../src/supra/supratik/core/scheduleWatchdog";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
