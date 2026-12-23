@@ -26,7 +26,7 @@ import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
 import { handlePremiumRoutes } from "./handlers/premium";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
-import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
+import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";

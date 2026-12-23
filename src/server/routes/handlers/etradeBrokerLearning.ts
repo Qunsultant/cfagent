@@ -26,7 +26,7 @@ import {
 } from "../../../observability/scheduledJobOutcomes";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "@supra/pub";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 
 /**
  * Issue Qunsultant/cfagent#2037 — the reflection job's outcome
@@ -108,7 +108,7 @@ export async function handleTradingSetupCatalog(): Promise<Response> {
 
 export async function handleLearningsList(request: Request, url: URL, ctx: EtradeBrokerRouteDeps): Promise<Response> {
   try {
-    const { getActiveLearnings, getLearningHistory } = await import("../../../services/learnings");
+    const { getActiveLearningsD1, getLearningHistoryD1 } = await import("../../../services/learningsD1");
     const domain = url.searchParams.get("domain") || undefined;
     const history = url.searchParams.get("history") === "true";
     const learnings = history
@@ -122,7 +122,7 @@ export async function handleLearningsList(request: Request, url: URL, ctx: Etrad
 
 export async function handleLearningsCreate(request: Request, ctx: EtradeBrokerRouteDeps): Promise<Response> {
   try {
-    const { recordLearning } = await import("../../../services/learnings");
+    const { recordLearningD1 } = await import("../../../services/learningsD1");
     const body = (await request.json().catch(() => ({}))) as any;
     if (!body.domain || !body.observation) {
       return Response.json({ error: "domain and observation required" }, { status: 400 });
