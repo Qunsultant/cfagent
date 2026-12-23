@@ -393,7 +393,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik's screener queue consumer (queues screener-events and screener-events-delivery, each with its dead-letter queue).",
   },
   {
-    file: "src/workflows/stageQueueTransport.ts",
+    file: "src/supra/supraflo/adapters/stageQueueTransport.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",

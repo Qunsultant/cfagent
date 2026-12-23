@@ -3,7 +3,7 @@
  *
  * The claim DEFINITION (what a duplicate is, the key shape,
  * the claim/release discipline) lives in
- * src/workflows/stageReportConsumer.ts; this module owns
+ * src/supra/supraflo/adapters/stageReportConsumer.ts; this module owns
  * only the SQL: one row per claimed (runId, stageId) pair
  * in the DO SQLite store, so a claim survives an instance
  * eviction and a redelivered stage message is suppressed
@@ -29,7 +29,7 @@
  * additionally makes a re-add a no-op instead of a throw.
  */
 import type { SqlStorage } from "./repositoryPorts";
-import type { StageClaimStore } from "../workflows/stageReportConsumer";
+import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
 import { remainderTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 /** One row per claimed (runId, stageId) pair. */

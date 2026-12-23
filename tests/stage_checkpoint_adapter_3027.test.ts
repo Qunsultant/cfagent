@@ -10,7 +10,7 @@ import {
   STAGE_CHECKPOINT_WRITE_UNSUPPORTED,
   checkpointFromChainRows,
   createAsyncJobStageCheckpointStore,
-} from "../src/workflows/stageRunnerCheckpointAdapter";
+} from "../src/supra/supraflo/adapters/stageRunnerCheckpointAdapter";
 import { planRun } from "../src/supra/supraflo/core/stageRunnerPlan";
 import type { StageRunnerPlan } from "../src/supra/supraflo/ports/stageRunnerPorts";
 
