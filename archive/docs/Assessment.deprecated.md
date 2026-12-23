@@ -1,3 +1,13 @@
+# Deprecated — repository assessment
+
+> **Deprecated 2026-12-22 (documentation reorganization slice 5, #8051).**
+> A dated repository assessment against an old commit; superseded as a live
+> document by the architecture homes under `docs/architecture/` indexed from
+> `docs/index.md`. Original preserved verbatim below, path-mirrored.
+> superseded-by: docs/index.md
+
+---
+
 # cfagent Repository Assessment
 **Repo:** https://github.com/OpenAIMP/cfagent  
 **Commit:** 78f3ec6263856effa305af9214a23da39ff0b3d9 (main, 641 commits)  

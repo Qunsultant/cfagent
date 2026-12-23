@@ -5,7 +5,7 @@ conventions, and the disciplines for versioning, idempotency, pagination,
 and the generated OpenAPI document.
 
 **Canonical sources.** `docs/architecture/security/sechub-architecture.md` (current,
-operational), `docs/api-openapi-spike.md` (#1024), ADR 0012's neighbouring
+operational), `archive/docs/api-openapi-spike.deprecated.md` (#1024), ADR 0012's neighbouring
 surface in `10`. `docs/architecture/application/api-mcp.md` is an
 October-2026 *assessment*: its standards content is a findings-and-roadmap
 list, and its counts are stale. It is cited here as history only — this file
@@ -149,7 +149,7 @@ shaped. They conform on touch; new list endpoints conform immediately.
 (`buildOpenApiSpec()` from `iaaaEndpointCatalog`) and served session-gated
 at `/openapi.json` and `/api/docs`. Schemas are hand-written for pilot paths
 only and are read from the handlers, never guessed.
-**Status.** DOCUMENTED — `docs/api-openapi-spike.md` (#1024). The spike is
+**Status.** DOCUMENTED — `archive/docs/api-openapi-spike.deprecated.md` (#1024). The spike is
 explicit that spec-vs-runtime drift is unchecked and the docs-exposure
 decision is still open; both are recorded here as open, not resolved.
 **Conformance at `9925ead8`.** Per the spike; no drift check exists.

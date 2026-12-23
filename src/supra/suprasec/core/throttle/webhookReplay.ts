@@ -1,7 +1,7 @@
 /**
  * Inbound webhook replay protection and emailTo domain allowlist.
  *
- * P0 items from docs/Assessment.md via issue #143. (The outbound SSRF
+ * P0 items from archive/docs/Assessment.deprecated.md via issue #143. (The outbound SSRF
  * guard, issue #240, already landed in PR #242 as
  * `assertSafeOutboundWebhookUrl` in ./webhookSecurity.ts — it is not
  * duplicated here.)

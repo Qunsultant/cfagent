@@ -1080,7 +1080,7 @@ positives 0 · F3 gate rejections for a missing register entry → 0.
 
 Register design (Ceos's directives): ONE JSON
 (`tests/one_way_register.json`) as source of truth — layer/capability are
-fields, not files; prose doc `docs/architecture/one-way-register.md`
+fields, not files; prose doc `docs/architecture/enterprise/one-way-register.md`
 beside ADD.md; test asserts doc table matches JSON. Platform-wide AND
 aligned with `docs/supra/`: every entry tagged by capability (one of the
 fifteen, or `platform`); `docs/supra/` remains the single authority for

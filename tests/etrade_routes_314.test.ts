@@ -99,7 +99,7 @@ import { MockSqlStorage } from "./mock-sql";
  * validation, same auth.
  *
  * (2) POST /api/etrade/options/strategy — advertised in
- * docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md (Workflow A2) but never
+ * docs/architecture/business/analysis-and-execution-workflows.md (Workflow A2) but never
  * implemented. It now delegates to the same single-owner strategy-discovery
  * handler as /trading/options/recommend: E*TRADE chain snapshot ->
  * screened contracts -> the real recommendOptionStrategies engine

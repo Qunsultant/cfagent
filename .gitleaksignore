@@ -4,7 +4,7 @@ dd3dc9215c5abf98407d98ef95c7caa4b75f2532:tests/data_provider_lifecycle_e3.test.t
 dd3dc9215c5abf98407d98ef95c7caa4b75f2532:tests/data_provider_lifecycle_e3.test.ts:generic-api-key:591
 b398dd1b4d51f11f09cb92e9dd51b9fde773bae2:src/agents/routes/screenerResearch.ts:generic-api-key:851
 0eec902866bdb90f1cff8fa16e1ae503e1289d42:tests/agentic_payments_honesty.test.ts:generic-api-key:66
-3d015e2856a9b8f487b3b142fc1f7f635d3e3f25:docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md:generic-api-key:104
+3d015e2856a9b8f487b3b142fc1f7f635d3e3f25:docs/architecture/integration/external-apis-and-endpoints-directory.md:generic-api-key:104
 fb4d9ec7649ebf7d850f21a60d5c00e477291665:tests/agentic_payments.test.ts:generic-api-key:164
 fb4d9ec7649ebf7d850f21a60d5c00e477291665:tests/agentic_payments.test.ts:generic-api-key:175
 3f592bc9ac2329b6fa5d1c8fb37c42bcda6203e7:tests/x402_verifier.test.ts:generic-api-key:7

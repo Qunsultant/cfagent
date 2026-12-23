@@ -46,7 +46,7 @@ details in issues, PRs, or discussions.
 In scope: the worker, agents, and edge routes in this repository —
 in particular the webhook ingestion paths, the NLQ engine, outbound
 webhook/email dispatch, and authentication/session handling. See
-[`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) for the surfaces we
+[`docs/architecture/security/threat-model.md`](docs/architecture/security/threat-model.md) for the surfaces we
 actively defend.
 
 Out of scope:

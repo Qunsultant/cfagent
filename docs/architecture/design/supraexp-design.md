@@ -138,7 +138,7 @@ Capability: SupraExp (ExpHub). Capability doc:
 
 SupraExp's surfaces are registered in the One-Way Register
 (`tests/one_way_register.json`, doc
-[`../one-way-register.md`](../one-way-register.md)) by construction,
+[`../enterprise/one-way-register.md`](../enterprise/one-way-register.md)) by construction,
 not by a hand-maintained list:
 
 - Routes derive from the navigation registry
