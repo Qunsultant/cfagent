@@ -18,29 +18,23 @@
  * invent suppression semantics.
  *
  * Two chains, one alert shape:
- * - mas_events (the live chain): verified + alerted synchronously
- *   by verifyStoredAuditChainAndAlert, wired into the nightly
- *   retention trigger BEFORE any pruning.
+ * - mas_events (the live chain): verified + alerted asynchronously
+ *   over D1 by verifyStoredAuditChainAndAlertD1 (#7530 DO-exit;
+ *   the sync DO verifier is retired).
  * - d1-chain (the #2183 policy-store chain): verified + alerted
  *   asynchronously by verifyAndAlertD1Chain; no production writer
  *   feeds it today, so it is exercised by tests and available to
  *   the gate's future chain writes.
- * #6102: the live mas_events chain is D1 now — verifyStoredAuditChain-
- * AndAlertD1 is the async twin of the #3156 pass, and the d1-chain
- * verifier's alert lands in D1 through recordTamperAlertAsync. The
- * sync DO verifier stays for tests only; production no longer calls it.
+ * #6102/#7530: the live mas_events chain is D1 only — alerts land
+ * in D1 through recordTamperAlertAsync; no DO chain remains.
  */
-import {
-  diagnoseStoredAuditChain,
-  type DatabaseORM,
-} from "../../../data/ormFacade";
 import { diagnoseAuditChain, type AuditChainRow } from "@supra/sec/audit/auditChain";
 import {
   verifyAuditChain as verifyPolicyChain,
   type AuditPolicyPort,
 } from "../ports/auditPolicyPorts";
 import type { AuditEvent } from "../../../types";
-import { recordBlockingAudit, recordBlockingAuditAsync, type AsyncBlockingAuditEvents, type BlockingAuditEvents } from "@supra/sec/audit/auditChain";
+import { recordBlockingAuditAsync, type AsyncBlockingAuditEvents } from "@supra/sec/audit/auditChain";
 import type { AsyncEventLogPort } from "../../../data/asyncEventLogPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -85,30 +79,6 @@ function buildAlertRecord(finding: TamperFinding): AuditEvent {
 }
 
 /**
- * Record a tamper alert through the blocking seam. Deliberately no
- * try/catch: a failed alert write must propagate, never be
- * swallowed — a verification failure the system could not even
- * record is louder as a thrown error than as silence.
- */
-export function recordTamperAlert(
-  events: BlockingAuditEvents,
-  finding: TamperFinding,
-): AuditEvent {
-  const record = buildAlertRecord(finding);
-  structuredLog.error("audit.tamper_detected", {
-    message:
-      `[audit-tamper] chain verification FAILED chain=${finding.chain}` +
-      (finding.tenantId ? ` tenant=${finding.tenantId}` : "") +
-      ` brokenIndex=${finding.brokenIndex} reason=${finding.reason}`,
-    chain: finding.chain,
-    ...(finding.tenantId ? { tenantId: finding.tenantId } : {}),
-    brokenIndex: finding.brokenIndex,
-    reason: finding.reason,
-  });
-  return recordBlockingAudit(events, record);
-}
-
-/**
  * #6102: async twin of recordTamperAlert — the alert lands in the
  * live D1 mas_events table through the async blocking seam. Same
  * fail-closed contract: a failed alert write propagates.
@@ -129,35 +99,6 @@ export async function recordTamperAlertAsync(
     reason: finding.reason,
   });
   return recordBlockingAuditAsync(events, record);
-}
-
-/**
- * Verify the stored mas_events chain and, on failure, record the
- * alert against the same store. A verification READ failure is
- * treated as a break (fail-closed: an unverifiable chain is not an
- * intact chain); if the alert write then also fails, that failure
- * propagates — the caller must surface it, never swallow it.
- */
-export function verifyStoredAuditChainAndAlert(orm: DatabaseORM): TamperAlertResult {
-  let diagnosis: { valid: boolean; brokenIndex: number | null; reason: string | null };
-  try {
-    diagnosis = diagnoseStoredAuditChain(orm);
-  } catch (err) {
-    diagnosis = {
-      valid: false,
-      brokenIndex: null,
-      reason: `verification error: ${err instanceof Error ? err.message : String(err)}`,
-    };
-  }
-  if (diagnosis.valid) {
-    return { valid: true, brokenIndex: null, reason: null, alertRecorded: false };
-  }
-  const alert = recordTamperAlert(orm.events, {
-    chain: "mas_events",
-    brokenIndex: diagnosis.brokenIndex,
-    reason: diagnosis.reason ?? "chain verification failed",
-  });
-  return { ...diagnosis, alertRecorded: true, alertId: alert.id };
 }
 
 /**

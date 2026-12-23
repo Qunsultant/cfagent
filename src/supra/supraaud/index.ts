@@ -22,7 +22,7 @@ export { createAuditEventAdapter, createEnsuredAuditEventAdapter, auditEventPort
 export { createAuditPolicyAdapter, createEnsuredAuditPolicyAdapter } from "./adapters/createAuditPolicyPorts";
 export { checkAuditGate, appendAuditChainBestEffort } from "./core/auditGate";
 export type { AuditChainFailureAudit } from "./core/auditGate";
-export { AUDIT_CHAIN_LAST_VERIFICATION_KEY, parseAuditChainVerificationRecord, readAuditChainWindow, verifyStoredAuditChainAndAlertCheckpointed, verifyStoredAuditChainAndAlertCheckpointedD1, verifyStoredAuditChainAndAlertCheckpointedD1Async } from "./core/auditChainVerification";
-export type { AuditChainSqlExecutor, AuditChainAnchorKind, AuditChainVerificationRecord, AuditChainWindowRow, CheckpointedTamperAlertResult } from "./core/auditChainVerification";
-export { recordTamperAlert, recordTamperAlertAsync, verifyStoredAuditChainAndAlert, verifyStoredAuditChainAndAlertD1, verifyAndAlertD1Chain } from "./core/auditTamperAlert";
+export { AUDIT_CHAIN_LAST_VERIFICATION_KEY, parseAuditChainVerificationRecord, verifyStoredAuditChainAndAlertCheckpointedD1Async } from "./core/auditChainVerification";
+export type { AuditChainAnchorKind, AuditChainVerificationRecord, AuditChainWindowRow, CheckpointedTamperAlertResult } from "./core/auditChainVerification";
+export { recordTamperAlertAsync, verifyStoredAuditChainAndAlertD1, verifyAndAlertD1Chain } from "./core/auditTamperAlert";
 export type { TamperFinding, TamperAlertResult } from "./core/auditTamperAlert";
