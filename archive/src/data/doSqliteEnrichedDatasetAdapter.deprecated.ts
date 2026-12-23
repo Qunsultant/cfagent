@@ -1,24 +1,22 @@
+/** @deprecated superseded by D1 adapter; archived #7531 */
 /**
- * @deprecated Superseded by D1 adapters (#7530 DO-exit). Zero callers verified on main 2026-12-21. Archive follows per gitops deprecation lifecycle. #CDO-mha7
- */
-/**
- * Issue #3537 (Pipeline J4), on the CDO data foundation
+ * Issue #3536 (Pipeline J3), on the CDO data foundation
  * (#3548 pattern) — the DO-SQLite implementation of the
- * analyzed-dataset store (agent-hosted residency), built on
+ * enriched-dataset store (agent-hosted residency), built on
  * the foundation: the table is the foundation's (declared in
- * src/data/drizzleSchema.ts, DDL authority migration 0052 in
+ * src/data/drizzleSchema.ts, DDL authority migration 0051 in
  * src/data/migrationRunner.ts — the same shape in every
  * residency), the repository rides the foundation's Repository
  * core (src/data/ormRepositoryCore.ts), and the schema is
  * ensured through the foundation's DO migration discipline —
  * one DDL home, applied directly in legacy mode or through
  * applyDoSchemaMigrations in managed mode (the
- * doSqliteEnrichedDatasetAdapter pattern). All sql.exec sites
- * live here, inside src/data/ — never above the layer (global
- * D-D census surface 1).
+ * doSqliteJobPipelineAdapter pattern). All sql.exec sites live
+ * here, inside src/data/ — never above the layer (global D-D
+ * census surface 1).
  *
  * Semantics identical to the other residencies: newest-first
- * per analyze job (createdAt desc, id desc), keep-per-job prune
+ * per enrich job (createdAt desc, id desc), keep-per-job prune
  * on store, latestUsable skipping failed/empty runs.
  */
 import type { SqlStorage } from "../orm";
@@ -28,24 +26,24 @@ import { applyDoSchemaMigrations } from "./doSchemaMigrations";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { externalDropTableSql } from "./externalDdl";
 import { Repository } from "./ormRepositoryCore";
-import type { jobAnalyzedDatasets } from "./drizzleSchema";
+import type { jobEnrichedDatasets } from "./drizzleSchema";
 import {
-  ANALYZED_DATASETS_TABLE,
-  compareAnalyzedArtifactsNewestFirst,
-  isUsableAnalyzedArtifact,
-  type AnalyzedDatasetArtifact,
-  type AnalyzedDatasetStore,
-  type AnalyzedDatasetStoreInput,
-  type AnalyzedDatasetStoreOptions,
-} from "./analyzedDatasetPorts";
+  ENRICHED_DATASETS_TABLE,
+  compareEnrichedArtifactsNewestFirst,
+  isUsableEnrichedArtifact,
+  type EnrichedDatasetArtifact,
+  type EnrichedDatasetStore,
+  type EnrichedDatasetStoreInput,
+  type EnrichedDatasetStoreOptions,
+} from "./enrichedDatasetPorts";
 
-type AnalyzedDatasetRow = typeof jobAnalyzedDatasets.$inferSelect;
+type EnrichedDatasetRow = typeof jobEnrichedDatasets.$inferSelect;
 
-export const ANALYZED_DATASET_COLUMNS: Record<keyof AnalyzedDatasetRow & string, string> = {
+export const ENRICHED_DATASET_COLUMNS: Record<keyof EnrichedDatasetRow & string, string> = {
   id: "id",
   createdAt: "created_at",
   jobId: "job_id",
-  enrichJobId: "enrich_job_id",
+  feedJobId: "feed_job_id",
   sourceId: "source_id",
   dataset: "dataset",
   runId: "run_id",
@@ -58,47 +56,47 @@ export const ANALYZED_DATASET_COLUMNS: Record<keyof AnalyzedDatasetRow & string,
 /**
  * The table's DDL, its ONE home for the DO residency: both the
  * legacy ensureSchema branch and the managed migration below
- * run these exact statements, and migration 0052 declares the
+ * run these exact statements, and migration 0051 declares the
  * same shapes for D1 — the two modes and the two residencies
  * can never drift apart.
  */
-export const ANALYZED_DATASETS_DDL = doTableSql("job_analyzed_datasets");
+export const ENRICHED_DATASETS_DDL = doTableSql("job_enriched_datasets");
 
-export const ANALYZED_DATASETS_INDEX_DDL = doIndexSql("idx_job_analyzed_datasets_job");
+export const ENRICHED_DATASETS_INDEX_DDL = doIndexSql("idx_job_enriched_datasets_job");
 
 /**
  * The store's first framework migration: v1 is the table
- * exactly as migration 0052 declares it — IF NOT EXISTS, so an
+ * exactly as migration 0051 declares it — IF NOT EXISTS, so an
  * instance converges on first managed ensure. A future schema
  * change rides as v2, never as an edit to this migration's `up`.
  */
-export const ANALYZED_DATASET_SCHEMA_MIGRATION: DoSchemaMigration = {
+export const ENRICHED_DATASET_SCHEMA_MIGRATION: DoSchemaMigration = {
   version: 1,
-  name: "0001_job_analyzed_datasets",
-  up: [ANALYZED_DATASETS_DDL, ANALYZED_DATASETS_INDEX_DDL],
-  down: [externalDropTableSql(ANALYZED_DATASETS_TABLE)],
+  name: "0001_job_enriched_datasets",
+  up: [ENRICHED_DATASETS_DDL, ENRICHED_DATASETS_INDEX_DDL],
+  down: [externalDropTableSql(ENRICHED_DATASETS_TABLE)],
 };
 
 /** The DO migration-framework store name for this family. */
-export const ANALYZED_DATASET_SCHEMA_STORE = "job_analyzed_datasets";
+export const ENRICHED_DATASET_SCHEMA_STORE = "job_enriched_datasets";
 
 /** Options for the DO migration-framework wiring; unset = legacy. */
-export interface DoSqliteAnalyzedDatasetOptions {
+export interface DoSqliteEnrichedDatasetOptions {
   schemaMigrationMode?: SchemaMigrationMode;
 }
 
-class AnalyzedDatasetRepository extends Repository<AnalyzedDatasetRow> {
+class EnrichedDatasetRepository extends Repository<EnrichedDatasetRow> {
   constructor(sql: SqlStorage) {
-    super(sql, ANALYZED_DATASETS_TABLE, "id", ANALYZED_DATASET_COLUMNS);
+    super(sql, ENRICHED_DATASETS_TABLE, "id", ENRICHED_DATASET_COLUMNS);
   }
 }
 
-function artifactToRow(artifact: AnalyzedDatasetArtifact): AnalyzedDatasetRow {
+function artifactToRow(artifact: EnrichedDatasetArtifact): EnrichedDatasetRow {
   return {
     id: artifact.id,
     createdAt: artifact.createdAt,
     jobId: artifact.jobId,
-    enrichJobId: artifact.enrichJobId,
+    feedJobId: artifact.feedJobId,
     sourceId: artifact.sourceId,
     dataset: artifact.dataset,
     runId: artifact.run.runId,
@@ -109,43 +107,43 @@ function artifactToRow(artifact: AnalyzedDatasetArtifact): AnalyzedDatasetRow {
   };
 }
 
-/** The DO-SQLite analyzed-dataset store over a host agent's own SQLite. */
-export class DoSqliteAnalyzedDatasetStore implements AnalyzedDatasetStore {
-  private readonly repo: AnalyzedDatasetRepository;
+/** The DO-SQLite enriched-dataset store over a host agent's own SQLite. */
+export class DoSqliteEnrichedDatasetStore implements EnrichedDatasetStore {
+  private readonly repo: EnrichedDatasetRepository;
   private readonly idFactory: () => string;
   private readonly keepPerJob: number;
 
   constructor(
     private readonly sql: SqlStorage,
-    private readonly options: DoSqliteAnalyzedDatasetOptions & AnalyzedDatasetStoreOptions = {},
+    private readonly options: DoSqliteEnrichedDatasetOptions & EnrichedDatasetStoreOptions = {},
   ) {
-    this.repo = new AnalyzedDatasetRepository(sql);
+    this.repo = new EnrichedDatasetRepository(sql);
     this.idFactory = options.idFactory ?? (() => crypto.randomUUID());
     this.keepPerJob = options.keepPerJob ?? 10;
   }
 
   private ensureSchema(): void {
     if (this.options.schemaMigrationMode === "managed") {
-      applyDoSchemaMigrations(this.sql, ANALYZED_DATASET_SCHEMA_STORE, [
-        ANALYZED_DATASET_SCHEMA_MIGRATION,
+      applyDoSchemaMigrations(this.sql, ENRICHED_DATASET_SCHEMA_STORE, [
+        ENRICHED_DATASET_SCHEMA_MIGRATION,
       ]);
       return;
     }
-    this.sql.exec(ANALYZED_DATASETS_DDL);
-    this.sql.exec(ANALYZED_DATASETS_INDEX_DDL);
+    this.sql.exec(ENRICHED_DATASETS_DDL);
+    this.sql.exec(ENRICHED_DATASETS_INDEX_DDL);
   }
 
-  private rowsFor(jobId: string): AnalyzedDatasetArtifact[] {
+  private rowsFor(jobId: string): EnrichedDatasetArtifact[] {
     return this.repo
       .findMany({ where: { jobId } })
-      .map((row) => JSON.parse(row.artifactJson) as AnalyzedDatasetArtifact)
-      .sort(compareAnalyzedArtifactsNewestFirst);
+      .map((row) => JSON.parse(row.artifactJson) as EnrichedDatasetArtifact)
+      .sort(compareEnrichedArtifactsNewestFirst);
   }
 
-  async store(input: AnalyzedDatasetStoreInput): Promise<AnalyzedDatasetArtifact> {
+  async store(input: EnrichedDatasetStoreInput): Promise<EnrichedDatasetArtifact> {
     this.ensureSchema();
     const { nowIso, ...rest } = input;
-    const artifact: AnalyzedDatasetArtifact = {
+    const artifact: EnrichedDatasetArtifact = {
       ...rest,
       id: this.idFactory(),
       createdAt: nowIso ?? new Date().toISOString(),
@@ -158,17 +156,17 @@ export class DoSqliteAnalyzedDatasetStore implements AnalyzedDatasetStore {
     return artifact;
   }
 
-  async latest(jobId: string): Promise<AnalyzedDatasetArtifact | undefined> {
+  async latest(jobId: string): Promise<EnrichedDatasetArtifact | undefined> {
     this.ensureSchema();
     return this.rowsFor(jobId)[0];
   }
 
-  async latestUsable(jobId: string): Promise<AnalyzedDatasetArtifact | undefined> {
+  async latestUsable(jobId: string): Promise<EnrichedDatasetArtifact | undefined> {
     this.ensureSchema();
-    return this.rowsFor(jobId).find(isUsableAnalyzedArtifact);
+    return this.rowsFor(jobId).find(isUsableEnrichedArtifact);
   }
 
-  async listRuns(jobId: string, limit = 10): Promise<AnalyzedDatasetArtifact[]> {
+  async listRuns(jobId: string, limit = 10): Promise<EnrichedDatasetArtifact[]> {
     this.ensureSchema();
     return this.rowsFor(jobId).slice(0, Math.max(0, limit));
   }
