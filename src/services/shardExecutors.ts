@@ -39,13 +39,13 @@ import {
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
 } from "../workflows/optionsWorkflowHost";
-import type { ShardPayload, ShardRow } from "./shardJobs";
+import type { ShardPayload, ShardRow } from "../supra/supraflo/core/shardJobs";
 import {
   assessFeedGate,
   chainRowsFromSql,
   SHARD_RETRY_BUCKET,
   shardProvenanceIds,
-} from "./shardJobs";
+} from "../supra/supraflo/core/shardJobs";
 import { resolvePipelinePolicy } from "@supra/set";
 import {
   buildDataProviderPorts,

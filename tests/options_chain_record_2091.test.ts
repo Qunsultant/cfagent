@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { planServeJob } from "../src/services/shardJobs";
+import { planServeJob } from "../src/supra/supraflo/core/shardJobs";
 import { recordOptionsServeReport } from "../src/services/optionsServeRecord";
 import { runSummaryFromScanRun } from "../src/services/runSummaries";
 import type { ScanRunSummary } from "../src/trading/options/scanRunStore";
