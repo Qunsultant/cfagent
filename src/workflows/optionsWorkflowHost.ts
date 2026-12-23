@@ -134,8 +134,8 @@ import {
   type UniverseDepsStageInput,
 } from "./optionsStepPorts";
 import { OPTIONS_PIPELINE_STAGES } from "../supra/supraflo/core/stageRuntimeIds";
-import { startManagedWorkflowInstance } from "./workflowInstanceSeam";
-import { workflowIdForJob } from "./workflowPorts";
+import { startManagedWorkflowInstance } from "../supra/supraflo/adapters/workflowInstanceSeam";
+import { workflowIdForJob } from "../supra/supraflo/ports/workflowPorts";
 
 /** What one durable options-screen start needs. */
 export interface StartOptionsScreenWorkflowInput {
