@@ -64,3 +64,11 @@ listing.
 ---
 
 #CISO-bhdm — Issue #8121
+
+## Documents in this home
+
+- [ABoK & Target State Blueprint](abok-target-blueprint.md) — target-state
+  blueprint for the platform (moved verbatim from the singular
+  `blueprint/` folder, #8051).
+- [Enterprise Architectural Blueprint — Blueprint-01](blueprint-01.md) —
+  approved architectural specification (moved verbatim, #8051).
