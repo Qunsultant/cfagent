@@ -76,7 +76,8 @@ import {
 } from "./factorGrades";
 import {
   type NasdaqStockListing,
-} from "../services/nasdaqListings";
+} from "@supra/tap";
+import type { SqlStorage } from "../orm";
 import type {
   Env,
   ETradeQuote,
@@ -741,7 +742,7 @@ async function resolveAllListings(
   // feed failures: they propagate into the D1 error-result shape
   // naming the missing seam/route/provider — the labeled fallback
   // must never mask a miswired or disabled provider.
-  const { labeledFallbackListings } = await import("../services/nasdaqListings");
+  const { labeledFallbackListings } = await import("@supra/tap");
   let fetchListings: () => Promise<NasdaqStockListing[]>;
   if (opts.universeDeps) {
     fetchListings = () => opts.universeDeps!.fetchListings();
@@ -2352,7 +2353,7 @@ export async function acquireUniverse(
     };
   });
 
-  const { listingProvenanceLabel } = await import("../services/nasdaqListings");
+  const { listingProvenanceLabel } = await import("@supra/tap");
   const message = `Loaded ${listings.length.toLocaleString()} listings; ${selectedListings.length.toLocaleString()} are in the selected exchange scope. Applied the remaining supported filters. Source quote timestamps are unavailable. ${listingProvenanceLabel(listings)}.`;
 
   return {

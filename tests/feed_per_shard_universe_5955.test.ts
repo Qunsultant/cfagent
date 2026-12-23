@@ -44,7 +44,7 @@ import { JobStepRegistry } from "../src/services/jobPipelineSteps";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { DataProvider, DataResult } from "../src/trading";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { QuoteResult } from "../src/trading";
 
 // Relative timestamps only — no fixed calendar dates.

@@ -231,10 +231,10 @@ describe("feed registry move (#7412)", () => {
         // #8045: @supra/tap/doors is the sanctioned server-only door
         // entry (MCP SDK graph; client-safe barrel must not export it).
         if (spec === "@supra/tap/doors") continue;
-        // #8043: @supra/tap/providers/alpaca is the sanctioned
-        // server-only provider entry (alpaca/index.ts header: not
+        // #8043: @supra/tap/brokers/alpaca is the sanctioned
+        // server-only broker entry (Alpaca is a broker, never a provider; owner correction 2026-12-22) (alpaca/index.ts header: not
         // re-exported from the client-safe barrel).
-        if (spec === "@supra/tap/providers/alpaca") continue;
+        if (spec === "@supra/tap/brokers/alpaca") continue;
         violations.push(`${file}: deep alias import ${spec}`);
       }
     }

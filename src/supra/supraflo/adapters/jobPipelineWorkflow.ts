@@ -93,7 +93,7 @@ import {
   createWikipediaIndexMembershipAdapter,
   INDEX_MIN_MEMBERS,
 } from "../../../trading";
-import { fetchAllUsStockListings } from "../../../services/nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import type { OptionsWorkflowStepDeps } from "../../../services/optionsPipelineJobs";
 import { optionsChainStepDepsForWorkflow } from "../../../services/optionsChainPipelineJobs";
 import { createWorkflowResearchStepDeps } from "../../../workflows/researchWorkflowStageDeps";

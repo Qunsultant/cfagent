@@ -32,7 +32,7 @@ import {
   RESEARCH_CONFIG_SCHEMA,
   validateResearchConfig,
 } from "../src/services/researchConfig";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 
 const LISTINGS: NasdaqStockListing[] = [
   { symbol: "AAAA", companyName: "Alpha Tech", exchange: "NASDAQ", marketCap: 3_000_000_000_000 },

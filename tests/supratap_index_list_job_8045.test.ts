@@ -52,9 +52,9 @@ describe("#8045 parameterized index-list job", () => {
     const svc = read("src/services/indexListJob.ts");
     expect(svc).not.toContain("executeIndexListRefreshJob(args");
     expect(svc).not.toContain("fetchWikipediaIndexHtml(url");
-    const nasdaqSvc = read("src/services/nasdaqListings.ts");
-    expect(nasdaqSvc).toContain("adapters/providers/nasdaq/nasdaqListings");
-    expect(nasdaqSvc.length).toBeLessThan(600);
+    // #8046 retired the delegate shim: old location archived, zero importers.
+    expect(existsSync(`${root}src/services/nasdaqListings.ts`)).toBe(false);
+    expect(existsSync(`${root}archive/src/services/nasdaqListings.deprecated.ts`)).toBe(true);
   });
 
   it("one Zod door definition generates api_/mcp_ identical remainder", () => {

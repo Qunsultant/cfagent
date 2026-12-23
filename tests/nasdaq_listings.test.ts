@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAllUsStockListings } from "../src/services/nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import { __resetQuoteCache } from "../src/services/quoteCache";
 
 describe("dynamic all-exchange stock listings", () => {
