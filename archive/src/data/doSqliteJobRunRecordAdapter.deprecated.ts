@@ -1,3 +1,4 @@
+/** @deprecated superseded by D1 adapter; archived #7531 */
 /**
  * @deprecated Retired by #6101 (2026-11-26) — the DO SQLite adapter
  * for the job_run_records table. The DO run-ledger write stops: the
