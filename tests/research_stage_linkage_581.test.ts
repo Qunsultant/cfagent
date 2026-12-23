@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import { researchReportToStoreInput } from "../src/workflows/researchCanonicalLeg";
 import { mergeRunSummaries, runSummaryFromJobRunRecord, runSummaryFromReport } from "../src/services/runSummaries";
 import { buildRunDetail } from "../src/services/runDetails";

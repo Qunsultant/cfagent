@@ -49,11 +49,11 @@ import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {
   listJobOutcomes,
   recordJobOutcome,
-} from "../src/services/jobOutcomes";
+} from "../src/supra/supraflo/core/jobOutcomes";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";
-import { foldReportsBackfillRunOutcome } from "../src/services/discreteJobExecutors";
+import { foldReportsBackfillRunOutcome } from "../src/supra/supraflo/core/discreteJobExecutors";
 import {
   createD1JobRunRecordDb,
   ensureJobRunRecordsSchema,
@@ -61,7 +61,7 @@ import {
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { createAuditReportAdapter } from "../src/data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../src/data/d1AuditReportAdapter";
 

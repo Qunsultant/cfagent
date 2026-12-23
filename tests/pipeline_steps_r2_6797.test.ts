@@ -33,14 +33,15 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   createJobPipelineWorkflowDeps,
   optionsStepDepsForWorkflow,
 } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
-import { registerOptionsWorkflowSteps } from "../src/services/optionsPipelineJobs";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
+import { registerOptionsWorkflowSteps } from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import {
   optionsScreenJobDefinition,
   optionsScreenJobId,
@@ -64,26 +65,26 @@ import {
   createOptionsChainStepRegistry,
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
-} from "../src/services/optionsChainPipelineJobs";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/adapters/optionsChainPipelineJobs";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import type { ShardChainContext } from "../src/types";
 import {
   ANALYZE_SCREENER_STEP,
   registerScreenerAnalyzeStep,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { AnalyzeJobRegistry, type AnalyzeJobDefinition } from "../src/services/analyzeJobs";
 import {
   ENRICH_SCREENER_STEP,
   registerEnrichStep,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildEnrichJobRegistry, ENRICH_DEFAULT_ELEMENTS } from "../src/services/enrichJobs";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import type { FeedDatasetStoreInput } from "@supra/tap";
 import type { DataProviderId, IndexId, QuoteResult } from "../src/trading";
-import { SCREENER_FEED_STEP } from "../src/services/screenerPipelineJobs";
+import { SCREENER_FEED_STEP } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 
 /** An env key whose access is a test failure: the step under test must never read it. */
 function armHostileGetter(env: Record<string, unknown>, key: string, accessed: string[]): void {

@@ -34,9 +34,9 @@ import {
 import {
   createOptionsChainStepRegistry,
   type OptionsChainStepDeps,
-} from "../src/services/optionsChainPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsChainPipelineJobs";
 import type { ShardChainContext } from "../src/types";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (rel: string) => readFileSync(join(here, "..", "src", rel), "utf8");

@@ -31,8 +31,8 @@ import {
   type JobPipelineControl,
   type JobPipelineDeps,
   type JobScheduleHost,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
 import { OPTIONS_ADDRESSABLE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";

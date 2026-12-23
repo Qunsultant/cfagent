@@ -58,14 +58,14 @@ import {
 import { handleMarketQuotesWebSocket, liveMarketCache } from "../src/services/marketStream";
 import { agentScheduleProvenance, createPausedAgentSdkScheduleRecord } from "../src/services/agentScheduleCapability";
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import { jobCatalogueEntryForId } from "@supra/tik/config/catalogue";
 import {
   resolveScheduleControlsView,
 } from "../src/services/scheduleControls";
 import { createSettingsPort } from "../src/data/createSettingsPorts";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,

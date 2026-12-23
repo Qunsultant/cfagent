@@ -42,16 +42,16 @@ import {
   researchWorkflowResidencyAvailable,
   startResearchJobWorkflow,
   awaitResearchJobSettlement,
-} from "../src/workflows/researchWorkflowHost";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+} from "../src/supra/supraflo/adapters/researchWorkflowHost";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import { RESEARCH_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const NOW = Date.now();
 

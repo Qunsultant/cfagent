@@ -118,8 +118,8 @@ describe("issue #6063 — the feed stage", () => {
   });
 
   it("runs as the research.feed engine step and hands the output to analyze", async () => {
-    const { createBuiltinStepRegistry } = await import("../src/services/jobPipelineSteps");
-    const { registerResearchSteps } = await import("../src/services/researchPipelineJobs");
+    const { createBuiltinStepRegistry } = await import("../src/supra/supraflo/core/jobPipelineSteps");
+    const { registerResearchSteps } = await import("../src/supra/supraflo/adapters/researchPipelineJobs");
     const runOodaAnalysis = vi.fn(async () => ({ runId: "run-feed-1", ideas: [], watchlist: [], rejected: [] }));
     const registry = registerResearchSteps(createBuiltinStepRegistry(), {
       runFeedStage: async () => feed(),
