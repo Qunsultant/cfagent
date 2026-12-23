@@ -1,3 +1,4 @@
+/** @deprecated superseded by D1 adapter; archived #7531 */
 /**
  * @deprecated Retired by #6101 step 7 (2026-11-26) — the DO SQLite
  * adapter for the job_stage_events table. The DO stage-events leg
