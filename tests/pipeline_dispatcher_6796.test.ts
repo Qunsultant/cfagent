@@ -24,8 +24,8 @@ import {
   runPipelineJob,
   type PipelineCompletionNote,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
-import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
+import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
