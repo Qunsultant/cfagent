@@ -347,3 +347,6 @@ audit-report family (`agent_chain_audit` + `agent_reports` projection
 in `src/data/auditReport*`) and the scheduled-report fanout seam
 (`src/services/scheduledReports.ts`) are not storage modules and remain
 named follow-on extractions, not silently claimed here.
+
+
+**Screener legacy exit (#7949):** Screener report PDF rendering (`screenerReportPdf.ts`) consumes the conforming screener report doors from the one definition (#7949 legacy exit); no legacy dispatch spelling remains in the renderer.

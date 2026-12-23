@@ -332,3 +332,6 @@ chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 
 **DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+
+
+**Screener legacy exit (#7949):** Startup-gate paths are reconformed to the conforming screener doors (#7949 legacy exit); retired screener spellings are no longer gated because they no longer exist.

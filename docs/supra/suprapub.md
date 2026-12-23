@@ -311,3 +311,6 @@ landed-vs-open evidence in this document.
 ## Delivery claims D1-only (#7893)
 
 Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLazySupraPubSuppressor`, fail-closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.
+
+
+**Screener legacy exit (#7949):** Report dispatch and screener publishers consume the conforming screener report doors (`reports.pdf/.xlsx/.csv`, `reports:regenerate`) from the one definition (#7949 legacy exit).

@@ -309,3 +309,6 @@ SupraPub failed-send retry policy on the one settings contract
 settings door (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
+
+
+**Screener legacy exit (#7949):** Configuration (async job modes, env bindings, feature flags) names only the conforming screener doors and delivery settings (#7949 legacy exit); no retired screener spelling is configurable.
