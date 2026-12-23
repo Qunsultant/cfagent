@@ -881,9 +881,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "generate_report_asset",
-      "list_report_assets",
-      "get_report_asset",
       "browser_snap_transaction",
       "browser_capture_page",
       "browser_scrape_tables",
@@ -924,7 +921,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     commandSources: [
       { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
-      { file: "src/supra/supradoc/doors/mcpTools.ts", kind: "direct-tool" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
@@ -1014,6 +1010,16 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     notes:
       "Direct SupraExe capability doors (#8340, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; Declared Doors generate the catalog, /mcp/v2 registration and dispatch over the trading door, preserving mcp:trade/mcp:read scopes, approval HITL on start/decide, sync proposals/approval and queued reads, acting-identity gate and audit.",
+  },
+  {
+    id: "supradoc-report-doors",
+    name: "SupraDoc Report doors",
+    source: "src/supra/supradoc/doors/mcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
   },
   {
     id: "mas-tools",

@@ -38,10 +38,18 @@ import {
   handleReportsRoutes,
   type ReportsRouteDeps,
 } from "../src/server/routes/handlers/reports";
-import {
-  getReportAssetViaDoor,
-  listReportAssetsViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+import { executeSupraDocTool } from "../src/supra/supradoc/doors/mcpTools";
+const reportCtx = (env: any, login: any) => ({ env, actingLogin: () => login, audit: () => {} }) as any;
+const listReportAssetsViaDoor = async (env: any, login: any) => {
+  const r: any = await executeSupraDocTool("list_report_assets", {}, reportCtx(env, login));
+  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code });
+  return r;
+};
+const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
+  const r: any = await executeSupraDocTool("get_report_asset", { key }, reportCtx(env, login));
+  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code });
+  return { key, fileName: r.fileName, byteLength: r.byteLength, bytesBase64: r.base64 };
+};
 import { MeshDoorError } from "@supra/via/door-identity";
 import { readJobHistory } from "../src/data/createShardJobPorts";
 import {
