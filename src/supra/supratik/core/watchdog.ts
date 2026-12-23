@@ -239,7 +239,6 @@ export const scheduledAgentWatchdogService = {
       // its ledger/paused-state stores from the D1 binding, which
       // the string-only Slack env alone would strip.
       env: { ...this.host.slackEnv(), AGENT_DB: this.host.bindings.agentDb },
-      sql: this.host.sql,
       storage: this.host.storage,
       // Issue #7424 — the first-seen map lives in D1 now; the sweep
       // prefers this store and only falls back to `storage` (the

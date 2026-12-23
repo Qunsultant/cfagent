@@ -170,14 +170,14 @@ export async function consumeTabularGenerate(args: {
   const claimKey = tabularClaimKey(runId, format);
   const claims = args.claims;
   if (claims) {
-    if (claims.has(claimKey)) {
+    if (await claims.has(claimKey)) {
       return { status: "duplicate-suppressed" };
     }
-    claims.add(claimKey);
+    await claims.add(claimKey);
   }
   // Missing persisted dataset: refuse loudly, never fabricate.
   if (!args.dataset || typeof args.dataset !== "object") {
-    claims?.delete?.(claimKey);
+    await claims?.delete?.(claimKey);
     throw new Error(
       `tabular consumer refused: persisted assemble dataset for run ${runId} (${format}) is missing — refusing to regenerate analysis inside report generation.`,
     );
@@ -191,7 +191,7 @@ export async function consumeTabularGenerate(args: {
   } catch (err) {
     // Release-on-failure: a failed generation produced no
     // effect, so a retry must be allowed to generate.
-    claims?.delete?.(claimKey);
+    await claims?.delete?.(claimKey);
     throw err;
   }
   const key = tabularBlobKey(format, args.keyPrefix);
@@ -206,7 +206,7 @@ export async function consumeTabularGenerate(args: {
           : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
   } catch (err) {
-    claims?.delete?.(claimKey);
+    await claims?.delete?.(claimKey);
     throw err;
   }
   return { status: "generated", key, fileName: generated.fileName };

@@ -19,7 +19,7 @@ vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { AlpacaPlaceOrderCommand } from "../src/mcps/openaimp/marketDataCommands";
 import { normalizeMarketDataOrderInput } from "../src/config/marketDataModes";
 import type { Env } from "../src/types";
@@ -34,8 +34,7 @@ const PAPER_ENV = {
 } as unknown as Env;
 
 function makeOrm(sessionId: string): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(sessionId);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 

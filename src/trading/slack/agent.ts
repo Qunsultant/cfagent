@@ -428,7 +428,7 @@ export class ETradeSlackTradingService {
         // Issue #1262 Phase 3: cancellation runs through the shared
         // engine (preview-tier gate + unconditional by-id update,
         // exactly as before — including the authorizer stamp).
-        const cancelOutcome = cancelPreviewedOrder({
+        const cancelOutcome = await cancelPreviewedOrder({
           trades: orm.trades ?? null,
           principal: this.principal,
           orderId: targetOrderId,
@@ -483,7 +483,7 @@ export class ETradeSlackTradingService {
       if (snapMatch) {
         const target = snapMatch[1].trim();
         const browserService = new BrowserService(this.env);
-        const trade = orm.trades?.findById(target.toLowerCase()) || orm.trades?.findById(target);
+        const trade = (await orm.trades?.findById(target.toLowerCase())) || (await orm.trades?.findById(target));
 
         if (trade) {
           const snapRes = await browserService.sendTransactionSnapToSlack({
@@ -1283,7 +1283,7 @@ export class ETradeSlackTradingService {
     if (actionId === "snap_trade" || actionId === "etrade_snap_order") {
       let targetTrade: any = null;
       if (this.orm?.trades && orderId) {
-        targetTrade = this.orm.trades.findById(orderId);
+        targetTrade = await this.orm.trades.findById(orderId);
       }
       if (targetTrade) {
         const browserService = new BrowserService(this.env);
@@ -1317,7 +1317,7 @@ export class ETradeSlackTradingService {
       // Issue #1262 Phase 3: through the shared engine (by-id update,
       // no authorizer stamp — exactly as before; the preview-tier gate
       // above already applied).
-      const cancelOutcome = cancelPreviewedOrder({
+      const cancelOutcome = await cancelPreviewedOrder({
         trades: this.orm?.trades ?? null,
         principal: this.principal,
         orderId,
@@ -1403,7 +1403,7 @@ export class ETradeSlackTradingService {
       let draftError: Error | null = null;
       if (this.orm?.trades) {
         try {
-          this.orm.trades.create({
+          await this.orm.trades.create({
             id: draftId,
             sessionId: this.sessionId,
             symbol: sym,
@@ -1638,7 +1638,7 @@ export class ETradeSlackTradingService {
 
       const trades = this.orm?.trades;
       if (isOrderId && trades) {
-        const trade = trades.findById(target.toLowerCase()) || trades.findById(target);
+        const trade = (await trades.findById(target.toLowerCase())) || (await trades.findById(target));
         if (trade) {
           const snapRes = await browserService.sendTransactionSnapToSlack(
             {

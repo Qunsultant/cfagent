@@ -53,8 +53,7 @@
  * artifact failure.
  */
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { createSqlStageClaimStore } from "../data/stageClaimsStore";
-import type { SqlStorage } from "../data/repositoryPorts";
+import { createD1StageClaimStore } from "../data/stageClaimsStore";
 import {
   consumeAnalysisDone,
   type PersistedAnalysis,
@@ -123,11 +122,11 @@ function copyPdfFields(target: StagePdfRun, source: unknown): void {
 function inMemoryStageClaimStore(): StageClaimStore {
   const seen = new Set<string>();
   return {
-    has: (key) => seen.has(key),
-    add: (key) => {
+    has: async (key) => seen.has(key),
+    add: async (key) => {
       seen.add(key);
     },
-    delete: (key) => {
+    delete: async (key) => {
       seen.delete(key);
     },
   };
@@ -153,7 +152,6 @@ function inMemoryStageClaimStore(): StageClaimStore {
 export async function consumeAnalysisDoneMessage(args: {
   env: unknown;
   storage: StagePdfBlobStore;
-  sql?: SqlStorage;
   claims?: StageClaimStore;
   message: import("./stageMessage").StageMessage;
   userLogin: string;
@@ -163,9 +161,9 @@ export async function consumeAnalysisDoneMessage(args: {
   const { env, storage, message, userLogin } = args;
   const claims: StageClaimStore =
     args.claims ??
-    (args.sql
-      ? createSqlStageClaimStore(() => args.sql as SqlStorage)
-      : inMemoryStageClaimStore());
+    createD1StageClaimStore(
+      (env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB,
+    );
   const generate: StagePdfGenerate =
     args.generate ??
     (async (input) => {
@@ -174,7 +172,6 @@ export async function consumeAnalysisDoneMessage(args: {
       );
       return generateStockReportArtifacts({
         env: env as never,
-        storage: storage as never,
         result: input.result as never,
         userLogin: input.userLogin,
         formats: ["pdf"],
@@ -198,7 +195,6 @@ export async function consumeAnalysisDoneMessage(args: {
 export async function generateRunPdfViaStageConsumer(args: {
   env: unknown;
   storage: StagePdfBlobStore;
-  sql?: SqlStorage;
   result: StagePdfRun;
   userLogin: string;
   /** Test seam only; production always uses the real PDF leg. */
@@ -220,13 +216,13 @@ export async function generateRunPdfViaStageConsumer(args: {
     }
     const runId = `screener:${result.timestamp}`;
     const analysisKey = stageAnalysisKey(result.timestamp);
-    const claims: StageClaimStore = args.sql
-      ? createSqlStageClaimStore(() => args.sql as SqlStorage)
-      : inMemoryStageClaimStore();
+    const claims: StageClaimStore = createD1StageClaimStore(
+      (env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB,
+    );
     const idempotencyKey = stageIdempotencyKey(runId, "analysis-done");
     // Suppressed redelivery: never clobber the persisted
     // analysis; copy-back the previous generation instead.
-    if (claims.has(idempotencyKey)) {
+    if (await claims.has(idempotencyKey)) {
       copyPdfFields(result, await storage.get(analysisKey));
       return { status: "duplicate-suppressed" };
     }
@@ -251,7 +247,6 @@ export async function generateRunPdfViaStageConsumer(args: {
       );
       return generateStockReportArtifacts({
         env: env as never,
-        storage: storage as never,
         result: input.result as never,
         userLogin: input.userLogin,
         formats: ["pdf"],

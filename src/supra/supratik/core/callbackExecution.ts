@@ -93,9 +93,7 @@ export const scheduledAgentCallbackExecutionService = {
     // carry them. A payload that names none dispatches with none, and the
     // run records explicit nulls — never an inferred value.
     const provenance = payloadRunProvenance(payload);
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "runPipelineJobSchedule",
+    await recordScheduleCallbackRun("runPipelineJobSchedule",
       payload,
       schedule,
       async () => {
@@ -155,7 +153,7 @@ export const scheduledAgentCallbackExecutionService = {
       });
       return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
-    await recordScheduleCallbackRun(this.host.sql, "runResearchSchedule", payload, schedule, run, {
+    await recordScheduleCallbackRun("runResearchSchedule", payload, schedule, run, {
       env: this.host.workerEnv(),
       audit: (type, agent, body) => this.audit(type, agent, body),
     });
@@ -176,9 +174,7 @@ export const scheduledAgentCallbackExecutionService = {
   // trigger-retention route stays until the store-table moves
   // (#7216/#7217) give every table a D1 home.
   async retention(this: ScheduledAgentRuntime, payload?: { userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "retention",
+    return recordScheduleCallbackRun("retention",
       payload,
       schedule,
       async () => {
@@ -256,9 +252,7 @@ export const scheduledAgentCallbackExecutionService = {
     trigger?: "manual" | "scheduled";
     userLogin?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "runWorkflowStage",
+    return recordScheduleCallbackRun("runWorkflowStage",
       payload,
       schedule,
       async () => {
@@ -282,9 +276,7 @@ export const scheduledAgentCallbackExecutionService = {
   // observe it. The delegate reports no outcome, so a completed
   // invocation records success; a throw records failure and rethrows.
   async autoRenewETradeTokens(this: ScheduledAgentRuntime, payload?: { userLogin?: string; env?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autoRenewETradeTokens",
+    return recordScheduleCallbackRun("autoRenewETradeTokens",
       payload,
       schedule,
       async () => {
@@ -329,9 +321,7 @@ export const scheduledAgentCallbackExecutionService = {
     accountType?: string;
     accountId?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousMarketScreen",
+    return recordScheduleCallbackRun("autonomousMarketScreen",
       payload,
       schedule,
       async () => {
@@ -377,9 +367,7 @@ export const scheduledAgentCallbackExecutionService = {
     accountType?: string;
     accountId?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousGoalScreen",
+    return recordScheduleCallbackRun("autonomousGoalScreen",
       payload,
       schedule,
       async () => {
@@ -486,9 +474,7 @@ export const scheduledAgentCallbackExecutionService = {
     // Issue #2964: record the run, then return void as before. A
     // throwing run records a failure and the throw still propagates
     // (SDK retry policy preserved).
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousOptionsAnalysis",
+    await recordScheduleCallbackRun("autonomousOptionsAnalysis",
       payload,
       schedule,
       async () => {
@@ -506,9 +492,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousStrategyDiscovery);
   // Issue #2964: recording wrapper, same pattern as autonomousMarketScreen.
   async autonomousStrategyDiscovery(this: ScheduledAgentRuntime, payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousStrategyDiscovery",
+    return recordScheduleCallbackRun("autonomousStrategyDiscovery",
       payload,
       schedule,
       async () => {
@@ -533,9 +517,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
   async collectIvHistory(this: ScheduledAgentRuntime, payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "collectIvHistory",
+    return recordScheduleCallbackRun("collectIvHistory",
       payload,
       schedule,
       async () => {
@@ -551,9 +533,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
   async expireStaleOrderDraft(this: ScheduledAgentRuntime, payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "expireStaleOrderDraft",
+    return recordScheduleCallbackRun("expireStaleOrderDraft",
       payload,
       schedule,
       async () => {
@@ -573,9 +553,7 @@ export const scheduledAgentCallbackExecutionService = {
   // stamped scheduleId instead). The delegate reports no outcome, so a
   // completed invocation records success; a throw records failure and rethrows.
   async sendScheduledReminder(this: ScheduledAgentRuntime, payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "sendScheduledReminder",
+    return recordScheduleCallbackRun("sendScheduledReminder",
       payload,
       schedule,
       async () => {
@@ -593,9 +571,7 @@ export const scheduledAgentCallbackExecutionService = {
   // trigger route), so recording here cannot double-record: the
   // trigger route treats recorded callbacks as self-recording.
   async executeAsyncJob(this: ScheduledAgentRuntime, payload: AsyncJobPayload, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "executeAsyncJob",
+    return recordScheduleCallbackRun("executeAsyncJob",
       payload,
       schedule,
       async () => {
@@ -642,9 +618,7 @@ export const scheduledAgentCallbackExecutionService = {
   // (their service-trigger legs stay — see the item-5 design note).
   async sweepStaleAsyncJobs(this: ScheduledAgentRuntime, payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
     let result: { examined: number; alerted: number; reaped: number } = { examined: 0, alerted: 0, reaped: 0 };
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "sweepStaleAsyncJobs",
+    await recordScheduleCallbackRun("sweepStaleAsyncJobs",
       payload,
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
       async () => {
@@ -679,9 +653,7 @@ export const scheduledAgentCallbackExecutionService = {
   // the orchestrator; the arming moves in item 3.
   async sweepStaleLedgerTasks(this: ScheduledAgentRuntime, payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
     let result: { userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number } = { userLogin: null, researchSwept: 0, screenerSwept: 0, researchPruned: 0, screenerPruned: 0 };
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "sweepStaleLedgerTasks",
+    await recordScheduleCallbackRun("sweepStaleLedgerTasks",
       payload,
       { id: STALE_LEDGER_SWEEP_RECORD_ID },
       async () => {

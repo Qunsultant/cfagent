@@ -33,7 +33,6 @@
  * pair is a data-only change.
  */
 import type { Env } from "../../../../types";
-import type { SqlStorage } from "../../../../orm";
 import type { CircuitBreaker } from "../../../../breakers/breakerPorts";
 import type {
   CaptureBlobStorage,
@@ -57,25 +56,16 @@ import type { FeedJobDefinition } from "./feedJobs";
 export interface FeedProviderWiringDeps {
   env: Env;
   /**
-   * The host DO's SQLite (the capture deps' legacy-path handle).
-   * Optional since #3941: the workflow residency has no DO
-   * storage, so it wires through the capture port alone.
-   *
-   * @deprecated #7316: the DO sql handle is deprecated for feeds —
-   * no feed factory passes it; the D1 capture port is the only row
-   * path. Superseded by capturePort. The shared legacy
-   * recordCapture(sql) flow's remaining live consumer is goalGather.
-   */
-  sql?: SqlStorage;
-  /**
    * The residency's blob storage (the DO storage in agent
    * hosts; the R2-backed store in the workflow residency).
    * Required in every residency: a capture with nowhere to
    * record its metadata is a silent provenance gap.
    */
   blobStorage?: CaptureBlobStorage;
-  /** The capture port (D1 in production); threads through every adapter. */
-  capturePort?: ProviderCaptureStore | null;
+  /** The capture port (D1 in production); threads through every adapter.
+   *  Absent (AGENT_DB unbound) ⇒ the factory refuses by returning
+   *  undefined, exactly as for an absent blobStorage. */
+  capturePort?: ProviderCaptureStore;
   /** A real acting login for the per-login providers, when the host has one. */
   userLogin?: string;
   /**
@@ -95,10 +85,9 @@ export interface FeedProviderWiringDeps {
  * provenance gap, so the factory refuses before any builder runs.
  */
 interface FeedCaptureWiring {
-  sql: SqlStorage | undefined;
   blobStorage: CaptureBlobStorage;
   env: Env;
-  capturePort: ProviderCaptureStore | null | undefined;
+  capturePort: ProviderCaptureStore;
 }
 
 /**
@@ -154,7 +143,7 @@ export function createCaptureWiredFeedProvider(
   // name when neither row path exists or when no metadata store
   // exists; never build a provider whose first capture write
   // would drop provenance silently.
-  if ((!deps.capturePort && !deps.sql) || !deps.blobStorage) return undefined;
+  if (!deps.capturePort || !deps.blobStorage) return undefined;
   // #5494 — the ONE capability lookup: the matrix decides whether this
   // provider serves this dataset at all. An unserved pair stops here; it is
   // never re-routed to a provider that does serve the dataset.
@@ -163,7 +152,6 @@ export function createCaptureWiredFeedProvider(
   const build = FEED_PROVIDER_BUILDERS[pair.value.provider as DataProviderId];
   if (!build) return undefined;
   return build(deps, {
-    sql: deps.sql,
     blobStorage: deps.blobStorage,
     env: deps.env,
     capturePort: deps.capturePort,

@@ -51,8 +51,8 @@ export const scheduledAgentNlqService = {
       createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
         .unifiedSchedules,
       {
-        resolveFloor: () =>
-          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+        resolveFloor: async () =>
+          (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
       },
     );
     return {
@@ -70,10 +70,6 @@ export const scheduledAgentNlqService = {
       // getOrm() is sync and idempotent, and the routes/async
       // contexts already call it per request.
       env: this.host.workerEnv(),
-      ensureTables: () => {
-        this.getOrm();
-        return this.host.sql;
-      },
     };
   },
 
@@ -120,11 +116,9 @@ export const scheduledAgentNlqService = {
    * goals-only deps the loop tool uses); unifying the two is a
    * D5 follow-up.
    */
-  agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {
+  async agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): Promise<AgentScheduleExecutorDeps> {
     return createOrchestratorAgentScheduleExecutorDeps({
       env: this.host.workerEnv(),
-      sql: this.host.sql,
-      storage: this.host.storage,
       audit: (type, payload) => {
         // S3-P07: the one poster call site — this dep posts through
         // postScheduleAuditEvent (fire-and-forget), never directly.
@@ -139,8 +133,8 @@ export const scheduledAgentNlqService = {
         createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
           .unifiedSchedules,
         {
-          resolveFloor: () =>
-            resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+          resolveFloor: async () =>
+            (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
         },
       ),
       runCallback: makeRunScheduleCallback(this),

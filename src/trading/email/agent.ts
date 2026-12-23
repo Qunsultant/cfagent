@@ -315,7 +315,7 @@ export class ETradeEmailTradingService {
     // (a DKIM/SPF-downgraded sender is read-tier for this message).
     const freshLinkFor = async (orderId: string | undefined): Promise<string | null> => {
       if (!approvalPrincipal || approvalPrincipal.tier !== "trade" || !orderId) return null;
-      const draft = this.orm?.trades?.findById(orderId);
+      const draft = await this.orm?.trades?.findById(orderId);
       if (!draft || draft.status !== "previewed") return null;
       const issued = await issueApprovalLink(this.env, {
         orderId,
@@ -332,7 +332,7 @@ export class ETradeEmailTradingService {
       // and a fresh link when one can be issued for the target draft.
       const targetId =
         specifiedOrderId ??
-        this.orm?.trades?.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 })[0]?.id;
+        (await this.orm?.trades?.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 }))?.[0]?.id;
       const freshLink = await freshLinkFor(targetId);
       const respText =
         `Approval refused: a bare APPROVE reply no longer executes an order. ` +
@@ -482,7 +482,7 @@ export class ETradeEmailTradingService {
     // response shape is unchanged: even a missing or non-previewed
     // draft reports "cancelled" (nothing moved), exactly as before.
     const rejectionPrincipal = this.principal;
-    const cancelOutcome = cancelPreviewedOrder({
+    const cancelOutcome = await cancelPreviewedOrder({
       trades: this.orm?.trades ?? null,
       principal: rejectionPrincipal,
       orderId: specifiedOrderId,

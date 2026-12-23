@@ -47,18 +47,11 @@ import type {
   DataProvider,
   DataRunContext,
 } from "./dataProviders/contract";
-import {
-  bootstrapDataProviders,
-  getProviderConfig,
-  listCapabilityRoutes,
-  listProviderConfigs,
-  type CapabilityRouteRecord,
-  type ProviderConfigRecord,
+import type {
+  CapabilityRouteRecord,
+  ProviderConfigRecord,
 } from "./dataProviders/providerConfigStore";
-import {
-  transitionProvider,
-  transitionProviderViaPort,
-} from "./dataProviders/lifecycle";
+import { transitionProviderViaPort } from "./dataProviders/lifecycle";
 import type { ProviderConfigStore } from "../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../data/providerCapturePorts";
 import type { FeedSentimentRow } from "@supra/tap";
@@ -67,7 +60,6 @@ import {
   createNasdaqDataProvider,
   verifyNasdaqDataProvider,
 } from "./dataProviders/adapters";
-import { createCaptureFetchOutcomeRecorder } from "./dataProviders/captureStore";
 import {
   DataProviderNotFoundError,
   DataProviderRegistry,
@@ -85,7 +77,6 @@ import {
 import {
   type NasdaqStockListing,
 } from "../services/nasdaqListings";
-import type { SqlStorage } from "../orm";
 import type {
   Env,
   ETradeQuote,
@@ -616,15 +607,7 @@ export interface NasdaqUniverseRouteBundle {
  * need sql or the capture port; anything less throws by name.
  */
 export interface NasdaqUniverseRouteBundleInput {
-  /**
-   * DO sql — required for the legacy path; optional when both D1
-   * ports are supplied (#4473). On the ports path it is never
-   * dereferenced: bootstrap/config/route reads go through the
-   * config port and capture/outcome writes through the capture
-   * port.
-   */
-  sql?: SqlStorage;
-  /** Blob storage when the caller has a DO storage handle; omitted → outcome-only. */
+  /** Blob storage for full capture; omitted → outcome-only. */
   storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> };
   env: Env;
   userLogin: string;
@@ -632,52 +615,24 @@ export interface NasdaqUniverseRouteBundleInput {
   tenantId?: string;
   /** Override fetcher (tests); omitted → the adapter's live feed fetcher. */
   fetchListings?: () => Promise<NasdaqStockListing[]>;
-  /**
-   * #2303 (#1976 step 1): the data-layer ports. When the caller
-   * supplies them, bootstrap/transitions/route reads run on D1
-   * through the config port and captures/outcomes land through
-   * the capture port; otherwise the sql path above runs.
-   */
-  configPort?: ProviderConfigStore | null;
-  capturePort?: ProviderCaptureStore | null;
+  /** #7530 DO-exit: D1 ports are the only config/capture paths (fail closed). */
+  configPort: ProviderConfigStore;
+  capturePort: ProviderCaptureStore;
 }
 
 export async function nasdaqUniverseRouteBundle(
   input: NasdaqUniverseRouteBundleInput
 ): Promise<NasdaqUniverseRouteBundle> {
-  const { sql, storage, env, userLogin, runId } = input;
-  const configPort = input.configPort ?? null;
-  const capturePort = input.capturePort ?? null;
-  // #4473: sql is optional only when both D1 ports are present —
-  // config reads and capture/outcome writes each need a store.
-  if (!configPort && !sql) {
+  const { storage, env, userLogin, runId } = input;
+  const configPort = input.configPort;
+  const capturePort = input.capturePort;
+  if (!configPort || !capturePort) {
     throw new Error(
-      "nasdaqUniverseRouteBundle requires a sql handle or a config port — config reads need one of them (the legacy DO-sql path, or the D1 config port, #2303)",
+      "nasdaqUniverseRouteBundle requires the D1 config and capture ports (fail closed, #7530)",
     );
   }
-  if (!capturePort && !sql) {
-    throw new Error(
-      "nasdaqUniverseRouteBundle requires a sql handle or a capture port — capture/outcome writes need one of them (the legacy DO-sql path, or the D1 capture port, #2303)",
-    );
-  }
-  // The guards establish the invariant the legacy branches rest
-  // on: wherever a port is absent, sql is defined. The branches
-  // read it through this handle instead of asserting it at every
-  // use site, so the invariant is enforced at one point if the
-  // guards ever change.
-  const sqlHandle = (): SqlStorage => {
-    if (!sql) {
-      throw new Error(
-        "nasdaqUniverseRouteBundle: a legacy-path branch ran without a sql handle — the guards above reject every such configuration",
-      );
-    }
-    return sql;
-  };
-  if (configPort) await configPort.bootstrapDataProviders();
-  else bootstrapDataProviders(sqlHandle());
-  const config = configPort
-    ? await configPort.getProviderConfig("nasdaq")
-    : getProviderConfig(sqlHandle(), "nasdaq");
+  await configPort.bootstrapDataProviders();
+  const config = await configPort.getProviderConfig("nasdaq");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     const verifyDeps = {
       verifier: async () =>
@@ -685,13 +640,8 @@ export async function nasdaqUniverseRouteBundle(
           input.fetchListings ? { fetchListings: input.fetchListings } : {}
         ),
     };
-    if (configPort) {
-      await transitionProviderViaPort(configPort, "nasdaq", "verify", userLogin, verifyDeps);
-      await transitionProviderViaPort(configPort, "nasdaq", "enable", userLogin, {});
-    } else {
-      await transitionProvider(sqlHandle(), "nasdaq", "verify", userLogin, verifyDeps);
-      await transitionProvider(sqlHandle(), "nasdaq", "enable", userLogin, {});
-    }
+    await transitionProviderViaPort(configPort, "nasdaq", "verify", userLogin, verifyDeps);
+    await transitionProviderViaPort(configPort, "nasdaq", "enable", userLogin, {});
   }
   const registry = new DataProviderRegistry();
   registry.register(
@@ -700,27 +650,20 @@ export async function nasdaqUniverseRouteBundle(
       storage
         ? {
             capture: {
-              sql,
               blobStorage: storage as never,
               env,
-              ...(capturePort ? { capturePort } : {}),
+              capturePort,
             },
           }
         : {
-            outcomeRecorder: capturePort
-              ? capturePort.createFetchOutcomeRecorder()
-              : createCaptureFetchOutcomeRecorder(sqlHandle()),
+            outcomeRecorder: capturePort.createFetchOutcomeRecorder(),
           }
     )
   );
   return {
     registry,
-    configs: configPort
-      ? await configPort.listProviderConfigs()
-      : listProviderConfigs(sqlHandle()),
-    routes: configPort
-      ? await configPort.listCapabilityRoutes()
-      : listCapabilityRoutes(sqlHandle()),
+    configs: await configPort.listProviderConfigs(),
+    routes: await configPort.listCapabilityRoutes(),
     runContext: {
       runId,
       tenantId: input.tenantId ?? "default",
@@ -756,23 +699,20 @@ export interface NasdaqUniverseSeam {
  * warn — never a throw out of screenLive — so the caller gets the
  * missing-seam error-result shape, matching screenLive's contract.
  */
-export async function nasdaqUniverseSeamFromSql(
-  sql: SqlStorage | undefined,
+export async function nasdaqUniverseSeamFromPorts(
   env: Env,
   userLogin: string,
-  storage?: NasdaqUniverseRouteBundleInput["storage"],
-  ports?: DataProviderPorts
+  storage: NasdaqUniverseRouteBundleInput["storage"] | undefined,
+  ports: DataProviderPorts
 ): Promise<NasdaqUniverseSeam | undefined> {
-  if (!sql) return undefined;
   try {
     const bundle = await nasdaqUniverseRouteBundle({
-      sql,
       env,
       userLogin,
       runId: crypto.randomUUID(),
       ...(storage ? { storage } : {}),
-      ...(ports?.config ? { configPort: ports.config } : {}),
-      ...(ports?.captures ? { capturePort: ports.captures } : {}),
+      configPort: ports.config,
+      capturePort: ports.captures,
     });
     return { universeRoute: bundle };
   } catch (err) {

@@ -948,7 +948,6 @@ export interface ScheduledAgentServiceSurface {
     id: string,
     opts?: {
       halted?: boolean;
-      sql?: any;
       haltReader?: HaltReader;
       tenantId?: string;
       chainExecutor?: (step: CompiledChainStep) => Promise<unknown>;
@@ -987,7 +986,7 @@ export interface ScheduledAgentServiceSurface {
    * goals-only deps the loop tool uses); unifying the two is a
    * D5 follow-up.
    */
-  agentScheduleExecutorDepsForDo(): AgentScheduleExecutorDeps;
+  agentScheduleExecutorDepsForDo(): Promise<AgentScheduleExecutorDeps>;
   /** List pending goal approvals (the queue the approval UI reads, #4142). */
   listPendingGoalApprovals(): Promise<PendingScheduleApproval[]>;
   /**

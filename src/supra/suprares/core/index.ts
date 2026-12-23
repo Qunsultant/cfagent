@@ -6,3 +6,4 @@
  */
 export * from "./screenerService";
 export * from "./screenerCollation";
+export * from "./challengerPromotionD1";

@@ -15,7 +15,7 @@ D1 (and in-memory test) implementations of dataset/snapshot/capture/config ports
 - `src/supra/supratap/feed/adapters/d1FeedJobConfigAdapter.ts`
 - `src/supra/supratap/feed/adapters/inMemoryFeedDatasetAdapter.ts`
 - `src/data/inMemoryFeedSnapshotAdapter.ts`
-- `deprecated in place, NOT moved: src/data/doSqliteFeedSnapshotAdapter.deprecated.ts, doSqliteProviderCaptureAdapter.deprecated.ts, doSqliteProviderConfigAdapter.deprecated.ts`
+- `archived: archive/src/data/doSqliteFeedSnapshotAdapter.deprecated.ts, doSqliteProviderCaptureAdapter.deprecated.ts, doSqliteProviderConfigAdapter.deprecated.ts`
 
 ## #7553 slice
 Datasets slice (adapter half).
