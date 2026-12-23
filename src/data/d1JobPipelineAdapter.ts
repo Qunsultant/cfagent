@@ -12,7 +12,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { and, asc, eq, notInArray } from "drizzle-orm";
+import { and, asc, count, eq, notInArray } from "drizzle-orm";
 import {
   jobPipelineArtifacts,
   jobPipelineDefinitionVersions,
@@ -224,6 +224,11 @@ export class D1JobPipelineStores implements JobPipelineStores {
         .where(eq(jobPipelineDefinitions.jobId, jobId))
         .limit(1);
       return rows.length ? (JSON.parse(rows[0].definitionJson) as JobDefinition) : null;
+    },
+    countDefinitions: async (): Promise<number> => {
+      await this.ensure();
+      const rows = await this.db.select({ n: count() }).from(jobPipelineDefinitions);
+      return rows[0]?.n ?? 0;
     },
     listDefinitions: async (): Promise<JobDefinition[]> => {
       await this.ensure();

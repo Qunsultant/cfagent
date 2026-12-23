@@ -37,6 +37,9 @@ function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
       }
       return out;
     },
+    async getSetting(scopeId, key) {
+      return rows.get(`${scopeId}:${key}`) ?? null;
+    },
     async setSetting(scopeId, key, value) {
       rows.set(`${scopeId}:${key}`, value);
     },

@@ -195,8 +195,8 @@ export async function startupGateEnabled(
   const { AGENT_DB: agentDb } = env;
   if (agentDb) {
     try {
-      const all = await createSupraSetSettingsStore(agentDb as never).listSettings("global");
-      const fromSettings = parseStartupGateEnabled(all["startupGate.enabled"]);
+      const value = await createSupraSetSettingsStore(agentDb as never).getSetting("global", "startupGate.enabled");
+      const fromSettings = parseStartupGateEnabled(value ?? undefined);
       if (fromSettings !== null) return fromSettings;
     } catch { /* pre-DB: env/file default stands */ }
   }

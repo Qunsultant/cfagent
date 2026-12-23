@@ -18,6 +18,7 @@ export function createSupraSetSettingsStore(
   const store = createD1McpStore(db);
   return {
     listSettings: (scopeId) => store.listSettings(scopeId),
+    getSetting: (scopeId, key) => store.getSetting(scopeId, key),
     setSetting: (scopeId, key, value, options) =>
       store.setSetting(scopeId, key, value, options),
   };
