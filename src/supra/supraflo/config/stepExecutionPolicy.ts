@@ -18,7 +18,7 @@ import {
   RETRY_BUCKET_NAMES,
   isRetryBucketName,
   type PipelinePolicy,
-} from "@supra/set";
+} from "@supra/set/client";
 
 export type RetryBucketName = keyof PipelinePolicy["retry"];
 import { JobPipelineError } from "./jobPipelineConfig";
