@@ -6,6 +6,11 @@ single home for the deprecation process. It rides into cfagent at
 `docs/agents/gitops.md` §22 points here. If this document and gitops.md ever
 appear to conflict, gitops.md wins and this document is corrected.
 
+**SupraOne:** this process implements the Deprecate and Archive moves of
+[`../supra/supraone.md`](../supra/supraone.md) — Deprecate on proof
+better-or-equivalent, Archive on evidence (programme #8287). SupraOne
+identification is required on every issue and PR from 2026-12-23.
+
 **Principle:** nothing is deleted, and nothing deprecated stays in the source
 tree. Code that no longer owns anything is deprecated in place, then moved to
 `archive/` as a pure rename. The archive is the record of what was retired,

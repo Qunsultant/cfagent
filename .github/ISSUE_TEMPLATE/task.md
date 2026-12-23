@@ -118,6 +118,14 @@ Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning 
 - Enhancement sub-kind and what changes (enhance / optimize / consolidate; or "n/a"):
 - Search confirming nothing exists (for New: terms + what was checked; or "n/a"):
 
+## SupraOne identification (required — every issue, from 2026-12-23)
+SupraOne: <create | consolidate | deprecate | archive | none — reason>
+Existing implementation searched: <what was searched, where, result>
+Survivor: <the one implementation that survives, or n/a with reason>
+Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
+Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
+
 ## Related issues
 Parent epic:
 Blocks / Blocked by:

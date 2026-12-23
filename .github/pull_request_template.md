@@ -110,3 +110,11 @@ Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with fi
 
 ## Dependencies
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>
+
+## SupraOne identification (required — every issue, from 2026-12-23)
+SupraOne: <create | consolidate | deprecate | archive | none — reason>
+Existing implementation searched: <what was searched, where, result>
+Survivor: <the one implementation that survives, or n/a with reason>
+Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
+Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
