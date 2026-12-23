@@ -21,7 +21,7 @@ import { describe, expect, it, vi } from "vitest";
 const mockDispatchDiscreteJob = vi.hoisted(() =>
   vi.fn(async () => ({ outcome: { outcome: "success" } })),
 );
-vi.mock("../src/services/discreteJobDispatch", () => ({
+vi.mock("../src/supra/supraflo/core/discreteJobDispatch", () => ({
   dispatchDiscreteJob: mockDispatchDiscreteJob,
 }));
 

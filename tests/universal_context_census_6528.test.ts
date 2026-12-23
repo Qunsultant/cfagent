@@ -125,7 +125,7 @@
  * alias cancels in the total, so it changes no total.
  *
  * Issue #6892 raises the total 132 → 133 with ONE new mirror row:
- * `ResearchStepContextFields` (`src/services/researchPipelineJobs.ts`,
+ * `ResearchStepContextFields` (`src/supra/supraflo/adapters/researchPipelineJobs.ts`,
  * MIRROR of the platform `JobStepContext` / `PlatformStepContext`) —
  * the per-stage input carrier `registerResearchSteps` forwards the
  * #5781 platform step context (attempt / stepName / stepCount /
@@ -287,12 +287,12 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/supra/suprasec/doors/platformContext.ts", "ResolvePlatformContextInput", "security", "CANONICAL"],
   ["src/services/accountBindings.ts", "ExecutionAccountContext", "execution-identity", "CANONICAL"],
   ["src/services/accountBindings.ts", "ValidatedExecutionAccountContext", "services-io", "CANONICAL"],
-  ["src/services/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
-  ["src/services/jobPipelineSteps.ts", "JobStepContext", "execution-identity", "CANONICAL"],
-  ["src/supra/supraflo/config/stepExecutionPolicy.ts", "PlatformStepContext", "execution-identity", "MIRROR"],
+  ["src/supra/supraflo/core/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
+  ["src/supra/supraflo/core/jobPipelineSteps.ts", "JobStepContext", "execution-identity", "CANONICAL"],
+  ["src/supra/supraflo/core/stepExecutionPolicy.ts", "PlatformStepContext", "execution-identity", "MIRROR"],
   ["src/supra/supratik/ports/tick.ts", "GoalExecutionContext", "execution-identity", "CANONICAL"],
   ["src/supra/supratik/ports/tick.ts", "GoalTickContextInputs", "execution-identity", "CANONICAL"],
-  ["src/services/researchPipelineJobs.ts", "ResearchStepContextFields", "execution-identity", "MIRROR"],
+  ["src/supra/supraflo/adapters/researchPipelineJobs.ts", "ResearchStepContextFields", "execution-identity", "MIRROR"],
   ["src/services/optionsProviderContext.ts", "TenantProviderContext", "security", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "ResolveRunBrokerContextInput", "services-io", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "RunBrokerContext", "execution-identity", "CANONICAL"],
@@ -311,7 +311,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/client/components/ui/ContextStrip.tsx", "ContextStripProps", "security", "UI component prop type, not a context (recount §1.3)"],
   ["src/client/options/OptionsResearchPanel.tsx", "ChainContextValue", "security", "shape of counted ChainContext (OptionsResearchPanel.tsx:503), not a separate definition (recount §1.3)"],
   ["src/client/platformContextStore.ts", "PlatformContextResponse", "security", "underlying type of counted PlatformContext, not a separate definition (recount §1.3)"],
-  ["src/config/jobDefinitionParamRegistry.ts", "ParamDerivationContext", "security", "domain-internal parameter object (job param registry), not a counted context (recount §1.3)"],
+  ["src/supra/supraflo/core/jobDefinitionParamRegistry.ts", "ParamDerivationContext", "security", "domain-internal parameter object (job param registry), not a counted context (recount §1.3)"],
   ["src/data/providerCapturePorts.ts", "ResolvedRunContext", "security", "domain-internal parameter object (provider capture), not a counted context (recount §1.3)"],
   ["src/messaging/messagingPorts.ts", "JobContext", "security", "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)"],
   ["src/observability/aspects.ts", "ObservabilityAspectContext", "security", "domain-internal parameter object (observability aspects), not a counted context (recount §1.3)"],
@@ -385,7 +385,7 @@ const MODES_FILES: string[] = [
   "src/config/adsRevenueModes.ts",
   "src/config/agenticPaymentsModes.ts",
   "src/config/apiIngressModes.ts",
-  "src/config/asyncJobModes.ts",
+  "src/supra/supraflo/core/asyncJobModes.ts",
   "src/config/chatNlqModes.ts",
   "src/config/cloudflareBrowserMiscModes.ts",
   "src/config/discoveryRankingModes.ts",

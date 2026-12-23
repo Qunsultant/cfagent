@@ -21,14 +21,14 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
+import { resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
+import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 

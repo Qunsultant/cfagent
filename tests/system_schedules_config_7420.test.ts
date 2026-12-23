@@ -40,7 +40,7 @@ import {
   reconcileSystemScheduleRecords,
   systemScheduleSeedSpecs,
 } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 
 const CONFIG_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),

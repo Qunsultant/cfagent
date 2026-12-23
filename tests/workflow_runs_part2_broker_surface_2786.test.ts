@@ -28,7 +28,7 @@ import {
   stageLabel,
   type WorkflowRun,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { STOCK_STAGE_IDS } from "../src/supra/supraflo/core/stageMessage";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { documentRunSource } from "../src/client/docsAndReports";

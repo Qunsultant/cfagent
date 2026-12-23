@@ -3489,35 +3489,35 @@
     "wave": "S-U7"
   },
   "iaaa-admin-aliases": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-badge": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-badge-kind": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-label": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-note": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-panel": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-summary": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "iaaa-admin-table": {
-    "file": "src/client/iaaaAdminPanel.deprecated.css",
+    "file": "archive/src/client/iaaaAdminPanel.deprecated.css",
     "wave": "S-U5"
   },
   "icon-only-logout": {
@@ -4043,79 +4043,79 @@
     "wave": "S-U7"
   },
   "lup-confirm-text": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-desc": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item-count": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item-meta": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item-recent": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item-tenants": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item-times": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-item-user": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-list": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-loading": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-note": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-panel": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-session": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-session-actions": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-session-id": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-session-provider": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-session-times": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "lup-sessions": {
-    "file": "src/client/loggedInUsersPanel.deprecated.css",
+    "file": "archive/src/client/loggedInUsersPanel.deprecated.css",
     "wave": "S-U5"
   },
   "magenta": {
@@ -6546,71 +6546,71 @@
     "wave": "S-U7"
   },
   "rgp-confirm-text": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-desc": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-email-field": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-grant-form": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-grant-row": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-item": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-item-actions": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-item-meta": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-item-role": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-item-times": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-item-user": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-list": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-loading": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-panel": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-role-field": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-target-field": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rgp-tenant-field": {
-    "file": "src/client/roleGrantsPanel.deprecated.css",
+    "file": "archive/src/client/roleGrantsPanel.deprecated.css",
     "wave": "S-U5"
   },
   "rho": {
@@ -8109,111 +8109,111 @@
     "wave": "S-U9"
   },
   "stp-confirm-text": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-desc": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-expiry-field": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item-actions": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item-label": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item-meta": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item-prefix": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item-scope": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-item-times": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-label-field": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-list": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-loading": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-mint-form": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-mint-row": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-panel": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-roles": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-roles-label": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-roles-list": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-roles-note": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-secret": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-secret-actions": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-secret-label": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-secret-note": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-secret-value": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-tenant-field": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "stp-tier-field": {
-    "file": "src/client/serviceTokensPanel.deprecated.css",
+    "file": "archive/src/client/serviceTokensPanel.deprecated.css",
     "wave": "S-U5"
   },
   "strat-action-chip": {

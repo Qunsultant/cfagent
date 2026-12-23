@@ -26,7 +26,7 @@ import {
   buildWorkflowRuns,
   httpRequestRunIdentity,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 function httpJob(over: Partial<WorkflowRunJobRow> & { payload: Record<string, unknown> }): WorkflowRunJobRow {
   const { payload, ...rest } = over;

@@ -6,9 +6,11 @@ import path from "node:path";
 
 // Behaviour tests for successor-proof mode (#8112): a merged successor that
 // declares `Supersedes #<old>` closes the old PR automatically iff same issue
-// + every old functional file carries named successor merge-tree absorption evidence
-// (identical/moved/deleted/obsolete). Successor file-subset alone, a
-// `superseded` label, or an unmerged successor never passes.
+// + every old functional file carries named successor merge-tree absorption
+// evidence (identical/moved/deleted/successor-evolved/obsolete), judged in
+// the union over a possibly joint successor set. Successor file-subset
+// alone, a `superseded` label, any unmerged joint successor, or a single
+// uncovered old-delta hunk never passes.
 const scriptPath = path.resolve(__dirname, "../scripts/ci/verify_pr_closure.py");
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
@@ -29,38 +31,68 @@ function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   }
 }
 
-
 const bundleScriptPath = path.resolve(
   __dirname,
   "../scripts/ci/superseded_proof_bundle.sh",
 );
 
-// Run superseded_proof_bundle.sh against a stubbed `gh` CLI.
-function runBundle(opts: { merged: boolean; mergeBlob: string; mainBlob: string }) {
+type BundleScenario = {
+  pulls: Record<string, { json: Record<string, unknown>; files: string[] }>;
+  blobs?: Record<string, string>;
+  contents?: Record<string, string>;
+  trees?: Record<string, [string, string][]>;
+  compare?: { files: { filename: string; patch?: string }[] };
+};
+
+// Run superseded_proof_bundle.sh against a stubbed `gh` CLI (node stub
+// driven by a scenario JSON: PR payloads/files, blob shas per
+// path@ref, file contents per path@ref, merge trees, compare patch).
+function runBundleScenario(
+  oldPr: string,
+  successorList: string,
+  scenario: BundleScenario,
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "superseded-bundle-"));
-  const stub = `#!/usr/bin/env bash
-# args: api [--paginate] <endpoint> [--jq <expr>]
-endpoint=""
-for a in "$@"; do case "$a" in repos/*) endpoint="$a" ;; esac; done
-case "$endpoint" in
-  *"/pulls/1/files"*) echo 'src/a.ts' ;;
-  *"/pulls/2/files"*) echo 'src/a.ts' ;;
-  *"/issues/1/comments"*) : ;;
-  *"/pulls/1") echo '{"head":{"sha":"oldhead"},"base":{"sha":"oldbase"},"title":"Old (#8112)","body":"Refs #8112","labels":[]}' ;;
-  *"/pulls/2") echo '{"merged":${opts.merged},"merge_commit_sha":${opts.merged ? '"mergesha"' : "null"},"base":{"ref":"main"},"title":"New (#8112)","body":"Fixes #8112\\nSupersedes #1"}' ;;
-  *"/contents/src/a.ts?ref=oldhead") echo "blobA" ;;
-  *"/contents/src/a.ts?ref=mergesha") echo "${opts.mergeBlob}" ;;
-  *"/contents/src/a.ts?ref=main") echo "${opts.mainBlob}" ;;
-  *"/contents/src/a.ts?ref=oldbase") echo "blobBase" ;;
-  *"/git/trees/mergesha"*) printf '${opts.mergeBlob}\tsrc/a.ts\n' ;;
-  *"/git/trees/main"*) printf '${opts.mainBlob}\tsrc/a.ts\n' ;;
-  *) echo "stub gh: unhandled $endpoint" >&2; exit 1 ;;
-esac
+  const configPath = path.join(dir, "scenario.json");
+  fs.writeFileSync(configPath, JSON.stringify(scenario));
+  const stub = `#!/usr/bin/env node
+const fs = require("fs");
+const scenario = JSON.parse(fs.readFileSync(${JSON.stringify(configPath)}, "utf-8"));
+const args = process.argv.slice(2);
+const endpoint = args.find((a) => a.startsWith("repos/")) || "";
+const jqIdx = args.indexOf("--jq");
+const jq = jqIdx >= 0 ? args[jqIdx + 1] : "";
+let m;
+if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
+  console.log((scenario.pulls[m[1]]?.files || []).join("\\n"));
+} else if (/\\/issues\\/\\d+\\/comments/.test(endpoint)) {
+  // no comments
+} else if ((m = endpoint.match(/\\/pulls\\/(\\d+)$/))) {
+  console.log(JSON.stringify(scenario.pulls[m[1]].json));
+} else if ((m = endpoint.match(/\\/contents\\/(.+)\\?ref=(.+)$/))) {
+  const key = decodeURIComponent(m[1]) + "@" + m[2];
+  if (jq.includes(".sha")) {
+    console.log((scenario.blobs || {})[key] || "");
+  } else {
+    const text = (scenario.contents || {})[key] || "";
+    console.log(JSON.stringify({ content: Buffer.from(text).toString("base64") }));
+  }
+} else if ((m = endpoint.match(/\\/git\\/trees\\/([^?]+)/))) {
+  for (const [sha, p] of (scenario.trees || {})[m[1]] || []) {
+    console.log(sha + "\\t" + p);
+  }
+} else if (endpoint.includes("/compare/")) {
+  if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
+  console.log(JSON.stringify(scenario.compare));
+} else {
+  console.error("stub gh: unhandled " + endpoint);
+  process.exit(1);
+}
 `;
   fs.writeFileSync(path.join(dir, "gh"), stub, { mode: 0o755 });
   const out = path.join(dir, "bundle.json");
   try {
-    execFileSync("bash", [bundleScriptPath, "1", "2", out], {
+    execFileSync("bash", [bundleScriptPath, oldPr, successorList, out], {
       encoding: "utf-8",
       env: {
         ...process.env,
@@ -72,6 +104,53 @@ esac
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+function runBundle(opts: {
+  merged: boolean;
+  mergeBlob: string;
+  mainBlob: string;
+  mergeContent?: string;
+  patch?: string;
+}) {
+  return runBundleScenario("1", "2", {
+    pulls: {
+      "1": {
+        json: {
+          head: { sha: "oldhead" },
+          base: { sha: "oldbase" },
+          title: "Old (#8112)",
+          body: "Refs #8112",
+          labels: [],
+        },
+        files: ["src/a.ts"],
+      },
+      "2": {
+        json: {
+          merged: opts.merged,
+          merge_commit_sha: opts.merged ? "mergesha" : null,
+          base: { ref: "main" },
+          title: "New (#8112)",
+          body: "Fixes #8112\nSupersedes #1",
+        },
+        files: ["src/a.ts"],
+      },
+    },
+    blobs: {
+      "src/a.ts@oldhead": "blobA",
+      "src/a.ts@mergesha": opts.mergeBlob,
+      "src/a.ts@main": opts.mainBlob,
+      "src/a.ts@oldbase": "blobBase",
+    },
+    contents: { "src/a.ts@mergesha": opts.mergeContent ?? "" },
+    trees: {
+      mergesha: [[opts.mergeBlob, "src/a.ts"]],
+      main: [[opts.mainBlob, "src/a.ts"]],
+    },
+    compare: opts.patch
+      ? { files: [{ filename: "src/a.ts", patch: opts.patch }] }
+      : undefined,
+  });
 }
 
 const identical = (path: string) => ({
@@ -429,6 +508,7 @@ describe("successor-proof verifier (#8112)", () => {
         kind: "identical",
         evidence:
           "old-head blob blobA identical in successor merge tree mergesha",
+        successor_pr: 2,
       },
     ]);
     // Inverse: identical on current main but NOT absorbed at merge
@@ -483,5 +563,341 @@ describe("successor-proof verifier (#8112)", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  const evolved = (path: string, overrides: Record<string, unknown> = {}) => ({
+    path,
+    kind: "successor-evolved",
+    successor_prs: [8248],
+    hunks_total: 2,
+    hunks_covered: 2,
+    delta_lines_total: 5,
+    delta_lines_covered: 5,
+    evidence:
+      "successor-evolved shared file: all 2 old-delta hunk(s) vs old base " +
+      "covered in successor merge tree union #8248@mergesha",
+    ...overrides,
+  });
+
+  it("passes successor-evolved shared file with every old-delta hunk covered", () => {
+    // CEO five predecessors of #8308 pattern: shared files evolved in
+    // the successor merge tree (main movement reconciled), so no
+    // identical blob — but every old-delta hunk vs old base is present.
+    const { status, stdout } = runProof({
+      ...base,
+      absorption: [evolved("src/a.ts"), identical("tests/a.test.ts")],
+      old_delta: [
+        { path: "src/a.ts", hunks_total: 2, delta_lines_total: 5 },
+      ],
+    });
+    expect(status).toBe(0);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(true);
+    expect(result.absorption[0].kind).toBe("successor-evolved");
+    expect(result.absorption[0].hunks_covered).toBe(2);
+    const md = runProof(
+      { ...base, absorption: [evolved("src/a.ts"), identical("tests/a.test.ts")] },
+      ["--proof-markdown"],
+    );
+    expect(md.stdout).toContain("old-delta hunks 2/2");
+  });
+
+  it("fails successor-evolved with one uncovered hunk (held pattern, fail closed)", () => {
+    // Held #8067/#8073/#8069 pattern: a hunk the successor dropped or
+    // reconciled away is unabsorbed delta, never excused by touch.
+    const { status, stdout } = runProof({
+      ...base,
+      absorption: [
+        evolved("src/a.ts", { hunks_covered: 1, delta_lines_covered: 3 }),
+        identical("tests/a.test.ts"),
+      ],
+    });
+    expect(status).toBe(1);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(false);
+    expect(result.unabsorbed_functional).toEqual(["src/a.ts"]);
+    expect(result.message).toContain("hunks uncovered");
+  });
+
+  it("fails successor-evolved that is not a shared file or names no successor", () => {
+    const notShared = runProof({
+      ...base,
+      old_files: ["src/only-old.ts"],
+      successor_files: ["src/other.ts"],
+      absorption: [evolved("src/only-old.ts")],
+    });
+    expect(notShared.status).toBe(1);
+    expect(JSON.parse(notShared.stdout).message).toContain("shared-file");
+    const unnamed = runProof({
+      ...base,
+      absorption: [
+        evolved("src/a.ts", { successor_prs: [] }),
+        identical("tests/a.test.ts"),
+      ],
+    });
+    expect(unnamed.status).toBe(1);
+    expect(JSON.parse(unnamed.stdout).message).toContain(
+      "contributing successor",
+    );
+    const outsideSet = runProof({
+      ...base,
+      absorption: [
+        evolved("src/a.ts", { successor_prs: [9999] }),
+        identical("tests/a.test.ts"),
+      ],
+    });
+    expect(outsideSet.status).toBe(1);
+    expect(JSON.parse(outsideSet.stdout).message).toContain(
+      "outside the bundle successor set",
+    );
+  });
+
+  const jointBundle = {
+    old_pr: 7813,
+    successors: [
+      {
+        pr: 8242,
+        merged: true,
+        merge_commit: "merge8242",
+        files: ["src/a.ts"],
+        text: "Part one (#7000)\nRefs #7000\nSupersedes #7813 jointly with #8296",
+      },
+      {
+        pr: 8296,
+        merged: true,
+        merge_commit: "merge8296",
+        files: ["src/b.ts"],
+        text: "Part two (#7000)\nRefs #7000\nJoint-Successors: #8242, #8296",
+      },
+    ],
+    old_files: ["src/a.ts", "src/b.ts"],
+    old_text: "Joint work (#7000)\nRefs #7000",
+    old_comments: "Content successor: #8242 and successor #8296 jointly.",
+    absorption: [
+      {
+        path: "src/a.ts",
+        kind: "identical",
+        successor_pr: 8242,
+        evidence: "old-head blob identical in successor merge tree merge8242",
+      },
+      {
+        path: "src/b.ts",
+        kind: "successor-evolved",
+        successor_prs: [8296],
+        hunks_total: 1,
+        hunks_covered: 1,
+        delta_lines_total: 3,
+        delta_lines_covered: 3,
+        evidence:
+          "successor-evolved shared file: all 1 old-delta hunk(s) vs old base covered in successor merge tree union #8296@merge8296",
+      },
+    ],
+  };
+
+  it("passes joint successors as a union (CTO #7813 via #8242 + #8296)", () => {
+    const { status, stdout } = runProof(jointBundle);
+    expect(status).toBe(0);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(true);
+    expect(result.joint_successors).toBe(true);
+    expect(result.successor_prs).toEqual([8242, 8296]);
+    const md = runProof(jointBundle, ["--proof-markdown"]);
+    expect(md.stdout).toContain("joint=8242,8296");
+    expect(md.stdout).toContain("Successor PR: #8296");
+  });
+
+  it("fails closed when any joint successor is unmerged", () => {
+    const unmerged = {
+      ...jointBundle,
+      successors: [
+        jointBundle.successors[0],
+        { ...jointBundle.successors[1], merged: false, merge_commit: "" },
+      ],
+    };
+    const { status, stdout } = runProof(unmerged);
+    expect(status).toBe(1);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(false);
+    expect(result.message).toContain("#8296 is not merged");
+    expect(result.message).toContain("every joint successor");
+  });
+
+  it("fails closed when a declared joint successor is missing from the bundle", () => {
+    const partial = {
+      ...jointBundle,
+      successors: [jointBundle.successors[0]],
+      absorption: [jointBundle.absorption[0]],
+      old_files: ["src/a.ts"],
+    };
+    const { status, stdout } = runProof(partial);
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).message).toContain(
+      "declared joint successor(s) [8296] missing",
+    );
+  });
+
+  it("fails closed on an undeclared joint successor", () => {
+    const undeclared = {
+      ...jointBundle,
+      old_comments: "",
+      successors: [
+        jointBundle.successors[0],
+        {
+          ...jointBundle.successors[1],
+          text: "Part two (#7000)\nRefs #7000",
+        },
+      ],
+    };
+    // #8242's jointly-with line declares #8296 as a joint member, so
+    // remove it too: then #8296 has no declaration at all.
+    undeclared.successors = [
+      {
+        ...jointBundle.successors[0],
+        text: "Part one (#7000)\nRefs #7000\nSupersedes #7813",
+      },
+      undeclared.successors[1],
+    ];
+    const { status, stdout } = runProof(undeclared);
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).message).toContain(
+      "no successor declaration for [8296]",
+    );
+  });
+
+  it("parses Joint-Successors declarations", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "joint-parse-"));
+    const file = path.join(dir, "body.md");
+    fs.writeFileSync(
+      file,
+      "Joint-Successors: #8242, #8296\n" +
+        "Supersedes #7813 jointly with #8300\n" +
+        "Prose about joint successors #9999 does not count.\n",
+    );
+    try {
+      const stdout = execFileSync(
+        "python3",
+        [scriptPath, "--parse-joint-successors", file],
+        { encoding: "utf-8" },
+      );
+      expect(stdout.trim().split("\n")).toEqual(["8242", "8296", "8300"]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("bundle builder emits successor-evolved evidence from old-delta hunks", () => {
+    const patch =
+      "@@ -1,3 +1,4 @@\n context();\n+export const evolved = true;\n" +
+      "-oldLine();\n keep();\n@@ -10,2 +11,3 @@\n keep2();\n" +
+      "+export const second = 2;\n";
+    const bundle = runBundle({
+      merged: true,
+      mergeBlob: "blobEvolved",
+      mainBlob: "blobMain",
+      mergeContent:
+        "context();\nexport const evolved = true;\nkeep();\n" +
+        "export const second = 2;\nconst successorOnly = 1;\n",
+      patch,
+    });
+    expect(bundle.old_delta).toEqual([
+      { path: "src/a.ts", hunks_total: 2, delta_lines_total: 3 },
+    ]);
+    expect(bundle.absorption).toHaveLength(1);
+    expect(bundle.absorption[0].kind).toBe("successor-evolved");
+    expect(bundle.absorption[0].hunks_covered).toBe(2);
+    expect(bundle.absorption[0].successor_prs).toEqual([2]);
+    // And the verifier accepts the bundle the builder produced.
+    expect(runProof(bundle).status).toBe(0);
+
+    // One hunk dropped by the successor: no evidence, verifier FAIL.
+    const dropped = runBundle({
+      merged: true,
+      mergeBlob: "blobEvolved",
+      mainBlob: "blobMain",
+      mergeContent: "context();\nexport const evolved = true;\nkeep();\n",
+      patch,
+    });
+    expect(dropped.absorption).toEqual([]);
+    expect(runProof(dropped).status).toBe(1);
+  });
+
+  it("bundle builder unions joint successors and fails closed on any unmerged", () => {
+    const scenario = (secondMerged: boolean): BundleScenario => ({
+      pulls: {
+        "1": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "oldbase" },
+            title: "Old (#7813)",
+            body: "Refs #7813\nJoint-Successors: #2, #3",
+            labels: [],
+          },
+          files: ["src/a.ts", "src/b.ts"],
+        },
+        "2": {
+          json: {
+            merged: true,
+            merge_commit_sha: "merge2",
+            title: "Part one (#7813)",
+            body: "Refs #7813\nSupersedes #1 jointly with #3",
+          },
+          files: ["src/a.ts"],
+        },
+        "3": {
+          json: {
+            merged: secondMerged,
+            merge_commit_sha: secondMerged ? "merge3" : null,
+            title: "Part two (#7813)",
+            body: "Refs #7813\nJoint-Successors: #2, #3",
+          },
+          files: ["src/b.ts"],
+        },
+      },
+      blobs: {
+        "src/a.ts@oldhead": "blobA",
+        "src/a.ts@merge2": "blobA",
+        "src/a.ts@merge3": "blobOther",
+        "src/a.ts@oldbase": "blobBaseA",
+        "src/b.ts@oldhead": "blobB",
+        "src/b.ts@merge2": "blobOther",
+        "src/b.ts@merge3": "blobBEvolved",
+        "src/b.ts@oldbase": "blobBaseB",
+      },
+      contents: {
+        "src/b.ts@merge3": "keep();\nexport const joint = true;\n",
+      },
+      trees: {
+        merge2: [["blobA", "src/a.ts"]],
+        merge3: [["blobBEvolved", "src/b.ts"]],
+      },
+      compare: {
+        files: [
+          { filename: "src/a.ts", patch: "@@ -1 +1 @@\n+export const a = 1;\n" },
+          {
+            filename: "src/b.ts",
+            patch: "@@ -1,2 +1,3 @@\n keep();\n+export const joint = true;\n",
+          },
+        ],
+      },
+    });
+    const bundle = runBundleScenario("1", "2,3", scenario(true));
+    expect(bundle.successors.map((s: any) => s.pr)).toEqual([2, 3]);
+    expect(bundle.successor_merged).toBe(true);
+    expect(
+      bundle.absorption.map((a: any) => [a.path, a.kind]),
+    ).toEqual([
+      ["src/a.ts", "identical"],
+      ["src/b.ts", "successor-evolved"],
+    ]);
+    expect(runProof(bundle).status).toBe(0);
+
+    const unmerged = runBundleScenario("1", "2,3", scenario(false));
+    expect(unmerged.successor_merged).toBe(false);
+    expect(unmerged.absorption).toEqual([]);
+    const verdict = runProof(unmerged);
+    expect(verdict.status).toBe(1);
+    expect(JSON.parse(verdict.stdout).message).toContain(
+      "#3 is not merged",
+    );
   });
 });
