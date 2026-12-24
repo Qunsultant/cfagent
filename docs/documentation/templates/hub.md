@@ -9,7 +9,7 @@ links:
   master-entry: ../../index.md
   plans: ../../plans/<hub>-plans.md
   architecture: ../../architecture/<domain>/<hub>-architecture.md
-  design: ../../architecture/design/<hub>-design.md
+  design: ../../architecture/solution/<hub>-design.md
 issue: "#<tracking issue>"
 ---
 
@@ -38,7 +38,7 @@ through doors (API/MCP) only.
 |---|---|---|
 | Plans | [../../plans/<hub>-plans.md](../../plans/<hub>-plans.md) | |
 | Architecture | [../../architecture/<domain>/<hub>-architecture.md](../../architecture/<domain>/<hub>-architecture.md) | |
-| Design | [../../architecture/design/<hub>-design.md](../../architecture/design/<hub>-design.md) | |
+| Design | [../../architecture/solution/<hub>-design.md](../../architecture/solution/<hub>-design.md) | |
 | ADRs | `../../architecture/adr/<domain>/` (per domain, never flat) | |
 
 Plans are created first and list the documents to create. Architecture and

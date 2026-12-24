@@ -65,7 +65,7 @@ named enforcement, and named evidence.
 
 Architecture is structure — components, planes, relationships, and
 flow. A standard is enforceable rules. Design documents live in
-`architecture/design/`, never as sections of an architecture
+`architecture/solution/`, never as sections of an architecture
 document. Agentic structure lives in the agentic architecture, not in
 the agentic standard.
 
@@ -73,8 +73,8 @@ the agentic standard.
 |---|---|
 | Overall architecture | [architecture/enterprise/ADD.md](architecture/enterprise/ADD.md) (§16 consolidated target architecture; §10.1 fifteen-factor numbering authority) |
 | Agentic architecture | [architecture/agentic/agentic-architecture.md](architecture/agentic/agentic-architecture.md) (§11 consolidated agentic structure) |
-| Agentic product design | [architecture/design/agentic-product-design.md](architecture/design/agentic-product-design.md) |
-| UX design | [architecture/design/ux-design.md](architecture/design/ux-design.md) |
+| Agentic product design | [architecture/solution/agentic-product-solution.md](architecture/solution/agentic-product-solution.md) |
+| UX design | [architecture/solution/ux-solution.md](architecture/solution/ux-solution.md) |
 | UX architecture | [architecture/UX/ux-architecture.md](architecture/UX/ux-architecture.md) |
 | Enforceable rules | [architecture/standards/standards.md](architecture/standards/standards.md) catalogue, one standard per aspect |
 
@@ -130,24 +130,24 @@ design — named `<hub>-plans.md`, `<hub>-architecture.md`, and
 `<hub>-design.md`, plus its hub document and the owning lane's
 fleet-memory document, in the homes defined in
 [agents/document-index.md](agents/document-index.md#hub-document-naming-and-homes).
-Capability chapters live inside the hub architecture/design documents;
+Capability chapters live inside the hub architecture/solution documents;
 capability documents themselves are **not absorbed** (see below).
 
 SecHub is the first instance of this pattern; every other hub follows it.
 
 | Hub | Owner lane | Plans | Architecture | Design | Hub | Fleet memory | Status |
 |---|---|---|---|---|---|---|---|
-| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/design/sechub-design.md](architecture/design/sechub-design.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
-| OrgHub | CEO-aimp | `plans/orghub-plans.md` | `architecture/strategy/orghub-architecture.md` | `architecture/design/orghub-design.md` | [supra/hubs/orghub.md](supra/hubs/orghub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
-| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/design/tekhub-design.md` | [supra/hubs/tekhub.md](supra/hubs/tekhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
-| FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/design/finhub-design.md` | — | — | Follows SecHub pattern |
-| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/design/opshub-design.md` | [supra/hubs/opshub.md](supra/hubs/opshub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
-| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/design/exphub-design.md` | [supra/hubs/exphub.md](supra/hubs/exphub.md) | — | Follows SecHub pattern |
-| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/design/wishub-design.md` | — | — | Follows SecHub pattern |
-| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/design/invhub-design.md` | [supra/hubs/invhub.md](supra/hubs/invhub.md) | — | Follows SecHub pattern |
-| GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/design/grchub-design.md` | — | — | Follows SecHub pattern |
-| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/design/bizhub-design.md` | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
-| RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/design/rsihub-design.md` | — | — | Follows SecHub pattern |
+| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/solution/sechub-solution.md](architecture/solution/sechub-solution.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
+| OrgHub | CEO-aimp | `plans/orghub-plans.md` | `architecture/strategy/orghub-architecture.md` | `architecture/solution/orghub-solution.md` | [supra/hubs/orghub.md](supra/hubs/orghub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/solution/tekhub-solution.md` | [supra/hubs/tekhub.md](supra/hubs/tekhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/solution/finhub-solution.md` | — | — | Follows SecHub pattern |
+| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/solution/opshub-solution.md` | [supra/hubs/opshub.md](supra/hubs/opshub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/solution/exphub-solution.md` | [supra/hubs/exphub.md](supra/hubs/exphub.md) | — | Follows SecHub pattern |
+| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/solution/wishub-solution.md` | — | — | Follows SecHub pattern |
+| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/solution/invhub-solution.md` | [supra/hubs/invhub.md](supra/hubs/invhub.md) | — | Follows SecHub pattern |
+| GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/solution/grchub-solution.md` | — | — | Follows SecHub pattern |
+| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/solution/bizhub-solution.md` | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/solution/rsihub-solution.md` | — | — | Follows SecHub pattern |
 
 A hub row is added (or its status changed from "follows" to linked) in the
 same PR that creates that hub's plans document. Plans come first: the plans
@@ -180,7 +180,7 @@ here.
 
 Consolidated source documents move to repo-root `archive/`, **path-mirrored**
 (the archived path mirrors the original `docs/…` path), only **after**
-consolidation into plans/architecture/design and a reference sweep proving
+consolidation into plans/architecture/solution and a reference sweep proving
 zero stale pointers. Nothing is archived before it is consolidated, and
 nothing is simply deleted. See
 [documentation/process.md](documentation/process.md).
@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 86. Documents listed in folder indexes: 775.
+Folders: 85. Documents listed in folder indexes: 773.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -267,7 +267,6 @@ Folders: 86. Documents listed in folder indexes: 775.
 | docs/architecture/code/ | 21 | [architecture/code/index.md](architecture/code/index.md) |
 | docs/architecture/data/ | 19 | [architecture/data/index.md](architecture/data/index.md) |
 | docs/architecture/data/assessment/ | 2 | [architecture/data/assessment/index.md](architecture/data/assessment/index.md) |
-| docs/architecture/design/ | 32 | [architecture/design/index.md](architecture/design/index.md) |
 | docs/architecture/enterprise/ | 9 | [architecture/enterprise/index.md](architecture/enterprise/index.md) |
 | docs/architecture/enterprise/assessment/ | 4 | [architecture/enterprise/assessment/index.md](architecture/enterprise/assessment/index.md) |
 | docs/architecture/evolution/ | 2 | [architecture/evolution/index.md](architecture/evolution/index.md) |
@@ -293,7 +292,7 @@ Folders: 86. Documents listed in folder indexes: 775.
 | docs/architecture/security/todo/measurements/ | 4 | [architecture/security/todo/measurements/index.md](architecture/security/todo/measurements/index.md) |
 | docs/architecture/security/todo/other-lane/ | 16 | [architecture/security/todo/other-lane/index.md](architecture/security/todo/other-lane/index.md) |
 | docs/architecture/security/todo/records/ | 15 | [architecture/security/todo/records/index.md](architecture/security/todo/records/index.md) |
-| docs/architecture/solution/ | 2 | [architecture/solution/index.md](architecture/solution/index.md) |
+| docs/architecture/solution/ | 32 | [architecture/solution/index.md](architecture/solution/index.md) |
 | docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/strategy/ | 2 | [architecture/strategy/index.md](architecture/strategy/index.md) |

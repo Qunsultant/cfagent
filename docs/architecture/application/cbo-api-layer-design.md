@@ -181,7 +181,7 @@ E6).
   narrows-never-widens) — live wiring DELIBERATELY STAGED.
 - G-AUD-3 (system-principal login threading) is explicitly NOT closed
   (`docs/architecture/security/todo/records/tool-attribution-audit-1763.md` G-AUD-3;
-  `docs/architecture/design/sechub-design.md` R4); `system:` actors
+  `docs/architecture/solution/sechub-solution.md` R4); `system:` actors
   exist only as provenance strings (e.g. `system:bootstrap` in
   `authz.md` §3).
 

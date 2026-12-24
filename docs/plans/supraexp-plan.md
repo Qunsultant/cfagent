@@ -7,8 +7,8 @@ version: 1.0.0
 standards: [TOGAF-10]
 links:
   master-entry: ../index.md
-  architecture: ../architecture/design/supraexp-design.md
-  design: ../architecture/design/supraexp-design.md
+  architecture: ../architecture/solution/supraexp-solution.md
+  design: ../architecture/solution/supraexp-solution.md
 issue: "#7838"
 ---
 
@@ -17,7 +17,7 @@ issue: "#7838"
 <!--
 Template: docs/documentation/templates/plans.md
 Home:     docs/plans/supraexp-plan.md (capability plan, nomenclature
-          mirroring docs/architecture/design/supraexp-design.md;
+          mirroring docs/architecture/solution/supraexp-solution.md;
           hub plans document is docs/plans/exphub-plans.md per
           docs/agents/document-index.md)
 Rules:    ../agents/document-index.md
@@ -46,7 +46,7 @@ platform, consuming every other capability through doors only.
 |---|---|---|---|
 | `supraexp-plan.md` (this file) | `docs/plans/` | active | #7838 |
 | `exphub-plans.md` | `docs/plans/` | planned (hub plans, indexes capability plans) | #7672 |
-| `supraexp-design.md` | `docs/architecture/design/` | active | #7838 |
+| `supraexp-design.md` | `docs/architecture/solution/` | active | #7838 |
 | Capability document `supraexp.md` | `docs/supra/` | active | #7672 |
 | Ways `supraexp-supraway.md` | `docs/supra/supraways/` | active | #7672 |
 
@@ -140,7 +140,7 @@ identification and doc-sync in the same PR.
   canonical SupraReg pickers everywhere; singularity — one home for
   everything; EquityHub structure-first. Its inventory/design detail
   remains the record in archive and in
-  `docs/architecture/design/supraexp-design.md`; this plan owns
+  `docs/architecture/solution/supraexp-solution.md`; this plan owns
   priority and sequence only.
 
 Priorities above re-order that combined work; they do not cancel it.

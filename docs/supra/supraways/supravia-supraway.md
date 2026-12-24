@@ -131,7 +131,7 @@ Worker service dispatch over the same doors, and the product
 catalogue listing never reads the A2A card — listing is registry
 data, decoupled from the agentic surface. This is the door contract
 of the #5828 ScreenerAgent deprecation (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one schema, every door generated. **Determinism:**
 generation determinism — same schema, same doors, every build.
 **Dispatch:** API, MCP, chat, schedule, event, A2A — named doors
@@ -161,7 +161,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs doors in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraVia.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated
@@ -183,7 +183,7 @@ The way is defined by #7388/#7390; its mechanism is on main (typed client, gener
 Every door path is generated from its registry entry's typed
 resource declaration per the resource-path grammar
 (Qunsultant/cfagent#7925; full standard in
-`docs/architecture/design/supravia-design.md` "Resource-path
+`docs/architecture/solution/supravia-solution.md` "Resource-path
 grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
 methods carry the verb, identity in the path never the body,
 colon custom methods allowlisted, singletons declared singular,
@@ -248,7 +248,7 @@ documentation PR. The code conforms to the design: when a slice
 changes a door, a name, a schema, or a contract, the same PR
 updates the capability doc (`docs/supra/<capability>.md`), the
 SupraWay (`docs/supra/supraways/<capability>-supraway.md`), and
-the design doc (`docs/architecture/design/<capability>-design.md`)
+the design doc (`docs/architecture/solution/<capability>-design.md`)
 so the three never disagree with the shipped code or with each
 other (three-document sync, `docs/agents/documentation-promotion.md`
 §6). A design-only change waits for — or is folded into — the code

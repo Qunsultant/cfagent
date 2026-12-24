@@ -10,7 +10,7 @@ govern: every capability, the composition manifest, the operation
 model, identity and persona enforcement, execution, timing, records,
 data, reports, payment, errors, migration, surface replacement,
 deployment, and control are each specified here in full. Capability
-definitions live in [`../../supra/`](../../supra/), ownership in
+definitions live in [`../../supra/`](../../supra), ownership in
 [`../../supra/suprahub.md`](../../supra/suprahub.md), the base platform
 in [`../../supra/suprapod.md`](../../supra/suprapod.md). This document
 restates none of their text; it specifies how they compose into one
@@ -635,7 +635,7 @@ evidence.
 
 Every capability slice updates its capability doc
 (`docs/supra/<capability>.md`), design doc
-(`docs/architecture/design/<capability>-design.md`), and SupraWays
+(`docs/architecture/solution/<capability>-design.md`), and SupraWays
 (`docs/supra/supraways/<capability>-supraway.md`) in the same PR, and
 points at this composition design where the slice composes into a
 solution. Documentation rides the code PR that implements it; there

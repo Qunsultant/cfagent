@@ -2,7 +2,7 @@
 
 Ways owned by SupraTik. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supratik-SW-<n>`) so lanes updating concurrently cannot collide.
 
-Capability: SupraTik (TekHub-owned, [`../suprahub.md`](../suprahub.md)). Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/design/supratik-design.md`](../../architecture/design/supratik-design.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
+Capability: SupraTik (TekHub-owned, [`../suprahub.md`](../suprahub.md)). Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/solution/supratik-solution.md`](../../architecture/solution/supratik-solution.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
 
 ## Governing ways
 
@@ -90,7 +90,7 @@ Consumers address `@supra/tik`, never a file inside `src/supra/supratik/`.
 One barrel, one alias map (tsconfig + vite), one SupraReg module-binding
 entry, kept in agreement by pin test; everything inside the tree can be
 reorganized behind the barrel without a consumer change. Grounded by
-decision 12 (`docs/architecture/design/single-registry-module-resolution.md`)
+decision 12 (`docs/architecture/solution/single-registry-module-resolution.md`)
 as landed in #7215.
 
 **Intent:** one import surface so the capability's internals stay free to
@@ -106,7 +106,7 @@ triggers fire into SupraFlo (supratik-SW-1) and the slot claim is one
 D1 record keyed by userLogin + slot, replacing
 `claimScheduledExecution` and the `isScreenRunning` DO probe in the
 #5828 ScreenerAgent deprecation (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 A second claim for the same slot refuses by the record, not by asking
 a Durable Object whether a screen is running. **Intent:** one claim,
 one record, no probe. **Determinism:** deterministic claim.
@@ -137,7 +137,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs scheduling and claims in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraTik.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated

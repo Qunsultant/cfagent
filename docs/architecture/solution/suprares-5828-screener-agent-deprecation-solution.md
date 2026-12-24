@@ -378,8 +378,8 @@ is built:
 ## 14. Drizzle consumption — preferred way and variations retired
 
 The preferred way, as posted in
-[`suprapub-design.md`](suprapub-design.md) and
-[`supratik-design.md`](supratik-design.md) and stated as
+[`suprapub-design.md`](suprapub-solution.md) and
+[`supratik-design.md`](../design/supratik-design.md) and stated as
 suprarec-SW-3 (the data-layer way): **Drizzle schema is the single
 source of truth; drizzle-kit generates every migration, never
 hand-written; drizzle-zod generates door schemas from the tables; one

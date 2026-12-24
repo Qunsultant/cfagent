@@ -51,7 +51,7 @@ Screener latest, history, and task records read the D1 run ledger and
 nothing else: `getLatest`, `getHistory`, and the task lifecycle leave
 ScreenerAgent in the #5828 deprecation and answer from SupraRec run
 records (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 DO history stays frozen and unread; no data migration, no backfill
 (suprares-SW-7, suprares-SW-21). **Intent:** one ledger answers every
 screener read. **Determinism:** deterministic read over recorded runs.
@@ -81,7 +81,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs the run ledger in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraRec.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated

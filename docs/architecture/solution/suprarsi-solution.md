@@ -457,7 +457,7 @@ Fold into this document (agent design duplicates):
 - docs/agents/think-roles-decision.md
 - docs/agents/adaptive-RSI.md, docs/agents/agentic-RSI.md
   (RSI design parts; governance parts to SupraRSI way)
-- docs/architecture/design/suprarsi-design.md (agent-design parts)
+- docs/architecture/solution/suprarsi-solution.md (agent-design parts)
 
 Keep separate, link not fold (different concern):
 - docs/agentic-org/* role/platform/collaboration docs (org, not

@@ -117,7 +117,7 @@ carries a barrel.
 ## Direct generated doors (#7838, 2026-12-17)
 
 Caller -> generated door -> service, per suprahub-SW-22; composition
-design in [`full-stack-design.md`](full-stack-design.md). The screener
+design in [`full-stack-design.md`](full-stack-solution.md). The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
 `mcp_screener_<operation>`, OpenAPI, catalogue registration, and the

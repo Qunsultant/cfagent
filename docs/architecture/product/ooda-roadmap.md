@@ -74,7 +74,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
   - KPI: **report self-contradiction incidents = 0** in 30 days; **PDF render success ≥ 99.5%**.
   - Adoption: **evaluate score present on 100% of completed runs** (it is the input to I6's quality loop).
   - Performance: stage-row read p95 **< 300 ms**; page first paint **< 1.0 s**.
-- **Artefacts / standards.** Design note in `docs/architecture/design/`; a survey of the 0 ms stage path in `docs/architecture/survey/` if the root cause crosses families; ADR only if the step-param contract changes shape (`docs/architecture/adr/`); code per `docs/architecture/standards/standards.md` (design by contract at the step boundary), tests + pins, changelog fragment, gitops flow.
+- **Artefacts / standards.** Design note in `docs/architecture/solution/`; a survey of the 0 ms stage path in `docs/architecture/survey/` if the root cause crosses families; ADR only if the step-param contract changes shape (`docs/architecture/adr/`); code per `docs/architecture/standards/standards.md` (design by contract at the step boundary), tests + pins, changelog fragment, gitops flow.
 
 ### I2 — Control, replay & recovery
 
@@ -103,7 +103,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
   - Adoption: **provenance expanded on ≥ 30% of report views**; **CSV-per-stage download used by ≥ 10% of active users monthly**.
   - KPI: **100% of ideas carry stage + source + threshold references** (sampled audit, 0 gaps).
   - Performance: provenance payload **< 150 KB**, render **< 200 ms** on expand.
-- **Artefacts / standards.** UX design in `docs/architecture/design/` (UX-first, ui/ primitives + tokens only); ADR if the artifact/provenance contract changes; survey of competitor evidence UX in `docs/architecture/survey/`.
+- **Artefacts / standards.** UX design in `docs/architecture/solution/` (UX-first, ui/ primitives + tokens only); ADR if the artifact/provenance contract changes; survey of competitor evidence UX in `docs/architecture/survey/`.
 
 ---
 
@@ -122,7 +122,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
   - Adoption: **≥ 3 doors used weekly**; MCP/API usage **≥ 15% of runs**.
   - Reliability: **scheduled run success ≥ 99.5%**, missed firings **= 0** per month.
   - Performance: sync dispatch ack **p95 < 800 ms**; async enqueue **p95 < 300 ms**.
-- **Artefacts / standards.** ADR for the canonical dispatch seam; design doc for the multi-agent orchestration map (`docs/architecture/design/`); surveys for any door whose client semantics are unclear; 15-factor config externalisation for every new knob.
+- **Artefacts / standards.** ADR for the canonical dispatch seam; design doc for the multi-agent orchestration map (`docs/architecture/solution/`); surveys for any door whose client semantics are unclear; 15-factor config externalisation for every new knob.
 
 ### I5 — Scale, latency & unit cost
 
@@ -164,7 +164,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
   - Security: **0 cross-tenant reads** in IAAA negative suites; **100% of control routes** covered by RBAC/TBAC tests.
   - KPI: **ledger scoping model published and pinned**; 100% of run reads carry tenant scope.
   - Performance: scoped read p95 **< 300 ms**.
-- **Artefacts / standards.** ADR for the tenancy model (architecture change); security design in `docs/architecture/security/` + `docs/architecture/design/`; RBAC/TBAC matrix tests; IAAA audit events for every control op.
+- **Artefacts / standards.** ADR for the tenancy model (architecture change); security design in `docs/architecture/security/` + `docs/architecture/solution/`; RBAC/TBAC matrix tests; IAAA audit events for every control op.
 
 ---
 
@@ -209,12 +209,12 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
 | **Standards & practices** | Design by contract at every stage/step boundary; design thinking for journeys; systems thinking for cross-surface effects; documented trade-offs | `docs/architecture/standards/standards.md`, design docs, ADRs |
 | **Tech stack (libraries first)** | Prefer an existing library/port over custom code; justify any new dependency; no parallel implementations | `docs/technology/`, ADR for every new dependency |
 | **Architecture layers** | Platform-first (capability on the platform, not in a family); agentic-first (agents own decisions, engine owns durability); workflow-first; UX-first; ADD.md boundaries; multi-tenant by construction | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/platform/hubs/README.md` |
-| **Design surfaces** | One component, one service, one API, one MCP tool, one UX surface, one chat path per capability — no second control system | `docs/architecture/design/`, `docs/architecture/UX/` |
+| **Design surfaces** | One component, one service, one API, one MCP tool, one UX surface, one chat path per capability — no second control system | `docs/architecture/solution/`, `docs/architecture/UX/` |
 | **Security (IAAA, RBAC, TBAC)** | Identify → authenticate → authorize → audit on every op; role- and attribute-based gates; no anonymous control | `docs/architecture/security/`, tests per route |
 | **Performance** | Sub-second interactive acknowledgements in **both** modes: sync start p95 < 800 ms, async enqueue p95 < 300 ms, status/read p95 < 300 ms | `docs/architecture/performance/` |
 | **Operational excellence** | Every anomaly found becomes a tracked issue **and** a pin; consistency between DO, D1, ledger and page is tested, not assumed | issue + test in the same PR |
 | **Platform consolidation** | One of everything: no second replay path, control plane, status view or metering; consolidation is a deliverable, not a cleanup | `hubs/README.md`, deprecation ledger |
-| **Design home** | Multi-agent design, everything externalized, configurable, UX/Chat-manageable with full lifecycle | `docs/architecture/design/` |
+| **Design home** | Multi-agent design, everything externalized, configurable, UX/Chat-manageable with full lifecycle | `docs/architecture/solution/` |
 | **Change records** | Any architecture change gets an ADR **before** the build | `docs/architecture/adr/` |
 | **Research** | Market, vendor, engine and data decisions get a survey, not an opinion | `docs/architecture/survey/` |
 | **Code** | gitops.md flow, standards.md (GoF, SOLID, GRASP, 15-factor, AOP, OTEL), full stack (UX, Chat, Service, API, MCP, Data) | `docs/architecture/code/`, PR checklist |

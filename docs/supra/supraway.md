@@ -86,7 +86,7 @@ approved; every name is final; every entry states pattern and enforcement.
 
 A way file holds binding rules only: pattern + enforcement, one
 paragraph per way, stable `<capability>-SW-<n>` citation. Design
-substance lives in `docs/architecture/design/<capability>-design.md`,
+substance lives in `docs/architecture/solution/<capability>-design.md`,
 sequence and status in `docs/plans/<capability>-platform-plan.md`,
 what the capability is in `docs/supra/<capability>.md` (header links
 plan, design, ways). This index holds the catalogue table, the
@@ -95,7 +95,7 @@ restates a capability's ways; §3 rows are one-line pointers to the
 way file, and the catalogue count must match the file. A slice PR
 that changes a way, design, or plan updates that document in the
 same PR. Reference example: `supraways/supraexp-supraway.md` with
-`docs/architecture/design/supraexp-design.md` and
+`docs/architecture/solution/supraexp-solution.md` and
 `docs/plans/supraexp-plan.md`.
 
 ### Per-capability way files
@@ -217,7 +217,7 @@ A slice that touches a file moves it into its proper SupraHub home (`src/supra/<
 ### The capability-maintenance way (suprahub-SW-9)
 
 
-Every change that touches a capability maintains that capability's record in the same change: its design doc (`docs/architecture/design/`), its SupraWay entries in this catalogue, and its capability doc (`docs/supra/<capability>.md`) are updated to the landed state — pattern, enforcement, implementation fact lines. A lane learns the other capabilities from `docs/supra/` before building, and optimizes the capabilities its work touches (reuse, enhance, consolidate) rather than building beside them. Documentation rides the code PR; it never trails as a separate cleanup.
+Every change that touches a capability maintains that capability's record in the same change: its design doc (`docs/architecture/solution/`), its SupraWay entries in this catalogue, and its capability doc (`docs/supra/<capability>.md`) are updated to the landed state — pattern, enforcement, implementation fact lines. A lane learns the other capabilities from `docs/supra/` before building, and optimizes the capabilities its work touches (reuse, enhance, consolidate) rather than building beside them. Documentation rides the code PR; it never trails as a separate cleanup.
 
 **Intent:** the catalogue and capability docs always state the landed truth, so the next agent follows them without interpretation. **Determinism:** deterministic — the doc state matches main after every merge. **Dispatch:** n/a (build rule). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** capability doc, design doc, and way entries updated in the same PR as the code. **Enforcement (defined):** the Policy Gate process-documentation check requires the PR body to name the capability docs updated or state why none apply; a census pin fails on a capability directory without its `docs/supra/<capability>.md` home. Build rides the next code PR under epic #7048.
 
@@ -512,7 +512,7 @@ deployed, and cron trigger state is declared configuration.
 (12) §15 close-out as in Evidence above. First application:
 `tests/screener_direct_doors_7838.test.ts` (#7838). Added 2026-12-17
 (owner direction, #7838).
-Composition design: [`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+Composition design: [`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 
 
 | SW-21 | suprares-SW-5 | Failed-load-is-never-an-empty-state way |
@@ -816,7 +816,7 @@ those standards where necessary").
 
 - Plans: `docs/plans/` — executive-ready roadmap grouping improvements
   into short-, medium-, and long-term initiatives.
-- Design: `docs/architecture/design` — multi-agent, everything
+- Design: `docs/architecture/solution` — multi-agent, everything
   externalized, configurable, manageable through UX/Chat with full
   lifecycle.
 - Architecture change: `docs/architecture/adr/`.
@@ -1246,7 +1246,7 @@ governing document named. Approved status applies to every row.
 | RSI governed loop; independent evaluation; verified net benefit | RSI governed loop way (suprahub-SW-19) | Policy Gate promotion fields + criteria-change census pin (defined; build under #7048) |
 | One capability, one owning lane; no duplication | Fleet coordination way (suprahub-SW-20); singular responsibility (suprahub-SW-1); one-way building (suprahub-SW-5) | Register census + registry owning-lane census pin (defined; build under #7048); lane labels and Policy Gate checks on main |
 | ADD.md compliance (AOP, OTEL); no hardcoded values; externalized/configurable | AOP-by-default (suprahub-SW-6); resolution way (supraset-SW-1); ADD.md + `docs/architecture/standards/` (OTEL) | Policy Gate check (k) (defined); one config path through SupraSet; named refusal on missing config |
-| Capability maintenance duties | Capability-maintenance way (suprahub-SW-9); current homes `docs/supra/<capability>.md`, `docs/architecture/design/`, this catalogue | Policy Gate process-documentation check; capability-home census pin (defined) |
+| Capability maintenance duties | Capability-maintenance way (suprahub-SW-9); current homes `docs/supra/<capability>.md`, `docs/architecture/solution/`, this catalogue | Policy Gate process-documentation check; capability-home census pin (defined) |
 
 ## Platform qualities, products, and features
 

@@ -579,7 +579,7 @@ export function IaaaAdminPanel() {
           </Stack>
         </Flex>
         {/* Issue #4839 G3: dead ends get a way forward — verified against
-        docs/architecture/design/sechub-design.md: genesis is the
+        docs/architecture/solution/sechub-solution.md: genesis is the
         one-shot first platform: grant from the bootstrap list, and a role comes
         from a platform admin's grant, not from signing in. Notices, not new
         bespoke note paragraphs (interior ceiling, see G1). */}

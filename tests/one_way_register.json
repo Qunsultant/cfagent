@@ -374,7 +374,7 @@
         "doors": true,
         "barrel": true
       },
-      "doc": "docs/architecture/design/suprarsi-design.md",
+      "doc": "docs/architecture/solution/suprarsi-solution.md",
       "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
       "doors": {
         "v2Api": [

@@ -1,3 +1,13 @@
+# Deprecated — README.md (taxonomy migration)
+
+> **Deprecated 2026-12-23 (architecture taxonomy migration, #8051).**
+> Design folder renamed solution architecture.
+> Successor: `docs/architecture/solution/README.md`.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/solution/README.md
+
+---
+
 ---
 type: index
 owner: CEO-aimp

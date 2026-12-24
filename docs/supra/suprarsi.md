@@ -2,7 +2,7 @@
 
 **Status:** Capability document, 2026-12-13. Hub: **RSIHub**. Owner: **CAIO-quns**.
 Program: #7698 under Composable Platform Program parent #7665.
-Design record (CLO-arsi): [`docs/architecture/design/suprarsi-design.md`](../architecture/design/suprarsi-design.md).
+Design record (CLO-arsi): [`docs/architecture/solution/suprarsi-solution.md`](../architecture/solution/suprarsi-solution.md).
 Consumption contract (CLO-arsi): [`supraways/suprarsi-supraway.md`](supraways/suprarsi-supraway.md)
 (suprarsi-SW-1 build, suprarsi-SW-2 optimize, suprarsi-SW-3 consume).
 Capability map: [`suprahub.md`](suprahub.md). Owner rulings 2026-12-11 and 2026-12-12 (#7591).

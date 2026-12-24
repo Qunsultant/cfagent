@@ -1,3 +1,13 @@
+# Deprecated — supratik-design.md (taxonomy migration)
+
+> **Deprecated 2026-12-23 (architecture taxonomy migration, #8051).**
+> Consolidated verbatim into SupraTik solution.
+> Successor: `docs/architecture/solution/supratik-solution.md`.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/solution/supratik-solution.md
+
+---
+
 # SupraTik scheduling design
 
 Program: #7407 (SupraTik delivery programme; epic #6861). Capability:
@@ -185,7 +195,7 @@ Consumers address `@supra/tik`, never a file inside `src/supra/supratik/`.
 One barrel, one alias map (tsconfig + vite), one SupraReg module-binding
 entry, kept in agreement by pin test; everything inside the tree can be
 reorganized behind the barrel without a consumer change. Grounded by
-decision 12 (`docs/architecture/design/single-registry-module-resolution.md`)
+decision 12 (`docs/architecture/solution/single-registry-module-resolution.md`)
 as landed in #7215.
 
 **Intent:** one import surface so the capability's internals stay free to

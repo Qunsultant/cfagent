@@ -79,7 +79,7 @@ Neither is a section of the other. By type: architecture is structure
 `docs/architecture/agentic/agentic-architecture.md` §11); a standard is
 enforceable rules (one per aspect,
 `docs/architecture/standards/standards.md`); design documents live in
-`docs/architecture/design/` (agentic product design, UX design), never
+`docs/architecture/solution/` (agentic product design, UX design), never
 inside an architecture document; agentic sections belong in the agentic
 architecture, not the agentic standard.
 
@@ -92,7 +92,7 @@ Every hub has exactly three hub-level documents, named and homed as follows
 |---|---|---|---|
 | Plans | `<hub>-plans.md` | `docs/plans/` | `docs/plans/sechub-plans.md` |
 | Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/security/sechub-architecture.md` |
-| Design | `<hub>-design.md` | `docs/architecture/design/` | `docs/architecture/design/sechub-design.md` |
+| Design | `<hub>-design.md` | `docs/architecture/solution/` | `docs/architecture/solution/sechub-solution.md` |
 
 Rules:
 
@@ -190,7 +190,7 @@ an item leaves `todo/` only by consolidation + archive + sweep.
 - **Root-cause analyses (RCA):** on the **issue/PR** that tracks the
   failure — linked from the relevant document, not filed as a loose
   document. If an RCA must persist as a document, it is consolidated into
-  the owning architecture/design document and the issue link retained.
+  the owning architecture/solution document and the issue link retained.
 - **Verification evidence:** on the **issue** (commands, outputs, live
   checks). Documents state the claim and link the issue carrying the
   evidence; evidence dumps do not live in `docs/`.
@@ -255,7 +255,7 @@ the repository the same day, riding the code PR as a committed file.
 
 | Change type | Document(s) updated in the same PR — or explicit no-change |
 |---|---|
-| New hub | `<hub>-plans.md` (first), hubs table in [../index.md](../index.md); architecture/design as listed in plans |
+| New hub | `<hub>-plans.md` (first), hubs table in [../index.md](../index.md); architecture/solution as listed in plans |
 | New capability | Capability document, chapter in hub architecture + design, capabilities list in [../index.md](../index.md), SupraWay/catalogue |
 | Capability behavior / boundary change | Capability document, hub architecture chapter, hub design chapter |
 | API / MCP operation added, renamed, removed | Design document (interfaces), capability document, catalogue; old → new listing |
@@ -266,9 +266,9 @@ the repository the same day, riding the code PR as a committed file.
 | Process / governance change | This file and/or [../documentation/process.md](../documentation/process.md), [../index.md](../index.md) if the tree changes |
 | Standards change | Aspect normative document + catalogue row in `docs/architecture/standards/standards.md`, master index listing, fleet announcement with owner acknowledgement |
 | Test / QA change | Quality assurance standard conformance, capability QA section, classified test catalogue — or explicit no-change |
-| Document consolidation | Successor plans/architecture/design, sources archived path-mirrored, reference sweep proof, [../index.md](../index.md) |
+| Document consolidation | Successor plans/architecture/solution, sources archived path-mirrored, reference sweep proof, [../index.md](../index.md) |
 | Document move / rename | Every referencing document (sweep), [../index.md](../index.md), zero-stale-pointer proof |
-| Bug fix with RCA | RCA on the issue/PR; architecture/design only if behavior or boundary changed — otherwise no-change stated |
+| Bug fix with RCA | RCA on the issue/PR; architecture/solution only if behavior or boundary changed — otherwise no-change stated |
 | Refactor, no behavior change | Explicit no-change statement for capability, architecture, design, catalogue |
 | Changelog-worthy change | `CHANGELOG.md` `[Unreleased]` entry in the same PR |
 
@@ -300,7 +300,7 @@ issue: "#<tracking issue>"
 - `standards` names the standards from
   [../documentation/standards.md](../documentation/standards.md) the
   document conforms to.
-- `links` are relative links to the sibling plans/architecture/design
+- `links` are relative links to the sibling plans/architecture/solution
   documents (and capability/ADR links where relevant).
 - Bump `version` when the document's substance changes; `status:
   superseded` names its successor in the body before archiving.

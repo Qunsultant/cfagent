@@ -17,8 +17,8 @@ issue: "#<tracking issue>"
 
 <!--
 Template: docs/documentation/templates/design.md
-Home:     docs/architecture/design/<hub>-design.md
-          (e.g. docs/architecture/design/sechub-design.md)
+Home:     docs/architecture/solution/<hub>-design.md
+          (e.g. docs/architecture/solution/sechub-solution.md)
 Design is SEPARATE from architecture: architecture states what exists and
 its boundaries; this document states how it is realized.
 Rules: ../../agents/document-index.md

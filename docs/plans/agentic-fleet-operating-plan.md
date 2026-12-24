@@ -69,7 +69,7 @@ No lane's work is included in this overall plan.
 ## 8. Compliance map — where each artifact lives (all verified on main `31d0072e4`)
 
 - **Plans** — `docs/plans/` (executive-ready roadmap; short/medium/long-term initiatives).
-- **Design** — `docs/architecture/design/` (multi-agent, everything externalized, configurable, manageable through UX/Chat, full lifecycle).
+- **Design** — `docs/architecture/solution/` (multi-agent, everything externalized, configurable, manageable through UX/Chat, full lifecycle).
 - **Architecture changes** — `docs/architecture/adr/` (latest 0042; ADR-0043 no-fixed-dates is a draft, not filed — it rides the #7050 implementing PR).
 - **Surveys/research** — `docs/architecture/survey/`.
 - **Code** — per `gitops.md` (`docs/agents/gitops.md`), `standards.md`, GoF/SOLID/GRASP, 15-factor, AOP, OTEL; full stack (UX, Chat, Service, API, MCP, Data layers); `docs/architecture/code/`.
