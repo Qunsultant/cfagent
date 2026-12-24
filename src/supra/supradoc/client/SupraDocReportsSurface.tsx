@@ -13,7 +13,7 @@ import { bindCatalogueEnum, operationSchemas, rowSchemaOf } from "../../supraexp
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { downloadBytesFile } from "../../../shared/downloadFile";
 
-export interface SupraDocAssetMeta { key: string; fileName: string; storedAt: string; }
+export interface SupraDocAssetMetaView { key: string; fileName: string; storedAt: string; }
 type FetchFn = typeof fetch;
 
 async function door<T>(fetchFn: FetchFn, url: string, init?: RequestInit): Promise<T> {
@@ -22,8 +22,8 @@ async function door<T>(fetchFn: FetchFn, url: string, init?: RequestInit): Promi
   if (!r.ok || body?.ok !== true) throw new BusinessError(body?.code ?? body?.error ?? "SUPRADOC_DOOR_FAILED", { status: r.status });
   return body;
 }
-export async function listSupraDocAssets(fetchFn: FetchFn = fetch): Promise<SupraDocAssetMeta[]> {
-  return (await door<{ assets?: SupraDocAssetMeta[] }>(fetchFn, "/api/v2/supradoc/assets")).assets ?? [];
+export async function listSupraDocAssets(fetchFn: FetchFn = fetch): Promise<SupraDocAssetMetaView[]> {
+  return (await door<{ assets?: SupraDocAssetMetaView[] }>(fetchFn, "/api/v2/supradoc/assets")).assets ?? [];
 }
 export async function generateSupraDocAsset(input: unknown, fetchFn: FetchFn = fetch): Promise<unknown> {
   return door(fetchFn, "/api/v2/supradoc/generate", {
@@ -77,7 +77,7 @@ function download(fileName: string, base64: string): void {
 }
 
 export function SupraDocReportsSurface() {
-  const [assets, setAssets] = useState<SupraDocAssetMeta[]>([]);
+  const [assets, setAssets] = useState<SupraDocAssetMetaView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

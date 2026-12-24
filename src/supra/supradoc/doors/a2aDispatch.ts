@@ -284,7 +284,7 @@ export async function dispatchReportAssetA2A(
     if (!deps.executor) {
       // Without the edge-injected SupraDoc executor there is no
       // honest way to serve this.
-      throw new Error("Report asset executor is not configured for this dispatch context.");
+      throw new ReportAssetA2ANotConfiguredError("Report asset executor is not configured for this dispatch context.");
     }
     const { result, failure } = await executeOperation(op, args, env, deps.executor);
     if (failure) {
