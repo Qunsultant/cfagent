@@ -4,4 +4,4 @@
 
 ### Changed (scope record)
 
-- **#2601 remaining seams recorded as declined, with reasons (#2601):** the poll-loop replacement (reuse step 4) is a behaviour change needing its own approval and child-side event emission, and the DO-alarm narrowing (step 7) would invert the reuse-report order by landing before queue delivery (step 3) and workflow retries (step 4). Both are named in `docs/architecture/business/options-stage-runner-contract.md` §5 as the next runner steps, not silently dropped.
+- **#2601 remaining seams recorded as declined, with reasons (#2601):** the poll-loop replacement (reuse step 4) is a behaviour change needing its own approval and child-side event emission, and the DO-alarm narrowing (step 7) would invert the reuse-report order by landing before queue delivery (step 3) and workflow retries (step 4). Both are named in `docs/architecture/domains/business/options-stage-runner-contract.md` §5 as the next runner steps, not silently dropped.
