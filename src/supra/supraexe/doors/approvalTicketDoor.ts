@@ -8,7 +8,9 @@
  * nothing and executes nothing. The proposer DID is derived
  * server-side from the acting login (getUserDid, the
  * decide_trade_approval authorizer precedent) — never a
- * caller-supplied field (#8388 identity fix). No webhookUrl:
+ * caller-supplied field (#8388 identity fix). GoF Command
+ * (Declared Door) + Adapter seam; SRP: ticket posting only.
+ * No webhookUrl:
  * delivery targets are env configuration only.
  */
 import type { Env, PreTradeApprovalDraft } from "../../../types";

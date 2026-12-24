@@ -5,7 +5,9 @@
  * coordinated). Mars ruling 2026-12-23: agent tools belong to
  * SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape
  * are SupraRSI doors. Slack dispatch is SupraPub, approval
- * ticket SupraExe. Worker executor (#8143). No
+ * ticket SupraExe. Worker executor (#8143) behind an Adapter
+ * seam (GoF Adapter; DIP: door depends on the stub interface,
+ * not the executor). No
  * webhookUrl, no humanApproved flag. Identity first, fail
  * closed; results verbatim, placeholder labels included.
  */

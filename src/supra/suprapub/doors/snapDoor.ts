@@ -7,7 +7,8 @@
  * Only Slack
  * dispatch is delivery/publishing: SupraPub owns it alone. The
  * approval ticket moved to SupraExe (execution HITL).
- * Worker executor (#8143, SlackAgent DO retired). No
+ * Worker executor (#8143, SlackAgent DO retired) behind an
+ * Adapter seam (GoF Adapter; SRP: dispatch only). No
  * caller-supplied webhookUrl and no caller-supplied
  * humanApproved flag. Identity
  * first, fail closed; results propagate verbatim.

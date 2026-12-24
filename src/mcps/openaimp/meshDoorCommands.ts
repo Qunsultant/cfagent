@@ -314,3 +314,61 @@ export class GetPaymentsOverviewCommand implements IMcpToolCommand<{
     return result;
   }
 }
+/* #7884: slack_send_pre_trade_approval / slack_dispatch_transaction_snap
+   hand commands retired — pub_slack_* SupraPub registry operations.
+   #7838: legacy screen command retired — mcp_screener_screen_run
+   is generated from the SupraRes registry (screenerRoutes.ts). */
+
+/* ------------------------------------------------------------------ */
+/* run_options_strategy_screen (#2581)                                 */
+/* ------------------------------------------------------------------ */
+
+/* #8127: run_options_strategy_screen + options_copilot_stage_control
+   command classes retired — both tools are direct SupraRes doors
+   (src/supra/suprares/doors/optionsCopilotMcpTools.ts), no platform
+   command, no registry besides SupraReg. */
+
+/* ------------------------------------------------------------------ */
+/* stock_copilot_status/control/learnings/evaluate/introspect are     */
+/* RETIRED as commands (#8129 slice 6d-1): direct SupraRes doors      */
+/* (src/supra/suprares/doors/stockCopilotMcpTools.ts), no platform    */
+/* command, no registry besides SupraReg.                             */
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* stock_copilot_remediate_gaps                                       */
+/* ------------------------------------------------------------------ */
+
+export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipelineChainSource?: string }> {
+  readonly name = "stock_copilot_remediate_gaps";
+  readonly description =
+    "Autonomously remediate diagnosed platform gaps: kicks off or resumes stalled 5-stage pipeline chains (Feed -> Enrich -> Analyze -> Generate -> Deliver), clears execution bottlenecks, confirms Cloudflare Workers/DO runtime invariant (zero Kafka/RabbitMQ), and verifies payment tool allowance.";
+  readonly zodSchema = z.object({
+    pipelineChainSource: z.string().optional().describe("The pipeline chain to run/resume (e.g. 'nasdaq100 pipeline'). Defaults to 'nasdaq100 pipeline'."),
+  });
+
+  async execute(
+    input: { pipelineChainSource?: string },
+    context: McpToolContext,
+  ): Promise<PlatformRemediationResult> {
+    const actingLogin = context.actingLogin?.();
+    await recordDoorHop(context, this.name, "OrchestratorAgent");
+    const sql = (context.storage as any)?.sql;
+    const result = await remediatePlatformGaps({
+      env: context.env,
+      userLogin: actingLogin ?? "owner",
+      sql,
+      sessionId: context.sessionId,
+      readSettingRaw: (key: string) =>
+        readActingLoginSetting(context.env as never, async () => actingLogin, key),
+      pipelineChainSource: input.pipelineChainSource,
+    });
+    context.audit("stock_copilot_remediate_gaps", "mcp", {
+      actingLogin: actingLogin ?? null,
+      remediated: result.remediated,
+      actionsCount: result.actions.length,
+    });
+    return result;
+  }
+}
+
