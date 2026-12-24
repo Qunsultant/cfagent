@@ -5080,7 +5080,6 @@ export const researchRuns = sqliteTable("research_runs", {
   createdAt: text("created_at").notNull(),
   rulesVersion: text("rules_version").notNull(),
   status: text("status").notNull(),
-  ideasCount: integer("ideas_count").notNull(),
   reportJson: text("report_json").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
 },
@@ -5385,7 +5384,6 @@ export const masOptionsChainCache = sqliteTable("mas_options_chain_cache", {
   chainsJson: text("chains_json").notNull(),
   fetchedAt: integer("fetched_at").notNull(),
   expiresAt: integer("expires_at").notNull(),
-  contractCount: integer("contract_count").notNull().default(0),
 });
 
 export const masCancelPreviews = sqliteTable("mas_cancel_previews", {

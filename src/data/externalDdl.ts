@@ -261,18 +261,32 @@ function getParsed(): ParsedExternalDdl {
     list.push(m[1].trim());
     alterColumnsByTable.set(info.targetTable, list);
   }
+  const dropColumnsByTable = new Map<string, string[]>();
+  for (const stmt of allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind !== "alter_table" || !info.targetTable) continue;
+    const m = stmt.match(/DROP\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i);
+    if (!m) continue;
+    const list = dropColumnsByTable.get(info.targetTable) ?? [];
+    list.push(m[1]);
+    dropColumnsByTable.set(info.targetTable, list);
+  }
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
       const added = (alterColumnsByTable.get(info.name) ?? []).filter(
         (def) => !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(stmt),
       );
-      tables.set(
-        info.name,
-        added.length
-          ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
-          : stmt,
-      );
+      let shape = added.length
+        ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
+        : stmt;
+      for (const col of dropColumnsByTable.get(info.name) ?? []) {
+        shape = shape.replace(
+          new RegExp(`,\\s*[\`"]?${col}[\`"]?\\s+[^,)]+(?=,|\\s*\\))`, "i"),
+          "",
+        );
+      }
+      tables.set(info.name, shape);
     } else if (info.kind === "create_index" && info.name) {
       indexes.set(info.name, stmt);
       if (info.targetTable) {
@@ -496,6 +510,17 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
         form: "literal",
       });
     } else if (info.kind === "alter_table" && info.targetTable) {
+      const dropCol = stmt.match(/DROP\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
+      if (dropCol) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_drop_column_${dropCol}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
       const col = stmt.match(/ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
       if (col) {
         entries.push({

@@ -375,11 +375,20 @@ export class DatabaseORM {
     if (!record) return null;
     if (Date.now() > record.expiresAt) return null;
     try {
+      const chains = JSON.parse(record.chainsJson);
       return {
         expirations: JSON.parse(record.expirationsJson),
-        chains: JSON.parse(record.chainsJson),
+        chains,
         fetchedAt: record.fetchedAt,
-        contractCount: record.contractCount,
+        contractCount: chains.reduce(
+          (count: number, chain: any) =>
+            count +
+            (chain.pairs || []).reduce(
+              (pairCount: number, pair: any) => pairCount + Number(Boolean(pair.call)) + Number(Boolean(pair.put)),
+              0
+            ),
+          0
+        ),
       };
     } catch {
       return null;
@@ -395,15 +404,6 @@ export class DatabaseORM {
     const sym = symbol.toUpperCase().trim();
     const now = Date.now();
     const expiresAt = now + ttlSeconds * 1000;
-    const contractCount = chains.reduce(
-      (count: number, chain: any) =>
-        count +
-        (chain.pairs || []).reduce(
-          (pairCount: number, pair: any) => pairCount + Number(Boolean(pair.call)) + Number(Boolean(pair.put)),
-          0
-        ),
-      0
-    );
     await this.optionsChainCache.upsert({
       id: sym,
       symbol: sym,
@@ -411,7 +411,6 @@ export class DatabaseORM {
       chainsJson: JSON.stringify(chains),
       fetchedAt: now,
       expiresAt,
-      contractCount,
     });
   }
 

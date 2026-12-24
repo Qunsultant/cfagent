@@ -206,5 +206,4 @@ export const OPTIONS_CHAIN_CACHE_COLUMN_MAP = {
   chainsJson: "chains_json",
   fetchedAt: "fetched_at",
   expiresAt: "expires_at",
-  contractCount: "contract_count",
 } as const;

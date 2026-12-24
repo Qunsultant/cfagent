@@ -26,6 +26,7 @@ import m20261217144600 from "./20261217144600_schedule_settings_d1_7894.sql";
 import m20261220044000 from "./20261220044000_job_enriched_datasets_7838.sql";
 import m20261220161800 from "./20261220161800_tik_goals_7853.sql";
 import m20261223040147 from "./20261223040147_stock_copilot_activity_mode_7530.sql";
+import m20261224140000 from "./20261224140000_eneo_s5_derived_counters_6120.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -76,6 +77,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "20261220044000_job_enriched_datasets_7838": m20261220044000,
   "20261220161800_tik_goals_7853": m20261220161800,
   "20261223040147_stock_copilot_activity_mode_7530": m20261223040147,
+  "20261224140000_eneo_s5_derived_counters_6120": m20261224140000,
 };
 
 export const DRIZZLE_JOURNAL: {

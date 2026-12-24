@@ -1948,7 +1948,6 @@ export interface OptionsChainCacheRecord {
   chainsJson: string; // JSON string of ETradeOptionChain[]
   fetchedAt: number; // timestamp in ms
   expiresAt: number; // timestamp in ms
-  contractCount: number;
 }
 
 /**

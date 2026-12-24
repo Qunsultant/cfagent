@@ -186,7 +186,6 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
       createdAt: record.createdAt,
       rulesVersion: record.rulesVersion,
       status: record.status,
-      ideasCount: record.ideasCount,
       reportJson: record.reportJson,
     });
   }
