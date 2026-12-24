@@ -237,3 +237,8 @@ Dispatch only in the SupraPub home (#8388): pub_slack_transaction_snap
 registry operation over doors/snapDoor.ts. Scope mcp:write, HITL none,
 sync. Correction (Mars, 2026-12-23): snap/capture/scrape are SupraRSI
 Browser Declared Doors; approval ticket is SupraExe.
+
+
+## Screener old-naming/door removal (#7949)
+
+Report dispatch / screener publishers use the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); delivery contract unchanged.
