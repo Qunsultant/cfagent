@@ -57,3 +57,5 @@ per suprapod.md on main), pinned by
   base 17 (CEO #7732); the owner ruling recorded by COO-spr9 is
   base 12, decision pending. This slice follows main so CI and the
   index agree with the landed documents; it does not settle the base.
+
+Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).

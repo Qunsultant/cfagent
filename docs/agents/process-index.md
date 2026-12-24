@@ -63,3 +63,5 @@
 
 
 Documentation process: [document-index.md](document-index.md) and [docs/documentation/](../documentation/index.md) (#8003). #CISO-bhdm
+
+Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).

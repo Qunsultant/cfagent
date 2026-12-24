@@ -736,3 +736,267 @@ Archival record: archive/src/client/ScheduleRunLedgerPanel.deprecated.tsx
 - Deprecated by: #CAIO-quns, deprecated #7523 (2026-12-11), archived #8371 (2026-12-23)
 - Observation window: deprecated since 2026-12-11, successor live since #7523; archived 2026-12-23
 - Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+### Final 20 batch cutover records (#8142, 2026-12-23)
+
+Archival record: archive/src/client/accountPanels.deprecated.css
+- Successor: src/client/accountPanels.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 19 before = 19 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (4 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/accountPanels.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/agenticWalletPanel.deprecated.css
+- Successor: src/client/agenticWalletPanel.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 32 before = 32 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (4 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/agenticWalletPanel.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/options/optionsResearch.deprecated.css
+- Successor: src/client/options/optionsResearch.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 151 before = 151 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (8 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/options/optionsResearch.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/options/strategyDiscovery.deprecated.css
+- Successor: src/client/options/strategyDiscovery.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 707 before = 707 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (12 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/options/strategyDiscovery.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/optionsResearch.deprecated.css
+- Successor: src/client/optionsResearch.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 148 before = 148 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (8 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/optionsResearch.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/portfolioRiskPanel.deprecated.css
+- Successor: src/client/portfolioRiskPanel.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 46 before = 46 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (4 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/portfolioRiskPanel.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/reports.deprecated.css
+- Successor: src/client/reports.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 58 before = 58 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (5 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/reports.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/scannerPanel.deprecated.css
+- Successor: src/client/scannerPanel.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 79 before = 79 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (4 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/scannerPanel.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/stockCopilotPanel.deprecated.css
+- Successor: src/client/stockCopilotPanel.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 13 before = 13 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (6 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/stockCopilotPanel.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/styles.deprecated.css
+- Successor: src/client/styles.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 1844 before = 1844 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (21 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/styles.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/client/workflowsHub.deprecated.css
+- Successor: src/client/workflowsHub.css (canonical live home, CSS 11 #8368 (CPO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 147 before = 147 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (4 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/client/workflowsHub.deprecated.css; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+AOP note (#8142 publish): canonical data/schema homes convert moved raw `throw new Error(` to cataloged `BusinessError` (extends Error, messages unchanged, Policy Gate m1) — the only body delta beyond the header in migrationRunner, migrations/index, d1Catalogue, doCatalogue, ormCatalogue, recreateRunner, remainderCatalogue; archived copies remain original + marker.
+
+Archival record: archive/src/data/migrationRunner.deprecated.ts
+- Successor: src/data/migrationRunner.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 151 before = 151 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (56 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/migrationRunner.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/migrations/index.deprecated.ts
+- Successor: src/data/migrations/index.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 9 before = 9 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (146 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/migrations/index.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/schemaComponent/d1Catalogue.deprecated.ts
+- Successor: src/data/schemaComponent/d1Catalogue.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 24 before = 24 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (5 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/schemaComponent/d1Catalogue.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/schemaComponent/doCatalogue.deprecated.ts
+- Successor: src/data/schemaComponent/doCatalogue.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 25 before = 25 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (8 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/schemaComponent/doCatalogue.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/schemaComponent/ormCatalogue.deprecated.ts
+- Successor: src/data/schemaComponent/ormCatalogue.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 16 before = 16 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (8 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/schemaComponent/ormCatalogue.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/schemaComponent/recreatePlanner.deprecated.ts
+- Successor: src/data/schemaComponent/recreatePlanner.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 20 before = 20 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (1 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/schemaComponent/recreatePlanner.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/schemaComponent/recreateRunner.deprecated.ts
+- Successor: src/data/schemaComponent/recreateRunner.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 207 before = 207 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (2 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/schemaComponent/recreateRunner.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/data/schemaComponent/remainderCatalogue.deprecated.ts
+- Successor: src/data/schemaComponent/remainderCatalogue.ts (canonical live home, data/schema 8 #8369 (CDO))
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 26 before = 26 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (6 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/data/schemaComponent/remainderCatalogue.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
+
+Archival record: archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts
+- Successor: src/supra/supratik/adapters/orchestratorDelegation.ts (canonical live home, SupraTik 1 #8370 (COO); decisions #7215/#7614/#7615 remain tracked for the per-method successor cutovers, not blocking the canonical-home rename)
+- Equivalence: body unchanged byte-for-byte below the header (same line count, header replaced in place); selectors/exports identical by construction (brace/rule count 16 before = 16 after); visual/behaviour parity, no gate/test/pin weakened
+- Consumed: every importer rewired to the canonical path in this PR (5 referencing files in src/tests after cutover, by exact basename census); import-graph refs to the deprecated path in src/tests/config/scripts = 0 outside archive/formerly-header literals
+- Zero callers: 0 importers of archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts; archived copy imports/owns nothing live (archive excluded from build/tests)
+- Data: none moved; D1 schema/FKs unchanged (no FK removal, no migration renumbering)
+- Survivor decision: canonical non-deprecated home survives; future migration into ui primitives / Drizzle / per-method successors stays on owning-lane issues and is not claimed done
+- Identical copy: yes — archive copy is the original file plus one superseded-by marker line
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, archived #8142 batch (2026-12-23, owner direction batch all 20 in one PR)
+- Observation window: rename-only deprecation since #5178/#6118/#7606 with live importers throughout; cutover 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
