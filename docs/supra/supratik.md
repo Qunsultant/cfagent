@@ -241,3 +241,5 @@ Ticker-push control (#8143): the schedules handler reads/writes the one ticker-p
 
 DO batch extraction (#8143): SupraTik budget adapter imports `GUARD_ALLOWLIST` from the Payments Worker executor (`src/agents/payments/workerExecutor.ts`); PaymentsAgent DO/binding retired (wrangler v21). Import path only — SupraTik semantics unchanged.
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
+
+Declared-task observe split (#7406): generic declared-task seeding/filtering and occurrence recording moved into `core/declaredTaskObserve.ts` behind the barrel; the strategy-scan product declaration (task, schedule, screener context gate, audit) stays in `src/agents/orchestrator/scheduledTasksObserve.ts` (180 to 131 lines), delegating to SupraTik. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines. Behaviour unchanged: observe-only, stored row is source of truth, paused/deleted tasks stay undeclared.

@@ -1,11 +1,13 @@
 /**
  * Issue #2693 (#2494 Think adoption, screener slice 1): observe-only
  * adoption of Think's code-declared scheduled tasks
- * (getScheduledTasks) for the options strategy-scan baseline —
- * extracted from OrchestratorAgent (src/agents/orchestrator.ts) in
- * the #992 pattern. The class owns storage and audit; this module
- * owns the declaration and the occurrence recording, through the
- * explicit context below.
+ * (getScheduledTasks) for the options strategy-scan baseline.
+ *
+ * Ownership split (#7406): this product module owns WHAT is
+ * declared — the strategy-scan task, its schedule, and the
+ * screener execution-context gate. SupraTik owns WHEN — declared
+ * task seeding/filtering and occurrence recording live in
+ * src/supra/supratik/core/declaredTaskObserve.ts.
  *
  * OBSERVE ONLY. The declared task's handler records each occurrence
  * and NEVER dispatches the scan: the existing "35 * * * *" Agents
@@ -17,20 +19,15 @@
  * (observed phase + cadence stability) for the follow-up
  * dispatch-flip decision — a separate owner decision, not part of
  * this slice.
- *
- * The declaration is gated on the instance's stored screener
- * execution context: the per-login instances that hold the baseline
- * SDK row are exactly the instances holding that context, and
- * context-less instances declare nothing.
  */
 
 import type { AgentContext } from "agents";
 import type { AgentName, Env } from "../../types";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
-  filterUndeclaredTasks,
-  seedDeclaredTaskRecords,
-} from "../../services/unifiedScheduleManagement";
+  recordDeclaredTaskObserveOccurrence,
+  seedAndFilterDeclaredTasks,
+  type DeclaredTaskObserveOccurrence,
+} from "../../supra/supratik/core/declaredTaskObserve";
 import type {
   ThinkScheduledTaskContext,
   ThinkScheduledTasks,
@@ -44,7 +41,7 @@ export const STRATEGY_SCAN_OBSERVE_TASK_ID = "options-strategy-scan-observe";
  * Think's interval grammar has no cron form; "every 1 hour" is the
  * closest declaration to the baseline's hourly cadence. Its firing
  * phase is anchored at reconcile time and is NOT :35 — the phase is
- * what the occurrence ledger below exists to observe.
+ * what the occurrence ledger exists to observe.
  */
 export const STRATEGY_SCAN_OBSERVE_SCHEDULE = "every 1 hour" as const;
 /** DO-storage key for the capped occurrence ledger. */
@@ -53,15 +50,7 @@ export const STRATEGY_SCAN_OBSERVE_LEDGER_KEY = "screener:strategy-scan-observe:
 export const STRATEGY_SCAN_OBSERVE_LEDGER_CAP = 50;
 
 /** One recorded firing of the observe task. */
-export interface StrategyScanObserveOccurrence {
-  taskId: string;
-  scheduledFor: number;
-  occurrenceKey: string;
-  idempotencyKey: string;
-  /** Minute of the hour (UTC) the occurrence was scheduled for. */
-  phaseMinuteUtc: number;
-  recordedAt: string;
-}
+export type StrategyScanObserveOccurrence = DeclaredTaskObserveOccurrence;
 
 /**
  * Ports the observe functions receive from the class. Storage and
@@ -80,17 +69,11 @@ export interface ScheduledTasksObserveDeps {
 }
 
 /**
- * Record one firing of the observe task: append to the capped
- * DO-storage ledger (newest first) and emit the audit record
- * carrying the occurrence's identity fields + firing phase.
- * Best-effort by design — the handler must never throw (a thrown
- * handler invites engine retries that would double-record), and the
- * class's audit() already swallows its own failures.
+ * Record one firing of the observe task via SupraTik, then emit
+ * the product audit record carrying the occurrence's identity
+ * fields + firing phase. Best-effort — never throws.
  */
 export async function recordStrategyScanObserveOccurrence(
-  // #6983: the composed pair leads every handler signature. This
-  // function reads no mode values and no identity, so the pair is
-  // unused here.
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ScheduledTasksObserveDeps,
@@ -98,25 +81,12 @@ export async function recordStrategyScanObserveOccurrence(
 ): Promise<void> {
   void execution;
   void universal;
-  const occurrence: StrategyScanObserveOccurrence = {
-    taskId: taskCtx.taskId,
-    scheduledFor: taskCtx.scheduledFor,
-    occurrenceKey: taskCtx.occurrenceKey,
-    idempotencyKey: taskCtx.idempotencyKey,
-    phaseMinuteUtc: new Date(taskCtx.scheduledFor).getUTCMinutes(),
-    recordedAt: new Date().toISOString(),
-  };
-  const storage = deps.agentCtx?.storage;
-  if (storage && typeof storage.get === "function" && typeof storage.put === "function") {
-    try {
-      const existing =
-        (await storage.get<StrategyScanObserveOccurrence[]>(STRATEGY_SCAN_OBSERVE_LEDGER_KEY)) ?? [];
-      await storage.put(STRATEGY_SCAN_OBSERVE_LEDGER_KEY, [occurrence, ...existing].slice(0, STRATEGY_SCAN_OBSERVE_LEDGER_CAP));
-    } catch {
-      // Ledger write failed: fall through to the audit record,
-      // which is the second evidence surface for the same firing.
-    }
-  }
+  const occurrence = await recordDeclaredTaskObserveOccurrence(
+    deps.agentCtx,
+    STRATEGY_SCAN_OBSERVE_LEDGER_KEY,
+    STRATEGY_SCAN_OBSERVE_LEDGER_CAP,
+    taskCtx,
+  );
   const executionContext = await deps.getScreenerExecutionContext().catch(() => undefined);
   deps.audit("schedule.observe_occurrence", "orchestrator", {
     taskId: occurrence.taskId,
@@ -131,12 +101,10 @@ export async function recordStrategyScanObserveOccurrence(
 /**
  * The getScheduledTasks() declaration for OrchestratorAgent:
  * exactly one observe-only task, and only on instances holding a
- * screener execution context. Re-declaring is a no-op shape-wise
- * (Think reconciles by task id + schedule hash), so repeated
- * startup reconciliation changes nothing.
+ * screener execution context. SupraTik seeds the stored row and
+ * filters paused/deleted tasks (#4351/#6503).
  */
 export async function declareStrategyScanObserveTasks(
-  // #6983: the composed pair leads every handler signature (see recordStrategyScanObserveOccurrence).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ScheduledTasksObserveDeps,
@@ -153,28 +121,11 @@ export async function declareStrategyScanObserveTasks(
       },
     },
   };
-  // Issue #4351 — a declared task the user paused or deleted is NOT declared:
-  // Think cancels the schedule of a task it no longer sees, and never re-arms
-  // it, so the user's decision survives every restart. No store
-  // (AGENT_DB unbound — issue #6503, D1 only) declares as before.
-  // Issue #6503 (step 11) — the declaration seeds exactly one stored
-  // D1 row first (id = task id, active): the stored row, not the
-  // declaration, is the source of truth for firing afterwards. The
-  // seed never overwrites an existing row, so a paused row stays
-  // paused and a deleted tombstone stays deleted across reconciles.
-  const d1 = deps.env?.AGENT_DB;
-  if (!d1) return tasks;
-  const { unifiedSchedules } = createD1UnifiedSchedulePorts({ d1 });
-  await seedDeclaredTaskRecords(
-    unifiedSchedules,
-    [
-      {
-        taskId: STRATEGY_SCAN_OBSERVE_TASK_ID,
-        schedule: STRATEGY_SCAN_OBSERVE_SCHEDULE,
-        ownerLogin: executionContext.userLogin,
-      },
-    ],
-    new Date().toISOString(),
-  );
-  return filterUndeclaredTasks(unifiedSchedules, tasks);
+  return seedAndFilterDeclaredTasks(deps.env?.AGENT_DB, tasks, [
+    {
+      taskId: STRATEGY_SCAN_OBSERVE_TASK_ID,
+      schedule: STRATEGY_SCAN_OBSERVE_SCHEDULE,
+      ownerLogin: executionContext.userLogin,
+    },
+  ]);
 }
