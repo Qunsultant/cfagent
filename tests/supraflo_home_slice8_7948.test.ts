@@ -45,13 +45,13 @@ describe("supraflo slice8 #7948 census", () => {
     }
   });
 
-  it("remaining deprecated in src is exactly the still-imported remainder (21)", () => {
+  it("remaining deprecated in src is exactly the still-imported remainder (20)", () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
       );
     const deprecated = walk("src").filter((f) => f.includes(".deprecated."));
-    expect(deprecated).toHaveLength(21);
+    expect(deprecated).toHaveLength(20); // #8371: ScheduleRunLedgerPanel archived (21 -> 20)
   });
 
   it("DO census unchanged: 10 bound Think agents, none zero-caller, deleted stay unbound", () => {

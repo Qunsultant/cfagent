@@ -25,3 +25,5 @@ DO extraction design (#8143): a record-only DO is not a design surface —
 the one D1 record is read/written by deterministic helpers at the door,
 the socket is a Worker accept, and the class/binding/registry entries are
 removed in the same change that cuts callers over (zero callers both ways).
+
+Legacy remainder #8371: the retired Schedules run ledger archives only after its test coverage migrates to WorkflowRunsPanel (equivalence + named differences in the census §10 record); pin ratchets 21 -> 20, never weakened.

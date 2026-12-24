@@ -1298,6 +1298,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Reason: Owner direction 2026-12-11 — Workflows is the one place to run all jobs and the one run ledger; no Feeds page, no second Schedules ledger. Lossless mapping in `docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md` section 18.1.
 - Replacement: `src/client/WorkflowJobsPanel.tsx` (Jobs view: every seeded definition, Run + controls + uniform status) and `src/client/WorkflowRunsPanel.tsx` (the one ledger, feeds filter), over `GET /api/workflow-runs/catalogue`, `POST /api/workflow-runs/run|control`, and the canonical `GET /api/workflow-runs` read.
 - Consumers at deprecation: no UX consumers (routes/nav/views removed, old addresses redirect to Workflows). Existing tests pin the frozen ledger module per gitops §22; no new consumers.
+- Archived #8371 (2026-12-23): ScheduleRunLedgerPanel test coverage migrated to `src/client/WorkflowRunsPanel.tsx` (coverage moved, differences named in the §10 record in `docs/plans/supraflo-migration-7948-census.md`), zero callers both ways, pure rename to `archive/src/client/ScheduleRunLedgerPanel.deprecated.tsx` with `superseded-by: src/client/WorkflowRunsPanel.tsx`; remaining deprecated in `src/` 21 -> 20.
 - Deletion condition: zero consumers plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
 
 ## 2026-12-10 — S4 (#6118) deprecates the runtime data/schema migration machinery by rename

@@ -1,5 +1,7 @@
 /**
- * Deprecated: Superseded by src/client/WorkflowRunsPanel.tsx (the one ledger on Workflows) in #7523 — owner 2026-12-11: one ledger. Mapping: docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md section 18.1. Frozen; existing tests pin the frozen module, no new consumers.
+ * Deprecated: Superseded by src/client/WorkflowRunsPanel.tsx (the one ledger on Workflows) in #7523 — owner 2026-12-11: one ledger. Mapping: docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md section 18.1. Frozen; no consumers.
+ * superseded-by: src/client/WorkflowRunsPanel.tsx
+ * Archived #8371 (2026-12-23) after test coverage migrated to the successor; zero callers both ways. SupraOne: archive on evidence.
  */
 /**
  * Issue #3121 Slice S2 — the consolidated run ledger view.

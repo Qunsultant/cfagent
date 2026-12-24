@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 /**
  * Issue #6157 — the run ledger's OODA and Opportunity Hunt buttons.
+ * #8371: coverage migrated to WorkflowRunsPanel, the one ledger
+ * (buttons relocated there by #7523; same trigger doors/messages).
  *
  * Pins:
  *  - 6157-P01 both buttons render on the ledger's toolbar;
@@ -17,7 +19,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;
@@ -30,7 +32,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   vi.stubGlobal("fetch", vi.fn());
-  window.history.replaceState({}, "", "/?tab=schedules&view=runs");
+  window.history.replaceState({}, "", "/?tab=workflow-runs");
 });
 
 afterEach(() => {
@@ -60,7 +62,7 @@ function stub(): Call[] {
     async (input: unknown, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, method: String(init?.method ?? "GET").toUpperCase() });
-      if (url.includes("/api/ledger/runs")) {
+      if (url.includes("/api/workflow-runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200 });
       }
       if (url.includes("/api/research/run")) {
@@ -73,6 +75,9 @@ function stub(): Call[] {
           JSON.stringify({ ok: true, tick: { timestamp: "2026-11-23T00:00:00.000Z", goalsEvaluated: 1, jobsCreated: 1, jobsSkipped: 0, errors: [] } }),
           { status: 200 },
         );
+      }
+      if (url.includes("/api/options/latest")) {
+        return new Response(JSON.stringify({ runs: [] }), { status: 200 });
       }
       throw new Error(`unexpected fetch: ${url}`);
     },
@@ -93,7 +98,7 @@ function bodyText(): string {
 describe("6157-P01 the buttons are on the ledger", () => {
   it("renders OODA and Opportunity Hunt", async () => {
     stub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     expect(button("OODA")).toBeDefined();
     expect(button("Opportunity Hunt")).toBeDefined();
@@ -105,7 +110,7 @@ describe("6157-P01 the buttons are on the ledger", () => {
 describe("6157-P02 OODA starts through the existing manual door", () => {
   it("posts to /api/research/run and names the run it started", async () => {
     const calls = stub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     await act(async () => {
       button("OODA")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -117,14 +122,14 @@ describe("6157-P02 OODA starts through the existing manual door", () => {
     expect(post!.method).toBe("POST");
     expect(bodyText()).toContain("OODA run started: r-6157");
     // The panel refreshes the ledger so the new row appears.
-    expect(calls.filter((c) => c.url.includes("/api/ledger/runs")).length).toBeGreaterThan(1);
+    expect(calls.filter((c) => c.url.includes("/api/workflow-runs")).length).toBeGreaterThan(1);
   });
 });
 
 describe("6157-P03 Opportunity Hunt starts through the goal trigger", () => {
   it("posts to the goal's trigger and reports it", async () => {
     const calls = stub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     await act(async () => {
       button("Opportunity Hunt")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -145,7 +150,7 @@ describe("6157-P04 a refusal is reported as a refusal", () => {
     (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async (input: unknown) => {
         const url = String(input);
-        if (url.includes("/api/ledger/runs")) {
+        if (url.includes("/api/workflow-runs")) {
           return new Response(JSON.stringify({ runs: [] }), { status: 200 });
         }
         if (url.includes("/api/research/run")) {
@@ -154,10 +159,13 @@ describe("6157-P04 a refusal is reported as a refusal", () => {
             { status: 200 },
           );
         }
-        throw new Error(`unexpected fetch: ${url}`);
+        if (url.includes("/api/options/latest")) {
+        return new Response(JSON.stringify({ runs: [] }), { status: 200 });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
       },
     );
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     await act(async () => {
       button("OODA")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -174,7 +182,7 @@ describe("6293-P05 a skipped hunt trigger is reported as skipped, not started", 
     (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async (input: unknown) => {
         const url = String(input);
-        if (url.includes("/api/ledger/runs")) {
+        if (url.includes("/api/workflow-runs")) {
           return new Response(JSON.stringify({ runs: [] }), { status: 200 });
         }
         if (url.includes("/api/v2/tik/api_tik_goal_run_now")) {
@@ -192,10 +200,13 @@ describe("6293-P05 a skipped hunt trigger is reported as skipped, not started", 
             { status: 200 },
           );
         }
-        throw new Error(`unexpected fetch: ${url}`);
+        if (url.includes("/api/options/latest")) {
+        return new Response(JSON.stringify({ runs: [] }), { status: 200 });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
       },
     );
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     await act(async () => {
       button("Opportunity Hunt")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -213,7 +224,7 @@ describe("6293-P06 a 404 trigger is a refusal, not a started run", () => {
     (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async (input: unknown) => {
         const url = String(input);
-        if (url.includes("/api/ledger/runs")) {
+        if (url.includes("/api/workflow-runs")) {
           return new Response(JSON.stringify({ runs: [] }), { status: 200 });
         }
         if (url.includes("/api/v2/tik/api_tik_goal_run_now")) {
@@ -222,10 +233,13 @@ describe("6293-P06 a 404 trigger is a refusal, not a started run", () => {
             { status: 404 },
           );
         }
-        throw new Error(`unexpected fetch: ${url}`);
+        if (url.includes("/api/options/latest")) {
+        return new Response(JSON.stringify({ runs: [] }), { status: 200 });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
       },
     );
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     await act(async () => {
       button("Opportunity Hunt")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));

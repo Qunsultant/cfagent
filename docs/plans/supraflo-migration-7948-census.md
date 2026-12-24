@@ -310,10 +310,12 @@ the PR body carries the same records. Marker correction only:
 each archived file now carries the machine-checkable
 `superseded-by: <exact successor path>` (JSON files as a
 `"superseded-by"` key, keeping valid JSON). Remaining legacy in
-`src/` is 21 live-imported files (11 CSS, 8 CDO data/schema,
+`src/` was 21 live-imported files (11 CSS, 8 CDO data/schema,
 1 COO SupraTik orchestratorDelegation, ScheduleRunLedgerPanel),
-tracked #8142 — NOT archived here; caller extraction/canonical
-rename per owning lane first.
+tracked #8142. Update #8371 (2026-12-23): ScheduleRunLedgerPanel
+test coverage migrated to WorkflowRunsPanel and the panel archived
+(record at end of this section); remaining legacy in `src/` is
+exactly 20, pin ratcheted 21 -> 20 in the same PR.
 
 ### Retention records (generator / errorCatalog)
 
@@ -721,3 +723,16 @@ Archival record: archive/src/workflows/startScheduledShardedChain.deprecated.ts
 - Deprecated by: archived by #CAIO-quns in #8339 (#7948 slice 8); deprecation #4280 as in file header
 - Observation window: retired before archive
 - Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/supra/supraflo.md slice-8 mapping (#8339)
+
+Archival record: archive/src/client/ScheduleRunLedgerPanel.deprecated.tsx
+- Successor: src/client/WorkflowRunsPanel.tsx
+- Equivalence: one ledger on Workflows (#7523, owner 2026-12-11); linkage (job/async/schedule/workflow, null as dash), family/trigger/reports filters, options Symbols/Actionable columns, OODA/Opportunity Hunt trigger buttons, masked account binding, documents columns and Details dialog all live in the successor. Test coverage migrated, not weakened: run_ledger_trigger_buttons_6157, run_ledger_filters_4262 (family/trigger), run_ledger_reports_fold_4262, run_ledger_newest_row_6926, run_ledger_options_columns_4332, account_binding_records_5102, schedule-3121-3605-ledger-links, schedule-3121-3650-ledger-undefined-jobid, schedule-3121-s2-parity, stock_copilot_sync_tools_3624, scheduler_copilot_surface_3122, typed_client_migration_7390. Named differences accepted: one row per run newest-first (no per-job collapse), no per-kind live counts on filter pills, filter selection refetches with family= instead of writing kind= to the URL, job click filters in place (Showing runs for) instead of run=<id> navigation (old address redirects to job=<id>).
+- Consumed: WorkflowRunsPanel mounted in src/client/Chat.tsx (Workflows) and src/client/chat/SchedulerCopilotSurface.tsx; canonical GET /api/workflow-runs
+- Zero callers: 0 src importers before archive; after test migration 0 importers/refs in src/tests/scripts/config/e2e except archive-path literals in census/evidence/tab-wiring pins; archived file imports/owns nothing live (archive excluded from build/tests)
+- Data: none; run records unchanged in D1, read through canonical workflow-runs
+- Survivor decision: WorkflowRunsPanel (one ledger) survives over the Schedules second ledger (owner #7523)
+- Identical copy: yes — git rename, marker header lines only
+- Rollback: revert this PR; trigger: successor proven non-equivalent in production
+- Deprecated by: #CAIO-quns, deprecated #7523 (2026-12-11), archived #8371 (2026-12-23)
+- Observation window: deprecated since 2026-12-11, successor live since #7523; archived 2026-12-23
+- Docs: docs/plans/supraflo-migration-7948-census.md (this record), docs/architecture/transition/deprecations.md, docs/supra/supraflo.md, docs/architecture/design/supraflo-design.md, docs/supra/supraways/supraflo-supraway.md
