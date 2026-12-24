@@ -2,7 +2,7 @@
 /**
  * #7838/#7946 — persona door enforcement + parameterized run
  * lookup + enrich migration pins.
- * Audience is derived from nav-config personaCompositions
+ * Audience is derived by audience rule
  * (consumer research/execution only; schedules/jobs tenant+;
  * workflows platform+; platform-admin admin), enforced
  * server-side at the v2/MCP door, the A2A dispatch, and the

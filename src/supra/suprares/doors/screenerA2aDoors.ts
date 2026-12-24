@@ -147,7 +147,7 @@ export interface ScreenerA2ADoors {
 
 /**
  * Persona enforcement (#7838/#7946): each A2A operation's nav
- * surface; its audience is derived from personaCompositions
+ * surface; its audience is derived by audience rule
  * (run/latest/history consumer research/execution; list_tasks
  * is the job ledger — schedules:list, tenant minimum). The A2A
  * caller is the service principal (tenant), never an end user.

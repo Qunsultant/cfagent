@@ -29,6 +29,7 @@ import {
   rowSchemaOf,
   SupraExpThemeProvider,
 } from "@supra/exp";
+import { PERSONA_COMPOSITIONS } from "../src/client/navConfig";
 
 const HERE = join(__dirname, "..");
 
@@ -219,7 +220,7 @@ describe("#7838 Slice 2 gates", () => {
   });
 
   it("consumer composition carries the screener, no machinery", () => {
-    const compositions = (navConfigData as any).personaCompositions;
+    const compositions = PERSONA_COMPOSITIONS;
     expect(compositions.consumer).toContain("stock-screener-v2");
     expect(compositions.consumer).not.toContain("stock-screener-v2:" + "stock-screener-v2");
     for (const machinery of ["schedules", "workflows", "workflow-runs", "agents"]) {
