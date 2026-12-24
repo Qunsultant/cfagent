@@ -33,7 +33,7 @@ import {
   createD1DeliveryDatasetDb,
   D1DeliveryDatasetStore,
   ensureDeliveryDatasetSchema,
-} from "../src/data/d1DeliveryDatasetAdapter";
+} from "../src/supra/suprapub/adapters/d1DeliveryDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { createDeliveryDatasetPorts } from "../src/data/createDeliveryDatasetPorts";
 import {

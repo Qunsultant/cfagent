@@ -228,7 +228,7 @@ describe("Agent conformance (issue #1738)", () => {
     const wrangler = read("wrangler.jsonc");
     expect(wrangler).not.toMatch(/"name":\s*"SLACK_AGENT"/);
     expect(wrangler).toMatch(/"tag":\s*"v21",\s*"deleted_classes":\s*\[[^\]]*"SlackAgent"/);
-    expect(read("src/agents/slackA2aDispatch.ts")).toContain("createSlackWorkerExecutor");
+    expect(read("src/supra/suprapub/doors/slackA2aDispatch.ts")).toContain("createSlackWorkerExecutor");
   });
   it("AiSearchAgent DO retired (#8143): class archived, search runner is the successor", () => {
     expect(fs.existsSync(path.join(ROOT, "src/agents/aiSearchAgent.ts"))).toBe(false);
@@ -379,7 +379,7 @@ describe("Agent conformance (issue #1738)", () => {
     const orchestrator = read("src/agents/orchestrator.ts");
     // The dispatch call itself lives in the extracted researchPublish
     // module (#992 subset 2); the class wires that module in.
-    const researchPublish = read("src/supra/suprapub/adapters/researchPublish.ts");
+    const researchPublish = read("src/supra/suprares/adapters/researchPublish.ts");
     // Per-tenant instance resolution off the DO binding…
     expect(orchestrator).toContain("this.env.RESEARCH_AGENT");
     expect(orchestrator).toContain("research:${login}");

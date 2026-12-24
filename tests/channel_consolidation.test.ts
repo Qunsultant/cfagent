@@ -82,7 +82,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/supra/suprapub/doors/slackA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class SlackAgent {
   [key: string]: any;
@@ -212,7 +212,7 @@ describe("Phase 2 — Slack dedup: one handler path", () => {
   });
 
   it("the retired SlackAgent handlers are gone (source pin)", () => {
-    const src = readFileSync("src/agents/slackA2aDispatch.ts", "utf8");
+    const src = readFileSync("src/supra/suprapub/doors/slackA2aDispatch.ts", "utf8");
     expect(src).not.toContain("async handleSlashCommand");
     expect(src).not.toContain("async handleInteraction");
     // #8143: Worker handler keeps health, gate, delegations; no class.

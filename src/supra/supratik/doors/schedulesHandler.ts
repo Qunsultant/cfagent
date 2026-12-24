@@ -266,7 +266,7 @@ import {
   buildScheduleWebhookFollowupSubmission,
   buildScheduleWebhookMintRecord,
   SCHEDULE_WEBHOOK_AUDIT_EVENTS,
-} from "../../../services/scheduleWebhookFollowup";
+} from "../../suprapub/core/scheduleWebhookFollowup";
 import { deriveScheduleWebhookIdempotencyKey, OrmReplayStore, resolveScheduleWebhookIdempotencyTtlMs, sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";

@@ -721,7 +721,7 @@ describe("identity pins — round 1 (#2339)", () => {
   });
 
   it("SlackAgent's synthetic master fallback is retired (S13, #2412; #8143 Worker successor uses the fixed slack session key)", () => {
-    const src = read("src/agents/slackA2aDispatch.ts");
+    const src = read("src/supra/suprapub/doors/slackA2aDispatch.ts");
     expect(src).not.toContain("slack_agent_master");
     expect(src).toContain('SLACK_WORKER_SESSION_KEY = "slack"');
   });

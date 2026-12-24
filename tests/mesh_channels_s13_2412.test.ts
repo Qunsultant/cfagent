@@ -32,7 +32,7 @@ vi.mock("../src/actors/thinkAdapter", () => {
   };
 });
 
-import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/supra/suprapub/doors/slackA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class SlackAgent {
   [key: string]: any;
@@ -160,7 +160,7 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
   });
 
   it("SlackAgent's ingress delegates to the shared handler — no parallel per-path service construction remains", () => {
-    const agent = read("src/agents/slackA2aDispatch.ts");
+    const agent = read("src/supra/suprapub/doors/slackA2aDispatch.ts");
     expect(agent).toContain("handleTradingIntegrationsRoutes");
     expect(agent).not.toContain("processSlackCommand(");
     expect(agent).not.toContain("processSlackEvent(");
@@ -328,7 +328,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
   it("session identity is the fixed slack key — no synthetic master fallback (#8143)", () => {
     const agent = new SlackAgent({ storage: { sql }, waitUntil: vi.fn() } as any, baseEnv);
     expect(agent.sessionKey()).toBe("slack");
-    expect(read("src/agents/slackA2aDispatch.ts")).not.toContain("slack_agent_master");
+    expect(read("src/supra/suprapub/doors/slackA2aDispatch.ts")).not.toContain("slack_agent_master");
   });
 
   it("recovery: a fresh incarnation over the same store honors the executed draft — a second approval cannot re-execute", async () => {

@@ -78,7 +78,7 @@ vi.mock("../src/services/researchProviders", () => ({
 }));
 
 import { ResearchAgent } from "../src/agents/research-agent";
-import { runResearchAndPublish } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import {
   triggerManualResearch,
