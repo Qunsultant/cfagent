@@ -863,9 +863,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -986,6 +983,26 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
     notes:
       "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+  },
+  {
+    id: "suprapub-snap-doors",
+    name: "SupraPub Dispatch door",
+    source: "src/supra/suprapub/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["pub_slack_transaction_snap"],
+    notes:
+      "SupraPub registry operation (#7884 survivor, #8388): Slack dispatch alone is SupraPub (Mars correction: snap/capture/scrape are SupraRSI Browser Declared Doors), executing through doors/snapDoor.ts Worker executor, no meshDoors/DO; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
+  },
+  {
+    id: "suprarsi-browser-tools",
+    name: "SupraRSI Browser tools",
+    source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "mas-tools",
@@ -1823,9 +1840,9 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SlackAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"],
+    operations: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
     gate: "Acting-login carrier required (fail-closed without one). The approval-ticket operation posts the HITL gate — it approves and executes nothing. No caller-supplied webhookUrl.",
-    notes: "Addressed to the fixed instance \"slack\"; only the class's two outbound helpers are on this door (#2351), exposed as SupraPub registry operations since #7884.",
+    notes: "Worker executor (#8143, SlackAgent DO retired); approval ticket is a SupraExe Declared Door and dispatch a SupraPub registry operation (#8388 corrected homes).",
   },
   {
     className: "SlackAgent",

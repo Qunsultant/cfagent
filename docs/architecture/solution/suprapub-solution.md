@@ -229,6 +229,15 @@ screening-activity recorder, D1-only confirmations). Every
 unbound-D1 path fails closed by name; no memory/DO fallback, no
 data migration. Enforcement: `tests/suprapub_zero_do_7884.test.ts`
 plus the registry/Set/schema-UI suites.
+One suppressor home: SupraPub D1 (`delivery_claims`), composed lazily so fresh-instance context building never throws on an unbound DB; the claim itself fails closed. The legacy DO store definition remains only for frozen-history reads in tests until its archive slice.
+
+## Snap doors (#8388)
+
+Dispatch only in the SupraPub home (#8388): pub_slack_transaction_snap
+registry operation over doors/snapDoor.ts. Scope mcp:write, HITL none,
+sync. Correction (Mars, 2026-12-23): snap/capture/scrape are SupraRSI
+Browser Declared Doors; approval ticket is SupraExe.
+
 
 ## Screener old-naming/door removal (#7949)
 

@@ -53,6 +53,9 @@ verdict mapping, fail-closed codes, authority-side local, reason
 classes, root log event, read-back failure). Delivery proof is the
 owner Docker retest; merged is not delivered.
 
+Snap doors (#8388): chat scope declarations for the SupraPub dispatch
+and SupraExe approval-ticket doors live in the one MCP_TOOL_SCOPES map.
+
 ## Screener old-naming/door removal (#7949)
 
 Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP permission ports authorize the conforming api_screener_* / mcp_screener_* door ids from the one SupraRes definition (#7949 old-naming/door removal), with persona/audience/scope enforced at the door (PDP). Auth behaviour unchanged.

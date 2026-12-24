@@ -141,7 +141,7 @@ display synthesis or a channel log scrape.
   `slackFiles`, `slackWebhookRateLimit`) lives at
   `src/supra/suprapub/adapters/` behind the `@supra/pub` barrel
   (alias + lint boundary); the `src/services/` homes are deleted.
-  Design record: `docs/architecture/solution/suprapub-solution.md`;
+  Design record: `docs/architecture/design/suprapub-design.md`;
   SW-59 (delivery way) / SW-60 (channel way) in
   `docs/supra/supraways/suprapub-supraway.md`.
 - #7579 slice 2 — foundation + webhook: `core/` (contract, channels,
@@ -412,3 +412,10 @@ schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraPub semantics unchanged.
 
 Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.
+
+Snap doors (#8388): Slack dispatch alone is SupraPub: the #7884 registry operation
+pub_slack_transaction_snap executes through `doors/snapDoor.ts`
+(Worker executor, no meshDoors/DO). Scope mcp:write, HITL none, sync;
+no webhookUrl and no caller-supplied humanApproved flag. The approval
+ticket is SupraExe. Correction (Mars, 2026-12-23): snap/capture/scrape
+are SupraRSI Browser Declared Doors, not SupraPub.

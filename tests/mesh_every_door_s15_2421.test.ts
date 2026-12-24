@@ -635,7 +635,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "browser_capture_page",
       "browser_scrape_tables",
     ],
-    SlackAgent: ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"],
+    SlackAgent: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
   };
 
   it("each door class's census chat operations are exactly its mesh-door commands", () => {
@@ -673,6 +673,13 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     const directDoorOps = new Set([
       ...EXPECTED_CHAT_OPS.TradingAgent,
       ...EXPECTED_CHAT_OPS.SupraDoc,
+      // #8388 Mars ruling: snap/capture/scrape SupraRSI +
+      // dispatch SupraPub + ticket SupraExe Declared Doors.
+      "browser_snap_transaction",
+      "browser_capture_page",
+      "browser_scrape_tables",
+      "slack_send_pre_trade_approval",
+      "pub_slack_transaction_snap",
     ]);
     expect([
       ...union.filter((op) => !directDoorOps.has(op)),

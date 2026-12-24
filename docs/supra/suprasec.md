@@ -200,5 +200,8 @@ Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_
 
 CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.
 
+Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
+and slack_send_pre_trade_approval mcp:trade declared in
+mcpPermissionPorts for chat authorization and catalogue grouping.
 
 **Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
