@@ -51,7 +51,13 @@ def census_key(line):
         return (tuple_match.group(1), tuple_match.group(2))
     count_match = CENSUS_COUNT_RE.match(line.strip())
     if count_match:
-        return (re.sub(r"\s+", "", count_match.group(1)), count_match.group(2))
+        site = re.sub(r"\s+", "", count_match.group(1))
+        # Bare multiline closing (").toBe(2);") has no site identity:
+        # any merge toBe would satisfy a different assertion. Reject;
+        # only a named site (expect(x)/countAll(...)/ident) keys.
+        if not re.search(r"[A-Za-z_$]", site):
+            return None
+        return (site, count_match.group(2))
     match = CENSUS_RE.match(line)
     return match.group(1) if match else None
 
@@ -136,6 +142,29 @@ def imported_symbols(text):
     return symbols
 
 
+def target_of(line):
+    """Same-site target: assignment/property LHS or callee name."""
+    text = line.strip()
+    match = re.match(
+        r"^(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)"
+        r"\s*(?::[^=]+)?=(?!=)",
+        text,
+    )
+    if match:
+        return match.group(1)
+    match = re.match(r"^([A-Za-z_$][\w$]*)\s*:", text)
+    if match:
+        return match.group(1)
+    match = re.match(
+        r"^(?:return\s+|await\s+|yield\s+)?"
+        r"([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(",
+        text,
+    )
+    if match:
+        return match.group(1)
+    return None
+
+
 def classify_delta(path, patch, merge_texts, base_text=""):
     hunks = parse_hunks(patch)
     if not merge_texts:
@@ -178,8 +207,11 @@ def classify_delta(path, patch, merge_texts, base_text=""):
     if lines_total == 0:
         return None
 
+    absent_symbols = set()
+
     def result(kind, detail):
         return {
+            "absent_symbols": sorted(absent_symbols),
             "kind": kind,
             "evidence": (
                 f"{kind}: all {len(hunks)} old-delta hunk(s) "
@@ -208,11 +240,10 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             # Mixed obsolete+rewire is obsolete-import, never
             # import-rewire: any absent symbol must trip the
             # sensitive-path claim gate in the verifier.
-            kind = (
-                "obsolete-import"
-                if any(s not in imported for s in set(context_symbols))
-                else "import-rewire"
+            absent_symbols.update(
+                s for s in set(context_symbols) if s not in imported
             )
+            kind = "obsolete-import" if absent_symbols else "import-rewire"
             return result(
                 kind,
                 f"multiline import specifier only; context symbols "
@@ -235,6 +266,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                 )
             if all(merge_lines[l] == 0 for l in all_removed):
                 if all_added and all(merge_lines[l] == 0 for l in all_added):
+                    absent_symbols.update(all_added)
                     return result(
                         "obsolete-import",
                         "side-effect import absent in successor merge tree",
@@ -255,6 +287,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                 dangling.append(symbol)  # used but not imported: FAIL
         if dangling:
             return None
+        absent_symbols.update(absent)
         if rewired and not absent:
             return result(
                 "import-rewire",
@@ -303,6 +336,11 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                     or not re.search(rf"\b{re.escape(s)}\b", merge_text)
                     for s in symbols
                 ):
+                    # Structured absent symbols in EVERY clause, so the
+                    # sensitive gate cannot be bypassed via evolved.
+                    absent_symbols.update(
+                        s for s in symbols if s not in imported
+                    )
                     continue
                 return None
             key = census_key(line)
@@ -327,7 +365,17 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             ) & set(
                 IDENT_RE.findall(" ".join(hunk["removed"] + anchors))
             )
-            if anchors and removed_absent and shared:
+            added_target = target_of(line)
+            removed_targets = {
+                target_of(r) for r in hunk["removed"]
+            } - {None}
+            if (
+                anchors
+                and removed_absent
+                and shared
+                and added_target is not None
+                and added_target in removed_targets
+            ):
                 continue
             return None
         for line in hunk["removed"]:
@@ -350,7 +398,12 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             return None
     return result(
         "successor-evolved",
-        "covered in successor merge tree union (evolved v2: "
+        (
+            f"absent symbols {sorted(absent_symbols)}; "
+            if absent_symbols
+            else ""
+        )
+        + "covered in successor merge tree union (evolved v2: "
         "comment-stripped, multiplicity-aware, import-by-symbol, "
         "census-key, same-site anchor)",
     )

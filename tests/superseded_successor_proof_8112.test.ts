@@ -41,7 +41,9 @@ type BundleScenario = {
   blobs?: Record<string, string>;
   contents?: Record<string, string>;
   trees?: Record<string, [string, string][]>;
-  compare?: { files: { filename: string; patch?: string }[] };
+  compare?: { files: { filename: string; patch?: string; previous_filename?: string }[] };
+  renames?: Record<string, { from: string; to: string }[]>;
+  failBlobs?: string[];
 };
 
 // Run superseded_proof_bundle.sh against a stubbed `gh` CLI (node stub
@@ -64,9 +66,12 @@ const jqIdx = args.indexOf("--jq");
 const jq = jqIdx >= 0 ? args[jqIdx + 1] : "";
 let m;
 if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
-  if (jq.includes("patch")) {
+  if (jq.includes("previous_filename") && !jq.includes("patch")) {
+    for (const r of scenario.renames?.[m[1]] || [])
+      console.log(JSON.stringify({ from: r.from, to: r.to }));
+  } else if (jq.includes("patch")) {
     for (const f of scenario.compare?.files || [])
-      console.log(JSON.stringify({ filename: f.filename, patch: f.patch }));
+      console.log(JSON.stringify({ filename: f.filename, patch: f.patch, previous_filename: f.previous_filename }));
   } else {
     console.log((scenario.pulls[m[1]]?.files || []).join("\\n"));
   }
@@ -94,6 +99,7 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
     tree: entries.map(([sha, p]) => ({ sha, path: p, type: "blob" })),
   }));
 } else if ((m = endpoint.match(/\\/git\\/blobs\\/(.+)$/))) {
+  if ((scenario.failBlobs || []).includes(m[1])) { console.error("stub gh: blob fetch failed"); process.exit(1); }
   const entry = Object.entries(scenario.blobs || {}).find(([, sha]) => sha === m[1]);
   const key = entry ? entry[0] : "";
   const text = (scenario.contents || {})[key] || "";
@@ -424,7 +430,7 @@ describe("successor-proof verifier (#8112)", () => {
       },
       {
         author,
-        body: "Obsolete-Evidence: path=src/payments/charge.ts proposed-by=@alice equivalence=successor charges through SupraPay door api_pay_charge with same amount/idempotency semantics",
+        body: "Obsolete-Evidence: path=src/payments/charge.ts proposed-by=@alice equivalence=successor charges through SupraPay door",
       },
     ];
     // No claim at all: unabsorbed.
@@ -469,7 +475,7 @@ describe("successor-proof verifier (#8112)", () => {
         },
         {
           author: "carol",
-          body: "Obsolete-Evidence: path=src/auth/session.ts proposed-by=@alice equivalence=session handling moved to SupraSec door with same expiry semantics",
+          body: "Obsolete-Evidence: path=src/auth/session.ts proposed-by=@alice equivalence=session handling moved to SupraSec door",
         },
       ],
     });
@@ -1137,5 +1143,95 @@ describe("CAIO objection negatives (#8112)", () => {
     expect(absorbed.absorption.map((a: any) => a.kind)).toContain("successor-evolved");
     const genuine = scenario("const a = 1;\n");
     expect(genuine.absorption).toEqual([]);
+  });
+});
+
+describe("CAIO second-review negatives (#8112)", () => {
+  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const run = (patch: string, merge: string, baseText = "") =>
+    JSON.parse(execFileSync("python3", [classifyPath], {
+      input: JSON.stringify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: baseText }),
+      encoding: "utf-8",
+    }));
+  it("sensitive evolved absent-import surfaces absent_symbols and gate fires", () => {
+    const out = run(
+      "@@ -1,2 +1,4 @@\n ctx\n+import { Gone } from './x';\n+const feature = 1;\n",
+      "ctx\nconst feature = 1;\n",
+    );
+    expect(out.kind).toBe("successor-evolved");
+    expect(out.absent_symbols).toEqual(["Gone"]);
+    const entry = { path: "src/payment/flow.ts", kind: "successor-evolved",
+      successor_prs: [8248], hunks_total: 1, hunks_covered: 1,
+      delta_lines_total: 2, delta_lines_covered: 2, absent_symbols: ["Gone"],
+      evidence: "successor-evolved: covered in successor merge tree union" };
+    const bundle = { ...base, old_files: ["src/payment/flow.ts"],
+      successor_files: ["src/payment/flow.ts"], absorption: [entry] };
+    expect(runProof(bundle).status).toBe(1);
+  });
+  it("bare multiline toBe closing is not a census key", () => {
+    expect(run("@@ -1 +1 @@\n-  ).toBe(2);\n+  ).toBe(3);\n",
+      "  expect(other).toBe(9);\n")).toEqual({});
+  });
+  it("proposer binds equivalence and order", () => {
+    const entry = { path: "src/checkout/flow.ts", kind: "obsolete-import",
+      successor_prs: [8248], hunks_total: 1, hunks_covered: 1,
+      delta_lines_total: 1, delta_lines_covered: 1, absent_symbols: ["Gone"],
+      evidence: "obsolete-import: symbols absent" };
+    const bundle = { ...base, old_files: ["src/checkout/flow.ts"],
+      successor_files: ["src/checkout/flow.ts"], absorption: [entry] };
+    const diffEquiv = runProof({ ...bundle, old_comments: [
+      { author: "alice", body: "Obsolete-Proposal: path=src/checkout/flow.ts equivalence=semantics A" },
+      { author: "bob", body: "Obsolete-Evidence: path=src/checkout/flow.ts proposed-by=@alice equivalence=semantics B" },
+    ]});
+    expect(diffEquiv.status).toBe(1);
+    const lateProposal = runProof({ ...bundle, old_comments: [
+      { author: "bob", body: "Obsolete-Evidence: path=src/checkout/flow.ts proposed-by=@alice equivalence=semantics A" },
+      { author: "alice", body: "Obsolete-Proposal: path=src/checkout/flow.ts equivalence=semantics A" },
+    ]});
+    expect(lateProposal.status).toBe(1);
+  });
+  it("same-site different target fails", () => {
+    const patch = "@@ -1,3 +1,3 @@\n export function run(\n-  cb: OldCb,\n+  other: cb,\n";
+    expect(run(patch, "export function run(\n  other: cb2,\n")).toEqual({});
+  });
+  it("bundle patch-null fetch failure fails closed; proven absent backfills", () => {
+    const mk = (extra: Record<string, unknown>) => runBundleScenario("1", "2", {
+      pulls: {
+        "1": { json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] }, files: ["src/a.ts"] },
+        "2": { json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" }, files: ["src/a.ts"] },
+      },
+      blobs: { "src/a.ts@oldhead": "aaaa", "src/a.ts@mergesha": "bbbb", "src/a.ts@oldbase": "cccc" },
+      contents: {
+        "src/a.ts@oldbase": "const a = 1;\n",
+        "src/a.ts@oldhead": "const a = 1;\nconst feature = 2;\n",
+        "src/a.ts@mergesha": "const a = 1;\nconst feature = 2;\n",
+      },
+      compare: { files: [{ filename: "src/a.ts", patch: undefined }] },
+      ...extra,
+    } as any);
+    expect(mk({ failBlobs: ["aaaa"] }).absorption).toEqual([]);
+    expect(mk({}).absorption.map((a: any) => a.kind)).toContain("successor-evolved");
+  });
+  it("bundle rename reads successor target, never previous path in merge tree", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": { json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] }, files: ["src/a.ts"] },
+        "2": { json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" }, files: ["src/b.ts"] },
+      },
+      renames: { "2": [{ from: "src/a.ts", to: "src/b.ts" }] },
+      blobs: {
+        "src/a.ts@oldhead": "aaaa", "src/a.ts@oldbase": "cccc",
+        "src/b.ts@mergesha": "bbbb", "src/a.ts@mergesha": "dddd",
+      },
+      contents: {
+        "src/a.ts@oldbase": "const a = 1;\n",
+        "src/a.ts@oldhead": "const a = 1;\nconst feature = 2;\n",
+        "src/b.ts@mergesha": "const a = 1;\nconst feature = 2;\nconst later = 3;\n",
+        "src/a.ts@mergesha": "const unrelated = 9;\n",
+      },
+      trees: { mergesha: [["bbbb", "src/b.ts"], ["dddd", "src/a.ts"]] },
+      compare: { files: [{ filename: "src/a.ts", patch: "@@ -1 +1,2 @@\n const a = 1;\n+const feature = 2;\n" }] },
+    });
+    expect(bundle.absorption.map((a: any) => a.kind)).toContain("successor-evolved");
   });
 });
