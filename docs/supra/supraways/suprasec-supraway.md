@@ -40,3 +40,26 @@ inferred. **Dispatch:** doors only. **Residency:** owning hub's database.
 registry + census pin (every table once, one write owner, no
 projection/read-model tables); Policy Gate failure on cross-boundary
 direct table access.
+
+### The one session-resolution door way (suprasec-SW-4)
+
+Session resolution has one door (`authenticateRequest`) for both
+consumption modes (#8463). In-process reads the local store;
+standalone consumes the existing `sessionRemoteVerdict` door —
+never a local fallback, which would split session state across
+`agentdb`/`sechubdb` and guarantee `session_unreadable` after a
+proxied login. Transport failure fails closed named
+(`SECHUB_UNCONFIGURED`/`SECHUB_UNAVAILABLE`), never
+unauthenticated-by-default. The authority side (valid internal
+token presented) resolves locally, so SecHub never recurses into
+itself. An unreadable session names its reason class and candidate
+count in the log, never a cookie value; login proves read-back of
+the created session before redirecting `signed_in`.
+
+**Intent:** sign-in completes in both modes through one mechanism.
+**Determinism:** deterministic. **Dispatch:** doors only.
+**Residency:** owning hub's D1. **Exec mode:** n/a.
+**Attendance:** n/a. **Evidence:**
+`tests/signin_session_unreadable_8463.test.ts` (standalone verdict
+mapping, fail-closed codes, authority-side local resolution,
+reason classes, read-back failure).
