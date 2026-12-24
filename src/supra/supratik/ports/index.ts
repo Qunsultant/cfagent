@@ -17,3 +17,5 @@ export * from "./unifiedSchedulePorts";
 export * from "./chainSchedulePorts";
 export * from "./runLedger";
 export * from "./host";
+// NLQ scheduling port (#7406 slice B): Proxy stub + Adapter, via this Facade barrel.
+export * from "./nlqScheduling";
