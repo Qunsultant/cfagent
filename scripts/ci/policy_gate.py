@@ -1024,8 +1024,10 @@ def evaluate_policy(
         # adds a throw still fails on the excess.
         net_throws = 0
         net_console = 0
+        net_env = 0
         throw_paths = []
         console_paths = []
+        env_paths = []
         for line in diff_text.splitlines():
             if line.startswith("+++ "):
                 target = line[4:].strip()
@@ -1041,6 +1043,8 @@ def evaluate_policy(
                         net_throws -= 1
                     if "console.log(" in line[1:]:
                         net_console -= 1
+                    if re.search(r"\benv\.[A-Z_][A-Z0-9_]*", line[1:]) and not removed_path.startswith(env_allow_prefixes):
+                        net_env -= 1
                 continue
             if current_path is None or not line.startswith("+") or line.startswith("+++"):
                 continue
@@ -1054,16 +1058,20 @@ def evaluate_policy(
                 net_console += 1
                 console_paths.append(current_path)
             if re.search(r"\benv\.[A-Z_][A-Z0-9_]*", added) and not current_path.startswith(env_allow_prefixes):
-                failures.append(
-                    f"(m4) AOP: {current_path} adds a direct env read outside "
-                    "src/config/ and registered ports — resolve through "
-                    "SupraSet/config ports (#2363)"
-                )
+                net_env += 1
+                env_paths.append(current_path)
         if net_throws > 0:
             failures.append(
                 f"(m1) AOP: net +{net_throws} raw 'throw new Error(' in "
                 f"{sorted(set(throw_paths))} — use the cataloged "
                 "outcome/BusinessError path (#2363)"
+            )
+        if net_env > 0:
+            failures.append(
+                f"(m4) AOP: net +{net_env} direct env read(s) in "
+                f"{sorted(set(env_paths))} outside src/config/ and "
+                "registered ports — resolve through SupraSet/config "
+                "ports (#2363)"
             )
         if net_console > 0:
             failures.append(
