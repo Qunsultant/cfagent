@@ -170,7 +170,7 @@ function screenRunFromParentReportRow(
     ...(pdfKey
       ? {
           pdfKey,
-          reportUrl: `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
+          reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
         }
       : {}),
     pdfStatus,
@@ -289,7 +289,7 @@ function screenRunFromReportRow(
     timestamp: parsed.timestamp,
     ...(pdfKey ? { pdfKey } : {}),
     ...(pdfKey
-      ? { reportUrl: `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}` }
+      ? { reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}` }
       : {}),
     pdfStatus: pdfKey ? "generated" : parsed.pdfStatus ?? (success ? "skipped" : "failed"),
     ...(parsed.pdfError ? { pdfError: parsed.pdfError } : {}),
