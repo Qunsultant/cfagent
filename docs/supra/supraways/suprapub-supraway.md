@@ -156,3 +156,9 @@ Consume the scheduled research run through `@supra/pub/research` only; never imp
 ## Delivery claim way (#7893)
 
 Claim through SupraPub's async suppressor only; never compose a DO-backed or in-memory claim store on a production path. Unbound `AGENT_DB` fails the claim closed by name.
+
+## Snap Declared Doors way (#8388)
+
+Snap/capture/dispatch declare once in SupraPub doors (supravia-SW-11);
+never re-add mesh-door commands for them. Approval state is never
+caller-asserted; delivery targets are env configuration only.

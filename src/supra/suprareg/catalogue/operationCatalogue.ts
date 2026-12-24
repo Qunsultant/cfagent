@@ -40,6 +40,7 @@
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import { SUPRAPUB_SNAP_OPERATIONS } from "../../suprapub/doors/snapMcpTools";
 import {
   SUPRASEC_DOOR_OPERATIONS,
   deriveSupraSecApiName,
@@ -122,6 +123,23 @@ const pubOperations = (): OperationDeclaration[] =>
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
       source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+    }),
+  );
+
+const pubSnapOperations = (): OperationDeclaration[] =>
+  SUPRAPUB_SNAP_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprapub",
+      slug: "pub",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: "write",
+      method: "post",
+      path: `/api/v2/pub/snap/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprapub/doors/snapMcpTools.ts:SUPRAPUB_SNAP_OPERATIONS",
     }),
   );
 
@@ -278,6 +296,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
   ...tapOperations(),
   ...pubOperations(),
+  ...pubSnapOperations(),
   ...secOperations(),
   ...screenerOperations(),
   ...SUPRASET_DOOR_OPERATIONS,

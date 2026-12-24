@@ -160,11 +160,7 @@ import {
   CheckPaymentBudgetCommand,
   GetPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
-  BrowserSnapTransactionCommand,
-  BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
-  SlackSendPreTradeApprovalCommand,
-  SlackDispatchTransactionSnapCommand,
   StockCopilotRemediateGapsCommand,
 } from "./meshDoorCommands";
 import {
@@ -1558,16 +1554,10 @@ export const McpToolFactory = PlatformCommandRegistry;
     // from the workflow binding (get_trade_approval_status). The
     // synchronous settle still has no command.
 
-    // Agent Mesh G1 doors (#2351, S7 batch C): the chat turn reaches
-    // BrowserAgent (snap/capture/scrape) and SlackAgent (approval
-    // ticket + transaction snap) through the same typed doors. Same
-    // identity discipline as batches A/B; no command accepts a
-    // webhookUrl — delivery targets are env configuration only.
-    self.registerTool(new BrowserSnapTransactionCommand());
-    self.registerTool(new BrowserCapturePageCommand());
+    // #8388: snap/capture/dispatch are SupraPub Declared Doors and
+    // the approval ticket a SupraExe Declared Door — not platform
+    // commands. Only the held scrape command registers here.
     self.registerTool(new BrowserScrapeTablesCommand());
-    self.registerTool(new SlackSendPreTradeApprovalCommand());
-    self.registerTool(new SlackDispatchTransactionSnapCommand());
 
     // #7838: stock screen is mcp_screener_screen_run, generated from the
     // SupraRes registry — no platform command for this operation.

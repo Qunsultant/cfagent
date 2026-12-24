@@ -70,6 +70,11 @@ import {
   executeSupraDocTool,
   isSupraDocTool,
 } from "@supra/doc";
+import {
+  SUPRAPUB_SNAP_OPERATIONS,
+  executeSupraPubSnapTool,
+  isSupraPubSnapTool,
+} from "../../supra/suprapub/doors/snapMcpTools";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -267,6 +272,22 @@ export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] =
     ) as MCPToolDefinition["inputSchema"],
   }));
 
+/**
+ * Snap/capture/dispatch join the catalog from SupraPub Declared
+ * Doors (#8388) — NOT platform commands; executeMCPTool
+ * dispatches directly. Scope stays static SupraSec mcp:write.
+ * The approval ticket rides the SupraExe trading doors above.
+ */
+export { isSupraPubSnapTool };
+export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] =
+  SUPRAPUB_SNAP_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
@@ -275,6 +296,7 @@ export const MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_STOCK_COPILOT_TOOLS,
   ...GENERATED_TRADING_TOOLS,
   ...GENERATED_SUPRADOC_TOOLS,
+  ...GENERATED_SUPRAPUB_SNAP_TOOLS,
 ];
 
 /**
@@ -586,6 +608,20 @@ export async function executeMCPTool(
       executionContext: context.executionContext,
     });
     return executeSupraDocTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isSupraPubSnapTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraPubSnapTool(toolName, args ?? {}, {
       ...context,
       audit: context.audit,
     } as never);

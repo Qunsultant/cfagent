@@ -9,7 +9,8 @@
  * (proposals/approval sync per SYNCHRONOUS_MCP_TOOLS; the four
  * reads queued via SupraFlo, as before), identity from context,
  * tenant-broker resolution, trace hop, audit payloads.
- * HITL: start/decide declare "approval" (the durable human
+ * #8388 adds slack_send_pre_trade_approval (mcp:trade, HITL
+ * approval, sync — posts the ticket only). HITL: start/decide declare "approval" (the durable human
  * decision workflow they drive); proposals/reads "none"
  * (preview-only / read-only, exactly as before).
  */
@@ -37,6 +38,7 @@ import {
   GetTradingQuoteInputSchema,
   ProposeOptionsTradeInputSchema,
   ProposeStockTradeInputSchema,
+  SlackSendPreTradeApprovalInputSchema,
   StartTradeApprovalInputSchema,
 } from "../core/tradingDoorSchemas";
 import {
@@ -49,10 +51,12 @@ import {
   proposeStockTradeViaDoor,
   startTradeApprovalViaDoor,
 } from "./tradingDoor";
+import { sendPreTradeApprovalTicketViaDoor } from "./approvalTicketDoor";
 
 async function recordDoorHop(
   context: McpToolContext,
   toolName: string,
+  targetClass = "TradingAgent",
 ): Promise<void> {
   const child = childContextOfTraceparent(context.traceparent?.());
   if (!child) return;
@@ -64,7 +68,7 @@ async function recordDoorHop(
     operation: toolName,
     timestampMs: Date.now(),
     caller: context.actingLogin?.() ?? undefined,
-    agent: "TradingAgent",
+    agent: targetClass,
   });
 }
 
@@ -326,6 +330,33 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
         actingLogin: actingLogin ?? null,
         workflowId: input.workflowId,
         status: result.status,
+      });
+      return result;
+    },
+  }),,
+  defineDoor({
+    ...base,
+    operation: "slack_send_pre_trade_approval",
+    apiName: "slack_send_pre_trade_approval",
+    mcpName: "slack_send_pre_trade_approval",
+    scope: "write",
+    method: "post",
+    path: "/api/v2/exe/trading/slack_send_pre_trade_approval",
+    description:
+      "Post a pre-trade approval ticket — the strict human-in-the-loop gate card — for an existing order draft to the configured Slack destination through SlackAgent. This command only REQUESTS the human decision: it approves nothing and executes nothing, and no trade can proceed without the human authorization the ticket asks for. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. Requires the chat turn's acting identity.",
+    inputSchema: SlackSendPreTradeApprovalInputSchema,
+    auth: { scope: "mcp:trade", mode: "session" },
+    hitl: "approval",
+    audit: { event: "slack_send_pre_trade_approval" },
+    handler: async (input, context) => {
+      const actingLogin = context.actingLogin?.();
+      await recordDoorHop(context, "slack_send_pre_trade_approval", "SlackAgent");
+      const result = await sendPreTradeApprovalTicketViaDoor(context.env, actingLogin, input);
+      context.audit("slack_send_pre_trade_approval", "mcp", {
+        actingLogin: actingLogin ?? null,
+        orderId: result.orderId,
+        symbol: input.draft.symbol,
+        success: result.success,
       });
       return result;
     },

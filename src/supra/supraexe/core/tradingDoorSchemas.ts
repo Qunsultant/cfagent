@@ -69,3 +69,26 @@ export const DecideTradeApprovalInputSchema = z.object({
 export const GetTradeApprovalStatusInputSchema = z.object({
   workflowId: z.string().min(1).describe("The approval run's workflowId"),
 });
+
+/**
+ * #8388: pre-trade approval ticket (ex mesh-door command).
+ * No proposerDid field — derived server-side from the acting
+ * login in the door; identity is never caller-supplied.
+ */
+export const SlackSendPreTradeApprovalInputSchema = z.object({
+  draft: z.object({
+    orderId: z.string().min(1).describe("The draft order id"),
+    symbol: z.string().min(1).describe("The draft symbol"),
+    action: tradeActionSchema.describe("The draft action"),
+    quantity: z.number().positive().describe("The draft quantity"),
+    orderType: tradeOrderTypeSchema.optional().describe("Order type (optional)"),
+    limitPrice: z.number().positive().optional().describe("Limit price (optional)"),
+    estimatedPrice: z.union([z.number(), z.string()]).optional().describe("Estimated price (optional)"),
+    estimatedTotal: z.union([z.number(), z.string()]).optional().describe("Estimated total (optional)"),
+    commission: z.union([z.number(), z.string()]).optional().describe("Commission (optional)"),
+    expiresAt: z.string().optional().describe("Expiry (optional)"),
+    notes: z.string().optional().describe("Notes (optional)"),
+  }).describe("The order draft"),
+  channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
+  threadTs: z.string().min(1).optional().describe("Thread timestamp (optional)"),
+});

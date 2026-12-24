@@ -11,4 +11,6 @@ export interface SupraExeEnvPort {
   tradingAgent(env: Env): Env["TRADING_AGENT"];
   /** TRADE_WORKFLOW: trade-approval workflow binding. */
   tradeWorkflow(env: Env): Env["TRADE_WORKFLOW"];
+  /** SLACK_AGENT: SlackAgent DO namespace (approval ticket door, #8388). */
+  slackAgent(env: Env): Env["SLACK_AGENT"];
 }
