@@ -53,9 +53,9 @@ describe("Issue #4603 — tenant creation stays a settings-row write by design",
     expect(replayBody.creationMode).toBe("settings_row_only");
   });
 
-  it("pins the settings-row-only decision in docs/architecture/business/platform-entity-capability-map.md §7.11", () => {
+  it("pins the settings-row-only decision in docs/architecture/domains/business/platform-entity-capability-map.md §7.11", () => {
     const doc = readFileSync(
-      new URL("../docs/architecture/business/platform-entity-capability-map.md", import.meta.url),
+      new URL("../docs/architecture/domains/business/platform-entity-capability-map.md", import.meta.url),
       "utf-8",
     );
     expect(doc).toContain("Tenant create writes only a settings row (#4603 — decided: stands by design)");

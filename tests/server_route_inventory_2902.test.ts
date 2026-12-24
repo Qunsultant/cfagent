@@ -1,7 +1,7 @@
 /**
  * Route inventory pin for Qunsultant/cfagent#2902 (server.ts refactor by domain).
  *
- * Contract: docs/architecture/application/server-refactor-contract.md section 5.
+ * Contract: docs/architecture/domains/application/server-refactor-contract.md section 5.
  * This pin asserts, in dispatch order, every path branch of the Worker entry
  * (src/server.ts handleFetch + src/server/routes/*.ts handlers), reconstructed
  * by walking handleFetch and expanding each delegation call in place into its
