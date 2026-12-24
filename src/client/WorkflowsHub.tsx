@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import "./workflowsHub.deprecated.css";
+import "./workflowsHub.css";
 import { Badge, Button, Card, CardHeader, SmallHeader, KpiRibbon, Notice, PageSection, PillGroup, Table, TextInput, PageShell, Tabs, Stack, Flex, Grid, type BadgeTone } from "./components/ui";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
