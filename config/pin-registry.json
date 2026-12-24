@@ -67,7 +67,7 @@
    "kind": "pin",
    "triggers": [
     "src/agents/orchestrator",
-    "docs/architecture/transition/deprecations.md"
+    "docs/architecture/planning/transition/deprecations.md"
    ]
   },
   {

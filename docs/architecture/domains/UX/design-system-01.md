@@ -6,7 +6,7 @@
 > (DRAFT, placed 2026-11-04 per issue #3096); the live contract remains
 > `docs/agents/ux-architecture.md` until D1 moves it into
 > `docs/architecture/domains/UX/`. Frozen: no new consumers; retirement recorded
-> in `docs/architecture/transition/deprecations.md`.
+> in `docs/architecture/planning/transition/deprecations.md`.
 
 Status: RETIRED 2026-11-15 (#4632 D0; accepted 2026-10-26). Deciders: owner, CPO-dhmp.
 Issues: #1804 (epic), #1808 (S1: route table + PageShell foundation).

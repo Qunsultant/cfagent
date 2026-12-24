@@ -189,7 +189,7 @@ src/supra/<capability>/
 - Shared types the agent exported move to the owning capability's
   `ports/`; nothing imports from a `*.deprecated.*` file (gitops §22).
 - The deprecated file is frozen: header naming what superseded it, one
-  entry in `docs/architecture/transition/deprecations.md`, zero
+  entry in `docs/architecture/planning/transition/deprecations.md`, zero
   consumers, no new features.
 - **Both CEO-defined layout ways apply to every file this deprecation
   touches, not only `screener-agent.ts`:**

@@ -1,0 +1,419 @@
+name: PR Closed
+
+# One pull_request_target [closed] handler for both halves of a PR closure
+# (#7712). The two jobs are gated on disjoint conditions — merged vs
+# unmerged — and both keep the trusted split exactly as before: scripts come
+# from the BASE branch (pull_request_target checks out main), never from the
+# closed PR itself, and no PR-head code executes.
+#
+#   close-merged     (merged == true)  replaces close-merged-issues.yml
+#   closure-watchdog (merged == false) replaces pr-closure-watchdog.yml
+#   label-superseded (opened/reopened/edited) labels `Supersedes #<old>`
+#                    targets `superseded` (#8112)
+#   close-superseded (merged) verifies successor proof and auto-closes the
+#                    declared old PRs, alerting only on mismatch (#8112);
+#                    joint successor sets (Joint-Successors: #a, #b) are
+#                    proven as a merge-tree union, fail closed if any
+#                    member is unmerged, with successor-evolved old-delta
+#                    hunk evidence for shared files
+#
+# A manual dispatch is a replay for the named PR: close-merged plus
+# close-superseded (retroactive superseded closure for an already-merged
+# successor); the closure-watchdog half needs a real closure event.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number to reconcile (a replay)"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  close-merged:
+    name: Close the issues this merge named
+    # A closed-but-unmerged PR closes nothing: the work is not on main.
+    # Issue #4565 — a merged PR closes the issues its closing keywords name,
+    # whichever accepted repository slug it used. GitHub resolves a closing
+    # keyword only against the repository the PR lives in, so
+    # `Fixes OpenAIMP/cfagent#N` — the repository's former name, which
+    # docs/agents/gitops.md §9 and the Policy Gate (check (a)) both accept —
+    # merged with its issue still open (PR #4560 / #4532, 2026-11-15). This
+    # is gitops §17's auto-close reconciliation, as a merge-time job instead
+    # of a scheduled sweep: the merge commit is the evidence, and a replay
+    # is a workflow_dispatch.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    concurrency:
+      group: close-merged-issues-${{ github.event.pull_request.number || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: 🧾 Close the referenced issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+        run: node scripts/ci/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"
+
+  closure-watchdog:
+    name: Check for unmerged work on closed PR
+    # PR Closure Watchdog — issue #3437, #3444 (anti-work-loss backstop).
+    # When any pull request is closed without being merged, this job runs
+    # `scripts/ci/verify_pr_closure.py` against origin/main. An agent or
+    # developer might close a PR as "superseded" without running the
+    # pre-closure diff check; this job mechanically detects discarded
+    # functional changes, alerts on the PR, and reopens it to prevent work
+    # loss. If the head branch has already been deleted, it files an
+    # incident issue with the commit SHA so the unmerged work can be
+    # salvaged before GC.
+    if: github.event.action == 'closed' && github.event.pull_request.merged == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: pr-closure-watchdog-${{ github.event.pull_request.number || 'manual' }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Mint App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+
+      - name: Verify unmerged diff and remediate
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+
+          delete_stale_branch() {
+            if [ "${IS_FORK}" != "true" ] && [ -n "${HEAD_REF:-}" ] && [ "${HEAD_REF}" != "main" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/${HEAD_REF}" >/dev/null 2>&1 || true
+            fi
+          }
+
+          # No label bypass: a 'superseded' label is a claim, not proof.
+          # Successor proof (#8112) is verified here, by the watchdog
+          # itself: a successor reference (recorded
+          # proof marker, or the old PR body/comments naming its
+          # successor — "Superseded by #N" / "Content successor: #N" —
+          # or the successor's own Supersedes declaration, checked by
+          # the verifier) + successor merged + successor-proof verifier
+          # PASS (same issue + named main-absorption evidence —
+          # identical/moved/deleted/obsolete — for every old functional
+          # file; successor file-subset alone never passes, and a
+          # superseded label never bypasses absorption). On PASS the
+          # watchdog posts the proof
+          # marker (when not already recorded), deletes the branch, and
+          # the PR stays closed. An unmerged successor or a proof
+          # mismatch falls through to the classic zero-diff verification,
+          # which reopens and alerts. Requiring a pre-recorded marker
+          # was the root cause of manual superseded closures reopening:
+          # a plain successor comment carried no marker, so closures
+          # that proof would have accepted were reopened on stale diff.
+          # The proof path is NOT gated on the superseded label: the
+          # label is a claim, and gating proof on it meant an
+          # unlabelled superseded/rejected closure (#8402, auto-merge
+          # label only) never reached verification and reopened on
+          # the classic check. Candidates come from the PR text.
+          if true; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '(.title // "") + "\n" + (.body // "")' > /tmp/old-pr-text.md || true
+              gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' >> /tmp/old-pr-text.md 2>/dev/null || true
+              MARKER_SUCCESSOR=$(grep -o "superseded-proof: old=$PR_NUMBER successor=[0-9]* verdict=PASS" /tmp/old-pr-text.md | tail -1 | sed -n 's/.*successor=\([0-9]*\).*/\1/p' || true)
+              CANDIDATES=$( { echo "$MARKER_SUCCESSOR"; python3 scripts/ci/verify_pr_closure.py --parse-successor-refs /tmp/old-pr-text.md; } | grep -E '^[0-9]+$' | awk '!seen[$0]++' || true)
+              # Joint successors (#8112): a declared Joint-Successors set
+              # is proven as a union over all merge trees, failing closed
+              # if ANY member is unmerged. Try the joint bundle first; a
+              # partial/single proof must not close a joint old PR.
+              JOINT_SET=$(python3 scripts/ci/verify_pr_closure.py --parse-joint-successors /tmp/old-pr-text.md | grep -E '^[0-9]+$' | awk '!seen[$0]++' | paste -sd, - || true)
+              if [ -n "$JOINT_SET" ]; then
+                echo "Declared joint successors for PR #$PR_NUMBER: $JOINT_SET"
+                if bash scripts/ci/superseded_proof_bundle.sh "$PR_NUMBER" "$JOINT_SET" /tmp/superseded-bundle.json \
+                  && python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json; then
+                  echo "Joint successor proof verified by watchdog: PR #$PR_NUMBER superseded jointly by $JOINT_SET."
+                  python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md
+                  gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md || true
+                  delete_stale_branch
+                  exit 0
+                fi
+                echo "Joint successor proof for $JOINT_SET did NOT verify (fail closed); falling through to classic verification."
+              fi
+              for SUCCESSOR in $CANDIDATES; do
+                [ "$SUCCESSOR" != "$PR_NUMBER" ] || continue
+                MERGED=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$SUCCESSOR" --jq '.merged' || echo "false")
+                if [ "$MERGED" != "true" ]; then
+                  echo "Named successor PR #$SUCCESSOR is not merged; superseded closure cannot stand yet."
+                  continue
+                fi
+                if ! bash scripts/ci/superseded_proof_bundle.sh "$PR_NUMBER" "$SUCCESSOR" /tmp/superseded-bundle.json; then
+                  echo "Could not build successor proof bundle for PR #$SUCCESSOR; falling through."
+                  continue
+                fi
+                if python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json; then
+                  echo "Successor proof verified by watchdog: PR #$PR_NUMBER superseded by merged PR #$SUCCESSOR."
+                  if [ "$MARKER_SUCCESSOR" != "$SUCCESSOR" ]; then
+                    python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md
+                    gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md || true
+                  fi
+                  delete_stale_branch
+                  exit 0
+                fi
+                echo "Successor proof for PR #$SUCCESSOR did NOT verify; falling through to classic verification."
+              done
+          fi
+
+          # Rejected-work disposition (#8402): intentionally discarded
+          # delta has no successor/absorption. A structured
+          # Closure-Disposition: rejected comment by a MEMBER/OWNER
+          # other than the PR author (verifier-enforced) lets the
+          # closure stand; anything else falls through and reopens.
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > /tmp/old-pr.json || true
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[] | {author: (.user.login // ""), author_association: (.author_association // ""), body: (.body // "")}' 2>/dev/null | jq -s . > /tmp/old-comments.json || echo '[]' > /tmp/old-comments.json
+          jq -n --argjson old_pr "$PR_NUMBER" --slurpfile old /tmp/old-pr.json --slurpfile comments /tmp/old-comments.json '{old_pr: $old_pr, old_author: ($old[0].user.login // ""), old_comments: $comments[0]}' > /tmp/disposition-bundle.json || true
+          if python3 scripts/ci/verify_pr_closure.py --closure-disposition /tmp/disposition-bundle.json; then
+            echo "Rejected-work disposition verified by watchdog: PR #$PR_NUMBER stays closed."
+            delete_stale_branch
+            exit 0
+          fi
+
+          echo "Evaluating closed PR #$PR_NUMBER ($HEAD_SHA)..."
+          git fetch origin "$HEAD_SHA" || git fetch origin "+refs/pull/$PR_NUMBER/head:pr-$PR_NUMBER" || true
+
+          set +e
+          JSON_OUT=$(python3 scripts/ci/verify_pr_closure.py "$HEAD_SHA" --base origin/main --ignore-changelog --json 2>&1)
+          STATUS=$?
+          set -e
+
+          echo "$JSON_OUT"
+
+          if [ $STATUS -eq 0 ]; then
+            echo "PR closure verified: zero unmerged functional diff relative to origin/main."
+            delete_stale_branch
+            exit 0
+          fi
+
+          echo "⚠️ Unmerged functional differences detected in closed PR #$PR_NUMBER!"
+
+          FILES_LIST=$(echo "$JSON_OUT" | jq -r '.changed_files[]? | "- `\(.status)` `\(.path)`"' || echo "See commit diff")
+
+          COMMENT_BODY=$(cat <<EOF
+          ## ⚠️ Anti-Work-Loss Guardrail Alert (gitops §11, §24, #3437)
+
+          This pull request was closed without being merged, but **contains unmerged functional changes relative to \`main\`**:
+
+          ${FILES_LIST}
+
+          Closing without integrating this delta results in lost engineering effort.
+
+          ### Required action
+          1. **Update and merge**: Update this branch onto latest main and merge via the queue (method per config/auto-merge.json mergeMethod) to merge the additive changes, OR
+          2. **Harvest the delta**: Carve out the unmerged files into a follow-up issue before closure.
+
+          *Automated check performed by PR Closure Watchdog (#3444).*
+          EOF
+          )
+
+          # Attempt to reopen the PR
+          if gh pr reopen "$PR_NUMBER" --comment "$COMMENT_BODY"; then
+            echo "Successfully reopened PR #$PR_NUMBER."
+            gh pr edit "$PR_NUMBER" --add-label "unmerged-work-detected" || true
+          else
+            echo "Could not reopen PR #$PR_NUMBER (head branch may have been deleted). Filing an incident issue..."
+            ISSUE_BODY=$(cat <<EOF
+          ## Anti-Work-Loss Watchdog Incident (#3444)
+
+          Pull request [PR #$PR_NUMBER: $PR_TITLE]($PR_URL) was closed unmerged at commit \`$HEAD_SHA\`, and could not be automatically reopened.
+
+          ### Unmerged functional files:
+          ${FILES_LIST}
+
+          ### Salvage command:
+          \`\`\`bash
+          git fetch origin $HEAD_SHA
+          git checkout -b rescue/$PR_NUMBER $HEAD_SHA
+          \`\`\`
+          EOF
+            )
+            gh api "repos/$GITHUB_REPOSITORY/issues" \
+              -f title="[watchdog] PR #$PR_NUMBER closed with unmerged work: $PR_TITLE" \
+              -f body="$ISSUE_BODY" \
+              -f labels="anomaly,unmerged-work-detected" \
+              --jq '.html_url'
+          fi
+
+  label-superseded:
+    name: Label declared superseded PRs
+    # #8112: a successor PR declaring `Supersedes #<old>` labels the old PR
+    # `superseded` at open/reopen/edit. The label is a claim, not proof:
+    # closure still requires successor-proof verification on merge, and the
+    # watchdog re-verifies recorded proof before accepting any close.
+    if: github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'edited'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: label-superseded-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Mint App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+
+      - name: Label declared superseded PRs
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          SUCCESSOR_PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PR_BODY" > /tmp/successor-body.md
+          for OLD in $(python3 scripts/ci/verify_pr_closure.py --parse-supersedes /tmp/successor-body.md); do
+            STATE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$OLD" --jq '.state' || echo "missing")
+            if [ "$STATE" != "open" ]; then
+              echo "Superseded target #$OLD is $STATE; not labeling."
+              continue
+            fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name="superseded" -f color="ededed" -f description="Superseded by a successor PR; closes automatically on successor merge after proof verification (#8112)" >/dev/null 2>&1 || true
+            gh pr edit "$OLD" --add-label "superseded"
+            echo "Labeled PR #$OLD superseded (declared by successor #$SUCCESSOR_PR)."
+          done
+
+  close-superseded:
+    name: Auto-close superseded PRs on successor merge
+    # #8112: on successor merge (or workflow_dispatch replay naming the
+    # merged successor), verify same issue + successor merged + named
+    # main-absorption evidence (identical/moved/deleted/obsolete) for
+    # every old functional file (+docs/changelog allowance); successor
+    # file-subset alone is not proof. Post the proof bundle, then
+    # auto-close the old PR and delete its branch. Mismatch alerts on the
+    # old PR and does not close it. No manual per-PR decision in the
+    # normal path.
+    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'closed' && github.event.pull_request.merged == true)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: close-superseded-${{ github.event.pull_request.number || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Mint App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+
+      - name: Verify successor proof and auto-close superseded PRs
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          SUCCESSOR_PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          set -euo pipefail
+          SUCCESSOR_JSON=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$SUCCESSOR_PR")
+          if [ "$(echo "$SUCCESSOR_JSON" | jq -r '.merged')" != "true" ]; then
+            echo "Successor PR #$SUCCESSOR_PR is not merged; nothing to close."
+            exit 0
+          fi
+          echo "$SUCCESSOR_JSON" | jq -r '.body // ""' > /tmp/successor-body.md
+          for OLD in $(python3 scripts/ci/verify_pr_closure.py --parse-supersedes /tmp/successor-body.md); do
+            OLD_JSON=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$OLD" || echo '{}')
+            if [ "$(echo "$OLD_JSON" | jq -r '.state // "missing"')" != "open" ]; then
+              echo "Superseded target #$OLD is not open; skipping."
+              continue
+            fi
+            # Joint successors (#8112): union set = this successor plus
+            # any Joint-Successors declaration in its body or the old PR.
+            # The verifier fails closed if any member is unmerged, so a
+            # joint old PR closes only when the whole set has landed.
+            echo "$OLD_JSON" | jq -r '(.title // "") + "\n" + (.body // "")' > /tmp/old-pr-text.md || true
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$OLD/comments?per_page=100" --jq '.[].body' >> /tmp/old-pr-text.md 2>/dev/null || true
+            JOINT_SET=$( { echo "$SUCCESSOR_PR"; python3 scripts/ci/verify_pr_closure.py --parse-joint-successors /tmp/successor-body.md; python3 scripts/ci/verify_pr_closure.py --parse-joint-successors /tmp/old-pr-text.md; } | grep -E '^[0-9]+$' | awk '!seen[$0]++' | paste -sd, - || true)
+            [ -n "$JOINT_SET" ] || JOINT_SET="$SUCCESSOR_PR"
+            echo "Successor set for PR #$OLD: $JOINT_SET"
+            # Bundle-builder failure fails closed with a held alert,
+            # never a silent job crash (#8346: jq argv overflow left
+            # the old PR open with no proof and no alert).
+            if ! bash scripts/ci/superseded_proof_bundle.sh "$OLD" "$JOINT_SET" /tmp/superseded-bundle.json; then
+              echo "::warning::Superseded proof bundle failed for PR #$OLD (successor set $JOINT_SET); alerting, not closing."
+              { echo "## ⚠️ Superseded auto-close held (#8112)"; echo; echo "Successor PR #$SUCCESSOR_PR merged declaring \`Supersedes #$OLD\`, but the successor-proof bundle builder failed (see the close-superseded job log). This PR stays open; fix the bundle builder or harvest the delta, then replay via workflow_dispatch naming #$SUCCESSOR_PR."; } > /tmp/superseded-alert.md
+              gh pr comment "$OLD" --body-file /tmp/superseded-alert.md || true
+              continue
+            fi
+            set +e
+            python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json
+            STATUS=$?
+            set -e
+            python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md || true
+            if [ $STATUS -ne 0 ]; then
+              echo "::warning::Superseded proof mismatch for PR #$OLD (successor #$SUCCESSOR_PR); alerting, not closing."
+              { echo "## ⚠️ Superseded auto-close held (#8112)"; echo; echo "Successor PR #$SUCCESSOR_PR merged declaring \`Supersedes #$OLD\`, but successor-proof verification failed. This PR stays open; harvest the unabsorbed delta or fix the declaration."; echo; cat /tmp/superseded-proof.md; } > /tmp/superseded-alert.md
+              gh pr comment "$OLD" --body-file /tmp/superseded-alert.md
+              continue
+            fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name="superseded" -f color="ededed" -f description="Superseded by a successor PR; closes automatically on successor merge after proof verification (#8112)" >/dev/null 2>&1 || true
+            gh pr edit "$OLD" --add-label "superseded" || true
+            gh pr comment "$OLD" --body-file /tmp/superseded-proof.md
+            gh pr close "$OLD" --comment "Closed automatically: superseded by merged PR #$SUCCESSOR_PR; successor proof verified above (#8112)."
+            HEAD_REF=$(echo "$OLD_JSON" | jq -r '.head.ref // ""')
+            IS_FORK=$(echo "$OLD_JSON" | jq -r '.head.repo.fork // false')
+            if [ "$IS_FORK" != "true" ] && [ -n "$HEAD_REF" ] && [ "$HEAD_REF" != "main" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$HEAD_REF" >/dev/null 2>&1 || true
+            fi
+            echo "Auto-closed PR #$OLD as superseded by merged PR #$SUCCESSOR_PR."
+          done

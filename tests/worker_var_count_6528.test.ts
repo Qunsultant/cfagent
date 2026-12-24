@@ -26,7 +26,7 @@
  *   10055, run 45546276362; 93 total − 53 vars = 40). Secrets are NOT in
  *   the repo — no test can count them from code, and no test may read
  *   secret values. The 40 is recorded data with provenance (see
- *   `docs/architecture/survey/6528-census-seed.md`); if it drifts from
+ *   `docs/architecture/survey/platform/6528-census-seed.md`); if it drifts from
  *   reality, the deploy error — not this pin — is the detector.
  * - Deployed total as this pin counts it: 1 live + 40 recorded = 41
  *   (#6967 added SESSION_D1_ENABLED, making it 42; #6989 removes

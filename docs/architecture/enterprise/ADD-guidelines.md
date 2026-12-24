@@ -152,8 +152,8 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - **Pending — home decision open in #7250.** Whether `blocks/` is a
   live area with an owning doc or archive is decided under #7250; no
   home is assigned by guess.
-- Related material: [block-onboarding-contract](../blocks/block-onboarding-contract.md),
-  [contract-stack-mapping](../blocks/contract-stack-mapping.md).
+- Related material: [block-onboarding-contract](../foundations/blocks/block-onboarding-contract.md),
+  [contract-stack-mapping](../foundations/blocks/contract-stack-mapping.md).
 
 ## CI/CD
 
@@ -200,7 +200,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 ## Evolution
 
-- [Evolution](../evolution/evolution-01.md) — the area doc.
+- [Evolution](../planning/evolution/evolution-01.md) — the area doc.
 
 ## Standards conformance
 
@@ -262,8 +262,8 @@ entry here, newest first:
   from its 3-level statement to this 7-level statement. The
   tenant-override home (runtime level) stays an open owner decision;
   no read site changes in this slice. Survey decomposition:
-  [target-state counts §2](../survey/target-state-counts.md) and
-  [per-domain end state, D1 (Config)](../survey/per-domain-end-state.md)
+  [target-state counts §2](../survey/platform/target-state-counts.md) and
+  [per-domain end state, D1 (Config)](../survey/platform/per-domain-end-state.md)
   (issue #6540).
 - 2026-11-18 — Packaging and deployment: canonical endpoints named —
   the one MCP server at https://mcp.openaimp.com/mcp and the one API

@@ -4,7 +4,7 @@
 - Date: 2026-12-20
 - Deciders: owner (Venus); #CTO-mbshr (author, issue #8016, parent #7949)
 - Implementing PR: #8052 (successor to #8024, closed superseded)
-- Ledger cross-link: `docs/architecture/transition/deprecations.md`
+- Ledger cross-link: `docs/architecture/planning/transition/deprecations.md`
   entry "2026-12-20 — #8016 archives redundant vocabulary duplicates"
 - Mechanism coordination: entry shape follows the ADR-deprecations
   mechanism owned by stream F; this file is one entry riding #8052,

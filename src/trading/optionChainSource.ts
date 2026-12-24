@@ -98,7 +98,7 @@ export function platformChainSource(platform: ITradingPlatform | null | undefine
  * Superseded by src/workflows/optionsScreenEngine.ts (runOptionsPlainScreenViaEngine),
  * which runs the same screen through the one engine-routed workflow.
  * This function is frozen: no production caller remains. Recorded in
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export async function screenOptionsWithSourceRetired4068(
   source: OptionChainSource,

@@ -16,7 +16,7 @@ issue #3525 (neutrality), issue #540 (dependency pinning).
 **Definition.** No PR deletes a file. To retire a file: rename it in place to
 `*.deprecated.*`, add a header note naming the successor, and record the
 entry in the single deprecation ledger
-(`docs/architecture/transition/deprecations.md`). Deprecated files are
+(`docs/architecture/planning/transition/deprecations.md`). Deprecated files are
 frozen: no new imports, and refactoring is permitted only to migrate
 consumers off them. Sole exception: a deleted *test* file whose every test
 name survives in an added file (#1917).

@@ -1097,7 +1097,10 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
 4. Reconcile the issue from the landed PR (completion report, checklist state).
 5. **Make the retirement automatic â€” declare `Supersedes #<old PR>` (#8112).**
    The successor PR body carries a structured declaration line,
-   `Supersedes #<old PR>` (one per superseded PR). Automation in
+   `Supersedes #<old PR>` (one per superseded PR; the sentence-start
+   list form `Supersedes #a/#b/#c (reason)` is also parsed, as merged
+   successors wrote it and a line-start-only parser silently dropped
+   the declaration). Automation in
    `.github/workflows/pr-closed.yml` does the rest, with no manual per-PR
    decision in the normal path:
    - At successor open/reopen/edit, the `label-superseded` job labels each
@@ -1171,6 +1174,13 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      (#8346, 677 files) overflowed `MAX_ARG_STRLEN` via
      `jq --argjson` and crashed `close-superseded` silently; a
      bundle-builder failure must fail closed with a held alert.
+   - Rejected work (delta intentionally discarded, e.g. owner order;
+     no successor, no absorption) closes via a structured
+     `Closure-Disposition: rejected reason=<why>` comment authored by
+     a repo MEMBER/OWNER other than the PR author, verified by
+     `verify_pr_closure.py --closure-disposition` in the watchdog.
+     The proof/disposition path is not gated on any label. A label or
+     an unstructured comment never lets a rejected closure stand.
    - Manual superseded closure also works: label the old PR `superseded`
      and name the successor in a comment (`Superseded by #<new>` or
      `Content successor: #<new>`), then close. The closure watchdog
@@ -1743,7 +1753,7 @@ implement.
      be deleted (`foo.ts` â†’ `foo.deprecated.ts`, matching extension),
      add a header marker naming what superseded it, remove it from
      exports/indexes, and record an entry in the single deprecation
-     ledger at `docs/architecture/transition/deprecations.md` (file,
+     ledger at `docs/architecture/planning/transition/deprecations.md` (file,
      date, reason, replacement, consumers at deprecation, deletion
      condition). Deprecated code must not be used.
   3. Move out of the source tree into repo-root `archive/`, original

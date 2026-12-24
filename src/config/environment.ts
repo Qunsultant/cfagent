@@ -912,8 +912,8 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
  * `tests/universal_env_context_6540.test.ts`).
  *
  * Dimensions (survey decomposition:
- * `docs/architecture/survey/target-state-counts.md` §2 and
- * `docs/architecture/survey/per-domain-end-state.md` D1):
+ * `docs/architecture/survey/platform/target-state-counts.md` §2 and
+ * `docs/architecture/survey/platform/per-domain-end-state.md` D1):
  *  - platform — the deployment platform id (PLATFORM_ID env,
  *    default "cfagent").
  *  - tenant — the config tenant (IAAA_TENANT_ID env, default

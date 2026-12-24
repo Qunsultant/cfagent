@@ -100,7 +100,7 @@ export interface ScreenerOperation {
   mcpName: string;
   /** Nav surface whose persona composition governs this door. */
   surface: string;
-  /** Derived from surface via personaCompositions; never literal. */
+  /** Derived from surface by audience rule; never literal. */
   audience: PersonaId;
   scope: "read" | "write";
   method: "get" | "post" | "delete";

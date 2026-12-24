@@ -1,7 +1,7 @@
 # ADR deprecation — hand-defined screener criteria panels (#8015)
 
 **Status:** Deprecated (replaced in place), 2026-12-20. Carried by PR #8022 (issue #8015).
-**Ledger:** `docs/architecture/transition/deprecations.md` (cross-linked entry added with this ADR).
+**Ledger:** `docs/architecture/planning/transition/deprecations.md` (cross-linked entry added with this ADR).
 
 ## Context
 

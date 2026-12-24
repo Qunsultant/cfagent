@@ -10,7 +10,7 @@ import { legacyDualHomeRedirect, TAB_PARAM_OWNERS } from "../src/client/router";
 import { mapTabToTradingSubTab } from "../src/client/chat/types";
 import { getRoute } from "../src/client/routes";
 import { navConfigData as navConfig } from "@supra/exp";
-import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
+import { PERSONA_COMPOSITIONS, buildDefaultLeftNavConfig } from "../src/client/navConfig";
 
 describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
   it("registers separate routes/labels: Equity Hub vs Stock Screener v2", () => {
@@ -34,7 +34,7 @@ describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
     for (const s of v2?.subItems ?? []) expect(s.url).toContain("?tab=stock-screener-v2");
     expect(hub?.subItems?.length).toBeGreaterThan(0);
     for (const s of hub?.subItems ?? []) expect(s.url).toContain("?tab=stock-hub");
-    const compositions = JSON.stringify((navConfig as any).personaCompositions ?? {});
+    const compositions = JSON.stringify(PERSONA_COMPOSITIONS);
     expect(compositions).toContain('"stock-screener-v2:screener"');
     expect(compositions).toContain('"stock-hub:research"');
   });

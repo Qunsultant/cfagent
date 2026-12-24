@@ -291,53 +291,79 @@ export function builtinPresetKeys(): string[] {
 }
 
 /**
- * A persona composition key (#7838): one menu composition per
- * surface audience. The composition named by an audience is the
- * menu that audience sees by default; compositions nest
- * (consumer ⊆ tenant ⊆ platform ⊆ admin) by registry data, not
- * by derivation here.
+ * A persona profile key (#7838): persona is a profile driven by
+ * roles — consumer role -> consumer (research and trading only),
+ * tenant-admin -> tenant (everything except platform-specific),
+ * platform-admin/admin -> admin (everything). See design doc
+ * docs/architecture/solution/supraexp-solution.md and supraexp-SW-6.
  */
 export type PersonaCompositionKey = SurfaceAudience;
 
+export const PERSONA_PROFILE_ORDER: readonly PersonaCompositionKey[] = [
+  "consumer",
+  "tenant",
+  "platform",
+  "admin",
+];
+
 /**
- * The persona compositions, externalized in the nav config data
- * (nav-config.json `personaCompositions`): per composition key,
- * the exact availability ids (top-level ids and
- * `<parentId>:<subId>` sub-item keys, the
- * enumerateNavAvailabilityIds format) that composition contains —
- * sub-item granularity, so a parent can be present while some of
- * its sub-items are not. navPresets.ts exposes each composition
- * as a preset; the preset key for the platform composition is
- * `platform-composition`, because `platform` already names the
- * Platform-section preset.
+ * Composition DERIVED by rule (suprahub-SW-23, owner 2026-12-23:
+ * no hand lists, no manual pin management). Each surface declares
+ * its minimum audience once in the registry; a profile sees every
+ * built-nav availability id whose audience rank is at or below it.
+ * There is no personaCompositions list anywhere to maintain.
  */
+function derivePersonaCompositions(): Record<PersonaCompositionKey, string[]> {
+  const rank = new Map(PERSONA_PROFILE_ORDER.map((key, i) => [key, i]));
+  const compositions: Record<PersonaCompositionKey, string[]> = {
+    consumer: [],
+    tenant: [],
+    platform: [],
+    admin: [],
+  };
+  const seen = new Set<string>();
+  for (const section of buildDefaultLeftNavConfig().sections) {
+    for (const item of section.items) {
+      const entries: [string, SurfaceAudience | undefined][] = [
+        [item.id, item.audience],
+        ...(item.subItems ?? []).map(
+          (sub) =>
+            [navSubItemAvailabilityKey(item.id, sub.id), sub.audience ?? item.audience] as [
+              string,
+              SurfaceAudience | undefined,
+            ],
+        ),
+      ];
+      for (const [id, audience] of entries) {
+        if (seen.has(id) || audience === undefined) continue;
+        seen.add(id);
+        for (const profile of PERSONA_PROFILE_ORDER) {
+          if (rank.get(audience)! <= rank.get(profile)!) compositions[profile].push(id);
+        }
+      }
+    }
+  }
+  return compositions;
+}
+
 export const PERSONA_COMPOSITIONS: Record<PersonaCompositionKey, string[]> =
-  navConfigData.personaCompositions as unknown as Record<
-    PersonaCompositionKey,
-    string[]
-  >;
+  derivePersonaCompositions();
 
 export function isPersonaCompositionKey(
   value: unknown,
 ): value is PersonaCompositionKey {
   return (
     typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(PERSONA_COMPOSITIONS, value)
+    (PERSONA_PROFILE_ORDER as readonly string[]).includes(value)
   );
 }
 
-/**
- * The exact availability ids of one persona composition, in
- * registry order (a copy; mutating it cannot corrupt the
- * registry). An unknown key at runtime yields no ids.
- */
+/** Derived availability ids of one persona profile (a copy). */
 export function compositionAvailabilityIds(
   key: PersonaCompositionKey,
 ): string[] {
   const ids = PERSONA_COMPOSITIONS?.[key];
-  return Array.isArray(ids)
-    ? ids.filter((id): id is string => typeof id === "string")
-    : [];
+  return Array.isArray(ids) ? [...ids] : [];
 }
 
 /**

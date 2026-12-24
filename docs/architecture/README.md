@@ -8,49 +8,48 @@ issue: "#8051"
 # Architecture
 
 Architecture is structure: components, planes, relationships, and flow.
-Standards are the enforceable rules derived from it. Design documents
-live in `design/`. This README describes every architecture domain/type,
-its purpose, and how the domains relate.
+Final taxonomy (owner-discussed structure, #8051):
+
+```text
+docs/architecture/
+  index.md, README.md
+  enterprise/ reference/ technical/ governance/
+  domains/{business,product,application,code,data,integration,security,
+           privacy,agentic,UX,platform,infrastructure/deployment,
+           network,performance,observability,quality,cicd}
+  foundations/{strategy,taxonomy,terminology,methodology,technology,
+               topology,principles,approaches,frameworks,patterns,
+               guidelines,blueprints,blocks}
+  solution/<capability>-solution.md
+  adr/ standards/ survey/ planning/{plan,evolution,transition}
+```
 
 ## Domains and types
 
-- [UX/](domains/UX/README.md) — User-experience architecture: surfaces, navigation, interaction structure.
-- [adr/](adr/README.md) — Architecture Decision Records, by architectural domain.
-- [agentic/](domains/agentic/README.md) — Agentic architecture: agent roles, coordination, reasoning/control planes.
-- [application/](domains/application/README.md) — Application architecture: services, doors, runtime composition.
-- [approaches/](foundations/approaches/README.md) — Named approaches: how a class of problem is tackled.
-- [blocks/](blocks/README.md) — Building blocks: composable architectural units.
-- [blueprints/](foundations/blueprints/README.md) — Complete reusable target shapes for a class of thing.
-- [business/](domains/business/README.md) — Business architecture: capabilities, workflows, value streams.
-- [cicd/](domains/cicd/README.md) — CI/CD architecture: build, verify, deliver, release structure.
-- [code/](domains/code/README.md) — Code architecture: structure and organization of the codebase.
-- [data/](domains/data/README.md) — Data architecture: stores, flows, ownership, retention.
-- [design/](design/README.md) — Design documents: how specific capabilities/features are designed.
-- [enterprise/](enterprise/README.md) — Enterprise architecture: overall target structure (ADD).
-- [evolution/](evolution/README.md) — Architecture evolution: how the architecture changes over time.
-- [frameworks/](foundations/frameworks/README.md) — Frameworks: structured ways of thinking/building.
-- [guidelines/](foundations/guidelines/README.md) — Guidelines: advice with rationale, not enforceable rules.
-- [infrastructure/](domains/infrastructure/README.md) — Infrastructure architecture: platform/runtime structure.
-- [integration/](domains/integration/README.md) — Integration architecture: how systems/capabilities connect.
-- [network/](domains/network/README.md) — Network architecture.
-- [observability/](domains/observability/README.md) — Observability architecture: telemetry, tracing, audit signals.
-- [patterns/](foundations/patterns/README.md) — Proven reusable solutions to recurring problems.
-- [performance/](domains/performance/README.md) — Performance architecture and analysis.
-- [plan/](plan/README.md) — Architecture planning artifacts (not delivery plans).
-- [platform/](domains/platform/README.md) — Platform architecture: SupraHub platform structure.
-- [principles/](foundations/principles/README.md) — Architectural principles: rules that must always hold.
-- [privacy/](domains/privacy/README.md) — Privacy architecture.
-- [product/](domains/product/README.md) — Product architecture: product structure and surfaces.
-- [quality/](domains/quality/README.md) — Quality architecture: verification and quality structure.
-- [reference/](reference/README.md) — Reference lookup: vocabulary and factual reference material. NOT reference architecture — no target shapes or architecture decisions live here.
-- [retention/](retention/README.md) — Retention records. Target home: data architecture — retention belongs in data/.
-- [scheduling/](scheduling/README.md) — Scheduling architecture records. Target home: SupraTik solution/design — scheduling belongs to SupraTik.
-- [security/](domains/security/README.md) — Security architecture: identity, authorization, trust boundaries.
-- [standards/](standards/README.md) — Standards: enforceable rules derived from architecture.
-- [strategy/](foundations/strategy/README.md) — Architecture strategy.
-- [survey/](survey/README.md) — Surveys: dated research/snapshot records.
-- [technical/](technical/README.md) — The one vendor/technology home. No architecture lives here.
-- [transition/](transition/README.md) — Transition architecture: deprecations and migration state.
+- [enterprise/](enterprise/README.md) — overall target structure; capability map generated from SupraReg.
+- [domains/](domains/README.md) — each architectural domain, separate, none combined; just domain architecture.
+- [foundations/](foundations/README.md) — strategy, taxonomy, terminology, methodology, technology, topology, principles, approaches, frameworks, patterns, guidelines, blueprints, blocks.
+- [solution/](solution/README.md) — solution architecture per capability.
+- [adr/](adr/README.md) — Architecture Decision Records by domain.
+- [standards/](standards/README.md) — enforceable rules.
+- [survey/](survey/README.md) — dated evidence.
+- [planning/](planning/README.md) — plan, evolution, transition.
+- [governance/](governance/README.md) — lifecycle control across foundations/domains/solutions.
+- [reference/](reference/README.md) — lookup.
+- [technical/](technical/README.md) — vendor home.
+
+## Value of each type
+
+| Type | What it is | What it enables | Consumer | Failure without it |
+|---|---|---|---|---|
+| standards | Enforceable rules | Mechanical conformance | Policy Gate, reviewers | Rules as opinion |
+| governance | Lifecycle control | Decisions by right owner with evidence | Every lane | Scattered decisions, eternal exceptions |
+| solution | Capability architecture | Buildable conforming design | Builders | Design invented in code |
+| domain | Structural view per domain | One single source per domain | Domain designers | Overlap and scatter |
+| ADR | Decision record | Why, recoverable later | Future maintainers | Decisions relitigated |
+| survey | Dated evidence | Decisions on facts | Decision makers | Decisions on opinion |
+| reference | Lookup material | Fast exact answers | Everyone | Answers re-derived |
+| technical | Vendor catalogue | Vendor specifics contained | Implementers | Vendor terms everywhere |
 
 ## How the domains relate
 
@@ -62,7 +61,7 @@ architecture. The relations between the folder types, by verb:
 - **Foundations constrain** — strategy, principles, approaches,
   frameworks, patterns, guidelines, and blueprints constrain every domain
   architecture and solution before it is designed.
-- **Solutions conform** — solution/design documents (`design/`, one per
+- **Solutions conform** — solution/design documents (`solution/`, one per
   capability) conform to the enterprise architecture and their domain
   architectures; a solution that cannot conform raises an ADR or an
   exception, it does not silently diverge.
@@ -103,7 +102,7 @@ is owned:
   (system context, external actors); domain structure diagrams
   (component/class structure of a domain) in that domain folder;
   solution sequence/class diagrams in the capability solution/design
-  document (`design/`), where the solution conforms to enterprise and
+  document (`solution/`), where the solution conforms to enterprise and
   domain architecture.
 
 ## Reference and technical — decided homes
@@ -114,8 +113,8 @@ is owned:
   lives there**; technical documents realize neutral architecture.
 - Domains carry just domain architecture. There are no per-domain
   reference-architecture or technical-architecture documents.
-- Retention belongs in `data/`; `retention/` is a legacy location.
-- Scheduling belongs to the SupraTik solution/design; `scheduling/`
+- Retention lives in `domains/data/retention.md`.
+- Scheduling lives in the SupraTik solution (`solution/supratik-solution.md`); legacy `scheduling/`
   holds existing records until consolidated there.
 
 ## What belongs here
