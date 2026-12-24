@@ -1,2 +1,3 @@
 ### Persona is a role-driven profile (#7838)
 - Owner correction 2026-12-23: persona is a profile driven by roles — each role views its menus/tabs (platform-admin -> admin full composition, tenant-admin -> tenant, paid/non-paid -> consumer), resolved server-side via nav-availability. Not a free settings toggle, nothing stored; header selector only previews narrower at/below the role ceiling, session only. Consumer-default that hid existing menus/Ctrl+K for admins is removed. #cpo-dhmp
+- Composition derived by audience rule (SW-23): hand `personaCompositions` lists deleted from nav-config.json, manual pin test replaced with derived-invariant suite; Ctrl+K generation, SupraSet defaults and door audience all consume the one derivation.

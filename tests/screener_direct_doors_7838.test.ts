@@ -44,6 +44,7 @@ import {
   EQUITY_SCREENER_INVENTORY,
   navConfigData,
 } from "@supra/exp";
+import { PERSONA_COMPOSITIONS } from "../src/client/navConfig";
 
 // Forbidden tokens are assembled so this gate file itself carries
 // none of them literally (the census below is a plain grep).
@@ -92,7 +93,7 @@ describe("screener direct generated doors (#7838)", () => {
       expect(checkPathGrammar(op.path, op.resource)).toEqual([]);
       expect(op.apiName).toBe(`api_${op.name}`);
       expect(op.mcpName).toBe(`mcp_${op.name}`);
-      // Audience derived from personaCompositions: research/
+      // Audience derived by audience rule: research/
       // execution consumer; the task ledger (schedules:list) tenant.
       expect(op.audience, op.id).toBe(op.id === "tasks" ? "tenant" : "consumer");
     }
@@ -203,7 +204,7 @@ describe("EquityHub composition (#7838)", () => {
       "screeners", "new-screen", "research", "patterns", "opportunity-hunt", "presets",
     ]);
     expect(nav.subMenus["stock-screener-v2"].map((x: any) => x.id)).toEqual(["screener", "runs"]);
-    for (const composition of Object.values(nav.personaCompositions) as string[][]) {
+    for (const composition of Object.values(PERSONA_COMPOSITIONS) as string[][]) {
       expect(composition).toContain("stock-hub");
       expect(composition).toContain("stock-screener-v2");
     }
