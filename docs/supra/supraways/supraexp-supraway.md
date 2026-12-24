@@ -125,3 +125,15 @@ baselines. **Enforcement:** One-Way Register census
 (`tests/one_way_census_7048.test.ts`, #7610) fails when a route or
 primitive exists unregistered; a new surface registers in the PR
 that introduces it.
+
+## Residency convergence (#7838, 2026-12-23)
+
+Owner direction: move all SupraExp code into `src/supra/supraexp/**`,
+research first; generation + individual deployment top priority.
+Baseline census 2026-12-23: 108 resident vs 484 in `src/client/`;
+every slice moves touched code home in the same PR, consumers
+through `@supra/exp` barrel/doors, census outside the home down
+never up. Live moves create no archive copy (git rename is the
+record; archive is deprecated code on SupraOne evidence only).
+First slice: `ScreenerResultsView` -> equityhub run-report/custom,
+census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).

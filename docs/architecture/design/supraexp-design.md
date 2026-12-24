@@ -247,15 +247,16 @@ input, not commentary:
    `src/supra/supraexp/` vs 484 in `src/client/`. Every slice moves
    touched SupraExp code into `src/supra/supraexp/**` in the same PR
    (capability residency), consumers import through the `@supra/exp`
-   barrel/doors only, old path archived identical with
-   superseded-by marker. Census outside the home goes down every
+   barrel/doors only. A live residency move creates no archive
+   copy: the git rename is the record, and archive is for
+   deprecated code on SupraOne evidence only. Census outside the home goes down every
    PR, never up; research code moves first.
    First convergence slice: `ScreenerResultsView` moved from
    `src/client/` to
    `src/supra/supraexp/hubs/equityhub/run-report/custom/`,
    exported through the barrel; EquityHub and SupraDoc runExport
-   consume it from `@supra/exp`; archive copy at
-   `archive/src/client/ScreenerResultsView.deprecated.tsx`. Remaining known
+   consume it from `@supra/exp`; no archive copy (live move,
+   git rename records it). Remaining known
    client imports from the resident file (`components/ui`,
    `RegeneratePdfButton`) are named seams to converge in later
    slices, not hidden.
