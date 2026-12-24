@@ -28,6 +28,8 @@ export interface CarriedCaller {
   userLogin: string;
   principalKind: string;
   session: SessionData | null;
+  /** #8463: the resolved session id when known (session-resolve door). */
+  sessionId?: string | null;
 }
 
 const CARRIED_CALLERS = new WeakMap<Request, CarriedCaller>();

@@ -118,8 +118,18 @@ declared. Threat detection and containment are incomplete.
   `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
   security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
+  Session resolution follows the same switch (#8463):
+  `authenticateRequest` in standalone mode resolves through the
+  existing `sessionRemoteVerdict` door (login created the session in
+  `sechubdb`, so the local store can never read it), fail-closed
+  named on transport failure, verdict mapped to `SessionData`
+  verbatim; a request already carrying the valid internal token is
+  on the authority side and resolves locally (no recursion). The
+  root `session_unreadable` redirect logs `core.session_unreadable`
+  with candidate count + reason class, and login verifies read-back
+  of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (caller resolution, execution context, MCP, PDP checks);
+  in-process (execution context, MCP, PDP checks);
   see `docs/supra/hubs/sechub.md`.
 
 **Open:**
