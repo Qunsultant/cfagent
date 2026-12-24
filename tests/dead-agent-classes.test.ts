@@ -38,14 +38,15 @@ describe("removed standalone agent classes (F5)", () => {
       fs.readFileSync(path.join(root, "src/server/exports.ts"), "utf8");
     // #5828: ScreenerAgent export retired with the DO class.
     expect(server).not.toMatch(/export \{[^}]*ScreenerAgent/);
+    // #8143: five DO exports retired with their classes (Worker executors).
+    for (const retired of ["BrowserAgent", "SlackAgent", "PaymentsAgent", "AiSearchAgent", "SandboxAgent"]) {
+      expect(server).not.toMatch(new RegExp(`export \\{[^}]*${retired}`));
+    }
     for (const name of [
       // Slice 9 of #2902: the export moved one directory deeper
       // (src/server/exports.ts), so the relative path is now ../ —
       // the module is the same; the pattern accepts either spelling.
       /export \{ OrchestratorAgent \} from "\.{1,2}\/agents\/orchestrator"/,
-      "BrowserAgent",
-      "SlackAgent",
-      "PaymentsAgent",
       "ScheduledAgent",
       "ResearchAgent",
       "SessionQuota",

@@ -1,20 +1,13 @@
 /**
- * Issue #3934 — web tools compose on each class's own execution
- * surface, not only on the chat-turn hook.
- *
- * PR #3927 (#3494/#3495) put `web_fetch` / `web_search` behind
- * `PortThink.beforeTurn`, which fires only for a class that hosts a
- * chat turn (portHooks set). BrowserAgent and SandboxAgent are
- * headless — their port hooks are deliberately unset — so the same
- * capability that the manifest reports `enabled` for them never
- * materialized. This suite pins the correction: capability
- * availability is a manifest + resolver decision, so the same
- * builder composes on the class's execution surface, behind the same
- * gate, additively, with the turn path untouched.
+ * Issue #3934 / #8143 — web tools on the headless surfaces.
+ * BrowserAgent/SandboxAgent DO classes are retired (#8143); their
+ * Worker executors carry web_fetch/web_search behind the same
+ * capability gate (isSurfaceCapabilityEnabled), refusing by name
+ * when withdrawn by configuration.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { BrowserAgent } from "../src/agents/browserAgent";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import { createBrowserWorkerExecutor } from "../src/agents/browserA2aDispatch";
+import { createSandboxWorkerExecutor } from "../src/agents/sandboxA2aDispatch";
 import { resolveAgentCapabilityManifest } from "../src/actors/capabilityManifest";
 import type { Env } from "../src/types";
 
@@ -22,95 +15,65 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ctx = () =>
-  ({ id: { toString: () => "web-tools-3934" }, storage: {}, waitUntil: vi.fn() }) as any;
-
 const browser = (env: Record<string, unknown> = {}) =>
-  new BrowserAgent(ctx(), env as unknown as Env);
-
+  createBrowserWorkerExecutor(env as unknown as Env);
 const sandbox = (env: Record<string, unknown> = {}) =>
-  new SandboxAgent(ctx(), env as unknown as Env);
+  createSandboxWorkerExecutor(env as unknown as Env);
 
 const stubPage = (body = "plain body") =>
   vi.stubGlobal(
     "fetch",
     async () =>
-      new Response(body, { status: 200, headers: { "content-type": "text/plain" } })
+      new Response(body, { status: 200, headers: { "content-type": "text/plain" } }),
   );
 
-describe("headless classes compose the web tools (#3934)", () => {
-  it("BrowserAgent hosts no chat turn, yet carries both tools on its execution surface", () => {
-    const agent = browser();
-    expect((agent as any).portHooks).toBeUndefined();
-    expect(Object.keys(agent.getExecutionTools()).sort()).toEqual(["web_fetch", "web_search"]);
+describe("headless Worker surfaces carry the web tools (#3934, #8143)", () => {
+  it("both executors expose fetchWeb and searchWeb", () => {
+    expect(typeof browser().fetchWeb).toBe("function");
+    expect(typeof browser().searchWeb).toBe("function");
+    expect(typeof sandbox().fetchWeb).toBe("function");
+    expect(typeof sandbox().searchWeb).toBe("function");
   });
 
-  it("SandboxAgent hosts no chat turn, yet carries both tools on its execution surface", () => {
-    const agent = sandbox();
-    expect((agent as any).portHooks).toBeUndefined();
-    expect(Object.keys(agent.getExecutionTools()).sort()).toEqual(["web_fetch", "web_search"]);
-  });
-
-  it("web_fetch executes real content through BrowserAgent's composition path", async () => {
+  it("web_fetch executes real content through the browser executor", async () => {
     stubPage("browser path body");
-    const tools = browser().getExecutionTools() as Record<string, any>;
-    const out = await tools.web_fetch.execute({ url: "https://example.com/b" });
-    expect(out.status).toBe(200);
+    const out = await browser().fetchWeb("https://example.com/b");
     expect(JSON.stringify(out)).toContain("browser path body");
   });
 
-  it("web_fetch executes real content through SandboxAgent's composition path", async () => {
+  it("web_fetch executes real content through the sandbox executor", async () => {
     stubPage("sandbox path body");
-    const tools = sandbox().getExecutionTools() as Record<string, any>;
-    const out = await tools.web_fetch.execute({ url: "https://example.com/s" });
-    expect(out.status).toBe(200);
+    const out = await sandbox().fetchWeb("https://example.com/s");
     expect(JSON.stringify(out)).toContain("sandbox path body");
   });
 
-  it("web_search keeps its named failure on both composition paths", async () => {
-    // #3935: the default chain is keyless-first, so the unconfigured
-    // case is an explicitly empty chain.
+  it("web_search keeps its named failure on both surfaces", async () => {
     for (const agent of [
       browser({ WEB_SEARCH_PROVIDERS: "" }),
       sandbox({ WEB_SEARCH_PROVIDERS: "" }),
     ]) {
-      const tools = agent.getExecutionTools() as Record<string, any>;
-      const out = await tools.web_search.execute({ query: "aapl" });
+      const out = await agent.searchWeb("aapl");
       expect(out).toMatchObject({ ok: false, error: "web_search_provider_not_configured" });
     }
   });
 
-  it("the capability gate withdraws each tool per class", () => {
-    expect(Object.keys(browser({ AGENT_CAPABILITIES_DISABLED: "*:webSearch" }).getExecutionTools()))
-      .toEqual(["web_fetch"]);
-    expect(Object.keys(sandbox({ AGENT_CAPABILITIES_DISABLED: "*:webFetch" }).getExecutionTools()))
-      .toEqual(["web_search"]);
-    expect(
-      Object.keys(
-        browser({ AGENT_CAPABILITIES_DISABLED: "*:webFetch,*:webSearch" }).getExecutionTools()
-      )
-    ).toEqual([]);
-    expect(
-      Object.keys(
-        sandbox({ AGENT_CAPABILITIES_DISABLED: "*:webFetch,*:webSearch" }).getExecutionTools()
-      )
-    ).toEqual([]);
+  it("the capability gate withdraws each operation per surface, by name", async () => {
+    await expect(
+      browser({ AGENT_CAPABILITIES_DISABLED: "*:webSearch" }).searchWeb("aapl"),
+    ).rejects.toThrow(/webSearch.*disabled by configuration/);
+    await expect(
+      sandbox({ AGENT_CAPABILITIES_DISABLED: "*:webFetch" }).fetchWeb("https://example.com"),
+    ).rejects.toThrow(/webFetch.*disabled by configuration/);
+    // Independent gates: disabling webFetch leaves web_search serving
+    // (named provider failure, not a capability refusal).
+    const out = await browser({
+      AGENT_CAPABILITIES_DISABLED: "*:webFetch",
+      WEB_SEARCH_PROVIDERS: "",
+    }).searchWeb("aapl");
+    expect(out).toMatchObject({ ok: false, error: "web_search_provider_not_configured" });
   });
 
-  it("composition is additive only — a class's own tool is never replaced or duplicated", () => {
-    const own = { own_tool: { description: "class tool" } };
-    const tools = browser().getExecutionTools(own) as Record<string, any>;
-    expect(Object.keys(tools).sort()).toEqual(["own_tool", "web_fetch", "web_search"]);
-    expect(tools.own_tool.description).toBe("class tool");
-
-    // An MCP-discovered web_fetch (tool_openaimp_web_fetch) already on the
-    // surface means the port must not add a second, competing web_fetch.
-    const discovered = { tool_openaimp_web_fetch: { description: "mcp" } };
-    const composed = sandbox().getExecutionTools(discovered) as Record<string, any>;
-    expect(Object.keys(composed).sort()).toEqual(["tool_openaimp_web_fetch", "web_search"]);
-  });
-
-  it("the manifest describes the composed reality for both headless classes", () => {
+  it("the manifest describes the composed reality for both headless surfaces", () => {
     for (const className of ["BrowserAgent", "SandboxAgent"]) {
       const manifest = resolveAgentCapabilityManifest(className, { env: {} });
       expect(manifest.tools.webFetch.state).toBe("enabled");
