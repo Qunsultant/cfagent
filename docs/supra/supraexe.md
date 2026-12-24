@@ -118,3 +118,11 @@ The eight trading tools (`propose_stock_trade`,
 Scopes mcp:trade / mcp:read and approval HITL on
 start/decide are preserved; proposals remain preview-only and
 settlement stays behind the approval workflow.
+
+## DO exit batch (#8470)
+
+Trading door executes in the Worker: `tradingDoor.ts` calls the
+free-function trading executor (env, explicit acting login) directly;
+no TradingAgent DO stub, no `tradingAgent` env port. Approval
+start/decide ride the TRADE_WORKFLOW binding; settle stays
+workflow-called only, money fail-closed preserved.

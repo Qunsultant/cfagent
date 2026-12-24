@@ -52,3 +52,9 @@ Evidence: `tests/signin_session_unreadable_8463.test.ts` (10 tests:
 verdict mapping, fail-closed codes, authority-side local, reason
 classes, root log event, read-back failure). Delivery proof is the
 owner Docker retest; merged is not delivered.
+
+## IdP profile config D1 fix (#8471)
+
+Identity-profile config is D1-owned (SupraSec), never DO RPC.
+Route: authHandlers -> resolveSupraSec(env); invalid write -> 400
+FAILURE_IDP_PROFILE_CONFIG_INVALID; unbound AGENT_DB -> named 503.

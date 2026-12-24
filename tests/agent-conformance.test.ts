@@ -180,34 +180,15 @@ describe("Agent conformance (issue #1738)", () => {
     );
   });
 
-  it("TradingAgent extends PortThink with the framework overrides (issue #291, migrated #1738, PortThink #1954)", () => {
+  it("TradingAgent DO retired (#8470): no class/binding/export, v22 deleted, Worker executor successor", () => {
     const src = read("src/agents/trading-agent.ts");
-    // Think-fleet shape (a): the agent reaches Think ONLY through
-    // PortThink (foundation adapter); a bare @cloudflare/think
-    // import here would fail the adjacent bare-Think pin.
-    expect(src).toMatch(/import\s*\{\s*PortThink[^}]*\}\s*from\s*"\.\.\/actors\/thinkAdapter"/);
-    expect(src).toMatch(/export\s+class\s+TradingAgent\s+extends\s+PortThink/);
-    expect(src).not.toMatch(/from\s*"agents"/);
-    expect(src).toContain("getModel()");
-    expect(src).toContain("getSystemPrompt()");
-    expect(src).toContain("getTools()");
-  });
-
-  it("the Worker exports TradingAgent as a Durable Object class (issue #291)", () => {
-    // Slice 9 of #2902 moves the exports to src/server/exports.ts;
-    // server.ts re-exports them. The live export surface is both files.
+    expect(src).not.toMatch(/export\s+class\s+TradingAgent/);
+    expect(src).toContain("executeTradingServiceForUser");
     const server = read("src/server.ts") + read("src/server/exports.ts");
-    expect(server).toMatch(
-      /export\s*\{\s*TradingAgent\s*\}\s*from\s*"\.{1,2}\/agents\/trading-agent"/
-    );
-  });
-
-  it("wrangler binds TRADING_AGENT to TradingAgent with a SQLite migration (issue #291)", () => {
+    expect(server).not.toMatch(/export\s*\{\s*TradingAgent\s*\}/);
     const wrangler = read("wrangler.jsonc");
-    expect(wrangler).toMatch(
-      /"name":\s*"TRADING_AGENT",\s*"class_name":\s*"TradingAgent"/
-    );
-    expect(wrangler).toMatch(/"new_sqlite_classes":\s*\[[^\]]*"TradingAgent"/);
+    expect(wrangler).not.toMatch(/"name":\s*"TRADING_AGENT"/);
+    expect(wrangler).toContain('{ "tag": "v22", "deleted_classes": ["TradingAgent"] }');
   });
 
   it("wrangler binds RESEARCH_AGENT to ResearchAgent with a SQLite migration", () => {

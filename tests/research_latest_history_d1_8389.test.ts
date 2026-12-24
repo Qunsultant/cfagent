@@ -70,7 +70,7 @@ describe("research latest/history D1 cutover (#8389)", () => {
     expect(src).toContain("listReportJsonValuesForUser");
   });
 
-  it("bound DO census is exactly the 4 remainder classes, v21 latest", () => {
+  it("bound DO census is exactly the 3 remainder classes, v22 latest (#8470)", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bindings = [...wrangler.matchAll(/"name":\s*"([A-Z_]+_AGENT)",\s*"class_name":\s*"(\w+)"/g)].map(
       (m) => `${m[1]}=${m[2]}`,
@@ -79,9 +79,8 @@ describe("research latest/history D1 cutover (#8389)", () => {
       "ORCHESTRATOR_AGENT=OrchestratorAgent",
       "RESEARCH_AGENT=ResearchAgent",
       "SCHEDULED_AGENT=ScheduledAgent",
-      "TRADING_AGENT=TradingAgent",
     ]);
     expect(wrangler).toContain('"tag": "v21"');
-    expect(wrangler).not.toContain('"tag": "v22"');
+    expect(wrangler).toContain('"tag": "v22"');
   });
 });

@@ -93,6 +93,9 @@ import {
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { actorGateway } from "../services/cloudflareActorGateway";
+import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
+import { parseResearchReportJson, researchRunSummaryFromReport, type ResearchRunSummary } from "../services/researchWorkerReads";
+export { parseResearchReportJson, researchRunSummaryFromReport, type ResearchRunSummary };
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -192,17 +195,6 @@ export interface ResearchDiscoveryRunResult {
   error?: string;
 }
 
-export interface ResearchRunSummary {
-  runId: string;
-  trigger: TriggerSource;
-  userLogin: string;
-  createdAt: string;
-  rulesVersion: string;
-  ideas: number;
-  watchlist: number;
-  rejected: number;
-  summary: string;
-}
 
 /**
  * Issue #8389 — tenant login encoded in the instance name
@@ -216,38 +208,6 @@ export function researchInstanceUserLogin(
   return explicitResearchLogin(name.slice("research:".length));
 }
 
-/** Parse a D1 research_runs.report_json cell (string or object). */
-export function parseResearchReportJson(value: unknown): ResearchReport | null {
-  try {
-    const parsed =
-      typeof value === "string" ? (JSON.parse(value) as unknown) : value;
-    if (!parsed || typeof parsed !== "object") return null;
-    const report = parsed as ResearchReport;
-    return typeof report.runId === "string" && report.runId.length > 0
-      ? report
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/** History summary derived from the stored report — the exact shape
- *  the retired DO KV history copy carried. */
-export function researchRunSummaryFromReport(
-  report: ResearchReport,
-): ResearchRunSummary {
-  return {
-    runId: report.runId,
-    trigger: report.trigger,
-    userLogin: report.userLogin,
-    createdAt: report.createdAt,
-    rulesVersion: report.rulesVersion,
-    ideas: report.ideas?.length ?? 0,
-    watchlist: report.watchlist?.length ?? 0,
-    rejected: report.rejected?.length ?? 0,
-    summary: report.summary,
-  };
-}
 
 export class ResearchAgent extends PortThink {
   /**
@@ -367,6 +327,9 @@ export class ResearchAgent extends PortThink {
     }
     return this.researchPortsCache;
   }
+
+  /** #8470/#8444: capture blob metadata in R2, never ctx.storage. R2 unbound -> undefined (outcome-only/degrade, named). */
+  private captureBlobStorage() { return createR2CaptureBlobStorage(this.env) ?? undefined; }
 
   private async ensureTables(): Promise<void> {
     await this.researchPorts().ensureSchema();
@@ -656,7 +619,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -670,7 +633,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: userLogin,
           runId: crypto.randomUUID(),
@@ -928,7 +891,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -942,7 +905,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: userLogin,
           runId: crypto.randomUUID(),
@@ -1244,7 +1207,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin: login,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -1258,7 +1221,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: login,
           runId: crypto.randomUUID(),
@@ -1403,7 +1366,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin: login,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -1417,7 +1380,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: login,
           runId: crypto.randomUUID(),

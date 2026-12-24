@@ -48,3 +48,11 @@ resolves via Worker explicit routes/SupraReg, Trading cutover
 requires draft->approve->settle proof, Scheduled/Orchestrator
 alarms wait on #7605 SupraTik due-dispatch. No class unbinds
 before its successor executes the real path.
+
+DO exit batch design (#8470): Trading successor is the Worker
+free-function executor over D1 drafts/audit + TRADE_WORKFLOW
+binding seam; Research capture metadata moves to R2 and tenant
+reads/config/artifacts become env+login functions while the class
+stays bound for turn/ledger/A2A/discovery; IdP config reads/writes
+D1 via resolveSupraSec. Census pin ratchets 4 -> 3, v22 deletes
+TradingAgent only; Scheduled stays bound (#7605 alarm plane).

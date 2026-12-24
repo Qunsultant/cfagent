@@ -62,7 +62,7 @@ export interface A2AResolution {
    * resolving a DO stub. The shell holds no logic, data, schema,
    * or state of its own — it delegates to the capability's doors.
    */
-  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments";
+  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments" | "trading";
   /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
@@ -74,7 +74,7 @@ export interface A2AResolution {
 }
 
 export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
-  trading: { binding: "TRADING_AGENT", instanceName: "trading" },
+  trading: { workerHandler: "trading" }, // #8470 Worker dispatch, no DO; service identity login, fail-closed
   orchestrator: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
   search: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
   tasks: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },

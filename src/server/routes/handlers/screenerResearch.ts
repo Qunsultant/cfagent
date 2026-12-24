@@ -70,6 +70,13 @@ import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ResearchAgent } from "../../../agents/research-agent";
+import {
+  getResearchArtifactForUser,
+  getResearchHistoryForUser,
+  getResearchLatestForUser,
+  loadResearchConfigForEnv,
+  saveResearchConfigForEnv,
+} from "../../../services/researchWorkerReads";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
@@ -110,9 +117,7 @@ async function storedStageModesFor(
   userLogin: string,
 ): Promise<ResearchStageModes | undefined> {
   try {
-    const agent = deps.getResearchAgent?.(userLogin);
-    if (!agent) return undefined;
-    const config = await agent.getResearchConfig();
+    const config = await loadResearchConfigForEnv(deps.env as Env);
     return config.stageModes && Object.keys(config.stageModes).length > 0
       ? config.stageModes
       : undefined;
@@ -141,9 +146,7 @@ async function storedResearchLimitsFor(
   | undefined
 > {
   try {
-    const agent = deps.getResearchAgent?.(userLogin);
-    if (!agent) return undefined;
-    const config = await agent.getResearchConfig();
+    const config = await loadResearchConfigForEnv(deps.env as Env);
     const limits: {
       stageTimeouts?: ResearchStageTimeouts;
       stageRetryBuckets?: ResearchStageRetryBuckets;
@@ -502,14 +505,7 @@ export async function handleScreenerResearchRoutes(
           request.headers.get("x-user-login") ||
           (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent?.(userLogin);
-        if (!agent) {
-          return Response.json(
-            { error: "ResearchAgent binding not configured." },
-            { status: 503 }
-          );
-        }
-        const pdf = await agent.getResearchPdfByKey(key);
+        const pdf = await getResearchArtifactForUser(deps.env as Env, userLogin, "pdf", key);
         if (!pdf) {
           return Response.json(
             { error: "No research report PDF available yet" },
@@ -543,14 +539,7 @@ export async function handleScreenerResearchRoutes(
           request.headers.get("x-user-login") ||
           (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent?.(userLogin);
-        if (!agent) {
-          return Response.json(
-            { error: "ResearchAgent binding not configured." },
-            { status: 503 }
-          );
-        }
-        const xlsx = key ? await agent.getResearchXlsxByKey(key) : null;
+        const xlsx = key ? await getResearchArtifactForUser(deps.env as Env, userLogin, "xlsx", key) : null;
         if (!xlsx) {
           return Response.json(
             { error: "No research report XLSX available yet" },
@@ -582,14 +571,7 @@ export async function handleScreenerResearchRoutes(
           request.headers.get("x-user-login") ||
           (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent?.(userLogin);
-        if (!agent) {
-          return Response.json(
-            { error: "ResearchAgent binding not configured." },
-            { status: 503 }
-          );
-        }
-        const csv = key ? await agent.getResearchCsvByKey(key) : null;
+        const csv = key ? await getResearchArtifactForUser(deps.env as Env, userLogin, "csv", key) : null;
         if (!csv) {
           return Response.json(
             { error: "No research report CSV available yet" },
@@ -797,16 +779,12 @@ export async function handleScreenerResearchRoutes(
     // Latest + history (trigger-labeled; one view serves both run types).
     if (path.endsWith("/research/latest") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
-      if (!agent) return Response.json({ latest: null });
-      const latest = await agent.getLatest();
+      const latest = await getResearchLatestForUser(deps.env as Env, userLogin);
       return Response.json({ latest });
     }
     if (path.endsWith("/research/history") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
-      if (!agent) return Response.json({ history: [] });
-      const history = await agent.getHistory();
+      const history = await getResearchHistoryForUser(deps.env as Env, userLogin);
       return Response.json({ history });
     }
     // Issue #340: track record — published ideas joined to evaluations.
@@ -1209,12 +1187,7 @@ export async function handleScreenerResearchRoutes(
 
     // Typed filter/config API (amendment 1; mirrors the #277 settings pattern).
     if (path.endsWith("/research/settings") && request.method === "GET") {
-      const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
-      if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
-      }
-      const config = await agent.getResearchConfig();
+      const config = await loadResearchConfigForEnv(deps.env as Env);
       // Issue #6032 — the accepted set is served with the settings so the
       // editor renders a select fed from the registry (no client-side copy).
       //
@@ -1231,13 +1204,8 @@ export async function handleScreenerResearchRoutes(
       return Response.json({ config, universes: researchUniverseIds(), execution });
     }
     if (path.endsWith("/research/settings") && request.method === "POST") {
-      const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
-      if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
-      }
       const patch = (await request.json().catch(() => null)) as Partial<import("../../../services/researchConfig").ResearchConfig> | null;
-      const out = await agent.saveConfig(patch ?? {});
+      const out = await saveResearchConfigForEnv(deps.env as Env, patch ?? {});
       // Issue #6032 — an unknown universe is refused here with the accepted
       // set, not persisted to fail later as an empty run.
       if (Array.isArray(out.errors) && out.errors.length > 0) {
