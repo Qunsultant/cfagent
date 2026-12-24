@@ -36,3 +36,17 @@ SupraFlo queue port. The compatibility operations view derived
 from the declarations keeps the SupraReg aggregator and
 catalog/chat dispatch unchanged in this slice.
 
+
+## One D1 preset ledger + default presets (#8015)
+
+Design: preset CRUD, run-time resolution, and the default set share
+one D1 ledger (`mas_screener_presets`). Defaults are declared once
+in the SupraReg catalogue and seeded idempotently as
+`scope='system'` rows on list; a customized default saves as a
+`scope='user'` clone carrying `cloned_from`. System rows resolve
+for every user (including scheduled runs) and are not user-deletable
+(delete is scope='user' + owner-scoped). The in-memory preset
+store/port is removed; the DO-SQLite adapter was already archived
+(#7531). Schema: predeploy migration
+`20261220230000_preset_scope_8015.sql` (`scope`, `cloned_from`,
+scope index). Live proof owed while deploys are paused.

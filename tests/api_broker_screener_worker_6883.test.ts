@@ -7,6 +7,7 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprareg/catalogue/screenerPresets";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
 async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
@@ -126,7 +127,10 @@ describe("Worker Broker / Screener / Watchlists / ETrade API routes (#6883)", ()
     const listRes = await worker.fetch(authedReq("/api/screener/presets"), env);
     expect(listRes.status).toBe(200);
     const listBody = (await listRes.json()) as { presets: Array<{ id: string }> };
-    expect(listBody.presets).toHaveLength(1);
+    // #8015: the list carries the user's preset plus the seeded
+    // system-scope default set from the SupraReg catalogue.
+    expect(listBody.presets).toHaveLength(1 + DEFAULT_SCREENER_PRESETS.length);
+    expect(listBody.presets.some((p) => p.id === created.preset.id)).toBe(true);
 
     const delRes = await worker.fetch(authedReq(`/api/screener/presets/${created.preset.id}`, "DELETE"), env);
     expect(delRes.status).toBe(200);
