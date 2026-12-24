@@ -51,7 +51,7 @@ change if Mars decides otherwise.
 - The decided entitlements-01.md 4-line freshness fix
   (`~/workspace/cbo-3246/entitlements-freshness-2026-11-12.md`), re-verified
   against current main — see §9.1.
-- `docs/architecture/business/entitlements-01.md` on main (header, §4.1, §12,
+- `docs/architecture/domains/business/entitlements-01.md` on main (header, §4.1, §12,
   §13).
 - Issue #3247's body (read back 2026-11-13; open, `lane:cbo-mlops`, no
   comments, untouched since filing 2026-11-05).
@@ -684,7 +684,7 @@ historical shipment records of what those slices delivered — they stay;
 slice 3's addition is already recorded in the §2.1 gate-order clause
 (line 42).
 
-File: `docs/architecture/business/entitlements-01.md`.
+File: `docs/architecture/domains/business/entitlements-01.md`.
 
 **Edit 1 — line 6 (header Related line).**
 OLD:

@@ -12,10 +12,10 @@ into mode (owner decision, #5515 comment 6986193742): there is no separate envir
 analysis live in [`iros-system-analysis.md`](iros-system-analysis.md) (owned by #1904);
 the standing ruling — one staged pipeline every screen family runs through
 (`schedule → queues → feed → gather → store → serve → deliver`) — lives in
-[`../business/screener-workflow.md`](../business/screener-workflow.md) §1. Copilot/autopilot
-surfaces live in [`../agentic/copilot-autopilot.md`](../agentic/copilot-autopilot.md),
-[`../agentic/autopilot-capabilities.md`](../agentic/autopilot-capabilities.md), and
-[`../agentic/stockcopilot-RSI.md`](../agentic/stockcopilot-RSI.md). This document does not
+[`../business/screener-workflow.md`](../domains/business/screener-workflow.md) §1. Copilot/autopilot
+surfaces live in [`../agentic/copilot-autopilot.md`](../domains/agentic/copilot-autopilot.md),
+[`../agentic/autopilot-capabilities.md`](../domains/agentic/autopilot-capabilities.md), and
+[`../agentic/stockcopilot-RSI.md`](../domains/agentic/stockcopilot-RSI.md). This document does not
 re-argue the target DAG, and does not settle the unresolved question in
 [`../survey/2380-survey-draft.md`](../survey/2380-survey-draft.md) §8 (whether the admin
 panel is the IROS target architecture).
@@ -395,8 +395,8 @@ Copilot = human-in-the-loop: the agent proposes, the human reviews/approves (IBK
 prior "Review & Approve" mode; Temporal `waitForApproval`-style gates; LangGraph
 `interrupt()`). Autopilot = the agent acts without per-order approval within pre-set
 bounds. The repo's copilot/autopilot surfaces, risk envelope, and chat control are
-specified in [`../agentic/copilot-autopilot.md`](../agentic/copilot-autopilot.md) and
-[`../agentic/autopilot-capabilities.md`](../agentic/autopilot-capabilities.md); this
+specified in [`../agentic/copilot-autopilot.md`](../domains/agentic/copilot-autopilot.md) and
+[`../agentic/autopilot-capabilities.md`](../domains/agentic/autopilot-capabilities.md); this
 section records only what the public research adds: the October 2026 market reports
 and the regulatory framing. **All October-2026 autopilot reports below are secondary
 sources; primary broker pages were not opened — verify before relying on any parameter.**
@@ -462,7 +462,7 @@ http://umatechnology.org/automated-trading-vs-human-traders-responsibilities-ris
   leakage-robust backtests, and human gates — label anything beyond that as
   research/speculation, never as a shipped capability. The repo's RSI framing (governed
   vs self-RSI, dual modes, sandbox synthesis) lives in
-  [`../agentic/stockcopilot-RSI.md`](../agentic/stockcopilot-RSI.md) and the autonomous
+  [`../agentic/stockcopilot-RSI.md`](../domains/agentic/stockcopilot-RSI.md) and the autonomous
   subsystem in [`iros-system-analysis.md`](iros-system-analysis.md) §4.4; this section
   does not re-decide either.
 
@@ -689,13 +689,13 @@ code claim.
   [`iros-system-analysis.md`](iros-system-analysis.md) §4.3.
 - **Autonomous/RSI loop design:** four feedback loops (outcome tracking → telemetry &
   eval → calibration & repair → auto-fix) per §4.4; governed-vs-self RSI, dual modes,
-  and sandbox synthesis per [`../agentic/stockcopilot-RSI.md`](../agentic/stockcopilot-RSI.md).
+  and sandbox synthesis per [`../agentic/stockcopilot-RSI.md`](../domains/agentic/stockcopilot-RSI.md).
 - **Copilot/autopilot surfaces:** HITL vs 24/7 autonomous execution, deterministic risk
   policy envelope (six hard guardrails), DID attestation, chat control per
-  [`../agentic/copilot-autopilot.md`](../agentic/copilot-autopilot.md); measured
-  capability inventory per [`../agentic/autopilot-capabilities.md`](../agentic/autopilot-capabilities.md).
+  [`../agentic/copilot-autopilot.md`](../domains/agentic/copilot-autopilot.md); measured
+  capability inventory per [`../agentic/autopilot-capabilities.md`](../domains/agentic/autopilot-capabilities.md).
 - **One staged pipeline ruling:** `schedule → queues → feed → gather → store → serve →
-  deliver` per [`../business/screener-workflow.md`](../business/screener-workflow.md) §1.
+  deliver` per [`../business/screener-workflow.md`](../domains/business/screener-workflow.md) §1.
 - **Whole-set vocabulary:** defined in #5515 (axes, open registries, defaults,
   no-substitution rule, environment folded into mode). Definition only — the registries
   themselves are unbuilt (§11.2).

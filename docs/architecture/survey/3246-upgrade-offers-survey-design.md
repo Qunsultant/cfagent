@@ -3,7 +3,7 @@
 - **Issue:** #3246 — "[Platform] Offer upgrades to users (upsell at the allowance limit + plan comparison)"
 - **Status:** DESIGN ONLY. No code, no PR, no build authorized by this document. Build follows only after Mars answers the open questions in §11 (or explicitly waives them) and directs the build. Rev 1 was waived ("Build on the recommendations", 2026-11-12 ~07:54 EST) and slice 1 started; Mars's answers below (Rev 2) override the waived recommendations, the builder was stopped before pushing anything, and no PR exists. The build restarts only on a fresh direction after Rev 2.
 - **Verified against:** `origin/main` = `1dc4a859` (2026-11-12, Rev 2 re-verification). Rev 1 was verified against `05262fe0` (2026-11-12). All file/line facts below were read from fresh main unless marked otherwise.
-- **Predecessors, all DONE:** #3289 product versions (slices 1–2 merged, issue closed 2026-11-12; design `~/workspace/cbo-3289/design-3289.md`); #3357 monthly + annual plans (closed completed 2026-11-06, commit `e0410949`); #3241 entitlements definition (AGREED, `docs/architecture/business/entitlements-01.md`).
+- **Predecessors, all DONE:** #3289 product versions (slices 1–2 merged, issue closed 2026-11-12; design `~/workspace/cbo-3289/design-3289.md`); #3357 monthly + annual plans (closed completed 2026-11-06, commit `e0410949`); #3241 entitlements definition (AGREED, `docs/architecture/domains/business/entitlements-01.md`).
 - **Delegation:** Mars, 2026-11-11: "come up with the best upgrade offer design" — the offer design is delegated to CBO, produced at the #3246 step, after #3289/#3357.
 
 ## Revision log
@@ -550,7 +550,7 @@ The `trialEndedMessage` notice in `ProductCatalogPanel.tsx:607` gains the shared
 - `src/client/BillingServicingPanel.tsx` (verify filename at build) — offer-rules editors: all toggles + cooldown-days editor (§4.2). Operator-only, same gating.
 - `src/client/ProductsSection.tsx` — per-product rank editor + rank input on the new-product form (§5.3). Operator-only, same gating.
 - `tests/*pin*` — only the thin-router pin (slice 1). No nav/admin pins (no new tab, §5.3). If the build adds ANY admin-surface element that a pin counts, update EVERY pin file it affects (the #3315/#3115 lesson) — the design expects zero.
-- `docs/architecture/business/entitlements-01.md` — §3.1 gap 1 → shipped (the at-limit offer), §7 "shipped today" paragraph → the offer behavior, §12 "still to verify" → the live at-limit rendering stays unverified until a live check (do not claim it). No other doc changes in slice 2.
+- `docs/architecture/domains/business/entitlements-01.md` — §3.1 gap 1 → shipped (the at-limit offer), §7 "shipped today" paragraph → the offer behavior, §12 "still to verify" → the live at-limit rendering stays unverified until a live check (do not claim it). No other doc changes in slice 2.
 - `src/client/commercialApi.ts` — `OfferPayload`/`OfferTarget`/`RunsPackOffer`/mention types + `getOfferCompare` / `postOffer` / `postOfferDismiss` fetchers, following the existing `get`/`post` helpers. The fetchers send the session identity header like every other call; no new auth shape.
 
 **New files (slice 3 — runs packs)**
@@ -572,7 +572,7 @@ The `trialEndedMessage` notice in `ProductCatalogPanel.tsx:607` gains the shared
 - `src/client/CheckoutPanel.tsx` — pack purchase action (preselect + mint via the pack routes; no purchase-flow redesign).
 - `src/outcomes/outcomeCatalog.json` — the slice-3 pack codes (§4.5).
 - `tests/thin_router_inventory.test.ts` — the slice-3 routes, measured.
-- `docs/architecture/business/entitlements-01.md` — §2.1 gate order gains the `runs_pack` step (between `subscription_included` and `credits`) + a §4/§5 note recording the pack balance as a prepaid coverage kind distinct from included runs. The definition update lands in the slice-3 PR (the behavior ships in slice 3, so the doc must not claim it earlier).
+- `docs/architecture/domains/business/entitlements-01.md` — §2.1 gate order gains the `runs_pack` step (between `subscription_included` and `credits`) + a §4/§5 note recording the pack balance as a prepaid coverage kind distinct from included runs. The definition update lands in the slice-3 PR (the behavior ships in slice 3, so the doc must not claim it earlier).
 
 **Never touched:** `tests/actor-ports-conformance.test.ts`; `src/services/paidScreenSubmission.ts` (the seam); `src/services/subscriptionActivation.ts` (purchase stacking semantics); any other lane's in-flight work; no flag, price, grant, or secret changes in production. (`src/services/nativeMonetization.ts` is touched ONLY in slice 3, ONLY by the additive `runs_pack` branch.)
 

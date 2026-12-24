@@ -1,11 +1,11 @@
-# Standards survey — input to the code-standards doc set under `docs/architecture/code/`
+# Standards survey — input to the code-standards doc set under `docs/architecture/domains/code/`
 
 - **Base:** `origin/main` = `9925ead846c163e4fd2f91a8e035230e6f2481cb` (Qunsultant/cfagent).
 - **Method:** read-only survey of a detached worktree at that SHA. Every rule below was read in its source document, ADR, script, or pin header at that base; counts quoted as "today" are fresh greps over `src/` at that base. No GitHub writes; nothing in the repo was modified.
-- **Purpose:** the user directed that a resolver standard be created under `docs/architecture/code/`, and that the *other* standards code must follow be documented there as well. Issue #3786 (resolver consistency census + standard) already exists; its standard deliverable is pulled forward into this doc set. This survey is the harvest: what the rules are, where each one canonically lives today, and whether anything enforces it.
+- **Purpose:** the user directed that a resolver standard be created under `docs/architecture/domains/code/`, and that the *other* standards code must follow be documented there as well. Issue #3786 (resolver consistency census + standard) already exists; its standard deliverable is pulled forward into this doc set. This survey is the harvest: what the rules are, where each one canonically lives today, and whether anything enforces it.
 - **Status legend:** **ENFORCED** = a named pin / CI check / script fails when the rule is broken. **DOCUMENTED-ONLY** = stated in a repo document, no machine enforcement. **PRACTISED-UNDOCUMENTED** = the practice exists and is relied on, but no repo document states it. **GAP** = an implied standard with no home at all today.
 
-## Proposed file map for `docs/architecture/code/` (standards set)
+## Proposed file map for `docs/architecture/domains/code/` (standards set)
 
 The existing four files in that directory (`overall-01`, `component-taxonomy-01`, `screener-01`, `aop-fit-gap-analysis`) are Oct-2026 *assessments* — descriptive audits, not standards — and stay as they are. The standards set is new files beside them:
 
@@ -155,7 +155,7 @@ The existing four files in that directory (`overall-01`, `component-taxonomy-01`
 
 ## AOP fit/gap verification — do the implied standards exist today?
 
-Source: `docs/architecture/code/aop-fit-gap-analysis.md` (Oct-2026 assessment). Each finding re-checked at the survey base. **Headline: of the three named findings, exactly one has become a standard with enforcement since the analysis; the other two remain gap analysis only.**
+Source: `docs/architecture/domains/code/aop-fit-gap-analysis.md` (Oct-2026 assessment). Each finding re-checked at the survey base. **Headline: of the three named findings, exactly one has become a standard with enforcement since the analysis; the other two remain gap analysis only.**
 
 1. **Error catalog vs raw throws** (analysis §1.1.3, Q1 — "PARTIALLY", 493 raw `throw new Error("…")`).
    - The catalog half has *moved since the analysis*: the catalog it cites as live (`src/errors/errorCatalog.json`, `src/aspects/errorCodes.ts` + `errorAspects.ts`) has been superseded — the JSON is now `src/errors/errorCatalog.deprecated.json` and the resolver half lives in the single outcome catalog (C1, #2381), which *is* pinned (C3).
@@ -174,7 +174,7 @@ Source: `docs/architecture/code/aop-fit-gap-analysis.md` (Oct-2026 assessment). 
 
 The doc set must not become a third (or ninth) copy of anything. Where a rule already has a canonical home, the new file states the operational rule in one or two lines and **points** to the canonical source. Known collisions:
 
-1. **"Single home for rules" vs reality (the governing conflict).** gitops §22 (#2299) declares: *"This document is the one place for all rules unless another place is justified."* In fact, normative code rules already live in gitops, `standards.md`, `tech-standards.md`, `anti-drift.md`, the ADD's link list, 27 ADRs, and dozens of pin headers. The new set's README must resolve this head-on: either §22 is amended to name `docs/architecture/code/` as the justified operational home for *code* rules (with gitops keeping delivery/process rules), or the set is explicitly an index that restates nothing. Writing full rule text into the new files without that amendment creates the exact parallel-rule-home §22 forbids.
+1. **"Single home for rules" vs reality (the governing conflict).** gitops §22 (#2299) declares: *"This document is the one place for all rules unless another place is justified."* In fact, normative code rules already live in gitops, `standards.md`, `tech-standards.md`, `anti-drift.md`, the ADD's link list, 27 ADRs, and dozens of pin headers. The new set's README must resolve this head-on: either §22 is amended to name `docs/architecture/domains/code/` as the justified operational home for *code* rules (with gitops keeping delivery/process rules), or the set is explicitly an index that restates nothing. Writing full rule text into the new files without that amendment creates the exact parallel-rule-home §22 forbids.
 2. **Two anti-drift documents.** `docs/compliance/anti-drift.md` (142 lines) and `docs/compliance/anti-drift-controls.md` (87 lines) cover the same thesis, the same root causes, and the same gate table in different words; `docs/compliance/multiple-implementations.md` is a third sibling (the catalog gitops §7 points at). The new set should cite anti-drift.md as the framework and multiple-implementations.md as the catalog, and not restate either.
 3. **The ADR index is stale, and ADR 0004 exists twice.** Two different decisions share number 0004 (`0004-screener-workflows.md` and `0004-ux-token-architecture-no-exemptions.md`). The README index lists only the UX one under 0004 and omits 0021, 0022, 0023, and 0026 entirely — so ADR 0022, the most consequential data-access decision in the repo, is invisible from the index. The new set's `02-data-access.md` must link the ADR file directly, not the index.
 4. **The AOP analysis points at a deprecated catalog.** `aop-fit-gap-analysis.md` Q1/§1.1.3 describes `src/errors/errorCatalog.json` and `src/aspects/errorCodes.ts` as the live error-catalog machinery; the JSON is now `errorCatalog.deprecated.json` and the live system is `src/outcomes/` (#2381). Any doc written from the analysis without re-checking would teach builders to build on a deprecated catalog. (The deprecated files themselves comply with H1/H2 — renamed, successor named.)
