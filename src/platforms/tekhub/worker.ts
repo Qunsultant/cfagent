@@ -15,6 +15,7 @@
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import { operationEntries } from "@supra/reg/operations";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { registerSupraPubRegistryRoutes } from "../../api/v2/routes/suprapubRoutes";
 
@@ -38,8 +39,11 @@ export function createTekhubApp(): OpenAPIHono<V2HonoEnv> {
     c.json({
       platform: "tekhub",
       capabilities: [...TEKHUB_CAPABILITIES],
-      doors: catalogueOps.map((op) => ({
+      // SupraReg is the one registry: the door list derives from
+      // OPERATION_CATALOGUE (#8446 real consumer), not a local list.
+      doors: operationEntries("pub").map((op) => ({
         capability: "SupraPub",
+        operation: op.mcpName,
         method: op.method.toUpperCase(),
         path: op.path,
       })),

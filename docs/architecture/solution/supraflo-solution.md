@@ -37,3 +37,4 @@ the same service, A2A resolution becomes a workerHandler surface,
 mesh doors return the executor, HTTP surfaces intercept at the same
 SDK-routed path behind the same session gate, and binding/Env/
 exports/registry-live entries are removed in the same change.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

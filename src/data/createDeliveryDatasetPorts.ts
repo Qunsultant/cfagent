@@ -12,7 +12,7 @@
  * The residency wiring lives here, attached to the family.
  */
 import type { DeliveryDatasetStore, DeliveryDatasetStoreOptions } from "./deliveryDatasetPorts";
-import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "./d1DeliveryDatasetAdapter";
+import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "../supra/suprapub/adapters/d1DeliveryDatasetAdapter";
 
 /** The env slice the delivery-dataset port family reads. */
 export interface DeliveryDatasetPortEnv {

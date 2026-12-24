@@ -257,9 +257,9 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     role: "Slack app agent: slash commands, events, interactions, approval buttons.",
     status: "retired",
     statusReason:
-      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker slack executor (src/agents/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker slack executor (src/supra/suprapub/doors/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker slack executor (src/agents/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker slack executor (src/supra/suprapub/doors/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler.",
   },
   {
     className: "AiSearchAgent",
@@ -1153,7 +1153,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
     id: "agent-as-a-tool",
     name: "Agent-as-a-tool",
     entryPoint:
-      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchAgent via src/supra/suprapub/adapters/researchPublish.ts)",
+      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchAgent via src/supra/suprares/adapters/researchPublish.ts)",
     gate: "Runs inside the parent turn's identity and instance boundary.",
   },
 ];
@@ -1486,7 +1486,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["runAgentTool"],
     gate: "Runs inside the parent turn's identity and instance boundary; the facet input carries the acting login explicitly (no ambient identity).",
     notes:
-      "The fleet's one facet delegation: the orchestrator runs this class's deterministic pipeline tool via the SDK's runAgentTool (src/supra/suprapub/adapters/researchPublish.ts), with the direct pipeline as its recorded fallback.",
+      "The fleet's one facet delegation: the orchestrator runs this class's deterministic pipeline tool via the SDK's runAgentTool (src/supra/suprares/adapters/researchPublish.ts), with the direct pipeline as its recorded fallback.",
   },
   // -- TradingAgent -------------------------------------------------------
   {

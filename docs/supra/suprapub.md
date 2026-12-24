@@ -409,3 +409,25 @@ schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraPub semantics unchanged.
 
 Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.
+
+## Conformance completion (#8446)
+
+One barrel root (`index.ts` only; entry compositions live in
+`doors/`, `core/`, `ports/`, `client/` behind the same
+`@supra/pub/*` aliases). Research orchestration
+(`researchPublish`, `researchScheduleRun`) moved to SupraRes
+(`@supra/res/research-publish`, `@supra/res/research-schedule`):
+SupraPub publishes, it never runs research or calls
+ResearchAgent/any DO — pinned by
+`tests/suprapub_independent_proof_8446.test.ts`
+(`npm run proof:suprapub`). D1 delivery/social adapters,
+schedule-webhook followup core, Slack A2A dispatch door, and
+the social posting panel/API moved into the home. Trading
+email/slack agents and native payments webhook are consumers/
+other capabilities, not delivery code — excluded with reason,
+not moved. SupraReg `operationEntries("pub")` is consumed by
+TekHub's door list (real consumer). Remaining exact: agent
+DOs still execute some pub adapters in-process (orchestrator
+host deps), Slack ingress routes to Orchestrator DO,
+deliver-job commands via ScheduledAgent door, Pay/Sku no
+consumer, deploy-held live proof.

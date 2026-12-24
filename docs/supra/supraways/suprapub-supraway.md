@@ -168,3 +168,10 @@ confirmations are D1; scheduling is Tik, execution is Flo;
 unbound D1 fails closed by name; old DO rows are abandoned, never
 migrated. One `pub` SupraSet family carries every pub setting.
 Enforcement: `tests/suprapub_zero_do_7884.test.ts`.
+
+## Conformance way (#8446)
+
+One root barrel; compositions in doors/core/ports/client.
+Research orchestration is SupraRes's way — never import it
+through SupraPub, never call an agent/DO from the home.
+Prove alone: `npm run proof:suprapub`.

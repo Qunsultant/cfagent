@@ -245,3 +245,4 @@ Consumption resolves in SupraReg with identity/context enforced at
 the door. Optimization measures record in SupraRec, SupraAud
 verdicts over the evidence, candidates promote only on verified
 net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

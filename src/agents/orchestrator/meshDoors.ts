@@ -1834,7 +1834,7 @@ export interface SlackAgentDoorStub {
 export function getSlackAgentDoor(env: Env): SlackAgentDoorStub {
   // #8143: Worker executor — no DO stub, no binding (lazy import).
   const load = async () =>
-    (await import("../slackA2aDispatch")).createSlackWorkerExecutor(env);
+    (await import("../../supra/suprapub/doors/slackA2aDispatch")).createSlackWorkerExecutor(env);
   return {
     sendPreTradeApprovalTicket: async (draft, options) =>
       (await load()).sendPreTradeApprovalTicket(draft, options),

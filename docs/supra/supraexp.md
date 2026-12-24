@@ -899,3 +899,4 @@ refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
 silently redirected. Server doors enforce the same minimum
 persona (`personaDoorRefusal` / screener doors,
 `SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

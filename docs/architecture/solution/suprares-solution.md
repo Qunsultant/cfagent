@@ -36,3 +36,4 @@ SupraFlo queue port. The compatibility operations view derived
 from the declarations keeps the SupraReg aggregator and
 catalog/chat dispatch unchanged in this slice.
 
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

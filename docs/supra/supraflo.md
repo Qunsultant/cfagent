@@ -373,3 +373,4 @@ DO stores, ledger owner, alarm callbacks), ScheduledAgent (alarm
 plane, COO #7604/#7605/#7607), ResearchAgent (DO latest/history +
 blob storage, tenant turn), TradingAgent (approval draft store in
 DO storage, saga/workflow settle door).
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

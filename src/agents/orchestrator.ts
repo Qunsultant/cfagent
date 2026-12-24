@@ -126,8 +126,8 @@ import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import { createSocialBriefStoreFromEnv } from "../data/d1SocialAdapter";
-import { postSlackText } from "./resourceGoals";
+import { createSocialBriefStoreFromEnv } from "../supra/suprapub/adapters/d1SocialAdapter";
+import { postSlackText } from "@supra/pub";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";
 import { readActingLoginSetting, resolveSupraSet, writeActingLoginSetting } from "@supra/set";
@@ -143,7 +143,8 @@ import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
 import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort } from "@supra/pub/delivery";
-import { readSettingRaw, writeSetting, createReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
+import { readSettingRaw, writeSetting, createReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/res/research-publish";
 import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
@@ -151,7 +152,7 @@ import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
-import { executeResearchScheduleRun } from "@supra/pub/research";
+import { executeResearchScheduleRun } from "@supra/res/research-schedule";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
 import {
   runWithResearchRunId,

@@ -240,3 +240,4 @@ Folder-move slice A (config/catalogue): the owned job catalogue, built-in schedu
 Ticker-push control (#8143): the schedules handler reads/writes the one ticker-push D1 record directly through shared helpers; no TickerAgent DO/binding remains (wrangler v20 deleted_classes).
 
 DO batch extraction (#8143): SupraTik budget adapter imports `GUARD_ALLOWLIST` from the Payments Worker executor (`src/agents/payments/workerExecutor.ts`); PaymentsAgent DO/binding retired (wrangler v21). Import path only — SupraTik semantics unchanged.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

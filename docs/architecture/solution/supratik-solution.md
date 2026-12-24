@@ -2015,3 +2015,4 @@ until the maintenance split; DO binding/host retirement unchanged
 (#7607).
 
 DO batch extraction (#8143): budget guard allowlist now consumed from the Payments Worker executor; no PaymentsAgent DO stub in the SupraTik budget path.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
