@@ -13,3 +13,7 @@ the stable `system:<slug>` ids and criteria; SupraRes owns seeding
 them into the D1 preset ledger as `scope='system'` rows,
 clone/customize, and run-time resolution. No second preset
 definition lives in SupraRes, the client, or seed SQL.
+
+## Screener old-naming/door removal (#7949)
+
+Capability document: [docs/supra/suprareg.md](../../supra/suprareg.md). The operation catalogue derives the 13 screener entries through OPERATION_CATALOGUE / operationEntries() from the one SupraRes definition (#7949 old-naming/door removal); screener door names are never hand-carried in the catalogue. SupraReg is information-only; generation is build-time from the one schema (CISO #8116, CTO consumes via #8157).

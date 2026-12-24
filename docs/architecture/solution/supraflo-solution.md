@@ -48,3 +48,7 @@ resolves via Worker explicit routes/SupraReg, Trading cutover
 requires draft->approve->settle proof, Scheduled/Orchestrator
 alarms wait on #7605 SupraTik due-dispatch. No class unbinds
 before its successor executes the real path.
+
+## Screener old-naming/door removal (#7949)
+
+Async job modes derive screener operation names via SCREENER_OPERATION_NAMES / screenerMcpToolName from the one SupraRes definition (#7949 old-naming/door removal); no hand-carried screener tool names.

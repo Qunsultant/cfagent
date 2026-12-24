@@ -229,3 +229,7 @@ screening-activity recorder, D1-only confirmations). Every
 unbound-D1 path fails closed by name; no memory/DO fallback, no
 data migration. Enforcement: `tests/suprapub_zero_do_7884.test.ts`
 plus the registry/Set/schema-UI suites.
+
+## Screener old-naming/door removal (#7949)
+
+Report dispatch / screener publishers use the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); delivery contract unchanged.

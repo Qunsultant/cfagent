@@ -245,3 +245,7 @@ Consumption resolves in SupraReg with identity/context enforced at
 the door. Optimization measures record in SupraRec, SupraAud
 verdicts over the evidence, candidates promote only on verified
 net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
+
+## Screener old-naming/door removal (#7949)
+
+Screener surfaces consume generated/presentation sections keyed by the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); ScreenerResultsView residency is CPO #8376, sequenced before this successor.
