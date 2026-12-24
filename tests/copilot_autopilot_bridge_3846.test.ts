@@ -226,9 +226,9 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
     });
   });
 
-  describe("5. Architecture Documentation (docs/architecture/agentic/copilot-autopilot.md)", () => {
+  describe("5. Architecture Documentation (docs/architecture/domains/agentic/copilot-autopilot.md)", () => {
     it("documents the 24/7 autonomous loop, RiskPolicyEngine guardrails, chat control, and autonomous mode", () => {
-      const docPath = path.resolve(__dirname, "../docs/architecture/agentic/copilot-autopilot.md");
+      const docPath = path.resolve(__dirname, "../docs/architecture/domains/agentic/copilot-autopilot.md");
       expect(fs.existsSync(docPath)).toBe(true);
       const content = fs.readFileSync(docPath, "utf8");
       expect(content).toContain("RiskPolicyEngine");

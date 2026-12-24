@@ -1,6 +1,6 @@
 /**
  * Issue #1654 slice 3/8 — ATR% Volatility Gate
- * (docs/architecture/business/screener-rules.md §1.4 pre-market
+ * (docs/architecture/domains/business/screener-rules.md §1.4 pre-market
  * momentum + fit-gap Gap 7: ATR% = ATR₁₄ / P × 100, gate [1.0%, 8.0%]).
  *
  * TDD red→green: ATR math on known bar series (true-range edge

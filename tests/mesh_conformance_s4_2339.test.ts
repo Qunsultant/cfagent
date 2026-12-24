@@ -2,7 +2,7 @@
  * Issue #2339 (Agent Mesh S4, programme #2225 G7) — Agents SDK
  * conformance matrix, round 1: the classification data and its pins.
  *
- * The matrix doc (docs/architecture/agentic/agents-sdk-conformance-matrix.md)
+ * The matrix doc (docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md)
  * is the human-readable record; the MATRIX below is the same
  * classification as data, and this suite pins the two together and
  * against the code:
@@ -49,7 +49,7 @@ import { MESH_AGENTS, MESH_SURFACES } from "../src/agents/registry";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
 
-const DOC_PATH = "docs/architecture/agentic/agents-sdk-conformance-matrix.md";
+const DOC_PATH = "docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md";
 const S3_SUITE = "tests/mesh_identity_sweep_s3_2327.test.ts";
 
 // ---------------------------------------------------------------------------

@@ -133,7 +133,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerignore).toContain("!scripts/**");
     expect(dockerignore).toContain("!.dev.vars.example");
     expect(dockerignore).toContain("!.env.master.example");
-    expect(dockerignore).toContain("!docs/architecture/data/knowledge-corpus-seed-manifest.json");
+    expect(dockerignore).toContain("!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json");
     expect(dockerignore).toContain("!evaluations/**");
     expect(dockerignore).not.toMatch(/^!node_modules/m);
     expect(dockerignore).not.toMatch(/^!\.wrangler/m);
@@ -147,7 +147,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const allowedPrefixes = ["config/", "generated/", "evaluations/"];
-    const allowedExactFiles = new Set(["docs/architecture/data/knowledge-corpus-seed-manifest.json"]);
+    const allowedExactFiles = new Set(["docs/architecture/domains/data/knowledge-corpus-seed-manifest.json"]);
 
     const collectExternal = (dir: string): string[] => {
       const found: string[] = [];

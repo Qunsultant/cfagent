@@ -1,6 +1,6 @@
 /**
  * Issue #1654 slice 1/7 — Bollinger Bands (20, 2.0), %B Extension Gate,
- * Squeeze Gate (docs/architecture/business/screener-rules.md §1.1).
+ * Squeeze Gate (docs/architecture/domains/business/screener-rules.md §1.1).
  *
  * TDD red→green: band math on known series, %B edge cases (flat series /
  * zero bandwidth), filter rejections incl. the squeeze gate. The squeeze

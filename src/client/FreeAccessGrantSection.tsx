@@ -22,7 +22,7 @@
  * routes means the server refused, never a client bug.
  *
  * Built strictly with src/client/components/ui/ primitives and
- * token-only styling per docs/architecture/UX/ux-architecture.md §20.
+ * token-only styling per docs/architecture/domains/UX/ux-architecture.md §20.
  * All calls go through the typed platform client (#7390 slice 3).
  */
 import { useCallback, useEffect, useState } from "react";

@@ -368,7 +368,7 @@ export async function addBuiltinGoals(
 /**
  * Issue #1922 — D1 resource goals preset. Values are exactly
  * the activation payloads in
- * docs/architecture/security/todo/measurements/sessionstore-resource-rollup-alert-1819.md
+ * docs/architecture/domains/security/todo/measurements/sessionstore-resource-rollup-alert-1819.md
  * (issue #1819): all three carry budgetCents 1, enabled true, and
  * timeZone "UTC" explicitly — the rollup day is a UTC day and an
  * absent timeZone would fall back to America/New_York firing.
