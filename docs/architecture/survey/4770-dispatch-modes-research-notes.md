@@ -7,7 +7,7 @@
 
 ## Diagram convention (user addition 2026-11-16)
 
-- The repo's established convention is **Mermaid `flowchart` blocks**: 34 docs under `docs/` use ` ```mermaid ` blocks (e.g. `docs/architecture/agentic/job-system.md`, `docs/agentic-org/architecture.md`, both `flowchart LR` and `flowchart TD`). No other diagram format is used in `docs/`. The draft uses Mermaid flowcharts, following that convention.
+- The repo's established convention is **Mermaid `flowchart` blocks**: 34 docs under `docs/` use ` ```mermaid ` blocks (e.g. `docs/architecture/domains/agentic/job-system.md`, `docs/agentic-org/architecture.md`, both `flowchart LR` and `flowchart TD`). No other diagram format is used in `docs/`. The draft uses Mermaid flowcharts, following that convention.
 - Every node and edge in the draft's diagrams traces to a verified code fact below (dispatch sites, doors, engine funnel, stores, UI surfaces). No invented boxes or arrows.
 
 ## Workflow inventory (real file names — verified)

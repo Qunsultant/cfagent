@@ -14,15 +14,15 @@ must be part of your program."
 - 13 issue searches, 0 issues found; the search was verified working by
   control queries (per the MEMORY.md sweep record).
 - The competitive work lives in docs, not issues. Core doc:
-  `docs/architecture/application/screener.md` §12 Competitive Benchmark &
+  `docs/architecture/domains/application/screener.md` §12 Competitive Benchmark &
   Industry Excellence Gap Analysis + §13 SWOT & Remediation Roadmap
   (vs AlphaSense, Seeking Alpha, Forbes, Navellier, TradeStation, Barchart;
   last updated 2026-10-24).
-- Supporting docs: `docs/architecture/business/brokerage-data-matrix.md`
+- Supporting docs: `docs/architecture/domains/business/brokerage-data-matrix.md`
   (broker/data census);
   `docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md`
   (Competitor Watch); `docs/architecture/enterprise/agentic-IROS.md`
-  (Goldman Marquee comparison); `docs/architecture/code/screener-01.md` §6
+  (Goldman Marquee comparison); `docs/architecture/domains/code/screener-01.md` §6
   (agentic-maturity benchmark).
 
 ## Already in program #6593 (competitor-parity work)

@@ -18,7 +18,7 @@ issue: "#8003"
 # SecHub — Design
 
 Design is separate from architecture:
-[sechub-architecture.md](../security/sechub-architecture.md) states what
+[sechub-architecture.md](../domains/security/sechub-architecture.md) states what
 exists and its boundaries; this document states how it is realized.
 Anything designed here that the architecture does not sanction is named
 as a gap, not silently built. The plan, census, and binding current
@@ -33,7 +33,7 @@ projections** (#7911), **SessionStore DO removed** (deterministic only),
 
 This document consolidates 19 design sources into capability chapters
 (§3.1–§3.19), each citing its archived source (path-mirrored under
-`archive/docs/architecture/security/`). Where a source describes
+`archive/docs/architecture/domains/security/`). Where a source describes
 SessionStore-DO mechanics, login-keyed state, or a deployed standalone
 SecHub, the invariant is kept and the mechanism is restated in current
 form (D1 behind ports, internal-id keying, inside SupraHub); the source
@@ -136,7 +136,7 @@ with no key material — an overclaim; the real layer is agent access
 control, and #5066 implements real DIDs (did:web persistent / did:key
 ephemeral). Implement, never delete the mention.
 
-*Source: `archive/docs/architecture/security/agent-access-2171.md`.*
+*Source: `archive/docs/architecture/domains/security/agent-access-2171.md`.*
 
 ### 3.2 Sign in with Apple (#2686)
 
@@ -150,7 +150,7 @@ Client-secret rotation names who rotates what. Enablement is ordered
 owner steps, separate from shipping code; out-of-scope items are later
 slices, not built work. Fail-closed tests precede enablement (§3.9).
 
-*Source: `archive/docs/architecture/security/apple-login-2686.md`.*
+*Source: `archive/docs/architecture/domains/security/apple-login-2686.md`.*
 
 ### 3.3 Admin bootstrap, genesis, and stranded-grant recovery
 
@@ -166,7 +166,7 @@ grants, and session wiring in that order before touching policy. Rules
 for future admin changes: one admin-creation path (#6165), atomicity,
 idempotent repair, never self-service platform-admin.
 
-*Source: `archive/docs/architecture/security/iaaa-admin-bootstrap-genesis.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-admin-bootstrap-genesis.md`.*
 
 ### 3.4 IAAA admin UI (read-only v1, #945)
 
@@ -180,7 +180,7 @@ construction). V2 is a tabbed endpoint/event explorer, read-only, same
 gate. Extension rule: new admin capability = new registry operation +
 PDP permission + audit, then UI.
 
-*Source: `archive/docs/architecture/security/iaaa-admin-ui.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-admin-ui.md`.*
 
 ### 3.5 GitHub end-to-end defaults (#945)
 
@@ -192,7 +192,7 @@ enable → verify live). Owner-decided items are listed as not decided by
 the slice. GitHub identity binds the numeric user id; login rename/
 recycling cannot inherit identity or grants.
 
-*Source: `archive/docs/architecture/security/iaaa-github-end-to-end-defaults.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-github-end-to-end-defaults.md`.*
 
 ### 3.6 Google login defaults (#945)
 
@@ -204,7 +204,7 @@ nothing but (issuer, subject). Defaults, credential setup (owner steps;
 no secret invented in docs), and owner-decided remainders are recorded.
 The former known limitation was resolved by #1759 (§3.8).
 
-*Source: `archive/docs/architecture/security/iaaa-google-defaults.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-google-defaults.md`.*
 
 ### 3.7 Lifecycle wiring (#1758)
 
@@ -216,7 +216,7 @@ resumes; audit evidence is never deleted by lifecycle operations. Named
 residuals are explicit, not silent. Tests pin wiring, bounds, and
 fail-closed behavior (§8).
 
-*Source: `archive/docs/architecture/security/iaaa-lifecycle-wiring-1758.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-lifecycle-wiring-1758.md`.*
 
 ### 3.8 Login-key cutover (#1759)
 
@@ -231,7 +231,7 @@ before enablement. Evidence and named residuals (dispatch sites not yet
 on the resolver, login-keyed hot paths) are bounded, not hidden.
 Out of scope is deliberate and listed.
 
-*Source: `archive/docs/architecture/security/iaaa-login-key-cutover-1759.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-login-key-cutover-1759.md`.*
 
 ### 3.9 Provider onboarding checklist (#945)
 
@@ -245,7 +245,7 @@ limitations file their follow-up before enablement (#1759 pattern).
 Flexibility is deliberate: providers are plugins; routes are generic;
 no bespoke route sets.
 
-*Source: `archive/docs/architecture/security/iaaa-provider-onboarding.md`.*
+*Source: `archive/docs/architecture/domains/security/iaaa-provider-onboarding.md`.*
 
 ### 3.10 Logged-in users admin surface (#2836)
 
@@ -257,7 +257,7 @@ UI. Revocation bound follows the #1750 session-revocation target.
 Privacy: admin visibility is gated, audited, and minimal; a user's
 internal id is disclosed only to its own session outside admin doors.
 
-*Source: `archive/docs/architecture/security/logged-in-users-2836.md`.*
+*Source: `archive/docs/architecture/domains/security/logged-in-users-2836.md`.*
 
 ### 3.11 Policy proposals — PAP editor (#2838)
 
@@ -269,7 +269,7 @@ closed to compiled policy, visibly. No runtime editor writes policy
 directly. Carried question (undecided, not silently expanded) stays
 named until the owner decides it.
 
-*Source: `archive/docs/architecture/security/policy-proposals-2838.md`.*
+*Source: `archive/docs/architecture/domains/security/policy-proposals-2838.md`.*
 
 ### 3.12 Human role grants (#2688)
 
@@ -281,7 +281,7 @@ session-wired: 401 unauthenticated, 403 legacy sessions. Bootstrap of
 the first platform admin is owner-controlled, never self-service
 (§3.3). UX shows real granter and scope; residuals named, not hidden.
 
-*Source: `archive/docs/architecture/security/role-grants-2688.md`.*
+*Source: `archive/docs/architecture/domains/security/role-grants-2688.md`.*
 
 ### 3.13 Service tokens (#2681)
 
@@ -293,7 +293,7 @@ consumed by §3.12. Provisioning UX is admin-gated with step-up.
 Orchestrator address migration rode the same issue; residuals (paths
 still on shared tokens) are named with their migration bound.
 
-*Source: `archive/docs/architecture/security/service-tokens-2681.md`.*
+*Source: `archive/docs/architecture/domains/security/service-tokens-2681.md`.*
 
 ### 3.14 Session values (#3113, #945 Q5 settlement)
 
@@ -322,7 +322,7 @@ landing/login/app-shell HTML is `Cache-Control: no-store` so a cached
 signed-out document never reads as a sign-out. Tolerances are stated as
 tolerances, not exactness claims.
 
-*Source: `archive/docs/architecture/security/session-values-3113.md`.*
+*Source: `archive/docs/architecture/domains/security/session-values-3113.md`.*
 
 ### 3.15 Sessions, runs, and quota (#2840)
 
@@ -336,7 +336,7 @@ measurement lineage remain, the DO does not). Run budgets
 account by default. Carried items are not built here and not claimed.
 #7173 quotas verification/§15/close remains open (plans §5).
 
-*Source: `archive/docs/architecture/security/sessions-runs-quota-2840.md`.*
+*Source: `archive/docs/architecture/domains/security/sessions-runs-quota-2840.md`.*
 
 ### 3.16 Step-up windows (#3102, #945 Q4)
 
@@ -349,7 +349,7 @@ with wiring ON only — wiring state is platform-controlled, never
 caller-chosen. Deliberately-not-gated operations are listed with
 reasons, not dropped.
 
-*Source: `archive/docs/architecture/security/step-up-windows-3102.md`.*
+*Source: `archive/docs/architecture/domains/security/step-up-windows-3102.md`.*
 
 ### 3.17 User request quota (#2842)
 
@@ -363,7 +363,7 @@ the counting/enforcement seams. Privacy and carried items stated.
 Rate-limiting program shape (MCP #5047, A2A #5048, per-user adaptive
 #5051) remains filed work, not claimed built.
 
-*Source: `archive/docs/architecture/security/user-request-quota-2842.md`.*
+*Source: `archive/docs/architecture/domains/security/user-request-quota-2842.md`.*
 
 ### 3.18 E*TRADE security flow
 
@@ -378,7 +378,7 @@ service identity (#1066 Phases A–C); life after it gives every flow its
 own identity. What this design does not claim is listed: no user trades
 on another's token, ever, including during migration.
 
-*Source: `archive/docs/architecture/security/etrade.md`.*
+*Source: `archive/docs/architecture/domains/security/etrade.md`.*
 
 ### 3.19 Email communications
 
@@ -392,7 +392,7 @@ identity), opt-out honored before send, per-user destination rules, and
 audit. Proposal scope is not authorization; owner direction required.
 The owner's email is never read, searched, or triaged by this lane.
 
-*Source: `archive/docs/architecture/security/email-communications.md`.*
+*Source: `archive/docs/architecture/domains/security/email-communications.md`.*
 
 ### 3.20 SupraAud design (chapter)
 
@@ -404,7 +404,7 @@ not-duplicates with reasons. Retention/tamper response: open owner
 decision. Capability detail: `docs/supra/supraaud.md` (linked, not
 absorbed).
 
-*Source: architecture §7.8; `archive/docs/architecture/security/audit-canonical-store-5084.md`.*
+*Source: architecture §7.8; `archive/docs/architecture/domains/security/audit-canonical-store-5084.md`.*
 
 ### 3.21 SupraWho design (chapter)
 

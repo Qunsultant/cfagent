@@ -18,7 +18,7 @@ for the screener domain only, per the owner's screener → payment → trading o
 One correction to the brief's citation: in-repo, ADR 0003 is the messaging port;
 the records that govern this domain are ADR 0004 (screener workflows; W13 =
 ThinkWorkflow base) and ADR 0005 (actor port), plus the §8 determinism doctrine in
-`docs/architecture/agentic/agentic-architecture.md` as restated in `src/config/screenerModes.ts`.
+`docs/architecture/domains/agentic/agentic-architecture.md` as restated in `src/config/screenerModes.ts`.
 
 ## 1. Inventory — screener domain on current main
 

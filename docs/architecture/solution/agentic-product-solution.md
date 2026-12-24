@@ -17,11 +17,11 @@ issue: "#8051"
 Design document: how agentic product behavior is discovered,
 specified, and validated. It is not an architecture document — overall
 structure is `docs/architecture/enterprise/ADD.md` §16, agentic
-structure is `docs/architecture/agentic/agentic-architecture.md` §11,
+structure is `docs/architecture/domains/agentic/agentic-architecture.md` §11,
 and enforceable rules are the aspect standards in
 `docs/architecture/standards/standards.md`. UX design is
 `ux-design.md` in this folder; UX structure is
-`docs/architecture/UX/ux-architecture.md`. Consolidated 2026-12-22
+`docs/architecture/domains/UX/ux-architecture.md`. Consolidated 2026-12-22
 from the former mixed design document (archived path-mirrored under
 `archive/`).
 
@@ -270,7 +270,7 @@ Show:
 
 The improvement control plane structure (candidate classes,
 protected invariants, rollout and rollback flow) is
-`docs/architecture/agentic/agentic-architecture.md` §11.3; this
+`docs/architecture/domains/agentic/agentic-architecture.md` §11.3; this
 section holds the design and review-interface requirements.
 
 ## 8. Acceptance and quality

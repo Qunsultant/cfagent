@@ -4,7 +4,7 @@ Capability: SupraKno (`docs/supra/suprakno.md`). Ways: `docs/supra/supraways/sup
 
 ## DO-exit D1 adapters (#7530)
 
-Slice: the SupraKno share of the 23-adapter DO-exit build (#7530, census `docs/architecture/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
+Slice: the SupraKno share of the 23-adapter DO-exit build (#7530, census `docs/architecture/domains/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
 
 Files: `src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts`, `src/supra/suprakno/adapters/d1LearningsAdapter.ts`, `src/supra/suprakno/adapters/d1StockCopilotStoreAdapter.ts`, `src/supra/suprakno/adapters/d1StockCopilotSurfaceAdapter.ts`, `src/supra/suprakno/adapters/d1WorkspaceStoreAdapter.ts`, exported from `src/supra/suprakno/adapters/index.ts`.
 

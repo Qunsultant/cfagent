@@ -340,9 +340,9 @@ No offer design is produced here. What the product/version model must expose so 
 - `tests/thin_router_inventory.test.ts` — add the new routes in registration order; measure the new count (do not assume).
 - Tests for the admin tab pin(s) — identify at build via grep for `PLATFORM_ADMIN_TABS` / `free-runs` in `tests/` (the #3315 lesson: update **every** pin file the new tab touches — left-nav, admin panel, admin page, nav-config-data, thin-router — and check icon sharing first).
 - `tests/migration_registry.test.ts` — expect **zero** changes (canonical "latest" owner; a well-formed 0058 passes as-is).
-- `docs/architecture/business/entitlements-01.md` — §8: product configuration UI now shipped (status + the resolution rule in one paragraph).
-- `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` — §12.2 #3289 row status.
-- `docs/architecture/business/platform-entity-capability-map.md` — add the Product entity (identity, versions, held-version derivation).
+- `docs/architecture/domains/business/entitlements-01.md` — §8: product configuration UI now shipped (status + the resolution rule in one paragraph).
+- `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` — §12.2 #3289 row status.
+- `docs/architecture/domains/business/platform-entity-capability-map.md` — add the Product entity (identity, versions, held-version derivation).
 
 **Never touched:** `tests/actor-ports-conformance.test.ts` (if additive optional fields break it, escalate to the parent — do not edit it); no other lane's in-flight work; no flag, price, grant, or secret changes in production.
 

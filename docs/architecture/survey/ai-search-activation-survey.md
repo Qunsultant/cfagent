@@ -248,7 +248,7 @@ CODE-VERIFIABLE:
   instance's configured sources are NOWHERE in code. No file configures
   an AI Search data source, R2 source, or document set. Assessment docs
   describe it only generically ("RAG search over indexed documentation
-  and knowledge bases", `docs/architecture/data/assessment/assessment-01.md:122`).
+  and knowledge bases", `docs/architecture/domains/data/assessment/assessment-01.md:122`).
 - NO code path writes/indexes anything into the AI Search instance.
   All three `AI_SEARCH_ENDPOINT` call sites in `src/` are POST reads
   (`mas.ts:54`, `mcp/commands.ts:339`, `aiSearch.ts:239` — the last

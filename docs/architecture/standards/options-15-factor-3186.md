@@ -6,7 +6,7 @@ leg, manual entry, unified handler, NLQ legs, scheduled monolithic
 branch, sharded branch, manual panel route, compare route,
 `runStrategyPipeline`), and the checkpoint/resume proof. Not the
 pre-existing screener capability — for that, see the qualified table
-in `docs/architecture/application/screener.md` §9 (which this audit
+in `docs/architecture/domains/application/screener.md` §9 (which this audit
 does not replace and does not cite as evidence).
 
 Method: code evidence in the #3186 build tree (base `a40c33cb`,
