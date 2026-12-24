@@ -31,7 +31,7 @@ import {
 
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { ensureFeedPipelineJobs } from "@supra/tap";
-import { ensureSeedingJobDefinition } from "@supra/flo";
+import { ensureCleanReseedJobDefinition, ensureSeedingJobDefinition } from "@supra/flo";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { ensureEnrichPipelineJobs } from "./enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "./analyzePipelineJobs";
@@ -91,6 +91,14 @@ export interface JobPipelineWorkflowPayload {
    * explicit nulls (#6557's "never inferred" rule).
    */
   provenance?: JobRunProvenance;
+  /**
+   * Issue #8436 — door-stamped run params for a plain run (the
+   * clean+reseed guard's confirmation + role, stamped by the run
+   * door after its platform-admin check — never caller-supplied
+   * role). They ride the engine's runInputs.params into each
+   * step's ctx.params, the same merge screen params use.
+   */
+  runParams?: Record<string, string>;
 }
 
 /** The control-plane operation one workflow dispatch executes (#4171). */
@@ -253,6 +261,8 @@ export async function runJobPipelineWorkflowFlow(
       control,
       resolveSeedingCadenceMinutes(feedEnvStrings),
     );
+    // #8436 — clean+reseed chain composes file-first too.
+    await ensureCleanReseedJobDefinition(control);
     await ensureEnrichPipelineJobs(control, deps.stores, feedEnvStrings);
     await ensureAnalyzePipelineJobs(control, deps.stores, feedEnvStrings);
     await ensureGeneratePipelineJobs(control, deps.stores, feedEnvStrings);
@@ -377,12 +387,26 @@ export async function runJobPipelineWorkflowFlow(
             // through the carrier's own rule: a malformed payload records
             // nulls rather than a half-parsed fact, and never fails the run.
             provenance: normalizeRunProvenance(payload.provenance),
-            // Issue #7146 — the screen run's inputs.
-            ...(screenCommand
+            // Issue #7146 — the screen run's inputs. #8436:
+            // door-stamped run params ride the same runInputs
+            // carrier (screen params win on overlap).
+            ...(screenCommand || payload.runParams
               ? {
                   runInputs: {
-                    ...buildScreenerRunInputs(screenCommand),
-                    chainId: payload.jobId,
+                    ...(screenCommand
+                      ? buildScreenerRunInputs(screenCommand)
+                      : {}),
+                    ...(payload.runParams
+                      ? {
+                          params: {
+                            ...payload.runParams,
+                            ...(screenCommand
+                              ? buildScreenerRunInputs(screenCommand).params
+                              : {}),
+                          },
+                        }
+                      : {}),
+                    ...(screenCommand ? { chainId: payload.jobId } : {}),
                   },
                 }
               : {}),

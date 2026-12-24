@@ -385,3 +385,18 @@ D1 research_runs store, user_login-keyed (one home, duplicate
 retired); census pin tests/research_latest_history_d1_8389.test.ts.
 Remainder per class is tracked on #8389 sub-issues; batch removal
 to zero only with live successors proven (SupraOne §10).
+
+## #8436 Clean+reseed chain execution (2026-12-24)
+
+SupraFlo executes the SupraReg `suprareg-clean-reseed` chain
+(R2) through the one step registry: `clean.run` and
+`verify.run` register beside the existing `seed.run` in
+`registerSeedingStep` (`migrate.run` removed #8439/#8440); the definition is seeded
+in the catalogue (53 definitions) and ensured on both host
+ensure paths like migration/seeding, schedule disabled.
+Door-stamped run params (confirmation + role, stamped by the
+run door after its platform-admin check) ride the existing
+runInputs.params carrier through dispatch and the workflow
+payload into each step's ctx.params; the pre-clean census
+rides the step hand-off to verify. No new engine, scheduler,
+or residency: SupraTik never fires it.

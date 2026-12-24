@@ -44,3 +44,27 @@ archives. Defaults stay externalized configuration, not code literals.
 
 Enforcement: `tests/vocabulary_singularity_8016.test.ts` (zero-duplicate
 pin, #8016) plus the axis pins in `tests/vocabulary_5515.test.ts`.
+
+### Destructive-job guard way (suprareg-SW-3)
+
+A destructive registry job (clean+reseed, #8436) is manual
+Run Now only: schedule disabled in its seeded definition,
+platform-admin plus explicit confirmation enforced at the run
+door before dispatch and re-evaluated in the first step from
+the run's real trigger and door-stamped params, each refusal
+by name with zero tables dropped. The clean implementation
+sits behind a named port owned by the semantics owner (CDO);
+SupraReg/SupraFlo wiring composes existing migrate/seed steps
+unchanged — no parallel engine, no script/YAML mechanism.
+Verify is expected-vs-actual counts read back from D1,
+mismatch failing by name with each field; a banner or ledger
+row alone is never proof.
+
+**Intent:** a destructive rebuild is one auditable job run,
+never a script, schedule, or startup side effect.
+**Determinism:** guard before drop; counts from source of
+truth (journal asset, seed areas, generated catalogue).
+**Evidence:** `tests/clean_reseed_8436.test.ts` — definition
+schedule-off/step order, guard refusals zero-dropped, clean
+port drop order incl. `__drizzle_migrations`, verify mismatch
+named, definitions 53.

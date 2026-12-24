@@ -6,6 +6,7 @@
  */
 export * from "./core/catalogPorts";
 export * from "./core/seedAreas";
+export * from "./core/cleanReseed"; // #8436 clean+reseed chain/guard/verify/clean port
 export * from "./core/seedMechanism";
 export * from "./core/seedRows";
 export * from "./core/capabilityRoutes";

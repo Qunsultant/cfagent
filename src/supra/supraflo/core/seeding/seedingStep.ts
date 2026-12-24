@@ -5,25 +5,99 @@
  * per-area counts as its output — the engine settles the run with
  * them, so one SupraRec ledger row per run carries what the run
  * wrote.
+ *
+ * Issue #8436 — `clean.run` and `verify.run` register alongside
+ * `seed.run` for the SupraReg clean+reseed chain
+ * (clean -> seed -> verify; `migrate.run` was removed on main
+ * by #8439/#8440 — see cleanReseed.ts migrate-leg blocker). The clean step evaluates
+ * the destructive guard from the run's real trigger
+ * (ctx.trigger) and params (ctx.params.confirmation / .role,
+ * door-stamped after the run door's platform-admin check)
+ * before the clean port drops anything: a refusal drops zero
+ * tables. The pre-clean table census rides the step hand-off
+ * (`cleanReseed` in each step's output) so verify compares
+ * expected-vs-actual on the same run, across residencies.
  */
+import { BusinessError } from "../../../../outcomes/outcomeAspects";
+import {
+  assertCleanReseedGuard,
+  CLEAN_RUN_STEP,
+  cleanReseedJournalMigrations,
+  createD1CleanReseedPort,
+  readCleanReseedCounts,
+  SEED_AREAS,
+  VERIFY_RUN_STEP,
+  verifyCleanReseedCounts,
+  type CleanReseedDb,
+} from "@supra/reg";
 import type { JobStepRegistry } from "../jobPipelineSteps";
 import {
+  buildAllCatalogueJobDefinitions,
   SEED_RUN_STEP,
   runSeedingJob,
   type SeedingStepDeps,
 } from "./seedingJob";
 
 
-export { SEED_RUN_STEP };
+export { CLEAN_RUN_STEP, SEED_RUN_STEP, VERIFY_RUN_STEP };
 export type { SeedingStepDeps };
+
+/** The clean census carried through the chain hand-off to verify. */
+interface CleanReseedHandOff {
+  tablesBefore: number;
+  tablesDropped: number;
+}
+
+function handOffFrom(input: unknown): CleanReseedHandOff | null {
+  if (!input || typeof input !== "object") return null;
+  const carried = (input as { cleanReseed?: unknown }).cleanReseed;
+  if (!carried || typeof carried !== "object") return null;
+  const { tablesBefore, tablesDropped } = carried as Record<string, unknown>;
+  if (typeof tablesBefore !== "number" || typeof tablesDropped !== "number") {
+    return null;
+  }
+  return { tablesBefore, tablesDropped };
+}
+
+function cleanReseedDb(deps: SeedingStepDeps): CleanReseedDb {
+  if (!deps.agentDb) {
+    throw new BusinessError("CLEAN_RESEED_AGENT_DB_UNBOUND");
+  }
+  return deps.agentDb as CleanReseedDb;
+}
 
 /** Register `seed.run` on the one step registry. Host-wired deps only — no store is constructed here. */
 export function registerSeedingStep(
   registry: JobStepRegistry,
   deps: SeedingStepDeps,
 ): void {
-  registry.register(SEED_RUN_STEP, async () => {
+  registry.register(CLEAN_RUN_STEP, async (ctx) => {
+    // Guard first, before any drop: manual + platform-admin +
+    // explicit confirmation, each refusal by name.
+    assertCleanReseedGuard({
+      trigger: ctx.trigger,
+      role: ctx.params.role,
+      confirmation: ctx.params.confirmation,
+    });
+    const result = await createD1CleanReseedPort().clean(cleanReseedDb(deps));
+    return {
+      output: {
+        cleanReseed: {
+          tablesBefore: result.tablesBefore,
+          tablesDropped: result.tablesDropped,
+        } satisfies CleanReseedHandOff,
+        dropOrder: result.dropOrder,
+      },
+      descriptor: `clean: dropped ${result.tablesDropped} of ${result.tablesBefore} application tables (incl. __drizzle_migrations)`,
+      counts: {
+        tablesBefore: result.tablesBefore,
+        tablesDropped: result.tablesDropped,
+      },
+    };
+  });
+  registry.register(SEED_RUN_STEP, async (ctx) => {
     const counts = await runSeedingJob(deps);
+    const cleanReseed = handOffFrom(ctx.input);
     return {
       output: {
         providersAdded: counts.providersAdded,
@@ -35,8 +109,42 @@ export function registerSeedingStep(
         retiredDisabled: counts.retiredDisabled,
         areas: counts.areas,
         driftBefore: counts.driftBefore,
+        ...(cleanReseed ? { cleanReseed } : {}),
       },
       descriptor: `seeded ${counts.providersAdded} providers, ${counts.routesAdded} routes, ${counts.definitionsWritten} definitions, disabled ${counts.retiredDisabled} retired`,
+    };
+  });
+  registry.register(VERIFY_RUN_STEP, async (ctx) => {
+    const cleanReseed = handOffFrom(ctx.input);
+    if (!cleanReseed) {
+      throw new BusinessError("CLEAN_RESEED_VERIFY_HANDOFF_MISSING");
+    }
+    const areaRows = (table: string) =>
+      SEED_AREAS.find((a) => a.table === table)?.rows ?? 0;
+    const expected = {
+      tables: cleanReseed.tablesBefore,
+      journalMigrations: cleanReseedJournalMigrations(),
+      providers: areaRows("agent_data_providers"),
+      routes: areaRows("agent_data_provider_routes"),
+      definitions: buildAllCatalogueJobDefinitions(
+        deps.env,
+        deps.cadenceMinutes,
+        deps.feedJobConfig,
+      ).length,
+    };
+    const actual = await readCleanReseedCounts(cleanReseedDb(deps));
+    const result = verifyCleanReseedCounts(expected, actual);
+    return {
+      output: { expected, actual, checks: result.checks },
+      descriptor: `verify: tables ${actual.tables}/${expected.tables}, __drizzle_migrations ${actual.drizzleMigrations}/${expected.journalMigrations}, providers ${actual.providers}/${expected.providers}, routes ${actual.routes}/${expected.routes}, definitions ${actual.definitions}/${expected.definitions}, foreign_key_check ${actual.foreignKeyViolations}`,
+      counts: {
+        tables: actual.tables,
+        drizzleMigrations: actual.drizzleMigrations,
+        providers: actual.providers,
+        routes: actual.routes,
+        definitions: actual.definitions,
+        foreignKeyViolations: actual.foreignKeyViolations,
+      },
     };
   });
 }
