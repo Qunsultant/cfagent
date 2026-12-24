@@ -30,7 +30,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
   agentConformanceCells,
   agentFleetRegistry,
