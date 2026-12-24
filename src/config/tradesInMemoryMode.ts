@@ -12,7 +12,7 @@
  * select in-memory.
  *
  * Precedence, in one place (the #6482 schedule-floor idiom —
- * src/config/scheduleFrequencyFloor.ts):
+ * src/supra/supratik/config/scheduleFrequencyFloor.ts):
  *   managed setting (mas_settings `trades.inMemoryEnabled`,
  *   settable from the settings surface) >
  *   env carrier (`TRADES_IN_MEMORY_ENABLED`) >

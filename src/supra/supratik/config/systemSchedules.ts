@@ -2,7 +2,7 @@
  * Issue #7420 — the system schedules, externalized to config.
  *
  * The schedules the Schedules home ships with as system duties live
- * in `config/system-schedules.json` — id, kind, callback, origin,
+ * in `src/supra/supratik/config/system-schedules.json` — id, kind, callback, origin,
  * type, cadence, seed state, and enabled for each — and this module
  * is the one reader. Nothing about the system schedules remains a
  * literal in code: `systemScheduleSeedSpecs` in
@@ -25,7 +25,7 @@
  *   `src/services/unifiedScheduleManagement.ts`, #6798 D5).
  * - The other five stored duties (2592000 s, paused): the
  *   schedule floor (`DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS`,
- *   `src/config/scheduleFrequencyFloor.ts`) — the seed plants the
+ *   `src/supra/supratik/config/scheduleFrequencyFloor.ts`) — the seed plants the
  *   floor for every duty; nightly is the one exception because its
  *   cadence is nightly.
  *
@@ -45,7 +45,7 @@
  * this module is imported by the management service, so importing
  * the check back from `src/schedule.ts` would risk a module cycle.
  */
-import raw from "../../config/system-schedules.json";
+import raw from "./system-schedules.json";
 
 /** One system schedule, as the config file declares it. */
 export interface SystemScheduleEntry {

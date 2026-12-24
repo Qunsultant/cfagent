@@ -1,7 +1,7 @@
 /**
  * Issue #5880 — the system-job maps are DERIVED from the one
- * externalized job catalogue (`config/job-catalogue.json`, read
- * through `src/supra/supraflo/core/jobCatalogue.ts`), not a second hardcoded list.
+ * externalized job catalogue (`src/supra/supratik/config/job-catalogue.json`, read
+ * through `src/supra/supratik/config/jobCatalogue.ts`), not a second hardcoded list.
  *
  * The create form used to offer its 3 jobs from a hardcoded
  * `CreatableJob` union, a hardcoded `JOB_CALLBACKS` map, and a second
@@ -24,7 +24,7 @@
  * always runs that card's own job, never a different one.
  */
 import type { CreatableJob, SystemJobInfo } from "./types";
-import { getJobCatalogue } from "../../supra/supraflo/core/jobCatalogue";
+import { getJobCatalogue } from "@supra/tik/config/catalogue";
 
 /**
  * The jobs with an on-demand trigger route, keyed by callback.

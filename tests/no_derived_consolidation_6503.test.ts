@@ -43,7 +43,7 @@ import {
   SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
   SCHEDULE_WATCHDOG_SWEEP_OPERATION,
 } from "../src/services/scheduleWatchdog";
-import { HEARTBEAT_WATCHDOG_CRON } from "../src/config/heartbeatWatchdog";
+import { HEARTBEAT_WATCHDOG_CRON } from "@supra/tik/config";
 import {
   runWatchdogEntryPoint,
   type CronDispatchRecordInput,
@@ -60,7 +60,7 @@ import { agentScheduleProvenance, createPausedAgentSdkScheduleRecord } from "../
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
-import { jobCatalogueEntryForId } from "../src/supra/supraflo/core/jobCatalogue";
+import { jobCatalogueEntryForId } from "@supra/tik/config/catalogue";
 import {
   resolveScheduleControlsView,
 } from "../src/services/scheduleControls";

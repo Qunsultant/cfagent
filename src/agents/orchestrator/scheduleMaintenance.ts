@@ -17,7 +17,7 @@ import {
   type ScheduleStore,
 } from "@supra/tik";
 import { stampScheduleProvenance, systemProvenance } from "../../services/consolidatedScheduling";
-import { getStrategyScanBaseline } from "../../config/systemSchedules";
+import { getStrategyScanBaseline } from "@supra/tik/config";
 import {
   STRATEGY_SCAN_BASELINE_ORIGIN,
   ivHistoryCollectionToRecord,
@@ -60,7 +60,7 @@ export const LEGACY_SCHEDULE_MIGRATION_KEY = "screener:legacy-baseline-migration
  * re-exports it so existing importers keep working.
  *
  * Issue #7420 — derived alias of the config value
- * (`config/system-schedules.json`, strategy-scan-baseline entry),
+ * (`src/supra/supratik/config/system-schedules.json`, strategy-scan-baseline entry),
  * kept so existing importers keep compiling. The config is the
  * source of truth; the "35 * * * *" fallback only covers a config
  * read failure, and the #7420 pin test asserts the two agree.

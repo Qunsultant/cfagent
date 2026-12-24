@@ -32,7 +32,7 @@
  * this slice. Until then the default governs, exactly as today.
  *
  * This module is pure (no imports): the src/config/*Modes.ts idiom
- * (mirrors src/config/scheduleFiringRateAlert.ts).
+ * (mirrors src/supra/supratik/config/scheduleFiringRateAlert.ts).
  */
 
 /** The env carrier (new — the guard had no env carrier before step 13). */

@@ -7,8 +7,8 @@
  * rather than one long scroll: the goals view (goals · add · resource goals ·
  * seed · ticks · goal runs) and the admin queue (dump · cancel-all · wipe ·
  * recreate). This module is that vocabulary plus its configuration seam, in
- * the same idiom as the list filters (`src/config/scheduleListModes.ts`) and
- * the run ledger's kinds (`src/config/runLedgerModes.ts`): a deployment can
+ * the same idiom as the list filters (`src/supra/supratik/config/scheduleListModes.ts`) and
+ * the run ledger's kinds (`src/supra/supratik/config/runLedgerModes.ts`): a deployment can
  * show fewer sections, or open on a different one, without a code change.
  *
  *   SCHEDULE_GOAL_SECTIONS          comma-separated ids, in tab order

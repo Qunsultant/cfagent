@@ -33,7 +33,7 @@
  * fall back to env/default.
  *
  * This module is pure (no imports): the src/config/*Modes.ts idiom
- * (mirrors src/config/scheduleFiringRateAlert.ts).
+ * (mirrors src/supra/supratik/config/scheduleFiringRateAlert.ts).
  */
 
 /** The env carrier for the reap window (new — the reap had no env carrier before step 13). */

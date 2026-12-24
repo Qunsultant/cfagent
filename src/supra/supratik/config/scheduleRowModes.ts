@@ -17,7 +17,7 @@
  *   queue extras  scope · status
  *   actions       appended last where the surface owns per-row actions
  *
- * Configuration seam, in the idiom of `src/config/scheduleListModes.ts`:
+ * Configuration seam, in the idiom of `src/supra/supratik/config/scheduleListModes.ts`:
  * `SCHEDULE_ROW_LIST_COLUMNS`, `SCHEDULE_ROW_GOAL_COLUMNS` and
  * `SCHEDULE_ROW_QUEUE_COLUMNS` narrow or reorder a surface's OWN extras. The
  * base identity columns always show and always lead (a row with no name, id

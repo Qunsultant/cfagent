@@ -327,3 +327,5 @@ Import-path note (#7948 final slice): SupraFlo modules consumed here now live in
 SupraTik move slice C (#8303): `researchScheduleRun` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraPub semantics unchanged.
+
+Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.

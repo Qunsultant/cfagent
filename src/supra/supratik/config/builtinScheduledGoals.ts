@@ -2,7 +2,7 @@
  * Issue #4253 — the built-in scheduled goals, externalized to config.
  *
  * The nine goals the schedules home ships with live in
- * `config/builtin-scheduled-goals.json` — id, name, cron, operation,
+ * `src/supra/supratik/config/builtin-scheduled-goals.json` — id, name, cron, operation,
  * budgetCents, timeZone, enabled for each — and this module is the
  * one reader. Nothing about the built-in goals remains a literal in
  * code: `src/schedule.ts` re-exports these values as
@@ -54,8 +54,8 @@
  * `DEFAULT_SCHEDULES` alias, so importing `isValidCron` back from
  * it would be a module cycle.
  */
-import raw from "../../config/builtin-scheduled-goals.json";
-import type { ScheduledGoal } from "../schedule";
+import raw from "./builtin-scheduled-goals.json";
+import type { ScheduledGoal } from "../../../schedule";
 
 /** The file values, validated once at first read. */
 let fileGoals: ScheduledGoal[] | null = null;

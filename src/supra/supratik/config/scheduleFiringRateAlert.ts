@@ -22,7 +22,7 @@
  * default (120 / 60).
  *
  * This module is pure (no imports): the src/config/*Modes.ts idiom
- * (mirrors src/config/scheduledJobAlert.ts).
+ * (mirrors src/supra/supratik/config/scheduledJobAlert.ts).
  */
 
 /** Firings per window above which the alert fires; 0 disables it. */

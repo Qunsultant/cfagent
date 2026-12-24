@@ -351,3 +351,5 @@ generated SupraReg seed index (6 sets). Directed shape is now exactly
 {core,ports,adapters,doors,seeds}. Import path only — no behaviour,
 schema, schedule, or DO change. Pin + runtime proof:
 `tests/supraflo_home_rest_7948.test.ts`.
+
+Folder-move slice A (SupraTik config/catalogue): SupraFlo consumers (`core/asyncJobs.ts` stale-reap policy, `core/catalogueDefinitions.ts` built-in goals) repoint to `@supra/tik/config`; SupraFlo semantics, values, and doors unchanged.

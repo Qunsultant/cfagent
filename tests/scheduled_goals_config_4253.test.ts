@@ -73,7 +73,7 @@ import {
   getBuiltinScheduledGoals,
   setBuiltinScheduledGoals,
   isBuiltinScheduledGoalId,
-} from "../src/config/builtinScheduledGoals";
+} from "@supra/tik/config";
 
 function makeEnv() {
   return {

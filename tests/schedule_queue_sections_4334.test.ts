@@ -23,12 +23,12 @@ import {
   SCHEDULE_SECTION_PARAM,
   resolveQueueScheduleDefaultSection,
   resolveQueueScheduleSections,
-} from "../src/config/scheduleSections";
+} from "@supra/tik/config";
 import {
   SCHEDULE_ROW_COLUMN_LABELS,
   defaultScheduleRowColumns,
   resolveScheduleRowColumns,
-} from "../src/config/scheduleRowModes";
+} from "@supra/tik/config";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const panel = readFileSync(join(here, "..", "src/client/AdminQueueWipePanel.tsx"), "utf8");

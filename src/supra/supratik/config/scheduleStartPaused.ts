@@ -19,7 +19,7 @@
  * that silently un-pauses creation.
  *
  * This module is pure (no imports): the src/config/*Modes.ts idiom
- * (mirrors src/config/scheduleFiringKillSwitch.ts; the boolean
+ * (mirrors src/supra/supratik/config/scheduleFiringKillSwitch.ts; the boolean
  * parse is that module's one parser, reused here).
  */
 import { parseScheduleFiringEnabled } from "./scheduleFiringKillSwitch";

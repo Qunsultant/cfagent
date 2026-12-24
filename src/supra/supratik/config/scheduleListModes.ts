@@ -4,7 +4,7 @@
  * The owner named the filters: All, Stocks, Options, Strategy, Goal, Payment,
  * Trading, System, Queued, Other. This module is that vocabulary plus the
  * configuration seam, in the same idiom as the run ledger's kinds
- * (`src/config/runLedgerModes.ts`) — the page reads its filters from config, so
+ * (`src/supra/supratik/config/runLedgerModes.ts`) — the page reads its filters from config, so
  * a deployment can show fewer of them without a code change:
  *
  *   SCHEDULE_LIST_FILTERS         comma-separated ids, in button order

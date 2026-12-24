@@ -16,7 +16,7 @@
  * still names it reads as Unknown.
  *
  * The vocabulary is configuration, in the same idiom as the list's
- * kind filters (`src/config/scheduleListModes.ts`): the page reads
+ * kind filters (`src/supra/supratik/config/scheduleListModes.ts`): the page reads
  * its Source buttons from here, so a deployment can show fewer of
  * them without a code change:
  *
