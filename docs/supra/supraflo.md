@@ -352,6 +352,8 @@ generated SupraReg seed index (6 sets). Directed shape is now exactly
 schema, schedule, or DO change. Pin + runtime proof:
 `tests/supraflo_home_rest_7948.test.ts`.
 
+Folder-move slice A (SupraTik config/catalogue): SupraFlo consumers (`core/asyncJobs.ts` stale-reap policy, `core/catalogueDefinitions.ts` built-in goals) repoint to `@supra/tik/config`; SupraFlo semantics, values, and doors unchanged.
+
 ## SupraPub one-job wiring (#7884)
 
 Scheduled-tasks pipeline consumes SupraPub delivery over D1 claims (`mas_delivery_claims`, fail-closed); the delivery-claims DO door is deleted, no DO executor/context in the delivery path. Scheduling remains SupraTik, execution SupraFlo.
