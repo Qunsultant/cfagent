@@ -2015,3 +2015,5 @@ until the maintenance split; DO binding/host retirement unchanged
 (#7607).
 
 DO batch extraction (#8143): budget guard allowlist now consumed from the Payments Worker executor; no PaymentsAgent DO stub in the SupraTik budget path.
+
+Declared-task observe split (#7406): generic declared-task seeding/filtering and occurrence recording moved into `core/declaredTaskObserve.ts` behind the barrel; the strategy-scan product declaration (task, schedule, screener context gate, audit) stays in `src/agents/orchestrator/scheduledTasksObserve.ts` (180 to 131 lines), delegating to SupraTik. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines. Behaviour unchanged: observe-only, stored row is source of truth, paused/deleted tasks stay undeclared.

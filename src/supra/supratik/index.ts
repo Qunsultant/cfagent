@@ -123,6 +123,7 @@ export * from "./core/feedSchedules";
 export { scheduledAgentStoresService } from "./core/stores";
 export { scheduledAgentWatchdogService } from "./core/watchdog";
 export { scheduledAgentServiceTriggerService } from "./core/serviceTriggers";
+export * from "./core/declaredTaskObserve";
 export { createD1ScheduleAlarms, isD1AlarmRecord, d1RecordToAlarm } from "./adapters/d1Alarms";
 export { fireDueUnifiedSchedules, type UnifiedFirerDeps, type UnifiedFirerResult } from "./core/fireDueUnifiedSchedules";
 export { dispatchScheduleCallbackFromWorker } from "./core/dispatchScheduleCallback";
