@@ -360,6 +360,9 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // outbound side effect; no caller-supplied webhook is accepted).
   browser_snap_transaction: "mcp:write",
   browser_capture_page: "mcp:write",
+  // #8388: Slack dispatch (SupraPub registry) posts a snap — write;
+  // approval ticket (SupraExe Declared Door) is trade-gated below.
+  pub_slack_transaction_snap: "mcp:write",
   // #2488: the generated screener door — starting a screen workflow
   // changes state (and is budget-gated inside the door when
   // monetization is on); the command itself moves no money.
@@ -448,6 +451,7 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // preview-only (a proposal is a pending-approval preview, never a
   // placed order), in the trade scope alongside etrade_preview_order.
   propose_stock_trade: "mcp:trade",
+  slack_send_pre_trade_approval: "mcp:trade",
   propose_options_trade: "mcp:trade",
   // #2351 (mesh S7): the SlackAgent door's approval-ticket command —
   // it posts the strict HITL gate card for a trade draft (part of

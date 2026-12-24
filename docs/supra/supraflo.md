@@ -385,3 +385,7 @@ D1 research_runs store, user_login-keyed (one home, duplicate
 retired); census pin tests/research_latest_history_d1_8389.test.ts.
 Remainder per class is tracked on #8389 sub-issues; batch removal
 to zero only with live successors proven (SupraOne §10).
+
+Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
+tool set (approval ticket executes inline, never queued); dispatch
+pub_slack_transaction_snap remains synchronous.
