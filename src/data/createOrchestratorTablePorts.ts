@@ -36,13 +36,11 @@ import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,
   InMemoryReportConfirmationStore,
-  InMemoryScreenerPresetStore,
 } from "./inMemoryOrchestratorTableAdapters";
 import type {
   AutopilotStatePort,
   PolicyVerdictPort,
   ReportConfirmationPort,
-  ScreenerPresetPort,
   ScreenerPresetRow,
 } from "./orchestratorTablePorts";
 
@@ -72,7 +70,6 @@ export interface InMemoryOrchestratorTablePorts {
   autopilot: AutopilotStatePort;
   verdicts: PolicyVerdictPort;
   confirmations: ReportConfirmationPort;
-  presets: ScreenerPresetPort;
 }
 
 function d1ScreenerPresetPort(db: D1Database): AsyncScreenerPresetPort {
@@ -127,6 +124,5 @@ export function createInMemoryOrchestratorTablePorts(): InMemoryOrchestratorTabl
     autopilot: new InMemoryAutopilotStateStore(),
     verdicts: new InMemoryPolicyVerdictStore(),
     confirmations: new InMemoryReportConfirmationStore(),
-    presets: new InMemoryScreenerPresetStore(),
   };
 }

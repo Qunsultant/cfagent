@@ -344,3 +344,14 @@ Options precedent; no REST route is mounted by this slice. Execution
 parity is sync for propose/start/decide and queued (`supraflo`) for the
 four reads/status. Discovery only: names, scopes, HITL on start/decide,
 and execution modes are unchanged.
+
+## Default screener presets (#8015)
+
+The default preset set is declared once in the catalogue
+(`src/supra/suprareg/catalogue/screenerPresets.ts`, 3 stock + 3
+options, stable `system:<slug>` ids) and seeded into the one D1
+preset ledger as `scope='system'` rows. The catalogue is the
+definition home; SupraRes owns seeding, clone/customize, and
+resolution (`docs/supra/suprares.md`). Editing a definition here
+updates the system row in place on reseed and never touches user
+clones.
