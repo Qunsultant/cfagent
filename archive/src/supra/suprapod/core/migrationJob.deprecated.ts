@@ -1,4 +1,3 @@
-// @deprecated #8439 — successor: Drizzle Kit migrate (#8392). Zero callers; archived path-mirrored.
 /**
  * Issue #7654 — the migration job (SupraPod / data foundation
  * home, SupraFlo executes on R2): DDL only, zero inserts.

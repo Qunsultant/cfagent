@@ -1,4 +1,3 @@
-// @deprecated #8439 — successor: scripts/reset-pristine.ps1 clean start + Drizzle Kit. Zero callers; archived path-mirrored.
 /**
  * #8399 regression: existing (pre-Drizzle) volume adoption.
  * Legacy DB = tables + d1_migrations, no __drizzle_migrations rows.
