@@ -51,3 +51,7 @@ before its successor executes the real path.
 
 Snap doors (#8388): the SupraExe approval ticket is synchronous
 (isSynchronousMcpTool), replacing the retired pub approval name.
+
+## Screener old-naming/door removal (#7949)
+
+Async job modes derive screener operation names via SCREENER_OPERATION_NAMES / screenerMcpToolName from the one SupraRes definition (#7949 old-naming/door removal); no hand-carried screener tool names.

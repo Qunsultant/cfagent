@@ -203,3 +203,5 @@ CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`
 Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
 and slack_send_pre_trade_approval mcp:trade declared in
 mcpPermissionPorts for chat authorization and catalogue grouping.
+
+**Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
