@@ -17,7 +17,7 @@ import {
 } from "../src/data/d1ShardJobAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */
 class MockD1Database {
