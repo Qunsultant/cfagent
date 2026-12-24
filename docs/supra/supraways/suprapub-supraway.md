@@ -168,3 +168,11 @@ confirmations are D1; scheduling is Tik, execution is Flo;
 unbound D1 fails closed by name; old DO rows are abandoned, never
 migrated. One `pub` SupraSet family carries every pub setting.
 Enforcement: `tests/suprapub_zero_do_7884.test.ts`.
+## Snap Declared Doors way (#8388)
+
+Dispatch declares once as the SupraPub registry operation
+pub_slack_transaction_snap over doors/snapDoor.ts; never re-add
+mesh-door commands for it. Approval state is never caller-asserted;
+delivery targets are env configuration only. Correction (Mars,
+2026-12-23): snap/capture/scrape are SupraRSI Browser doors, never
+SupraPub doors; approval ticket is SupraExe.
