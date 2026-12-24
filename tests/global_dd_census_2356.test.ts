@@ -1249,7 +1249,7 @@ const STEP5C_PORT_SITES: Array<[string, string, number]> = [
   // listTokenFamilyEntries site moves verbatim from src/server.ts
   // to src/supra/suprasec/doors/authHandlers.ts with the E*TRADE OAuth family;
   // the count is unchanged, only the file.
-  ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
+  ["src/supra/suprasec/adapters/createTokenPorts.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/doors/authHandlers.ts", "listTokenFamilyEntries", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "listTokenFamilyEntries", 2],
@@ -1272,7 +1272,7 @@ describe("global D-D census: step 5c — token family port composition sites (#2
     const factories = new Set([
       "src/supra/suprasec/core/identity/etradeOAuth.ts",
       "src/supra/suprasec/core/identity/publicOAuth.ts",
-      "src/data/createTokenPorts.ts",
+      "src/supra/suprasec/adapters/createTokenPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) =>

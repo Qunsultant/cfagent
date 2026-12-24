@@ -31,8 +31,6 @@ import type {
   ReportConfirmationPendingRow,
   ReportConfirmationPort,
   ReportConfirmationRow,
-  ScreenerPresetPort,
-  ScreenerPresetRow,
 } from "./orchestratorTablePorts";
 
 export class InMemoryAutopilotStateStore implements AutopilotStatePort {
@@ -145,46 +143,5 @@ export class InMemoryReportConfirmationStore implements ReportConfirmationPort {
         decided_by,
         payload_json,
       }));
-  }
-}
-
-export class InMemoryScreenerPresetStore implements ScreenerPresetPort {
-  private readonly rows = new Map<string, ScreenerPresetRow>();
-  ensureSchema(): void {}
-  listByUser(userLogin: string): ScreenerPresetRow[] {
-    return [...this.rows.values()]
-      .filter((r) => r.user_login === userLogin)
-      .sort((a, b) =>
-        a.updated_at < b.updated_at
-          ? 1
-          : a.updated_at > b.updated_at
-            ? -1
-            : a.created_at < b.created_at
-              ? 1
-              : -1
-      )
-      .map((r) => ({ ...r }));
-  }
-  insertPreset(row: ScreenerPresetRow): void {
-    if (this.rows.has(row.id)) {
-      throw new Error(`UNIQUE constraint failed: mas_screener_presets.id`);
-    }
-    this.rows.set(row.id, { ...row });
-  }
-  existsForUser(id: string, userLogin: string): boolean {
-    const row = this.rows.get(id);
-    return !!row && row.user_login === userLogin;
-  }
-  deleteForUser(id: string, userLogin: string): void {
-    const row = this.rows.get(id);
-    if (row && row.user_login === userLogin) this.rows.delete(id);
-  }
-  getResolutionRow(
-    id: string,
-    userLogin: string
-  ): { asset_class: unknown; criteria_json: unknown } | null {
-    const row = this.rows.get(id);
-    if (!row || row.user_login !== userLogin) return null;
-    return { asset_class: row.asset_class, criteria_json: row.criteria_json };
   }
 }

@@ -246,6 +246,28 @@ batch, micro-batch, and real-time modes, mostly batch. The
 SupraRes by #8191 predate this correction; removing them is code work
 outside the document change that recorded the decision.
 
+Preset singularity completed (#8015 PR 2): run-time preset
+resolution reads the same D1 ledger CRUD writes
+(`resolvePresetFilter`, D1-only since #7893); the DO-SQLite and in-memory preset
+adapters are retired (DO adapter archived path-mirrored, zero
+callers both ways). An unbound AGENT_DB fails a preset-carrying
+scheduled run loudly, never unfiltered.
+
+### Default presets (#8015)
+
+The default preset set is declared once in the SupraReg catalogue
+(`src/supra/suprareg/catalogue/screenerPresets.ts`, 3 stock + 3
+options) and seeded into the one D1 ledger `mas_screener_presets`
+as `scope='system'` rows (idempotent upsert by stable
+`system:<slug>` id on list). Users run defaults as-is, or customize
+and save their own version: a `scope='user'` row with
+`cloned_from` naming the source preset. System rows are visible to
+every user, resolvable for scheduled runs, and not deletable by
+users. Criteria use the same filter definition (strict parsers) as
+user presets. Presets carry criteria only — no broker, provider
+credential, or execution fields (broker selection/execution is
+SupraExe; providers are read-only data via SupraTap).
+
 ## Filter/preset parity (#8015, 2026-12-20)
 
 One filter definition, generated form: the server vocabulary

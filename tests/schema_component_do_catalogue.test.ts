@@ -448,7 +448,7 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("surviving triggers execute the expected statement counts and externalized SQL; deleted adapters stay deleted (#7530)", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(55); // #7865 -1 archived paused adapter // #7385: DoSessionQuotaAdapter capture deleted
+    expect(base.length).toBe(54); // #8015 -1 preset DO adapter capture (archived on main, #7531); #7865 -1 archived paused adapter; #7385 DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
     // #7530: only the two frozen catalogue replays and the two
     // schema-marker modules still execute; every other base capture
