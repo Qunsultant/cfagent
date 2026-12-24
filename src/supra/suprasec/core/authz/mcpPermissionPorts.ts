@@ -366,6 +366,11 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #7949: all 12 screener MCP doors declare scope in the one
   // definition (SCREENER_OPERATION_ACCESS) — generated here,
   // never hand-listed.
+  // #2488: the generated screener door — starting a screen workflow
+  // changes state (and is budget-gated inside the door when
+  // monetization is on); the command itself moves no money.
+  // All 12 generated screener tools, derived from the one operation
+  // definition — registered on the v2 MCP server, scopes declared here.
   ...Object.fromEntries(
     SCREENER_OPERATION_NAMES.map((name) => [
       screenerMcpToolName(name),
