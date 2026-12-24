@@ -255,7 +255,7 @@ input, not commentary:
    `src/supra/supraexp/hubs/equityhub/run-report/custom/`,
    exported through the barrel; EquityHub and SupraDoc runExport
    consume it from `@supra/exp`; archive copy at
-   `archive/src/client/ScreenerResultsView.tsx`. Remaining known
+   `archive/src/client/ScreenerResultsView.deprecated.tsx`. Remaining known
    client imports from the resident file (`components/ui`,
    `RegeneratePdfButton`) are named seams to converge in later
    slices, not hidden.
