@@ -1140,7 +1140,15 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      patches from paginated pulls/files and content via the git blob
      API (compare 300-file / contents 1MB caps never truncate proof).
      Security/money `obsolete-import` needs the approved equivalence
-     claim like `deleted`/`obsolete`.
+     claim like `deleted`/`obsolete`; mixed obsolete+rewire classifies
+     as `obsolete-import` (any absent symbol trips the gate, incl.
+     checkout/monetization/cfpay/paid/charge paths), the proposer must
+     be authenticated by their own `Obsolete-Proposal: path=…
+     equivalence=…` comment (free-text `proposed-by=` proves nothing),
+     census keys are full parsed keys (tuple both elements, count
+     assertions keyed by site+matcher, substring never matches),
+     same-site anchors must be adjacent to the delta and unique, and
+     patch-null files backfill via compare then blob-text diff.
    - **Joint successors** (content landed through several PRs, e.g.
      #7813 via #8242 + #8296): declare the set with a structured
      `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
