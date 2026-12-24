@@ -4,7 +4,7 @@
  * `src/data/migrations/*.sql` (the one schema definition).
  * This file is FROZEN: no new features, no new consumers; delete
  * only when it has zero consumers and the owner decides (see
- * `docs/architecture/planning/transition/deprecations.md`).
+ * `docs/architecture/transition/deprecations.md`).
  */
 
 /**
@@ -63,7 +63,8 @@ for (const migration of GENERATED_SQL_MIGRATIONS) {
   if (
     migration.tag === "0006_key_atomization_6117" ||
     migration.tag === "0011_join_tables_6118" ||
-    migration.tag === "20261220044000_job_enriched_datasets_7838"
+    migration.tag === "20261220044000_job_enriched_datasets_7838" ||
+    migration.tag === "20261224150000_eneo_s6_tenant_fk_6122"
   ) {
     codesByVersion[migration.version] = [];
     continue;

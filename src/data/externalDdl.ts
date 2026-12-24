@@ -238,7 +238,8 @@ function getParsed(): ParsedExternalDdl {
       migration.version > 2 &&
       migration.tag !== "0006_key_atomization_6117" &&
       migration.tag !== "0011_join_tables_6118" &&
-      migration.tag !== "20261220044000_job_enriched_datasets_7838",
+      migration.tag !== "20261220044000_job_enriched_datasets_7838" &&
+      migration.tag !== "20261224150000_eneo_s6_tenant_fk_6122",
   ).map((migration) => migration.sql);
   const allSchemaStatements = [
     ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
@@ -328,7 +329,8 @@ function getParsed(): ParsedExternalDdl {
         m.version > 2 &&
         m.tag !== "0006_key_atomization_6117" &&
         m.tag !== "0011_join_tables_6118" &&
-        m.tag !== "20261220044000_job_enriched_datasets_7838",
+        m.tag !== "20261220044000_job_enriched_datasets_7838" &&
+        m.tag !== "20261224150000_eneo_s6_tenant_fk_6122",
     ).flatMap((m) =>
       m.statements
         .filter((s) => classifyDdlStatement(s).kind === "seed" && !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, '').trim()))
@@ -491,7 +493,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
         code: `schema.d1.${info.name}.create_table`,
         plane: "d1",
         table: info.name,
-        statement: stmt,
+        statement: parsed.tables.get(info.name) ?? stmt,
         kind: "schema",
         form: "literal",
       });

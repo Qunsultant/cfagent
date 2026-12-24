@@ -22,7 +22,7 @@ import {
 /** Mirror of governance transitions (slice 0: halt rows only). */
 export const agentGovernance = sqliteTable("agent_governance", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   scope: text("scope").notNull(),
   scopeId: text("scope_id"),
   state: text("state").notNull(),
@@ -381,7 +381,7 @@ export const agentChainAudit = sqliteTable("agent_chain_audit", {
 export const iaaaSessions = sqliteTable("iaaa_sessions", {
   id: text("id").primaryKey(),
   internalUserId: text("internal_user_id"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   providerIssuer: text("provider_issuer"),
   providerSubject: text("provider_subject"),
   login: text("login"),
@@ -482,7 +482,7 @@ export const iaaaUserLoginCounts = sqliteTable("iaaa_user_login_counts", {
 export const iaaaMemberships = sqliteTable("iaaa_memberships", {
   id: text("id").primaryKey(),
   internalUserId: text("internal_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   role: text("role").notNull(),
   status: text("status").notNull(),
   grantedBy: text("granted_by"),
@@ -517,7 +517,7 @@ export const iaaaMemberships = sqliteTable("iaaa_memberships", {
 export const iaaaGenesisMarkers = sqliteTable(
   "iaaa_genesis_markers",
   {
-    tenantId: text("tenant_id").notNull(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
     internalUserId: text("internal_user_id").notNull(),
     grantedTo: text("granted_to").notNull(),
     roles: text("roles").notNull(),
@@ -531,7 +531,7 @@ export const iaaaGenesisMarkers = sqliteTable(
  * events on D1. Grain: one row per event, `seq` the 1-based
  * append-only chain position (INTEGER PRIMARY KEY, the chain
  * arbiter under concurrency). The typed columns are the
- * queryable projection (Phase 0 §3.3: tenant_id, actor_id,
+ * queryable projection (Phase 0 §3.3: tenant_id, actor_id.references(() => tenants.id),
  * action indexes, created_at_ms); event_json holds the full
  * IaaaAuditEvent (lossless, like session_json/membership_json)
  * so no field is lost. prev_hash / event_hash are the async
@@ -583,7 +583,7 @@ export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
 export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
   id: text("id").primaryKey(),
   tokenHash: text("token_hash").notNull(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   serviceLogin: text("service_login").notNull(),
   serviceInternalUserId: text("service_internal_user_id").notNull(),
   expiresAtMs: integer("expires_at_ms").notNull(),
@@ -603,10 +603,10 @@ export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
  * keys on D1. Grain: one row per key (id is the `key_` id
  * minted by mintApiKey). The typed columns are the queryable
  * projection (Phase 0 §3.5: key_hash SHA-256 indexed — the
- * verify lookup — internal_user_id indexed, tenant_id,
+ * verify lookup — internal_user_id indexed, tenant_id.references(() => tenants.id),
  * expires_at_ms, status, created_at_ms); internal_user_id
  * carries the minting login (API keys are login-bound — the
- * ApiKeyRecord keys by login, not by internal id); tenant_id
+ * ApiKeyRecord keys by login, not by internal id); tenant_id.references(() => tenants.id),
  * is null (keys are not tenant-scoped) and expires_at_ms is
  * null (API keys carry no expiry — #2681's expiry-required
  * rule applies to service tokens only). record_json holds the
@@ -623,7 +623,7 @@ export const iaaaApiKeys = sqliteTable("iaaa_api_keys", {
   id: text("id").primaryKey(),
   keyHash: text("key_hash").notNull(),
   internalUserId: text("internal_user_id").notNull(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   expiresAtMs: integer("expires_at_ms"),
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
@@ -721,7 +721,7 @@ export const iaaaAgentAccess = sqliteTable("iaaa_agent_access", {
  */
 export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   status: text("status").notNull(),
   granteeInternalUserId: text("grantee_internal_user_id").notNull(),
   proposerInternalUserId: text("proposer_internal_user_id").notNull(),
@@ -738,7 +738,7 @@ export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
  * Issue #7143 (#6803 Proposals family) — access requests
  * on D1. Grain: one row per request (id is the requestId
  * minted by create). The typed columns are the queryable
- * projection (Phase 0 §3.6: requester id, tenant_id indexed,
+ * projection (Phase 0 §3.6: requester id, tenant_id indexed.references(() => tenants.id),
  * status indexed — pending/approved/denied — created_at_ms);
  * record_json holds the full AccessRequest (requestedRole,
  * scope, decidedAtMs/decidedBy, approvers) — the lossless
@@ -751,7 +751,7 @@ export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
 export const iaaaAccessRequests = sqliteTable("iaaa_access_requests", {
   id: text("id").primaryKey(),
   requesterInternalUserId: text("requester_internal_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),
@@ -1374,7 +1374,7 @@ export const agentThesisRealizations = sqliteTable(
  */
 export const agentCalibrationDecisions = sqliteTable("agent_calibration_decisions", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   actorKey: text("actor_key").notNull(),
   promptKey: text("prompt_key").notNull(),
   dimension: text("dimension").notNull(),
@@ -1405,9 +1405,9 @@ export const agentCalibrationDecisions = sqliteTable("agent_calibration_decision
  * one row per falsifying outcome of a calibration decision.
  * Replaces `agent_calibration_decisions.falsifying_outcome_ids_json`
  * (JSON array, dropped — owner-ruled DROP, no backfill; the join
- * table starts empty). The `tenant_id` column is carried solely
+ * table starts empty). The `tenant_id` column is carried solely.references(() => tenants.id),
  * to complete the composite FK to `agent_thesis_realizations`
- * (whose PK is `(tenant_id, outcome_id)`); `outcome_id` is the
+ * (whose PK is `(tenant_id, outcome_id)`); `outcome_id` is the.references(() => tenants.id),
  * projection's encoded `${runId}:${symbol}:${structure}` key,
  * referenced as-is (atomizing it is a future slice, not S4).
  */
@@ -1415,7 +1415,7 @@ export const agentCalibrationFalsifyingOutcomes = sqliteTable(
   "agent_calibration_falsifying_outcomes",
   {
     decisionId: text("decision_id").notNull().references(() => agentCalibrationDecisions.id),
-    tenantId: text("tenant_id").notNull(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
     outcomeId: text("outcome_id").notNull(),
   },
   (table) => [
@@ -1438,7 +1438,7 @@ export const agentCalibrationFalsifyingOutcomes = sqliteTable(
  */
 export const agentCommercialAccounts = sqliteTable("agent_commercial_accounts", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   tier: text("tier").notNull(),
   tierSource: text("tier_source"),
   creditsUSD: real("credits_usd").notNull(),
@@ -1454,7 +1454,7 @@ export const agentCommercialAccounts = sqliteTable("agent_commercial_accounts", 
 
 /** Per-tenant system settings (#2022): the ads flag. Absent = ads enabled. */
 export const agentTenantSettings = sqliteTable("agent_tenant_settings", {
-  tenantId: text("tenant_id").primaryKey(),
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
   adsEnabled: integer("ads_enabled").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   /** Issue #2481: per-tenant auto-refresh switch. Absent row = OFF. */
@@ -1493,7 +1493,7 @@ export const agentTenantSettings = sqliteTable("agent_tenant_settings", {
  * secret — those stay in worker bindings.
  */
 export const agentTenantChannels = sqliteTable("agent_tenant_channels", {
-  tenantId: text("tenant_id").primaryKey(),
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
   emailEnabled: integer("email_enabled").notNull().default(1),
   slackEnabled: integer("slack_enabled").notNull().default(1),
   webhookEnabled: integer("webhook_enabled").notNull().default(1),
@@ -1515,7 +1515,7 @@ export const agentTenantChannels = sqliteTable("agent_tenant_channels", {
  */
 export const agentOnboardingState = sqliteTable("agent_onboarding_state", {
   userLogin: text("user_login").primaryKey(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   currentStep: integer("current_step").notNull().default(1),
   completedAtMs: integer("completed_at_ms"),
   trialPlanId: text("trial_plan_id"),
@@ -1535,7 +1535,7 @@ export const agentOnboardingState = sqliteTable("agent_onboarding_state", {
  * (owner-directed 2026-11-16, CISO-review deferral lifted by
  * explicit owner direction; no CISO review happened). Migration
  * 0088 (#5160) rebuilt the table to the (internal_user_id,
- * tenant_id) key and added the IDP attribute columns: the old
+ * tenant_id) key and added the IDP attribute columns: the old.references(() => tenants.id),
  * login key could not hold one row per tenant for the same user.
  * This schema MAPS the table; DDL authority lives in migrations
  * 0050 + 0068 + 0088 (src/data/migrationRunner.ts).
@@ -1549,14 +1549,14 @@ export const agentUserProfiles = sqliteTable(
     email: text("email"),
     updatedAtMs: integer("updated_at_ms").notNull(),
     internalUserId: text("internal_user_id"),
-    tenantId: text("tenant_id"),
+    tenantId: text("tenant_id").references(() => tenants.id),
     idpIssuer: text("idp_issuer"),
     idpAttributes: text("idp_attributes_json"),
     provenance: text("provenance_json"),
     idpUpdatedAtMs: integer("idp_updated_at_ms"),
   },
   (t) => [primaryKey({ columns: [t.internalUserId, t.tenantId] }),
-    uniqueIndex("agent_user_profiles_login_tenant_idx").on(t.userLogin, t.tenantId),
+    uniqueIndex("agent_user_profiles_login_tenant_idx").on(t.userLogin, t.tenantId).references(() => tenants.id),
   ],
 );
 
@@ -1573,7 +1573,7 @@ export const agentUserProfiles = sqliteTable(
 export const agentIdentityAttributeIndex = sqliteTable(
   "agent_identity_attribute_index",
   {
-    tenantId: text("tenant_id").notNull(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
     attributeName: text("attribute_name").notNull(),
     attributeValueNormalized: text("attribute_value_normalized").notNull(),
     internalUserId: text("internal_user_id").notNull(),
@@ -1989,7 +1989,7 @@ export const agentFeedJobConfig = sqliteTable("agent_feed_job_config", {
 export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purchases", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   email: text("email").notNull(),
   family: text("family").notNull(),
   expectedPriceUSD: real("expected_price_usd").notNull(),
@@ -2012,7 +2012,7 @@ export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purch
 export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   email: text("email").notNull(),
   amountUSD: real("amount_usd").notNull(),
   rail: text("rail").notNull(),
@@ -2038,7 +2038,7 @@ export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
  */
 export const agentBillingCustomers = sqliteTable("agent_billing_customers", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   stripeCustomerId: text("stripe_customer_id").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -2192,7 +2192,7 @@ export const agentReferralTrialExtensions = sqliteTable("agent_referral_trial_ex
   id: text("id").primaryKey(),
   referrerUserId: text("referrer_user_id").notNull(),
   referredUserId: text("referred_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   daysGranted: integer("days_granted").notNull(),
   status: text("status").notNull(),
   subscriptionId: text("subscription_id"),
@@ -2253,7 +2253,7 @@ export const agentReferralEarnings = sqliteTable("agent_referral_earnings", {
 export const agentReferralAttributions = sqliteTable("agent_referral_attributions", {
   referredUserId: text("referred_user_id").primaryKey(),
   referrerUserId: text("referrer_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   source: text("source").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
 },
@@ -2279,7 +2279,7 @@ export const agentStoreOperators = sqliteTable("agent_store_operators", {
 
 export const agentNotificationPreferences = sqliteTable("agent_notification_preferences", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   digestEnabled: integer("digest_enabled").notNull(),
   welcomeEnabled: integer("welcome_enabled").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -2298,7 +2298,7 @@ export const agentDigestSends = sqliteTable(
 /** Issue #2659: addresses recorded from successful sends (see migration 0035). */
 export const agentDigestSubscriberEmails = sqliteTable("agent_digest_subscriber_emails", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   email: text("email").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
@@ -2457,7 +2457,7 @@ export const agentNavPresetState = sqliteTable("agent_nav_preset_state", {
  * (src/data/migrationRunner.ts).
  */
 export const agentNavTenantAllowances = sqliteTable("agent_nav_tenant_allowances", {
-  tenantId: text("tenant_id").primaryKey(),
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
   allowedIdsJson: text("allowed_ids_json").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   updatedBy: text("updated_by").notNull(),
@@ -2475,7 +2475,7 @@ export const agentNavTenantAllowances = sqliteTable("agent_nav_tenant_allowances
  */
 export const agentNavUserAllowlists = sqliteTable("agent_nav_user_allowlists", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   allowedIdsJson: text("allowed_ids_json").notNull(),
   savedPresetsAllowed: integer("saved_presets_allowed").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -2860,7 +2860,7 @@ export const agentAuditPolicySettings = sqliteTable("agent_audit_policy_settings
 
 export const agentAuditChain = sqliteTable("agent_audit_chain", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   sequence: integer("sequence").notNull(),
   action: text("action").notNull(),
   payloadHash: text("payload_hash").notNull(),
@@ -3249,7 +3249,7 @@ export const resourceSqlOps = sqliteTable("resource_sql_ops", {
   caller: text("caller"),
   trigger: text("trigger"),
   statement: text("statement"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   runId: text("run_id"),
   sessionRef: text("session_ref"),
 });
@@ -3867,12 +3867,12 @@ export const agentUsageEvents = sqliteTable("agent_usage_events", {
   category: text("category").notNull(),
   createdAt: text("created_at").notNull(),
   detailJson: text("detail_json"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   sourceInstance: text("source_instance"),
   projectedAt: text("projected_at").notNull(),
 },
   (table) => [
-    index("agent_usage_events_tenant_idx").on(table.tenantId, desc(table.createdAt)),
+    index("agent_usage_events_tenant_idx").on(table.tenantId, desc(table.createdAt)).references(() => tenants.id),
     index("agent_usage_events_user_idx").on(table.userLogin, desc(table.createdAt)),
   ],
 );
@@ -4185,7 +4185,7 @@ export const agentMcpSettings = sqliteTable(
 export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
   id: text("id").primaryKey(),
   ownerLogin: text("owner_login").notNull(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   receiptHash: text("receipt_hash"),
   capability: text("capability").notNull(),
   toolName: text("tool_name").notNull(),
@@ -4394,7 +4394,7 @@ export const masAsyncJobs = sqliteTable("mas_async_jobs", {
   updatedAt: text("updated_at").notNull(),
   startedAt: text("started_at"),
   completedAt: text("completed_at"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   parentJobId: text("parent_job_id"),
   jobKind: text("job_kind"),
   channel: text("channel"),
@@ -4509,7 +4509,7 @@ export const masDataCaptures = sqliteTable("mas_data_captures", {
   capability: text("capability").notNull(),
   requestParamsJson: text("request_params_json").notNull().default("{}"),
   runId: text("run_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   userLogin: text("user_login"),
   fetchedAt: text("fetched_at").notNull(),
   status: text("status").notNull(),
@@ -5226,7 +5226,7 @@ export const usageEvents = sqliteTable("usage_events", {
   category: text("category").notNull(),
   createdAt: text("created_at").notNull(),
   detailJson: text("detail_json"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
 },
   (table) => [
     index("idx_usage_events_user").on(table.userLogin, desc(table.createdAt)),
