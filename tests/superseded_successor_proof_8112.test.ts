@@ -1235,3 +1235,17 @@ describe("CAIO second-review negatives (#8112)", () => {
     expect(bundle.absorption.map((a: any) => a.kind)).toContain("successor-evolved");
   });
 });
+
+describe("multiline census/import evolved (#8112)", () => {
+  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const run = (patch: string, merge: string) =>
+    JSON.parse(execFileSync("python3", [classifyPath], {
+      input: JSON.stringify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: "" }),
+      encoding: "utf-8",
+    }));
+  it("bare toBe with expect(site) context passes same site, fails other", () => {
+    const patch = "@@ -1,3 +1,3 @@\n expect(mintingSites)\n-  ).toBe(2);\n+  ).toBe(3);\n";
+    expect(run(patch, "expect(mintingSites)\n  ).toBe(5);\n").kind).toBe("successor-evolved");
+    expect(run(patch, "expect(otherSites)\n  ).toBe(5);\n")).toEqual({});
+  });
+});

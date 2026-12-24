@@ -343,6 +343,46 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                     )
                     continue
                 return None
+            # Multiline count closing: key by preceding expect(site)
+            # context in the hunk; merge must carry same site + matcher.
+            bare = re.match(r"^\)\.(toBe|toEqual|toHaveLength)\(\s*\d+\s*\);?$", line)
+            if bare:
+                items = hunk.get("items") or []
+                preceding = [
+                    text for kind_i, text in items[: next(
+                        (i for i, (k, t) in enumerate(items)
+                         if k == "added" and t == line), len(items))]
+                    if kind_i == "context"
+                ]
+                site = None
+                for ctx in reversed(preceding):
+                    m = re.search(r"expect\(\s*([A-Za-z_$][\w$]*)", ctx)
+                    if m:
+                        site = m.group(1)
+                        break
+                if site and re.search(
+                    rf"expect\(\s*{re.escape(site)}\b(?:(?!expect\().){{0,200}}?\.{bare.group(1)}\(",
+                    merge_text, re.S,
+                ):
+                    continue
+                return None
+            # Multiline import open/close lines: symbols are context.
+            if re.match(r"^(?:import|export)\s*(?:type\s*)?\{?$", line) or line in ("} from",):
+                ctx_symbols = [
+                    re.sub(r"^type\s+", "", c.rstrip(","))
+                    for c in hunk["context"]
+                    if re.match(r"^(?:type\s+)?[A-Za-z_$][\w$]*,$", c)
+                ]
+                if ctx_symbols and all(
+                    sym in imported
+                    or not re.search(rf"\b{re.escape(sym)}\b", merge_text)
+                    for sym in set(ctx_symbols)
+                ):
+                    absent_symbols.update(
+                        sym for sym in set(ctx_symbols) if sym not in imported
+                    )
+                    continue
+                return None
             key = census_key(line)
             if key and key in merge_census_keys:
                 continue
@@ -388,6 +428,10 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                 if merge_lines[line] < base_lines[line]:
                     continue
                 return None
+            if re.match(r"^\)\.(toBe|toEqual|toHaveLength)\(\s*\d+\s*\);?$", line):
+                continue  # count value evolved; added side keys the site
+            if re.match(r"^(?:import|export)\s*(?:type\s*)?\{?$", line):
+                continue  # import block restructured; added side judged
             # Multiplicity-aware: one occurrence removed vs old base
             # covers a generic line still present elsewhere.
             if base_lines[line] > 0 and merge_lines[line] < base_lines[line]:
