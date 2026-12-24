@@ -130,6 +130,7 @@ import {
 } from "@supra/tap";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
+import { supraPubSnapEnv } from "../../supra/suprapub/adapters/snapEnvAdapter";
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
@@ -1656,7 +1657,7 @@ const BROWSER_AGENT_INSTANCE = "browser";
 
 export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
   return resolveStub<BrowserAgentDoorStub>(
-    env.BROWSER_AGENT,
+    supraPubSnapEnv.browserAgent(env),
     BROWSER_AGENT_INSTANCE,
     "BrowserAgent door",
   );
