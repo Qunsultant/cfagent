@@ -38,7 +38,7 @@
  * and deletes those DO rows through its own DO-backed kv;
  * the login flow reads only D1 aliases from here on.
  */
-import type { D1LoginAliasStore } from "@supra/sec";
+import type { D1LoginAliasStore } from "./d1SessionAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "../core/identity/iaaaMigration";
 import type { KvLike } from "../ports/kvResilience";
 

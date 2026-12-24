@@ -95,12 +95,7 @@ import type { Env } from "../../../../types";
 import { authOutcomeLoginUrl } from "./authOutcome";
 import type { LoginCallbackOptions, LoginProvider } from "./providers";
 import { completeWiredLogin, type NormalizedLoginProfile } from "./iaaaLogin";
-import {
-  createState,
-  verifyState,
-  createStateWithReturnTarget,
-  extractStateReturnTarget,
-} from "@supra/sec";
+import { createState, verifyState, createStateWithReturnTarget, extractStateReturnTarget } from "../sessions/session";
 import { exchangeAuthorizationCodeConfidential, OAuth2Error } from "./oauth2Core";
 import {
   createStructuredLogger,

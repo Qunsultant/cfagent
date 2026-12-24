@@ -23,7 +23,7 @@
  * session-id reuse), not because it drops anything today.
  */
 import type { Env } from "../../../types";
-import { listSessionFamilyEntries } from "@supra/sec";
+import { listSessionFamilyEntries } from "../core/sessions/session";
 import {
   parseSessionRegistryEntries,
   sessionsForPrincipal,

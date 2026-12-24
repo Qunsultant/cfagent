@@ -39,15 +39,12 @@
 
 import type { Env } from "../../../../types";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
-import {
-  createD1BrokerKv,
-  createD1CredentialDb,
-} from "@supra/sec";
+import { createD1BrokerKv, createD1CredentialDb } from "../../adapters/d1CredentialAdapter";
 import { createFieldEncryptionService } from "../crypto/fieldEncryption";
 import { auditBrokerCredentialEvent } from "../audit/iaaaAuditStore";
 import { type KvLike } from "../../ports/kvResilience";
-import { createTokenFamilyBucketKv } from "@supra/sec";
-import { createState, verifyState } from "@supra/sec";
+import { createTokenFamilyBucketKv } from "../../adapters/createTokenPorts";
+import { createState, verifyState } from "../sessions/session";
 import {
   buildAuthorizationUrl,
   discoverAuthorizationServerFromResource,

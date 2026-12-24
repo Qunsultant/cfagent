@@ -124,22 +124,11 @@ import {
   STALE_CLEANUP_AUDIT_TYPE,
   type StaleCleanupItem,
 } from "./iaaaStaleCleanup";
-import {
-  createSession,
-  deleteSession,
-  listSessionFamilyEntries,
-  SESSION_MAX_TTL,
-  SESSION_TTL,
-  setSessionCookie,
-} from "@supra/sec";
-import {
-  wiredMembershipStore,
-  d1SessionFamilyPorts,
-  recordLoginCount,
-} from "@supra/sec";
+import { createSession, deleteSession, listSessionFamilyEntries, SESSION_MAX_TTL, SESSION_TTL, setSessionCookie } from "../sessions/session";
+import { wiredMembershipStore, d1SessionFamilyPorts, recordLoginCount } from "../sessions/session";
 import { createD1AliasKv } from "../../adapters/d1AliasKv";
 import { createD1FamilyKv, createD1GenesisMarkerKv } from "../../adapters/d1GenesisMarkerKv";
-import { createD1MembershipDb, D1GenesisMarkerStore } from "@supra/sec";
+import { createD1MembershipDb, D1GenesisMarkerStore } from "../../adapters/d1MembershipAdapter";
 import { invalidatePlatformContextSession } from "../../doors/platformContext";
 import {
   authOutcomeLoginUrl,
@@ -156,7 +145,7 @@ import {
   type StructuredLogger,
 } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
-import { createProfileAdapter } from "@supra/sec";
+import { createProfileAdapter } from "../../adapters/createProfilePorts";
 
 export const GITHUB_ISSUER = "https://github.com";
 export const IAAA_BINDING_KEY_PREFIX = "iaaa-binding:";

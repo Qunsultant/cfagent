@@ -37,13 +37,7 @@
  * re-claim on first login after the move, and the DO markers
  * are inert once the login flow stops reading them.
  */
-import {
-  D1GenesisMarkerStore,
-  D1MembershipStore,
-  GENESIS_MARKER_GLOBAL_USER,
-  createD1MembershipDb,
-  createD1MembershipKv,
-} from "@supra/sec";
+import { D1GenesisMarkerStore, D1MembershipStore, GENESIS_MARKER_GLOBAL_USER, createD1MembershipDb, createD1MembershipKv } from "./d1MembershipAdapter";
 import {
   createD1ProposalsDb,
   createD1ProposalsKv,
@@ -62,7 +56,7 @@ import { IAAA_ALIAS_KEY_PREFIX } from "../core/identity/iaaaMigration";
 import { IAAA_PLATFORM_GENESIS_KEY_PREFIX } from "../doors/iaaaGithubEndToEnd";
 import { IAAA_MEMBERSHIP_KEY_PREFIX } from "../core/membership/iaaaMembershipStore";
 import { createD1AliasKv } from "./d1AliasKv";
-import { d1SessionFamilyPorts } from "@supra/sec";
+import { d1SessionFamilyPorts } from "../core/sessions/session";
 import type { KvLike } from "../ports/kvResilience";
 import type { Env } from "../../../types";
 

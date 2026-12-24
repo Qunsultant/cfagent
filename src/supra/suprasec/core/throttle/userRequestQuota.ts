@@ -43,12 +43,7 @@
  *   see. Production tenantId defaults to the run owner's login
  *   (the #2426 partition rule) when the caller supplies none.
  */
-import type {
-  UserRequestQuotaOverride,
-  UserRequestQuotaOverrideInput,
-  UserRequestQuotaPort,
-  UserRequestQuotaWindowKind,
-} from "@supra/sec";
+import type { UserRequestQuotaOverride, UserRequestQuotaOverrideInput, UserRequestQuotaPort, UserRequestQuotaWindowKind } from "../../ports/userRequestQuotaPorts";
 /**
  * Issue #7322 — the recorded defaults live in the SupraSet config
  * layer (src/supra/supraset/core/quotaPolicy.ts (@supra/set)), the one

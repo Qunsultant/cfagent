@@ -21,7 +21,6 @@ export * from "./core/sessions/iaaaEnforcement";
 export * from "./core/sessions/iaaaLoggedInUsers";
 export * from "./core/sessions/iaaaSessionActivity";
 export * from "./core/sessions/iaaaSessionRegistry";
-export * from "@supra/sec";
 export * from "./core/sessions/session";
 export * from "./core/sessions/sessionCache";
 export * from "./core/sessions/sessionCap";

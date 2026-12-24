@@ -76,7 +76,7 @@ import {
 import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { resolveActingSession } from "./serviceUser";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
+import { wiredAliasKv, wiredMembershipStore } from "../core/sessions/session";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";

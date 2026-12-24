@@ -1,6 +1,6 @@
 import type { Env, SessionData } from "../../../../types";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
-import { getSession } from "@supra/sec";
+import { getSession } from "./session";
 import type {
   ResourceAttribution,
   ResourceUsagePort,

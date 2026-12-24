@@ -19,7 +19,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
-import { wiredMembershipStore } from "@supra/sec";
+import { wiredMembershipStore } from "../core/sessions/session";
 import { bearerTokenFromRequest, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
 
 export interface ApiCaller {

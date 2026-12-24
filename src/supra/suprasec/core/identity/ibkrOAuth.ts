@@ -14,12 +14,9 @@ import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../../../../config/ibkr";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
 import { createFieldEncryptionService } from "../crypto/fieldEncryption";
 import { auditBrokerCredentialEvent } from "../audit/iaaaAuditStore";
-import {
-  createD1BrokerKv,
-  createD1CredentialDb,
-} from "@supra/sec";
+import { createD1BrokerKv, createD1CredentialDb } from "../../adapters/d1CredentialAdapter";
 import type { KvLike } from "../../ports/kvResilience";
-import { createState, verifyState } from "@supra/sec";
+import { createState, verifyState } from "../sessions/session";
 import {
   buildAuthorizationUrl,
   createPkcePair,
