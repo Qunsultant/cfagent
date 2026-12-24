@@ -200,6 +200,20 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
     return rows.map((r) => r.reportJson);
   }
 
+  async listReportJsonValuesForUser(
+    userLogin: string,
+    limit: number,
+  ): Promise<unknown[]> {
+    await this.ensure();
+    const rows = await this.db
+      .select({ reportJson: researchRuns.reportJson })
+      .from(researchRuns)
+      .where(eq(researchRuns.userLogin, userLogin))
+      .orderBy(desc(researchRuns.createdAt))
+      .limit(limit);
+    return rows.map((r) => r.reportJson);
+  }
+
   async getReportJsonValue(runId: string): Promise<unknown> {
     await this.ensure();
     const rows = await this.db
