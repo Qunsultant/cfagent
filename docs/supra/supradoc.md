@@ -374,3 +374,7 @@ SupraFlo slice 8 (#7948): report/generate imports of jobPipelineSteps/engine now
 ## Reports Declared Doors (#8358)
 
 Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
+
+## Residency slice 1 (#7800)
+
+V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, dedicated `@supra/doc/reports-surface` entry so React/Fluent stays out of the worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
