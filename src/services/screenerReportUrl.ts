@@ -28,7 +28,7 @@ export function screenerReportUrl(
 ): string {
   return absoluteReportUrl(
     appBaseUrl,
-    `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
+    `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
   );
 }
 

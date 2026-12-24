@@ -213,6 +213,10 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
  */
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // SupraExe trading doors (propose/approve/execute): regulated trading.
+  "supraexe-trading-doors": [SK.tradingStrategy, SK.regulatedFinanceOperations, SK.portfolioManagement],
+  // SupraDoc report doors (list/get/generate report assets).
+  "supradoc-report-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
   // #7466: SupraSoc BizCopilot direct doors (account/channel admin).
   "suprasoc-bizcopilot-doors": [SK.taskManagement, SK.teamMessaging, SK.paymentsIntegration],
   // #8127: SupraRes Options Copilot direct doors (screen + stage control).
@@ -289,6 +293,12 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.browserAutomation,
     SK.teamMessaging,
     SK.regulatedFinanceOperations,
+  ],
+  // #8129 6d-1: Stock Copilot doors moved to their SupraRes family.
+  "suprares-stock-copilot-doors": [
+    SK.multiAgentCoordination,
+    SK.workflowAutomation,
+    SK.tradingStrategy,
   ],
   // #2731: the web_search command's family (tracker #2708 A2).
   "web-search": [SK.webSearch],

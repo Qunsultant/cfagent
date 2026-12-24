@@ -6,7 +6,7 @@
  * Owns the contiguous screener and research block (invoked at the EXACT
  * original position in routeRequest's sequential matching sequence, after
  * the market-data compare/screen delegation and before the task schedules block):
- *   (screener latest/report/regenerate moved to the SupraRes
+ *   (screener runs/reports doors moved to the SupraRes
  *   screener service, #7838)
  *   GET         /options/report.pdf                 (issue #361)
  *   POST        /research/run                       (issue #319, manual)
@@ -75,7 +75,6 @@ import type { DatabaseORM, SqlStorage } from "../../../orm";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
-  controlResearchStage,
   dispatchResearchEngineRun,
   executeResearchStageControl,
   readResearchStages,
@@ -92,7 +91,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 // Issue #7838: the #7146 parent/child collation, latest read and
 // report-blob read moved whole to the SupraRes service home
 // (src/supra/suprares/core/screenerCollation.ts); the
-// /screener/latest + report.pdf/xlsx/csv + report/regenerate
+// runs?view=latest + reports.pdf/xlsx/csv + reports:regenerate
 // branches below were removed with them — callers invoke the
 // screener service directly. This handler keeps the research /
 // goal-screen / options-report surface only.
@@ -361,6 +360,11 @@ export async function handleScreenerResearchRoutes(
       request,
     );
   }
+    // Issue #7949: the screener report doors (reports.pdf/xlsx/csv,
+    // reports:regenerate) live in the SupraRes capability home
+    // (src/supra/suprares/core/screenerService.ts) behind the
+    // generated door definition — this legacy module no longer
+    // serves any screener operation.
     // Issue #1335: goal-screen report artifacts (PDF + XLSX + CSV) —
     // served from the ScreenerDoors blob store. The key must be
     // goal_screen-namespaced (enforced again in the agent getter), so
