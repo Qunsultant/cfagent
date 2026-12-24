@@ -72,11 +72,11 @@ No lane's work is included in this overall plan.
 - **Design** — `docs/architecture/solution/` (multi-agent, everything externalized, configurable, manageable through UX/Chat, full lifecycle).
 - **Architecture changes** — `docs/architecture/adr/` (latest 0042; ADR-0043 no-fixed-dates is a draft, not filed — it rides the #7050 implementing PR).
 - **Surveys/research** — `docs/architecture/survey/`.
-- **Code** — per `gitops.md` (`docs/agents/gitops.md`), `standards.md`, GoF/SOLID/GRASP, 15-factor, AOP, OTEL; full stack (UX, Chat, Service, API, MCP, Data layers); `docs/architecture/code/`.
+- **Code** — per `gitops.md` (`docs/agents/gitops.md`), `standards.md`, GoF/SOLID/GRASP, 15-factor, AOP, OTEL; full stack (UX, Chat, Service, API, MCP, Data layers); `docs/architecture/domains/code/`.
 - **SupraStack updates** — `docs/supra/` (35 files on current main, was 33 on 2026-12-02).
 - **Tech stack** — `docs/technology/tech-stack.md` (libraries first, before custom code).
 - **Hubs overview** — `docs/supra/hubs/README.md` (exists; per-lane hub documents sit beside it in `docs/supra/hubs/`).
-- **Platform plan** — `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (exists; per-lane platform plans to add there).
+- **Platform plan** — `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (exists; per-lane platform plans to add there).
 
 ## 9. What every plan must include
 

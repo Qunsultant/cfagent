@@ -123,7 +123,7 @@ Evidence: the run record carries the agent turn's provenance and the
 delegated run's checkpoints. Mechanism: the orchestrator pattern
 ([`suprahub.md`](suprahub.md) §5.3) and the j-stack account
 ("Agents call doors and hosts; they are not the engine",
-`docs/architecture/agentic/j-stack-workflow-engine.md`); enforced by the
+`docs/architecture/domains/agentic/j-stack-workflow-engine.md`); enforced by the
 #6699 guard — a workflow step must not call an agent unless the stage itself
 is agent-backed (`tests/workflow_residency_no_agent_calls_6699.test.ts`).
 Landed.

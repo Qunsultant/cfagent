@@ -4,7 +4,7 @@
 - **Directed by:** Mars, 2026-11-18 — bring full parity between chat and UX; enumerate the discrete flows chat/LLM can compose; simplest first; sub-issues prioritized as quick wins. Extended brief the same day: APIs/MCPs fully AOP- and ADD.md-compliant, holistic, never duplicate — reuse/enhance/optimize/extend first.
 - **Scope:** CBO domain only — Platform Admin views (tenants, accounts, channels, free-runs, products), checkout, billing, payment-assurance, and the underlying commercial routes. NOT trading/order ticket (CPO), NOT research jobs / J-stack, NOT saga (CAIO #2041), NOT users/IAAA (CISO), NOT bundles (COO #2781) except where noted as cross-lane.
 - **Analysis only.** No issue filed, no PR opened, no GitHub write. The parent files after review.
-- **Evidence files:** [ux-actions.md](../UX/ux-actions.md) (134 UX action rows), [routes.md](routes.md) (150 routes + provenance + shared-layer check), [compliance.md](compliance.md) (AOP/ADD assessment, 12 groups). Issue bodies saved under `issues/` (4514–4522, 4741–4743).
+- **Evidence files:** [ux-actions.md](../domains/UX/ux-actions.md) (134 UX action rows), [routes.md](routes.md) (150 routes + provenance + shared-layer check), [compliance.md](compliance.md) (AOP/ADD assessment, 12 groups). Issue bodies saved under `issues/` (4514–4522, 4741–4743).
 - **Key:** `B` = `/api/payments/agentic/commercial`. "Chat today" = deterministic intent / MCP tool / none, as verified in code. "Cx" = complexity: S = simple (single route call), C = composed (multi-step). "Gap?" = YES means no chat path exists. Decision flags mean Mars's call is needed before build.
 
 ## A. Flow inventory
@@ -492,7 +492,7 @@ Cross-cutting: config is the strongest aspect; logging + coded messages the weak
 
 ## H. ADD.md compliance
 
-ADD.md (153 lines) is a **container doc only** — "holds the section structure and links… duplicates nothing." The API/MCP architecture of record is `docs/architecture/application/api-mcp.md` (281 lines, CPO lane), which itself records gaps (no modular router, MCP error-format inconsistency, `x-user-login` header risk).
+ADD.md (153 lines) is a **container doc only** — "holds the section structure and links… duplicates nothing." The API/MCP architecture of record is `docs/architecture/domains/application/api-mcp.md` (281 lines, CPO lane), which itself records gaps (no modular router, MCP error-format inconsistency, `x-user-login` header risk).
 
 **Port-first (ADR 0002 R1 — non-negotiable: domain depends only on `src/data/*` ports; no store client, no `env.AGENT_DB`, no SQL in domain):** G2/G3/G4/G9 are port-first compliant (platform routes depend on ports; stores behind adapters). G1 is partial (route-layer ORM/`.db` shortcuts in the commercial handler — G-10). G6/G10/G11 are gaps (direct store/ORM use in route code). G8 is compliant.
 

@@ -28,7 +28,7 @@ When a stock is moving across a detected pattern range (e.g. rising towards resi
    - `alpaca_cancel_bracket_ladder`: Cancels active ladder batches.
    - Registered in `McpToolFactory` (`src/mcps/openaimp/commands.ts`), `TOOL_FAMILIES` (`src/agents/registry.ts`), and permission scope `"mcp:trade"` (`src/mcps/openaimp/mcpPermissionPorts.ts`).
 3. **Attribution & Catalog Pins Update:**
-   - Updated security audit table in `docs/architecture/security/todo/records/tool-attribution-audit-1763.md` (tool count 110 -> 112).
+   - Updated security audit table in `docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md` (tool count 110 -> 112).
    - Updated catalog length assertions across Vitest test suites (`tests/tool_attribution_audit_1763.test.ts`, `tests/mesh_options_strategy_door_2581.test.ts`, `tests/mesh_screen_door_2488.test.ts`, `tests/analyze_job_tools_3537.test.ts`, `tests/enrich_job_tools_3536.test.ts`, `tests/generate_job_tools_3538.test.ts`, `tests/deliver_job_tools_3539.test.ts`, `tests/feed_job_tools_3535.test.ts`, `tests/web_fetch_2760.test.ts`).
 4. **Comprehensive Test Suite (`tests/bracket_ladder_orders_3673.test.ts`):**
    - 11 unit and integration tests verifying ascending/descending rungs, arithmetic dollar spacing, validation errors, pattern-range anchoring, mock Alpaca bracket execution, and ladder cancellation.

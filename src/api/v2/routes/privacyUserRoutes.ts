@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Privacy, User & Personal routes
- * (Domain #10 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #10 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  *
  * #7388 slice 3: every route carries strict per-field z.object
  * schemas (src/api/v2/domainSchemas.ts), derived from the handlers.

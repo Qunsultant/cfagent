@@ -3,7 +3,7 @@
  * (#7347 / #7352 Wave 3B).
  *
  * Composes `/api/v2/*` + `/mcp/v2` (`app.ts`) together with ALL 11 API domain
- * modules (`docs/architecture/application/api-domains.md`) and unified MCP mounts
+ * modules (`docs/architecture/domains/application/api-domains.md`) and unified MCP mounts
  * (`src/api/v2/routes/*.ts`), giving one authoritative OpenAPI 3.1 schema and
  * Hono execution plane across the platform.
  */

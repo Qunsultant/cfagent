@@ -7,7 +7,7 @@
  * (the ScreenerAgent typed stub, the ResearchAgent runAgentTool
  * dispatch): typed methods, explicit acting identity, honest typed
  * errors. A door resolves identity first, checks gates second,
- * dispatches third (docs/architecture/agentic/doors-and-layers.md
+ * dispatches third (docs/architecture/domains/agentic/doors-and-layers.md
  * §11.1): a call whose acting identity is missing, blank, or the
  * retired synthetic literal "default" (retired by #2327 / mesh S3)
  * is refused BEFORE any stub is resolved — never defaulted, never

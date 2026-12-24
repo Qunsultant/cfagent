@@ -234,7 +234,7 @@ runs complete via the labeled Yahoo fallback while the session is dead.
 
 ## 8. Sources
 
-- `docs/architecture/business/screener-workflow.md` §0 (product
+- `docs/architecture/domains/business/screener-workflow.md` §0 (product
   framing, v2) and §7 (phases #1997–#2000).
 - Program #1972 (standalone); #1996 (submission), #1997 (staged
   execution + flag), #1998 (persisted gather), #1999/#2000 (audited

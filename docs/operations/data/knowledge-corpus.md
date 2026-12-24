@@ -11,7 +11,7 @@ answer traces to a document whose bytes are hash-verified.
 
 ## The corpus model
 
-- **Seed manifest** — `docs/architecture/data/knowledge-corpus-seed-manifest.json` is
+- **Seed manifest** — `docs/architecture/domains/data/knowledge-corpus-seed-manifest.json` is
   the registry of expected documents: title, source URL, category,
   and the SHA-256 the genuine bytes must hash to. Each entry is a
   real document fetched from its source and verified at build time;

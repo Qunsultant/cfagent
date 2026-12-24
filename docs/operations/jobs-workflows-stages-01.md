@@ -14,7 +14,7 @@ instead of inventing one.
 
 **Related docs — read, not repeated here.** The Workflow Runs tab's
 read surface is documented in
-[`docs/architecture/product/workflow-runs.md`](../agents/workflow-runs.md); the
+[`docs/architecture/domains/product/workflow-runs.md`](../agents/workflow-runs.md); the
 ledger's inventory and the S1–S4 slice history live in
 [`docs/architecture/solution/supratik-solution.md`](../architecture/solution/supratik-solution.md);
 stuck-run handling is in
@@ -215,7 +215,7 @@ jobs: they carry no `stage` and no `chainId`
 | Aspect | Fact |
 | --- | --- |
 | **Id** | The Workflow instance id, stamped as the ledger row's `workflowId` when the run executed through a workflow (`src/data/jobRunRecordPorts.ts:116`). Minted by the Workflows runtime when the instance is created (a binding-schedule firing or a command-payload start). |
-| **Status** | There is **no Workflow-instance status stored in this platform**. The live instance `status()` is read best-effort and surfaced only as `instanceStatus`/`instanceError` in the saga-status response (`src/agents/routes/sagaStatus.ts:380-420` approx.); the ledger does not query the Workflows runtime (`docs/architecture/product/workflow-runs.md`, Known limits). A Cloudflare Workflow's internal retries are visible only through the stage rows/transitions the flow projects. |
+| **Status** | There is **no Workflow-instance status stored in this platform**. The live instance `status()` is read best-effort and surfaced only as `instanceStatus`/`instanceError` in the saga-status response (`src/agents/routes/sagaStatus.ts:380-420` approx.); the ledger does not query the Workflows runtime (`docs/architecture/domains/product/workflow-runs.md`, Known limits). A Cloudflare Workflow's internal retries are visible only through the stage rows/transitions the flow projects. |
 | **Rollup** | **None.** A run's displayed status in Workflow Runs is derived from its stage rows and outcome at request time (see [Status rollup](#status-rollup-there-is-none)), never written onto the instance. |
 | **Tracking** | Workflow Runs tab (`?tab=workflow-runs`, `src/client/WorkflowRunsPanel.tsx`): one row per run, detail dialog with every stage in execution order. Read: `GET /api/workflow-runs?limit=<1..100>` (default 40), forwarded to the Orchestrator DO (`src/agents/routes/workflowRuns.ts:477-690`). Trade approvals and payment workflows are settled in their own ledgers, not here; ResearchAgent runs keep their own `research_runs` store. |
 | **Auditing** | No Workflow-instance audit event exists. What is audited is the work the instance did: stage transitions, job lifecycle events, `scheduled_job.outcome` per dispatch (`src/observability/scheduledJobOutcomes.ts:59`). |
@@ -476,7 +476,7 @@ is visibly in flight — or stuck — without guessing.
   (`src/agents/routes/workflowRuns.ts:525-652`); the panel renders a
   warning strip (`src/client/WorkflowRunsPanel.tsx:892-897`). A reader
   that ignores the warning sees a silently partial ledger. This is a
-  deliberate, documented design choice (`docs/architecture/product/workflow-runs.md`,
+  deliberate, documented design choice (`docs/architecture/domains/product/workflow-runs.md`,
   Honesty rules) — not filed — but an operator must check
   `storeErrors` before trusting a run count.
 - **Workflow Runs HTTP 500 (observed 2026-11-05 ~05:58 EST, #3264
@@ -542,7 +542,7 @@ is listed without one.
   design: the event is a pointer, the detail lives on the job row,
   and the answer path is `GET /api/jobs/<id>`. Documented, not filed.
 - **Workflow Runs fail-soft hiding a broken store.** Deliberate,
-  documented design (`docs/architecture/product/workflow-runs.md`, Honesty rules:
+  documented design (`docs/architecture/domains/product/workflow-runs.md`, Honesty rules:
   a failed store is named in `storeErrors` and the rest still
   renders). Documented here as an operator note, not filed.
 - **Status-vocabulary mapping.** Four vocabularies plus stage and
