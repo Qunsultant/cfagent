@@ -29,7 +29,7 @@ const STOCK_BODY = JSON.stringify({
   scannedAt: "2026-10-23T04:00:00Z",
   pdfKey: "screener-pdf-1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=screener-pdf-1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=screener-pdf-1",
 });
 const OPTIONS_BODY = JSON.stringify({
   summary: "3 matched",
@@ -57,8 +57,8 @@ describe("screenerOutcomeFromHttpJob", () => {
     const body = JSON.stringify({
       sharded: true,
       universes: [
-        { universe: "SP500", totalScanned: 500, matchedCount: 2, reportUrl: "/api/screener/report.pdf?key=k-a", success: true },
-        { universe: "NASDAQ100", totalScanned: 100, matchedCount: 1, reportUrl: "/api/screener/report.pdf?key=k-b", success: true },
+        { universe: "SP500", totalScanned: 500, matchedCount: 2, reportUrl: "/api/v2/screener/reports.pdf?key=k-a", success: true },
+        { universe: "NASDAQ100", totalScanned: 100, matchedCount: 1, reportUrl: "/api/v2/screener/reports.pdf?key=k-b", success: true },
       ],
     });
     const outcome = screenerOutcomeFromHttpJob("/api/etrade/screen", 200, body);
@@ -160,7 +160,7 @@ describe("#1228 composition truth (planner suppression + formatters)", () => {
     success: true,
     pdfKeys: ["screener-pdf-1"],
     pdfStatus: "generated",
-    reportUrl: "/api/screener/report.pdf?key=screener-pdf-1",
+    reportUrl: "/api/v2/screener/reports.pdf?key=screener-pdf-1",
     matchedCount: 7,
     totalScanned: 100,
     universe: "NASDAQ100",
@@ -196,7 +196,7 @@ describe("#1228 composition truth (planner suppression + formatters)", () => {
 
   it("held announcement carries the report link and the exact expiry when provided", async () => {
     const text = formatHeldNotification(outcome, { expiresAtIso: "2026-10-24T14:36:00.000Z" });
-    expect(text).toContain("📄 Report: /api/screener/report.pdf?key=screener-pdf-1");
+    expect(text).toContain("📄 Report: /api/v2/screener/reports.pdf?key=screener-pdf-1");
     expect(text).toContain("expires 2026-10-24T14:36:00.000Z");
     const bare = formatHeldNotification({ ...outcome, reportUrl: undefined });
     expect(bare).not.toContain("📄 Report:");

@@ -177,7 +177,7 @@ import type { AgentScheduleItem } from "../src/types";
 /* ------------------------------------------------------------------ */
 
 // ScreenersHub (src/client/ScreenersHub.tsx) → POST /api/etrade/screen
-// and /api/screener/screens. `minScore` is an envelope field the hub sends;
+// and /api/v2/screener/screens. `minScore` is an envelope field the hub sends;
 // no server code reads it today.
 const SCREENERS_HUB_BODY = {
   universe: "NASDAQ100",
