@@ -49,7 +49,7 @@ import type { AsyncFullRepositoryPort } from "./repositoryPorts";
 import type { TradePort } from "./tradePorts";
 import type { AsyncTransactionLedgerPort } from "./transactionLedgerPorts";
 import type { AsyncWatchlistPort } from "./watchlistPorts";
-import type { AsyncWebhookReplayPort } from "./webhookReplayPorts";
+import type { AsyncWebhookReplayPort } from "@supra/sec";
 import type { MessageRecord } from "../types";
 
 /** Async twin of MessagePort over D1 mas_messages. */

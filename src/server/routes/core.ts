@@ -17,7 +17,7 @@ import type { Env } from "../../types";
 import { getAllFeatureFlags } from "../../config/featureFlags";
 import { requireAuth, authenticateRequest } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
-import { renewSession, setSessionCookie } from "../../session";
+import { renewSession, setSessionCookie } from "@supra/sec";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
