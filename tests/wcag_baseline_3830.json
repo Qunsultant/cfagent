@@ -1082,7 +1082,7 @@
       "rule": "focus-suppression",
       "severity": "low",
       "source": "manual",
-      "file": "docs/architecture/UX/consistent-ux-standards-and-patterns.md \u00a72.1 vs src/client/tokens.css:202,429,615",
+      "file": "docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md \u00a72.1 vs src/client/tokens.css:202,429,615",
       "element": "focus-ring token name",
       "evidence": "\u00a72.1 cites token `ring-focus` (rgba(59,130,246,0.5), 2px ring, offset 2px); the code uses --shadow-focus-ring (3px; dark 3.80:1, light 3.31:1 vs card, #3606). Doc stale; implementation is stronger. Fix: update \u00a72.1 to name --shadow-focus-ring.",
       "key": "manual::focus-suppression::doc-drift-ring-focus"

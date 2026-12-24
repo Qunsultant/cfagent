@@ -35,7 +35,7 @@
  * must still occur at least once — a stale entry fails, so the
  * registry is pruned when a value is converted or deleted.
  *
- * Mapping-table coverage: docs/architecture/UX/token-mapping-
+ * Mapping-table coverage: docs/architecture/domains/UX/token-mapping-
  * order-options-autopilot.md must list every legacy class the three
  * layouts use (OrderTicketPanel, TradeHub,
  * AutopilotControlCenter, plus the options components), 650 classes
