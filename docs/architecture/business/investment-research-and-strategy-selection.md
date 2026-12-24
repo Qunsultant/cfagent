@@ -719,7 +719,7 @@ SupraExe. Research consumes SupraTap in batch, micro-batch (a batch of
 one), and real-time modes, mostly batch; execution consumes SupraTap
 real-time. The consumer chooses the mode, never the adapter. Homes, modes,
 and flow are defined in
-[`../design/supratap-design.md`](../design/supratap-design.md); ownership
+[`../design/supratap-design.md`](../solution/supratap-solution.md); ownership
 is recorded in
 [`../enterprise/capability-flow.md`](../enterprise/capability-flow.md).
 

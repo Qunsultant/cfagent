@@ -18,7 +18,7 @@ implies.
 |---|---|
 | Capital allocation and position sizing within mandate | Data adapters, risk refusal, order placement |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Allocation contract
 

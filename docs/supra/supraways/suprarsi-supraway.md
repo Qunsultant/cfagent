@@ -2,7 +2,7 @@
 
 Capability: SupraRSI (RSIHub-owned, `docs/supra/suprahub.md`; owner rulings
 2026-12-11 and 2026-12-12).
-Design record: [`docs/architecture/design/suprarsi-design.md`](../../../architecture/design/suprarsi-design.md).
+Design record: [`docs/architecture/solution/suprarsi-solution.md`](../../../architecture/solution/suprarsi-solution.md).
 Catalogue: [`docs/supra/supraway.md`](../supraway.md).
 
 Numbering is capability-scoped (`suprarsi-SW-<n>`), per the settled
@@ -134,6 +134,6 @@ doable without it. The agent file thins with every slice and
 never gains deterministic code, whether the work is building,
 thinning, deprecating, or optimizing. Deprecate means move
 needed code out first; dead remainder archived out of src/.
-Design: `docs/architecture/design/suprarsi-design.md`.
+Design: `docs/architecture/solution/suprarsi-solution.md`.
 Conformance: line count + zero deterministic imports in every
 agent PR; census ratchets down.

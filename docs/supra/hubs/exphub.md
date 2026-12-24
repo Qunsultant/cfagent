@@ -10,7 +10,7 @@ overall plan holds no lane's work.
 (`docs/supra/supraexp.md`): the UX platform — shell, primitives, tokens,
 control plane, every surface a person sees, steers, and approves through.
 Plan: `docs/plans/supraexp-plan.md`. Design:
-`docs/architecture/design/supraexp-design.md`. Ways:
+`docs/architecture/solution/supraexp-solution.md`. Ways:
 `docs/supra/supraways/supraexp-supraway.md`. SupraSku is BizHub/CBO-owned;
 ExpHub consumes it. No other capability is owned by this lane.
 

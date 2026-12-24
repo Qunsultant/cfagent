@@ -3,7 +3,7 @@
 **Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
 #6924 (open). **Design:**
-[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+[`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 (define-once operation model, one-name naming, rename-in-one-place).
 **Ways:** [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md).
 
@@ -126,7 +126,7 @@ plural noun collections under the capability slug, methods carry
 the verb, identity in the path, allowlisted colon custom methods,
 declared singletons — generated from the registry entry's typed
 resource declaration, never hand-spelled. Full standard:
-[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+[`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 "Resource-path grammar"; enforcement is the census pin
 `tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener

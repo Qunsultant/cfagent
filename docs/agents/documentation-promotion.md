@@ -99,7 +99,7 @@ the same PR**:
 
 1. **Capability doc** `docs/supra/<capability>.md` — what the capability is,
    its contract, boundaries, and landed-versus-open state.
-2. **Design doc** `docs/architecture/design/<capability>-design.md` — how the
+2. **Design doc** `docs/architecture/solution/<capability>-design.md` — how the
    slice implements it: flows, file homes, migration/strangler plan,
    decisions and alternatives. No slice, no design doc.
 3. **SupraWays** `docs/supra/supraways/<capability>-supraway.md` — the

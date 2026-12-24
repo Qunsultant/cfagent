@@ -10,7 +10,7 @@
 
 | Artifact | Location | Status in repo today |
 |---|---|---|
-| Design | `docs/architecture/design/strategy-catalog.md` | `design/` exists, nearly empty (1 file: `assessment-02.md`) |
+| Design | `docs/architecture/solution/strategy-catalog.md` | `design/` exists, nearly empty (1 file: `assessment-02.md`) |
 | Plan | `docs/plans/strategy-catalog-2026-11-26.md` | `docs/plans/` exists, ~50 entries; do not confuse with `docs/architecture/plan/plan-01.md` |
 | Architecture changes | `docs/architecture/adr/` — new ADR(s) superseding ADR 0022 D-G and ADR 0033's rejected alternative | `adr/` exists (28 top-level + `data/` 11 files); ADR 0022 lives at `adr/data/0022-data-foundation.md` |
 | Survey / research | `docs/architecture/survey/6593-strategy-catalog-survey.md` | `survey/` exists (~90 files, naming `<issue>-<topic>-survey.md`) |

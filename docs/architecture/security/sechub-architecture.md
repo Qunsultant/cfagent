@@ -19,7 +19,7 @@ issue: "#8003"
 
 Architecture and design are separate documents. This document states what
 exists, its boundaries, ownership, and principles;
-[sechub-design.md](../design/sechub-design.md) states how it is realized.
+[sechub-design.md](../solution/sechub-solution.md) states how it is realized.
 The plan and census are in [sechub-plans.md](../../plans/sechub-plans.md).
 Capability detail lives in the capability documents
 (`docs/supra/suprasec.md`, `supraaud.md`, `suprawho.md`, `supraivv.md`)
@@ -312,7 +312,7 @@ offer are named in §12, never silently assumed.
 ## 7. Capability chapters (architecture level)
 
 Design realization for each chapter is in
-[sechub-design.md](../design/sechub-design.md) §3.
+[sechub-design.md](../solution/sechub-solution.md) §3.
 
 ### 7.1 Authentication
 

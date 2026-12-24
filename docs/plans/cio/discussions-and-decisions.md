@@ -454,7 +454,7 @@ every asset type, only after SupraCap sizing, SupraPre risk clearance,
 and human approval. Capability documents state owns/does-not-own; design
 documents state the flow; the ownership/consumption matrix lives in
 `docs/architecture/enterprise/capability-flow.md` and homes/modes in
-`docs/architecture/design/supratap-design.md`. Code placements that
+`docs/architecture/solution/supratap-solution.md`. Code placements that
 violate this (Alpaca under providers, SupraRes adapter folders, seed
 lists) are correction slices, not the decision.
 

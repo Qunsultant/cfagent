@@ -9,7 +9,7 @@ standards: [TOGAF-10]
 links:
   master-entry: ../index.md
   architecture: ../architecture/security/sechub-architecture.md
-  design: ../architecture/design/sechub-design.md
+  design: ../architecture/solution/sechub-solution.md
   hub: ../supra/hubs/sechub.md
   adr: ../architecture/adr/security/
 issue: "#8003"
@@ -23,7 +23,7 @@ architecture → design), lists the documents to be created, and carries the
 complete census of the security documentation it consolidates. Architecture
 and design are separate documents: [sechub-architecture.md](../architecture/security/sechub-architecture.md)
 states what exists, its boundaries, ownership, and principles;
-[sechub-design.md](../architecture/design/sechub-design.md) states how it is
+[sechub-design.md](../architecture/solution/sechub-solution.md) states how it is
 realized. Capability documents (`docs/supra/suprasec.md`, `supraaud.md`,
 `suprawho.md`, `supraivv.md`, and the hub document `docs/supra/hubs/sechub.md`)
 are linked, never absorbed.
@@ -41,7 +41,7 @@ SecHub), so a reader could not tell what is true today, who owns what, or
 which document to update when something changes. A rule or fact stated in
 many places drifts in all but one of them.
 
-Technical terms: there was no single hub-level plans/architecture/design
+Technical terms: there was no single hub-level plans/architecture/solution
 set for SecHub, no census classifying every security document, no
 source → target mapping proving nothing was dropped, and no mechanical
 rule for which documents a PR must update. Consolidated sources were not
@@ -75,7 +75,7 @@ sat outside `docs/architecture/adr/security/`.
 Adopt solution 3, permanently and platform-wide: every hub gets exactly
 three hub-level documents — `docs/plans/<hub>-plans.md`,
 `docs/architecture/<domain>/<hub>-architecture.md`,
-`docs/architecture/design/<hub>-design.md` — created plans-first, with a
+`docs/architecture/solution/<hub>-design.md` — created plans-first, with a
 census, itemized source → target mapping, path-mirrored archive of
 consolidated sources, a reference sweep proving zero stale pointers, and
 one index entry from `docs/index.md`. SecHub is the first instance; the
@@ -102,7 +102,7 @@ local-only documents).
 
 These facts override any contrary statement in a consolidated source.
 Where a source and this section disagree, this section — and the
-architecture/design documents written from it — is correct, and the
+architecture/solution documents written from it — is correct, and the
 source is retained in the archive as history.
 
 1. **SecHub is not deployed.** It was built before its consumption
@@ -183,7 +183,7 @@ source is retained in the archive as history.
 |---|---|---|---|
 | `sechub-plans.md` (this file) | `docs/plans/` | active | #8003 |
 | `sechub-architecture.md` | `docs/architecture/security/` | created with this plan | #8003 |
-| `sechub-design.md` | `docs/architecture/design/` | created with this plan | #8003 |
+| `sechub-design.md` | `docs/architecture/solution/` | created with this plan | #8003 |
 | Capability chapters (SupraSec, SupraAud, SupraWho, SupraIVV) | Inside architecture + design; capability documents linked, not absorbed | created with this plan | #8003 |
 | ADRs | `docs/architecture/adr/security/` (never flat) | `iaaa-decisions-1757.md` re-homed; further extraction per §6 | #8003 |
 

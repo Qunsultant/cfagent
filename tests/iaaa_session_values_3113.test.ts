@@ -3,7 +3,7 @@
  *
  * These are settlement pins, not new behavior: each value below is
  * the recorded Q5 decision, and the test fails loudly if the value
- * changes without updating docs/architecture/design/sechub-design.md.
+ * changes without updating docs/architecture/solution/sechub-solution.md.
  * Q4's action freshness windows (5/10/15 min) are NOT session
  * lifetimes and are deliberately not asserted here.
  */

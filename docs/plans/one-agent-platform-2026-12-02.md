@@ -11,7 +11,7 @@
 | Artifact | Location | Status in repo today |
 |---|---|---|
 | Plan | `docs/plans/one-agent-platform-2026-12-02.md` (this file) | `docs/plans/` exists, ~50 entries; dated kebab-case naming (`strategy-catalog-2026-11-26.md`, `opportunity-hunt-api-mcp-pilot-2026-11-28.md`) |
-| Design | S0 delivers the design issue + ADR 0043 + design doc under `docs/architecture/design/` | `design/` exists |
+| Design | S0 delivers the design issue + ADR 0043 + design doc under `docs/architecture/solution/` | `design/` exists |
 | Architecture changes | `docs/architecture/adr/` — ADR 0043 (this program's design ADR; 0041 and 0042 are taken — see Corrections) | `adr/` exists; ADR 0042 is the SupraTik one-scheduler ADR |
 | Survey / research | The gap mapping is `~/workspace/cbo-agents-capabilities/open-tasks-mapping.md` (55 issues verified live; code grounded on `43c3e6b26`) | Not a repo doc — the mapping is the evidence base for S0 |
 | Work tracking | Program issue (CAIO lane) + slices S0–S11 as sub-issues, filed at build start per the R-2 rule — NO sub-issues are filed with the program issue | Program issue created after this plan lands; slices filed when their build starts |

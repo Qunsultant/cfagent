@@ -78,7 +78,7 @@ through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
 
-SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
 ## Residency (#8125 slice 2, 2026-12-22)
 Security-audit units live in the SupraAud home (`src/supra/supraaud/`):
 audit log and audit policy ports in `ports/`, store adapters and their

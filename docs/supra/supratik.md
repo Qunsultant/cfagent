@@ -5,9 +5,9 @@
 [`../architecture/adr/scheduling/0042-supratik-one-scheduler.md`](../architecture/adr/scheduling/0042-supratik-one-scheduler.md)
 (ADR 0042, accepted 2026-11-28 — the ADR decides; this document describes the
 capability and links the ADR, never duplicates it). **Parameter scheme:**
-[`../architecture/design/supratik-d1-parameter-scheme.md`](../architecture/design/supratik-d1-parameter-scheme.md).
+[`../architecture/solution/supratik-d1-parameter-scheme.md`](../architecture/solution/supratik-d1-parameter-scheme.md).
 **Epic:** #3121. **Design record:**
-[`../architecture/design/supratik-design.md`](../architecture/design/supratik-design.md)
+[`../architecture/solution/supratik-solution.md`](../architecture/solution/supratik-solution.md)
 (the living record; every slice PR updates its status table). **SupraWays:**
 [`supraways/supratik-supraway.md`](supraways/supratik-supraway.md)
 (supratik-SW-1…supratik-SW-5).
@@ -30,7 +30,7 @@ dispatcher/door into SupraFlo — it executes nothing. SupraFlo
 |---|---|
 | When work starts: schedules, ticks, cadence, dispatch | Workflow execution, adapters, research logic |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 2. Decision: one scheduler (ADR 0042)
 
@@ -42,7 +42,7 @@ not decide D4 or D6, which remain open in the ADR.
 D1 (the goal-operations parameter scheme) was decided separately by the owner
 on 2026-11-28: **Option A — reuse the formula-registry parameter schema**. The
 decision paper is
-[`supratik-d1-parameter-scheme.md`](../architecture/design/supratik-d1-parameter-scheme.md);
+[`supratik-d1-parameter-scheme.md`](../architecture/solution/supratik-d1-parameter-scheme.md);
 its implementation issue is #6743 (sub-issue of #3121).
 
 ## 3. How scheduling works today (verified 2026-11-30)

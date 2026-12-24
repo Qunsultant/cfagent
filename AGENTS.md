@@ -27,7 +27,7 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Base platform:** [`docs/supra/suprapod.md`](docs/supra/suprapod.md) — the base platform every capability builds on.
 - **SupraWays:** [`docs/supra/supraway.md`](docs/supra/supraway.md) + [`docs/supra/supraways/`](docs/supra/supraways/) — the catalogue and the per-capability ways of building, optimizing, and consuming each capability.
 - **Architecture:** [`docs/architecture/enterprise/ADD.md`](docs/architecture/enterprise/ADD.md) (§16 consolidated target architecture; §10.1 fifteen-factor numbering) + [`docs/architecture/agentic/agentic-architecture.md`](docs/architecture/agentic/agentic-architecture.md) (§11 agentic structure) + [`docs/architecture/adr/`](docs/architecture/adr/) (0043/0044/0045) — architecture is structure; enforceable rules are the aspect standards in [`docs/architecture/standards/standards.md`](docs/architecture/standards/standards.md).
-- **Design:** [`docs/architecture/design/agentic-product-design.md`](docs/architecture/design/agentic-product-design.md) + [`docs/architecture/design/ux-design.md`](docs/architecture/design/ux-design.md) — design documents live in `docs/architecture/design/`, never as sections of an architecture document.
+- **Design:** [`docs/architecture/solution/agentic-product-solution.md`](docs/architecture/solution/agentic-product-solution.md) + [`docs/architecture/solution/ux-solution.md`](docs/architecture/solution/ux-solution.md) — design documents live in `docs/architecture/solution/`, never as sections of an architecture document.
 - **Business architecture:** [`docs/architecture/business/`](docs/architecture/business/) — business-architecture documents, indexed in its README.
 - **SupraTik ownership:** SupraTik is COO-owned (Operations platform); TekHub stewards its runtime (owner ruling 2026-12-12).
 - **Documentation:** [`docs/documentation/`](docs/documentation/index.md) — documentation home: process, standards, templates, and impact/synchronization/completion.
@@ -100,7 +100,7 @@ deployment improvement is a slice of each capability program.
   document older than a day is the failure class "unpromoted document".
 - **Three-document sync:** every capability slice updates its capability doc
   (`docs/supra/<capability>.md`), design doc
-  (`docs/architecture/design/<capability>-design.md`), and SupraWays
+  (`docs/architecture/solution/<capability>-design.md`), and SupraWays
   (`docs/supra/supraways/<capability>-supraway.md`) in the same PR
   (`docs/agents/documentation-promotion.md` §6).
 - **Doc-sync (owner direction 2026-12-20):** every code change updates its

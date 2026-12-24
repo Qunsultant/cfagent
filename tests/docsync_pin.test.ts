@@ -112,7 +112,7 @@ describe("doc-sync gate check (o)", () => {
       {
         "src/supra/supratap/core/x.ts": "export const x=1;\n",
         "docs/supra/supratap.md": "# SupraTap\n",
-        "docs/architecture/design/supratap-design.md": "# SupraTap design\n",
+        "docs/architecture/solution/supratap-solution.md": "# SupraTap design\n",
       },
       body
     );
@@ -128,7 +128,7 @@ describe("doc-sync gate check (o)", () => {
       body
     );
     expect(out).toContain("(o) doc-sync [supra-capability]");
-    expect(out).toContain("docs/architecture/design/supratap-design.md");
+    expect(out).toContain("docs/architecture/solution/supratap-solution.md");
   });
 
   it("passes with explicit none reason, fails bare none", () => {

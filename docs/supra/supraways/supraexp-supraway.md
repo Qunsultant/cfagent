@@ -7,7 +7,7 @@ substance lives in the design doc; nothing is duplicated here.
 
 Capability: [`../supraexp.md`](../supraexp.md). Plan:
 [`../../plans/supraexp-plan.md`](../../plans/supraexp-plan.md).
-Design: [`../../architecture/design/supraexp-design.md`](../../architecture/design/supraexp-design.md).
+Design: [`../../architecture/solution/supraexp-solution.md`](../../architecture/solution/supraexp-solution.md).
 Catalogue: [`../supraway.md`](../supraway.md). Numbering is
 capability-scoped (`supraexp-SW-<n>`); every way is approved, every
 name final.

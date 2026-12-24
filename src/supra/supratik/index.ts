@@ -2,7 +2,7 @@
  * SupraTik — the scheduling capability (#7215, #6861).
  *
  * The ONLY importable entry for the capability (decision 12,
- * docs/architecture/design/single-registry-module-resolution.md):
+ * docs/architecture/solution/single-registry-module-resolution.md):
  * consumers address `@supra/tik`, never a file inside this tree.
  * Everything inside can be reorganized behind this barrel;
  * nothing outside ever imports an internal file.
