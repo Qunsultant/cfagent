@@ -1556,7 +1556,7 @@ export const agentUserProfiles = sqliteTable(
     idpUpdatedAtMs: integer("idp_updated_at_ms"),
   },
   (t) => [primaryKey({ columns: [t.internalUserId, t.tenantId] }),
-    uniqueIndex("agent_user_profiles_login_tenant_idx").on(t.userLogin, t.tenantId).references(() => tenants.id),
+    uniqueIndex("agent_user_profiles_login_tenant_idx").on(t.userLogin, t.tenantId),
   ],
 );
 
@@ -3872,7 +3872,7 @@ export const agentUsageEvents = sqliteTable("agent_usage_events", {
   projectedAt: text("projected_at").notNull(),
 },
   (table) => [
-    index("agent_usage_events_tenant_idx").on(table.tenantId, desc(table.createdAt)).references(() => tenants.id),
+    index("agent_usage_events_tenant_idx").on(table.tenantId, desc(table.createdAt)),
     index("agent_usage_events_user_idx").on(table.userLogin, desc(table.createdAt)),
   ],
 );
