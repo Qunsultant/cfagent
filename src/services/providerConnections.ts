@@ -50,7 +50,7 @@
 import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { CommercialStore } from "../data/commercialPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import { resolveExecutionContext, type ExecutionContextAuthority, type ResolveExecutionContextResult } from "@supra/sec/doors/executionContext";
 import { getStoredTokens } from "@supra/sec/identity/etradeOAuth";
 import {

@@ -75,7 +75,7 @@ import {
   a2aSurfaceCredentialEnv,
   A2A_SURFACE_CREDENTIAL_ENVS,
   authenticateA2A,
-} from "../src/a2a/meshCredentials";
+} from "@supra/sec";
 import { handleA2A } from "../src/a2a/index";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import {

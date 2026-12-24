@@ -23,7 +23,7 @@ import {
   APPROVED_FREE_QUOTA_ERROR_CODES,
   ApprovedFreeQuotaError,
   type ApprovedFreeQuotaErrorKind,
-} from "../src/data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 
 const NEW_CODES: Array<{
   code: string;

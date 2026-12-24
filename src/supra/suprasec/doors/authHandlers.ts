@@ -14,7 +14,7 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "@supra/sec/sessions/session";
+import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "../core/sessions/session";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
@@ -24,7 +24,7 @@ import { listMembershipsFromEntries, grantMembership, readMembershipById, resolv
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforcePdp, parseBootstrapListWithGenesis } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { evaluateRoutePep, PEP_GATE_INVENTORY } from "@supra/sec/authz/pepGateway";
-import { handleLogout, renderLoginPage } from "../../../oauth";
+import { handleLogout, renderLoginPage } from "../core/identity/githubOAuth";
 import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
 import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
 import { disabledLoginResponse, enabledProviders, getProvider, isWiringEnabled, resolveLoginProvider, getProviderByIssuer } from "@supra/sec/identity/providers";
@@ -41,17 +41,17 @@ import { handleSeedGovernanceRoute } from "../../../data/seedGovernanceRoute";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { resolveSupraSec } from "../service/securitySettingsService";
 import { userEmailDestinationStore, normalizeEmailDestination } from "@supra/pub";
-import { clearSessionCookie } from "../../../session";
+import { clearSessionCookie } from "../core/sessions/session";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveIdleTimeoutMs } from "@supra/sec/config/sessionLimits";
 import { rotateUserSessionsForEnv, sessionRotationCookie } from "@supra/sec/sessions/sessionRotation";
 import { invalidatePlatformContextForPrincipal } from "@supra/sec/doors/platformContextInvalidate";
-import { createD1QuotaPort } from "../../../data/d1QuotaAdapter";
+import { createD1QuotaPort } from "../adapters/d1QuotaAdapter";
 import { createD1McpStore } from "../../../data/d1McpStore";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
-import type { UserRequestQuotaAsyncPort } from "../../../data/userRequestQuotaPorts";
+import type { UserRequestQuotaAsyncPort } from "../ports/userRequestQuotaPorts";
 import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "@supra/sec/throttle/userRequestQuota";
-import type { UserRequestQuotaOverride } from "../../../data/userRequestQuotaPorts";
+import type { UserRequestQuotaOverride } from "../ports/userRequestQuotaPorts";
 import { buildLoggedInUserRows, parseLoggedInSessionEntry } from "@supra/sec/sessions/iaaaLoggedInUsers";
 import { SESSION_REVOCATION_CROSS_ISOLATE_BOUND_MS } from "@supra/sec/authz/revocationTargets";
 import { isAdminRoleGrant, listGrantsForReview, resolveGrantDefaultExpiryDays, runGranterRevocationPass, type GranterRevocationPassResult } from "@supra/sec/membership/grantRules";
@@ -76,7 +76,7 @@ import { isMailSuppressed, resolveOffboardSessions, runOffboard, setMailSuppress
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { hasUnexpiredSubscription } from "../../../data/subscriptionPorts";
 import { createLifecycleAdapter } from "../../../data/createLifecyclePorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
+import { createProfileAdapter } from "../adapters/createProfilePorts";
 import { scopeLookupRequest } from "@supra/sec/identity/idpProfileAccess";
 import { validateIdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
 import type { IdpProfileConfigShape } from "../../../config/idpProfile";

@@ -14,7 +14,7 @@
  *    settled 30-minute default when unset and safe clamping for typos.
  */
 import { describe, it, expect } from "vitest";
-import { SESSION_MAX_TTL, SESSION_RENEW_WINDOW, SESSION_TTL, renewSessionWithStore, sessionRenewalDue } from "@supra/sec/sessions/session";
+import { SESSION_MAX_TTL, SESSION_RENEW_WINDOW, SESSION_TTL, renewSessionWithStore, sessionRenewalDue } from "@supra/sec";
 import { getValidatedSession } from "@supra/sec/identity/iaaaLogin";
 import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
 import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";

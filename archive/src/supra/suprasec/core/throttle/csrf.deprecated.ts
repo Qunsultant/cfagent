@@ -48,7 +48,7 @@
  */
 
 import { SESSION_LIMITS } from "../../config/sessionLimits";
-import { COOKIE_NAME } from "../sessions/session";
+import { COOKIE_NAME } from "@supra/sec";
 
 /** Name of the CSRF token cookie (readable by client JS by design). */
 export const CSRF_COOKIE_NAME = "csrf_token";

@@ -1,8 +1,5 @@
 import type { Env } from "../../../../types";
-import {
-  createD1ApiKeyKv,
-  createD1CredentialDb,
-} from "../../../../data/d1CredentialAdapter";
+import { createD1ApiKeyKv, createD1CredentialDb } from "../../adapters/d1CredentialAdapter";
 import { type KvLike } from "../../ports/kvResilience";
 
 /**

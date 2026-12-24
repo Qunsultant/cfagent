@@ -98,7 +98,7 @@ import type {
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { wiredAliasKv } from "@supra/sec/sessions/session";
+import { wiredAliasKv } from "@supra/sec";
 import { d1JobRunRecordId } from "../supra/supraflo/core/jobRunRecordReads";
 import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import {

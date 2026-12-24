@@ -18,7 +18,7 @@ import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
 import { InMemoryCheckoutAdapter } from "../src/services/inMemoryCheckoutAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryFreeRunCounterAdapter } from "../src/data/inMemoryFreeRunCounterAdapter";
-import { InMemoryApprovedFreeQuotaAdapter } from "../src/data/inMemoryApprovedFreeQuotaAdapter";
+import { InMemoryApprovedFreeQuotaAdapter } from "@supra/sec";
 import type { PriceFamily } from "../src/data/priceCataloguePorts";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 import {

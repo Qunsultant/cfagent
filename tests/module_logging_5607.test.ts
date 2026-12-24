@@ -42,7 +42,7 @@ import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelA
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
+import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { codedMessage, getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";

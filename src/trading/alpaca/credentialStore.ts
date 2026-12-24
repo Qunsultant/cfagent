@@ -32,7 +32,7 @@ import type { Env } from "../../types";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../../data/d1CredentialAdapter";
+} from "@supra/sec/adapters/d1CredentialAdapter";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 
 /** What the user is doing, not what the deployment is set to (#3232). */

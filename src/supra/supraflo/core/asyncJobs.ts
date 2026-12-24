@@ -50,7 +50,7 @@ import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/auth
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
-import { wiredAliasKv } from "@supra/sec/sessions/session";
+import { wiredAliasKv } from "@supra/sec";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { executePlatformCommand } from "../../../services/platformCommandRegistry";
 import "../../../services/platformDomainCommands";

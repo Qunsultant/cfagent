@@ -115,8 +115,8 @@ import type { CommercialStore } from "../../../data/commercialPorts";
 import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
-import type { UserProfileStore } from "../../../data/profilePorts";
+import { createProfileAdapter } from "@supra/sec";
+import type { UserProfileStore } from "@supra/sec";
 import type {
   TenantChannelStore,
   TenantChannelConfig,
@@ -124,8 +124,8 @@ import type {
 import {
   createStoreOperatorsAdapter,
   listEffectiveOperatorLogins,
-} from "../../../data/createStoreOperatorsPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+} from "@supra/sec";
+import type { StoreOperators } from "@supra/sec";
 import { IAAA_MEMBERSHIP_KEY_PREFIX, listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
 import { createMembership, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { provisionBootstrapAdmins } from "@supra/sec/membership/iaaaBootstrap";

@@ -107,7 +107,7 @@ import {
   approvedFreeQuotaPeriodKey,
   type ApprovedFreeQuota,
   type ApprovedFreeQuotaAtLimitAction,
-} from "../data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 import { logAspectEvent } from "../aspects/loggingAspect";
 import {
   claimRedemptionKey,

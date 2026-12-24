@@ -48,7 +48,7 @@ import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
 import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "@supra/sec/identity/iaaaMigration";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
-import { d1SessionFamilyPorts, listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { d1SessionFamilyPorts, listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";

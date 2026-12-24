@@ -40,7 +40,7 @@
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { REVOCATION_TARGETS, REVOCATION_TARGET_BY_TRIGGER, SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS, type RevocationTrigger } from "@supra/sec/authz/revocationTargets";
-import { SESSION_TTL } from "@supra/sec/sessions/session";
+import { SESSION_TTL } from "@supra/sec";
 import { SESSION_CACHE_POSITIVE_TTL_MS } from "@supra/sec/sessions/sessionCache";
 import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
 import { googleOidcProviderDescriptor, validateOidcClaims } from "@supra/sec/sessions/sessionPolicy";

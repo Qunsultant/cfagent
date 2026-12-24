@@ -15,9 +15,9 @@ import {
   premiumQuotaGate,
   premiumQuotaRefusalBody,
 } from "../src/services/premiumQuota";
-import { createInMemoryUserRequestQuotaPort } from "../src/data/createUserRequestQuotaPorts";
+import { createInMemoryUserRequestQuotaPort } from "@supra/sec";
 import { quotaConsumptionVerdict } from "@supra/sec/throttle/userRequestQuota";
-import type { UserRequestQuotaPort } from "../src/data/userRequestQuotaPorts";
+import type { UserRequestQuotaPort } from "@supra/sec";
 
 const POLICY = { enabled: true, daily: 2, weekly: 10, monthly: 20 };
 const NOW = Date.parse("2026-11-15T12:00:00.000Z");

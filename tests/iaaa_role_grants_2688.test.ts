@@ -55,7 +55,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { authorize, createMembership, createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import type { Env } from "../src/types";
 import { canRevokeRoleGrant, flattenRoleGrants, removeRoleBinding, ROLE_GRANT_ROLES, validateRoleGrantRequest } from "@supra/sec/membership/roleGrants";
 
