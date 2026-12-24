@@ -193,3 +193,9 @@ binding/Env/exports/registry and append `deleted_classes`; archive the
 class path-mirrored with the structured SupraOne evidence record.
 
 Legacy remainder way (#8371): tests-as-live legacy archives only after coverage migrates to the named successor; zero callers both ways, superseded-by marker, §10 record, pin ratchet down in the same PR.
+
+SupraWay (#8143 batch): batch stateless-shell extractions in one PR
+when every caller cuts over to the existing service in the same
+change; classes with DO-resident state, alarm planes or chat hosts
+stay bound with named blockers — never fake removal, never claim
+zero while a remainder stands.

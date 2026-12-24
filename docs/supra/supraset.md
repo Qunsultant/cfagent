@@ -340,3 +340,5 @@ moved SupraTik core home. Config data only: no setting, default, or
 limit changes.
 
 Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built-in goals, system schedules, schedule modes, firing guards) moved from `src/config/` + `config/` into `src/supra/supratik/config/` behind `@supra/tik/config`; SupraSet remains the externalized-configuration capability for platform config, capability data lives with its capability.
+
+DO batch extraction (#8143): `src/config/envBindings.ts` gains `slackWebhookUrl`/`slackSigningSecret` resolvers — the one config port for Slack runtime values, consumed by the Worker Slack dispatch; values still env-sourced, never in code.

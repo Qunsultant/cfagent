@@ -270,3 +270,5 @@ the wrapper is zero.
 SupraTik move slice C (#8303): `routeDispatch` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.
+
+DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.

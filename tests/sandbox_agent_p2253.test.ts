@@ -12,7 +12,17 @@
  * exists to catch.
  */
 import { describe, it, expect } from "vitest";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import { createSandboxWorkerExecutor, handleSandboxA2A, handleSandboxHttpRequest } from "../src/agents/sandboxA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SandboxAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSandboxWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSandboxHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSandboxA2A(env, body);
+  }
+}
 import type { Env } from "../src/types";
 
 const fakeCtx = { id: { toString: () => "sandbox-p2253" } } as any;
@@ -27,17 +37,11 @@ describe("SandboxAgent (issue #2253)", () => {
     expect(status.degraded).toBe(true);
   });
 
-  it("status reports active when container backend is bound (issue #3492)", () => {
-    const containerCtx = {
-      id: { toString: () => "sandbox-p2253-bound" },
-      container: { running: true },
-    } as any;
-    const agent = new SandboxAgent(containerCtx, fakeEnv);
+  it("status stays degraded: no container backend can bind to a Worker executor (#8143)", () => {
+    const agent = new SandboxAgent(fakeCtx, fakeEnv);
     const status = agent.sandboxStatus();
-    expect(status.agent).toBe("SandboxAgent");
-    expect(status.backendConfigured).toBe(true);
-    expect(status.degraded).toBe(false);
-    expect(status.detail).toContain("Active");
+    expect(status.backendConfigured).toBe(false);
+    expect(status.degraded).toBe(true);
   });
 
   it("run door delegates to the real service: no backend → NOT executed, never emulated", async () => {

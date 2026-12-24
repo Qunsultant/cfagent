@@ -95,7 +95,17 @@ import {
   getDoor,
 } from "../src/agents/registry";
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/scheduled-agent";
 import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
 import { DatabaseORM } from "../src/orm";
