@@ -1,12 +1,11 @@
 /** @vitest-environment jsdom */
 /** Persona selector composition (#7838): renders 4 personas,
- * default admin, persists selection. */
+ * default admin, session-only selection, nothing stored. */
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 import React, { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import { PersonaSelector } from "../src/client/components/PersonaSelector";
-import { PERSONA_STORAGE_KEY } from "../src/client/persona";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -22,7 +21,7 @@ afterEach(async () => {
 });
 
 describe("persona selector shell (#7838)", () => {
-  it("renders all personas, default admin, persists change", async () => {
+  it("renders all personas, default admin, stores nothing", async () => {
     await act(async () => root.render(<PersonaSelector />));
     const select = container.querySelector("select")!;
     expect([...select.options].map((o) => o.value)).toEqual([
@@ -30,9 +29,10 @@ describe("persona selector shell (#7838)", () => {
     ]);
     expect(select.value).toBe("admin");
     await act(async () => {
-      select.value = "admin";
+      select.value = "consumer";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    expect(localStorage.getItem(PERSONA_STORAGE_KEY)).toBe("admin");
+    expect(select.value).toBe("consumer");
+    expect(localStorage.length).toBe(0);
   });
 });

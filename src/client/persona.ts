@@ -3,8 +3,11 @@
  *
  * Personas and compositions come from the ONE registry
  * (nav-config.json personaCompositions via navConfig.ts); this
- * module only holds the caller's selected persona, persisted in
- * localStorage. Persona is a SETTINGS/view choice only (owner
+ * module only holds the caller's selected persona for this
+ * session, in memory. Nothing is stored: persona has nothing to
+ * do with storage, and a narrower view must never stick across
+ * reloads and hide existing functionality (owner 2026-12-23).
+ * Persona is a SETTINGS/view choice only (owner
  * correction 2026-12-23): it must never remove existing menus or
  * functionality by default, so the default is the full admin
  * composition and filtering happens only when the user explicitly
@@ -17,7 +20,6 @@ import { useEffect, useState } from "react";
 import {
   PERSONA_COMPOSITIONS,
   compositionAvailabilityIds,
-  isPersonaCompositionKey,
   type PersonaCompositionKey,
 } from "./navConfig";
 
@@ -26,27 +28,17 @@ export const PERSONA_KEYS = Object.keys(
   PERSONA_COMPOSITIONS,
 ) as PersonaKey[];
 export const DEFAULT_PERSONA: PersonaKey = "admin";
-// v2 key: resets selections persisted under the old consumer
-// default that hid existing menus/Ctrl+K entries (owner 2026-12-23).
-export const PERSONA_STORAGE_KEY = "cf_persona_v2";
 export const PERSONA_FORBIDDEN_CODE = "PERSONA_SURFACE_FORBIDDEN";
 
 const listeners = new Set<(persona: PersonaKey) => void>();
+let currentPersona: PersonaKey = DEFAULT_PERSONA;
 
 export function readPersona(): PersonaKey {
-  if (typeof window === "undefined") return DEFAULT_PERSONA;
-  try {
-    const saved = window.localStorage.getItem(PERSONA_STORAGE_KEY);
-    return isPersonaCompositionKey(saved) ? saved : DEFAULT_PERSONA;
-  } catch {
-    return DEFAULT_PERSONA;
-  }
+  return currentPersona;
 }
 
 export function writePersona(persona: PersonaKey): void {
-  try {
-    window.localStorage.setItem(PERSONA_STORAGE_KEY, persona);
-  } catch {}
+  currentPersona = persona;
   for (const listener of listeners) listener(persona);
 }
 

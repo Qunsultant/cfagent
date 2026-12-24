@@ -1,6 +1,6 @@
 /**
  * Header persona selector (#7838): consumer / tenant / platform /
- * admin, persisted, default admin (full composition; persona is a settings/view choice, never removes menus by default). One store (persona.ts);
+ * admin, session-only, default admin (full composition; persona is a settings/view choice, never removes menus by default). One store (persona.ts);
  * nav, sub-menus, Ctrl+K and the URL guard filter from it.
  */
 import { Select } from "./ui";
