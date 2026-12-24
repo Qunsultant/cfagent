@@ -1,4 +1,4 @@
-/* superseded-by: src/data/schemaComponent/doCatalogue.ts (#8142 batch cutover evidence; archived 2026-12-23) */
+/* @deprecated superseded-by: src/data/schemaComponent/doCatalogue.ts (#8142 batch cutover evidence; archived 2026-12-23) */
 /**
  * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
  * Superseded by the D1 schema (`src/data/drizzleSchema.ts` and

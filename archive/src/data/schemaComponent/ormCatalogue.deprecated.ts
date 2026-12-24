@@ -1,4 +1,4 @@
-/* superseded-by: src/data/schemaComponent/ormCatalogue.ts (#8142 batch cutover evidence; archived 2026-12-23) */
+/* @deprecated superseded-by: src/data/schemaComponent/ormCatalogue.ts (#8142 batch cutover evidence; archived 2026-12-23) */
 /**
  * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
  * Superseded by Drizzle (`src/data/drizzleSchema.ts`): one ORM.

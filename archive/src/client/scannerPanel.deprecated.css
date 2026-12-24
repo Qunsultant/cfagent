@@ -1,4 +1,4 @@
-/* superseded-by: src/client/scannerPanel.css (#8142 batch cutover evidence; archived 2026-12-23) */
+/* @deprecated superseded-by: src/client/scannerPanel.css (#8142 batch cutover evidence; archived 2026-12-23) */
 /**
  * DEPRECATED — S-U7 (#5178): renamed to scannerPanel.deprecated.css per gitops §22.
  * Superseded by src/client/components/ui/primitives.css (ui-* utilities) and

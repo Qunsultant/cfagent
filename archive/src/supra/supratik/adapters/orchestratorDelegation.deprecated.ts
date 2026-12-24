@@ -1,4 +1,4 @@
-/* superseded-by: src/supra/supratik/adapters/orchestratorDelegation.ts (#8142 batch cutover evidence; archived 2026-12-23) */
+/* @deprecated superseded-by: src/supra/supratik/adapters/orchestratorDelegation.ts (#8142 batch cutover evidence; archived 2026-12-23) */
 /**
  * SupraTik adapters — Deprecated orchestrator delegations, moved out of the agent file in place (never deleted). Each names its successor; the remaining callers are the named open decisions in #7215/#7614/#7615.
  *
