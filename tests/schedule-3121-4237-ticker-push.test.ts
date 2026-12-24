@@ -36,8 +36,13 @@ import {
   deleteUnifiedSchedule,
   triggerUnifiedSchedule,
   updateUnifiedSchedule,
+  pauseTickerPush,
+  readTickerPushRecord,
   requestTickerPushTrigger,
+  resumeTickerPush,
   saveTickerPushRecord,
+  setTickerPushInterval,
+  tickerPushRecordStore,
 } from "../src/services/unifiedScheduleManagement";
 import {
   handleMarketQuotesWebSocket,
@@ -48,9 +53,9 @@ import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
-  TickerAgent,
+  resolveTickerPushIntervalSeconds,
   resolveTickerPushStaleAfterIntervals,
-} from "../src/agents/ticker-agent";
+} from "../src/agents/tickerAgentName";
 import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 
 function source(rel: string): string {
@@ -112,22 +117,17 @@ function mkTick(symbol: string, price: number): any {
   };
 }
 
-/**
- * Instantiate the agent without a Durable Object runtime, the
- * ticker-test idiom (tests/ticker_idle_cancel_2443.test.ts): the
- * record RPCs under test touch only the D1 store through the shared
- * helpers — never ctx, never a schedule.
- *
- * Issue #6503 — the feed record lives in D1 now (the store is the D1
- * port over env.AGENT_DB), so the agent takes a MockD1Database.
- * Issue #6935 slice 2 — the agent keeps only the record RPCs; the
- * WS loop lives in `handleMarketQuotesWebSocket`, so the feed tests
- * below drive the handler, not the agent.
- */
+/** #8143 — D1-direct ticker-push control (retired TickerAgent RPC shape). */
 function bareAgent(mockD1?: MockD1Database): any {
-  const agent = Object.create(TickerAgent.prototype);
-  agent.env = mockD1 ? { AGENT_DB: mockD1 } : {};
-  return agent;
+  const store = tickerPushRecordStore(mockD1 ? ({ AGENT_DB: mockD1 } as never) : undefined);
+  const now = () => new Date().toISOString();
+  const fallback = () => resolveTickerPushIntervalSeconds(undefined);
+  return {
+    getTickerPushRecord: () => readTickerPushRecord(store),
+    pauseTickerPush: () => pauseTickerPush(store, now(), fallback()),
+    resumeTickerPush: () => resumeTickerPush(store, now(), fallback()),
+    setTickerPushInterval: (s: number) => setTickerPushInterval(store, s, now(), fallback()),
+  };
 }
 
 function tickerRecord(): UnifiedScheduleRecord {
@@ -375,7 +375,7 @@ describe("4237 the Worker handler records the feed (best-effort, never breaks th
     ws.close();
   });
 
-  it("exposes the record for the list route's RPC read", async () => {
+  it("exposes the record for the list route's D1 read", async () => {
     const mockD1 = new MockD1Database();
     const agent = bareAgent(mockD1);
     expect(await agent.getTickerPushRecord()).toBeNull();
@@ -646,16 +646,9 @@ describe("4237 list route appends the ticker row (best-effort)", () => {
   let ctx: any;
   let mockD1: MockD1Database;
 
-  function fakeTickerNamespace(record: UnifiedScheduleRecord | null, throwing = false) {
-    return {
-      idFromName: (_name: string) => "ticker-id",
-      get: (_id: unknown) => ({
-        getTickerPushRecord: async () => {
-          if (throwing) throw new Error("ticker DO unreachable");
-          return record;
-        },
-      }),
-    };
+  // #8143 — the list reads the record D1-direct; seed the D1 row.
+  async function seedTickerRecord(record: UnifiedScheduleRecord) {
+    await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.save(record);
   }
 
   beforeEach(() => {
@@ -689,17 +682,14 @@ describe("4237 list route appends the ticker row (best-effort)", () => {
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }
 
-  it("appends the ticker-push row with health when the ticker answers", async () => {
+  it("appends the ticker-push row with health when the record exists", async () => {
     const lastPushAt = new Date().toISOString();
-    ctx.env = {
-      AGENT_DB: mockD1,
-      TICKER_AGENT: fakeTickerNamespace(
-        tickerPushScheduleToRecord(
-          { intervalSeconds: 3000, armed: true, lastPushAt },
-          new Date(Date.now() - 1000).toISOString(),
-        ),
+    await seedTickerRecord(
+      tickerPushScheduleToRecord(
+        { intervalSeconds: 3000, armed: true, lastPushAt },
+        new Date(Date.now() - 1000).toISOString(),
       ),
-    };
+    );
     const body = await list();
     const row = body.schedules.find((s) => s.id === "ticker-push");
     expect(row).toBeDefined();
@@ -710,13 +700,7 @@ describe("4237 list route appends the ticker row (best-effort)", () => {
     expect(row?.health).toBe("healthy");
   });
 
-  it("omits the row (list still 200) when the ticker RPC throws", async () => {
-    ctx.env = { AGENT_DB: mockD1, TICKER_AGENT: fakeTickerNamespace(null, true) };
-    const body = await list();
-    expect(body.schedules.find((s) => s.id === "ticker-push")).toBeUndefined();
-  });
-
-  it("omits the row (list still 200) when no ticker binding exists", async () => {
+  it("omits the row (list still 200) when no ticker record exists", async () => {
     const body = await list();
     expect(body.schedules.find((s) => s.id === "ticker-push")).toBeUndefined();
   });
@@ -740,7 +724,9 @@ describe("4237 Schedules home renders the ticker row (source pins)", () => {
   });
 
   it("no per-push ledger rows: the ticker never writes through recordLedgerRun", () => {
-    const ticker = source("src/agents/ticker-agent.ts");
-    expect(ticker).not.toContain("recordLedgerRun");
+    // #8143 — the class is archived; the successor helpers write no ledger rows.
+    const helpers = source("src/services/unifiedScheduleManagement.ts");
+    const tickerSection = helpers.slice(helpers.indexOf("TICKER_PUSH_RECORD_ID"));
+    expect(tickerSection).not.toContain("recordLedgerRun");
   });
 });

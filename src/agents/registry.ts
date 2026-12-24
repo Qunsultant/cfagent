@@ -275,18 +275,6 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
       "Landed after the mesh survey base (migration v12). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169; see src/types.ts) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary, while the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production). The former REST fallback path (AiSearchInstanceService over AI_SEARCH_ENDPOINT) was retired by #3342: the service is a deprecated shim and the var is deleted from wrangler.jsonc and src/types.ts. Chat reach (G1, verified in #2351): the chat turn already reaches this agent through the ai_search_agent_search command (#2250, src/mcps/openaimp/cloudflareAgentCommands.ts) — a typed stub over the AI_SEARCH_AGENT binding on the fixed service instance \"aisearch\", threading the turn's session login as callerLogin so report-type results are served only to their owner. No mesh-door command is added for it: a second door to the same agent would be a parallel implementation.",
   },
   {
-    className: "TickerAgent",
-    kind: "agent",
-    base: "PortThink",
-    bindings: ["TICKER_AGENT"],
-    sourceFile: "src/agents/ticker-agent.ts",
-    role: "Public market-quotes tape: one shared instance (\"ticker\") broadcasting quote ticks over WebSocket (#2230).",
-    status: "live",
-    statusReason:
-      "Bound on TICKER_AGENT; the public quotes tape broadcast is live; no recorded degradation.",
-    notes: "Landed after the mesh survey base (migration v11). Not routed through routeAgentRequest; no A2A surface.",
-  },
-  {
     className: "SandboxAgent",
     kind: "agent",
     base: "PortThink",
@@ -482,17 +470,6 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
       "Results are labelled with their serving path; report-type results are owner-bound to the caller's login and withheld on a missing or mismatched login (fail-safe).",
-  },
-  {
-    className: "TickerAgent",
-    did: null,
-    identitySource:
-      "A single shared instance (\"ticker\") addressed directly by server.ts. No per-user identity by design: the tape is public, with no auth and no audit (the #2230 posture).",
-    a2aSurfaces: [],
-    meshCredentials: [],
-    credentialPosture: NO_A2A_CREDENTIAL_POSTURE,
-    attribution:
-      "No attribution: the class keeps no audit and asserts no identity.",
   },
   {
     className: "SandboxAgent",
@@ -1934,48 +1911,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     reason:
       "Turn-capable class, but no facet delegation from the orchestrator exists, and adding one is a behavior change, not an exposure fix. Its doors are the catalog command (chat + MCP) and A2A.",
   },
-  // -- TickerAgent --------------------------------------------------------
-  {
-    className: "TickerAgent",
-    door: "chat-turn",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "The tape is a client-facing broadcast; a chat turn holds no subscription to it. In-turn quote reads come from the market-data commands over the quote services.",
-  },
-  {
-    className: "TickerAgent",
-    door: "http-routes",
-    status: "exposed",
-    operations: [],
-    gate: "None by design — the tape is public (no auth and no audit, survey M10); that posture is the capability's own, recorded here rather than silently inherited.",
-    notes:
-      "The WebSocket route /api/market/quotes/ws (+ /api/market-data/ and /api/foss/ aliases) terminates on the single shared \"ticker\" instance: subscribe → snapshot, 5s ticks, per-connection state.",
-  },
-  {
-    className: "TickerAgent",
-    door: "mcp",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "No catalog command addresses this class; quote reads exist as market-data commands over the services.",
-  },
-  {
-    className: "TickerAgent",
-    door: "a2a",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "The capability is a streaming, per-connection WebSocket broadcast — A2A's authenticated request/response dispatch cannot carry it, and putting the bearer gate in front of a deliberately public tape would change the capability's gate rather than carry it. Quote reads are already served on the MCP and HTTP doors.",
-  },
-  {
-    className: "TickerAgent",
-    door: "agent-as-a-tool",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "No turn ever runs on this class (its turn facet is inert by design, #2230); there is no facet to delegate.",
-  },
+  // -- TickerAgent: retired #8143 (D1-direct record, Worker WS accept) --
   // -- SandboxAgent -------------------------------------------------------
   {
     className: "SandboxAgent",

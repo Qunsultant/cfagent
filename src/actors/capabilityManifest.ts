@@ -409,7 +409,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   // #5828: retired tombstone — explicit record, no live capability;
   // successor is SupraRes stage services over doors.
   ScreenerAgent: {},
-  TickerAgent: {},
+  // #8143: TickerAgent retired — no capability record remains.
   SandboxAgent: {
     sandbox: entry(
       "unavailable",

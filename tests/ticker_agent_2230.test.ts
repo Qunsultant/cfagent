@@ -1,6 +1,13 @@
 /** @vitest-environment node */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { TickerAgent } from "../src/agents/ticker-agent";
+import {
+  pauseTickerPush,
+  readTickerPushRecord,
+  resumeTickerPush,
+  setTickerPushInterval,
+  tickerPushRecordStore,
+} from "../src/services/unifiedScheduleManagement";
+import { resolveTickerPushIntervalSeconds } from "../src/agents/tickerAgentName";
 import {
   handleMarketQuotesWebSocket,
   liveMarketCache,
@@ -63,20 +70,23 @@ function mkTick(symbol: string, price: number): any {
 }
 
 /**
- * Instantiate the agent without a Durable Object runtime: the record
- * RPCs under test touch only the D1 store through the shared helpers —
- * never ctx, never a schedule.
- *
- * Issue #6935 slice 2 — the WS loop moved out of the agent into
- * `handleMarketQuotesWebSocket` (the single implementation). The
- * subscribe / unsubscribe / ping / tick tests below drive the handler
- * directly; the agent keeps only the ticker-push record RPCs.
+ * Issue #8143 — the TickerAgent DO is retired; the record control
+ * under test is the D1-direct helper set the Schedules routes call.
+ * The WS loop lives in `handleMarketQuotesWebSocket` (#6935 slice 2).
  */
+/** #8143 — D1-direct ticker-push control (retired TickerAgent RPC shape). */
 function bareAgent(mockD1?: MockD1Database): any {
-  const agent = Object.create(TickerAgent.prototype);
-  agent.env = mockD1 ? { AGENT_DB: mockD1 } : {};
-  return agent;
+  const store = tickerPushRecordStore(mockD1 ? ({ AGENT_DB: mockD1 } as never) : undefined);
+  const now = () => new Date().toISOString();
+  const fallback = () => resolveTickerPushIntervalSeconds(undefined);
+  return {
+    getTickerPushRecord: () => readTickerPushRecord(store),
+    pauseTickerPush: () => pauseTickerPush(store, now(), fallback()),
+    resumeTickerPush: () => resumeTickerPush(store, now(), fallback()),
+    setTickerPushInterval: (s: number) => setTickerPushInterval(store, s, now(), fallback()),
+  };
 }
+
 
 describe("Market quotes WebSocket, single implementation (Issue #2230, #6935 slice 2)", () => {
   beforeEach(() => {
@@ -146,11 +156,9 @@ describe("Market quotes WebSocket, single implementation (Issue #2230, #6935 sli
   });
 });
 
-describe("TickerAgent record RPCs (Issue #2230, #6935 slice 2)", () => {
-  it("onStart is an explicit no-op: no turns, no schedule to reconcile", async () => {
+describe("Ticker-push record control, D1-direct (Issue #2230, #8143)", () => {
+  it("no record exists before the first control write", async () => {
     const agent = bareAgent(new MockD1Database());
-    await expect(agent.onStart()).resolves.toBeUndefined();
-    // The no-op writes nothing: no record appears.
     expect(await agent.getTickerPushRecord()).toBeNull();
   });
 
@@ -173,7 +181,7 @@ describe("TickerAgent record RPCs (Issue #2230, #6935 slice 2)", () => {
     expect((await agent.getTickerPushRecord())?.definition.intervalSeconds).toBe(900);
   });
 
-  it("with no store the RPCs no-op best-effort (test doubles)", async () => {
+  it("with no store the helpers no-op best-effort (test doubles)", async () => {
     const agent = bareAgent();
     await expect(agent.pauseTickerPush()).resolves.toEqual({ ok: true });
     await expect(agent.resumeTickerPush()).resolves.toEqual({ ok: true });

@@ -178,8 +178,8 @@
       // via PortThink; server.ts already exports both classes).
       { "name": "BROWSER_AGENT", "class_name": "BrowserAgent" },
       { "name": "SLACK_AGENT", "class_name": "SlackAgent" },
-      // Issue #2230 — TickerAgent DO (market quotes WebSocket, PortThink)
-      { "name": "TICKER_AGENT", "class_name": "TickerAgent" },
+      // Issue #8143 — TickerAgent retired: quotes WS is a Worker accept
+      // (marketStream.ts), ticker-push record is D1-direct; v20 deletes class.
       // Issue #2223 — AiSearchAgent DO (AI Search as an agent: namespace
       // binding primary, REST fallback; the MCP path is deliberately
       // unconfigured — owner decision, no public endpoint). The
@@ -270,7 +270,12 @@
     // new_sqlite_classes entry above stays.
     { "tag": "v18", "deleted_classes": ["ScreenerAgent"] },
     // Issue #7153 — ReportAssetAgent retired to archive; SupraDoc doors serve.
-    { "tag": "v19", "deleted_classes": ["ReportAssetAgent"] }
+    { "tag": "v19", "deleted_classes": ["ReportAssetAgent"] },
+    // Issue #8143 — TickerAgent extraction: record control is D1-direct
+    // (unifiedScheduleManagement helpers via schedulesHandler), socket is
+    // the Worker accept; binding removed above, class deleted here.
+    // Historical v11 new_sqlite_classes entry stays (append-only history).
+    { "tag": "v20", "deleted_classes": ["TickerAgent"] }
   ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // broker credentials live on D1 (#7385), report PDFs

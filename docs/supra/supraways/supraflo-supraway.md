@@ -186,3 +186,8 @@ SupraFlo mechanism lives only under {core,ports,adapters,doors,seeds};
 seed definitions live in `seeds/` with a registered `SEED_SET` consumed by
 the generated SupraReg index; no `config/` parallel home. Enforcement:
 `tests/supraflo_home_rest_7948.test.ts` + seed-index pin.
+
+SupraWay (#8143): extract deterministic ownership to D1/services first,
+cut every caller over, prove zero callers both ways, then remove
+binding/Env/exports/registry and append `deleted_classes`; archive the
+class path-mirrored with the structured SupraOne evidence record.
