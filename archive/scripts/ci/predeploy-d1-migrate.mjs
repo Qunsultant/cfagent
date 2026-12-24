@@ -1,4 +1,4 @@
-// superseded-by: drizzle.config.ts (drizzle-kit migrate; vendor-agnostic)
+// @deprecated superseded-by: drizzle.config.ts (drizzle-kit migrate; vendor-agnostic)
 #!/usr/bin/env node
 /**
  * scripts/ci/predeploy-d1-migrate.mjs

@@ -1,4 +1,4 @@
-# superseded-by: .github/workflows/deploy.yml (migrations pre-deploy via drizzle-kit migrate); clean/reseed is a SupraFlo job (S7 #6125/#6897); Public.com MCP probe artifact had no consumer. Deprecated 2026-12-23 owner-directed.
+# @deprecated superseded-by: .github/workflows/deploy.yml (migrations pre-deploy via drizzle-kit migrate); clean/reseed is a SupraFlo job (S7 #6125/#6897); Public.com MCP probe artifact had no consumer. Deprecated 2026-12-23 owner-directed.
 name: Ops Dispatch
 
 # One manual-dispatch home for the operator utilities (#7712). The

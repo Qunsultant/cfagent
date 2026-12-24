@@ -1,4 +1,4 @@
-# DEPRECATED (#7712): superseded by .github/workflows/ops-dispatch.yml (d1-regenerate operation). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
+# @deprecated DEPRECATED (#7712): superseded by .github/workflows/ops-dispatch.yml (d1-regenerate operation). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 # Manual D1 regeneration dispatch — issue #7375.
 #
 # Regenerate prod `agentdb` from the One Master DDL, on demand, through the
