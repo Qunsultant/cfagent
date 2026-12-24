@@ -276,3 +276,11 @@ schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.
 
 DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.
+
+OrchestratorAgent DO-exit, Slack ingress (#8479): production
+`/slack/commands|slash`, `/slack|events`, `/slack/interactions` and
+`/api/trading/slack/test` are Worker-served via
+`handleSlackTradingIngress` over D1 (session identity
+`slack_<teamId>` / verified login preserved, NLQ scheduling armed
+through the SupraTik stub). No OrchestratorAgent DO dispatch on
+Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).

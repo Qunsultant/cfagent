@@ -47,7 +47,9 @@ import type { NLQSchedulingPort } from "./nlq/types";
 import { auditEventPort } from "@supra/aud";
 import { BrowserService } from "../services/browserAgent";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { slackSigningSecret, slackWebhookUrl } from "../config/envBindings";
+import { scheduledAgentBinding, slackSigningSecret, slackWebhookUrl } from "../config/envBindings";
+import { createLazyScheduledAgentStub } from "../supra/supratik/doors/scheduledAgentDoor";
+import type { ScheduledAgentScheduleStub } from "./orchestrator/nlqPorts";
 
 /**
  * The operations this dispatch serves. This constant is the
@@ -401,18 +403,66 @@ function slackWorkerAudit(
   })();
 }
 
-function refusingNlqSchedulingPort(): NLQSchedulingPort {
-  const refuse = (): never => {
-    throw new BusinessError(
-      "NLQ scheduling is unavailable on the SlackAgent host — schedules are hosted by the orchestrator instance that owns the channel ledger",
-    );
+/**
+ * NLQ scheduling arms through SupraTik (the ScheduledAgent
+ * "default" stub) — the exact stub OrchestratorAgent's
+ * nlqPortsContext used, now constructed Worker-side so Slack
+ * ingress needs no Orchestrator DO hop. Lazy: a missing
+ * SCHEDULED_AGENT binding fails closed at first schedule use,
+ * never at ingress construction.
+ */
+function slackNlqSchedulingPort(env: Env): NLQSchedulingPort {
+  const schedule = createLazyScheduledAgentStub<ScheduledAgentScheduleStub>(
+    scheduledAgentBinding(env),
+  );
+  const port: NLQSchedulingPort = {
+    schedule: (when, callback, payload, options) =>
+      schedule.schedule(when, callback, payload, options) as ReturnType<NLQSchedulingPort["schedule"]>,
+    scheduleEvery: (intervalSeconds, callback, payload) =>
+      schedule.scheduleEvery(intervalSeconds, callback, payload) as ReturnType<NLQSchedulingPort["scheduleEvery"]>,
+    cancelSchedule: (id) => schedule.cancelSchedule(id),
+    listSchedules: () =>
+      schedule.listSchedules() as ReturnType<NLQSchedulingPort["listSchedules"]>,
   };
-  return {
-    schedule: refuse,
-    scheduleEvery: refuse,
-    cancelSchedule: refuse,
-    listSchedules: refuse,
-  } as unknown as NLQSchedulingPort;
+  return port;
+}
+
+/**
+ * Worker-served Slack trading ingress: the shared channel handler
+ * (handleTradingIntegrationsRoutes) over D1 orm/audit, with the
+ * caller's session identity preserved (`slack_<teamId>` for the
+ * public webhook, the verified login for the test simulator).
+ * This is the one Slack ingress path — production /slack/* and
+ * /api/trading/slack/test call it directly; no OrchestratorAgent
+ * DO dispatch remains on either route.
+ */
+export async function handleSlackTradingIngress(
+  env: Env,
+  targetPath: "/trading/slack/command" | "/trading/slack/event" | "/trading/slack/interaction",
+  body: string,
+  contentType: string,
+  sessionKey: string,
+  extraHeaders?: Record<string, string>,
+): Promise<Response> {
+  const delegated = new Request(`https://agent.internal${targetPath}`, {
+    method: "POST",
+    headers: { "Content-Type": contentType, ...extraHeaders },
+    body,
+  });
+  const routeContext: TradingIntegrationsRouteDeps = {
+    env,
+    getOrm: () => slackWorkerOrm(env),
+    audit: (type, agent, payload) => slackWorkerAudit(env, type, agent, payload),
+    nlqSchedulingPort: () => slackNlqSchedulingPort(env),
+  };
+  const { handleTradingIntegrationsRoutes } = await import(
+    "../server/routes/handlers/tradingIntegrations"
+  );
+  const handled = await handleTradingIntegrationsRoutes(
+    undefined, undefined, routeContext, delegated,
+    new URL(delegated.url), targetPath, sessionKey,
+  );
+  return handled ?? Response.json({ error: `Not Found: ${targetPath}` }, { status: 404 });
 }
 
 export function createSlackWorkerExecutor(env: Env): SlackA2AExecutor {
@@ -506,24 +556,11 @@ export async function handleSlackHttpRequest(env: Env, request: Request): Promis
       contentType = "application/json";
       body = rawBody;
     }
-    const delegated = new Request(`https://agent.internal${targetPath}`, {
-      method: "POST",
-      headers: { "Content-Type": contentType },
-      body,
-    });
-    const routeContext: TradingIntegrationsRouteDeps = {
+    return handleSlackTradingIngress(
       env,
-      getOrm: () => slackWorkerOrm(env),
-      audit: (type, agent, payload) => slackWorkerAudit(env, type, agent, payload),
-      
-      nlqSchedulingPort: () => refusingNlqSchedulingPort(),
-    };
-    const { handleTradingIntegrationsRoutes } = await import(
-      "../server/routes/handlers/tradingIntegrations"
+      targetPath as "/trading/slack/command" | "/trading/slack/event" | "/trading/slack/interaction",
+      body, contentType, SLACK_WORKER_SESSION_KEY,
     );
-    const handled = await handleTradingIntegrationsRoutes(undefined, undefined, routeContext, delegated, new URL(delegated.url), targetPath, SLACK_WORKER_SESSION_KEY);
-    if (handled) return handled;
-    return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
   }
   if (path.endsWith("/transaction-snap") && request.method === "POST") {
     try {
