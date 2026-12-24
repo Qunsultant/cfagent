@@ -26,7 +26,7 @@ import {
   FEED_SCHEDULE_FILTER_LABEL,
   isFeedJobSchedule,
 } from "@supra/tik";
-import { SCHEDULE_LIST_FILTER_LABELS } from "../src/config/scheduleListModes";
+import { SCHEDULE_LIST_FILTER_LABELS } from "@supra/tik/config";
 
 describe("SupraTik feed schedules (#7523)", () => {
   it("names the feeds filter id and label", () => {

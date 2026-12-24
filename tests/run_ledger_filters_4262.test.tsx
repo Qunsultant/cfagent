@@ -27,7 +27,7 @@ import {
   DEFAULT_RUN_LEDGER_FILTERS,
   resolveRunLedgerDefaultFilter,
   resolveRunLedgerFilters,
-} from "../src/config/runLedgerModes";
+} from "@supra/tik/config";
 import {
   classifyRunKind,
   countRunsByKind,

@@ -25,8 +25,8 @@ import {
   DEFAULT_SCHEDULE_LIST_STATUSES,
   SCHEDULE_LIST_STATUS_LABELS,
   resolveScheduleListStatusFilters,
-} from "../src/config/scheduleListModes";
-import { resolveScheduleRowColumns } from "../src/config/scheduleRowModes";
+} from "@supra/tik/config";
+import { resolveScheduleRowColumns } from "@supra/tik/config";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const panel = readFileSync(join(here, "..", "src/client/SchedulesPanel.tsx"), "utf8");

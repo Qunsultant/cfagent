@@ -441,7 +441,7 @@ const ORCH = "agents/orchestrator.ts";
  *  #6482 (runaway alarm loop stop) adds the runPipelineJobSchedule
  *  recordScheduleCallbackRun wrapper + the alarms-port resolveFloor
  *  wiring + env pass-throughs (the floor itself lives in
- *  src/config/scheduleFrequencyFloor.ts; the class gains no logic) —
+ *  src/supra/supratik/config/scheduleFrequencyFloor.ts; the class gains no logic) —
  *  measured 4,112 lines / 189,365 B on the rebased tree, so budget
  *  lines rise to 4120 and bytes rise to 189_900, which keeps headroom
  *  for the next delegating wrapper rather than a 35 B margin.
