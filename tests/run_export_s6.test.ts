@@ -249,7 +249,7 @@ describe("one exporter (#1065 source pins)", () => {
   });
 
   it("every export call site imports the shared module", () => {
-    for (const f of ["src/client/ScreenerResultsView.tsx","src/client/ScannerPanel.tsx","src/client/options/DiscoveryRunsPanel.tsx","src/client/options/LlmOptionsIdeasPanel.tsx","src/client/options/LlmStrategyEvalModal.tsx","src/client/options/OptionsDataDownloadDropdown.tsx"]) {
+    for (const f of ["src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx","src/client/ScannerPanel.tsx","src/client/options/DiscoveryRunsPanel.tsx","src/client/options/LlmOptionsIdeasPanel.tsx","src/client/options/LlmStrategyEvalModal.tsx","src/client/options/OptionsDataDownloadDropdown.tsx"]) {
       expect(readSrc(f), f).toContain('from "@supra/doc/client"');
     }
     // C2 (#1246): optionsDataExporter.tsx is deleted — its functions

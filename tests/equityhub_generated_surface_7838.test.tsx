@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { ScreenerResultsView, type ScreenerResultData } from "../src/client/ScreenerResultsView";
+import { ScreenerResultsView, type ScreenerResultData } from "@supra/exp";
 import { EQUITY_SCREENER_SECTIONS, SupraExpThemeProvider } from "@supra/exp";
 
 const row = {
@@ -78,7 +78,7 @@ describe("EquityHub generated surface (#7838)", () => {
   it("EquityHub renders the surface carrying generated sections", () => {
     const hub = readFileSync(join(__dirname, "../src/client/EquityHub.tsx"), "utf8");
     expect(hub).toContain("<ScreenerResultsView");
-    const view = readFileSync(join(__dirname, "../src/client/ScreenerResultsView.tsx"), "utf8");
+    const view = readFileSync(join(__dirname, "../src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx"), "utf8");
     expect(view).toContain("GeneratedTableSection");
     expect(view).not.toContain("<Table");
   });

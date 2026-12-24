@@ -228,3 +228,41 @@ Consumption resolves in SupraReg with identity/context enforced at
 the door. Optimization measures record in SupraRec, SupraAud
 verdicts over the evidence, candidates promote only on verified
 net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
+
+## Priorities and residency convergence (owner direction 2026-12-23)
+
+Design follows the one plan (`docs/plans/supraexp-plan.md`, from
+`docs/documentation/templates/plans.md`; prior plans combined there
+and preserved in `archive/docs/plans/`). Priority order is design
+input, not commentary:
+
+1. **Research first.** Research surfaces (screener, results, reports)
+   are the generated core; brokerage and goals consume later.
+2. **Generation + individual deployment.** One Zod declaration
+   generates doors, catalogue, client and Fluent surface through the
+   seam; SupraExp deploys as its own Docker platform (#6946).
+   Frameworks/libraries over manual custom code; custom code needs
+   justification at the seam.
+3. **Residency convergence.** Baseline 2026-12-23: 108 files in
+   `src/supra/supraexp/` vs 484 in `src/client/`. Every slice moves
+   touched SupraExp code into `src/supra/supraexp/**` in the same PR
+   (capability residency), consumers import through the `@supra/exp`
+   barrel/doors only, old path archived identical with
+   superseded-by marker. Census outside the home goes down every
+   PR, never up; research code moves first.
+   First convergence slice: `ScreenerResultsView` moved from
+   `src/client/` to
+   `src/supra/supraexp/hubs/equityhub/run-report/custom/`,
+   exported through the barrel; EquityHub and SupraDoc runExport
+   consume it from `@supra/exp`; archive copy at
+   `archive/src/client/ScreenerResultsView.deprecated.tsx`. Remaining known
+   client imports from the resident file (`components/ui`,
+   `RegeneratePdfButton`) are named seams to converge in later
+   slices, not hidden.
+4. **SupraOne way + SupraOps way.** One implementation, proven;
+   operationalization automated (build/verify/deliver/release/
+   operate), duplicates and manual custom code removed on evidence.
+
+Proof per slice: census delta, related tests, standalone Docker
+build, rendered in owner Chrome with run scanned > 0 and exact coded
+error on failure. Merged is never working.

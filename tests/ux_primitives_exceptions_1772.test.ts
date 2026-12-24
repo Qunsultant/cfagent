@@ -81,7 +81,7 @@ const ZERO_PRIMITIVE_27 = [
   "src/client/components/MarketTickerTape.tsx",
   "src/client/components/AskAgentWidget.tsx",
   "src/client/ScannerPanel.tsx",
-  "src/client/ScreenerResultsView.tsx",
+  "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
   "src/client/ScreeningReviewPanel.tsx",
   "src/client/IvHistoryPanel.tsx",
   "src/client/options/RawContractsScreener.tsx",

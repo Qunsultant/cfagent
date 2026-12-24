@@ -114,7 +114,7 @@ deprecation in place, agent thins with every slice.
 
 | # | Issue | Slice | Enables | Status |
 |---|-------|-------|---------|--------|
-| 1 | #7838, #7788, #3835 | Research generated core: Fluent + schema-generated sections + persona, screener first | Research surfaces generated from one declaration, resident in supraexp/ | #8205/#8211 merged 2026-12-22; Docker/Chrome proof owed, merged != working |
+| 1 | #7838, #7788, #3835 | Research generated core: Fluent + schema-generated sections + persona, screener first | Research surfaces generated from one declaration, resident in supraexp/ | #8205/#8211 merged 2026-12-22; Docker/Chrome proof owed, merged != working; residency slice ScreenerResultsView -> supraexp run-report/custom, census 484->483 client files, design updated same PR |
 | 2 | #8257, #8258, #8259, #8272, #7972, #7945, #7946, #7947 | Derived census/invariants: URL, exactly-once sections, one picker definition, doc-sync, exact coded errors, persona enforcement, Ctrl+K generated | Generation proven by census, no hand lists/pins | Filed native under #7672; build per plan |
 | 3 | #6946, #7960 | Individual deployment: standalone SupraExp Docker platform | Independent deploy proof; standalone build is the residency test | Plan written; build awaits owner go |
 | 4 | #7793, #7950, #7016, #7011 | Doors/gates: remote MCP, command-registry retirement, first-attempt gate | Consumption through doors only; first-attempt merge | Open |
