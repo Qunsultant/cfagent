@@ -219,9 +219,16 @@ EOF
 # (fail closed) and never crashes the bundle.
 echo '{"absorption":[],"old_delta":[]}' > "$workdir/evolved.json"
 if [ "$all_merged" = "true" ]; then
-  REPO="$REPO" OLD_BASE_SHA="$old_base_sha" \
+  # Clause 6 large PR: patches from paginated pulls/files (compare API
+  # caps at 300 files, contents API at 1MB); content via git blob API
+  # by tree sha. JSON travels through files, never argv.
+  gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" \
+    --jq '.[] | {filename, patch}' 2>/dev/null | jq -s . \
+    > "$workdir/old-patches.json" || echo '[]' > "$workdir/old-patches.json"
+  REPO="$REPO" OLD_PR="$OLD_PR" OLD_BASE_SHA="$old_base_sha" \
     OLD_HEAD_SHA="$old_head_sha" OLD_FILES_FILE="$workdir/old-files.json" \
-    REMAINING_FILE="$remaining_file" \
+    OLD_PATCHES_FILE="$workdir/old-patches.json" \
+    REMAINING_FILE="$remaining_file" WORKDIR="$workdir" \
     SUCCESSORS_FILE="$workdir/successors.json" python3 - <<'PYEOF' > "$workdir/evolved.json" || echo '{"absorption":[],"old_delta":[]}' > "$workdir/evolved.json"
 import base64
 import json
@@ -230,11 +237,17 @@ import subprocess
 import sys
 import urllib.parse
 
+sys.path.insert(0, os.path.join(os.getcwd(), "scripts", "ci"))
+from superseded_classify import classify_delta, parse_hunks
+
 repo = os.environ["REPO"]
 old_base = os.environ["OLD_BASE_SHA"]
 old_head = os.environ["OLD_HEAD_SHA"]
+workdir = os.environ["WORKDIR"]
 with open(os.environ["OLD_FILES_FILE"], encoding="utf-8") as handle:
     old_files = json.load(handle)
+with open(os.environ["OLD_PATCHES_FILE"], encoding="utf-8") as handle:
+    patch_entries = json.load(handle)
 with open(os.environ["REMAINING_FILE"], encoding="utf-8") as handle:
     remaining = [line.strip() for line in handle if line.strip()]
 with open(os.environ["SUCCESSORS_FILE"], encoding="utf-8") as handle:
@@ -250,53 +263,45 @@ def gh_json(endpoint):
     return json.loads(out.stdout)
 
 
-def substantive(line):
-    text = line.strip()
-    return bool(text) and any(ch.isalnum() or ch in "_$#@<>=!&|+-*/%?:." for ch in text) \
-        and text.strip("{}()[];,") != ""
+def tree_blob_sha(path, tree_name):
+    tsv = os.path.join(workdir, f"tree-{tree_name}.tsv")
+    if not os.path.exists(tsv):
+        return ""
+    with open(tsv, encoding="utf-8") as handle:
+        for line in handle:
+            sha, _, candidate = line.rstrip("\n").partition("\t")
+            if candidate == path:
+                return sha
+    return ""
 
 
-def parse_hunks(patch):
-    """Substantive old-delta hunks: [{added: [...], removed: [...]}]."""
-    hunks = []
-    current = None
-    for raw in (patch or "").splitlines():
-        if raw.startswith("@@"):
-            if current and (current["added"] or current["removed"]):
-                hunks.append(current)
-            current = {"added": [], "removed": []}
-        elif current is not None and raw.startswith("+") and not raw.startswith("+++"):
-            if substantive(raw[1:]):
-                current["added"].append(raw[1:].strip())
-        elif current is not None and raw.startswith("-") and not raw.startswith("---"):
-            if substantive(raw[1:]):
-                current["removed"].append(raw[1:].strip())
-    if current and (current["added"] or current["removed"]):
-        hunks.append(current)
-    return hunks
-
-
-def content_lines(path, ref):
-    quoted = urllib.parse.quote(path)
-    data = gh_json(f"repos/{repo}/contents/{quoted}?ref={ref}")
+def content_text(path, ref, tree_name):
+    """Git blob API by tree sha (no 1MB contents cap); contents fallback."""
+    sha = tree_blob_sha(path, tree_name)
+    try:
+        if sha:
+            data = gh_json(f"repos/{repo}/git/blobs/{sha}")
+        else:
+            quoted = urllib.parse.quote(path)
+            data = gh_json(f"repos/{repo}/contents/{quoted}?ref={ref}")
+    except Exception:
+        return None
     encoded = "".join((data.get("content") or "").split())
     if not encoded:
         return None
-    text = base64.b64decode(encoded).decode("utf-8", errors="replace")
-    return {line.strip() for line in text.splitlines()}
+    return base64.b64decode(encoded).decode("utf-8", errors="replace")
 
 
-try:
-    compare = gh_json(f"repos/{repo}/compare/{old_base}...{old_head}")
-except Exception as exc:  # fail closed: no patch, no evolved evidence
-    print(f"successor-evolved: compare unavailable: {exc}", file=sys.stderr)
-    print(json.dumps({"absorption": [], "old_delta": []}))
-    sys.exit(0)
-
-patches = {
-    entry.get("filename"): entry.get("patch")
-    for entry in compare.get("files") or []
-}
+patches = {e.get("filename"): e.get("patch") for e in patch_entries}
+if not any(patches.values()):
+    try:
+        compare = gh_json(f"repos/{repo}/compare/{old_base}...{old_head}")
+        patches = {
+            entry.get("filename"): entry.get("patch")
+            for entry in compare.get("files") or []
+        }
+    except Exception as exc:
+        print(f"successor-evolved: patches unavailable: {exc}", file=sys.stderr)
 
 old_delta = []
 absorption = []
@@ -312,28 +317,21 @@ for path in old_files:
         )
     if path not in remaining or not hunks:
         continue
-    # Shared-file only: a successor must have changed this file.
-    covered = set()
+    merge_texts = []
     contributing = []
     for successor in successors:
-        if path not in (successor.get("files") or []):
-            continue
-        try:
-            lines = content_lines(path, successor["merge_commit"])
-        except Exception:
-            lines = None
-        if lines is None:
-            continue
-        for index, hunk in enumerate(hunks):
-            if index in covered:
-                continue
-            if all(line in lines for line in hunk["added"]) and all(
-                line not in lines for line in hunk["removed"]
-            ):
-                covered.add(index)
-                if successor["pr"] not in contributing:
-                    contributing.append(successor["pr"])
-    if len(covered) == len(hunks) and contributing:
+        text = content_text(
+            path, successor["merge_commit"], str(successor["pr"])
+        )
+        if text is not None:
+            merge_texts.append(text)
+            contributing.append(successor["pr"])
+    if not merge_texts:
+        continue
+    base_text = content_text(path, old_base, "old-base") or ""
+    outcome = classify_delta(path, patches.get(path), merge_texts, base_text)
+    shared = any(path in (s.get("files") or []) for s in successors)
+    if outcome and contributing and (shared or outcome["kind"] != "successor-evolved"):
         merge_trees = ", ".join(
             f"#{s['pr']}@{s['merge_commit']}"
             for s in successors
@@ -342,18 +340,16 @@ for path in old_files:
         absorption.append(
             {
                 "path": path,
-                "kind": "successor-evolved",
+                "kind": outcome["kind"],
                 "successor_prs": contributing,
-                "hunks_total": len(hunks),
-                "hunks_covered": len(covered),
-                "delta_lines_total": lines_total,
-                "delta_lines_covered": lines_total,
+                "hunks_total": outcome["hunks_total"],
+                "hunks_covered": outcome["hunks_covered"],
+                "delta_lines_total": outcome["delta_lines_total"],
+                "delta_lines_covered": outcome["delta_lines_covered"],
                 "evidence": (
-                    f"successor-evolved shared file: all {len(hunks)} "
-                    f"old-delta hunk(s) vs old base {old_base} "
-                    f"({lines_total} substantive delta lines: added "
-                    "present, removed absent) covered in successor "
-                    f"merge tree union {merge_trees}"
+                    outcome["evidence"]
+                    + f" vs old base {old_base}; successor merge tree "
+                    f"union {merge_trees}"
                 ),
             }
         )

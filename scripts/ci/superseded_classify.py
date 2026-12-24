@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Classify old-delta absorption clauses 2-5 (#8112, CAIO mapping).
+
+Pure function over (patch, merge-tree texts, old-base text): no I/O in
+classify_delta, so fixtures prove PASS absorbed / FAIL unabsorbed.
+CLI: JSON stdin {path,patch,merge_texts,base_text} -> JSON stdout
+{kind,evidence,hunks_total,hunks_covered,delta_lines_total,
+delta_lines_covered} or {} when no clause covers every hunk (fail closed).
+
+Clauses:
+ 2 import-only delta: added-import symbols absent from merge file
+   (obsolete-import) or imported there from any specifier
+   (import-rewire); used-but-not-imported FAILS.
+ 3 evolved v2: comment-only stripped, removed lines multiplicity-aware
+   vs old base, import hunks judged by symbol.
+ 4 census: same key in merge tree, value may differ; key absent FAILS.
+ 5 same-site: unique context anchor in merge tree + removed absent +
+   added shares an identifier with removed/context; no anchor FAILS.
+"""
+import json
+import re
+import sys
+from collections import Counter
+
+IMPORT_RE = re.compile(
+    r"^\s*(?:import\s+(?:type\s+)?(?:[^'\"]+?\s+from\s+)?['\"][^'\"]+['\"]"
+    r"|export\s+(?:type\s+)?(?:\*|\{[^}]*\})\s+from\s+['\"][^'\"]+['\"]"
+    r"|(?:const|let|var)\s+[^=]+=\s*require\(['\"][^'\"]+['\"]\))\s*;?\s*$"
+)
+COMMENT_RE = re.compile(r"^\s*(?://|/\*|\*|#|<!--|--\s)")
+CENSUS_RE = re.compile(
+    r"^\s*['\"]?([A-Za-z_$@][\w$@/.-]*)['\"]?\s*[:=]\s*(?:\d[\d_]*|['\"][^'\"]*['\"]|true|false|null|\[[^\]]*\])\s*,?\s*$"
+)
+CENSUS_TUPLE_RE = re.compile(
+    r"^\s*\[\s*['\"]([^'\"]+)['\"]\s*,\s*['\"]([^'\"]+)['\"]\s*,\s*\d+\s*\]\s*,?\s*$"
+)
+SPECIFIER_RE = re.compile(r"^\s*(?:\}\s*)?from\s+['\"][^'\"]+['\"]\s*;?\s*$")
+
+
+def census_key(line):
+    tuple_match = CENSUS_TUPLE_RE.match(line)
+    if tuple_match:
+        return tuple_match.group(1)
+    match = CENSUS_RE.match(line)
+    return match.group(1) if match else None
+
+IDENT_RE = re.compile(r"[A-Za-z_$][\w$]*")
+KEYWORDS = {
+    "import", "from", "export", "type", "as", "const", "let", "var",
+    "return", "function", "if", "else", "new", "await", "async",
+}
+
+
+def substantive(line):
+    text = line.strip()
+    return bool(text) and text.strip("{}()[];,") != ""
+
+
+def is_comment(line):
+    return bool(COMMENT_RE.match(line)) or line.strip() in ("*/", "-->")
+
+
+def parse_hunks(patch):
+    hunks, current = [], None
+    for raw in (patch or "").splitlines():
+        if raw.startswith("@@"):
+            if current and (current["added"] or current["removed"]):
+                hunks.append(current)
+            current = {"added": [], "removed": [], "context": []}
+        elif current is None or raw.startswith(("+++", "---")):
+            continue
+        elif raw.startswith("+"):
+            if substantive(raw[1:]) and not is_comment(raw[1:]):
+                current["added"].append(raw[1:].strip())
+        elif raw.startswith("-"):
+            if substantive(raw[1:]) and not is_comment(raw[1:]):
+                current["removed"].append(raw[1:].strip())
+        elif raw.startswith(" "):
+            if substantive(raw[1:]):
+                current["context"].append(raw[1:].strip())
+    if current and (current["added"] or current["removed"]):
+        hunks.append(current)
+    return hunks
+
+
+def import_symbols(line):
+    """Symbols an import/export-from line binds or re-exports."""
+    symbols = []
+    brace = re.search(r"\{([^}]*)\}", line)
+    if brace:
+        for part in brace.group(1).split(","):
+            part = re.sub(r"^\s*type\s+", "", part.strip())
+            if not part:
+                continue
+            alias = re.split(r"\s+as\s+", part)
+            symbols.append(alias[-1].strip())
+    head = re.match(
+        r"^\s*import\s+(?:type\s+)?([A-Za-z_$][\w$]*)\s*(?:,|from\b)", line
+    )
+    if head:
+        symbols.append(head.group(1))
+    ns = re.search(r"\*\s+as\s+([A-Za-z_$][\w$]*)", line)
+    if ns:
+        symbols.append(ns.group(1))
+    req = re.match(r"^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=", line)
+    if req:
+        symbols.append(req.group(1))
+    return [s for s in symbols if s and s not in KEYWORDS]
+
+
+def imported_symbols(text):
+    symbols = set()
+    for match in re.finditer(
+        r"(?ms)^\s*(?:import|export)\s+(?:type\s+)?(\{[^}]*\}|\*\s+as\s+\w+|[A-Za-z_$][\w$]*)"
+        r"(?:\s*,\s*\{[^}]*\})?\s+from\s+['\"][^'\"]+['\"]",
+        text,
+    ):
+        symbols.update(import_symbols(match.group(0).replace("\n", " ")))
+    for line in text.splitlines():
+        if IMPORT_RE.match(line.strip()):
+            symbols.update(import_symbols(line.strip()))
+    return symbols
+
+
+def classify_delta(path, patch, merge_texts, base_text=""):
+    hunks = parse_hunks(patch)
+    if not merge_texts:
+        return None
+    if not hunks:
+        delta = [
+            raw[1:].strip()
+            for raw in (patch or "").splitlines()
+            if raw[:1] in "+-" and not raw.startswith(("+++", "---"))
+            and raw[1:].strip()
+        ]
+        if delta and all(is_comment(line) for line in delta):
+            return {
+                "kind": "successor-evolved",
+                "evidence": "successor-evolved: comment-only old-delta "
+                "hunk(s) (1 hunk, 1 delta line) stripped",
+                "hunks_total": 1,
+                "hunks_covered": 1,
+                "delta_lines_total": 1,
+                "delta_lines_covered": 1,
+            }
+        return None
+    merge_text = "\n".join(merge_texts)
+    merge_lines = Counter(
+        line.strip() for text in merge_texts for line in text.splitlines()
+    )
+    base_lines = Counter(
+        line.strip() for line in (base_text or "").splitlines()
+    )
+    imported = imported_symbols(merge_text)
+    all_added = [l for h in hunks for l in h["added"]]
+    all_removed = [l for h in hunks for l in h["removed"]]
+    lines_total = len(all_added) + len(all_removed)
+    if lines_total == 0:
+        return None
+
+    def result(kind, detail):
+        return {
+            "kind": kind,
+            "evidence": (
+                f"{kind}: all {len(hunks)} old-delta hunk(s) "
+                f"({lines_total} substantive delta lines) {detail}"
+            ),
+            "hunks_total": len(hunks),
+            "hunks_covered": len(hunks),
+            "delta_lines_total": lines_total,
+            "delta_lines_covered": lines_total,
+        }
+
+    # Clause 2a: specifier-only line of a multiline import; symbols
+    # are the hunk context identifiers.
+    if all(SPECIFIER_RE.match(l) for l in all_added + all_removed):
+        context_symbols = [
+            re.sub(r"^type\s+", "", line.rstrip(","))
+            for h in hunks
+            for line in h["context"]
+            if re.match(r"^(?:type\s+)?[A-Za-z_$][\w$]*,$", line)
+        ]
+        if context_symbols and all(
+            s in imported
+            or not re.search(rf"\b{re.escape(s)}\b", merge_text)
+            for s in set(context_symbols)
+        ):
+            kind = (
+                "import-rewire"
+                if any(s in imported for s in set(context_symbols))
+                else "obsolete-import"
+            )
+            return result(
+                kind,
+                f"multiline import specifier only; context symbols "
+                f"{sorted(set(context_symbols))} absent or imported in "
+                "successor merge tree",
+            )
+        return None
+
+    # Clause 2: import/export-from-only delta, judged by symbol.
+    if all(IMPORT_RE.match(l) for l in all_added + all_removed):
+        added_symbols = [s for l in all_added for s in import_symbols(l)]
+        if not added_symbols:
+            # Side-effect / removal-only import delta: covered iff the
+            # added specifiers are gone or the removed ones stay gone.
+            if all(merge_lines[l] > 0 for l in all_added) and all_added:
+                return result(
+                    "import-rewire",
+                    "added import/export specifiers present in "
+                    "successor merge tree",
+                )
+            if all(merge_lines[l] == 0 for l in all_removed):
+                if all_added and all(merge_lines[l] == 0 for l in all_added):
+                    return result(
+                        "obsolete-import",
+                        "side-effect import absent in successor merge tree",
+                    )
+                if not all_added:
+                    return result(
+                        "obsolete-import",
+                        "removed import stays absent in successor merge tree",
+                    )
+            return None
+        absent, rewired, dangling = [], [], []
+        for symbol in added_symbols:
+            if symbol in imported:
+                rewired.append(symbol)
+            elif not re.search(rf"\b{re.escape(symbol)}\b", merge_text):
+                absent.append(symbol)
+            else:
+                dangling.append(symbol)  # used but not imported: FAIL
+        if dangling:
+            return None
+        if rewired and not absent:
+            return result(
+                "import-rewire",
+                f"symbols {sorted(set(rewired))} imported in successor "
+                "merge tree (any specifier)",
+            )
+        if absent and not rewired:
+            return result(
+                "obsolete-import",
+                f"symbols {sorted(set(absent))} absent/unused in "
+                "successor merge tree",
+            )
+        return result(
+            "import-rewire",
+            f"symbols rewired {sorted(set(rewired))}, obsolete "
+            f"{sorted(set(absent))} in successor merge tree",
+        )
+
+    # Clause 4: census/count-only delta, same key, value may differ.
+    census_keys = []
+    census_only = True
+    for line in all_added + all_removed:
+        key = census_key(line)
+        if not key:
+            census_only = False
+            break
+        census_keys.append(key)
+    if census_only and census_keys:
+        if all(key in merge_text for key in set(census_keys)):
+            return result(
+                "census-evolved",
+                f"keys {sorted(set(census_keys))} present in successor "
+                "merge tree (values may differ)",
+            )
+        # key absent: fall through to evolved; still FAIL if uncovered
+
+    # Clauses 3+5: evolved v2 per hunk.
+    for hunk in hunks:
+        for line in hunk["added"]:
+            if merge_lines[line] > 0:
+                continue
+            if IMPORT_RE.match(line):
+                symbols = import_symbols(line)
+                if symbols and all(
+                    s in imported
+                    or not re.search(rf"\b{re.escape(s)}\b", merge_text)
+                    for s in symbols
+                ):
+                    continue
+                return None
+            key = census_key(line)
+            if key and key in merge_text:
+                continue
+            # Clause 5 same-site: unique anchor + removed absent +
+            # shared identifier between added and removed/context.
+            anchors = [c for c in hunk["context"] if merge_lines[c] == 1]
+            removed_absent = all(
+                merge_lines[r] == 0 for r in hunk["removed"]
+            )
+            shared = (
+                set(IDENT_RE.findall(line)) - KEYWORDS
+            ) & set(
+                IDENT_RE.findall(
+                    " ".join(hunk["removed"] + hunk["context"])
+                )
+            )
+            if anchors and removed_absent and shared:
+                continue
+            return None
+        for line in hunk["removed"]:
+            if merge_lines[line] == 0:
+                continue
+            if IMPORT_RE.match(line):
+                symbols = import_symbols(line)
+                if symbols and all(s not in imported for s in symbols):
+                    continue
+                if merge_lines[line] < base_lines[line]:
+                    continue
+                return None
+            # Multiplicity-aware: one occurrence removed vs old base
+            # covers a generic line still present elsewhere.
+            if base_lines[line] > 0 and merge_lines[line] < base_lines[line]:
+                continue
+            key = census_key(line)
+            if key and key in merge_text:
+                continue
+            return None
+    return result(
+        "successor-evolved",
+        "covered in successor merge tree union (evolved v2: "
+        "comment-stripped, multiplicity-aware, import-by-symbol, "
+        "census-key, same-site anchor)",
+    )
+
+
+def main():
+    payload = json.load(sys.stdin)
+    outcome = classify_delta(
+        payload.get("path", ""),
+        payload.get("patch", ""),
+        payload.get("merge_texts") or [],
+        payload.get("base_text", ""),
+    )
+    print(json.dumps(outcome or {}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

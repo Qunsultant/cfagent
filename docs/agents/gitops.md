@@ -1128,7 +1128,19 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      #8067/#8073/#8069 simulation failure), and a file that only
      reached main later was not absorbed by this successor. Security/money paths need
      equivalence approved by someone other than the proposer for
-     `deleted`/`obsolete` (claim comment author = approver ≠ proposer).
+     `deleted`/`obsolete` (claim comment author = approver ≠ proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO
+     mapping): import-only delta judged by symbol — `obsolete-import`
+     (added-import symbols absent/unused in the merge tree) or
+     `import-rewire` (imported there from any specifier);
+     used-but-not-imported FAILS. Evolved v2 strips comment-only lines,
+     judges removed lines multiplicity-aware vs old base and import
+     hunks by symbol; `census-evolved` needs the same key in the merge
+     tree (value may differ, absent key FAILS); same-site needs a
+     unique context anchor plus removed lines absent. Large PRs read
+     patches from paginated pulls/files and content via the git blob
+     API (compare 300-file / contents 1MB caps never truncate proof).
+     Security/money `obsolete-import` needs the approved equivalence
+     claim like `deleted`/`obsolete`.
    - **Joint successors** (content landed through several PRs, e.g.
      #7813 via #8242 + #8296): declare the set with a structured
      `Joint-Successors: #<a>, #<b>` line in the old PR or a successor

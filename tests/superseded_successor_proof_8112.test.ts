@@ -64,7 +64,12 @@ const jqIdx = args.indexOf("--jq");
 const jq = jqIdx >= 0 ? args[jqIdx + 1] : "";
 let m;
 if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
-  console.log((scenario.pulls[m[1]]?.files || []).join("\\n"));
+  if (jq.includes("patch")) {
+    for (const f of scenario.compare?.files || [])
+      console.log(JSON.stringify({ filename: f.filename, patch: f.patch }));
+  } else {
+    console.log((scenario.pulls[m[1]]?.files || []).join("\\n"));
+  }
 } else if (/\\/issues\\/\\d+\\/comments/.test(endpoint)) {
   // no comments
 } else if ((m = endpoint.match(/\\/pulls\\/(\\d+)$/))) {
@@ -88,6 +93,11 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
     truncated: false,
     tree: entries.map(([sha, p]) => ({ sha, path: p, type: "blob" })),
   }));
+} else if ((m = endpoint.match(/\\/git\\/blobs\\/(.+)$/))) {
+  const entry = Object.entries(scenario.blobs || {}).find(([, sha]) => sha === m[1]);
+  const key = entry ? entry[0] : "";
+  const text = (scenario.contents || {})[key] || "";
+  console.log(JSON.stringify({ content: Buffer.from(text).toString("base64") }));
 } else if (endpoint.includes("/compare/")) {
   if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
   console.log(JSON.stringify(scenario.compare));
@@ -956,5 +966,93 @@ describe("successor-proof verifier (#8112)", () => {
     expect(md.status).toBe(0);
     expect(md.stdout.length).toBeLessThan(65536);
     expect(md.stdout).toContain("more (500 total");
+  });
+});
+
+
+describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
+  const classifyPath = path.resolve(
+    __dirname,
+    "../scripts/ci/superseded_classify.py",
+  );
+  const classify = (payload: Record<string, unknown>) =>
+    JSON.parse(
+      execFileSync("python3", [classifyPath], {
+        input: JSON.stringify(payload),
+        encoding: "utf-8",
+      }),
+    );
+  const run = (patch: string, merge: string, baseText = "") =>
+    classify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: baseText });
+
+  it("obsolete-import: symbols absent in merge tree (#8067 meshDoorCommands)", () => {
+    const out = run(
+      "@@ -1,2 +1,3 @@\n ctx\n+import { OPTIONS_PIPELINE_STAGES, OptionsPipelineStage } from './x';\n",
+      "const a = 1;\n",
+    );
+    expect(out.kind).toBe("obsolete-import");
+  });
+  it("import-rewire: symbol imported from any specifier", () => {
+    const out = run(
+      "@@ -1 +1 @@\n-import { fetchAllUsStockListings } from './old';\n+import { fetchAllUsStockListings } from './new';\n",
+      "import { fetchAllUsStockListings } from './elsewhere';\nfetchAllUsStockListings();\n",
+    );
+    expect(out.kind).toBe("import-rewire");
+  });
+  it("fails used-but-not-imported and unabsorbed functional delta", () => {
+    expect(run("@@ -1 +1 @@\n+import { Foo } from './x';\n", "Foo();\n")).toEqual({});
+    expect(run("@@ -1 +1 @@\n+const feature = 1;\n", "const a = 1;\n")).toEqual({});
+  });
+  it("census-evolved same key value differs; absent key fails", () => {
+    expect(
+      run("@@ -1 +1 @@\n-  count: 41,\n+  count: 48,\n", "  count: 52,\n").kind,
+    ).toBe("census-evolved");
+    expect(
+      run("@@ -1 +1 @@\n-  count: 41,\n+  count: 48,\n", "  other: 1,\n"),
+    ).toEqual({});
+  });
+  it("same-site unique anchor passes; no anchor fails", () => {
+    const patch =
+      "@@ -1,3 +1,3 @@\n export function run(\n-  cb: OldCb,\n+  cb: NewCb,\n ) {}\n";
+    expect(run(patch, "export function run(\n  cb: NewerCb,\n) {}\n").kind).toBe(
+      "successor-evolved",
+    );
+    expect(
+      run("@@ -1 +1 @@\n-  cb: OldCb,\n+  cb: NewCb,\n", "  cb: NewerCb,\n"),
+    ).toEqual({});
+  });
+  it("multiplicity-aware removed generic line + comment strip", () => {
+    const out = run(
+      "@@ -1,3 +1,2 @@\n import {\n-  Foo,\n } from './x';\n",
+      "import {\n} from './x';\nconst y = {\n  Foo,\n};\n",
+      "import {\n  Foo,\n} from './x';\nconst y = {\n  Foo,\n};\n",
+    );
+    expect(out.kind).toBe("successor-evolved");
+  });
+  it("verifier accepts new kinds, sensitive obsolete-import needs approved claim", () => {
+    const entry = {
+      path: "src/a.ts",
+      kind: "obsolete-import",
+      successor_prs: [8248],
+      hunks_total: 1,
+      hunks_covered: 1,
+      delta_lines_total: 1,
+      delta_lines_covered: 1,
+      evidence: "obsolete-import: all 1 old-delta hunk(s) symbols absent",
+    };
+    const ok = runProof({
+      ...base,
+      old_files: ["src/a.ts"],
+      absorption: [entry],
+    });
+    expect(ok.status).toBe(0);
+    const sensitive = runProof({
+      ...base,
+      old_files: ["src/workflows/paymentWorkflow.ts"],
+      successor_files: ["src/a.ts"],
+      absorption: [{ ...entry, path: "src/workflows/paymentWorkflow.ts" }],
+    });
+    expect(sensitive.status).toBe(1);
+    expect(sensitive.stdout).toContain("security/money");
   });
 });

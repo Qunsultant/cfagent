@@ -316,7 +316,7 @@ SENSITIVE_PATH_RE = re.compile(
     r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub)"
 )
 
-ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete")
+ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete", "obsolete-import", "import-rewire", "census-evolved")
 
 # Structured obsolete claim, one per line in an old-PR comment:
 #   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
@@ -542,13 +542,13 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             problem = "moved absorption must name a different successor merge-tree path (moved_to)"
         elif kind in ("identical", "moved", "deleted") and not evidence:
             problem = f"{kind} absorption must name its evidence"
-        elif kind == "successor-evolved":
+        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved"):
             hunks_total = int(entry.get("hunks_total") or 0)  # type: ignore[arg-type]
             hunks_covered = int(entry.get("hunks_covered") or 0)  # type: ignore[arg-type]
             lines_total = int(entry.get("delta_lines_total") or 0)  # type: ignore[arg-type]
             lines_covered = int(entry.get("delta_lines_covered") or 0)  # type: ignore[arg-type]
             delta = old_delta.get(path)
-            if path not in successor_set:
+            if kind == "successor-evolved" and path not in successor_set:
                 problem = (
                     "successor-evolved absorption is shared-file evidence: "
                     "no successor in the set changed this file"
@@ -587,7 +587,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
         if (
             not problem
-            and kind in ("deleted", "obsolete")
+            and kind in ("deleted", "obsolete", "obsolete-import")
             and is_sensitive_path(path)
         ):
             if not (claim and claim["equivalence"]):
@@ -705,7 +705,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     if unabsorbed:
         reasons.append(
             "unabsorbed functional delta at successor merge (no identical/moved/"
-            "deleted/successor-evolved/obsolete evidence): "
+            "deleted/successor-evolved/obsolete/obsolete-import/import-rewire/census-evolved evidence): "
             + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)

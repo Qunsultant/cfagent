@@ -101,7 +101,19 @@ edits/import rewires do not un-absorb a carried file (the
 later was not absorbed by this successor. For security/money paths,
 `deleted`/`obsolete` additionally require the equivalence claim to be
 approved by someone other than the proposer (the claim comment's author is
-the approver; approver ≠ proposer). PASS posts the proof bundle,
+the approver; approver ≠ proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO
+mapping): import-only delta judged by symbol — `obsolete-import`
+(added-import symbols absent/unused in the merge tree) or
+`import-rewire` (imported there from any specifier);
+used-but-not-imported FAILS. Evolved v2 strips comment-only lines,
+judges removed lines multiplicity-aware vs old base and import
+hunks by symbol; `census-evolved` needs the same key in the merge
+tree (value may differ, absent key FAILS); same-site needs a
+unique context anchor plus removed lines absent. Large PRs read
+patches from paginated pulls/files and content via the git blob
+API (compare 300-file / contents 1MB caps never truncate proof).
+Security/money `obsolete-import` needs the approved equivalence
+claim like `deleted`/`obsolete`. PASS posts the proof bundle,
 auto-closes the old PR, and deletes its branch; mismatch alerts and does
 not close, and an unmerged successor leaves the old PR open. The watchdog
 accepts recorded proof only after re-verifying it — a `superseded` label
