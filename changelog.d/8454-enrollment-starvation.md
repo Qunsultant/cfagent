@@ -1,0 +1,3 @@
+### Fixed
+
+- **Merge-queue enrollment no longer starves (Qunsultant/cfagent#8454, under #7447):** `auto-merge-trusted.yml` concurrency is grouped per head branch with the watchdog sweep in its own group — one global group let the check-completion watchdog flood cancel pending gate-completion enroll runs before they started, leaving clean, required-green, auto-merge-labelled PRs unenqueued (#8420/#8428). A required check missing from the rollup now reads pending in `scripts/ci/enrollment-verdict.mjs`, so enrollment fails loud-pending and retries on the next gate completion instead of exiting green no-op at PR open; verdict-script fetch failure falls back pending, never silent green.

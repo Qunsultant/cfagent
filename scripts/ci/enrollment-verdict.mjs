@@ -12,8 +12,12 @@
 //   - advisory checks are excluded entirely: they never block, never
 //     count as pending, and are reported only as `advisoryIgnored`;
 //   - a required name missing from the rollup fails closed
-//     (verdict MISSING, never enroll) — as does an empty/missing
-//     requiredChecks config;
+//     (verdict MISSING, never enroll) and reads pending: not yet
+//     reported is not terminal, so enrollment fails loud-pending and
+//     retries on the next gate completion instead of exiting green
+//     no-op at PR open (#8454). An empty/missing requiredChecks config
+//     also fails closed MISSING, but not pending — that is a broken
+//     config, not checks still to come;
 //   - duplicate runs of one required name keep the #4501 rule: SUCCESS
 //     wins, then NEUTRAL, then SKIPPED; a cancelled run never decides
 //     unless it is the only run (then NOT_GREEN, never silently green);
@@ -77,7 +81,9 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks) {
   }
   const verdict =
     missing.length > 0 ? "MISSING" : failing.length > 0 || pending ? "NOT_GREEN" : "SUCCESS";
-  return { verdict, pending, missing, failing, advisoryIgnored };
+  // Missing = not yet reported = pending (#8454): the enroll job must
+  // fail loud-pending and retry, never exit green without a queue entry.
+  return { verdict, pending: pending || missing.length > 0, missing, failing, advisoryIgnored };
 }
 
 const isMain =
