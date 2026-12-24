@@ -23,7 +23,7 @@ import {
   applyMigrations,
   DRIZZLE_MIGRATIONS,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 
 import { createD1ProductDb, D1ProductAdapter } from "../src/data/d1ProductAdapter";
 import {

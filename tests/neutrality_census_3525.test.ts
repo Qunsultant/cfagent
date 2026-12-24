@@ -1561,7 +1561,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
-  ["src/agents/orchestrator/meshDoors.ts", "etrade", 26] // #8143 disposition: +2 preTrade door delegations (substring), net fleet shrink (deleted class rows removed),
+  ["src/agents/orchestrator/meshDoors.ts", "etrade", 26], // #8143 disposition: +2 preTrade door delegations (substring), net fleet shrink (deleted class rows removed)
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
   ["src/agents/orchestrator/meshDoors.ts", "yahoo", 12],
   // Issue #6983 INTEGRATION (raise 8 -> 9): the ports batch retires
@@ -1600,7 +1600,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the copilot must check verbatim — same disposition; its prose comment was
   // neutralized instead, so the row is the rule line alone.
   ["src/agents/prompts/stockCopilotPrompt.ts", "yahoo", 2],
-  ["src/agents/registry.ts", "etrade", 25] // #8143 disposition: successor naming in retired records, net shrink,
+  ["src/agents/registry.ts", "etrade", 25], // #8143 disposition: successor naming in retired records, net shrink
   ["src/agents/registry.ts", "public.com", 5],
   ["src/server/routes/handlers/agenticPayments.ts", "etrade", 4],
   // Issue #6983 INTEGRATION (raise 41 -> 42): the scoped-mode batch
@@ -1702,7 +1702,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #7606: the 9 etrade identifiers moved verbatim into the
   // SupraTik folders (1+5+1+1+2=10 with the surface signature);
   // code identifiers, not brand copy.
-  ["src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "etrade", 1],
+  ["src/supra/supratik/adapters/orchestratorDelegation.ts", "etrade", 1],
   ["src/supra/supratik/core/callbackExecution.ts", "etrade", 5],
   ["src/supra/supratik/core/contexts.ts", "etrade", 1],
   ["src/supra/supratik/doors/request.ts", "etrade", 1],
@@ -1716,7 +1716,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
-  ["src/agents/slackA2aDispatch.ts", "etrade", 16] // #8143 disposition: moved from deleted slackAgent.ts (13 removed), net shrink,
+  ["src/agents/slackA2aDispatch.ts", "etrade", 16], // #8143 disposition: moved from deleted slackAgent.ts (13 removed), net shrink
   ["src/agents/social/README.md", "etrade", 1],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "etrade", 1],
   ["src/agents/social/durableStores.ts", "etrade", 1],
@@ -1792,9 +1792,9 @@ const BASELINE: Array<[string, string, number]> = [
   // ("yahoo-finance") named verbatim — a data-bearing identifier.
   ["src/client/screeningAdapters.ts", "yahoo", 7],
   ["src/client/stockCopilotApi.ts", "alpaca", 1],
-  ["src/client/styles.deprecated.css", "alpaca", 8],
-  ["src/client/styles.deprecated.css", "etrade", 79],
-  ["src/client/styles.deprecated.css", "yahoo", 4],
+  ["src/client/styles.css", "alpaca", 8],
+  ["src/client/styles.css", "etrade", 79],
+  ["src/client/styles.css", "yahoo", 4],
   ["src/client/tenantProviders.ts", "alpaca", 10],
   ["src/client/tenantProviders.ts", "etrade", 4],
   ["src/client/tenantProviders.ts", "nasdaq", 1],
@@ -2043,7 +2043,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprasec/core/identity/iaaaMigration.ts", "etrade", 16],
   ["src/supra/suprasec/core/identity/index.ts", "etrade", 2],
   ["src/supra/suprasec/core/identity/index.ts", "interactive brokers / ibkr", 1],
-  ["src/supra/suprasec/index.ts", "etrade", 2],
+  ["src/supra/suprasec/index.ts", "etrade", 4], // #8142 baseline repair: SupraSec residency exports name the provider token ports (INTEGRATION), measured 4
   ["src/supra/suprasec/index.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprasec/registry.ts", "etrade", 1],
   ["src/supra/suprasec/registry.ts", "interactive brokers / ibkr", 1],
@@ -2835,7 +2835,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/components/UniversalChart.tsx", "polygon", 1],
   ["src/client/landing.ts", "polygon", 1],
   ["src/client/options/riskManagementEngine.ts", "etrade", 2],
-  ["src/client/options/strategyDiscovery.deprecated.css", "fidelity", 1],
+  ["src/client/options/strategyDiscovery.css", "fidelity", 1],
   ["src/client/tokens.css", "fidelity", 1],
   ["src/client/trading/strategyAutobuild.ts", "etrade", 1],
   ["src/config/curatedStockUniverse.json", "robinhood", 1],
@@ -3964,6 +3964,29 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/index.md", "fidelity", 1],
   ["docs/architecture/survey/index.md", "nasdaq", 1],
   ["docs/compliance/index.md", "etrade", 1],
+  // Baseline repair (#8142, 2026-12-24): rows landed on main by
+  // other lanes without census disposition; measured counts,
+  // dispositioned INTEGRATION (provider token/catalogue/config
+  // surfaces naming the provider is their job) / HISTORICAL
+  // (cicd record naming the public.com integration).
+  ["docs/architecture/domains/infrastructure/cicd.md", "public.com", 1],
+  ["src/supra/suprasec/adapters/createTokenPorts.ts", "etrade", 7],
+  ["src/supra/suprasec/adapters/createTokenPorts.ts", "interactive brokers / ibkr", 3],
+  ["src/supra/suprasec/adapters/d1CredentialAdapter.ts", "etrade", 5],
+  ["src/supra/suprasec/adapters/d1CredentialAdapter.ts", "interactive brokers / ibkr", 3],
+  ["src/supra/suprasec/adapters/inMemoryTokenFamilyAdapter.ts", "etrade", 6],
+  ["src/supra/suprasec/adapters/tokenFamilyKvImpl.ts", "etrade", 46],
+  ["src/supra/suprasec/ports/tokenPorts.ts", "etrade", 45],
+  ["src/supra/supratik/config/job-catalogue.json", "etrade", 1],
+  ["src/supra/supratik/config/job-catalogue.json", "nasdaq", 1],
+  ["src/supra/supratik/config/system-schedules.json", "etrade", 1],
+  ["src/trading/indexMembershipConfig.ts", "nasdaq", 3],
+  ["src/trading/options/flows/flowDisplay.ts", "etrade", 1],
+  ["src/trading/options/flows/flowDisplay.ts", "nasdaq", 1],
+  ["src/trading/screeningDescriptors.ts", "etrade", 6],
+  ["src/trading/screeningDescriptors.ts", "yahoo", 4],
+  ["src/trading/screeningDescriptors.ts", "nasdaq", 1],
+
 ];
 
 
