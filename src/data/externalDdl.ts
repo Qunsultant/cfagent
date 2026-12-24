@@ -7,7 +7,7 @@ import {
   RUNNER_BOOKKEEPING_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
-} from "./migrations/index.deprecated";
+} from "./migrations/index";
 import type {
   CatalogueEntry,
   SchemaPlane,
