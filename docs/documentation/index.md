@@ -46,7 +46,7 @@ document in the same PR fails named, unless the PR body declares
 
 | Trigger (PR touches) | Required document(s) in same PR |
 |---|---|
-| `src/supra/<cap>/**` capability code | `docs/supra/<cap>.md` **and** solution/design doc `docs/architecture/design/<cap>-design.md` — missing solution fails named |
+| `src/supra/<cap>/**` capability code | `docs/supra/<cap>.md` **and** solution/design doc `docs/architecture/solution/<cap>-design.md` — missing solution fails named |
 | `.github/workflows/**`, `scripts/ci/**` | CI/CD architecture or gitops rulebook |
 | `src/config/**`, `config/**` | SupraSet capability/design, gitops, or CI/CD doc |
 | `scripts/**` | gitops, process index, or CI/CD doc |
@@ -60,7 +60,7 @@ document in the same PR fails named, unless the PR body declares
 |---|---|
 | [templates/plans.md](templates/plans.md) | `docs/plans/<hub>-plans.md` — always first |
 | [templates/architecture.md](templates/architecture.md) | `docs/architecture/<domain>/<hub>-architecture.md` |
-| [templates/design.md](templates/design.md) | `docs/architecture/design/<hub>-design.md` |
+| [templates/design.md](templates/design.md) | `docs/architecture/solution/<hub>-design.md` |
 | [templates/capability.md](templates/capability.md) | Capability document (never absorbed into hub documents) |
 | [templates/hub.md](templates/hub.md) | Hub overview and capability chapter set |
 | [templates/supraway.md](templates/supraway.md) | SupraWay document |
@@ -72,7 +72,7 @@ document in the same PR fails named, unless the PR body declares
    before they exist.
 2. **Architecture ≠ design.** Separate documents, separate homes.
 3. **Consolidation is mandatory** for every lane/hub: existing documents
-   consolidate into plans/architecture/design; sources archive
+   consolidate into plans/architecture/solution; sources archive
    path-mirrored; references are swept to zero stale pointers.
 4. **Capability documents are not absorbed** — summarized and linked from
    hub chapters.

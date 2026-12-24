@@ -132,7 +132,7 @@ orders. Every run is recorded in SupraRec, the one ledger of run records;
 SupraKno holds knowledge and report stores; SupraLin traces lineage from
 result back to inputs. Latest and history read the run record, never a
 recomputation. Homes and modes are defined in
-`docs/architecture/design/supratap-design.md`.
+`docs/architecture/solution/supratap-solution.md`.
 
 ### Ownership and consumption matrix
 

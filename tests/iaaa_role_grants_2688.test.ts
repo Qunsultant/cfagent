@@ -25,7 +25,7 @@
  * tenant-admin of that tenant, or a platform-admin who also holds
  * tenant-admin there), exactly as canGrantRole decides. The issue
  * body's "granted by a platform admin" shorthand does not override
- * the PDP; see docs/architecture/design/sechub-design.md.
+ * the PDP; see docs/architecture/solution/sechub-solution.md.
  */
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";

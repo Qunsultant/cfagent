@@ -350,7 +350,7 @@ The agent is deprecated completely in one PR (#5828): screen logic,
 stage services, definitions, and goal legs live in
 `src/supra/suprares/` behind ports; every other concern moves to its
 owning capability (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 No code lives where it lives today, and no DO dependency remains in
 logic, schema, configuration, or usage. Coordination is by port: each
 lane's program provides its piece, consumed, never duplicated;
@@ -389,7 +389,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs screen definitions and stage services in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraRes.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated

@@ -248,7 +248,7 @@ path-mirrored under `archive/`). This document holds agentic
 **structure** — components, relationships, and flow. Enforceable
 agentic rules live in
 `docs/architecture/standards/agentic-ai-standard.md`; agentic product
-design lives in `docs/architecture/design/agentic-product-design.md`;
+design lives in `docs/architecture/solution/agentic-product-solution.md`;
 the overall architecture is `docs/architecture/enterprise/ADD.md`
 §16. Sections 1–10 above are the historical phase record and are not
 rewritten by this consolidation.

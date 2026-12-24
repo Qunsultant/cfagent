@@ -22,7 +22,7 @@ research, and evaluation consume.
 |---|---|
 | Provider adapters, broker adapters, batch/micro-batch/real-time data, normalization, stored copies, data doors | Research, sizing, risk refusal, order placement |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Ingestion contract
 
@@ -122,7 +122,7 @@ consumers, deleting the `createOrmPorts(sql)`/`getOrm()` DO
 compositions, archiving DO adapters after zero consumers) sequences
 after PR 7904/7978 and PR 7839 merge, because partial per-path wiring
 would create dual DO+D1 residency. Design:
-`docs/architecture/design/supratap-design.md`. Conformance:
+`docs/architecture/solution/supratap-solution.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
 
@@ -158,7 +158,7 @@ adapters in SupraRes or SupraExe. SupraRes consumes SupraTap batch,
 micro-batch, and real-time; SupraExe consumes SupraTap real-time.
 Credentials are SupraSec references only; identity and selected account
 are SupraWho; catalogue metadata is SupraReg. Homes and modes are defined
-in `docs/architecture/design/supratap-design.md`.
+in `docs/architecture/solution/supratap-solution.md`.
 ## Alpaca adapter home (issue 8043, corrected 2026-12-22)
 
 Alpaca is a broker. Its data reads (options contracts/snapshots/chains,

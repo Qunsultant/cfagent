@@ -818,7 +818,7 @@ Final handoff:
 
 Consolidated from the UX sections of the former mixed design document
 (archived path-mirrored under `archive/`). UX design is
-`docs/architecture/design/ux-design.md`; enforceable UX and
+`docs/architecture/solution/ux-solution.md`; enforceable UX and
 accessibility rules are
 `docs/architecture/standards/ux-accessibility-standard.md` and are
 not restated here.

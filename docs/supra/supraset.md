@@ -23,7 +23,7 @@ boundary and the current state without claiming the programme is complete.
 |---|---|
 | Configuration and the one platform context composition | Catalogue definitions, adapters, data |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 **Foundation home landed (#7627, sub-issue of #7313):**
 `src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
@@ -34,7 +34,7 @@ one settings-family contract (`core/settingsContract.ts`); V2 doors
 `set_settings_write` (supravia-SW-2, registered in the SupraVia door
 catalogue) over the existing D1 settings store; SupraPub
 manual-delivery configuration resolves through SupraSet core.
-Design: [`../architecture/design/supraset-design.md`](../architecture/design/supraset-design.md).
+Design: [`../architecture/solution/supraset-solution.md`](../architecture/solution/supraset-solution.md).
 Still open: #6899 consolidation of remaining families, #7313 matrix,
 settings-key registration into SupraReg (after CIO #7625), SupraPub
 webhook config (after PR #7623).

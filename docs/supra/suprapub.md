@@ -141,7 +141,7 @@ display synthesis or a channel log scrape.
   `slackFiles`, `slackWebhookRateLimit`) lives at
   `src/supra/suprapub/adapters/` behind the `@supra/pub` barrel
   (alias + lint boundary); the `src/services/` homes are deleted.
-  Design record: `docs/architecture/design/suprapub-design.md`;
+  Design record: `docs/architecture/solution/suprapub-solution.md`;
   SW-59 (delivery way) / SW-60 (channel way) in
   `docs/supra/supraways/suprapub-supraway.md`.
 - #7579 slice 2 — foundation + webhook: `core/` (contract, channels,

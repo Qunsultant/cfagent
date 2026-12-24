@@ -1,7 +1,7 @@
 # SupraDoc SupraWays — how to build, optimize, and consume SupraDoc
 
 Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`).
-Design record: [`docs/architecture/design/supradoc-design.md`](../../../architecture/design/supradoc-design.md).
+Design record: [`docs/architecture/solution/supradoc-solution.md`](../../../architecture/solution/supradoc-solution.md).
 Capability definition: [`docs/supra/supradoc.md`](../supradoc.md).
 Catalogue: [`docs/supra/supraway.md`](../supraway.md).
 
@@ -118,7 +118,7 @@ leave ScreenerAgent in the #5828 deprecation and run on the one
 report engine in `src/supra/supradoc/` — parameterized generation
 from persisted stage outputs, canonical writer to R2, one fetch, one
 serve/verify seam (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 A report is complete only when its canonical row and artifact keys
 are stored; generation fails closed by name when the R2 bucket
 binding is absent — never a silent skip, never a DO fallback, no
@@ -152,7 +152,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs report generation in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraDoc.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated

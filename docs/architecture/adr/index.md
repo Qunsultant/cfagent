@@ -105,7 +105,7 @@ issue: "#<tracking issue>"
 Per the [PR update matrix](../../agents/document-index.md#pr-update-matrix--which-documents-change-with-each-pr),
 an architecture decision lands in the same PR as the change it governs:
 new ADR in its domain folder, this index updated, and the affected
-architecture/design documents updated to match — or explicit no-change
+architecture/solution documents updated to match — or explicit no-change
 stated for each.
 
 ---

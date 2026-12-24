@@ -10,10 +10,10 @@
     "src/supra/{cap}/**"
    ],
    "id": "supra-capability",
-   "owner": "capability doc + solution/design doc (both required; missing solution fails named)",
+   "owner": "capability doc + solution doc (both required; missing solution fails named)",
    "docsAll": [
     "docs/supra/{cap}.md",
-    "docs/architecture/design/{cap}-design.md"
+    "docs/architecture/solution/{cap}-solution.md"
    ]
   },
   {
@@ -35,7 +35,7 @@
    ],
    "docsAny": [
     "docs/supra/supraset.md",
-    "docs/architecture/design/supraset-design.md",
+    "docs/architecture/solution/supraset-solution.md",
     "docs/agents/gitops.md",
     "docs/architecture/infrastructure/cicd.md"
    ],

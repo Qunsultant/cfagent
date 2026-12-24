@@ -21,7 +21,7 @@ SupraPre sets the limits that gate execution.
 |---|---|
 | Order placement, order lifecycle, fills, asset-type execution rules | Broker/provider adapters (consumes SupraTap real-time), sizing, risk limits |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Execution contract
 

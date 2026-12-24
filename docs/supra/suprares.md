@@ -26,7 +26,7 @@ before capital is risked; SupraAud judges live performance.
 |---|---|
 | Screens, strategies, opportunities, collation, latest/history | Provider/broker adapters (consumes SupraTap), order placement |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Screening contract
 
@@ -173,7 +173,7 @@ landed-vs-open evidence in this document.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,

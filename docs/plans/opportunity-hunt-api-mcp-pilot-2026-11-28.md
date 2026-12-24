@@ -3,7 +3,7 @@
 ## Where this plan lives (per owner direction, verified against repo conventions)
 
 - Plan: `docs/plans/opportunity-hunt-api-mcp-pilot-2026-11-28.md` (this file).
-- Design: the hunt's design is recorded in the plan issue and the slices; the strategy catalog design lives at `docs/architecture/design/strategy-catalog.md` (CIO Investment Program #6593).
+- Design: the hunt's design is recorded in the plan issue and the slices; the strategy catalog design lives at `docs/architecture/solution/strategy-catalog.md` (CIO Investment Program #6593).
 - ADR: ADR 0034 (#5343) — the new API stack (Hono/chanfana/zod); ADR 0040 (#6593) — D1 is the system of record.
 - Survey: the hunt research was verified live on main `a2fe80ed` 2026-11-28 (see §1); the catalog survey is `docs/architecture/survey/6593-strategy-catalog-survey.md`.
 - Parent epic: #6273 (onboard the hunt onto the one engine, all stages, real code). Plan issue: #6725. Slices: five pilot slices under #6273 (see §3).
@@ -142,7 +142,7 @@ None — the user authorized this plan and its pilot on 2026-11-28 ("do this now
 
 - Investment platform: `docs/supra/hubs/README.md`.
 - Platform plan: `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
-- Strategy catalog: plan `docs/plans/strategy-catalog-2026-11-26.md`, design `docs/architecture/design/strategy-catalog.md`, ADR `docs/architecture/adr/data/0040-d1-system-of-record.md`.
+- Strategy catalog: plan `docs/plans/strategy-catalog-2026-11-26.md`, design `docs/architecture/solution/strategy-catalog.md`, ADR `docs/architecture/adr/data/0040-d1-system-of-record.md`.
 - This plan's parent: #6273; plan issue #6725; slices under #6273 (see §3).
 
 ## 16. Operating rules carried forward

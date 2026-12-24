@@ -8,7 +8,7 @@ Capability doc: [`../suprapub.md`](../suprapub.md). Catalogue index: [`../supraw
 
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
-Capability-specific ways below are defined by #7579 (owner direction 2026-12-11); design record: `docs/architecture/design/suprapub-design.md`. Former global ids SW-59/SW-60 resolve through the catalogue mapping.
+Capability-specific ways below are defined by #7579 (owner direction 2026-12-11); design record: `docs/architecture/solution/suprapub-solution.md`. Former global ids SW-59/SW-60 resolve through the catalogue mapping.
 
 ### The delivery way (suprapub-SW-1)
 
@@ -75,7 +75,7 @@ delivery record naming the channel adapter used.
 Screener outputs deliver through SupraPub and no other sender: the
 deliver stage and every send site inside ScreenerAgent move to the
 one delivery path in the #5828 deprecation (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 One send path per output — a second Slack, email, or webhook send for
 the same run is the defect, removed at the source, never suppressed
 after the fact. **Intent:** one delivery, one sender, one record.
@@ -107,7 +107,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs delivery in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraPub.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated

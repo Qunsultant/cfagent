@@ -67,7 +67,7 @@ At the inspected baseline, a filesystem census found **334 Markdown files under 
 | Architecture implementation views | `docs/architecture/application/`, `data/`, `integration/`, `security/`, `network/`, `infrastructure/`, `observability/`, `privacy/`, `platform/`, `performance/`, `product/`, `business/`, `agentic/`, `scheduling/`, `transition/`, and `UX/`. |
 | Architecture lifecycle artifacts | `docs/architecture/adr/`, `blueprint/`, `strategy/`, `plan/`, `evolution/`, `design/`, and `survey/`. They are catalogued as existing artifacts; their conclusions are not adopted as this assessment's decision basis. |
 | Product and code guidance | `docs/architecture/product/product-architecture.md`, `docs/technology/tech-standards.md`, and `docs/agents/gitops.md`. |
-| Organization and platform guidance | `docs/architecture/agentic/agentic-architecture.md`, `docs/architecture/design/agentic-product-design.md`, `docs/architecture/design/ux-design.md`, `docs/supra/hubs/README.md`, `docs/agentic-org/mission.md`, `docs/supra/supralab.md`, and the proposed UI mapping in `config/brand.json`. |
+| Organization and platform guidance | `docs/architecture/agentic/agentic-architecture.md`, `docs/architecture/solution/agentic-product-solution.md`, `docs/architecture/solution/ux-solution.md`, `docs/supra/hubs/README.md`, `docs/agentic-org/mission.md`, `docs/supra/supralab.md`, and the proposed UI mapping in `config/brand.json`. |
 | SupraHub/SupraStack map | `docs/supra/supralab.md` defines the fifteen canonical SupraHub capabilities and documented support status; `docs/supra/hubs/README.md` defines the federated platform/owner taxonomy; `config/brand.json` carries the proposed capability-to-owner and UI-surface mapping. These are mapping inputs, not runtime proof or independent approval of ownership. |
 | Technology inventory | `docs/technology/tech-stack.md`; compared against `wrangler.jsonc` and source because its listed DO count differs from the configuration. |
 
@@ -82,7 +82,7 @@ The existing architecture index also points readers to these representative deta
 | Security and privacy | `docs/architecture/security/sechub-architecture.md`, `authn.md`, `authz.md`, `api-security.md`, and the remaining `security/` references; privacy sources under `docs/architecture/privacy/`. |
 | Infrastructure and network | [Infrastructure](../infrastructure/infrastructure.md), `docs/architecture/infrastructure/assessment-01.md`, and `docs/architecture/network/assessment-01.md`. |
 | Product and standards | `docs/architecture/product/product-architecture.md`, `docs/architecture/product/assessment/assessment-01.md`, [standards](../standards/standards.md), `docs/technology/tech-standards.md`, and `docs/technology/tech-stack.md`. |
-| Packaging and diagrams | [ADR 0034](../adr/application/0034-cbo-api-layer.md), `docs/architecture/blueprints/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/design/design-analysis.md`. |
+| Packaging and diagrams | [ADR 0034](../adr/application/0034-cbo-api-layer.md), `docs/architecture/blueprints/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/solution/design-analysis.md`. |
 
 The `docs/architecture/enterprise/ADD-guidelines.md` describes itself as a link-only container and also contains technology-agnostic/container portability guidance. This enterprise ADD is a separate, substantive, Cloudflare-mapped deployment assessment requested by the user. It does not silently amend or supersede those broader principles. The conflicting target boundary must be resolved through owner review and the repository's ADR/change process before code changes.
 
@@ -789,7 +789,7 @@ The following source paths are the primary evidence locations inspected for this
 | Ticker and WebSocket | `src/agents/ticker-agent.ts`, `src/api/wsRoutes.ts`, `src/server.ts`. |
 | Reports/search/browser/sandbox | `src/agents/report-asset-agent.ts`, `src/agents/aiSearchAgent.ts`, `src/agents/browserAgent.ts`, `src/agents/sandbox-agent.ts`, `src/services/sandboxAgent.ts`. |
 | Client/product surfaces | `src/client/`, including chat, options, trading, quotes, scheduled-job, search, billing, API-key, and agent panels. |
-| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/architecture/code/README.md`, `docs/technology/tech-stack.md`, `docs/architecture/product/product-architecture.md`, `docs/technology/tech-standards.md`, `docs/agents/skills.md`, `docs/architecture/agentic/agentic-architecture.md`, `docs/architecture/design/agentic-product-design.md`, `docs/architecture/design/ux-design.md`, `docs/supra/hubs/README.md`, `docs/architecture/application/api-model-stack.md`, `docs/architecture/application/api-adapter-contract.md`, `docs/architecture/application/api-mcp.md`, `docs/supra/supraway.md`, `docs/supra/suprahub.md`, `docs/architecture/observability/observability.md`, `docs/architecture/observability/grafana-cloud-otlp-5164.md`. |
+| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/architecture/code/README.md`, `docs/technology/tech-stack.md`, `docs/architecture/product/product-architecture.md`, `docs/technology/tech-standards.md`, `docs/agents/skills.md`, `docs/architecture/agentic/agentic-architecture.md`, `docs/architecture/solution/agentic-product-solution.md`, `docs/architecture/solution/ux-solution.md`, `docs/supra/hubs/README.md`, `docs/architecture/application/api-model-stack.md`, `docs/architecture/application/api-adapter-contract.md`, `docs/architecture/application/api-mcp.md`, `docs/supra/supraway.md`, `docs/supra/suprahub.md`, `docs/architecture/observability/observability.md`, `docs/architecture/observability/grafana-cloud-otlp-5164.md`. |
 
 ### 14.1 Existing guidance and conflict handling
 
@@ -824,7 +824,7 @@ under `archive/`). Document types are split by kind: this document is
 the overall architecture — structure, components, planes,
 relationships, and flow. Enforceable rules live in the aspect
 standards (`docs/architecture/standards/standards.md` catalogue).
-Design documents live in `docs/architecture/design/`, never as
+Design documents live in `docs/architecture/solution/`, never as
 sections of an architecture document. The specifically agentic
 structure — agent and capability architecture, task execution and
 coordination, and the improvement control plane — lives in
@@ -975,7 +975,7 @@ unique structural points are recorded with the pointer:
 | Release, migration, rollback | `docs/architecture/standards/operations-release-standard.md` | Record source revision, artifact digest, configuration, schema/migration, prompt/model/tool versions, evaluation evidence, approval, environment, and recovery target; code rollback does not by itself reverse data changes or external actions |
 | Quality assurance | `docs/architecture/standards/quality-assurance-standard.md` | Verification evidence by area is §16.10 |
 | Agentic AI | `docs/architecture/standards/agentic-ai-standard.md` | Agentic structure is `docs/architecture/agentic/agentic-architecture.md` §11 |
-| UX and accessibility | `docs/architecture/standards/ux-accessibility-standard.md` | UX structure is `docs/architecture/UX/ux-architecture.md`; UX design is `docs/architecture/design/ux-design.md` |
+| UX and accessibility | `docs/architecture/standards/ux-accessibility-standard.md` | UX structure is `docs/architecture/UX/ux-architecture.md`; UX design is `docs/architecture/solution/ux-solution.md` |
 | Privacy and regulatory | `docs/architecture/standards/privacy-regulatory-standard.md` | — |
 | Application and integration | `docs/architecture/standards/application-integration-standard.md` | Contracts are §16.7 |
 | Enterprise architecture | `docs/architecture/standards/enterprise-architecture-standard.md` | This document is the overall architecture |
@@ -1054,7 +1054,7 @@ Do not enable later-stage autonomy merely because its code exists.
 
 ### 16.13 First assignment to the agent fleet
 
-> Read `AGENTS.md`, the existing `docs/documentation/impact-and-synchronization.md`, `docs/architecture/design/agentic-product-design.md` and `docs/architecture/design/ux-design.md`, and `docs/architecture/enterprise/ADD.md` and `docs/architecture/agentic/agentic-architecture.md`. Assess current implementation against them and return a requirement-to-evidence matrix.
+> Read `AGENTS.md`, the existing `docs/documentation/impact-and-synchronization.md`, `docs/architecture/solution/agentic-product-solution.md` and `docs/architecture/solution/ux-solution.md`, and `docs/architecture/enterprise/ADD.md` and `docs/architecture/agentic/agentic-architecture.md`. Assess current implementation against them and return a requirement-to-evidence matrix.
 >
 > Identify conflicts, missing decisions, and the smallest useful vertical slice. Produce issue-sized work with named owners, acceptance criteria, evaluations, risks, and recovery plans.
 >

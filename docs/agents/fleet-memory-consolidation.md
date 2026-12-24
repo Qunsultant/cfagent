@@ -75,7 +75,7 @@ access point, so improving the mechanism needs no consumer change.
   `src/supra/<capability>/` with `config/`, `core/`, `ports/`,
   `adapters/`, `doors/`, and `index.ts` as the one barrel — one alias map,
   one registry, no deep imports. Design records live at
-  `docs/architecture/design/<capability>-design.md`, SupraWays at
+  `docs/architecture/solution/<capability>-design.md`, SupraWays at
   `docs/supra/supraways/<capability>-supraway.md`, and every slice updates
   the capability doc, design doc, and SupraWay in the same PR.
 - **Off Durable Objects.** D1 is authoritative for deterministic work; DO

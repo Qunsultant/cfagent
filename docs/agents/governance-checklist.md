@@ -390,7 +390,7 @@ PR updates — or explicitly states no-change for — each of:
 2. **SupraWay document** — `docs/supra/supraways/supra<capability>-supraway.md`
    plus the catalogue `docs/supra/supraway.md` when a way is added,
    changed, or renumbered.
-3. **Design document** — `docs/architecture/design/` (capability design
+3. **Design document** — `docs/architecture/solution/` (capability design
    record) and `docs/architecture/adr/` when the PR makes or reverses a
    hard-to-reverse decision; a PR with no design change says so.
 4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
@@ -408,7 +408,7 @@ documents in `docs/supra/` (one per capability, plus `suprahub.md`,
 has none yet — gap); hub documents: only `docs/supra/hubs/sechub.md`
 exists of 11 hubs (remaining hubs follow as their programs reach
 slice 1 — gap, named); design records: 15 in
-`docs/architecture/design/`, 37 ADRs in `docs/architecture/adr/`;
+`docs/architecture/solution/`, 37 ADRs in `docs/architecture/adr/`;
 process: `docs/agents/` (gitops, skills, governance, deprecation,
 documentation-promotion). A missing document in this inventory is a
 named gap filed under its capability program, never silently absent.
