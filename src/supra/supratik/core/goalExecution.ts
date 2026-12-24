@@ -17,15 +17,9 @@ import {
   decideChainFiring,
 } from "../../../agentic/chainFiring";
 import { markSynthesizedFired } from "../../../agentic/jobSynthesis";
-import {
-  persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
-} from "@supra/pub/research";
-import {
-  postSlackText,
-  runResourceCapAlert,
-  runResourceComparison,
-  runResourceRollup,
-} from "../../../agents/resourceGoals";
+import { persistScreenerReportCanonical as persistScreenerReportCanonicalModule } from "@supra/pub/research";
+import { runResourceCapAlert, runResourceComparison, runResourceRollup } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import {
   buildSocialEnv,
   createFetchSocialTransport,
@@ -37,7 +31,7 @@ import {
   createSocialBriefStoreFromEnv,
   createSocialPipelineStoresFromEnv,
   createSocialStoresFromEnv,
-} from "../../../data/d1SocialAdapter";
+} from "../../suprapub/adapters/d1SocialAdapter";
 import {
   executeSocialGoal,
   priorDates,

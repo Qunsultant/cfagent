@@ -38,7 +38,7 @@
  *
  * Store is the durable seam each stage reads/writes, plus the
  * pipeline-run ledger (stage → completed/skipped/failed) on D1
- * (`social_pipeline_runs`, src/data/d1SocialAdapter.ts, #7385;
+ * (`social_pipeline_runs`, src/supra/suprapub/adapters/d1SocialAdapter.ts, #7385;
  * a corrupt ledger value reads as absent, never as a minted run —
  * re-running stages is idempotent, so the next firing self-heals).
  * Serve is NOT a stage: the routes/dashboard stay the always-on

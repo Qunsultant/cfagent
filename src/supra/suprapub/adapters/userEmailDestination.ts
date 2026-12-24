@@ -36,7 +36,7 @@ import {
   USER_EMAIL_DESTINATION_KEY_PREFIX,
   createD1UserEmailDestinationDb,
   createD1UserEmailDestinationKv,
-} from "../../../data/d1UserEmailDestinationAdapter";
+} from "./d1UserEmailDestinationAdapter";
 
 /** Re-exported for the existing importers (tests, the D1 adapter). */
 export { USER_EMAIL_DESTINATION_KEY_PREFIX };

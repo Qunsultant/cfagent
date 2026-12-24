@@ -17,7 +17,7 @@ import {
   type ScheduleWatchdogDeps,
   type ScheduleWatchdogSweepResult,
 } from "./scheduleWatchdog";
-import { postSlackText } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import { fetchSlackPost } from "@supra/pub";
 import { resolveMissedScheduleGraceMs } from "../config/missedScheduleAlert";
 import { renderChannelText } from "../../../outcomes/outcomeAspects";

@@ -7,7 +7,7 @@
  * a retried or re-fired daily tick safe: the second build replays the
  * first draft set instead of doubling it.
  *
- * Production storage is D1 (src/data/d1SocialAdapter.ts
+ * Production storage is D1 (src/supra/suprapub/adapters/d1SocialAdapter.ts
  * createD1SocialLedger). The DO-storage adapter is deleted
  * (#7884 one job, zero-DO): no DO-shaped store remains.
  * MemorySocialLedger is the in-memory test implementation.

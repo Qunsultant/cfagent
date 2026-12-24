@@ -58,7 +58,7 @@ import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
 import { getReportPdf } from "@supra/doc/storage";
 import { fetchSlackPost, type SlackDeliveryEnv } from "./socialDelivery";
 import { maybeAlertServeFailure } from "../../../observability/alertingList";
-import { postSlackText } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { ScreeningChannel } from "./screeningDelivery";

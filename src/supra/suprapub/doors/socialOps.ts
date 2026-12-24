@@ -213,7 +213,7 @@ export async function supraPubSocialBriefRead(
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
   const { createSocialBriefStoreFromEnv } = await import(
-    "../../../data/d1SocialAdapter"
+    "../adapters/d1SocialAdapter"
   );
   const briefStore = createSocialBriefStoreFromEnv(env as never);
   if (!briefStore) {
@@ -257,7 +257,7 @@ export async function supraPubSocialBriefWrite(
   }
   const date = await socialDateOrToday(input.date);
   const { createSocialBriefStoreFromEnv } = await import(
-    "../../../data/d1SocialAdapter"
+    "../adapters/d1SocialAdapter"
   );
   const briefStore = createSocialBriefStoreFromEnv(env as never);
   if (!briefStore) {
@@ -281,7 +281,7 @@ export async function supraPubSocialBriefWrite(
 
 async function socialStores(env: unknown) {
   const { createSocialStoresFromEnv } = await import(
-    "../../../data/d1SocialAdapter"
+    "../adapters/d1SocialAdapter"
   );
   const stores = createSocialStoresFromEnv(env as never);
   if (!stores) {

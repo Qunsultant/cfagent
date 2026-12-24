@@ -1,7 +1,7 @@
 /**
  * Issue #6892 — the research publication shape and its mapping, as
  * pure service-layer functions. Moved verbatim from
- * `src/supra/suprapub/adapters/researchPublish.ts` so the workflow-
+ * `src/supra/suprares/adapters/researchPublish.ts` so the workflow-
  * resident generate stage (`researchWorkflowStageServices`) and
  * the publish leg share one home for the mapping instead of a
  * second copy: the generate stage returns the mapped publication,
