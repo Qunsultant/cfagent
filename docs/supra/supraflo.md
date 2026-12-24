@@ -361,3 +361,15 @@ handler); wrangler v20 `deleted_classes: ["TickerAgent"]`; class archived
 path-mirrored with SupraOne evidence in the PR.
 
 Legacy remainder #8371 (2026-12-23): ScheduleRunLedgerPanel archived to `archive/src/client/` after test migration to WorkflowRunsPanel (one ledger); deprecated-in-src pin 21 -> 20, remainder tracked #8142.
+
+DO batch extraction (#8143, 2026-12-23): BrowserAgent, SlackAgent,
+AiSearchAgent, SandboxAgent and PaymentsAgent retired — bound DO
+classes 9 → 4. Each was a stateless/env-driven shell over existing
+Worker services; doors execute in the Worker (A2A workerHandler
+surfaces, mesh doors, HTTP intercepts, MCP/search routes), wrangler
+v21 `deleted_classes` names all five, classes archived path-mirrored.
+Remainder with named blockers: OrchestratorAgent (chat host, mas_*
+DO stores, ledger owner, alarm callbacks), ScheduledAgent (alarm
+plane, COO #7604/#7605/#7607), ResearchAgent (DO latest/history +
+blob storage, tenant turn), TradingAgent (approval draft store in
+DO storage, saga/workflow settle door).

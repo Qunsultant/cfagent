@@ -404,7 +404,12 @@ describe("fleet conformance (#3489)", () => {
         declared.add(m[1]);
       }
     }
-    expect([...declared].sort()).toEqual([...PORT_THINK_CLASSES].sort());
+    // #8143: five classes retired to Worker executors; their manifest
+    // records stay as gate truth for the surfaces, classes are archived.
+    const RETIRED_8143 = ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent"];
+    expect([...declared].sort()).toEqual(
+      [...PORT_THINK_CLASSES].filter((c) => !RETIRED_8143.includes(c)).sort(),
+    );
   });
 
   it("every PortThink class in the inventory has an EXPLICIT capability record", () => {

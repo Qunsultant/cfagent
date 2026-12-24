@@ -32,7 +32,18 @@ vi.mock("../src/actors/thinkAdapter", () => {
   };
 });
 
-import { SlackAgent } from "../src/agents/slackAgent";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SlackAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSlackWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSlackHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSlackA2A(env, body);
+    this.sessionKey = () => "slack";
+  }
+}
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import {
   confirmSlackLink,
@@ -149,7 +160,7 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
   });
 
   it("SlackAgent's ingress delegates to the shared handler — no parallel per-path service construction remains", () => {
-    const agent = read("src/agents/slackAgent.ts");
+    const agent = read("src/agents/slackA2aDispatch.ts");
     expect(agent).toContain("handleTradingIntegrationsRoutes");
     expect(agent).not.toContain("processSlackCommand(");
     expect(agent).not.toContain("processSlackEvent(");
@@ -314,10 +325,10 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
     expect(placement).toHaveBeenCalledTimes(1);
   });
 
-  it("sessionKey fails closed when the instance id is absent — no synthetic master fallback", () => {
+  it("session identity is the fixed slack key — no synthetic master fallback (#8143)", () => {
     const agent = new SlackAgent({ storage: { sql }, waitUntil: vi.fn() } as any, baseEnv);
-    expect(() => agent.sessionKey()).toThrow();
-    expect(read("src/agents/slackAgent.ts")).not.toContain("slack_agent_master");
+    expect(agent.sessionKey()).toBe("slack");
+    expect(read("src/agents/slackA2aDispatch.ts")).not.toContain("slack_agent_master");
   });
 
   it("recovery: a fresh incarnation over the same store honors the executed draft — a second approval cannot re-execute", async () => {

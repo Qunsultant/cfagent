@@ -110,8 +110,8 @@ export class DispatchTradingWebhookCommand implements IMcpToolCommand<{
  * reaches the capability through — the census recorded SandboxAgent
  * as not-exposed on the chat-turn and mcp doors for exactly that
  * reason. The command now resolves the agent through the
- * SANDBOX_AGENT Durable Object binding on the fixed service
- * instance below and calls its runCommand door (the deterministic
+ * Worker sandbox executor (#8143; SandboxAgent DO retired) and
+ * calls its runCommand door (the deterministic
  * RPC door — command execution is exact work, not a judgment turn),
  * following the AISearchAgentSearchCommand seam (#2250). The
  * instance is a SERVICE instance: the agent is stateless
@@ -404,8 +404,8 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
  *
  * The call is the agent's direct search() (the deterministic RPC
  * door — retrieval is exact work, not a judgment turn), resolved
- * through the AI_SEARCH_AGENT Durable Object binding on the fixed
- * service instance below. The instance is a SERVICE instance: the
+ * through the Worker AI Search runner (#8143; AiSearchAgent DO
+ * retired). The instance is a SERVICE instance: the
  * agent is stateless search, the same instance the A2A door
  * addresses (the aisearch resolution carries no instance override,
  * so its URL name is the instance name). The caller's login is

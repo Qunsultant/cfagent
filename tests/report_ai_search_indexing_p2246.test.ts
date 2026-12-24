@@ -77,7 +77,17 @@ import {
   storeReportAtGeneration,
   storeReportAtGenerationWithR2,
 } from "../src/services/scheduledReports";
-import { AiSearchAgent } from "../src/agents/aiSearchAgent";
+import { handleAiSearchA2A } from "../src/agents/aiSearchDispatch";
+// #8143: Worker runner adapter (DO class retired).
+class AiSearchAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    this.env = env;
+    this.search = (query: string, opts?: any) => runAiSearchPaths(env, query, opts ?? {});
+    this.indexDocument = (doc: any, deps?: any) => runAiSearchIndexUpload(env, doc, deps ?? {});
+    this.handleA2A = (body: unknown) => handleAiSearchA2A(env, body);
+  }
+}
 
 const flush = async () => {
   await new Promise<void>((r) => setTimeout(r, 0));

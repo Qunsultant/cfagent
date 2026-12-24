@@ -11,11 +11,6 @@
 export {
   default,
   OrchestratorAgent,
-  BrowserAgent,
-  SlackAgent,
-  AiSearchAgent,
-  SandboxAgent,
-  PaymentsAgent,
   ScheduledAgent,
   ResearchAgent,
   TradingAgent,

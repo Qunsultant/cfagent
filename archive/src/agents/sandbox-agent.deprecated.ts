@@ -1,4 +1,19 @@
 /**
+ * superseded-by: src/agents/sandboxA2aDispatch.ts (createSandboxWorkerExecutor / handleSandboxA2A / handleSandboxHttpRequest) over SandboxService (no container bound, honest not-executed)
+ *
+ * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
+ * Successor consumed in the Worker; zero stub callers (A2A
+ * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * routes all cut over in the same PR). Wrangler binding removed;
+ * migration v21 deleted_classes. Rollback: revert the PR (binding +
+ * class restored; v21 deletion is not reversible on a deployed
+ * namespace — stored DO data, expected empty/stateless for these
+ * classes, does not return).
+ * Frozen archive copy — never imported, never built.
+ *
+ * @deprecated Superseded by the Worker successor named above.
+ */
+/**
  * Issue #2253 — SandboxAgent: the container sandbox as a first-class
  * fleet member.
  *

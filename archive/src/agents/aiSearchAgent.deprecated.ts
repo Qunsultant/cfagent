@@ -1,4 +1,19 @@
 /**
+ * superseded-by: src/agents/aiSearchPaths.ts two-path runner via src/agents/aiSearchDispatch.ts handleAiSearchA2A + Worker commands/routes
+ *
+ * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
+ * Successor consumed in the Worker; zero stub callers (A2A
+ * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * routes all cut over in the same PR). Wrangler binding removed;
+ * migration v21 deleted_classes. Rollback: revert the PR (binding +
+ * class restored; v21 deletion is not reversible on a deployed
+ * namespace — stored DO data, expected empty/stateless for these
+ * classes, does not return).
+ * Frozen archive copy — never imported, never built.
+ *
+ * @deprecated Superseded by the Worker successor named above.
+ */
+/**
  * Issue #2223 (AiSearchAgent slice) — AiSearchAgent: the Cloudflare
  * AI Search instance as a first-class agent.
  *

@@ -1523,3 +1523,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: D1-direct helpers `readTickerPushRecord` / `pauseTickerPush` / `resumeTickerPush` / `setTickerPushInterval` in `src/services/unifiedScheduleManagement.ts`, consumed by `src/supra/supratik/doors/schedulesHandler.ts`; quotes WebSocket remains the Worker accept in `src/services/marketStream.ts`.
 - Consumers at deprecation: none — schedulesHandler cut over in the same PR; wrangler `TICKER_AGENT` binding removed, migration v20 `deleted_classes: ["TickerAgent"]`, Env/exports/registry/identity/door/stub/manifest entries removed; zero callers both ways (grep census in PR).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-23 — Browser/Slack/AiSearch/Sandbox/Payments DO batch extraction (#8143)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/browserAgent.ts`, `src/agents/slackAgent.ts`, `src/agents/aiSearchAgent.ts`, `src/agents/sandbox-agent.ts`, `src/agents/payments-agent.ts` -> `archive/src/agents/*.deprecated.ts`.
+- Date: 2026-12-23
+- Reason: stateless/env-driven Think shells executed deterministic doors in Durable Objects; deterministic work never runs in a DO (SupraOne Deprecate/Archive, programme #8287).
+- Replacement: Worker executors in the existing dispatch modules (`browserA2aDispatch`, `slackA2aDispatch`, `sandboxA2aDispatch`, `aiSearchDispatch`/`aiSearchPaths`, `payments/workerExecutor`) over the same services; A2A workerHandler surfaces, mesh doors, HTTP intercepts and MCP/search routes consume them.
+- Consumers at deprecation: none on the classes — all stub callers cut over in the same PR; wrangler bindings removed, migration v21 `deleted_classes` names all five, Env/exports removed, registry entries tombstoned retired.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

@@ -193,14 +193,14 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "PaymentsAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["PAYMENTS_AGENT"],
-    sourceFile: "src/agents/payments-agent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/payments-agent.deprecated.ts",
     role: "Payments agent: DID-attested drafts and x402/MPP premium legs over the payments ledger.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on PAYMENTS_AGENT; budget checks and paid-request processing live behind the BudgetGuard; no recorded degradation.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker payments executor (src/agents/payments/workerExecutor.ts) over mas_transactions + BudgetGuard, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Chat reaches budgetCheck + the read side (todaySpent/listPayments) through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts), checks attributed to AGENTIC_SPEND_AGENT_ID; processPaidRequest has no chat caller by design — the chat paid-request flow is S10/G5 (PaymentWorkflow).",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker payments executor (src/agents/payments/workerExecutor.ts) over mas_transactions + BudgetGuard.",
   },
   {
     // #5828 tombstone: the class is deprecated and frozen
@@ -239,53 +239,53 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "BrowserAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["BROWSER_AGENT"],
-    sourceFile: "src/agents/browserAgent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/browserAgent.deprecated.ts",
     role: "Browser fetch, inspect, and screenshot over the Browser Rendering binding (BROWSER, declared in wrangler.jsonc).",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on BROWSER_AGENT with the BROWSER rendering binding declared in wrangler.jsonc (#2253); no recorded degradation.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker browser executor (src/agents/browserA2aDispatch.ts) over BrowserService + webFetch/webSearch, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Chat reaches it through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"browser\" (A2A parity — the class is stateless/env-driven): transaction snap, page capture, and table scrape, results verbatim (a placeholder-labelled screenshot or a not-delivered outcome stays labelled). The door takes no caller-supplied webhookUrl — delivery targets are env configuration only (the survey §2.8 call, decided in #2351 following the #2223 A2A precedent).",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker browser executor (src/agents/browserA2aDispatch.ts) over BrowserService + webFetch/webSearch.",
   },
   {
     className: "SlackAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SLACK_AGENT"],
-    sourceFile: "src/agents/slackAgent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/slackAgent.deprecated.ts",
     role: "Slack app agent: slash commands, events, interactions, approval buttons.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on SLACK_AGENT; ingress converged onto the shared channel handler (S13); no recorded degradation.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker slack executor (src/agents/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Production Slack ingress arrives via the src/server.ts forwarder routes onto per-team OrchestratorAgent instances. Since S13/G10 (#2412) the agent's own gated ingress is no longer a parallel implementation: onRequest delegates to the same shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) with an agent-hosted context, so the gate, principal resolution, NLQ dep set, event dedup, and service are identical on both hosts (the channel record carries the full posture). Chat reaches its outbound side through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"slack\" (A2A parity): the pre-trade approval ticket (posts the HITL gate; approves/executes nothing) and the transaction snap, with no caller-supplied webhookUrl.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker slack executor (src/agents/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler.",
   },
   {
     className: "AiSearchAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["AI_SEARCH_AGENT"],
-    sourceFile: "src/agents/aiSearchAgent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/aiSearchAgent.deprecated.ts",
     role: "AI Search agent (#2223): two-path search — Cloudflare AI Search namespace binding (primary), the shared instance's MCP endpoint (second) (src/agents/aiSearchPaths.ts). The former REST fallback was retired by #3342.",
-    status: "degraded",
+    status: "retired",
     statusReason:
-      "Degraded: the ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary; the record stays degraded until the #1169 seed+probe step verifies that path end-to-end; the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so it is not used) (see notes).",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: two-path runner (src/agents/aiSearchPaths.ts) via Worker dispatch/commands/routes, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Landed after the mesh survey base (migration v12). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169; see src/types.ts) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary, while the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production). The former REST fallback path (AiSearchInstanceService over AI_SEARCH_ENDPOINT) was retired by #3342: the service is a deprecated shim and the var is deleted from wrangler.jsonc and src/types.ts. Chat reach (G1, verified in #2351): the chat turn already reaches this agent through the ai_search_agent_search command (#2250, src/mcps/openaimp/cloudflareAgentCommands.ts) — a typed stub over the AI_SEARCH_AGENT binding on the fixed service instance \"aisearch\", threading the turn's session login as callerLogin so report-type results are served only to their owner. No mesh-door command is added for it: a second door to the same agent would be a parallel implementation.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: two-path runner (src/agents/aiSearchPaths.ts) via Worker dispatch/commands/routes.",
   },
   {
     className: "SandboxAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SANDBOX_AGENT"],
-    sourceFile: "src/agents/sandbox-agent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/sandbox-agent.deprecated.ts",
     role: "Sandbox command agent (#2253): delegates execution to SandboxService.",
-    status: "degraded",
+    status: "retired",
     statusReason:
-      "Degraded: no container backend is configured (no containers declared in wrangler.jsonc), so run_command honestly returns executed:false; the class and its A2A surface are live, the execution backend is absent (see notes).",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker sandbox executor (src/agents/sandboxA2aDispatch.ts) over SandboxService (no container bound), consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Landed after the mesh survey base (migration v13). No container backend is configured, so runs honestly return executed:false. The A2A surface recorded as a follow-up landed in S15 (#2421): card + resolution + src/agents/sandboxA2aDispatch.ts (sandbox.status, sandbox.run_command) on the A2A edge gate; S16 (#2426) gave the surface its own mesh credential (A2A_TOKEN_SANDBOX — see the identity records), with the shared token as its transitional fallback. The #2253 wiring follow-up landed in #2732 (tracker #2708 A4): run_sandbox_command now resolves this class on the SANDBOX_AGENT binding and calls runCommand, so chat/MCP reach the capability through the class like the A2A and HTTP doors (see the census). The remaining owner step is the containers configuration alone.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker sandbox executor (src/agents/sandboxA2aDispatch.ts) over SandboxService (no container bound).",
   },
   {
     className: "OptionsScannerMCP",
@@ -1031,7 +1031,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "degraded",
     commands: [],
     notes:
-      "No container backend is configured: runs return executed:false (honest degradation). The run_sandbox_command MCP command lives in the cloudflare-agent-mcp-commands family and — since #2732 (tracker #2708 A4) — routes through SandboxAgent, the class this family is sourced from, so the enablement below lifts the MCP door with the others. Making this family live is a named OWNER DECISION, not a code gap: add a Cloudflare Containers configuration for SandboxAgent to wrangler.jsonc and construct the service with the bound container (this.ctx.container) — the enablement steps are recorded in src/agents/sandbox-agent.ts and in the SANDBOX_AGENT binding comment in wrangler.jsonc. Owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
+      "No container backend is configured: runs return executed:false (honest degradation). The run_sandbox_command MCP command lives in the cloudflare-agent-mcp-commands family and — since #2732 (tracker #2708 A4) — routes through the Worker sandbox executor (#8143; SandboxAgent DO retired). Making this family live is a named OWNER DECISION, not a code gap: a container backend must be bound to the Worker executor; until then runs return executed:false. Owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
   },
   {
     id: "browser-tools",
@@ -1885,7 +1885,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "Search HTTP routes drive the MAS path (POST /search/mas) and, since #3342, this class itself (POST /search/agent and /search/ai-agent dispatch through the AI_SEARCH_AGENT binding); the class is also reached via the catalog command (chat + MCP) and A2A.",
+      "Search HTTP routes drive the MAS path (POST /search/mas) and, since #8143 the Worker runner directly (POST /search/agent and /search/ai-agent call runAiSearchPaths; AiSearchAgent DO retired); also reached via the catalog command (chat + MCP) and A2A workerHandler.",
   },
   {
     className: "AiSearchAgent",
@@ -1920,7 +1920,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["run_sandbox_command"],
     gate: "No caller identity is consumed on this door: the command takes { command, timeoutMs } only, on every door (input parity with the A2A dispatch and the onRequest /run handler).",
     notes:
-      "A catalog command, not a mesh-door command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command resolves the class on SANDBOX_AGENT (service instance 'sandbox') and calls runCommand, so the turn's sandbox reach lands on the class. Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
+      "A catalog command, not a mesh-door command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command calls the Worker sandbox executor runCommand (#8143). Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
   },
   {
     className: "SandboxAgent",
@@ -1929,7 +1929,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "SDK agent routing to the class's onRequest surface.",
     notes:
-      "onRequest serves /health (the status surface) and POST /run, mirroring BrowserAgent; since #2732 the MCP/chat capability traffic also arrives through this class (the catalog command resolves it on SANDBOX_AGENT — see the chat-turn and mcp entries).",
+      "Worker HTTP handler serves /health and POST /run at the legacy /agents/sandbox-agent/ path (#8143); MCP/chat traffic arrives through the Worker executor.",
   },
   {
     className: "SandboxAgent",
@@ -1938,7 +1938,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["run_sandbox_command"],
     gate: "MCP permission scope mcp:execute (#1744) at the /mcp route + executor; the command itself consumes no caller identity (input parity: { command, timeoutMs } only).",
     notes:
-      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand resolves this class on the SANDBOX_AGENT binding (service instance 'sandbox') and returns its runCommand result unchanged; a missing binding answers in the same honest shape from the command itself. The class delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",
+      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand calls the Worker sandbox executor (#8143) and returns its runCommand result unchanged. The executor delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",
   },
   {
     className: "SandboxAgent",
