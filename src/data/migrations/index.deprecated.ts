@@ -1,6 +1,6 @@
 /**
  * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
- * Superseded by `scripts/ci/predeploy-d1-migrate.mjs`, which reads
+ * Superseded by `drizzle-kit migrate (drizzle.config.ts)`, which reads
  * the migration SQL files directly and does not use this module.
  * This file is FROZEN: no new features, no new consumers; delete
  * only when it has zero consumers and the owner decides (see

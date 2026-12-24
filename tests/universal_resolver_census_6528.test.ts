@@ -1192,8 +1192,6 @@ const QUESTION_RANGE_HIGH = 318;
  * with the issue, per the pin's convention.
  */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
-  ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
-  ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
   ["scripts/ci/select-affected-tests.mjs", "resolveImport"],
   ["scripts/lint-changed.mjs", "resolveBase"],
   ["scripts/prDeliveryState.mjs", "resolveAllowedMethods"],

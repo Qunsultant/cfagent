@@ -1,6 +1,6 @@
 /**
  * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
- * Superseded by `scripts/ci/predeploy-d1-migrate.mjs`: schema is
+ * Superseded by `drizzle-kit migrate (drizzle.config.ts)`: schema is
  * created pre-deploy only, on demand by an operator, never by
  * application code. This file is FROZEN: no new features, no new
  * consumers; delete only when it has zero consumers and the owner
