@@ -123,7 +123,7 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       p = p.split(/[?#\s`$]/)[0];
       if (p.endsWith("/")) p = p.slice(0, -1);
       // Colon custom methods (supravia-SW-10, e.g.
-      // "/api/screener/report:regenerate") are grammar-conforming.
+      // "/api/v2/screener/reports:regenerate") are grammar-conforming.
       if (!/^\/api\/[A-Za-z0-9/_.:-]+$/.test(p)) return null;
       return p;
     };

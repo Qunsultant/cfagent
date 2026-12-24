@@ -165,7 +165,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000003", "octocat-v2", "user-v2");
     const res = await worker.fetch(
-      req("/api/v2/mcp/catalog", {
+      req("/api/v2/mcp/catalogs", {
         method: "POST",
         cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000003",
         origin: EVIL_ORIGIN,

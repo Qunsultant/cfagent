@@ -224,7 +224,7 @@ describe("lifecycle completed notification under the floor", () => {
       matchedCount: 2,
       totalScanned: 50,
       universe: "NASDAQ100",
-      reportUrl: "/api/screener/report.pdf?key=k1",
+      reportUrl: "/api/v2/screener/reports.pdf?key=k1",
       partial: partial(),
     };
     const text = formatLifecycleNotification("completed", stock);
