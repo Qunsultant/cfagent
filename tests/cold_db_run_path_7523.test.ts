@@ -147,6 +147,7 @@ async function makeCold() {
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
   const feedDeps: FeedStepDeps = {
     registry: buildFeedJobRegistry({}),
+    now: () => new Date(T0),
     providerFor: (def: FeedJobDefinition) => fakeProvider(def.sourceId),
     universeStore: universes, datasetStore, shardsFor, indexRefresh: null,
   };

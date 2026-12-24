@@ -710,6 +710,14 @@ export interface FeedJobDeps {
    */
   feedJobMaxAgeDays?: { wikipedia: number; holdings: number };
   /**
+   * The run clock the universe freshness guard reads. Absent ⇒
+   * wall clock, exactly as before; a host/test that pins its
+   * run time (the pipeline control's now) threads the same
+   * clock here so freshness is judged at run time, not at
+   * whatever date the suite happens to execute (#7523).
+   */
+  now?: () => Date;
+  /**
    * #3932 — the Worker env the sentiment job classifies
    * through (the #132 classifier needs the AI binding via the
    * gateway port). Optional: absent ⇒ the classifier degrades
@@ -921,7 +929,7 @@ function isFreshStoredList(
   list: NonNullable<StoredIndexList>,
 ): boolean {
   try {
-    requireFreshStored(artifactToMembership(list), maxAgeDaysFor(deps, list));
+    requireFreshStored(artifactToMembership(list), maxAgeDaysFor(deps, list), deps.now?.().toISOString());
     return true;
   } catch (err) {
     if (err instanceof StaleIndexMembershipError) return false;

@@ -267,7 +267,7 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
   // SELECTs (duplicate-pair scan + survivor lookup per pair)
   // live in the adapter; the DELETE reuses deleteRow and the
   // CREATE retry reuses one closure, so no further sites.
-  ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts", 0],
+  ["src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts", 0],
   // 5 since #5235: the listAllWithDetail SELECT (unfiltered
   // meter read for the revenue-summary coverage cut) lives in
   // the data layer, behind the port.
@@ -611,7 +611,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_referrals: { layer: [] },
   webhook_replay_nonces: { layer: [] },
   mas_options_chain_cache: { layer: [] },
-  mas_reports: { layer: ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"] },
+  mas_reports: { layer: ["src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts"] },
   mas_goals: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_scenarios: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_outcomes: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },

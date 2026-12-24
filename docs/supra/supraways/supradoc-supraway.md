@@ -171,3 +171,11 @@ with successor markers, and outside consumers import only through
 ## Reports Declared Doors (#8358)
 
 Declared Doors pattern applied to the three report tools: name/scope/HITL/execution parity pinned in tests/report_doors_supradoc.test.ts.
+
+Way (#7800 live fix): a format the door advertises must render from the
+canonical payload or refuse by name with per-format outcomes — never a
+generic swallowed failure after acceptance.
+
+Way (#7800 amendment): API/MCP/OpenAPI/client/SupraReg registration is
+generated from the one Zod operation definition — never a manual
+catalogue or dual catalogue shape beside it.

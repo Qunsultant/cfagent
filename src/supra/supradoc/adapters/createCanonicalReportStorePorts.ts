@@ -6,7 +6,7 @@
  * usage is the SupraLin D1 usage-event store over the same binding.
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { D1CanonicalReportStore } from "@supra/kno";
+import { D1CanonicalReportStore } from "./d1CanonicalReportStoreAdapter";
 import { D1UsageEventStore } from "@supra/lin";
 import {
   InMemoryCanonicalReportStore,

@@ -1,5 +1,6 @@
 /** #8043 pin: Alpaca data code lives in SupraTap, barrel-only, seed-registered. */
 import { describe, it, expect } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 const ROOT = path.resolve(__dirname, "..");
@@ -22,5 +23,5 @@ describe("supratap alpaca broker home (#8043)", () => {
     const m = await import("@supra/tap/brokers/alpaca");
     expect(typeof m.createAlpacaOptionsChainSource).toBe("function");
     expect(typeof m.parseOccSymbol).toBe("function");
-  }, 120000);
+  }, TEST_TIMEOUTS.supratapAlpacaBarrelMs);
 });

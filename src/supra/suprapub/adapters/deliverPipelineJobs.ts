@@ -106,11 +106,16 @@ for (const entry of QUOTES_FEED_ENTRIES) {
     (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
   );
 }
-const GENERATE_BY_JOB_ID = new Map(GENERATE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
-export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
-  QUOTES_FEED_ENTRIES.map((feed) => {
+// Built lazily on first read: GENERATE_PIPELINE_CATALOG may still be
+// uninitialized when this module evaluates through an import cycle
+// (meshDoors -> jobs -> here -> generatePipelineJobs), and a catalog
+// must not depend on import order. Drift still throws, at first use.
+let deliverCatalogCache: readonly DeliverPipelineCatalogEntry[] | undefined;
+function buildDeliverPipelineCatalog(): readonly DeliverPipelineCatalogEntry[] {
+  const generateByJobId = new Map(GENERATE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
+  return QUOTES_FEED_ENTRIES.map((feed) => {
     const generateJobId = `${feed.jobId}-enrich-analyze-generate`;
-    const generate = GENERATE_BY_JOB_ID.get(generateJobId);
+    const generate = generateByJobId.get(generateJobId);
     if (!generate) {
       throw new Error(
         `Deliver catalog: generate catalog entry "${generateJobId}" is missing — the catalogs have drifted.`,
@@ -136,6 +141,27 @@ export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
         ...generate.aliases.map((a) => `deliver ${a}`),
       ],
     };
+  });
+}
+export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
+  new Proxy([] as DeliverPipelineCatalogEntry[], {
+    get(_target, prop) {
+      deliverCatalogCache ??= buildDeliverPipelineCatalog();
+      const value = Reflect.get(deliverCatalogCache, prop, deliverCatalogCache);
+      return typeof value === "function" ? value.bind(deliverCatalogCache) : value;
+    },
+    has(_target, prop) {
+      deliverCatalogCache ??= buildDeliverPipelineCatalog();
+      return Reflect.has(deliverCatalogCache, prop);
+    },
+    ownKeys() {
+      deliverCatalogCache ??= buildDeliverPipelineCatalog();
+      return Reflect.ownKeys(deliverCatalogCache);
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      deliverCatalogCache ??= buildDeliverPipelineCatalog();
+      return Reflect.getOwnPropertyDescriptor(deliverCatalogCache, prop);
+    },
   });
 
 /**
