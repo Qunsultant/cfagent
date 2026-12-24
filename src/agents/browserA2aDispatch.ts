@@ -50,7 +50,12 @@ import type {
   Env,
   TransactionSnapData,
 } from "../types";
-import type { WebFetchResult } from "../services/webFetch";
+import { fetchWebPage, WebFetchError, type WebFetchResult } from "../services/webFetch";
+import { executeWebSearch, WebSearchError, type WebSearchEnv } from "../services/webSearch";
+import { BrowserService } from "../services/browserAgent";
+import { AGENT_DIDS } from "./did";
+import { isSurfaceCapabilityEnabled } from "../actors/capabilityManifest";
+import type { BrowserInspectOptions } from "../types";
 import type { WebSearchOutcome } from "../services/webSearch";
 
 /**
@@ -470,4 +475,146 @@ export function browserA2AOutcome(data: BrowserA2ADataResult): BrowserA2AOutcome
     };
   }
   return { text: successText(data), data };
+}
+
+/**
+ * Issue #8143 — Worker executor: the BrowserAgent DO class is
+ * retired (wrangler v21 deleted_classes); its stateless methods
+ * execute in the Worker over the same BrowserService / webFetch /
+ * webSearch services, behind the same capability gate. No chat
+ * surface existed on the class, so none is re-homed.
+ */
+export function createBrowserWorkerExecutor(env: Env): BrowserA2AExecutor & {
+  generateTransactionReceiptSvgBase64(tx: TransactionSnapData): string;
+} {
+  const service = new BrowserService(env);
+  return {
+    sendTransactionSnapToSlack: (tx, options) => service.sendTransactionSnapToSlack(tx, options),
+    capturePageSnapshot: async (url, options) => {
+      const result = await service.captureAndSendToSlack(url, options);
+      return { success: result.success, url, error: result.error, timestamp: result.timestamp };
+    },
+    scrapeTables: (url) => service.inspectPage({ url } as BrowserInspectOptions),
+    fetchWeb: async (url) => {
+      if (!isSurfaceCapabilityEnabled("BrowserAgent", "BROWSER_AGENT", "webFetch", env as unknown as Record<string, unknown>)) {
+        throw new BrowserA2ACapabilityDisabledError(
+          'Operation "browser.web_fetch" refused: capability "webFetch" is disabled by configuration for BrowserAgent (AGENT_CAPABILITIES_DISABLED).',
+        );
+      }
+      try {
+        return await fetchWebPage(url);
+      } catch (err) {
+        if (err instanceof WebFetchError) {
+          return { ok: false, error: err.code, message: err.message, status: err.status ?? null };
+        }
+        throw err;
+      }
+    },
+    searchWeb: async (query, count) => {
+      if (!isSurfaceCapabilityEnabled("BrowserAgent", "BROWSER_AGENT", "webSearch", env as unknown as Record<string, unknown>)) {
+        throw new BrowserA2ACapabilityDisabledError(
+          'Operation "browser.web_search" refused: capability "webSearch" is disabled by configuration for BrowserAgent (AGENT_CAPABILITIES_DISABLED).',
+        );
+      }
+      try {
+        return await executeWebSearch(env as unknown as WebSearchEnv, query, count);
+      } catch (err) {
+        if (err instanceof WebSearchError) {
+          return { ok: false, error: err.code, message: err.message, provider: err.provider ?? "" };
+        }
+        throw err;
+      }
+    },
+    generateTransactionReceiptSvgBase64: (tx) => service.generateTransactionReceiptSvgBase64(tx),
+  };
+}
+
+/** Issue #8143 — A2A door served in the Worker (no DO stub). */
+export async function handleBrowserA2A(env: Env, body: unknown): Promise<BrowserA2AOutcome> {
+  const data = await dispatchBrowserA2A(env, body, { executor: createBrowserWorkerExecutor(env) });
+  return browserA2AOutcome(data);
+}
+
+/**
+ * Issue #8143 — the class's HTTP surface, served by the Worker at
+ * the same SDK-routed path shape (see messaging routes intercept).
+ * Routes and shapes unchanged from BrowserAgent.onRequest.
+ */
+export async function handleBrowserHttpRequest(env: Env, request: Request): Promise<Response> {
+  const executor = createBrowserWorkerExecutor(env);
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-user-id",
+      },
+    });
+  }
+  if (path.endsWith("/health") || path === "/") {
+    return Response.json({
+      agent: "BrowserAgent",
+      status: "active",
+      did: AGENT_DIDS.BROWSER || "did:agent:openaimp:browser",
+      capabilities: ["transaction_snap", "page_snapshot", "dom_scraping"],
+      timestamp: new Date().toISOString(),
+    });
+  }
+  if ((path.endsWith("/snap/transaction") || path.endsWith("/transaction-snap")) && request.method === "POST") {
+    try {
+      const body = (await request.json().catch(() => ({}))) as any;
+      const tx: TransactionSnapData = body.transaction || body;
+      if (!tx || !tx.symbol) {
+        return Response.json({ error: "Transaction data with symbol is required." }, { status: 400 });
+      }
+      const service = new BrowserService(env);
+      const result = await service.sendTransactionSnapToSlack(tx, {
+        webhookUrl: body.webhookUrl,
+        channel: body.channel,
+        caption: body.caption,
+      });
+      return Response.json(result);
+    } catch (err: any) {
+      return Response.json({ success: false, error: err.message }, { status: 500 });
+    }
+  }
+  if ((path.endsWith("/snap/page") || path.endsWith("/snapshot")) && request.method === "POST") {
+    try {
+      const body = (await request.json().catch(() => ({}))) as any;
+      const targetUrl = body.url;
+      if (!targetUrl) {
+        return Response.json({ error: "Target URL is required." }, { status: 400 });
+      }
+      const service = new BrowserService(env);
+      const result = await service.captureAndSendToSlack(targetUrl, {
+        webhookUrl: body.webhookUrl,
+        caption: body.caption,
+        channel: body.channel,
+      });
+      return Response.json({
+        success: result.success,
+        url: targetUrl,
+        error: result.error,
+        timestamp: result.timestamp,
+      });
+    } catch (err: any) {
+      return Response.json({ success: false, error: err.message }, { status: 500 });
+    }
+  }
+  if (path.endsWith("/scrape") && request.method === "POST") {
+    try {
+      const body = (await request.json().catch(() => ({}))) as any;
+      const targetUrl = body.url;
+      if (!targetUrl) {
+        return Response.json({ error: "Target URL is required." }, { status: 400 });
+      }
+      const result = await executor.scrapeTables(targetUrl);
+      return Response.json(result);
+    } catch (err: any) {
+      return Response.json({ success: false, error: err.message }, { status: 500 });
+    }
+  }
+  return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
 }

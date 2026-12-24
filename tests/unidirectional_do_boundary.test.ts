@@ -135,10 +135,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "Raw-namespace DO stub for the orchestrator migration RPC; no D1 replacement in this slice.",
     owner: "#6928 follow-up",
   },
-  "src/server/routes/handlers/searchHub.ts:idFromName": {
-    reason: "Raw-namespace AiSearchAgent stub; no D1 replacement in this slice.",
-    owner: "#6928 follow-up",
-  },
+  // #8143: searchHub AiSearchAgent stub removed (Worker runner); entry deleted.
 };
 
 /**

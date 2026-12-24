@@ -19,8 +19,28 @@
  * same capability gate (isPortCapabilityEnabled) as the turn path.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { BrowserAgent } from "../src/agents/browserAgent";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import { createBrowserWorkerExecutor, handleBrowserA2A, handleBrowserHttpRequest } from "../src/agents/browserA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class BrowserAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createBrowserWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleBrowserHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleBrowserA2A(env, body);
+  }
+}
+import { createSandboxWorkerExecutor, handleSandboxA2A, handleSandboxHttpRequest } from "../src/agents/sandboxA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SandboxAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSandboxWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSandboxHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSandboxA2A(env, body);
+  }
+}
 import { BROWSER_A2A_OPERATIONS } from "../src/agents/browserA2aDispatch";
 import { SANDBOX_A2A_OPERATIONS } from "../src/agents/sandboxA2aDispatch";
 import { getAgentCard } from "../src/a2a/agent-cards";

@@ -134,7 +134,7 @@ import {
   resolveGenerateJob,
   type GenerateJobSurfaceView,
 } from "../../supra/supraflo/adapters/generatePipelineJobs";
-import { resolveDeliverJob, type DeliverJobSurfaceView } from "@supra/pub/jobs";
+import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import {
   resolvePipelineChain,
   type PipelineChainSurfaceView,
@@ -152,6 +152,8 @@ import {
 } from "@supra/tap";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
+// #8143: Worker executors are lazy-loaded in the door getters below;
+// static imports close an import cycle through the pipeline catalogs.
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
@@ -334,7 +336,6 @@ export interface PaymentsAgentDoorStub {
 }
 
 const SCHEDULED_AGENT_INSTANCE = "default";
-const PAYMENTS_AGENT_INSTANCE = "default";
 
 function resolveStub<T>(
   namespace: DurableObjectNamespace | undefined,
@@ -379,11 +380,15 @@ export function getScheduledAgentDoor(env: Env): ScheduledAgentDoorStub {
 }
 
 export function getPaymentsAgentDoor(env: Env): PaymentsAgentDoorStub {
-  return resolveStub<PaymentsAgentDoorStub>(
-    env.PAYMENTS_AGENT,
-    PAYMENTS_AGENT_INSTANCE,
-    "PaymentsAgent door",
-  );
+  // #8143: Worker executor — no DO stub, no binding (lazy import).
+  const load = async () =>
+    (await import("../payments/workerExecutor")).createPaymentsWorkerExecutor(env);
+  return {
+    budgetCheck: async (req) => (await load()).budgetCheck(req),
+    todaySpent: async () => (await load()).todaySpent(),
+    listPayments: async (limit) => (await load()).listPayments(limit),
+    processPaidRequest: async (req) => (await load()).processPaidRequest(req),
+  };
 }
 
 // Scheduled-goal door section moved to SupraTik (#8306 slice D):
@@ -1074,7 +1079,9 @@ export async function manageGenerateJobViaDoor(
  * catalog entry. An ambiguous or unknown name is an honest
  * deliver_job_not_found error — the door never guesses a job.
  */
-function resolveDeliverJobOrThrow(source: string) {
+async function resolveDeliverJobOrThrow(source: string) {
+  // Lazy: static import closes a catalog cycle (#8143).
+  const { resolveDeliverJob } = await import("@supra/pub/jobs");
   const entry = resolveDeliverJob(source);
   if (!entry) {
     throw new MeshDoorError(
@@ -1106,7 +1113,7 @@ export async function runDeliverJobViaDoor(
   source: string,
 ): Promise<DeliverJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const entry = resolveDeliverJobOrThrow(source);
+  const entry = await resolveDeliverJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const run = await dispatcher.runPipelineJob(entry.jobId, { userLogin: login });
   const status = await dispatcher.getDeliverJobSurfaceStatus(entry.jobId);
@@ -1127,7 +1134,7 @@ export async function getDeliverJobStatusViaDoor(
   source: string,
 ): Promise<DeliverJobSurfaceView> {
   requireActingLogin(actingLogin);
-  const entry = resolveDeliverJobOrThrow(source);
+  const entry = await resolveDeliverJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   return dispatcher.getDeliverJobSurfaceStatus(entry.jobId);
 }
@@ -1165,7 +1172,7 @@ export async function manageDeliverJobViaDoor(
   action: DeliverJobManagementAction,
 ): Promise<DeliverJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const entry = resolveDeliverJobOrThrow(source);
+  const entry = await resolveDeliverJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
@@ -1682,14 +1689,18 @@ export interface BrowserAgentDoorStub {
   scrapeTables(url: string): Promise<BrowserInspectResult>;
 }
 
-const BROWSER_AGENT_INSTANCE = "browser";
 
 export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
-  return resolveStub<BrowserAgentDoorStub>(
-    env.BROWSER_AGENT,
-    BROWSER_AGENT_INSTANCE,
-    "BrowserAgent door",
-  );
+  // #8143: Worker executor — no DO stub, no binding (lazy import).
+  const load = async () =>
+    (await import("../browserA2aDispatch")).createBrowserWorkerExecutor(env);
+  return {
+    sendTransactionSnapToSlack: async (tx, options) =>
+      (await load()).sendTransactionSnapToSlack(tx, options),
+    capturePageSnapshot: async (url, options) =>
+      (await load()).capturePageSnapshot(url, options),
+    scrapeTables: async (url) => (await load()).scrapeTables(url),
+  };
 }
 
 /**
@@ -1819,14 +1830,17 @@ export interface SlackAgentDoorStub {
   ): Promise<BrowserAgentSnapResult>;
 }
 
-const SLACK_AGENT_INSTANCE = "slack";
 
 export function getSlackAgentDoor(env: Env): SlackAgentDoorStub {
-  return resolveStub<SlackAgentDoorStub>(
-    env.SLACK_AGENT,
-    SLACK_AGENT_INSTANCE,
-    "SlackAgent door",
-  );
+  // #8143: Worker executor — no DO stub, no binding (lazy import).
+  const load = async () =>
+    (await import("../slackA2aDispatch")).createSlackWorkerExecutor(env);
+  return {
+    sendPreTradeApprovalTicket: async (draft, options) =>
+      (await load()).sendPreTradeApprovalTicket(draft, options),
+    dispatchTransactionSnap: async (tx, options) =>
+      (await load()).dispatchTransactionSnap(tx, options),
+  };
 }
 
 /**

@@ -27,3 +27,10 @@ the socket is a Worker accept, and the class/binding/registry entries are
 removed in the same change that cuts callers over (zero callers both ways).
 
 Legacy remainder #8371: the retired Schedules run ledger archives only after its test coverage migrates to WorkflowRunsPanel (equivalence + named differences in the census §10 record); pin ratchets 21 -> 20, never weakened.
+
+DO batch extraction design (#8143): a stateless shell class is not a
+design surface — its dispatch module gains the Worker executor over
+the same service, A2A resolution becomes a workerHandler surface,
+mesh doors return the executor, HTTP surfaces intercept at the same
+SDK-routed path behind the same session gate, and binding/Env/
+exports/registry-live entries are removed in the same change.

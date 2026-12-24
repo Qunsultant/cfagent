@@ -1532,7 +1532,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/a2a/agent-cards.ts", "etrade", 3],
   ["src/agentic/chainExecutor.ts", "etrade", 6],
   ["src/agentic/chainExecutor.ts", "yahoo", 2],
-  ["src/agents/browserAgent.ts", "etrade", 4],
   ["src/agents/chatPrompt.ts", "alpaca", 2],
   ["src/agents/chatPrompt.ts", "etrade", 8],
   ["src/agents/copilotTradingMode.ts", "alpaca", 8],
@@ -1562,7 +1561,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
-  ["src/agents/orchestrator/meshDoors.ts", "etrade", 24],
+  ["src/agents/orchestrator/meshDoors.ts", "etrade", 26] // #8143 disposition: +2 preTrade door delegations (substring), net fleet shrink (deleted class rows removed),
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
   ["src/agents/orchestrator/meshDoors.ts", "yahoo", 12],
   // Issue #6983 INTEGRATION (raise 8 -> 9): the ports batch retires
@@ -1601,7 +1600,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the copilot must check verbatim — same disposition; its prose comment was
   // neutralized instead, so the row is the rule line alone.
   ["src/agents/prompts/stockCopilotPrompt.ts", "yahoo", 2],
-  ["src/agents/registry.ts", "etrade", 24],
+  ["src/agents/registry.ts", "etrade", 25] // #8143 disposition: successor naming in retired records, net shrink,
   ["src/agents/registry.ts", "public.com", 5],
   ["src/server/routes/handlers/agenticPayments.ts", "etrade", 4],
   // Issue #6983 INTEGRATION (raise 41 -> 42): the scoped-mode batch
@@ -1694,7 +1693,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],
   ["src/server/routes/handlers/watchlists.ts", "alpaca", 1],
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
-  ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
   // #7215 INTEGRATION (6 -> 9): the direct-call re-pointing replaces
   // the one orchestrator-delegation call string with the imported
@@ -1718,8 +1716,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
-  ["src/agents/slackA2aDispatch.ts", "etrade", 11],
-  ["src/agents/slackAgent.ts", "etrade", 13],
+  ["src/agents/slackA2aDispatch.ts", "etrade", 16] // #8143 disposition: moved from deleted slackAgent.ts (13 removed), net shrink,
   ["src/agents/social/README.md", "etrade", 1],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "etrade", 1],
   ["src/agents/social/durableStores.ts", "etrade", 1],
@@ -2833,7 +2830,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/domains/code/component-taxonomy-01.md", "fidelity", 1],
   ["docs/architecture/technical/cloudflare-01.md", "fidelity", 1],
   ["src/actors/actorTurnRunner.ts", "fidelity", 1],
-  ["src/agents/browserAgent.ts", "fidelity", 1],
   ["src/agents/registry.ts", "fidelity", 1],
   ["src/client/components/NavigationMenu.tsx", "polygon", 2],
   ["src/client/components/UniversalChart.tsx", "polygon", 1],
