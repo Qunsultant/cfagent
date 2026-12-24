@@ -31,11 +31,23 @@
  */
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
 import type {
+  AgentName,
+  AuditEvent,
   BrowserAgentSnapResult,
   Env,
   PreTradeApprovalDraft,
   TransactionSnapData,
 } from "../types";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { DatabaseORM } from "../orm";
+import { AGENT_DIDS } from "./did";
+import { gateSlackRequest, verifySlackSignature } from "@supra/sec/throttle/webhookSecurity";
+import type { TradingIntegrationsRouteDeps } from "../server/routes/handlers/tradingIntegrations";
+import type { NLQSchedulingPort } from "./nlq/types";
+import { auditEventPort } from "@supra/aud";
+import { BrowserService } from "../services/browserAgent";
+import { BusinessError } from "../outcomes/outcomeAspects";
+import { slackSigningSecret, slackWebhookUrl } from "../config/envBindings";
 
 /**
  * The operations this dispatch serves. This constant is the
@@ -96,7 +108,7 @@ export interface SlackA2AExecutor {
   ): Promise<{ success: boolean; payload: unknown; orderId: string }>;
   dispatchTransactionSnap(
     tx: TransactionSnapData,
-    options: { channel?: string; caption?: string },
+    options: { channel?: string; caption?: string; webhookUrl?: string },
   ): Promise<BrowserAgentSnapResult>;
 }
 
@@ -284,7 +296,7 @@ export async function dispatchSlackA2A(
     if (!deps.executor) {
       // The methods live on SlackAgent; without the class's
       // injected executor there is no honest way to serve this.
-      throw new Error("Slack executor is not configured for this dispatch context.");
+      throw new BusinessError("Slack executor is not configured for this dispatch context.");
     }
     const { result, failureError } = await executeOperation(op, args, deps.executor);
     if (failureError !== undefined) {
@@ -347,4 +359,188 @@ export function slackA2AOutcome(data: SlackA2ADataResult): SlackA2AOutcome {
     };
   }
   return { text: successText(data), data };
+}
+
+/**
+ * Issue #8143 — Worker executor: the SlackAgent DO class is retired
+ * (wrangler v21 deleted_classes). It defined no chat turn; its two
+ * outbound helpers delegate to ETradeSlackTradingService and the
+ * browser Worker executor, and its HTTP ingress delegates to the
+ * shared channel handler — all env/D1-driven, executed in the
+ * Worker. The session identity is the fixed A2A instance name
+ * "slack" (the class's DO id is gone; no synthetic per-request
+ * identity is invented).
+ */
+const SLACK_WORKER_SESSION_KEY = "slack";
+
+function slackWorkerOrm(env: Env): DatabaseORM {
+  return new DatabaseORM(resolveAgentDbBinding(env));
+}
+
+function slackWorkerAudit(
+  env: Env,
+  type: string,
+  agent: AgentName | "judge" | "nlq" | "orchestrator",
+  payload: Record<string, unknown>,
+): void {
+  void (async () => {
+    try {
+      const port = await auditEventPort(env as unknown as { AGENT_DB?: unknown });
+      if (!port) return;
+      await port.create({
+        id: crypto.randomUUID(),
+        sessionId: SLACK_WORKER_SESSION_KEY,
+        type,
+        agent: agent as AuditEvent["agent"],
+        payload,
+        createdAt: new Date().toISOString(),
+      });
+    } catch {
+      // Don't fail execution if audit insertion fails (orchestrator parity).
+    }
+  })();
+}
+
+function refusingNlqSchedulingPort(): NLQSchedulingPort {
+  const refuse = (): never => {
+    throw new BusinessError(
+      "NLQ scheduling is unavailable on the SlackAgent host — schedules are hosted by the orchestrator instance that owns the channel ledger",
+    );
+  };
+  return {
+    schedule: refuse,
+    scheduleEvery: refuse,
+    cancelSchedule: refuse,
+    listSchedules: refuse,
+  } as unknown as NLQSchedulingPort;
+}
+
+export function createSlackWorkerExecutor(env: Env): SlackA2AExecutor {
+  return {
+    async sendPreTradeApprovalTicket(draft, options) {
+      // Lazy: the trading barrel is heavy and meshDoors imports this
+      // module; a static import closes an import cycle (#8143).
+      const { ETradeSlackTradingService } = await import("../trading");
+      const service = new ETradeSlackTradingService(env, slackWorkerOrm(env), SLACK_WORKER_SESSION_KEY);
+      return service.sendPreTradeApprovalTicket(draft, options);
+    },
+    async dispatchTransactionSnap(tx, options) {
+      const service = new BrowserService(env);
+      return service.sendTransactionSnapToSlack(tx, {
+        webhookUrl: options.webhookUrl || slackWebhookUrl(env),
+        channel: options.channel,
+        caption: options.caption,
+      });
+    },
+  };
+}
+
+/** Issue #8143 — A2A door served in the Worker (no DO stub). */
+export async function handleSlackA2A(env: Env, body: unknown): Promise<SlackA2AOutcome> {
+  const data = await dispatchSlackA2A(env, body, { executor: createSlackWorkerExecutor(env) });
+  return slackA2AOutcome(data);
+}
+
+/** Issue #8143 — HTTP surface unchanged from SlackAgent.onRequest, Worker-served. */
+export async function handleSlackHttpRequest(env: Env, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-slack-signature, x-slack-request-timestamp",
+      },
+    });
+  }
+  if (path.endsWith("/health") || path === "/") {
+    return Response.json({
+      agent: "SlackAgent",
+      status: "active",
+      did: AGENT_DIDS.TRADING || "did:agent:openaimp:trading",
+      capabilities: ["events_api", "slash_commands", "interactive_buttons", "browser_agent_snaps"],
+      timestamp: new Date().toISOString(),
+    });
+  }
+  const isSlackIngress =
+    path.endsWith("/commands") || path.endsWith("/slash") ||
+    path.endsWith("/interactions") ||
+    path.endsWith("/events") || path.endsWith("/slack");
+  let gateRawBody: string | null = null;
+  if (request.method === "POST" && isSlackIngress) {
+    const gate = await gateSlackRequest(request.clone(), slackSigningSecret(env));
+    if (!gate.ok) return gate.response;
+    gateRawBody = gate.rawBody;
+  } else if (request.method === "POST" && slackSigningSecret(env)) {
+    const ts = request.headers.get("x-slack-request-timestamp");
+    const sig = request.headers.get("x-slack-signature");
+    if (ts && sig) {
+      const rawBody = await request.clone().text();
+      const isValid = await verifySlackSignature(slackSigningSecret(env) as string, ts, rawBody, sig);
+      if (!isValid) {
+        return new Response("Invalid Slack signature", { status: 401 });
+      }
+    }
+  }
+  if (request.method === "POST" && isSlackIngress) {
+    const rawBody = gateRawBody;
+    if (rawBody === null) {
+      return Response.json({ error: "Slack ingress gate did not verify a body" }, { status: 500 });
+    }
+    let targetPath: string;
+    let contentType: string;
+    let body: string;
+    if (path.endsWith("/commands") || path.endsWith("/slash")) {
+      targetPath = "/trading/slack/command";
+      contentType = "application/x-www-form-urlencoded";
+      body = rawBody;
+    } else if (path.endsWith("/interactions")) {
+      const payloadRaw = new URLSearchParams(rawBody).get("payload");
+      if (!payloadRaw) return new Response("Missing payload parameter", { status: 400 });
+      targetPath = "/trading/slack/interaction";
+      contentType = "application/json";
+      body = payloadRaw;
+    } else {
+      targetPath = "/trading/slack/event";
+      contentType = "application/json";
+      body = rawBody;
+    }
+    const delegated = new Request(`https://agent.internal${targetPath}`, {
+      method: "POST",
+      headers: { "Content-Type": contentType },
+      body,
+    });
+    const routeContext: TradingIntegrationsRouteDeps = {
+      env,
+      getOrm: () => slackWorkerOrm(env),
+      audit: (type, agent, payload) => slackWorkerAudit(env, type, agent, payload),
+      
+      nlqSchedulingPort: () => refusingNlqSchedulingPort(),
+    };
+    const { handleTradingIntegrationsRoutes } = await import(
+      "../server/routes/handlers/tradingIntegrations"
+    );
+    const handled = await handleTradingIntegrationsRoutes(undefined, undefined, routeContext, delegated, new URL(delegated.url), targetPath, SLACK_WORKER_SESSION_KEY);
+    if (handled) return handled;
+    return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
+  }
+  if (path.endsWith("/transaction-snap") && request.method === "POST") {
+    try {
+      const body = (await request.json().catch(() => ({}))) as any;
+      const tx: TransactionSnapData = body.transaction || body;
+      if (!tx || !tx.symbol) {
+        return Response.json({ error: "Transaction data with symbol is required." }, { status: 400 });
+      }
+      const result = await createSlackWorkerExecutor(env).dispatchTransactionSnap(tx, {
+        webhookUrl: body.webhookUrl,
+        channel: body.channel,
+        caption: body.caption,
+      });
+      return Response.json(result);
+    } catch (err: any) {
+      return Response.json({ success: false, error: err.message }, { status: 500 });
+    }
+  }
+  return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
 }

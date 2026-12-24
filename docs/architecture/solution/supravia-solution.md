@@ -355,3 +355,5 @@ from the same schemas in their migration slice. The catalogue
 projection (`doorOperationDeclaration`) is structural — the
 SupraReg generator (#8116/#8168) consumes the declaration without
 the doors importing the catalogue aggregator.
+
+DO batch extraction (#8143): search mount dispatches to the Worker AI Search runner instead of a Durable Object binding; session-login threading unchanged.

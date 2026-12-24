@@ -167,6 +167,10 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "suprares-options-copilot-doors": "live",
   // #8129 (6d-1): SupraRes Stock Copilot direct doors (non-factory toolNames).
   "suprares-stock-copilot-doors": "live",
+  // Registry families added after this pin was last updated (baseline
+  // stale pin on main, recorded in #8143 PR): both live.
+  "supraexe-trading-doors": "live",
+  "supradoc-report-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {
@@ -209,10 +213,10 @@ describe("tool family status table (#2417)", () => {
 // ---------------------------------------------------------------------------
 
 describe("degraded status evidence (#2417)", () => {
-  it("sandbox-tools: container is bound at SandboxAgent construction site and declared in wrangler.jsonc (#3492)", () => {
-    // SandboxAgent constructs the service with the bound container (this.ctx.container).
-    expect(read("src/agents/sandbox-agent.ts")).toContain(
-      "new SandboxService(container",
+  it("sandbox-tools: Worker executor constructs service with no container, honest degraded (#3492, #8143)", () => {
+    // #8143: SandboxAgent DO retired; Worker executor has no container.
+    expect(read("src/agents/sandboxA2aDispatch.ts")).toContain(
+      "new SandboxService(undefined",
     );
     expect(read("src/mcps/openaimp/cloudflareAgentCommands.ts")).toContain(
       "new SandboxService(undefined",
@@ -415,7 +419,7 @@ describe("live status evidence — non-command families (#2417)", () => {
 
   it("payments-tools and screening-research-services: their defining modules exist", () => {
     expect(existsSync(resolve(root, "src/services/payments.ts"))).toBe(true);
-    expect(existsSync(resolve(root, "src/agents/payments-agent.ts"))).toBe(true);
+    expect(existsSync(resolve(root, "src/agents/payments/workerExecutor.ts"))).toBe(true); // #8143 successor
     expect(existsSync(resolve(root, "archive/src/agents/screener-agent.deprecated.ts"))).toBe(true);
     expect(existsSync(resolve(root, "src/agents/research-agent.ts"))).toBe(true);
   });

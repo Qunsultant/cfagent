@@ -738,3 +738,76 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
 export function platformCapabilities(): PlatformCapability[] {
   return [GENERIC_WORKFLOW_CAPABILITY];
 }
+
+/**
+ * Issue #8143 — capability gate for a Worker-served surface that is
+ * no longer a Durable Object class (Browser/Slack/AiSearch/Sandbox/
+ * Payments). Same resolution PortThink.isPortCapabilityEnabled
+ * performs for a bound class: an explicit AGENT_CAPABILITIES_DISABLED
+ * entry scoped to the surface name, its former binding name, or "*"
+ * withdraws the capability even when the manifest reports it
+ * unavailable; otherwise the resolved manifest state decides.
+ */
+export function isSurfaceCapabilityEnabled(
+  surfaceName: string,
+  bindingName: string,
+  capability: CapabilityId,
+  env: Record<string, unknown> | null | undefined,
+): boolean {
+  const rawEnv = env ?? null;
+  const { entries } = parseCapabilityDisabledList(
+    rawEnv ? (rawEnv[AGENT_CAPABILITIES_DISABLED_ENV] as string | undefined) : undefined,
+  );
+  for (const e of entries) {
+    if (e.capability !== capability) continue;
+    if (e.scope === "*" || e.scope === surfaceName || e.scope === bindingName) {
+      return false;
+    }
+  }
+  const manifest = resolveAgentCapabilityManifest(surfaceName, {
+    env: rawEnv,
+    bindings: [bindingName],
+  });
+  const entry =
+    (manifest.channels as Record<string, { state: string }>)[capability] ??
+    (manifest.capabilities as Record<string, { state: string }>)[capability] ??
+    (manifest.tools as Record<string, { state: string }>)[capability];
+  return entry?.state !== "disabled-by-config";
+}
+
+/**
+ * Issue #8143 — the requires-edge refusal for a Worker-served
+ * surface, mirroring PortThink.portCapabilityRefusal: the named
+ * refusal when the resolved manifest carries it, else undefined.
+ */
+export function surfaceCapabilityRefusal(
+  surfaceName: string,
+  bindingName: string,
+  capability: CapabilityId,
+  env: Record<string, unknown> | null | undefined,
+): string | undefined {
+  const refusal = `capability_requires_state:${capability}`;
+  const manifest = resolveAgentCapabilityManifest(surfaceName, {
+    env: env ?? null,
+    bindings: [bindingName],
+  });
+  return manifest.refusals.includes(refusal) ? refusal : undefined;
+}
+
+/**
+ * Named requires-edge refusal (moved from thinkAdapter, #8143, so
+ * Worker executors can throw it without importing the Think base).
+ */
+export class PortCapabilityRefusalError extends Error {
+  readonly code: string;
+  readonly capability: CapabilityId;
+  constructor(refusal: string, className: string, capability: CapabilityId) {
+    super(
+      `${refusal}: ${className} cannot serve "${capability}" while state is ` +
+        "disabled by config (fully ephemeral instance)",
+    );
+    this.name = "PortCapabilityRefusalError";
+    this.code = refusal;
+    this.capability = capability;
+  }
+}

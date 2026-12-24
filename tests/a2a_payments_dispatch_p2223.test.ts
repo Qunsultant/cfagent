@@ -44,7 +44,17 @@ import {
 import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
 import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
 import { handleA2A } from "../src/a2a/index";
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
