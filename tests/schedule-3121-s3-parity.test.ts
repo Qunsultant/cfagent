@@ -835,7 +835,7 @@ describe("S3-P06 the goals view reads the one consolidated ledger (#3121)", () =
 
 describe("S3-P08 the coverage map is seeded and its homeless rows are filed (#3121)", () => {
   it("§9 maps every B-T3 capability to a home; #3393 and #3394 landed", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     expect(doc).toContain("## 9. Capability-coverage map");
     expect(doc).toContain("LOSSLESS AND ADDITIVE");
     const map = doc.slice(doc.indexOf("## 9. Capability-coverage map"));
@@ -889,7 +889,7 @@ describe("S3-P07 one of everything — no second audit system, no second read pa
 
 describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run joins its schedule (#3121)", () => {
   it("the S0 map carries the #3310 rows as landed (surfaces, firing, ledger)", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     expect(doc).toContain("#3310 amendment");
     expect(doc).toContain("Stage-schedules listed on the Schedules home");
     expect(doc).toContain("Per-stage workflow firing: SDK alarm → `runWorkflowStage`");

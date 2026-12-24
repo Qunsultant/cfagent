@@ -1231,7 +1231,7 @@ describe("S1-P17 one of everything — hexagonal core + one firing contract (#31
   });
 
   it("the doc records the reconciliation onto the §3 answers with no open owner decision", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     expect(doc).toContain("S1 reconciliation — one of everything");
     expect(doc).toContain("6660031391");
     expect(doc).toContain("No genuine conflict exists");

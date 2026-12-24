@@ -1,3 +1,13 @@
+# Deprecated — README.md (taxonomy migration)
+
+> **Deprecated 2026-12-23 (architecture taxonomy migration, #8051).**
+> Scheduling is SupraTik solution architecture; folder deleted, documents consolidated verbatim into the solution document.
+> Successor: `docs/architecture/solution/supratik-solution.md`.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/solution/supratik-solution.md
+
+---
+
 ---
 type: index
 owner: CEO-aimp

@@ -1940,7 +1940,7 @@ this document's scope. The owning accounts, by subject:
   replay-vs-regenerate account; the operations folder's
   jobs-workflows-stages account.
 - **Schedules:** the scheduling inventory under
-  `docs/architecture/scheduling/`, the agents folder's
+  `docs/architecture/solution/`, the agents folder's
   scheduling-and-tuning account, the security folder's
   schedule-systems account, and the workflow-runs account in
   `docs/agents/`.
