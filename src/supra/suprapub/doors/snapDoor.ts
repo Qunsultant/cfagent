@@ -1,16 +1,16 @@
 /**
- * SupraPub snap door family — moved from
+ * SupraPub dispatch door — moved from
  * src/agents/orchestrator/meshDoors.ts Batch C (#2351) into its
  * SupraPub home (#8388, Orchestrator extraction; TekHub-owned,
- * CBO extraction coordinated). Transaction snap, page capture,
- * and Slack dispatch are delivery/publishing: SupraPub owns
- * them. The approval ticket moved to SupraExe (execution HITL);
- * table scrape is held in meshDoors (named remainder, not
- * delivery). Addressing: fixed instances "browser" / "slack"
- * (A2A parity, stateless/env-driven classes). No caller-supplied
- * webhookUrl and no caller-supplied humanApproved flag — see
- * core/snapDoorSchemas.ts. Identity first, fail closed; agent
- * results propagate verbatim, not-delivered included.
+ * CBO extraction coordinated). Mars correction 2026-12-23:
+ * snap/capture are BrowserAgent tools, NOT SupraPub — they stay
+ * Browser agent tools in meshDoors with scrape. Only Slack
+ * dispatch is delivery/publishing: SupraPub owns it alone. The
+ * approval ticket moved to SupraExe (execution HITL).
+ * Addressing: fixed instance "slack" (A2A parity). No
+ * caller-supplied webhookUrl and no caller-supplied
+ * humanApproved flag — see core/snapDoorSchemas.ts. Identity
+ * first, fail closed; results propagate verbatim.
  */
 import type {
   Env,
@@ -34,30 +34,11 @@ function resolveStub<T>(
   return namespace.get(namespace.idFromName(instanceName)) as unknown as T;
 }
 
-export interface BrowserSnapDoorStub {
-  sendTransactionSnapToSlack(
-    tx: TransactionSnapData,
-    options: { channel?: string; caption?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  capturePageSnapshot(
-    url: string,
-    options: { caption?: string; channel?: string },
-  ): Promise<BrowserAgentSnapResult>;
-}
-
 export interface SlackSnapDoorStub {
   dispatchTransactionSnap(
     tx: TransactionSnapData,
     options: { channel?: string; caption?: string },
   ): Promise<BrowserAgentSnapResult>;
-}
-
-export function getBrowserSnapDoor(env: Env): BrowserSnapDoorStub {
-  return resolveStub<BrowserSnapDoorStub>(
-    supraPubSnapEnv.browserAgent(env),
-    "browser",
-    "BrowserAgent door",
-  );
 }
 
 export function getSlackSnapDoor(env: Env): SlackSnapDoorStub {
@@ -99,7 +80,7 @@ export interface TransactionSnapDoorInput {
   }>;
 }
 
-function buildTransactionSnap(input: TransactionSnapDoorInput): TransactionSnapData {
+export function buildTransactionSnap(input: TransactionSnapDoorInput): TransactionSnapData {
   const tx: TransactionSnapData = {
     transactionId: input.transactionId,
     symbol: input.symbol,
@@ -117,44 +98,6 @@ function buildTransactionSnap(input: TransactionSnapDoorInput): TransactionSnapD
   if (input.notes !== undefined) tx.notes = input.notes;
   if (input.legs !== undefined) tx.legs = input.legs;
   return tx;
-}
-
-/**
- * Generate a transaction snap receipt and deliver it to the
- * configured Slack destination through BrowserAgent. The
- * agent's result propagates verbatim: a not-delivered outcome
- * (success: false with its reason) is the honest result, never
- * converted into a success shape.
- */
-export async function sendTransactionSnapViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserSnapDoor(env);
-  const options: { channel?: string; caption?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.caption !== undefined) options.caption = input.caption;
-  return door.sendTransactionSnapToSlack(buildTransactionSnap(input.transaction), options);
-}
-
-/**
- * Capture a rendered page snapshot through BrowserAgent and
- * deliver it to the configured Slack destination. Same
- * verbatim-result discipline as the transaction snap.
- */
-export async function capturePageSnapshotViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { url: string; caption?: string; channel?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserSnapDoor(env);
-  const options: { caption?: string; channel?: string } = {};
-  if (input.caption !== undefined) options.caption = input.caption;
-  if (input.channel !== undefined) options.channel = input.channel;
-  return door.capturePageSnapshot(input.url, options);
 }
 
 /**

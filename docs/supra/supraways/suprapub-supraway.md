@@ -162,3 +162,5 @@ Claim through SupraPub's async suppressor only; never compose a DO-backed or in-
 Snap/capture/dispatch declare once in SupraPub doors (supravia-SW-11);
 never re-add mesh-door commands for them. Approval state is never
 caller-asserted; delivery targets are env configuration only.
+Correction (Mars, 2026-12-23): dispatch only declares here;
+snap/capture are BrowserAgent tools, never SupraPub doors.

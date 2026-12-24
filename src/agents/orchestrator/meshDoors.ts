@@ -67,16 +67,15 @@
  * it is called only by the workflow's settle step, inside the
  * agent that holds the draft store.
  *
- * Batch C (#2351) Browser/Slack doors have moved home (#8388):
- * snap/capture/dispatch are SupraPub Declared Doors, the
- * approval ticket is a SupraExe Declared Door — no snap or
- * ticket code remains in this module. Only the table scrape
- * door is held here (named remainder). The webhookUrl policy
- * and caller-supplied-flag removal (humanApproved/proposerDid)
- * live with the moved doors.
+ * Batch C (#2351) homes (#8388, Mars correction 2026-12-23):
+ * snap/capture/scrape are BrowserAgent tools and stay here;
+ * Slack dispatch is a SupraPub Declared Door, the approval
+ * ticket a SupraExe Declared Door — no dispatch/ticket code
+ * remains in this module. No webhookUrl, no caller-supplied
+ * humanApproved/proposerDid flags.
  */
 
-import type { Env, BrowserInspectResult } from "../../types";
+import type { Env, BrowserAgentSnapResult, BrowserInspectResult } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
@@ -131,6 +130,11 @@ import {
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { supraPubSnapEnv } from "../../supra/suprapub/adapters/snapEnvAdapter";
+import {
+  buildTransactionSnap,
+  type TransactionSnapDoorInput,
+} from "../../supra/suprapub/doors/snapDoor";
+export type { TransactionSnapDoorInput };
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
@@ -1642,14 +1646,21 @@ export async function getPaymentsOverviewViaDoor(
 }
 
 // ---------------------------------------------------------------------------
-// BrowserAgent scrape door (#2351) — HELD remainder (#8388):
-// snap/capture/dispatch moved to SupraPub Declared Doors and the
-// approval ticket to SupraExe; table scrape is not delivery and
-// stays here until its own slice names its home. Fixed instance
-// "browser" (A2A parity).
+// BrowserAgent tools (#2351) — snap, capture, scrape are Browser
+// agent tools (Mars correction 2026-12-23: not SupraPub; dispatch
+// alone moved to SupraPub, ticket to SupraExe). Fixed instance
+// "browser" (A2A parity). No webhookUrl, no humanApproved flag.
 // ---------------------------------------------------------------------------
 
 export interface BrowserAgentDoorStub {
+  sendTransactionSnapToSlack(
+    tx: ReturnType<typeof buildTransactionSnap>,
+    options: { channel?: string; caption?: string },
+  ): Promise<BrowserAgentSnapResult>;
+  capturePageSnapshot(
+    url: string,
+    options: { caption?: string; channel?: string },
+  ): Promise<BrowserAgentSnapResult>;
   scrapeTables(url: string): Promise<BrowserInspectResult>;
 }
 
@@ -1661,6 +1672,32 @@ export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
     BROWSER_AGENT_INSTANCE,
     "BrowserAgent door",
   );
+}
+
+export async function sendTransactionSnapViaDoor(
+  env: Env,
+  actingLogin: string | undefined | null,
+  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
+): Promise<BrowserAgentSnapResult> {
+  requireActingLogin(actingLogin);
+  const door = getBrowserAgentDoor(env);
+  const options: { channel?: string; caption?: string } = {};
+  if (input.channel !== undefined) options.channel = input.channel;
+  if (input.caption !== undefined) options.caption = input.caption;
+  return door.sendTransactionSnapToSlack(buildTransactionSnap(input.transaction), options);
+}
+
+export async function capturePageSnapshotViaDoor(
+  env: Env,
+  actingLogin: string | undefined | null,
+  input: { url: string; caption?: string; channel?: string },
+): Promise<BrowserAgentSnapResult> {
+  requireActingLogin(actingLogin);
+  const door = getBrowserAgentDoor(env);
+  const options: { caption?: string; channel?: string } = {};
+  if (input.caption !== undefined) options.caption = input.caption;
+  if (input.channel !== undefined) options.channel = input.channel;
+  return door.capturePageSnapshot(input.url, options);
 }
 
 /**

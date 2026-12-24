@@ -1,6 +1,7 @@
 /**
- * SupraPub snap MCP doors — Declared Doors (supravia-SW-11,
- * #8388). The three snap/capture/dispatch tools formerly
+ * SupraPub dispatch MCP door — Declared Door (supravia-SW-11,
+ * #8388). Only slack_dispatch_transaction_snap: snap/capture
+ * are BrowserAgent tools (Mars correction), not SupraPub. The dispatch tool formerly
  * registered as mesh-door command classes declare once here;
  * registerDoors owns direct registerTool, the SupraSec gate,
  * audit-once, OTEL span. Parity: same names, descriptions,
@@ -23,16 +24,8 @@ import {
 } from "@supra/via";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
-import {
-  BrowserCapturePageInputSchema,
-  BrowserSnapTransactionInputSchema,
-  SlackDispatchTransactionSnapInputSchema,
-} from "../core/snapDoorSchemas";
-import {
-  capturePageSnapshotViaDoor,
-  dispatchTransactionSnapViaDoor,
-  sendTransactionSnapViaDoor,
-} from "./snapDoor";
+import { SlackDispatchTransactionSnapInputSchema } from "../core/snapDoorSchemas";
+import { dispatchTransactionSnapViaDoor } from "./snapDoor";
 
 async function recordDoorHop(
   context: McpToolContext,
@@ -61,59 +54,6 @@ const base = {
 };
 
 export const SUPRAPUB_SNAP_DOORS: readonly AnyDoorDeclaration[] = [
-  defineDoor({
-    ...base,
-    operation: "browser_snap_transaction",
-    apiName: "browser_snap_transaction",
-    mcpName: "browser_snap_transaction",
-    scope: "write",
-    method: "post",
-    path: "/api/v2/pub/snap/browser_snap_transaction",
-    description:
-      "Generate a transaction snap receipt through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim: a not-delivered outcome is reported as such, never as a success. Requires the chat turn's acting identity.",
-    inputSchema: BrowserSnapTransactionInputSchema,
-    auth: { scope: "mcp:write", mode: "session" },
-    hitl: "none",
-    audit: { event: "browser_snap_transaction" },
-    handler: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "browser_snap_transaction", "BrowserAgent");
-      const result = await sendTransactionSnapViaDoor(context.env, actingLogin, input);
-      context.audit("browser_snap_transaction", "mcp", {
-        actingLogin: actingLogin ?? null,
-        transactionId: input.transaction.transactionId,
-        symbol: input.transaction.symbol,
-        success: result.success,
-      });
-      return result;
-    },
-  }),
-  defineDoor({
-    ...base,
-    operation: "browser_capture_page",
-    apiName: "browser_capture_page",
-    mcpName: "browser_capture_page",
-    scope: "write",
-    method: "post",
-    path: "/api/v2/pub/snap/browser_capture_page",
-    description:
-      "Capture a rendered page snapshot through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity.",
-    inputSchema: BrowserCapturePageInputSchema,
-    auth: { scope: "mcp:write", mode: "session" },
-    hitl: "none",
-    audit: { event: "browser_capture_page" },
-    handler: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "browser_capture_page", "BrowserAgent");
-      const result = await capturePageSnapshotViaDoor(context.env, actingLogin, input);
-      context.audit("browser_capture_page", "mcp", {
-        actingLogin: actingLogin ?? null,
-        url: input.url,
-        success: result.success,
-      });
-      return result;
-    },
-  }),
   defineDoor({
     ...base,
     operation: "slack_dispatch_transaction_snap",

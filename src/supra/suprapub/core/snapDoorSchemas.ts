@@ -1,5 +1,6 @@
 /**
- * SupraPub snap door schemas — field-level zod in the service
+ * SupraPub dispatch door schemas (snap/capture are BrowserAgent
+ * tools, not SupraPub — Mars correction 2026-12-23) — field-level zod in the service
  * core, one schema generating API + MCP (extraction rule 4,
  * #8388). Shapes copied from the retired mesh-door command
  * classes, with one deliberate narrowing: the caller-supplied
@@ -35,18 +36,6 @@ export const transactionSnapSchema = z.object({
   timestamp: z.string().optional().describe("Transaction timestamp (optional)"),
   notes: z.string().optional().describe("Notes (optional)"),
   legs: z.array(transactionSnapLegSchema).optional().describe("Option legs (optional)"),
-});
-
-export const BrowserSnapTransactionInputSchema = z.object({
-  transaction: transactionSnapSchema.describe("The transaction to snap"),
-  channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
-  caption: z.string().optional().describe("Caption (optional)"),
-});
-
-export const BrowserCapturePageInputSchema = z.object({
-  url: z.string().min(1).describe("The page URL to capture"),
-  caption: z.string().optional().describe("Caption (optional)"),
-  channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
 });
 
 export const SlackDispatchTransactionSnapInputSchema = z.object({

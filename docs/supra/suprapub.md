@@ -336,3 +336,5 @@ SupraPub Declared Doors (`doors/snapMcpTools.ts` over `snapDoor.ts`,
 schemas in `core/snapDoorSchemas.ts`). Scope mcp:write, HITL none, sync;
 no webhookUrl and no caller-supplied humanApproved flag. The approval
 ticket is SupraExe; table scrape is held in meshDoors.
+Correction (Mars, 2026-12-23): snap/capture are BrowserAgent tools,
+not SupraPub — only Slack dispatch is the SupraPub door above.

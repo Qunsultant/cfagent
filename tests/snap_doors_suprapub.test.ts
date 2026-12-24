@@ -10,7 +10,7 @@ import { join } from "node:path";
 describe("SupraPub snap Declared Doors (#8388)", () => {
   it("names/scopes/HITL/execution parity", () => {
     expect(SUPRAPUB_SNAP_DOORS.map((d) => d.mcpName)).toEqual([
-      "browser_snap_transaction", "browser_capture_page", "slack_dispatch_transaction_snap",
+      "slack_dispatch_transaction_snap",
     ]);
     for (const door of SUPRAPUB_SNAP_DOORS) {
       expect(door.hitl).toBe("none");
@@ -21,9 +21,7 @@ describe("SupraPub snap Declared Doors (#8388)", () => {
       expect(scope).toBe(MCP_TOOL_SCOPES[door.mcpName as keyof typeof MCP_TOOL_SCOPES]);
       expect(isSupraPubSnapTool(door.mcpName)).toBe(true);
     }
-    expect(SUPRAPUB_SNAP_OPERATIONS.map((o) => o.scope)).toEqual([
-      "mcp:write", "mcp:write", "mcp:write",
-    ]);
+    expect(SUPRAPUB_SNAP_OPERATIONS.map((o) => o.scope)).toEqual(["mcp:write"]);
   });
   it("approval ticket is a SupraExe Declared Door, mcp:trade/HITL approval/sync", () => {
     const ticket = TRADING_DOORS.find((d) => d.mcpName === "slack_send_pre_trade_approval");
@@ -40,9 +38,11 @@ describe("SupraPub snap Declared Doors (#8388)", () => {
     const ticket = TRADING_DOORS.find((d) => d.mcpName === "slack_send_pre_trade_approval")!;
     expect(JSON.stringify(ticket.inputSchema)).not.toContain("proposerDid");
   });
-  it("meshDoors carries no snap/ticket code; scrape held", () => {
+  it("meshDoors holds Browser tools; no dispatch/ticket code", () => {
     const text = readFileSync(join(__dirname, "../src/agents/orchestrator/meshDoors.ts"), "utf8");
-    expect(text).not.toMatch(/sendTransactionSnapViaDoor|capturePageSnapshotViaDoor|dispatchTransactionSnapViaDoor|sendPreTradeApprovalTicketViaDoor|SlackAgentDoorStub/);
+    expect(text).not.toMatch(/dispatchTransactionSnapViaDoor|sendPreTradeApprovalTicketViaDoor|SlackAgentDoorStub/);
+    expect(text).toContain("sendTransactionSnapViaDoor");
+    expect(text).toContain("capturePageSnapshotViaDoor");
     expect(text).toContain("scrapePageTablesViaDoor");
   });
 });

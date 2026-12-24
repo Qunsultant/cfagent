@@ -196,3 +196,5 @@ One suppressor home: SupraPub D1 (`delivery_claims`), composed lazily so fresh-i
 
 Snap/capture/dispatch Declared Doors in the SupraPub home; see
 suprapub-design snap doors section. Scope mcp:write, HITL none, sync.
+Correction (Mars, 2026-12-23): dispatch only; snap/capture/scrape
+remain BrowserAgent tools.
