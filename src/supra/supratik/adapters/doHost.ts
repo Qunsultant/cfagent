@@ -43,7 +43,7 @@ import { scheduledAgentSynthesizedService } from "../core/synthesized";
 import { scheduledAgentNlqService } from "../doors/nlq";
 import { scheduledAgentScreenerService } from "../doors/screener";
 import { scheduledAgentApprovalsService } from "../core/approvals";
-import { scheduledAgentDeprecatedDelegationService } from "./orchestratorDelegation.deprecated";
+import { scheduledAgentDeprecatedDelegationService } from "./orchestratorDelegation";
 import {
   createScheduledAgentHostState,
   type ScheduledAgentHostPort,
