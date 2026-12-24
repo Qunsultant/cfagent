@@ -227,9 +227,13 @@ const SUPRAEXP_BOUNDARY_PATTERNS = [
       "SupraExp boundary (#7534): import SupraExp only through the @supra/exp barrel; no deep imports into src/supra/supraexp/.",
   },
   {
-    group: ["@supra/exp/*"],
+    // Sole leaf exception: @supra/exp/config (nav registry data) —
+    // module-init consumers must not read it through the barrel, whose
+    // resident surfaces chain back into navConfig (startup cycle,
+    // #7838). Every other alias subpath stays banned.
+    regex: "^@supra/exp/(?!config$)",
     message:
-      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel.",
+      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel (sole leaf exception: @supra/exp/config).",
   },
 ];
 /**
