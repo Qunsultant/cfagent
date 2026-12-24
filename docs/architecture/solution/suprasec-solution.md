@@ -52,3 +52,5 @@ Evidence: `tests/signin_session_unreadable_8463.test.ts` (10 tests:
 verdict mapping, fail-closed codes, authority-side local, reason
 classes, root log event, read-back failure). Delivery proof is the
 owner Docker retest; merged is not delivered.
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
