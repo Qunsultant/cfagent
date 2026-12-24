@@ -299,7 +299,7 @@
     ".github/workflows/deploy.yml",
     "src/data/externalDdl.ts",
     "src/data/migrationReconciler.ts",
-    "src/data/migrationRunner.deprecated.ts",
+    "src/data/migrationRunner.ts",
     "src/data/migrations/",
     "src/data/schemaComponent/"
    ]
@@ -563,7 +563,7 @@
     "src/data/drizzleSchema.ts",
     "src/data/migrations/0000_initial_schema.sql",
     "src/data/migrations/0004_spine_default_parents.sql",
-    "src/data/migrations/index.deprecated.ts",
+    "src/data/migrations/index.ts",
     "src/data/migrations/meta/_journal.json",
     "src/server/routes/copilotSchedulesWorkerApi.ts",
     "src/server/routes/handlers/paidStockScreenSeam.ts",

@@ -1,11 +1,11 @@
 /**
- * DEPRECATED — S-U7 (#5178): renamed to workflowsHub.deprecated.css per gitops §22.
- * Superseded by src/client/components/ui/primitives.css (ui-* utilities) and
- * src/client/tokens.css (design tokens). 113 selectors, 8 with live users
- * in 6 files; rules unchanged, import updated to the new path.
- * Deletion needs zero consumers plus an owner decision plus a gate
- * amendment; deletion is never part of a program slice (gitops §22).
- * See docs/architecture/transition/deprecations.md.
+ * Canonical live home (#8142 batch cutover, CSS 11 (#8368)): this file is
+ * the live implementation formerly at src/client/workflowsHub.deprecated.css;
+ * body, selectors/exports and behaviour are unchanged (parity by
+ * construction); every importer was rewired to this path in the
+ * same PR and the deprecated copy is archived path-mirrored at
+ * archive/src/client/workflowsHub.deprecated.css with a superseded-by marker
+ * naming src/client/workflowsHub.css. Future migration of these rules/
  */
 /* ==========================================================================
    Platform Workflows & Architecture Playbooks Design System

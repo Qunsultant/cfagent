@@ -73,7 +73,7 @@ describe("SupraTik thin agent (#7606)", () => {
       "src/supra/supratik/config/host.ts": "ScheduledAgentCronOpts",
       "src/supra/supratik/ports/host.ts": "ScheduledAgentHostPort",
       "src/supra/supratik/adapters/doHost.ts": "installScheduledAgentDelegates",
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts":
+      "src/supra/supratik/adapters/orchestratorDelegation.ts":
         "delegateScheduleExecutionToOrchestrator",
     };
     for (const [file, needle] of Object.entries(homes)) {

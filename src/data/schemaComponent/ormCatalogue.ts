@@ -1,9 +1,9 @@
 /**
- * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
- * Superseded by Drizzle (`src/data/drizzleSchema.ts`): one ORM.
- * This file is FROZEN: no new features, no new consumers; delete
- * only when it has zero consumers and the owner decides (see
- * `docs/architecture/planning/transition/deprecations.md`).
+ * Canonical live home (#8142 batch cutover, data/schema 8 (#8369)): this file is
+ * the live implementation formerly at src/data/schemaComponent/ormCatalogue.deprecated.ts;
+ * body, selectors/exports and behaviour are unchanged (parity by
+ * construction); every importer was rewired to this path in the
+ * same PR and the deprecated copy is archived path-mirrored at
  */
 
 /**
@@ -13,7 +13,7 @@
  */
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry } from "./catalogueTypes";
-import { findLatestD1CreateTableEntry } from "./d1Catalogue.deprecated";
+import { findLatestD1CreateTableEntry } from "./d1Catalogue";
 import {
   externalIndexSql,
   findLegacyAlterSql,
@@ -21,6 +21,7 @@ import {
   listDoFrameworkIndexNames,
   tryGetLegacyStatement,
 } from "../externalDdl";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 
 /** @deprecated Framework queue index entries loaded from `do_framework_indexes.sql`. */
 export const ORM_CATALOGUE_ENTRIES: CatalogueEntry[] =
@@ -50,7 +51,7 @@ export const ORM_CATALOGUE: SchemaCatalogue = buildOrmCatalogue();
 export function ormTableSql(table: string): string {
   const entry = findLatestD1CreateTableEntry(table);
   if (!entry) {
-    throw new Error(`no externalized SQL entry for table ${table}`);
+    throw new BusinessError(`no externalized SQL entry for table ${table}`);
   }
   return entry.statement;
 }

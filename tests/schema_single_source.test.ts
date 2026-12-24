@@ -86,7 +86,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { ensureSharedTables } from "../src/data/ormSchema";
-import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue.deprecated";
+import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import type { Env } from "../src/types";
 

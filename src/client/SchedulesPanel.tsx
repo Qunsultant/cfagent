@@ -88,7 +88,7 @@ import { CadenceModal } from "./scheduledOptionsManager/CadenceModal";
 import { ConfirmModal } from "./scheduledOptionsManager/ConfirmModal";
 import { ScheduleDetailModal } from "./scheduledOptionsManager/ScheduleDetailModal";
 import { formatNextRun } from "./scheduledOptionsManager/format";
-import "./reports.deprecated.css";
+import "./reports.css";
 
 export interface ScheduleItem {
   id: string;

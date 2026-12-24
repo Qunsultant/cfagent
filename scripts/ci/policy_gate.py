@@ -923,7 +923,9 @@ def evaluate_policy(
     # lines, the deprecation is incomplete.
     try:
         diff_text = subprocess.run(
-            ["git", "diff", base, head],
+            # --no-renames (#8142): rename pairing would hide the
+            # deleted old path, breaking net counting below.
+            ["git", "diff", "--no-renames", base, head],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -1006,16 +1008,39 @@ def evaluate_policy(
                     "touched and their enforcement mechanism (#2363)"
                 )
         diff_text = subprocess.run(
-            ["git", "diff", base, head],
+            # --no-renames (#8142): rename pairing would hide the
+            # deleted old path, breaking net counting below.
+            ["git", "diff", "--no-renames", base, head],
             capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=True,
         ).stdout
         env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/")
         current_path = None
+        removed_path = None
+        # Net counting (#8142): a pure rename/cutover deletes the old
+        # path and adds the canonical path with the same body, so its
+        # existing raw throws/console.logs appear as additions. Only
+        # NET-new occurrences across src/ fail; a rename that also
+        # adds a throw still fails on the excess.
+        net_throws = 0
+        net_console = 0
+        throw_paths = []
+        console_paths = []
         for line in diff_text.splitlines():
             if line.startswith("+++ "):
                 target = line[4:].strip()
                 current_path = target[2:] if target.startswith("b/") else target
+                continue
+            if line.startswith("--- "):
+                target = line[4:].strip()
+                removed_path = target[2:] if target.startswith("a/") else target
+                continue
+            if line.startswith("-") and not line.startswith("---"):
+                if removed_path and removed_path.startswith("src/"):
+                    if "throw new Error(" in line[1:]:
+                        net_throws -= 1
+                    if "console.log(" in line[1:]:
+                        net_console -= 1
                 continue
             if current_path is None or not line.startswith("+") or line.startswith("+++"):
                 continue
@@ -1023,21 +1048,29 @@ def evaluate_policy(
                 continue
             added = line[1:]
             if "throw new Error(" in added:
-                failures.append(
-                    f"(m1) AOP: {current_path} adds a raw 'throw new Error(' "
-                    "— use the cataloged outcome/BusinessError path (#2363)"
-                )
+                net_throws += 1
+                throw_paths.append(current_path)
             if "console.log(" in added:
-                failures.append(
-                    f"(m2) AOP: {current_path} adds 'console.log(' "
-                    "— use the structured logger/aspect path (#2363)"
-                )
+                net_console += 1
+                console_paths.append(current_path)
             if re.search(r"\benv\.[A-Z_][A-Z0-9_]*", added) and not current_path.startswith(env_allow_prefixes):
                 failures.append(
                     f"(m4) AOP: {current_path} adds a direct env read outside "
                     "src/config/ and registered ports — resolve through "
                     "SupraSet/config ports (#2363)"
                 )
+        if net_throws > 0:
+            failures.append(
+                f"(m1) AOP: net +{net_throws} raw 'throw new Error(' in "
+                f"{sorted(set(throw_paths))} — use the cataloged "
+                "outcome/BusinessError path (#2363)"
+            )
+        if net_console > 0:
+            failures.append(
+                f"(m2) AOP: net +{net_console} 'console.log(' in "
+                f"{sorted(set(console_paths))} — use the structured "
+                "logger/aspect path (#2363)"
+            )
     except Exception as e:
         failures.append(f"(m) AOP verification error: {e}")
 

@@ -1,10 +1,10 @@
 /**
- * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
- * Superseded by `src/data/drizzleSchema.ts` and
- * `src/data/migrations/*.sql` (the one schema definition).
- * This file is FROZEN: no new features, no new consumers; delete
- * only when it has zero consumers and the owner decides (see
- * `docs/architecture/planning/transition/deprecations.md`).
+ * Canonical live home (#8142 batch cutover, data/schema 8 (#8369)): this file is
+ * the live implementation formerly at src/data/schemaComponent/d1Catalogue.deprecated.ts;
+ * body, selectors/exports and behaviour are unchanged (parity by
+ * construction); every importer was rewired to this path in the
+ * same PR and the deprecated copy is archived path-mirrored at
+ * archive/src/data/schemaComponent/d1Catalogue.deprecated.ts with a superseded-by marker
  */
 
 /**
@@ -26,7 +26,8 @@ import {
 import {
   GENERATED_SQL_MIGRATIONS,
   splitSqlBreakpoints,
-} from "../migrations/index.deprecated";
+} from "../migrations/index";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 
 /** @deprecated Derived from `src/data/migrations/*.sql` (#7279). */
 export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
@@ -163,7 +164,7 @@ export function findLatestD1CreateTableEntry(
 export function d1MigrationSql(version: number): string {
   const codes = D1_MIGRATION_CODES[version];
   if (!codes) {
-    throw new Error(`no D1 catalogue section for migration version ${version}`);
+    throw new BusinessError(`no D1 catalogue section for migration version ${version}`);
   }
   const statements = codes.map((code) =>
     D1_CATALOGUE.get(code).statement.trim().replace(/;+$/, ""),

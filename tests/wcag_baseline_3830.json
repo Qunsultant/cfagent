@@ -1072,7 +1072,7 @@
       "rule": "contrast",
       "severity": "high",
       "source": "manual",
-      "file": "src/client/styles.deprecated.css:9981 (.nav-trade-btn) + src/client/components/NavigationMenu.tsx:908-915 + src/client/Chat.tsx:1666",
+      "file": "src/client/styles.css:9981 (.nav-trade-btn) + src/client/components/NavigationMenu.tsx:908-915 + src/client/Chat.tsx:1666",
       "element": "Trade button (white-on-white in light mode)",
       "evidence": "Bespoke class sets color var(--color-on-gradient)!important (#fff in light) while the primitive supplies a white background in light mode. Rendered-color gap the token audit cannot see. Owner: #6938 item 3 (later PR) \u2014 recorded here, NOT fixed in this slice.",
       "key": "manual::contrast::nav-trade-btn"

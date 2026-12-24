@@ -1,10 +1,10 @@
 /**
- * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
- * Superseded by `drizzle-kit migrate (drizzle.config.ts)`: schema is
- * created pre-deploy only; there is no runtime recreate. This file
- * is FROZEN: no new features, no new consumers; delete only when
- * it has zero consumers and the owner decides (see
- * `docs/architecture/planning/transition/deprecations.md`).
+ * Canonical live home (#8142 batch cutover, data/schema 8 (#8369)): this file is
+ * the live implementation formerly at src/data/schemaComponent/recreatePlanner.deprecated.ts;
+ * body, selectors/exports and behaviour are unchanged (parity by
+ * construction); every importer was rewired to this path in the
+ * same PR and the deprecated copy is archived path-mirrored at
+ * archive/src/data/schemaComponent/recreatePlanner.deprecated.ts with a superseded-by marker
  */
 
 /**

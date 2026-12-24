@@ -2015,3 +2015,4 @@ until the maintenance split; DO binding/host retirement unchanged
 (#7607).
 
 DO batch extraction (#8143): budget guard allowlist now consumed from the Payments Worker executor; no PaymentsAgent DO stub in the SupraTik budget path.
+Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).

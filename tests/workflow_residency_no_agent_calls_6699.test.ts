@@ -35,7 +35,7 @@ import { screenerStepDepsForWorkflow } from "../src/supra/supraflo/adapters/scre
 import { createWorkflowResearchStepDeps } from "../src/supra/supraflo/adapters/researchWorkflowStageDeps";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
