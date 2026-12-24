@@ -7,7 +7,7 @@ agentic, independently deployable, highly cohesive, loosely coupled, composable.
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
 as the fifteenth-named SupraHub capability (Experience layer).
 **Plan:** [`../plans/supraexp-plan.md`](../plans/supraexp-plan.md) — living plan, status table updated every slice PR.
-**Design:** [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md) — living design record, updated in the same PR as code.
+**Design:** [`../architecture/solution/supraexp-solution.md`](../architecture/solution/supraexp-solution.md) — living design record, updated in the same PR as code.
 
 ## 1. What SupraExp is
 
@@ -855,7 +855,7 @@ later slices, files move into the structure on touch.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
@@ -874,7 +874,7 @@ SupraExp is registered in the whole-platform One-Way Register
 routes and primitives derive from their registries by construction,
 canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.
-Design record: `docs/architecture/design/supraexp-design.md`;
+Design record: `docs/architecture/solution/supraexp-solution.md`;
 way: supraexp-SW-5.
 
 ## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)

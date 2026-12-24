@@ -295,7 +295,7 @@ export function builtinPresetKeys(): string[] {
  * roles — consumer role -> consumer (research and trading only),
  * tenant-admin -> tenant (everything except platform-specific),
  * platform-admin/admin -> admin (everything). See design doc
- * docs/architecture/design/supraexp-design.md and supraexp-SW-6.
+ * docs/architecture/solution/supraexp-solution.md and supraexp-SW-6.
  */
 export type PersonaCompositionKey = SurfaceAudience;
 
