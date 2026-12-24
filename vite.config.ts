@@ -42,7 +42,7 @@ export default defineConfig({
       // client code, which would otherwise drag mppx into the client graph.)
       // The mppx root is external for the same reason: Credential.fromRequest
       // is loaded lazily from it in the same flows (issue #700).
-      external: ["mppx/server", "mppx"],
+      external: ["mppx/server", "mppx", /^cloudflare:/],
     },
   },
   resolve: {
