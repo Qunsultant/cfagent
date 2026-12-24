@@ -4,7 +4,11 @@
  * Personas and compositions come from the ONE registry
  * (nav-config.json personaCompositions via navConfig.ts); this
  * module only holds the caller's selected persona, persisted in
- * localStorage, default consumer. Nav, sub-menus, Ctrl+K and the
+ * localStorage. Persona is a SETTINGS/view choice only (owner
+ * correction 2026-12-23): it must never remove existing menus or
+ * functionality by default, so the default is the full admin
+ * composition and filtering happens only when the user explicitly
+ * selects a narrower persona in the header/settings. Nav, sub-menus, Ctrl+K and the
  * direct-URL guard all filter through here — one definition,
  * consumed everywhere. Server doors enforce independently
  * (screenerPersona.ts); this filter is the view, not the gate.
@@ -21,8 +25,10 @@ export type PersonaKey = PersonaCompositionKey;
 export const PERSONA_KEYS = Object.keys(
   PERSONA_COMPOSITIONS,
 ) as PersonaKey[];
-export const DEFAULT_PERSONA: PersonaKey = "consumer";
-export const PERSONA_STORAGE_KEY = "cf_persona";
+export const DEFAULT_PERSONA: PersonaKey = "admin";
+// v2 key: resets selections persisted under the old consumer
+// default that hid existing menus/Ctrl+K entries (owner 2026-12-23).
+export const PERSONA_STORAGE_KEY = "cf_persona_v2";
 export const PERSONA_FORBIDDEN_CODE = "PERSONA_SURFACE_FORBIDDEN";
 
 const listeners = new Set<(persona: PersonaKey) => void>();

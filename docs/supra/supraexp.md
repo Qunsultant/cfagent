@@ -885,7 +885,7 @@ stale. Each entry carries derived `personas` (from
 `personaCompositions`, else audience rank).
 
 The header persona selector (consumer / tenant / platform / admin,
-persisted, default consumer; `src/client/persona.ts`,
+persisted, default admin full composition — persona is a settings/view choice only, never removes existing menus by default (owner correction 2026-12-23); `src/client/persona.ts`,
 `PersonaSelector`) filters left/top nav, sub-menus and Ctrl+K to
 the selected composition. A direct URL outside the composition is
 refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never

@@ -19,8 +19,8 @@ import {
 } from "../src/supra/suprares/doors/screenerPersona";
 
 describe("persona selector (#7838)", () => {
-  it("default consumer; compositions nest", () => {
-    expect(DEFAULT_PERSONA).toBe("consumer");
+  it("default admin full composition; compositions nest", () => {
+    expect(DEFAULT_PERSONA).toBe("admin");
     const consumer = new Set(compositionAvailabilityIds("consumer"));
     const admin = new Set(compositionAvailabilityIds("admin"));
     for (const id of consumer) expect(admin.has(id), id).toBe(true);
