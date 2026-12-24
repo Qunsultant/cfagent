@@ -355,3 +355,7 @@ from the same schemas in their migration slice. The catalogue
 projection (`doorOperationDeclaration`) is structural — the
 SupraReg generator (#8116/#8168) consumes the declaration without
 the doors importing the catalogue aggregator.
+
+## SupraPub one-job wiring (#7884)
+
+SupraPub registry operations in the Via door catalogue from the one registry; hand Slack commands deleted for `pub_slack_*` doors.
