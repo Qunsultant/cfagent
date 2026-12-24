@@ -62,7 +62,7 @@ const SCREENER_ITEM = {
   artifacts: ["screener-report.pdf", "screener-report.xlsx"],
   channel: "slack",
   displayName: "SP100 screen",
-  reportUrl: "https://agent.openaimp.com/api/screener/report.pdf?key=abc",
+  reportUrl: "https://agent.openaimp.com/api/v2/screener/reports.pdf?key=abc",
 };
 
 const EMAIL_ITEM = {

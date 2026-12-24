@@ -6,16 +6,28 @@ import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { deliverScreenerToSlackA2A } from "@supra/pub";
 import { handleScreenerResearchRoutes as handleScreenerResearchRoutesOnly } from "../src/server/routes/handlers/screenerResearch";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+import { doorScreener } from "./screenerDoorTestHelper";
 
-/** #7838: screener latest/report paths serve through the service. */
+/** #7838/#7949: screener runs/reports serve through the generated door. */
 async function handleScreenerResearchRoutes(
   execution: never, universal: never, ctx: any, request: Request, url: URL, path: string, sessionId: string,
 ) {
-  if (path.includes("/screener/latest") || path.includes("/screener/report")) {
-    return handleLegacyScreenerServicePath(
+  const doorId = path.includes("/api/v2/screener/runs")
+    ? "api_screener_latest_read" as const
+    : path.endsWith("/api/v2/screener/reports.pdf")
+      ? "api_screener_report_pdf_download" as const
+      : path.endsWith("/api/v2/screener/reports.xlsx")
+        ? "api_screener_report_xlsx_download" as const
+        : path.endsWith("/api/v2/screener/reports.csv")
+          ? "api_screener_report_csv_download" as const
+          : path.endsWith("/api/v2/screener/reports:regenerate")
+            ? "api_screener_report_regenerate_run" as const
+            : null;
+  if (doorId) {
+    return doorScreener(
       createScreenerService(ctx.env ?? {}, { audit: () => {} }),
-      request, path, request.headers.get("x-user-login") || sessionId, 20,
+      doorId,
+      request, request.headers.get("x-user-login") || sessionId, ctx.env ?? {},
     );
   }
   return handleScreenerResearchRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
@@ -216,7 +228,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
     });
   });
 
-  describe("4. Serve: UI Download Endpoints (/api/screener/report.pdf & /api/options/report.pdf)", () => {
+  describe("4. Serve: UI Download Endpoints (/api/v2/screener/reports.pdf & /api/options/report.pdf)", () => {
     it("serves screener PDF report with correct headers and status 200", async () => {
       const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x01, 0x02]);
       // Issue #7131 — GET /screener/report.pdf reads the bytes from
@@ -248,13 +260,13 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 
-      const req = new Request("https://agent.openaimp.com/api/screener/report.pdf?key=key-stock-1", {
+      const req = new Request("https://agent.openaimp.com/api/v2/screener/reports.pdf?key=key-stock-1", {
         method: "GET",
         headers: { "x-user-login": "alice" },
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/screener/report.pdf", "s1")) as Response;
+      const res = await doorScreener(createScreenerService(ctx.env, { audit: () => {} }), "api_screener_report_pdf_download", req, "alice", ctx.env);
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
       expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="screener-report.pdf"');

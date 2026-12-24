@@ -34,7 +34,7 @@ const outcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 describe("outcome adapters carry the XLSX artifact", () => {
