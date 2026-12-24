@@ -17,6 +17,7 @@
  * a loader drifting from the registry still fails.
  */
 import { navConfigData } from "@supra/exp";
+import { PERSONA_COMPOSITIONS } from "../src/client/navConfig";
 
 export interface RegistryRoute {
   id: string;
@@ -100,8 +101,11 @@ export function surfaceKindCounts(
   return counts;
 }
 
-export const registryPersonaCompositions =
-  navConfigData.personaCompositions as unknown as Record<string, string[]>;
+/** Derived by audience rule (SW-23); no hand composition lists. */
+export const registryPersonaCompositions = PERSONA_COMPOSITIONS as Record<
+  string,
+  string[]
+>;
 
 /** Top-level (non sub-item) availability ids of one persona composition. */
 export function personaCompositionTopIds(audience: string): string[] {
