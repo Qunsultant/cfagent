@@ -76,7 +76,7 @@ realized — components, interfaces, data, flows, and decisions in detail.
 Neither is a section of the other. By type: architecture is structure
 (components, planes, relationships, flow — overall
 `docs/architecture/enterprise/ADD.md` §16, agentic
-`docs/architecture/agentic/agentic-architecture.md` §11); a standard is
+`docs/architecture/domains/agentic/agentic-architecture.md` §11); a standard is
 enforceable rules (one per aspect,
 `docs/architecture/standards/standards.md`); design documents live in
 `docs/architecture/solution/` (agentic product design, UX design), never
@@ -91,7 +91,7 @@ Every hub has exactly three hub-level documents, named and homed as follows
 | Document | Name | Home | SecHub instance |
 |---|---|---|---|
 | Plans | `<hub>-plans.md` | `docs/plans/` | `docs/plans/sechub-plans.md` |
-| Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/security/sechub-architecture.md` |
+| Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/domains/security/sechub-architecture.md` |
 | Design | `<hub>-design.md` | `docs/architecture/solution/` | `docs/architecture/solution/sechub-solution.md` |
 
 Rules:
@@ -179,7 +179,7 @@ docs/architecture/<domain>/todo/
   other-lane/     Documents owned by another lane, held here pending handoff
 ```
 
-Example: `docs/architecture/security/todo/{records,measurements,other-lane}/`.
+Example: `docs/architecture/domains/security/todo/{records,measurements,other-lane}/`.
 
 Every `todo/` document names its owner, its intended successor document,
 and the issue tracking its consolidation. `todo/` is a queue, not a home:

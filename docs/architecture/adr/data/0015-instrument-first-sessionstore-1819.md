@@ -5,8 +5,8 @@
 - Deciders: owner, #CISO-bhdm
 - Issue: #1819 (consolidation: #1884)
 - Implementing PR: #1890 (main commit, when merged)
-- Related: docs/architecture/security/todo/measurements/sessionstore-resource-measurement-1819.md,
-  docs/architecture/security/todo/measurements/sessionstore-resource-process-1819.md
+- Related: docs/architecture/domains/security/todo/measurements/sessionstore-resource-measurement-1819.md,
+  docs/architecture/domains/security/todo/measurements/sessionstore-resource-process-1819.md
 
 ## Context
 

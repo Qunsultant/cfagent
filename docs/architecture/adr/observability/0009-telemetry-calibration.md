@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Issue:** #1742 (sub-issue of #1736, item 6)
-- **Design basis:** `docs/architecture/code/component-taxonomy-01.md` §5
+- **Design basis:** `docs/architecture/domains/code/component-taxonomy-01.md` §5
   (RSI roadmap: Level 3 → Level 4 closed-loop tuning) and §11
   Phase 3 (RSI transformation); screener-doc §13.1 Phase 4
   governed RSI as the later horizon.

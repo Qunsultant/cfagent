@@ -3,7 +3,7 @@
 - Status: Accepted
 - Issue: #1744 (sub-issue of #1736, item 8)
 - Supersedes: nothing (consumes ADR 0011 observability stream for denial events, #1739 CloudEvents discipline for event shape, #945 IAAA identity as consumed — never duplicated)
-- Related: `docs/architecture/code/aop-fit-gap-analysis.md` Tool/MCP Governance 72 (schema validation present, runtime tool allowlist policy aspect missing; `@AuthorizeTool` shape); #1717 MCP/A2A #1763 (invocation-auth verification, scanner attribution, prompt-gate wiring, stable error tokens); #1717 SCOPED DEFAULTS rule (default = current public behavior, recorded explicitly so the owner can overturn)
+- Related: `docs/architecture/domains/code/aop-fit-gap-analysis.md` Tool/MCP Governance 72 (schema validation present, runtime tool allowlist policy aspect missing; `@AuthorizeTool` shape); #1717 MCP/A2A #1763 (invocation-auth verification, scanner attribution, prompt-gate wiring, stable error tokens); #1717 SCOPED DEFAULTS rule (default = current public behavior, recorded explicitly so the owner can overturn)
 
 ## Context
 

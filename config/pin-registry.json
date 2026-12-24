@@ -54,7 +54,7 @@
     ".github/workflows",
     "config/auto-merge.json",
     "config/watchdogs.json",
-    "docs/architecture/infrastructure/cicd.md"
+    "docs/architecture/domains/infrastructure/cicd.md"
    ]
   },
   {
@@ -251,15 +251,15 @@
    "test": "tests/neutrality_census_3525.test.ts",
    "kind": "census",
    "triggers": [
-    "docs/architecture/business/analysis-and-execution-workflows.md",
+    "docs/architecture/domains/business/analysis-and-execution-workflows.md",
     "docs/architecture/technical/scheduling-and-engine-tuning.md",
     "docs/compliance/compliance.md",
     "docs/compliance/disclaimer.md",
-    "docs/architecture/integration/external-apis-and-endpoints-directory.md",
+    "docs/architecture/domains/integration/external-apis-and-endpoints-directory.md",
     "docs/plans/KV_QUOTA_PLAN.md",
-    "docs/architecture/observability/observability.md",
+    "docs/architecture/domains/observability/observability.md",
     "docs/architecture/technical/system-config-tiers-and-models.md",
-    "docs/architecture/security/threat-model.md",
+    "docs/architecture/domains/security/threat-model.md",
     "docs/supra/hubs/tekhub.md",
     "docs/supra/hubs/README.md",
     "docs/agents/copilot-broker-capability.md",
@@ -267,11 +267,11 @@
     "docs/agents/rca-aapl-bracket-order-3812.md",
     "docs/agents/think-conformance.md",
     "docs/agents/think-roles-decision.md",
-    "docs/architecture/UX/consolidated-design-system.md",
-    "docs/architecture/UX/issue_goal_1_stock_copilot_uniform_ux.md",
-    "docs/architecture/UX/token-mapping-order-options-autopilot.md",
-    "docs/architecture/UX/ux-actions.md",
-    "docs/architecture/UX/ux-token-architecture-plan.md",
+    "docs/architecture/domains/UX/consolidated-design-system.md",
+    "docs/architecture/domains/UX/issue_goal_1_stock_copilot_uniform_ux.md",
+    "docs/architecture/domains/UX/token-mapping-order-options-autopilot.md",
+    "docs/architecture/domains/UX/ux-actions.md",
+    "docs/architecture/domains/UX/ux-token-architecture-plan.md",
     "docs/architecture/adr/security/0001-derived-stable-identity.md",
     "docs/architecture/adr/application/0004-screener-workflows.md",
     "docs/architecture/adr/agentic/0005-actor-port.md",
@@ -284,12 +284,12 @@
     "docs/architecture/adr/data/0022-data-foundation.md",
     "docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md",
     "docs/architecture/adr/data/0033-cross-store-consistency-contract.md",
-    "docs/architecture/agentic/agent-capabilities.md",
-    "docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
-    "docs/architecture/agentic/agents-sdk-conformance-matrix.md",
-    "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
-    "docs/architecture/agentic/autopilot-capabilities.md",
-    "docs/architecture/agentic/doors-and-layers.md"
+    "docs/architecture/domains/agentic/agent-capabilities.md",
+    "docs/architecture/domains/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
+    "docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md",
+    "docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
+    "docs/architecture/domains/agentic/autopilot-capabilities.md",
+    "docs/architecture/domains/agentic/doors-and-layers.md"
    ]
   },
   {
