@@ -50,7 +50,7 @@ import { ScreenerPresetManager, type ScreenerPreset } from "./ScreenerPresetMana
 import { buildMarketScreenCaptureSubmission } from "./scheduledOptionsManager/payloadBuilders";
 import { etToUtcCron } from "./options/cronTime";
 import { CopilotTriggerButton } from "./components/CapabilityNavBar";
-import { ScreenerResultsView, type ScreenerResultData } from "./ScreenerResultsView";
+import { ScreenerResultsView, type ScreenerResultData } from "@supra/exp";
 import { UpgradeOffer } from "./UpgradeOffer";
 import { RunDetailView, type RunDetailConfirmation } from "./RunDetailView";
 import { MorningDigest } from "./MorningDigest";
