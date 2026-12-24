@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 85. Documents listed in folder indexes: 773.
+Folders: 85. Documents listed in folder indexes: 774.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -292,7 +292,7 @@ Folders: 85. Documents listed in folder indexes: 773.
 | docs/architecture/security/todo/measurements/ | 4 | [architecture/security/todo/measurements/index.md](architecture/security/todo/measurements/index.md) |
 | docs/architecture/security/todo/other-lane/ | 16 | [architecture/security/todo/other-lane/index.md](architecture/security/todo/other-lane/index.md) |
 | docs/architecture/security/todo/records/ | 15 | [architecture/security/todo/records/index.md](architecture/security/todo/records/index.md) |
-| docs/architecture/solution/ | 32 | [architecture/solution/index.md](architecture/solution/index.md) |
+| docs/architecture/solution/ | 33 | [architecture/solution/index.md](architecture/solution/index.md) |
 | docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/strategy/ | 2 | [architecture/strategy/index.md](architecture/strategy/index.md) |
