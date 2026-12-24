@@ -631,7 +631,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "browser_capture_page",
       "browser_scrape_tables",
     ],
-    SlackAgent: ["slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"],
+    SlackAgent: ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"],
   };
 
   it("each door class's census chat operations are exactly its mesh-door commands", () => {
@@ -642,9 +642,15 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
   it("the union over the door classes equals the registry's mesh-door family, each command under exactly one class", () => {
     const family = getToolFamily("mesh-door-mcp-commands")!;
-    const union = Object.keys(EXPECTED_CHAT_OPS).flatMap(
-      (className) => capabilityDoor(className, "chat-turn")!.operations,
-    );
+    // #7884: SlackAgent's two operations are SupraPub registry
+    // operations (pub_slack_*), not mesh-door commands — they
+    // are recorded on the census cell but excluded from the
+    // mesh-door family union.
+    const union = Object.keys(EXPECTED_CHAT_OPS)
+      .flatMap(
+        (className) => capabilityDoor(className, "chat-turn")!.operations,
+      )
+      .filter((op) => !op.startsWith("pub_slack_"));
     // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
     // chat cell also records the NLQ surface's nlq.execute

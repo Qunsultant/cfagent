@@ -15,10 +15,10 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
-import { createReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import { createReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { getReportDispatchHitlD1 } from "@supra/set";
-import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 /** Stateful fake (same harness as the S2–S5 suites). */
 class StatefulAsyncSql {
@@ -250,12 +250,16 @@ describe("reportDispatch screener confirmations", () => {
     const ctx = dispatchCtx([], inserted);
     const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
     expect(id).toMatch(/^rc_/);
-    // #7893: the row lands in the D1 confirmation store, not DO SQL.
+    // #7893/#7884: the row lands in the D1 confirmation store, not DO SQL.
     const row = await ctx.reportConfirmationStore!.getById(id);
     expect(row?.kind).toBe("screener");
     expect(row?.payload_json).toBe("{\"delivery\":{}}");
     expect(row?.status).toBe("pending");
     expect(inserted).toHaveLength(0);
+    const viaPort = await getReportConfirmation(undefined, undefined, ctx, id);
+    expect(viaPort.kind).toBe("screener");
+    expect(viaPort.payload_json).toBe("{\"delivery\":{}}");
+    expect(viaPort.status).toBe("pending");
   });
 });
 
