@@ -12,7 +12,7 @@ import type {
   ETradePosition,
   ETradeAccount,
   ETradeBrokerStatus,
-} from "../../types";
+} from "../../../../../types";
 
 export type {
   ETradeQuote,

@@ -147,3 +147,14 @@ source (Template Method job + Strategy fetch/parse + Adapter wire
 shape + Factory from seed). Nasdaq/Yahoo provider modules and the Public
 broker module (`adapters/brokers/public/`, never providers/) moved whole,
 behavior unchanged; old locations archived mirrored with ledger.
+
+## E*TRADE broker slice (issue 8044)
+
+Strategy pattern: the E*TRADE adapter is one broker-source strategy behind
+the data-provider port, in `adapters/brokers/etrade/`; shared
+provenance/outcome helpers live once in `adapters/adapterEnvelope.ts`
+(shared by provider and broker adapters). Moved as-is from
+`src/trading/dataProviders/adapters.ts` + `src/trading/etrade/` +
+`src/services/etrade/types.ts`; imports/barrel only, behavior unchanged.
+Remainder sub-issues name broker facade/handlers, OAuth/session, and
+client/platform internals with full paths.
