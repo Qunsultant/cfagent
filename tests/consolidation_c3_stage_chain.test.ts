@@ -207,7 +207,7 @@ const plainOutcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 const chainConfig: StageChainConfig = { serveDelaySeconds: 120, deliverDelaySeconds: 3600 };
@@ -457,7 +457,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     expect(view[0].stoppedAt).toBeNull();
 
     // Stage transitions are in the screening activity log.
-    const activity = listScreeningActivity(sql as never, "alice", 50);
+    const activity = await listScreeningActivity(sql as never, "alice", 50, ctx.env as never);
     const stageEntries = activity.filter((e) => e.kind === "stage");
     expect(stageEntries.length).toBeGreaterThanOrEqual(2);
     expect(stageEntries.some((e) => e.summary.includes("serve"))).toBe(true);
