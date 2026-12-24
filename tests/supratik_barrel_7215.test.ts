@@ -35,7 +35,7 @@ const BARREL_EXPORTS = [
   "createGoalFiringMarkerStore",
   "claimGoalFiring",
   "releaseGoalFiring",
-  "createDeprecatedDoBudgetCheckPort",
+  "createD1BudgetCheckPort", // successor name after DO-exit rename (was createDeprecatedDoBudgetCheckPort)
   "createD1ScanRunDb",
 ] as const;
 
@@ -159,7 +159,7 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
     // #7606: the deprecated bodies moved out of the agent file
     // into the SupraTik deprecated adapter, in place, never deleted.
     const host = read(
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
+      "src/supra/supratik/adapters/orchestratorDelegation.ts",
     );
     const agent = read("src/agents/scheduled-agent.ts");
     for (const name of DEPRECATED_DELEGATIONS) {
