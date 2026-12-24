@@ -126,10 +126,10 @@ function explicitResearchLogin(value: string | undefined | null): string | null 
 const RESEARCH_IDENTITY_REQUIRED =
   "Research run requires an explicit userLogin — runs are never attributed to a default identity (issue #2327).";
 
-const LATEST_KEY = "research:latest";
 const RESEARCH_PDF_KEY_PREFIX = "research:pdf:";
 const RESEARCH_PDF_LATEST_KEY = "research:pdf:latest";
-const HISTORY_KEY = "research:history";
+// Issue #8389: latest/history live in D1 research_runs (one home);
+// the DO KV copies (research:latest / research:history) are retired.
 const MAX_HISTORY = 20;
 
 export interface ResearchRunRequest {
@@ -202,6 +202,51 @@ export interface ResearchRunSummary {
   watchlist: number;
   rejected: number;
   summary: string;
+}
+
+/**
+ * Issue #8389 — tenant login encoded in the instance name
+ * (`research:<login>`), or null for run facets / retired default.
+ * Latest/history read D1 by this login; no identity, no rows.
+ */
+export function researchInstanceUserLogin(
+  name: string | undefined | null,
+): string | null {
+  if (typeof name !== "string" || !name.startsWith("research:")) return null;
+  return explicitResearchLogin(name.slice("research:".length));
+}
+
+/** Parse a D1 research_runs.report_json cell (string or object). */
+export function parseResearchReportJson(value: unknown): ResearchReport | null {
+  try {
+    const parsed =
+      typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    if (!parsed || typeof parsed !== "object") return null;
+    const report = parsed as ResearchReport;
+    return typeof report.runId === "string" && report.runId.length > 0
+      ? report
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** History summary derived from the stored report — the exact shape
+ *  the retired DO KV history copy carried. */
+export function researchRunSummaryFromReport(
+  report: ResearchReport,
+): ResearchRunSummary {
+  return {
+    runId: report.runId,
+    trigger: report.trigger,
+    userLogin: report.userLogin,
+    createdAt: report.createdAt,
+    rulesVersion: report.rulesVersion,
+    ideas: report.ideas?.length ?? 0,
+    watchlist: report.watchlist?.length ?? 0,
+    rejected: report.rejected?.length ?? 0,
+    summary: report.summary,
+  };
 }
 
 export class ResearchAgent extends PortThink {
@@ -977,9 +1022,17 @@ export class ResearchAgent extends PortThink {
     return { fired: true, dateKey: decision.dateKey, result };
   }
 
-  async getLatest(): Promise<ResearchReport | null> {
+  async getLatest(userLogin?: string): Promise<ResearchReport | null> {
     try {
-      return (await this.ctx.storage.get<ResearchReport>(LATEST_KEY)) ?? null;
+      const login =
+        explicitResearchLogin(userLogin) ??
+        researchInstanceUserLogin(this.name);
+      if (!login) return null;
+      const values = await this.researchPorts().runs.listReportJsonValuesForUser(
+        login,
+        1,
+      );
+      return values.length === 0 ? null : parseResearchReportJson(values[0]);
     } catch {
       return null;
     }
@@ -1264,9 +1317,20 @@ export class ResearchAgent extends PortThink {
     return flags;
   }
 
-  async getHistory(): Promise<ResearchRunSummary[]> {
+  async getHistory(userLogin?: string): Promise<ResearchRunSummary[]> {
     try {
-      return (await this.ctx.storage.get<ResearchRunSummary[]>(HISTORY_KEY)) ?? [];
+      const login =
+        explicitResearchLogin(userLogin) ??
+        researchInstanceUserLogin(this.name);
+      if (!login) return [];
+      const values = await this.researchPorts().runs.listReportJsonValuesForUser(
+        login,
+        MAX_HISTORY,
+      );
+      return values
+        .map(parseResearchReportJson)
+        .filter((r): r is ResearchReport => r !== null)
+        .map(researchRunSummaryFromReport);
     } catch {
       return [];
     }
@@ -1530,21 +1594,8 @@ export class ResearchAgent extends PortThink {
 
   private async persistRun(report: ResearchReport): Promise<void> {
     try {
-      await this.ctx.storage.put(LATEST_KEY, report);
-      const history = await this.getHistory();
-      history.unshift({
-        runId: report.runId,
-        trigger: report.trigger,
-        userLogin: report.userLogin,
-        createdAt: report.createdAt,
-        rulesVersion: report.rulesVersion,
-        ideas: report.ideas.length,
-        watchlist: report.watchlist.length,
-        rejected: report.rejected.length,
-        summary: report.summary,
-      });
-      await this.ctx.storage.put(HISTORY_KEY, history.slice(0, MAX_HISTORY));
-
+      // Issue #8389: D1 research_runs is the one home for latest +
+      // history (derived on read); no DO KV copy is written.
       await this.researchPorts().runs.replaceRun({
         runId: report.runId,
         trigger: report.trigger,

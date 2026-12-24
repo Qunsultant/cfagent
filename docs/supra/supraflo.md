@@ -373,3 +373,14 @@ DO stores, ledger owner, alarm callbacks), ScheduledAgent (alarm
 plane, COO #7604/#7605/#7607), ResearchAgent (DO latest/history +
 blob storage, tenant turn), TradingAgent (approval draft store in
 DO storage, saga/workflow settle door).
+
+DO4 remainder (#8389, 2026-12-24): bound DO classes stay 4
+(OrchestratorAgent, ScheduledAgent, ResearchAgent, TradingAgent;
+wrangler migrations to v21, no v22) — callers are not zero and
+#7605 callback alarm plane is still open, so removal now would be
+fake equivalence. Landed in this slice: ResearchAgent latest/history
+cut from DO KV (research:latest/research:history) to the existing
+D1 research_runs store, user_login-keyed (one home, duplicate
+retired); census pin tests/research_latest_history_d1_8389.test.ts.
+Remainder per class is tracked on #8389 sub-issues; batch removal
+to zero only with live successors proven (SupraOne §10).

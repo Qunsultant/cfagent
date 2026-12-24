@@ -82,6 +82,15 @@ export interface ResearchRunPortAsync {
   /** Every row's report_json cell, newest run first
    *  (ORDER BY created_at DESC — the track-record feed order). */
   listReportJsonValues(): Promise<unknown[]>;
+  /** Issue #8389: one tenant's report_json cells, newest first,
+   *  capped at `limit` — the latest/history successor to the
+   *  ResearchAgent DO KV copy (research:latest/research:history).
+   *  Tenant isolation is the user_login predicate, never instance
+   *  storage. */
+  listReportJsonValuesForUser(
+    userLogin: string,
+    limit: number,
+  ): Promise<unknown[]>;
   /** The report_json cell for one run, or undefined when absent. */
   getReportJsonValue(runId: string): Promise<unknown>;
   /** Every row's (run_id, created_at), in storage order — the
