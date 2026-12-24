@@ -332,7 +332,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       });
       return result;
     },
-  }),,
+  }),
   defineDoor({
     ...base,
     operation: "slack_send_pre_trade_approval",

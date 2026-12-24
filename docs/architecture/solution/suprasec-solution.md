@@ -52,3 +52,6 @@ Evidence: `tests/signin_session_unreadable_8463.test.ts` (10 tests:
 verdict mapping, fail-closed codes, authority-side local, reason
 classes, root log event, read-back failure). Delivery proof is the
 owner Docker retest; merged is not delivered.
+
+Snap doors (#8388): chat scope declarations for the SupraPub dispatch
+and SupraExe approval-ticket doors live in the one MCP_TOOL_SCOPES map.

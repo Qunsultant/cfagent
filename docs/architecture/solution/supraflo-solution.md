@@ -48,3 +48,6 @@ resolves via Worker explicit routes/SupraReg, Trading cutover
 requires draft->approve->settle proof, Scheduled/Orchestrator
 alarms wait on #7605 SupraTik due-dispatch. No class unbinds
 before its successor executes the real path.
+
+Snap doors (#8388): the SupraExe approval ticket is synchronous
+(isSynchronousMcpTool), replacing the retired pub approval name.
