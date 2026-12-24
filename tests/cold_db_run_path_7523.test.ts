@@ -181,8 +181,8 @@ describe("#7523 cold database run path", () => {
   it("migration DDL-only + seeding inserts every parent the run path references", async () => {
     const { d1 } = await makeCold();
     expect(d1.sqlite.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-    expect(d1.count("job_pipeline_definitions")).toBe(53);
-    expect(d1.count("job_pipeline_definition_versions")).toBe(53);
+    expect(d1.count("job_pipeline_definitions")).toBe(52); // #8439: migration job definition removed
+    expect(d1.count("job_pipeline_definition_versions")).toBe(52);
     expect(d1.count("users", "WHERE user_login='system'")).toBe(2);
     expect(d1.count("mas_index_members")).toBe(101);
   });

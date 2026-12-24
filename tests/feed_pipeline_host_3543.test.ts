@@ -185,7 +185,6 @@ describe("pipeline host wiring (#3543)", () => {
     expect(pipelineDeliverJobIds()).toHaveLength(4); // #7523: 19 -> 4
     expect(pipelineChainJobIds()).toHaveLength(4); // #7523: 19 -> 4
     const ids = [
-      "suprapod-migration", // #7654 migration job
       "supraflo-seeding", // #7523 permanent seeding job
       ...pipelineJobIds(),
       ...pipelineEnrichJobIds(),
@@ -202,7 +201,6 @@ describe("pipeline host wiring (#3543)", () => {
     // monthly interval; the enrich/analyze/generate/deliver families
     // keep their own 60-minute defaults, untouched by S1.
     const monthlyIds = new Set([
-      "suprapod-migration",
       "supraflo-seeding",
       ...pipelineJobIds(),
       ...pipelineChainJobIds(),
