@@ -10,7 +10,7 @@
 import { ACCOUNT_TYPES } from "./accountTypes";
 import { ASSET_TYPES } from "./assetTypes";
 import { BROKERS } from "./brokers";
-import { CHANNELS } from "./channels";
+import { CHANNELS, DELIVER_CHANNEL_IDS, type DeliverChannelId } from "./channels";
 import { HORIZONS } from "./horizons";
 import { INDEXES } from "./indexes";
 import { JOBS } from "./jobs";
@@ -25,6 +25,7 @@ import { SESSIONS } from "./sessions";
 import { STRATEGIES } from "./strategies";
 import { TIER_PLANS } from "./tierPlans";
 import type { PickerEntry, PickerKind } from "./types";
+export type { DeliverChannelId };
 import { UNIVERSES } from "./universes";
 
 export * from "./types";
@@ -43,7 +44,7 @@ export * from "./routes";
 export * from "./serviceDefaults";
 export { NAV_SURFACES, type NavSurfaceEntry } from "./navSurfaces.generated";
 export {
-  ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,
+  ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, DELIVER_CHANNEL_IDS, HORIZONS, INDEXES, JOBS,
   MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,
   SESSIONS, STRATEGIES, TIER_PLANS, UNIVERSES,
 };

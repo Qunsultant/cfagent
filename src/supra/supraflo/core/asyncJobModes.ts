@@ -374,8 +374,8 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "run_quant_backtest",
   "think_trade_validation",
   "dispatch_trading_webhook",
-  "slack_dispatch_transaction_snap",
-  "slack_send_pre_trade_approval",
+  "pub_slack_transaction_snap",
+  "pub_slack_pre_trade_approval",
   // Issue #4741: tenant administration answers in the turn (in-process
   // route calls, bounded, no polling) — a queued job receipt would be
   // no answer at all.
