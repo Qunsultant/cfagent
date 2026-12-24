@@ -184,4 +184,8 @@ none is adopted by this record:
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
 
+## SupraPub one-job wiring (#7884)
+
+Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_transaction_snap`) removed from `MCP_TOOL_SCOPES`; the operations live as SupraPub registry doors `pub_slack_*` under registry authz (#7884). Served MCP total 170.
+
 CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.

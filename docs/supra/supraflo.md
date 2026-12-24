@@ -351,3 +351,7 @@ generated SupraReg seed index (6 sets). Directed shape is now exactly
 {core,ports,adapters,doors,seeds}. Import path only — no behaviour,
 schema, schedule, or DO change. Pin + runtime proof:
 `tests/supraflo_home_rest_7948.test.ts`.
+
+## SupraPub one-job wiring (#7884)
+
+Scheduled-tasks pipeline consumes SupraPub delivery over D1 claims (`mas_delivery_claims`, fail-closed); the delivery-claims DO door is deleted, no DO executor/context in the delivery path. Scheduling remains SupraTik, execution SupraFlo.
