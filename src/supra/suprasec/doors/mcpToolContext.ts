@@ -86,7 +86,7 @@ import {
 } from "./executionContext";
 import { lookupInternalUserIdByLogin } from "../core/identity/iaaaMigration";
 import { createD1AliasKv } from "../adapters/d1AliasKv";
-import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
+import { createD1SessionFamilyPorts } from "@supra/sec";
 import {
   type PlatformContextDenyCode,
   type PlatformContextResult,

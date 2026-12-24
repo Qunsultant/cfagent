@@ -47,7 +47,7 @@ import {
   getSessionIdCandidates,
   listSessionFamilyEntries,
   setSessionCookie,
-} from "./session";
+} from "@supra/sec";
 
 /** Session-id shape: live sessions are bare-UUID keys in the sessions namespace. */
 const SESSION_ID_PATTERN =

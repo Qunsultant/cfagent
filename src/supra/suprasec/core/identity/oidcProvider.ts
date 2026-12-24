@@ -100,7 +100,7 @@ import {
   verifyState,
   createStateWithReturnTarget,
   extractStateReturnTarget,
-} from "../sessions/session";
+} from "@supra/sec";
 import { exchangeAuthorizationCodeConfidential, OAuth2Error } from "./oauth2Core";
 import {
   createStructuredLogger,
