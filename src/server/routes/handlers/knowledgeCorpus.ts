@@ -33,7 +33,7 @@
  *
  * S2 serving route (flag-gated): GET /knowledge/file?key=<bucket key>
  * streams bytes through getKnowledgeDoc (hash-verified) the way
- * GET /screener/report.pdf streams reports today. When
+ * GET /api/v2/screener/reports.pdf streams reports today. When
  * KNOWLEDGE_SERVING_ENABLED is off, the GET block returns null —
  * exactly today's behavior (no such route). The POST upload route
  * is unaffected by the flag.
