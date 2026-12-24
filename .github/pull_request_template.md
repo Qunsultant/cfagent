@@ -61,7 +61,7 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 ## Checklist
 - [ ] Required checks green on the current merge with `main`
 - [ ] No new pin/census tests; hand lists my change touches are deleted/derived from the generated census in this PR (legacy pins retiring, issue 8168 — gitops §7)
-- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/UX/ux-architecture.md §20)
+- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/domains/UX/ux-architecture.md §20)
 - [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Any new deprecation names what superseded it (gitops §22, gate check (j))
