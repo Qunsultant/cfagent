@@ -344,3 +344,7 @@ Options precedent; no REST route is mounted by this slice. Execution
 parity is sync for propose/start/decide and queued (`supraflo`) for the
 four reads/status. Discovery only: names, scopes, HITL on start/decide,
 and execution modes are unchanged.
+
+Snap doors (#8388): SUPRAPUB_SNAP_OPERATIONS aggregates into the
+operation catalogue; approval ticket aggregates through
+TRADING_OPERATIONS. No per-operation catalogue list edit.
