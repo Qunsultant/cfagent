@@ -18,7 +18,7 @@
 
 import { createScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { Env } from "../../types";
-import { getBuiltinScheduledGoals } from "../../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import { OPERATION_CATALOG } from "../../orchestrate";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../services/scheduleSystems";
 import { actorGateway } from "../../services/cloudflareActorGateway";
@@ -27,8 +27,8 @@ import {
 } from "../../services/consolidatedScheduling";
 import { mergeLedgerRuns } from "../../services/unifiedLedger";
 import { workerDutiesFromInventory } from "../../services/unifiedScheduleManagement";
-import type { JobRunRecord } from "../../services/jobRunRecords";
-import { scheduleIdToLedgerJobId } from "../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supra/supraflo/core/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../../supra/supraflo/core/jobRunRecords";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createD1ScheduleTickHistoryAdapter } from "@supra/tik";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";

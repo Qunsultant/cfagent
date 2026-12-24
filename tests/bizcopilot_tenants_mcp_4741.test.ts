@@ -36,7 +36,7 @@ import {
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import { BIZCOPILOT_TENANTS_PAGE_URL } from "../src/services/bizCopilotTenants";
 import type { CommercialStore, TenantSettingsRecord, CommercialAccountRecord } from "../src/data/commercialPorts";

@@ -1,3 +1,4 @@
+// superseded-by: src/api/v2/app.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated Issue #7387 — retired. The custom #3113 double-submit
  * CSRF gate is superseded by Hono's built-in `csrf` middleware,

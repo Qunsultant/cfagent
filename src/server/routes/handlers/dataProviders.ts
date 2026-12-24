@@ -145,7 +145,7 @@ import { ENRICH_JOB_CODES } from "../../../services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
   type EnrichJobSurfaceView,
-} from "../../../services/enrichPipelineJobs";
+} from "../../../supra/supraflo/adapters/enrichPipelineJobs";
 import { ANALYZE_JOB_CODES } from "../../../services/analyzeJobs";
 import {
   ANALYZE_PIPELINE_CATALOG,

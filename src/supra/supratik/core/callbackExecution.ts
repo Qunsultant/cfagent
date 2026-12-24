@@ -12,16 +12,16 @@ import type { ScheduledAgentRuntime } from "../ports/host";
 import {
   enforceScheduleBinding,
   outcomeWithBinding,
-} from "../../../agents/orchestrator/scheduleBindingGuard";
+} from "./scheduleBindingGuard";
 import {
   payloadRunProvenance,
   recordCronDispatchRun,
   recordScheduleCallbackRun,
-} from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+} from "./scheduleCallbackRunRecords";
 import type {
   ScheduledCallbackBroker,
   ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+} from "./scheduleCallbackTypes";
 import {
   getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
@@ -291,7 +291,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
   // Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
   // enforcement point for the four account-scoped schedule callbacks
-  // (see ./orchestrator/scheduleBindingGuard.ts, the one implementation
+  // (see ./scheduleBindingGuard.ts, the one implementation
   // both schedule hosts use). Issue #6301: the guard's resolved binding
   // is stamped onto the outcome so the runs ledger records the run's
   // broker/mode.

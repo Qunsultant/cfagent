@@ -73,7 +73,7 @@ import {
   STALE_SWEEP_BATCH_LIMIT_ENV_VAR,
   STALE_SWEEP_BATCH_LIMIT_SETTING_KEY,
   resolveStaleAsyncJobReapPolicy,
-} from "../../../config/staleAsyncJobReap";
+} from "@supra/tik/config";
 import { maybeAlertServeFailure } from "../../../observability/alertingList";
 import { postSlackText } from "../../../agents/resourceGoals";
 import {
@@ -1460,7 +1460,7 @@ export async function getAsyncJob(
  * Issue #6503 step 13 — the reap's backstop (2h) and batch cap
  * (100) are externalized, not literals here: managed settings
  * `asyncJob.staleRunningReapMs` / `asyncJob.staleSweepBatchLimit`
- * (see src/config/staleAsyncJobReap.ts; defaults ARE these
+ * (see src/supra/supratik/config/staleAsyncJobReap.ts; defaults ARE these
  * literals, unchanged), resolved per call by
  * resolveStaleReapPolicy below.
  */
