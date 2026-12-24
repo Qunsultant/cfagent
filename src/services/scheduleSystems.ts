@@ -37,7 +37,7 @@ export interface ScheduleSystem {
   execution: string;
 }
 
-import { getBuiltinScheduledGoals } from "../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 
 export const SCHEDULE_SYSTEMS: ScheduleSystem[] = [
   {
@@ -121,7 +121,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "No. One logical store now holds both (the unified `unified_schedules` table behind the ScheduleStore port), but different creation surfaces (/api/schedule/goals vs /api/schedules/create) and different execution (tick-evaluated, budget-checked job creation vs direct callback wake). Treating a goal id as a schedule id, or vice versa, is a category error.",
     evidence:
-      "config/builtin-scheduled-goals.json (built-in goals) vs src/agents/orchestrator.ts CREATABLE_SCHEDULE_CALLBACKS; src/server.ts scheduled() */30 dispatch; src/supra/supratik/ports/unifiedSchedulePorts.ts (one record model, kind=goal vs kind=screen).",
+      "src/supra/supratik/config/builtin-scheduled-goals.json (built-in goals) vs src/agents/orchestrator.ts CREATABLE_SCHEDULE_CALLBACKS; src/server.ts scheduled() */30 dispatch; src/supra/supratik/ports/unifiedSchedulePorts.ts (one record model, kind=goal vs kind=screen).",
   },
   {
     question: "What, if anything, unifies the two user-facing systems today?",
@@ -155,7 +155,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "Every ScheduledAgent goal firing that reaches a terminal point (budget rejections, pipeline/social/resource/index/chain outcomes, generic job creation, and loop-catch failures); every firing of the four creatable orchestrator callbacks, SDK or manual, recorded by their method wrappers with the outcome the callback itself reports; every firing of the internal-only callbacks, recorded the same way — the #3788 four since #3788, the stage callback since #3310, the reminder callback since #4186; the copilot Think task's firings, recorded since #3788; and manual triggers of other non-creatable callbacks via the generic trigger route, recorded invocation-level. Disabled or not-due goals and refused (paused) triggers leave no record — no run happened. Framework sweep callbacks are the named gap, carried below.",
     evidence:
-      "src/agents/scheduled-agent.ts onCron recordGoalRun points; src/agents/orchestrator/scheduleCallbackRunRecords.ts; src/supra/supratik/doors/schedulesHandler.ts trigger branch; src/agents/orchestrator/scheduledTasksCopilot.ts (copilot firing record, #3788); src/agents/orchestrator/scheduleWatchdog.ts (watchdog, #3788).",
+      "src/agents/scheduled-agent.ts onCron recordGoalRun points; src/supra/supratik/core/scheduleCallbackRunRecords.ts; src/supra/supratik/doors/schedulesHandler.ts trigger branch; src/agents/orchestrator/scheduledTasksCopilot.ts (copilot firing record, #3788); src/supra/supratik/core/scheduleWatchdog.ts (watchdog, #3788).",
   },
 ];
 

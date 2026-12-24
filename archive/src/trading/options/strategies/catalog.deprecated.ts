@@ -1,3 +1,4 @@
+// superseded-by: src/trading/options/strategies/catalogRuntime.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * Superseded by the canonical JSON definitions in

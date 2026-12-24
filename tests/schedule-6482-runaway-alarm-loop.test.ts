@@ -53,37 +53,37 @@ import {
   SCHEDULE_MIN_INTERVAL_SETTING_KEY,
   parseScheduleMinIntervalSeconds,
   resolveScheduleMinIntervalSeconds,
-} from "../src/config/scheduleFrequencyFloor";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_FIRING_ENABLED,
   SCHEDULE_FIRING_ENABLED_ENV_VAR,
   SCHEDULE_FIRING_ENABLED_SETTING_KEY,
   parseScheduleFiringEnabled,
   resolveScheduleFiringEnabled,
-} from "../src/config/scheduleFiringKillSwitch";
+} from "@supra/tik/config";
 import {
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_THRESHOLD,
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES,
   resolveScheduleFiringRateAlertThreshold,
   resolveScheduleFiringRateAlertWindowMinutes,
-} from "../src/config/scheduleFiringRateAlert";
+} from "@supra/tik/config";
 import {
   DEFAULT_GOAL_RUN_JOB_RUN_RECORD_CAP,
   DEFAULT_GOAL_RUN_TICK_HISTORY_CAP,
   resolveGoalRunJobRunRecordCap,
   resolveGoalRunTickHistoryCap,
-} from "../src/config/goalRunRetention";
+} from "@supra/tik/config";
 import {
   DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
   DEFAULT_HEARTBEAT_WATCHDOG_STALE_AFTER_MINUTES,
   resolveHeartbeatIntervalSecondsFrom,
   resolveHeartbeatWatchdogConfigFrom,
   resolveHeartbeatWatchdogStaleAfterMsFrom,
-} from "../src/config/heartbeatWatchdog";
+} from "@supra/tik/config";
 import {
   DEFAULT_MISSED_SCHEDULE_GRACE_MINUTES,
   resolveMissedScheduleGraceMsFrom,
-} from "../src/config/missedScheduleAlert";
+} from "@supra/tik/config";
 import {
   parseResearchScheduleUtcHour,
   resolveResearchJobConfig,
@@ -92,12 +92,12 @@ import {
 import {
   DEFAULT_SCHEDULE_DUE_GUARD_MS,
   resolveScheduleDueGuardMs,
-} from "../src/config/scheduleDueGuard";
+} from "@supra/tik/config";
 import {
   DEFAULT_STALE_RUNNING_REAP_MS,
   DEFAULT_STALE_SWEEP_BATCH_LIMIT,
   resolveStaleAsyncJobReapPolicy,
-} from "../src/config/staleAsyncJobReap";
+} from "@supra/tik/config";
 import { isDue } from "../src/schedule";
 import {
   isHeartbeatStale,
@@ -127,7 +127,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /** A D1 ledger for the run-record assertions: the store + the env that carries it. */
@@ -559,7 +559,6 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const ledger = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as never,
       "autonomousMarketScreen",
       { trigger: "scheduled" },
       { id: "sched-1" },
@@ -578,7 +577,7 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const sql = killSwitchSql("on");
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
-    await recordScheduleCallbackRun(sql as never, "autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
+    await recordScheduleCallbackRun("autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
     expect(run).toHaveBeenCalledTimes(1);
     const rows = await ledger.store.listRecent(10);
     expect(rows).toHaveLength(1);
@@ -589,7 +588,7 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const sql = killSwitchSql(null);
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
-    await recordScheduleCallbackRun(sql as never, "autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
+    await recordScheduleCallbackRun("autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
     expect(run).toHaveBeenCalledTimes(1);
     expect(DEFAULT_SCHEDULE_FIRING_ENABLED).toBe(true);
     expect(SCHEDULE_FIRING_ENABLED_ENV_VAR).toBe("SCHEDULE_FIRING_ENABLED");
@@ -600,7 +599,6 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as never,
       "autonomousMarketScreen",
       { trigger: "scheduled" },
       { id: "sched-1" },
@@ -625,7 +623,6 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as never,
       "autonomousMarketScreen",
       { trigger: "manual", scheduleId: "sched-1" },
       { id: "sched-1" },

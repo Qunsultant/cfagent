@@ -60,7 +60,7 @@ import {
   WORKER_TICK_CRON,
 } from "../src/services/consolidatedScheduling";
 import { handleCronDispatchRecordRoute } from "../src/server/routes/handlers/cronDispatchRecord";
-import { recordCronDispatchRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordCronDispatchRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -750,7 +750,7 @@ describe("S5-P08 thinness of handleScheduledEvent and single-sourced routing", (
 
 describe("S5-P09 S0 doc pins", () => {
   it("Q(b) records the CONFIRMED Option A decision on #3592", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     const start = doc.indexOf("### Q(b)");
     const end = doc.indexOf("### Q(c)");
     expect(start).toBeGreaterThan(-1);
@@ -763,7 +763,7 @@ describe("S5-P09 S0 doc pins", () => {
   });
 
   it("§1.2 names seven dispatches including the reports-index-backfill sweep", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     const start = doc.indexOf("### 1.2");
     const end = doc.indexOf("### 1.3");
     expect(start).toBeGreaterThan(-1);
@@ -775,7 +775,7 @@ describe("S5-P09 S0 doc pins", () => {
   });
 
   it("§9 carries the S5 landed rows", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     const start91 = doc.indexOf("### 9.1");
     const end91 = doc.indexOf("### 9.2");
     expect(start91).toBeGreaterThan(-1);

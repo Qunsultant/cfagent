@@ -69,7 +69,9 @@ S3 (#2327) changed the identity facts for ResearchAgent,
 OrchestratorAgent, and PaymentsAgent after it. Cells state
 current-main facts, not survey facts; §7 lists the corrections.
 SessionStore was deleted in #7385 (deterministic state on D1, no
-replacement agent) and its row is removed.
+replacement agent) and its row is removed. TickerAgent was retired
+in #8143 (record D1-direct, socket a Worker accept, wrangler v20
+deleted_classes) and its row is removed.
 
 **What the pins prove.** Round-1 pins cover the `identity`, `state`,
 `routing`, and `sessions` aspects, plus fleet facts underpinning the
@@ -110,21 +112,21 @@ recovery column reads as it does.
 
 | Aspect | IMPLEMENTED | NOT-APPLICABLE | GAP |
 |---|---|---|---|
-| `identity` | 10 | 2 | 0 |
-| `state` | 7 | 5 | 0 |
-| `connections` | 2 | 10 | 0 |
-| `scheduling` | 2 | 10 | 0 |
-| `recovery` | 6 | 6 | 0 |
-| `sdk-state` | 6 | 6 | 0 |
-| `sessions` | 3 | 8 | 1 |
-| `routing` | 12 | 0 | 0 |
-| `websockets` | 1 | 11 | 0 |
-| `sdk-scheduling` | 2 | 10 | 0 |
-| `fibers` | 0 | 1 | 11 |
-| `skills` | 1 | 1 | 10 |
-| Total | 52 | 70 | 22 |
+| `identity` | 9 | 2 | 0 |
+| `state` | 7 | 4 | 0 |
+| `connections` | 2 | 9 | 0 |
+| `scheduling` | 2 | 9 | 0 |
+| `recovery` | 6 | 5 | 0 |
+| `sdk-state` | 6 | 5 | 0 |
+| `sessions` | 3 | 7 | 1 |
+| `routing` | 11 | 0 | 0 |
+| `websockets` | 1 | 10 | 0 |
+| `sdk-scheduling` | 2 | 9 | 0 |
+| `fibers` | 0 | 1 | 10 |
+| `skills` | 1 | 1 | 9 |
+| Total | 50 | 62 | 20 |
 
-156 cells (13 roster entries × 12 aspects), zero unclassified. The
+132 cells (11 roster entries × 12 aspects), zero unclassified. The
 two honest headlines: **recovery has its first IMPLEMENTED cells** —
 S12 (#2409) proved OrchestratorAgent's queued-job recovery and
 TradingAgent's workflow-mediated recovery with behavioral pins
@@ -332,23 +334,6 @@ is recorded) — dispositions in their cells.
 | `sdk-scheduling` | NOT-APPLICABLE | No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)). |
 | `fibers` | GAP | No agent uses the SDK/Think fiber primitive (fleet pin: no runFiber/startFiber in agent sources). The only fiber surface, src/services/durableFibers.ts, is home-grown: live records sit in an in-memory Map (activeFibers, :113), and since #2763 a run started with a runId reads its checkpoints back on (re)start and resumes (execute_durable_twap) — but a run without a runId is still write-only, recovery is a service-level checkpoint resume rather than the platform primitive, and no agent class gains fibers from it. Owner: programme backlog (no slice yet). |
 | `skills` | GAP | Turn-capable via portHooks — the namespace search is already a model turn tool as well as a direct method. Exactly one agent class overrides getSkills() — OrchestratorAgent, adopted by #2705 (fleet pin in the S4 suite) — so a skill catalog exists on that class only; this class does not override the hook, so no catalog exists here and Think's skills tools (activate_skill / read_skill_resource) never appear in its turns. The adapter is present in the pinned SDK: @cloudflare/think 0.23.0's shipped types expose Think.getSkills() returning SkillSource[] (workspace / R2 / code-manifest sources; the default returns none), and PortThink neither overrides nor blocks the hook, so adoption is a per-class override plus a source. For the adopted class, the port-conformance question is answered at the SDK seam (tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory and executes both tools; a live workerd model turn remains unobserved — the repo's Node harness stubs @cloudflare/think, #2003). For this class the hook is unexercised because unadopted. Owner: programme backlog (owner addition #2225 comment 6517280689 — first slice #2705 adopted OrchestratorAgent under the owner's 2026-11-01 direction; the remaining classes are per-class follow-up slices, owner-sequenced). |
-
-### TickerAgent
-
-| Aspect | State | Evidence |
-|---|---|---|
-| `identity` | IMPLEMENTED | A single shared instance, "ticker" (TICKER_INSTANCE_NAME, tickerAgentName.ts), named by the record RPCs through the TICKER_AGENT binding (schedules.ts tickerPushStub); the socket is NOT addressed to any agent — server.ts routes the upgrade to acceptMarketQuotesWebSocket in the Worker (#6935 slice 2). No per-user identity by design: the tape is public, with no auth and no audit (the #2230 posture recorded in the class header). |
-| `state` | NOT-APPLICABLE | No durable agent state: the ticker-push record lives in the D1 unified store (shared helpers in unifiedScheduleManagement.ts); zero ctx.storage use in the class (pinned). |
-| `connections` | NOT-APPLICABLE | No connections on the agent: the quotes WebSocket is accepted in the Worker (acceptMarketQuotesWebSocket) and subscriptions live in the handler's per-socket set, not in agent connection state (#6935 slice 2). |
-| `scheduling` | NOT-APPLICABLE | No SDK scheduler use: the tick cadence is the handler's self-rescheduling timeout chain in marketStream.ts (interval from the D1 record, #2443/#4352); the agent writes only the record. |
-| `recovery` | NOT-APPLICABLE | Nothing durable to recover on the agent: the record is D1; the handler re-reads it every cycle, and a reconnect re-subscribes (client behavior, unchanged). |
-| `sdk-state` | NOT-APPLICABLE | The Agent state API is unused; zero this.setState in the class (pinned). No connection state exists anymore (no connection lifecycle on the agent). |
-| `sessions` | NOT-APPLICABLE | portHooks never set and no turn ever runs (class header); there is no transcript. |
-| `routing` | IMPLEMENTED | Binding TICKER_AGENT (migration v11, #2230) for the record-only RPCs (getTickerPushRecord / pause / resume / cadence via schedules.ts tickerPushStub); the socket is NOT routed through routeAgentRequest and no A2A surface (registry) — both deliberate, recorded in the class header. The WS upgrade is a direct Worker accept, not an agent dispatch. |
-| `websockets` | NOT-APPLICABLE | No WebSocket surface of its own anymore (#6935 slice 2): the quotes loop lives once in handleMarketQuotesWebSocket (marketStream.ts); the agent defines no connection lifecycle. |
-| `sdk-scheduling` | NOT-APPLICABLE | No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)). |
-| `fibers` | GAP | No agent uses the SDK/Think fiber primitive (fleet pin: no runFiber/startFiber in agent sources). The only fiber surface, src/services/durableFibers.ts, is home-grown: live records sit in an in-memory Map (activeFibers, :113), and since #2763 a run started with a runId reads its checkpoints back on (re)start and resumes (execute_durable_twap) — but a run without a runId is still write-only, recovery is a service-level checkpoint resume rather than the platform primitive, and no agent class gains fibers from it. Owner: programme backlog (no slice yet). |
-| `skills` | GAP | portHooks never set and no turn ever runs (class header), so there is no live surface for skills tools today; the class is a Think subclass and inherits the hook — GAP, not NOT-APPLICABLE, on the fibers precedent: the capability is available to the class and unadopted. Exactly one agent class overrides getSkills() — OrchestratorAgent, adopted by #2705 (fleet pin in the S4 suite) — so a skill catalog exists on that class only; this class does not override the hook, so no catalog exists here and Think's skills tools (activate_skill / read_skill_resource) never appear in its turns. The adapter is present in the pinned SDK: @cloudflare/think 0.23.0's shipped types expose Think.getSkills() returning SkillSource[] (workspace / R2 / code-manifest sources; the default returns none), and PortThink neither overrides nor blocks the hook, so adoption is a per-class override plus a source. For the adopted class, the port-conformance question is answered at the SDK seam (tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory and executes both tools; a live workerd model turn remains unobserved — the repo's Node harness stubs @cloudflare/think, #2003). For this class the hook is unexercised because unadopted. Owner: programme backlog (owner addition #2225 comment 6517280689 — first slice #2705 adopted OrchestratorAgent under the owner's 2026-11-01 direction; the remaining classes are per-class follow-up slices, owner-sequenced). |
 
 ### SandboxAgent
 

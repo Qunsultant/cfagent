@@ -1272,7 +1272,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/design/supraset-6528-pin-design.md", "etrade", 5],
   ["docs/architecture/design/supraset-6528-pin-design.md", "fidelity", 2],
   ["docs/architecture/design/supraset-6528-pin-design.md", "public.com", 1],
-  ["docs/architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
+  ["docs/architecture/solution/supratik-solution.md", "yahoo", 1],
   ["docs/architecture/business/analysis-and-execution-workflows.md", "alpaca", 8],
   ["docs/architecture/business/analysis-and-execution-workflows.md", "etrade", 19],
   ["docs/architecture/business/analysis-and-execution-workflows.md", "yahoo", 5],
@@ -1485,10 +1485,10 @@ const BASELINE: Array<[string, string, number]> = [
   // provider-route files by their paths (INTEGRATION — data-bearing
   // identifiers, not framing: the gate measures the exact paths,
   // and neutralizing them would falsify the register).
-  ["src/agents/orchestrator/schedulerCensus.ts", "etrade", 2],
+  ["src/supra/supratik/core/schedulerCensus.ts", "etrade", 2],
   // #7838: census register names the listings-fetch file by path
   // (INTEGRATION — data-bearing identifier, same disposition).
-  ["src/agents/orchestrator/schedulerCensus.ts", "nasdaq", 2],
+  ["src/supra/supratik/core/schedulerCensus.ts", "nasdaq", 2],
   ["docs/architecture/technical/scheduling-and-engine-tuning.md", "etrade", 12],
   ["docs/architecture/technical/scheduling-and-engine-tuning.md", "yahoo", 1],
   ["docs/architecture/integration/external-apis-and-endpoints-directory.md", "alpaca", 3],
@@ -1582,7 +1582,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
   ["src/supra/suprapub/adapters/researchPublish.ts", "etrade", 2],
-  ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
+  ["src/supra/supratik/core/scheduleCallbacks.ts", "etrade", 1],
+  // #8303 slice C: callback contract types extracted to scheduleCallbackTypes.ts;
+  // the one row is the dispatch-stub method name autoRenewETradeTokens (data-bearing
+  // identifier, moved not new brand framing).
+  ["src/supra/supratik/core/scheduleCallbackTypes.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/skillPacks.ts", "etrade", 1],
@@ -2461,8 +2465,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/application/client-assets.md", "etrade", 1],
   ["src/supra/supraflo/core/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "etrade", 1],
   ["src/client/SchedulesPanel.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "etrade", 2],
@@ -2532,7 +2534,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/privacy/assessment/assessment-01.md", "etrade", 7],
   ["docs/architecture/privacy/assessment/assessment-01.md", "yahoo", 2],
   ["docs/architecture/product/assessment/assessment-01.md", "etrade", 3],
-  ["docs/architecture/scheduling/3121-s0-inventory.md", "etrade", 9],
+  ["docs/architecture/solution/supratik-solution.md", "etrade", 9],
   ["docs/architecture/security/todo/records/assessment-02.md", "etrade", 1],
   ["docs/architecture/security/todo/records/assessment-01.md", "etrade", 5],
   ["docs/architecture/security/todo/records/assessment-01.md", "yahoo", 1],
@@ -3207,7 +3209,7 @@ const BASELINE: Array<[string, string, number]> = [
   // spelling — so the row is baselined instead. No new brand mention was
   // written: the token was already in the callback's name before this slice.
   // Appended at the END so the platform slice (first 188 rows) is untouched.
-  ["src/config/runLedgerModes.ts", "etrade", 1],
+  ["src/supra/supratik/config/runLedgerModes.ts", "etrade", 1],
   // #6423 INTEGRATION: the data-layer docs move adds six documents
   // under docs/architecture/data/ that name the providers they survey
   // (E*TRADE, Yahoo, Alpaca, Nasdaq) by definition — the surveys and

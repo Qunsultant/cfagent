@@ -444,8 +444,9 @@ describe("3124-P04 behavior parity", () => {
 });
 
 describe("3124-P05 one ledger read path (census)", () => {
-  it("the three ledger-row panels read only through listAllRuns", () => {
-    for (const panel of ["JobsPanel.tsx", "ScheduleRunLedgerPanel.deprecated.tsx", "ScheduledGoalsPanel.tsx"]) {
+  it("the remaining ledger-row panels read only through listAllRuns", () => {
+    // #8371: retired ledger archived; successor reads /api/workflow-runs.
+    for (const panel of ["JobsPanel.tsx", "ScheduledGoalsPanel.tsx"]) {
       const body = source(`src/client/${panel}`);
       expect(body).toContain("listAllRuns");
       expect(body).not.toContain("/api/ledger/runs");
@@ -597,7 +598,7 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
 
 describe("3124-P07 §9 map", () => {
   it("the S0 inventory gains a §9.9 section with the #3124 rows, all complete", () => {
-    const inventory = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const inventory = source("docs/architecture/solution/supratik-solution.md");
     expect(inventory).toContain("### 9.9 Phase 2 #3124 optimization");
     expect(inventory).toContain("Single evaluation scan");
     expect(inventory).toContain("Single ledger read path");

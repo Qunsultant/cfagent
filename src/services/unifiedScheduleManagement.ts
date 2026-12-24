@@ -44,27 +44,30 @@ import {
 import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
 import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, HEARTBEAT_ALARM_ORIGIN, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";
-import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
-import { isBuiltinScheduledGoalId } from "../config/builtinScheduledGoals";
-import { getSystemSchedules, getSystemScheduleById } from "../config/systemSchedules";
+import { HEARTBEAT_ALARM_CALLBACK } from "@supra/tik/config";
+import { isBuiltinScheduledGoalId } from "@supra/tik/config";
+import { getSystemSchedules, getSystemScheduleById } from "@supra/tik/config";
 import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForId,
   jobCatalogueEntryForOperation,
-} from "../supra/supraflo/core/jobCatalogue";
-import type { ScheduleSource } from "../config/scheduleSourceModes";
+} from "@supra/tik/config/catalogue";
+import type { ScheduleSource } from "@supra/tik/config";
 import {
   WORKER_CRON_TRIGGERS_INVENTORY,
 } from "./scheduleSystems";
 import { resolveCronEntryPoint } from "./consolidatedCronEntries";
 import { canonicalJson } from "./scheduleDedupe";
 import { classifyScheduleKind } from "./scheduleKinds";
-import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "../config/scheduleListModes";
+import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "@supra/tik/config";
 import { RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "./heartbeatDueChecks";
 import { NIGHTLY_RESEARCH_RECORD_ID } from "./researchScheduleGuard";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../agents/orchestrator/scheduleCallbacks";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../config/scheduleFrequencyFloor";
-import { isBelowFrequencyFloorError } from "./scheduleFrequencyFloor";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../supra/supratik/core/scheduleCallbacks";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
+import {
+  isBelowFrequencyFloorError,
+  ScheduleBelowFrequencyFloorError,
+} from "./scheduleFrequencyFloor";
 import {
   STALE_LEDGER_SWEEP_RECORD_ID,
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
@@ -1185,8 +1188,8 @@ export interface SystemScheduleSeedSpec {
 
 /**
  * Issue #7420 — the six stored system duties, from config
- * (`config/system-schedules.json`, read by
- * `src/config/systemSchedules.ts`). The seed shape is unchanged:
+ * (`src/supra/supratik/config/system-schedules.json`, read by
+ * `src/supra/supratik/config/systemSchedules.ts`). The seed shape is unchanged:
  * kind "internal", the config entry's callback + origin, and the
  * ledger sweep's per-user payload. A duty removed from config
  * produces no spec here, so the reconcile never seeds it; a duty
@@ -1214,7 +1217,7 @@ export function systemScheduleSeedSpecs(userLogin?: string | null): SystemSchedu
  * Issue #6798 (slice A3, D5) — the nightly-research cadence: NIGHTLY (daily).
  *
  * Issue #7420 — derived alias of the config value
- * (`config/system-schedules.json`, nightly-research entry), kept so
+ * (`src/supra/supratik/config/system-schedules.json`, nightly-research entry), kept so
  * existing imports keep compiling. The config is the source of
  * truth; the 86400 fallback only covers a config read failure, and
  * the #7420 pin test asserts the two agree.
@@ -1718,8 +1721,8 @@ export function tickerPushScheduleToRecord(
 
 /**
  * Issue #6935 slice 2 — the ticker-push record helpers, logic once.
- * The WS handler (`marketStream.ts`) and the TickerAgent's record-only
- * RPCs both call these; neither owns record logic anymore. Every helper
+ * The WS handler (`marketStream.ts`) and the Schedules routes
+ * (#8143, D1-direct) both call these; neither owns record logic. Every helper
  * is best-effort and never throws: a store the caller cannot read must
  * never break the feed (the kill-switch precedent — an unreadable
  * store pushes, unstamped).
@@ -1763,7 +1766,7 @@ export function isTickerPushPaused(record: UnifiedScheduleRecord | null): boolea
 
 /**
  * Upsert the ticker-push record (issue #4237, moved verbatim from
- * `TickerAgent.recordTickerPush`): the one record for the live feed,
+ * the retired TickerAgent record RPC, #8143): the one record for the live feed,
  * updated in place on arm / push / idle-cancel. Best-effort — a store
  * failure is swallowed, never thrown, so recording can never break the
  * feed. The interval resolves `patch ?? recorded ?? fallback`; the
@@ -1839,6 +1842,74 @@ export async function requestTickerPushTrigger(
     fallbackIntervalSeconds,
   );
   return { ok: true };
+}
+
+/**
+ * Issue #8143 — the ticker-push record control helpers, D1-direct.
+ * These are the exact semantics the retired TickerAgent record RPCs
+ * carried (pause / resume / cadence, #4352); the Schedules routes
+ * call them on the D1 store, so no Durable Object sits between the
+ * control plane and the one record. Each is one best-effort write
+ * through `saveTickerPushRecord` (never throws); the Worker's timer
+ * chain reads the record every cycle, so a write applies within
+ * ≤2 cycles.
+ */
+
+/** Issue #4352 — the floor for an operator-set cadence, seconds. */
+export const TICKER_PUSH_MIN_INTERVAL_SECONDS = 5;
+
+/** Pause the feed: `{armed: false, paused: true}`; the pause survives every start/connection. */
+export async function pauseTickerPush(
+  store: ScheduleStore | null,
+  nowIso: string,
+  fallbackIntervalSeconds: number,
+): Promise<{ ok: true }> {
+  await saveTickerPushRecord(store, { armed: false, paused: true }, nowIso, fallbackIntervalSeconds);
+  return { ok: true };
+}
+
+/**
+ * Resume the feed: one write, `{armed: true, paused: false}`. With
+ * no listeners nothing later clears `armed: true` — the settled
+ * state reads "stale", not "idle", until a connection closes and
+ * its disarm stamp lands (the #6935 slice 2 E8 posture, preserved).
+ */
+export async function resumeTickerPush(
+  store: ScheduleStore | null,
+  nowIso: string,
+  fallbackIntervalSeconds: number,
+): Promise<{ ok: true }> {
+  await saveTickerPushRecord(store, { armed: true, paused: false }, nowIso, fallbackIntervalSeconds);
+  return { ok: true };
+}
+
+/**
+ * Set the cadence: one write, `{armed: true, intervalSeconds}`.
+ * Below the #4352 floor (or non-finite) refuses by name — the one
+ * throwing helper, exactly as the retired RPC refused.
+ */
+export async function setTickerPushInterval(
+  store: ScheduleStore | null,
+  intervalSeconds: number,
+  nowIso: string,
+  fallbackIntervalSeconds: number,
+): Promise<{ ok: true; intervalSeconds: number }> {
+  const value = Number(intervalSeconds);
+  if (!Number.isFinite(value) || value < TICKER_PUSH_MIN_INTERVAL_SECONDS) {
+    // Typed floor refusal (#8143): the route maps it to the coded
+    // 400 SCHEDULE_BELOW_FREQUENCY_FLOOR, never a raw 500.
+    throw new ScheduleBelowFrequencyFloorError(
+      `The ticker push interval must be at least ${TICKER_PUSH_MIN_INTERVAL_SECONDS} seconds.`,
+    );
+  }
+  const rounded = Math.round(value);
+  await saveTickerPushRecord(
+    store,
+    { armed: true, intervalSeconds: rounded },
+    nowIso,
+    fallbackIntervalSeconds,
+  );
+  return { ok: true, intervalSeconds: rounded };
 }
 
 /** The create input for a stage-schedule: the stage address, timing, and firing payload. */
@@ -2984,7 +3055,7 @@ export type BulkScheduleVerb = "pause" | "resume" | "trigger";
 
 /**
  * A bulk scope: `all` (every row the home lists) or one filter kind
- * (the kinds `src/config/scheduleListModes.ts` already names).
+ * (the kinds `src/supra/supratik/config/scheduleListModes.ts` already names).
  */
 export type BulkScheduleScope = "all" | ScheduleListKind;
 

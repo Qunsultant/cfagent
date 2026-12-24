@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprares/core/strategyVocabulary.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * Superseded by src/shared/catalog (barrel), deriving the vocabulary

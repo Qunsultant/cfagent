@@ -23,7 +23,7 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeStore,
 } from "../src/observability/scheduledJobOutcomes";
-import { resolveScheduledJobAlertThreshold } from "../src/config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import { handleScheduledJobOutcomeRoute } from "../src/server/routes/handlers/scheduledJobOutcome";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";

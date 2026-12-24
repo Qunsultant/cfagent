@@ -57,15 +57,54 @@ its purpose, and how the domains relate.
 Enterprise architecture (`enterprise/`, the ADD) is the overall structure;
 domain folders (agentic, application, business, data, integration,
 platform, product, security, UX, and the rest) carry just their domain
-architecture. Decisions are recorded in `adr/<domain>/`, mirroring the
-domain they decide. `design/` holds how specific capabilities are
-designed within that structure. `standards/` makes architecture rules
-enforceable; `principles/` states rules that must always hold;
-`guidelines/` advises; `patterns/` gives reusable solutions;
-`blueprints/` gives complete target shapes; `approaches/` and
-`frameworks/` structure how problems are tackled. `survey/` holds dated
-evidence, never current truth where a domain document exists.
-`transition/` and `evolution/` record how architecture changes.
+architecture. The relations between the folder types, by verb:
+
+- **Foundations constrain** — strategy, principles, approaches,
+  frameworks, patterns, guidelines, and blueprints constrain every domain
+  architecture and solution before it is designed.
+- **Solutions conform** — solution/design documents (`design/`, one per
+  capability) conform to the enterprise architecture and their domain
+  architectures; a solution that cannot conform raises an ADR or an
+  exception, it does not silently diverge.
+- **Standards enforce** — `standards/` makes architecture rules
+  enforceable; principles state rules that must always hold, guidelines
+  advise, patterns give reusable solutions, blueprints give complete
+  target shapes, approaches and frameworks structure how problems are
+  tackled.
+- **Governance controls** — architecture governance controls the
+  lifecycle: who decides, review gates, conformance checks, and
+  exceptions across foundations, domains, and solutions.
+- **Planning sequences** — plan, evolution, and transition sequence
+  change over time: evolution is direction, transition is the migration
+  path from current to target.
+- **ADR records decisions** — `adr/<domain>/` records decisions,
+  mirroring the domain they decide, with deprecations for what was
+  built unnecessary.
+- **Surveys provide dated evidence** — `survey/` holds dated evidence,
+  never current truth where a domain document exists.
+- **Reference is lookup** — `reference/` is vocabulary/lookup only, not
+  reference architecture.
+- **Technical is the vendor home** — `technical/` is the one
+  vendor/technology home and owns no architecture.
+
+## Diagram homes
+
+Diagrams are code — Mermaid or PlantUML in the owning document, never
+binary images checked in beside it. A diagram lives where its subject
+is owned:
+
+- **BPMN / process diagrams** — business domain (`business/`; under the
+  discussed taxonomy, `domains/business/`): the process is a business
+  structure, so its diagram is business architecture.
+- **Capability / sub-capability map** — enterprise (`enterprise/`):
+  the whole-platform map, generated from the SupraReg catalogue, never
+  hand-maintained.
+- **UML by level** — enterprise context diagrams in `enterprise/`
+  (system context, external actors); domain structure diagrams
+  (component/class structure of a domain) in that domain folder;
+  solution sequence/class diagrams in the capability solution/design
+  document (`design/`), where the solution conforms to enterprise and
+  domain architecture.
 
 ## Reference and technical — decided homes
 

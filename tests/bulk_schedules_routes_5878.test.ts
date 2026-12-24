@@ -306,45 +306,28 @@ function auditEvents(type: string): Array<{ scheduleId?: string; scope?: string 
 }
 
 /**
- * Issue #6503 step 14b — a live ticker-push feed for the bulk
- * exclusion pin: the namespace answers getTickerPushRecord with an
- * ACTIVE record (armed, never paused) and spies on the feed's
- * pause/resume RPCs, so the test can prove a bulk verb never
- * dispatches the feed. Trigger Now is a D1 flag since #6935 slice 2,
- * not a stub RPC — the trigger assertion reads the D1 store for a
- * flag instead. Same namespace shape as
- * tests/schedule-3121-4237-ticker-push.test.ts.
+ * Issue #6503 step 14b / #8143 — a live ticker-push feed for the bulk
+ * exclusion pin: an ACTIVE D1 record (armed, never paused), so the
+ * test can prove a bulk verb never dispatches the feed — the record
+ * stays active/unpaused and no Trigger Now flag is written.
  */
-function fakeTickerNamespace(spies: {
-  pause: ReturnType<typeof vi.fn>;
-  resume: ReturnType<typeof vi.fn>;
-}) {
+async function withLiveFeed() {
   const record = tickerPushScheduleToRecord(
     { intervalSeconds: 3000, armed: true, lastPushAt: new Date().toISOString() },
     new Date(Date.now() - 1000).toISOString(),
   );
+  await createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules.save(record);
   return {
-    idFromName: (_name: string) => "ticker-id",
-    get: (_id: unknown) => ({
-      getTickerPushRecord: async () => record,
-      pauseTickerPush: spies.pause,
-      resumeTickerPush: spies.resume,
-      setTickerPushInterval: async (intervalSeconds: number) => ({
-        ok: true as const,
-        intervalSeconds,
-      }),
-    }),
+    async expectUntouched() {
+      const stored = await createD1UnifiedSchedulePorts({ d1: d1 as never })
+        .unifiedSchedules.get("ticker-push");
+      expect(stored?.state).toBe("active");
+      expect((stored?.definition as Record<string, unknown>)?.paused).toBe(false);
+      expect(
+        (stored?.definition as Record<string, unknown>)?.triggerRequestedAt,
+      ).toBeUndefined();
+    },
   };
-}
-
-/** Bind the live feed into the fixture ctx and return the feed RPC spies. */
-function withLiveFeed() {
-  const spies = {
-    pause: vi.fn(async () => ({ ok: true as const })),
-    resume: vi.fn(async () => ({ ok: true as const })),
-  };
-  ctx.env = { AGENT_DB: d1, TICKER_AGENT: fakeTickerNamespace(spies) };
-  return spies;
 }
 
 describe("bulk pause / resume / trigger routes (#5878)", () => {
@@ -572,7 +555,7 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
     // the home renders it as a feed card outside the table, so a
     // bulk scope must never name it — not "all", and not the
     // "system" kind it classifies as (catalogue kind: system).
-    const feed = withLiveFeed();
+    const feed = await withLiveFeed();
 
     // The GET list still carries the feed row: the feed card reads
     // from this route, and step 14b changes the bulk verb only.
@@ -589,7 +572,7 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
     expect(systemBody.applied).toBe(0);
     expect(systemBody.already).toBe(6);
     expect(systemBody.results.map((r: any) => r.id)).not.toContain("ticker-push");
-    expect(feed.pause).not.toHaveBeenCalled();
+    await feed.expectUntouched();
 
     // Pause-all pauses the two managed rows, reports the six
     // stored rows already-paused, and never pauses the feed.
@@ -601,7 +584,7 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
     expect(pauseBody.already).toBe(6);
     expect(pauseBody.refused).toBe(0);
     expect(pauseBody.results.map((r: any) => r.id)).not.toContain("ticker-push");
-    expect(feed.pause).not.toHaveBeenCalled();
+    await feed.expectUntouched();
     // The bulk audit names schedules only, and the feed row is
     // still listed, active — its state/alarm untouched.
     const bulkPause = auditEvents("schedule.bulk-paused");
@@ -615,14 +598,13 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
     expect(feedRow).toBeTruthy();
     expect(feedRow.paused).toBe(false);
 
-    // Resume-all re-arms the eight schedules; the feed's resume
-    // RPC is never called.
+    // Resume-all re-arms the eight schedules; the feed is untouched.
     const resumeRes = await call("POST", "/api/schedules/resume", { scope: "all" });
     const resumeBody = await resumeRes!.json();
     expect(resumeBody.total).toBe(8);
     expect(resumeBody.applied).toBe(8);
     expect(resumeBody.results.map((r: any) => r.id)).not.toContain("ticker-push");
-    expect(feed.resume).not.toHaveBeenCalled();
+    await feed.expectUntouched();
 
     // Trigger-all runs the eight schedules; the feed is never triggered.
     // Issue #6935 slice 2 — Trigger Now is a D1 flag now, not a stub

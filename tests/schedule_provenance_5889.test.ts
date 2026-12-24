@@ -41,12 +41,12 @@ import {
   scheduleSourceKindOf,
   scheduleSourceWorkflows,
   type ScheduleSourceFilter,
-} from "../src/config/scheduleSourceModes";
+} from "@supra/tik/config";
 import {
   SCHEDULE_ROW_COLUMN_LABELS,
   defaultScheduleRowColumns,
   resolveScheduleRowColumns,
-} from "../src/config/scheduleRowModes";
+} from "@supra/tik/config";
 
 const NOW_ISO = "2026-11-21T10:00:00.000Z";
 
@@ -424,7 +424,7 @@ describe("5889 source derivation — provenance and the fallbacks", () => {
   });
 });
 
-describe("5889 source filter vocabulary (src/config/scheduleSourceModes.ts)", () => {
+describe("5889 source filter vocabulary (src/supra/supratik/config/scheduleSourceModes.ts)", () => {
   it("the default filters are every source kind plus the Cron timing slice", () => {
     const filters = resolveScheduleSourceFilters();
     expect(filters[0]).toBe("all");
@@ -472,7 +472,7 @@ describe("5889 source filter vocabulary (src/config/scheduleSourceModes.ts)", ()
   });
 });
 
-describe("5889 Source column in the row vocabulary (src/config/scheduleRowModes.ts)", () => {
+describe("5889 Source column in the row vocabulary (src/supra/supratik/config/scheduleRowModes.ts)", () => {
   it("the list carries Source after the identity columns, before Status", () => {
     expect(SCHEDULE_ROW_COLUMN_LABELS.source).toBe("Source");
     expect(resolveScheduleRowColumns("list")).toEqual([

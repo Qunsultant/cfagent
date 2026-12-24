@@ -220,7 +220,7 @@ Way applied: one service home for autopilot policy, consumed by Worker doors and
 Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
 ## DO-exit programme 2026-12-21 (#7585 slice)
 
-One job catalogue: `config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
+One job catalogue: `src/supra/supratik/config/job-catalogue.json` now states nightly-research at its seeded nightly interval `tests/supratik_one_job_catalogue_7585.test.ts` derives the invariant from the config files (SW-23, no hand-maintained counts) that every system duty and builtin goal resolves to exactly one catalogue entry with the same default. Residue: system-schedules/builtin-goals remain seed sources until derived readers land; tick riders and discrete jobs are not yet catalogue entries; DO binding/host/firer/alarm exit (#7604/#7605/#7607) not yet done.
 
 ## #7865 archive-the-rest slice (2026-12-22)
 
@@ -259,3 +259,27 @@ scope change; D1 tables and the drizzle schema home are unchanged.
 Proof: `tests/supratik_data_ports_home.test.ts`.
 
 Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
+## Move slice C — #8303 — orchestrator schedule* into the capability home (2026-12-23)
+
+Moved into `src/supra/supratik/` (barrel-exported, import-path lines
+only, no behaviour change): `core/scheduleCallbacks.ts` (callback
+allow-lists), `core/scheduleCallbackRunRecords.ts` (per-run recording),
+`core/scheduleWatchdog.ts` (missed-schedule sweep),
+`core/schedulerCensus.ts` and `core/alarmInventory.ts` (the two
+registers), `core/scheduleBindingGuard.ts` (fire-time binding guard),
+`core/agentScheduleExecutor.ts` (executor deps); `doors/scheduledA2aDispatch.ts` (scheduled A2A dispatch) had already landed with slice D and is verified in the home. Split:
+the callback outcome/broker/dispatch-stub contract types extracted
+from the rider file into `core/scheduleCallbackTypes.ts`; the rider
+callback bodies (`scheduledCallbacks.ts`), the Stock Copilot cycle
+(`scheduledTasksCopilot.ts`), the strategy-scan observe declaration
+(`scheduledTasksObserve.ts`), and schedule maintenance with the
+screener execution context (`scheduleMaintenance.ts`) stay with
+their owners — SupraTik owns when/record/dispatch, owners own what
+fires. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines;
+capability home 79 files / 18,512 lines to 87 files / 21,258 lines on latest main (rebased over slices D and data-ports, which had already landed `doors/scheduledA2aDispatch.ts` and the data ports). Residue: maintenance arming arms and
+the binding guard's screener-login resolver remain owner-side imports
+until the maintenance split; DO binding/host retirement unchanged
+(#7607).
+
+
+Folder-move slice A (config/catalogue): the owned job catalogue, built-in scheduled goals, and system schedules (JSON + readers), schedule modes/vocabularies (list/row/source/sections, run-ledger), and firing guards/gates (due guard, kill-switch, firing-rate alert, frequency floor, paused trigger, start-paused, heartbeat watchdog, missed-schedule grace, goal-run retention, scheduled-job alert, stale async-job reap) now live physically in `src/supra/supratik/config/` behind the client-safe `@supra/tik/config` entry plus `@supra/tik/config/catalogue` for the trading-importing catalogue reader (tsconfig + vite aliases, before `@supra/tik`, split to avoid module cycles into low-level schedule services); external consumers repoint to those barrels, values and behaviour unchanged, proof derived from the catalogue data in `tests/supratik_config_folder_move.test.ts` (no hand pin). Host config/types stay named exports of the capability barrel, not the client-safe config entry. Residue: `src/services/scheduleControls.ts` (managed-settings service), job-definition catalogue (SupraFlo substrate), orchestrator schedule files remain outside for their own slices.

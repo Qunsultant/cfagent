@@ -34,7 +34,7 @@ export { OrchestratorAgent } from "../agents/orchestrator";
 // Issue #2230 — wrangler requires every bound DO class to be exported from
 // the entrypoint, otherwise `wrangler deploy` fails.
 
-export { TickerAgent, TICKER_INSTANCE_NAME } from "../agents/ticker-agent";
+// Issue #8143 — TickerAgent retired to archive; no DO export remains.
 
 export { BrowserAgent } from "../agents/browserAgent";
 

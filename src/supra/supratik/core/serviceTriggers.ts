@@ -16,7 +16,7 @@ import {
   getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
 } from "../../../agents/orchestrator/scheduleMaintenance";
-import { watchdogMissedSchedules } from "../../../agents/orchestrator/scheduleWatchdog";
+import { watchdogMissedSchedules } from "./scheduleWatchdog";
 import { settleOrphanedPipelineRuns } from "../../supraflo/core/scheduledTasksPipeline";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { ensureFrameworkQueueIndexes } from "../../../data/frameworkQueueIndexSchema";

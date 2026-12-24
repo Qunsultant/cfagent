@@ -18,9 +18,11 @@
  *   drain), the DO host adapter that wires the extracted
  *   services to the ScheduledAgent DO, and the deprecated
  *   orchestrator delegations (never deleted).
- * - config/ — the externalized configuration, one home per
- *   value, plus the host config/types the agent file no longer
- *   owns (#7606).
+ * - config/ — the owned configuration, physically in-folder:
+ *   job catalogue, built-in goals, system schedules (JSON +
+ *   readers), schedule modes/vocabularies, and firing guards,
+ *   behind the client-safe `@supra/tik/config` entry; plus the
+ *   host config/types the agent file no longer owns (#7606).
  * - core/ — the deterministic services: tick/tickEngine,
  *   callbacks and callback execution, goals/stores, synthesized
  *   schedules, approvals, agentic loop, watchdog, service triggers,
@@ -90,6 +92,22 @@ export {
   createDeprecatedOrchestratorLegacyFetch,
 } from "./adapters/orchestratorDelegation.deprecated";
 export * from "./config";
+/**
+ * Host config/types (#7606) and the managed floor resolver keep
+ * their barrel names here, not in `./config`: the config entry is
+ * client-safe pure config, host wiring and the managed-settings
+ * service are not.
+ */
+export {
+  SCHEDULED_AGENT_AUDIT_ACTOR,
+  boundedPipelineHostStartupLeg,
+  type ActiveAgenticLoop,
+  type AgenticLoopRunOutcome,
+  type AgenticLoopStopReason,
+  type ScheduledAgentCronOpts,
+} from "./config/host";
+export { resolveEffectiveScheduleFloor } from "../../services/scheduleControls";
+export * from "./config/agentScheduleLoopSettings";
 export * from "./core/callbacks";
 export * from "./core/research";
 export * from "./core/copilot";
@@ -148,6 +166,20 @@ export {
   SUPRATIK_REGISTRY_ENTRY,
   type SupraTikAsyncJobAlarmCatalogue,
 } from "./supratikCatalogue";
+
+// Orchestrator schedule* move (#8303 slice C): callback allow-lists,
+// run recording, missed-schedule watchdog, scheduler census, alarm
+// inventory, fire-time binding guard, agent-schedule executor deps,
+// callback contract types, and the scheduled A2A dispatch door live
+// in the capability home. Rider callback bodies stay with owners.
+export * from "./core/scheduleCallbacks";
+export * from "./core/scheduleCallbackTypes";
+export * from "./core/scheduleCallbackRunRecords";
+export * from "./core/scheduleWatchdog";
+export * from "./core/schedulerCensus";
+export * from "./core/alarmInventory";
+export * from "./core/scheduleBindingGuard";
+export * from "./core/agentScheduleExecutor";
 
 // One-schema doors (#7853): registry SSOT generating API + MCP.
 export * from "./doors/operations";

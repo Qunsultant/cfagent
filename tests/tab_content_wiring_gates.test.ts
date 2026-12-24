@@ -118,7 +118,7 @@ const KNOWN_ORPHANS = [
   // Deprecated in place in #7523 (Feeds page + Schedules run ledger
   // folded into Workflows); preserved under §22.
   "archive/src/client/FeedsPanel.deprecated.tsx",
-  "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
+  "archive/src/client/ScheduleRunLedgerPanel.deprecated.tsx",
 ];
 
 describe("tab content wiring gates (#2083)", () => {

@@ -439,41 +439,6 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "TickerAgent",
-    cells: {
-      identity: IMPL(
-        "A single shared instance, 'ticker' (TICKER_INSTANCE_NAME, tickerAgentName.ts), named by the record RPCs through the TICKER_AGENT binding (schedules.ts tickerPushStub); the socket is NOT addressed to any agent — server.ts routes the upgrade to acceptMarketQuotesWebSocket in the Worker (#6935 slice 2). No per-user identity by design: the tape is public, with no auth and no audit (the #2230 posture recorded in the class header).",
-      ),
-      state: NA(
-        "No durable agent state: the ticker-push record lives in the D1 unified store (shared helpers in unifiedScheduleManagement.ts); zero ctx.storage use in the class (pinned below).",
-      ),
-      connections: NA(
-        "No connections on the agent: the quotes WebSocket is accepted in the Worker (acceptMarketQuotesWebSocket) and subscriptions live in the handler's per-socket set, not in agent connection state (#6935 slice 2).",
-      ),
-      scheduling: NA(
-        "No SDK scheduler use: the tick cadence is the handler's self-rescheduling timeout chain in marketStream.ts (interval from the D1 record, #2443/#4352); the agent writes only the record.",
-      ),
-      recovery: NA(
-        "Nothing durable to recover on the agent: the record is D1; the handler re-reads it every cycle, and a reconnect re-subscribes (client behavior, unchanged).",
-      ),
-      "sdk-state": NA(
-        "The Agent state API is unused; zero this.setState in the class (pinned below). No connection state exists anymore (no connection lifecycle on the agent).",
-      ),
-      sessions: NA(
-        "portHooks never set and no turn ever runs (class header); there is no transcript.",
-      ),
-      routing: IMPL(
-        "Binding TICKER_AGENT (migration v11, #2230) for the record-only RPCs (getTickerPushRecord / pause / resume / cadence via schedules.ts tickerPushStub); the socket is NOT routed through routeAgentRequest and no A2A surface (registry) — both deliberate, recorded in the class header. The WS upgrade is a direct Worker accept, not an agent dispatch.",
-      ),
-      websockets: NA(
-        "No WebSocket surface of its own anymore (#6935 slice 2): the quotes loop lives once in handleMarketQuotesWebSocket (marketStream.ts); the agent defines no connection lifecycle.",
-      ),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
-      fibers: FIBERS_GAP,
-      skills: SKILLS_GAP(`portHooks never set and no turn ever runs (class header), ${SKILLS_NO_TURN_NOTE}`),
-    },
-  },
-  {
     className: "SandboxAgent",
     cells: {
       identity: NA(
@@ -759,14 +724,13 @@ describe("identity pins — round 1 (#2339)", () => {
     expect(agentSource("SlackAgent")).toContain("refusing to invent a session identity");
   });
 
-  it("TickerAgent's shared instance name is the one the record RPCs address (the socket is a direct Worker accept)", () => {
-    expect(agentSource("TickerAgent")).toContain("TICKER_INSTANCE_NAME");
-    // Issue #6935 slice 2 — server.ts no longer dispatches the upgrade
-    // to the agent: the WS is accepted in the Worker, and the instance
-    // name survives only as the record RPCs' address (schedules.ts).
+  it("TickerAgent is retired (#8143): socket is a direct Worker accept, record is D1-direct", () => {
     expect(read("src/server.ts")).toContain("acceptMarketQuotesWebSocket(strippedRequest, env)");
-    expect(read("src/server.ts")).not.toContain("actorGateway.dispatch(env.TICKER_AGENT");
-    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain("TICKER_INSTANCE_NAME");
+    expect(read("src/server.ts")).not.toContain("TICKER_AGENT");
+    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).not.toContain("TICKER_AGENT");
+    expect(read("archive/src/agents/ticker-agent.deprecated.ts")).toContain(
+      "superseded-by: src/services/unifiedScheduleManagement.ts",
+    );
   });
 
   it("AiSearchAgent's runner still enforces the report login discipline its identity cell cites", () => {
@@ -885,12 +849,11 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent, ScreenerAgent and TickerAgent", () => {
+  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent and ScreenerAgent (#8143)", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
       "ResearchAgent",
       "ScreenerAgent",
-      "TickerAgent",
     ]);
   });
 

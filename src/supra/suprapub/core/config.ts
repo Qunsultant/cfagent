@@ -3,7 +3,7 @@
  *
  * The endpoint list is data (`config/webhook-endpoints.json`), read
  * through this one validating reader — the job-catalogue precedent
- * (`src/supra/supraflo/core/jobCatalogue.ts`). An endpoint names the Worker secret
+ * (`src/supra/supratik/config/jobCatalogue.ts`). An endpoint names the Worker secret
  * that verifies it (`secretEnv`); the secret value itself is never
  * registry data. Unknown endpoints, duplicate ids, unregistered event
  * types, and out-of-contract limits refuse by name at read time, so a

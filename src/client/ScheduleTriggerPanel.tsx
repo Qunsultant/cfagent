@@ -38,7 +38,7 @@ import { classifyScheduleKind } from "../services/scheduleKinds";
 import {
   SCHEDULE_LIST_FILTER_LABELS,
   type ScheduleListFilter,
-} from "../config/scheduleListModes";
+} from "@supra/tik/config";
 import type { ScheduleItem } from "./SchedulesPanel";
 
 export interface ScheduleTriggerPanelProps {

@@ -19,7 +19,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 ## Enterprise architecture
 
-- [Independent future-state ADD](./ADD.md) — a reviewable
+- [Independent future-state ADD](ADD.md) — a reviewable
   current-state assessment and proposed target architecture (issue #6777).
 
 ## UX architecture
@@ -49,7 +49,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   (CAIO lane, issue #576, tracked by #571, both closed) — the agentic
   target architecture of record: re-baselined runtime, Phase 2 slice,
   gate record.
-- Related material in [agentic/](../agentic/):
+- Related material in [agentic/](../agentic):
   [doors-and-layers](../agentic/doors-and-layers.md) (invocation model —
   channels, turns, doors, agents — Agent Mesh program #2225, landed via
   #2256),
@@ -99,7 +99,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   [zero-trust](../security/zero-trust.md),
   [authn](../security/authn.md), [authz](../security/authz.md),
   [api-security](../security/api-security.md), and the remaining docs
-  under [security/](../security/) (session store, secrets inventory,
+  under [security/](../security) (session store, secrets inventory,
   workflow security, IAAA assurance).
 
 ## Infrastructure architecture
@@ -168,7 +168,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - **Pending — home decision open in #7250.** Whether `retention/` is
   a live area with an owning doc or archive is decided under #7250; no
   home is assigned by guess.
-- Related material: [retention-1766](../retention/retention-1766.md).
+- Related material: [retention-1766](../data/retention.md).
 
 ## Technical
 
@@ -188,7 +188,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - **Pending — home decision open in #7250.** Whether `business/` has
   a consolidated doc or stays a folder of area docs is decided under
   #7250; no home is assigned by guess.
-- Related material under [business/](../business/):
+- Related material under [business/](../business):
   [platform-capabilities](../business/platform-capabilities.md),
   [brokerage-data-matrix](../business/brokerage-data-matrix.md),
   [entitlements-01](../business/entitlements-01.md),
@@ -247,7 +247,7 @@ entry here, newest first:
   strategy, evolution (blocks, CI/CD, retention, technical pending
   home decision under #7250).
 - 2026-11-29 — Independent future-state enterprise ADD linked:
-  [enterprise/ADD](./ADD.md), the current-state assessment
+  [enterprise/ADD](ADD.md), the current-state assessment
   and proposed target architecture (issue #6777).
 - 2026-11-25 — Application architecture: the one universal env context
   defined — `UniversalEnvContext` (`src/config/environment.ts`),

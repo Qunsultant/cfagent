@@ -4,7 +4,7 @@
  * button (jobId missing). Parent program #3121.
  *
  * RCA (recorded on #3650 and in the PR body):
- * - Render: the Job column in ScheduleRunLedgerPanel renders `r.jobId`
+ * - Render: the Job column in the retired Schedules ledger rendered `r.jobId`
  *   inside a clickable Button with NO missing-id guard, unlike the
  *   Async-job column, which renders "—" for a null id. Any row whose
  *   jobId is missing — or the literal string "undefined" — renders a
@@ -32,8 +32,9 @@
  * - 3650-P02 Deep link: clicking a real job id navigates to
  *   run=<that id>; no run=undefined navigation exists (no button
  *   carries the poisoned label).
- * - 3650-P03 Cell helpers: ledgerLinkageCell / ledgerLinkageTitle
- *   treat the poisoned literals as missing, like null.
+ * - 3650-P03 Cell helpers: isMissingIdLiteral / normalizeLedgerLinkage
+ *   treat the poisoned literals as missing, like null (#8371: the
+ *   successor WorkflowRunsPanel linkage column renders the dash).
  * - 3650-P04 Builder: buildJobRunRecord rejects a literal
  *   "undefined"/"null" jobId and linkage id.
  * - 3650-P05 Read normalizer: normalizeJobRunRecord maps a literal
@@ -51,11 +52,8 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import {
-  ScheduleRunLedgerPanel,
-  ledgerLinkageCell,
-  ledgerLinkageTitle,
-} from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
+import { workflowRunFixture } from "./helpers/workflowRunFixture";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,
@@ -156,7 +154,7 @@ async function settle(times = 4) {
 }
 
 beforeEach(() => {
-  window.history.pushState(null, "", "/?tab=schedules");
+  window.history.pushState(null, "", "/?tab=workflow-runs");
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -184,15 +182,19 @@ function fetchStub(
 
 function ledgerStub() {
   fetchStub((url) => {
-    // The one merged read (#3123): the server merges both halves,
-    // so the stub serves all five rows on the one endpoint, in
-    // newest-first order (the panel renders them as received).
-    if (url.includes("/api/ledger/runs")) {
+    // #8371 production path: adapter normalize -> runFromJobRunRecord
+    // -> GET /api/workflow-runs -> WorkflowRunsPanel linkage column.
+    if (url.includes("/api/workflow-runs")) {
       return {
         status: 200,
-        body: { runs: [REAL_RUN, POISONED_RUN, NULL_RUN, EMPTY_RUN, MISSING_RUN] },
+        body: {
+          runs: [REAL_RUN, POISONED_RUN, NULL_RUN, EMPTY_RUN, MISSING_RUN].map((r) =>
+            workflowRunFixture(normalizeJobRunRecord(r as never) as never),
+          ),
+        },
       };
     }
+    if (url.includes("/api/options/latest")) return { status: 200, body: { runs: [] } };
     return null;
   });
 }
@@ -203,25 +205,34 @@ function buttonWithLabel(label: string): HTMLButtonElement | undefined {
   ) as HTMLButtonElement | undefined;
 }
 
-/** First <td> of every body row, in render order (newest first). */
-function jobCells(): string[] {
-  return Array.from(container.querySelectorAll("tbody tr")).map(
-    (tr) => (tr.querySelector("td")?.textContent ?? "").trim(),
-  );
+/** Linkage <td> of every body row (the cell carrying schedule:). */
+function linkageCells(): string[] {
+  return Array.from(container.querySelectorAll("tbody tr")).map((tr) => {
+    const cell = Array.from(tr.querySelectorAll("td")).find((td) =>
+      (td.textContent ?? "").includes("schedule:"),
+    );
+    return (cell?.textContent ?? "").replace(/\s+/g, " ").trim();
+  });
 }
 
 describe("3650-P01 Job cell — a missing or poisoned jobId renders '—', never a button (#3650)", () => {
   it("renders '—' in the Job cell for 'undefined', 'null', empty, and missing jobIds", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
-    // Newest first: sched-1, undefined, null, "", missing.
-    expect(jobCells()).toEqual(["sched-1", "—", "—", "—", "—"]);
+    const cells = linkageCells();
+    expect(cells).toHaveLength(5);
+    expect(cells[0]).toContain("sched-1");
+    for (const cell of cells.slice(1)) {
+      expect(cell).toContain("schedule: —");
+      expect(cell).toContain("async: —");
+      expect(cell).not.toContain("undefined");
+    }
   });
 
   it("renders no button labeled 'undefined', 'null', or '—'", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     expect(buttonWithLabel("undefined")).toBeUndefined();
     expect(buttonWithLabel("null")).toBeUndefined();
@@ -234,10 +245,10 @@ describe("3650-P01 Job cell — a missing or poisoned jobId renders '—', never
   });
 });
 
-describe("3650-P02 Deep link — no run=undefined navigation exists (#3650)", () => {
-  it("clicking the real job id navigates to run=<that id>, never run=undefined", async () => {
+describe("3650-P02 Job filter — no run=undefined navigation exists (#3650)", () => {
+  it("clicking the real job id filters to its history, never run=undefined", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const jobButton = buttonWithLabel("sched-1");
     expect(jobButton).toBeDefined();
@@ -245,25 +256,30 @@ describe("3650-P02 Deep link — no run=undefined navigation exists (#3650)", ()
       jobButton!.click();
     });
     await settle();
-    expect(window.location.search).toContain("run=sched-1");
+    expect(container.textContent ?? "").toContain("Showing runs for");
     expect(window.location.search).not.toContain("run=undefined");
   });
 });
 
-describe("3650-P03 Cell helpers — the poisoned literals read as missing (#3650)", () => {
-  it("ledgerLinkageCell renders '—' for the literals, ledgerLinkageTitle 'not applicable'", () => {
+describe("3650-P03 Linkage normalizer — the poisoned literals read as missing (#3650)", () => {
+  it("isMissingIdLiteral / normalizeLedgerLinkage treat literals as missing", () => {
     expect(isMissingIdLiteral("undefined")).toBe(true);
     expect(isMissingIdLiteral("null")).toBe(true);
     expect(isMissingIdLiteral("sched-1")).toBe(false);
     expect(isMissingIdLiteral(undefined)).toBe(false);
-    expect(ledgerLinkageCell("undefined")).toBe("—");
-    expect(ledgerLinkageCell("null")).toBe("—");
-    expect(ledgerLinkageCell("")).toBe("—");
-    expect(ledgerLinkageCell(null)).toBe("—");
-    expect(ledgerLinkageCell(undefined)).toBe("—");
-    expect(ledgerLinkageCell("sched-1")).toBe("sched-1");
-    expect(ledgerLinkageTitle("undefined")).toBe("not applicable");
-    expect(ledgerLinkageTitle("sched-1")).toBe("sched-1");
+    expect(
+      normalizeLedgerLinkage({
+        scheduleId: "undefined",
+        asyncJobId: "null",
+        workflowId: "",
+      }),
+    ).toEqual({
+      trigger: "unknown",
+      scheduleId: null,
+      asyncJobId: null,
+      workflowId: null,
+    });
+    expect(normalizeLedgerLinkage({ scheduleId: "sched-1" }).scheduleId).toBe("sched-1");
   });
 });
 

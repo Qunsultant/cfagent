@@ -506,8 +506,8 @@ describe("3123-P05 one ledger write entry", () => {
     // the one entry; no `store.record(` on a JobRunRecordStore
     // survives outside unifiedLedger.ts itself.
     for (const file of [
-      "src/agents/orchestrator/scheduleCallbackRunRecords.ts",
-      "src/agents/orchestrator/scheduleWatchdog.ts",
+      "src/supra/supratik/core/scheduleCallbackRunRecords.ts",
+      "src/supra/supratik/core/scheduleWatchdog.ts",
       "src/supra/supraflo/core/jobPipelineEngine.ts",
     ]) {
       const body = source(file);
@@ -551,8 +551,10 @@ describe("3123-P06 one merged read", () => {
   });
 
   it("the panels use the one merged read and nothing else for run history", () => {
+    // #8371: the retired Schedules ledger is archived; its successor
+    // WorkflowRunsPanel reads the canonical /api/workflow-runs, and
+    // the remaining listAllRuns panels are these two.
     for (const panel of [
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/JobsPanel.tsx",
       "src/client/ScheduledGoalsPanel.tsx",
     ]) {
@@ -681,10 +683,10 @@ describe("3123-P10 before/after counts", () => {
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
       "src/data/drizzleSchema.ts",
-      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
     ]);
     expect(source("src/supra/supratik/ports/unifiedSchedulePorts.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",
@@ -707,7 +709,7 @@ describe("3123-P10 before/after counts", () => {
 
 describe("3123-P11 §9 map", () => {
   function section9(): string {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     return doc.slice(doc.indexOf("## 9. Capability-coverage map"));
   }
 

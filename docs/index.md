@@ -118,7 +118,7 @@ No document sits loose at the `docs/` root (only this index) or at the
 | Autopilot policy enforcement | [architecture/agentic/autopilot-policy-enforcement.md](architecture/agentic/autopilot-policy-enforcement.md) |
 | Knowledge-corpus seed manifest | [architecture/data/knowledge-corpus-seed-manifest.json](architecture/data/knowledge-corpus-seed-manifest.json) |
 | Selective testing strategy | [architecture/cicd/selective-testing-strategy.md](architecture/cicd/selective-testing-strategy.md) |
-| Feed-run residency and scheduled silence | [architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md](architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md) |
+| Feed-run residency and scheduled silence | [architecture/solution/supratik-solution.md](architecture/solution/supratik-solution.md) |
 | One-Way Register | [architecture/enterprise/one-way-register.md](architecture/enterprise/one-way-register.md) |
 | Server refactor contract | [architecture/application/server-refactor-contract.md](architecture/application/server-refactor-contract.md) |
 | Quota plan (move only; plans reorganization is the last item) | [plans/KV_QUOTA_PLAN.md](plans/KV_QUOTA_PLAN.md) |
@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 87. Documents listed in folder indexes: 778.
+Folders: 86. Documents listed in folder indexes: 775.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -265,7 +265,7 @@ Folders: 87. Documents listed in folder indexes: 778.
 | docs/architecture/business/assessment/ | 2 | [architecture/business/assessment/index.md](architecture/business/assessment/index.md) |
 | docs/architecture/cicd/ | 3 | [architecture/cicd/index.md](architecture/cicd/index.md) |
 | docs/architecture/code/ | 21 | [architecture/code/index.md](architecture/code/index.md) |
-| docs/architecture/data/ | 18 | [architecture/data/index.md](architecture/data/index.md) |
+| docs/architecture/data/ | 19 | [architecture/data/index.md](architecture/data/index.md) |
 | docs/architecture/data/assessment/ | 2 | [architecture/data/assessment/index.md](architecture/data/assessment/index.md) |
 | docs/architecture/design/ | 32 | [architecture/design/index.md](architecture/design/index.md) |
 | docs/architecture/enterprise/ | 9 | [architecture/enterprise/index.md](architecture/enterprise/index.md) |
@@ -288,13 +288,12 @@ Folders: 87. Documents listed in folder indexes: 778.
 | docs/architecture/product/assessment/ | 2 | [architecture/product/assessment/index.md](architecture/product/assessment/index.md) |
 | docs/architecture/quality/ | 2 | [architecture/quality/index.md](architecture/quality/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
-| docs/architecture/retention/ | 2 | [architecture/retention/index.md](architecture/retention/index.md) |
-| docs/architecture/scheduling/ | 3 | [architecture/scheduling/index.md](architecture/scheduling/index.md) |
 | docs/architecture/security/ | 3 | [architecture/security/index.md](architecture/security/index.md) |
 | docs/architecture/security/todo/ | 1 | [architecture/security/todo/index.md](architecture/security/todo/index.md) |
 | docs/architecture/security/todo/measurements/ | 4 | [architecture/security/todo/measurements/index.md](architecture/security/todo/measurements/index.md) |
 | docs/architecture/security/todo/other-lane/ | 16 | [architecture/security/todo/other-lane/index.md](architecture/security/todo/other-lane/index.md) |
 | docs/architecture/security/todo/records/ | 15 | [architecture/security/todo/records/index.md](architecture/security/todo/records/index.md) |
+| docs/architecture/solution/ | 2 | [architecture/solution/index.md](architecture/solution/index.md) |
 | docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/strategy/ | 2 | [architecture/strategy/index.md](architecture/strategy/index.md) |
@@ -312,7 +311,7 @@ Folders: 87. Documents listed in folder indexes: 778.
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
 | docs/patches/ | 1 | [patches/index.md](patches/index.md) |
-| docs/plans/ | 66 | [plans/index.md](plans/index.md) |
+| docs/plans/ | 65 | [plans/index.md](plans/index.md) |
 | docs/plans/CAIO/ | 3 | [plans/CAIO/index.md](plans/CAIO/index.md) |
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |

@@ -32,14 +32,14 @@
  *
  * Server-side only: this module imports the management service, so
  * the client bundle must not import it — the client reads the
- * catalogue through `src/supra/supraflo/core/jobCatalogue.ts` instead.
+ * catalogue through `src/supra/supratik/config/jobCatalogue.ts` instead.
  */
 import { declaredTaskIdOf } from "../../../services/unifiedScheduleManagement";
 import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForId,
   jobCatalogueEntryForOperation,
-} from "./jobCatalogue";
+} from "@supra/tik/config/catalogue";
 
 /** The shapes a schedule, alarm, record or goal definition arrives in. */
 export type JobCatalogueIdValue =

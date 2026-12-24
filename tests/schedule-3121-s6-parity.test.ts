@@ -69,7 +69,7 @@ function source(rel: string): string {
 
 /** The §9 capability-coverage map section of the S0 doc. */
 function section9(): string {
-  const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+  const doc = source("docs/architecture/solution/supratik-solution.md");
   const start = doc.indexOf("## 9. Capability-coverage map");
   expect(start).toBeGreaterThan(-1);
   return doc.slice(start);
@@ -228,7 +228,7 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
   it("SchedulesHome renders each view's consolidated panel", () => {
     const home = source("src/client/SchedulesHome.tsx");
     expect(home).toContain("SchedulesPanel");
-    expect(home).not.toContain("ScheduleRunLedgerPanel"); // #7523
+    expect(home).not.toContain("WorkflowRunsPanel"); // #7523 one ledger on Workflows
     expect(home).toContain("ScheduledGoalsPanel");
     expect(home).toContain("ScheduleQueueView");
     expect(home).toContain("AsyncJobsPanel");
@@ -322,8 +322,8 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
     ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
     ["src/services/unifiedScheduleManagement.ts", "src/supra/supratik/doors/schedulesHandler.ts", "unifiedScheduleManagement"],
-    ["src/agents/orchestrator/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
-    ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
+    ["src/supra/supratik/core/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
+    ["src/supra/supratik/core/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/supra/supratik/core/goalExecution.ts", "schedule"],
     ["src/services/goalFiringClaims.ts", "src/supra/supratik/core/goalExecution.ts", "goalFiringClaims"],
@@ -371,7 +371,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/accountPanels.deprecated.css",
       "src/client/agenticWalletPanel.deprecated.css",
       "src/client/options/optionsResearch.deprecated.css",
@@ -383,9 +382,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/stockCopilotPanel.deprecated.css",
       "src/client/styles.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
-      "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-      "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
-      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
       "src/data/migrationRunner.deprecated.ts",
       "src/data/migrations/index.deprecated.ts",
       "src/data/schemaComponent/d1Catalogue.deprecated.ts",

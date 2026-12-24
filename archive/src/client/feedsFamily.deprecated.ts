@@ -1,3 +1,4 @@
+// superseded-by: src/client/WorkflowJobsPanel.tsx (#8142 evidence; archived #8339)
 /**
  * @deprecated Issue #7523 — retired, superseded by
  * src/client/FeedsPanel.tsx (the single Feeds page: data-provider

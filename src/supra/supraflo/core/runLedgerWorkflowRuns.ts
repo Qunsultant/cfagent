@@ -20,7 +20,7 @@
  */
 import type { JobRunOutcome, JobRunRecord } from "../../../data/jobRunRecordPorts";
 import { isLedgerTrigger } from "../../../services/consolidatedScheduling";
-import type { RunLedgerKind } from "../../../config/runLedgerModes";
+import type { RunLedgerKind } from "@supra/tik/config";
 import type { WorkflowRun } from "./workflowRuns";
 
 /** The system stamp for rows adapted from the workflow-runs read. */

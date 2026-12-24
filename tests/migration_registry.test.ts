@@ -336,6 +336,30 @@ describe("pre-deploy D1 migrator Worker & config (#7331)", () => {
     );
   });
 
+  it("#8377 managed DB with markers but missing profile tables reconciles baseline", () => {
+    const config = loadPredeployConfig();
+    const migrationsDir = path.resolve(__dirname, "../", config.migrationsDir);
+    const migrationFiles = listMigrationFiles(migrationsDir);
+    const plan = planMigrationStatements({
+      existingTables: ["d1_migrations", "iaaa_sessions"],
+      existingColumnsByTable: { iaaa_sessions: ["id"] },
+      preCutoverVersion: 115,
+      appliedD1Migrations: migrationFiles,
+      migrationsDir,
+      migrationFiles,
+    });
+    expect(plan.mode).toBe("managed-reconcile");
+    expect(plan.statements).toContainEqual(
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS `agent_user_profiles`"),
+    );
+    expect(plan.statements).toContainEqual(
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS `agent_profile_idempotency_keys`"),
+    );
+    expect(plan.statements).toContainEqual(
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS `agent_identity_attribute_index`"),
+    );
+  });
+
   it("validates deployed workers.dev URLs strictly before issuing HTTP calls", () => {
     const sampleOut = `
 Deployed ai-search-agent-d1-migrator triggers (0.50 sec)

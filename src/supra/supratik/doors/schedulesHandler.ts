@@ -132,7 +132,7 @@ import {
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
 } from "../../../features/scheduleChannelFlags";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../../config/scheduleFrequencyFloor";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   isBelowFrequencyFloorError,
@@ -151,7 +151,7 @@ import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
 
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../supra/supratik/core/scheduleCallbackRunRecords";
 import {
   buildSnapshotManifest,
   ORPHAN_SWEEP_PREFIX,
@@ -180,8 +180,13 @@ import {
   listUnifiedScheduleItems,
   pauseSchedulesInScope,
   pauseUnifiedSchedule,
+  pauseTickerPush,
   pausedScreenScheduleToRecord,
+  readTickerPushRecord,
   requestTickerPushTrigger,
+  resumeTickerPush,
+  setTickerPushInterval,
+  tickerPushRecordStore,
   resumeSchedulesInScope,
   resumeUnifiedSchedule,
   screenScheduleToRecord,
@@ -214,12 +219,9 @@ import {
 } from "../../../services/unifiedScheduleManagement";
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
 import {
-  TICKER_INSTANCE_NAME,
   resolveTickerPushIntervalSeconds,
   resolveTickerPushStaleAfterIntervals,
 } from "../../../agents/tickerAgentName";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
-import type { TickerPushRecordStub } from "../../../services/actorGatewayPorts";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import type { ScheduleStore, UnifiedScheduleRecord } from "../ports/unifiedSchedulePorts";
 import { createD1PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
@@ -270,7 +272,7 @@ import { deriveScheduleWebhookIdempotencyKey, OrmReplayStore, resolveScheduleWeb
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { handleCronDispatchRecordRoute } from "../../../server/routes/handlers/cronDispatchRecord";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
+import { RECORDED_SCHEDULE_CALLBACKS } from "../core/scheduleCallbacks";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -572,11 +574,11 @@ export function resolveTrustedScheduleIdentity(input: {
 
 /**
  * Issue #3121 #4237 — the ticker-push row for the Schedules home
- * list. The record lives in the D1 unified store (#6503), so the list
- * reads it through the agent's typed record RPC (the record-only RPC
- * surface) and appends its list item (interval + last push + derived
- * health). Best-effort:
- * an unbound namespace, a failed RPC, a null record, or a record of
+ * list. The record lives in the D1 unified store (#6503); since
+ * #8143 the list reads it D1-direct through the shared record
+ * helpers (the TickerAgent DO is retired) and appends its list
+ * item (interval + last push + derived health). Best-effort:
+ * an unbound store, a failed read, a null record, or a record of
  * another kind omits the row and logs a warning — the list never
  * fails because the live feed cannot be reached. The health
  * threshold resolves from env here, never on the client.
@@ -585,11 +587,7 @@ export async function readTickerPushListItem(
   env: Env,
 ): Promise<ReturnType<typeof tickerPushRecordToListItem> | null> {
   try {
-    const stub = actorGateway.stub<TickerPushRecordStub>(
-      env.TICKER_AGENT,
-      TICKER_INSTANCE_NAME,
-    );
-    const record = await stub.getTickerPushRecord();
+    const record = await readTickerPushRecord(tickerPushRecordStore(env));
     if (!record || record.kind !== "ticker-push") return null;
     return tickerPushRecordToListItem(
       record,
@@ -1275,11 +1273,24 @@ export async function handleSchedulesRoutes(
       resolveFloor: async () => (await resolveEffectiveScheduleFloor(deps.env)).seconds,
     });
     // Issue #4352 — the ticker push is schedulable like any other job. Its
-    // record lives in the D1 unified store (#6503), so pause / resume /
-    // cadence go through the agent's typed record RPC, not a direct
-    // store write from this route.
-    const tickerPushStub = () =>
-      actorGateway.stub<TickerPushRecordStub>(deps.env.TICKER_AGENT, TICKER_INSTANCE_NAME);
+    // record lives in the D1 unified store (#6503); since #8143 pause /
+    // resume / cadence are D1-direct writes through the shared record
+    // helpers — the TickerAgent DO and its RPC surface are retired.
+    const tickerFallbackSeconds = () => resolveTickerPushIntervalSeconds(deps.env);
+    const tickerPushControl = {
+      getTickerPushRecord: () => readTickerPushRecord(unifiedStore()),
+      pauseTickerPush: () =>
+        pauseTickerPush(unifiedStore(), new Date().toISOString(), tickerFallbackSeconds()),
+      resumeTickerPush: () =>
+        resumeTickerPush(unifiedStore(), new Date().toISOString(), tickerFallbackSeconds()),
+      setTickerPushInterval: (seconds: number) =>
+        setTickerPushInterval(
+          unifiedStore(),
+          seconds,
+          new Date().toISOString(),
+          tickerFallbackSeconds(),
+        ),
+    };
     const subpathId = (p: string): string => {
       const m = p.match(/\/schedules\/([^/]+)\//);
       if (!m) return "";
@@ -1343,9 +1354,9 @@ export async function handleSchedulesRoutes(
         typeParam ?? undefined,
       );
       // Issue #3121 #4237 — the ticker-push row is rendered from the
-      // agent's record RPC read (the same D1 row, read through the
-      // typed RPC so the list item carries the live facts + derived
-      // health), not from the unified list above; append it when the
+      // D1 record read (#8143; the list item carries the live facts
+      // + derived health), not from the unified list above; append
+      // it when the
       // feed answers, under the same ?type= filter as the rest.
       const tickerItem = await readTickerPushListItem(deps.env);
       if (tickerItem && (!typeParam || tickerItem.type === typeParam)) {
@@ -1430,8 +1441,8 @@ export async function handleSchedulesRoutes(
 
     // Issue #5878 — the bulk executor for the one row the management
     // service does not own: the live-feed row. Its pause / resume /
-    // trigger go through the TickerAgent's typed RPC, exactly as the
-    // single-row route does them. Any other row returns undefined
+    // trigger go through the D1 record helpers (#8143), exactly as
+    // the single-row route does them. Any other row returns undefined
     // and falls through to the standard per-row verb.
     //
     // Issue #6503 step 14b — unreachable from the bulk routes:
@@ -1442,7 +1453,7 @@ export async function handleSchedulesRoutes(
     // as a bulk path — do not re-admit the row to the bulk rows.
     const executeBulkRow: BulkScheduleRowExecutor = async (row, verb) => {
       if (row.id !== TICKER_PUSH_RECORD_ID) return undefined;
-      const stub = tickerPushStub();
+      const stub = tickerPushControl;
       if (verb === "pause") {
         const feed = await stub.getTickerPushRecord();
         if (feed?.state === "paused") return { ok: true, already: true };
@@ -1896,10 +1907,10 @@ export async function handleSchedulesRoutes(
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
           // Issue #4389 — Delete is every row's destructive control, and on a
           // live feed it means the only destructive thing there is: stop it.
-          // The feed has no definition to remove (the agent rewrites its record
+          // The feed has no definition to remove (the feed rewrites its record
           // on the next push), so the cancellation IS the deletion; the row's
           // confirmation says so, and Resume brings it back.
-          await tickerPushStub().pauseTickerPush();
+          await tickerPushControl.pauseTickerPush();
           deps.audit("schedule.cancelled", "orchestrator", {
             scheduleId,
             success: true,
@@ -2569,10 +2580,10 @@ export async function handleSchedulesRoutes(
     if (path.includes("/schedules/") && request.method === "GET") {
       try {
         const scheduleId = path.split("/schedules/").pop() || "";
-        // Issue #4389 — the live feed's Details come from its own DO, like every
-        // other row's detail: one dialog, one path, no kind-specific gap.
+        // Issue #4389 — the live feed's Details come from its D1 record
+        // (#8143), like every other row's detail: one dialog, one path.
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
-          const record = await tickerPushStub().getTickerPushRecord();
+          const record = await tickerPushControl.getTickerPushRecord();
           if (!record) {
             return Response.json({ error: `Schedule '${scheduleId}' not found` }, { status: 404 });
           }
@@ -2662,7 +2673,7 @@ export async function handleSchedulesRoutes(
           ...(pauseGate.record?.state ? { fromState: pauseGate.record.state } : {}),
         };
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
-          await tickerPushStub().pauseTickerPush();
+          await tickerPushControl.pauseTickerPush();
           deps.audit("schedule.paused", "orchestrator", { scheduleId, callback: "pushTicks", ...pauseAttribution });
           const paused = await readTickerPushListItem(deps.env);
           return Response.json({ success: true, schedule: paused });
@@ -2701,7 +2712,7 @@ export async function handleSchedulesRoutes(
           ...(resumeGate.record?.state ? { fromState: resumeGate.record.state } : {}),
         };
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
-          await tickerPushStub().resumeTickerPush();
+          await tickerPushControl.resumeTickerPush();
           deps.audit("schedule.resumed", "orchestrator", { scheduleId, callback: "pushTicks", ...resumeAttribution });
           const resumedFeed = await readTickerPushListItem(deps.env);
           return Response.json({ success: true, schedule: resumedFeed });
@@ -2865,7 +2876,7 @@ export async function handleSchedulesRoutes(
           const updateTickerAuditRefusal = await auditScheduleControlBeforeWrite(deps, updateGate.caller, "schedule.updated", scheduleId);
           if (updateTickerAuditRefusal) return updateTickerAuditRefusal;
           const seconds = Number(body?.intervalSeconds ?? 0);
-          const applied = await tickerPushStub().setTickerPushInterval(seconds);
+          const applied = await tickerPushControl.setTickerPushInterval(seconds);
           deps.audit("schedule.updated", "orchestrator", {
             scheduleId,
             callback: "pushTicks",

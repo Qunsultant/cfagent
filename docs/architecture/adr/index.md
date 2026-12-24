@@ -58,7 +58,7 @@ is generated in [README.md](README.md).
 | `observability/` | `docs/architecture/observability/` | Telemetry, analytics, and instrumentation decisions |
 | `platform/` | `docs/architecture/platform/` | Platform, portability, and feature-flag decisions |
 | `quality/` | `docs/architecture/quality/` | Test and quality decisions |
-| `scheduling/` | `docs/architecture/scheduling/` | Scheduling and one-clock decisions |
+| `scheduling/` | `docs/architecture/solution/` | Scheduling and one-clock decisions |
 | `security/` | `docs/architecture/security/` | Identity, access, and permission decisions |
 | `deprecations/` | `docs/architecture/transition/` | Decisions retiring something built unnecessary |
 

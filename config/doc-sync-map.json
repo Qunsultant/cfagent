@@ -1,5 +1,5 @@
 {
- "description": "Doc-sync mapping registry: code path patterns -> owning documentation. Policy Gate check (o) fails a PR that touches mapped code without a mapped doc in the diff, unless the PR body declares 'Process documentation impact: none \u2014 <reason>'. Capability rules use the {cap} template derived from src/supra/<cap>/ directory names \u2014 never hand-list capabilities here.",
+ "description": "Doc-sync mapping registry: PR document requirements defined here, enforced by Policy Gate check (o). Code path patterns -> owning documentation. docsAll: every listed doc required in diff (capability + solution); docsAny: at least one. Missing required doc fails named. Exemption only via 'Process documentation impact: none \u2014 <reason>'. Capability rules use {cap} template from src/supra/<cap>/ \u2014 never hand-list capabilities.",
  "exemption": {
   "bodyPattern": "process documentation impact\\s*:\\s*none\\s*[\u2014\u2013-]\\s*\\S.{9,}",
   "description": "Exempt only with an explicit reason of at least 10 characters after 'none \u2014'."
@@ -9,13 +9,12 @@
    "code": [
     "src/supra/{cap}/**"
    ],
-   "docsAny": [
-    "docs/supra/{cap}.md",
-    "docs/supra/supraways/{cap}-supraway.md",
-    "docs/architecture/design/{cap}-design.md"
-   ],
    "id": "supra-capability",
-   "owner": "capability doc / SupraWays / design doc (three-document sync)"
+   "owner": "capability doc + solution/design doc (both required; missing solution fails named)",
+   "docsAll": [
+    "docs/supra/{cap}.md",
+    "docs/architecture/design/{cap}-design.md"
+   ]
   },
   {
    "code": [

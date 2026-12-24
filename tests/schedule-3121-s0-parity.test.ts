@@ -2,7 +2,7 @@
  * Issue Qunsultant/cfagent#3121 Slice S0 — scheduling parity harness.
  *
  * Baseline parity tests for the #3121 feature inventory
- * (docs/architecture/scheduling/3121-s0-inventory.md), verified against
+ * (docs/architecture/solution/supratik-solution.md), verified against
  * fresh main at 3c352390. These tests assert CURRENT behavior — including
  * the preserved quirks and the ledger gaps the program closes — so that
  * migration slices S1–S6 fail loudly if any inventoried behavior changes.
@@ -25,7 +25,7 @@ import {
   SCHEDULED_GOAL_IDS_INVENTORY,
   WORKER_CRON_TRIGGERS_INVENTORY,
 } from "../src/services/scheduleSystems";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import { DEFAULT_SCHEDULES, isDue } from "../src/schedule";
 import {
   researchTickDateKey,
@@ -42,7 +42,7 @@ import { externalTableSql } from "../src/data/externalDdl";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_CRON, STORAGE_RETENTION_DEFAULT_BATCH_SIZE, STORAGE_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_DEFAULT_MAX_PER_RUN } from "@supra/sec/audit/storageRetention";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
-import { TICKER_PUSH_CALLBACK } from "../src/agents/ticker-agent";
+import { TICKER_PUSH_CALLBACK } from "../src/agents/tickerAgentName";
 import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/observability/scheduledJobOutcomes";
 import { TRIGGER_ROUTES } from "../src/client/scheduledOptionsManager/systemJobs";
 
@@ -600,7 +600,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     // the literal lives in the config module now (managed
     // `asyncJob.staleRunningReapMs`, default 2h), and asyncJobs.ts
     // resolves it per call instead of carrying the literal.
-    const reapConfig = read("src/config/staleAsyncJobReap.ts");
+    const reapConfig = read("src/supra/supratik/config/staleAsyncJobReap.ts");
     expect(reapConfig).toContain("2 * 60 * 60 * 1000");
     expect(reapConfig).toContain("DEFAULT_STALE_RUNNING_REAP_MS");
     expect(jobs).toContain("DEFAULT_STALE_RUNNING_REAP_MS");

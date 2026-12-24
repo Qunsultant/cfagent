@@ -43,14 +43,14 @@ import {
   SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
   SCHEDULE_WATCHDOG_SWEEP_OPERATION,
 } from "../src/services/scheduleWatchdog";
-import { HEARTBEAT_WATCHDOG_CRON } from "../src/config/heartbeatWatchdog";
+import { HEARTBEAT_WATCHDOG_CRON } from "@supra/tik/config";
 import {
   runWatchdogEntryPoint,
   type CronDispatchRecordInput,
   type CronEntryPointDeps,
 } from "../src/services/consolidatedCronEntries";
-import { watchdogMissedSchedules } from "../src/agents/orchestrator/scheduleWatchdog";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { watchdogMissedSchedules } from "../src/supra/supratik/core/scheduleWatchdog";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -60,7 +60,7 @@ import { agentScheduleProvenance, createPausedAgentSdkScheduleRecord } from "../
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
-import { jobCatalogueEntryForId } from "../src/supra/supraflo/core/jobCatalogue";
+import { jobCatalogueEntryForId } from "@supra/tik/config/catalogue";
 import {
   resolveScheduleControlsView,
 } from "../src/services/scheduleControls";
@@ -1439,7 +1439,6 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "retention ran" }));
     const audit = vi.fn();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "retention",
       {},
       staleAlarm("alarm-stale-1"),
@@ -1467,7 +1466,6 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const storage = new SqliteTestStorage();
     const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "retention ran" }));
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "retention",
       {},
       staleAlarm("alarm-live-1"),
@@ -1490,7 +1488,6 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const storage = new SqliteTestStorage();
     const delegate = vi.fn(async () => ({ outcome: "success" as const }));
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "retention",
       {},
       staleAlarm("alarm-stale-2"),
@@ -1506,7 +1503,6 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const storage = new SqliteTestStorage();
     const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "research ran" }));
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "runResearchSchedule",
       { trigger: "triggered", scheduleId: "nightly-research" },
       staleAlarm("alarm-stale-3"),
@@ -1520,7 +1516,6 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const storage = new SqliteTestStorage();
     const delegate = vi.fn(async () => ({ outcome: "success" as const }));
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       {},
       staleAlarm("alarm-legacy-1"),
@@ -1535,7 +1530,6 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const storage = new SqliteTestStorage();
     const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "research ran" }));
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "runResearchSchedule",
       {},
       staleAlarm("alarm-research-stale"),

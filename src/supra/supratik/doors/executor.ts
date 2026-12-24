@@ -3,9 +3,9 @@ import { scheduleControlsViewFromSettings, applyScheduleControlsPatchAsync } fro
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { resolveScheduleChannelFlagsView, applyScheduleChannelToggle } from "../../../features/scheduleChannelFlags";
 import { OPERATION_CATALOG } from "../../../orchestrate";
-import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "../config/builtinScheduledGoals";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../../services/scheduleSystems";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../core/scheduleCallbacks";
 import type { Env } from "../../../types";
 import { createD1UnifiedSchedulePortsFromEnv } from "../adapters/createUnifiedSchedulePorts";
 import { tikGoalDelete, tikGoalGet, tikGoalList, tikGoalPut } from "../adapters/tikGoalStore";

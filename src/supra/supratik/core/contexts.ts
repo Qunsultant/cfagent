@@ -9,8 +9,8 @@
  * Exit #7734: superseded by in-process rider doors in src/supra/supratik/doors/.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import type { ScheduleBindingGuardDeps } from "../../../agents/orchestrator/scheduleBindingGuard";
-import type { ScheduledCallbackOutcome } from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduleBindingGuardDeps } from "./scheduleBindingGuard";
+import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import type {
   CopilotCycleExecutionArgs,
   ScheduledTasksCopilotDeps,

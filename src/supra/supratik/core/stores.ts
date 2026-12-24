@@ -9,11 +9,11 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
-import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import type { ScheduleCallbackRecordFailure } from "./scheduleCallbackRunRecords";
 import {
   GOAL_RUN_JOB_RUN_RECORD_CAP_ENV_VAR,
   resolveGoalRunJobRunRecordCap,
-} from "../../../config/goalRunRetention";
+} from "../config/goalRunRetention";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,

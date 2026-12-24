@@ -14,7 +14,7 @@ import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControl
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
-} from "../../../agents/orchestrator/scheduleCallbacks";
+} from "../core/scheduleCallbacks";
 import {
   getScreenerExecutionContext,
   SCREENER_EXECUTION_CONTEXT_KEY,
@@ -142,7 +142,7 @@ export const scheduledAgentRequestService = {
         .unifiedSchedules,
       {
         // System maintenance arms config-declared system duties
-        // (hourly strategy-scan baseline, config/system-schedules.json);
+        // (hourly strategy-scan baseline, src/supra/supratik/config/system-schedules.json);
         // the frequency floor guards user-created schedules, and the
         // schedules route context above enforces the effective floor.
         resolveFloor: async () => 0,
