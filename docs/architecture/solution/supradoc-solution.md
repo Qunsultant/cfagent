@@ -153,3 +153,4 @@ that changes a state updates this table in the same PR.
 ## Reports Declared Doors (#8358)
 
 One declaration per report endpoint in the SupraDoc home; identity from context, fail-closed, owner-scoped seam unchanged. No platform command, no registry besides SupraReg.
+Framework imported via `@supra/via/doors` (#8421).
