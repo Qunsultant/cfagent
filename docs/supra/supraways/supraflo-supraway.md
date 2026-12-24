@@ -200,3 +200,10 @@ change; classes with DO-resident state, alarm planes or chat hosts
 stay bound with named blockers — never fake removal, never claim
 zero while a remainder stands.
 Legacy batch way (#8142): batch cutover of live-but-deprecated-named files to canonical homes in one PR on owner direction; zero refs to deprecated paths, archive copies as record, pin to zero.
+
+SupraWay (#8389 DO4): a duplicate DO KV copy of a D1 record is
+retired by cutting reads to the D1 store with the tenant predicate
+in the query, never by keeping both homes; bound-class census is
+pinned exactly (4, v21) until every class has a live successor —
+the pin ratchets to 0 only in the batch that proves zero callers
+both ways and appends v22 deleted_classes.
