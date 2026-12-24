@@ -216,6 +216,48 @@ Rec #7861 own the unwired seams; Who identity home remains marker. The tekhub wo
 composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
 caller) — pinned in the same test.
 
+Registry completion slice A (#7884): social brief read/write, approval
+decide, approvals, posts, token-health (`pub_social_*`,
+`/api/v2/pub/social-*`), Slack precheck approval ticket and
+transaction snap (`pub_slack_*`, `mcp:trade`/`mcp:write`), and managed
++ schedule webhook ingress (`pub_managed_webhook_ingress`,
+`pub_schedule_webhook_followup`) are registry operations with the
+same one-schema generation. Legacy `/api/social/*` hand dispatch, its
+wrapper schemas, and the hand `IMcpToolCommand` Slack delivery tools
+are deleted (no aliases); the social panel client calls the generated
+doors. The external HMAC callback URLs
+(`/api/webhooks/:endpointId`, `/api/schedules/webhook/followup`) must
+stay, so a thin ingress adapter delegates them to the registry
+operation handlers — no separate schema or dispatch at the edge.
+Catalogue edge entries derive from each operation's `ingressPath`.
+The `schedules` feature gate is declared on the schedule-webhook
+operation and enforced by both generators; social doors stay
+readable while posting is disabled (the posting switch gates
+approval-publish). Tekhub registers the
+catalogue operation through the one registrar (internal caller,
+catalogue only) instead of a hand-written duplicate route. Pinned by
+`tests/suprapub_registry_completion_7884.test.ts`.
+
+Schema-driven UI slice D (#7889): the catalogue output carries
+`operations` — every registry operation with method, path, scope,
+input location, and its input JSON Schema derived server-side from
+the registry Zod schema (`z.toJSONSchema`, one derivation; the same
+schema generating REST + MCP + OpenAPI now also generates the UI).
+Operations are registered in SupraReg mechanically from the
+registry (`SUPRAPUB_OPERATION_REGISTRATIONS`, generated surface
+`platform-admin:suprapub`), and the Platform Admin surface renders
+one SupraExp generated section (`@supra/exp`
+`GeneratedFormSection`, the one generator home) per catalogue
+operation, invoking the door through its catalogue path; the
+parallel `SchemaOperationForm`/`SupraPubPanel`, hand send-test
+form, and hand badges are deleted, and no per-operation UI code
+exists — a new registry operation is operable with zero UI change.
+Scope, feature gates, and webhook HMAC stay enforced server-side;
+refusals render verbatim. Pinned by
+`tests/suprapub_schema_ui_7889.test.tsx` (catalogue/registration
+vs registry and surface-vs-catalogue drift, zero parallel
+generator).
+
 **Open:**
 
 - #6896 — per-stage delivery notifications (`feed → store → deliver` pattern
@@ -310,7 +352,7 @@ landed-vs-open evidence in this document.
 
 ## Delivery claims D1-only (#7893)
 
-Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLazySupraPubSuppressor`, fail-closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.
+Delivery suppression claims resolve through SupraPub's D1 suppressors (`createLazySupraPubSuppressor` at fresh-instance composition sites, `createD1DeliverySuppressor` in workflow residency; both fail closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.
 
 ## Stage transport import (#7948 slice 3)
 
@@ -318,6 +360,44 @@ Delivery suppression claims resolve through SupraPub's D1 suppressor (`createLaz
 imported from `src/supra/supraflo/adapters/stageQueueTransport`
 (SupraFlo capability home; formerly `src/workflows/`). Import path
 only — SupraPub semantics unchanged.
+
+## One-job completion (#7884, consolidates #7885/#7889)
+
+Owner direction: no more slices — SupraPub completion is ONE job
+(#7884) and ONE PR. It consolidates registry completion (social,
+Slack, webhook doors; legacy hand dispatch deleted), the required
+tenant-gate contract + SupraSet `pub` deliver-job family (unioned
+with `pub.retry.*` into the ONE `pub` family), and the
+schema-driven generated surface (SupraReg-registered operations +
+SupraExp generated sections, no parallel generator), on top of slice C Rec/Who/Que/Set/Tik wiring.
+
+**Zero-DO (owner rule: no DOs at all in SupraPub).** Deleted:
+DO social-ledger adapter (production is D1 `social_drafts`), the
+settings-webhook DO-stub sender (direct SupraSet subscriber is the
+one notifier; types in `core/settingsChange.ts`), the delivery
+claims DO door (every residency claims in D1 `mas_delivery_claims`,
+fail-closed), the report-confirmation DO fallback (D1 store only,
+fail-closed by name), the memory/DO-ORM webhook replay stores
+(D1 claim store, fail-closed), and the screening-activity DO
+write/skip (`mas_screening_activity` written in D1 in both
+residencies). No DO->D1 data migration: old DO rows are abandoned.
+Pinned by `tests/suprapub_zero_do_7884.test.ts`. Dual residency:
+the same doors/adapters run in Worker and workflow residency over
+D1/R2/Flo/Tik; tekhub registers the catalogue operation only
+through the one registrar.
+
+**Named loose ends (exact blockers, not fake-complete):**
+SupraReg capability-registry move remains #7628 (mechanism
+external; Via catalogue entry exists, no fake Reg entry);
+SupraPay/SupraSku have no consumer fact in a send; env
+destinations/transports remain deployment config until Set
+destination rows are seeded and live-verified (deploy held —
+removing env destinations now would silently stop screener
+delivery); cfpay token fallback names remain until the deployed
+env is verified to carry `CFPAY_OUTBOUND_TOKEN` (deploy held);
+followup chain execution hosting is Flo's residency (services are
+residency-neutral, suppressor is D1). Deploy held — merged is
+not deployed/live.
 SupraFlo slice 5 (#7948): deliver pipeline imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraPub semantics unchanged.
 SupraFlo slice 8 (#7948): deliver pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/{core,adapters}/` (capability home; formerly `src/services/`). Import path only — SupraPub semantics unchanged.
 

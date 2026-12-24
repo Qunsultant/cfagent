@@ -30,8 +30,10 @@
 docs/*
 !docs/architecture
 docs/architecture/*
-!docs/architecture/data
-docs/architecture/data/*
-!docs/architecture/data/knowledge-corpus-seed-manifest.json
+!docs/architecture/domains
+docs/architecture/domains/*
+!docs/architecture/domains/data
+docs/architecture/domains/data/*
+!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json
 !evaluations
 !evaluations/**

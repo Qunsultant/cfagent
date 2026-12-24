@@ -100,7 +100,11 @@ export const SUPRAPUB_REGISTRY_ENTRY = {
   name: "suprapub",
   alias: "@supra/pub",
   module: "src/supra/suprapub/index.ts",
-  surfaces: ["api", "mcp"],
+  surfaces: ["api", "mcp", "generated-section"],
+  // #7889: operations registered mechanically from the doors
+  // registry (SUPRAPUB_OPERATION_REGISTRATIONS); the SupraExp
+  // generated section renders this surface — no second generator.
+  generatedSurface: "platform-admin:suprapub",
 } as const;
 
 /** SupraSet door registration (#7627): settings read/write doors,

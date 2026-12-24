@@ -417,6 +417,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
   "config/deployment-rollout.json",
+  "config/doc-sync-map.json", // #8255 Policy Gate doc-sync map (process config, not a runtime context)
   "config/idp-profile.json",
   "src/supra/supratik/config/job-catalogue.json",
   "config/lifecycle-defaults.json",
@@ -743,9 +744,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(28) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json, #8018 +stock-screener-delivery.json;
-    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(28);
+    // Derived invariant (#8168): config JSON on disk == catalogue, no hand count.
+    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json")).sort();
+    expect(jsonOnDisk).toEqual(CONFIG_JSON_FILES.map((f) => f.replace("config/", "")).sort());
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
