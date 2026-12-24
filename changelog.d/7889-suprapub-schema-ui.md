@@ -1,0 +1,3 @@
+### Changed
+
+- **SupraPub schema-driven UI slice D (#7889, program #7579):** the door catalogue now carries every registry operation with its input JSON Schema derived server-side from the registry Zod schema (`z.toJSONSchema`, one derivation), and the Platform Admin SupraPub panel renders one generated form per operation (enum/string/boolean/number/required, JSON textarea for nested shapes) invoking the real door through its catalogue path. The hand send-test form and hand channel/descriptor badges are deleted; a new registry operation is operable in the panel with zero UI code. Scope, feature gates, and webhook HMAC remain enforced server-side with refusals shown verbatim.

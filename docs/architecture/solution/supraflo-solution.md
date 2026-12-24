@@ -21,6 +21,9 @@ executors and workflow hosts/seams to `adapters/`, seed-row definitions to
 script, never hand-edited). No parallel config/seeding home; SupraReg owns
 the seeding engine/index, SupraSet owns settings, SupraFlo executes.
 
+## SupraPub one-job wiring (#7884)
+
+Delivery claims in D1 (`mas_delivery_claims`) in both residencies; delivery-claims DO door deleted. Scheduling SupraTik, execution SupraFlo.
 DO extraction design (#8143): a record-only DO is not a design surface —
 the one D1 record is read/written by deterministic helpers at the door,
 the socket is a Worker accept, and the class/binding/registry entries are
