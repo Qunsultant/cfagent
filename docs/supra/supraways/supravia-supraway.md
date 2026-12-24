@@ -460,3 +460,7 @@ shrinks; end state zero).
 Implements: #8167 under SupraVia #7677.
 Combines: SupraVia, SupraSec, SupraReg, each owning capability.
 Owned by: TekHub (SupraVia); CBO builds the wrapper slice.
+
+Slack ingress way (#8479): signature gate (SupraSec) at the Worker
+route, then the one shared channel handler Worker-side over D1 —
+never a DO forwarder hop for deterministic ingress.

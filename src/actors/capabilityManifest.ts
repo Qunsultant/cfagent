@@ -272,7 +272,7 @@ const FLEET_DEFAULT_POSTURE: Record<CapabilityId, CapabilityEntry> = {
   ),
   slack: entry(
     "not-implemented",
-    "This class is not a Slack host. Slack ingress runs the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) on OrchestratorAgent (production) and SlackAgent (SDK-routed) only; the uniform invocation surface is S5.",
+    "This class is not a Slack host. Slack ingress runs the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) Worker-side in production and on SDK-routed ingress; the uniform invocation surface is S5.",
   ),
   voice: entry(
     "not-implemented",
@@ -397,7 +397,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   SlackAgent: {
     slack: entry(
       "enabled",
-      "Hosts the shared Slack channel handler on SDK-routed ingress (onRequest delegates to src/server/routes/handlers/tradingIntegrations.ts); production ingress is the Worker forwarder onto OrchestratorAgent instances. The uniform any-copilot invocation surface is S5.",
+      "Hosts the shared Slack channel handler on SDK-routed ingress (onRequest delegates to src/server/routes/handlers/tradingIntegrations.ts); production ingress is Worker-served (handleSlackTradingIngress over D1, no OrchestratorAgent DO hop). The uniform any-copilot invocation surface is S5.",
     ),
   },
   AiSearchAgent: {
