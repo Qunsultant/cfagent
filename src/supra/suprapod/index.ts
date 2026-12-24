@@ -1,6 +1,6 @@
 /**
  * SupraPod public surface — the barrel, only importable entry.
- * Base platform every capability builds on; #7654 migration job
- * (DDL-only) lives here, SupraFlo executes it.
+ * #8439: migration job removed; Drizzle Kit migrate is the one
+ * migration mechanism, SupraFlo seeding unchanged.
  */
-export * from "./core/migrationJob";
+export {};

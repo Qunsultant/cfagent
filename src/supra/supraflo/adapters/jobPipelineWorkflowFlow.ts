@@ -31,7 +31,7 @@ import {
 
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { ensureFeedPipelineJobs } from "@supra/tap";
-import { ensureMigrationJobDefinition, ensureSeedingJobDefinition } from "@supra/flo";
+import { ensureSeedingJobDefinition } from "@supra/flo";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { ensureEnrichPipelineJobs } from "./enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "./analyzePipelineJobs";
@@ -249,10 +249,6 @@ export async function runJobPipelineWorkflowFlow(
     );
     // Issue #7523 — the seeding job's definition composes here too,
     // so a file-first dispatch of the seeding job resolves.
-    await ensureMigrationJobDefinition(
-      control,
-      resolveSeedingCadenceMinutes(feedEnvStrings),
-    );
     await ensureSeedingJobDefinition(
       control,
       resolveSeedingCadenceMinutes(feedEnvStrings),

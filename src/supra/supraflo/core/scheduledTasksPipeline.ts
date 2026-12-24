@@ -140,7 +140,6 @@ import {
 } from "@supra/tap";
 import {
   buildSeedingJobDefinition,
-  ensureMigrationJobDefinition,
   ensureSeedingJobDefinition,
   seedingStepDepsForHost,
 } from "@supra/flo";
@@ -1081,10 +1080,6 @@ export async function ensureScheduledAgentPipelineJobs(
   // carry it like any other seeded definition. File-first this
   // composes in memory; switch ON the layered file fallback already
   // resolves it and the ensure defines nothing (no runtime D1 write).
-  const migration = await ensureMigrationJobDefinition(
-    control,
-    resolveSeedingCadenceMinutes(envStrings(deps.env)),
-  );
   const seeding = await ensureSeedingJobDefinition(
     control,
     resolveSeedingCadenceMinutes(envStrings(deps.env)),
@@ -1094,7 +1089,7 @@ export async function ensureScheduledAgentPipelineJobs(
   const generate = await ensureScheduledAgentGenerateJobs(execution, universal, deps, control);
   const deliver = await ensureScheduledAgentDeliverJobs(execution, universal, deps, control);
   const chains = await ensureScheduledAgentChainJobs(execution, universal, deps, control);
-  return [migration, seeding, ...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
+  return [seeding, ...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
 }
 
 /**
