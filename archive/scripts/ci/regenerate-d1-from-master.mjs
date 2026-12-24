@@ -1,3 +1,4 @@
+// @deprecated superseded-by: drizzle.config.ts (drizzle-kit migrate; vendor-agnostic)
 #!/usr/bin/env node
 /**
  * scripts/ci/regenerate-d1-from-master.mjs

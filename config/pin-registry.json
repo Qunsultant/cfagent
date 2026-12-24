@@ -688,7 +688,6 @@
    "test": "tests/universal_resolver_census_6528.test.ts",
    "kind": "census",
    "triggers": [
-    "scripts/ci/regenerate-d1-from-master.mjs",
     "scripts/lint-changed.mjs",
     "scripts/prDeliveryState.mjs",
     "src/a2a/resolution.ts",

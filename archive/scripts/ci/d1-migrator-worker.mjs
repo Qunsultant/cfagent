@@ -1,3 +1,4 @@
+// @deprecated superseded-by: drizzle.config.ts (drizzle-kit migrate; vendor-agnostic)
 /**
  * scripts/ci/d1-migrator-worker.mjs
  *

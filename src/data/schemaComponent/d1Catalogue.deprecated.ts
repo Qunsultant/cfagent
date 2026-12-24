@@ -42,6 +42,7 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
  */
 function normalizeDdlStatement(statement: string): string {
   return statement
+    .replace(/^\s*(--[^\n]*\n\s*)+/, "")
     .trim()
     .replace(/;+$/, "")
     .replace(/\bIF NOT EXISTS\b/gi, "")
@@ -61,7 +62,8 @@ const codesByVersion: Record<number, readonly string[]> = {};
 for (const migration of GENERATED_SQL_MIGRATIONS) {
   if (
     migration.tag === "0006_key_atomization_6117" ||
-    migration.tag === "0011_join_tables_6118"
+    migration.tag === "0011_join_tables_6118" ||
+    migration.tag === "20261220044000_job_enriched_datasets_7838"
   ) {
     codesByVersion[migration.version] = [];
     continue;
