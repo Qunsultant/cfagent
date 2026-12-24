@@ -73,6 +73,10 @@
  * rows at their new home paths at the same counts (moved verbatim, not
  * new mentions); rows for the archived root collaboration protocol and
  * repository assessment are removed (archive/ is outside census scope).
+ * Baseline update (#8051, 2026-12-24, plans remainder): 33 completion
+ * reports archived path-mirrored under archive/docs/plans/ after their
+ * content was posted to their issues; census rows removed (archive/ is
+ * outside census scope).
  * Baseline update (#2363, 2026-12-11): SupraWay catalogue refactored
  * per capability (docs/supra/supraways/); the data-layer way's
  * token-boundary sentence naming the provider moved verbatim from
@@ -1561,6 +1565,9 @@ const BASELINE: Array<[string, string, number]> = [
   // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
   ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
+  // #7884 INTEGRATION: public door path pre-trade-approval names the gate, not a provider.
+  ["src/supra/suprapub/doors/operations.ts", "etrade", 1],
+  ["src/supra/suprapub/doors/slackOps.ts", "etrade", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 24],
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
@@ -2624,27 +2631,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/architecture-audit-1.md", "alpaca", 3],
   ["docs/plans/architecture-audit-1.md", "etrade", 17],
   ["docs/plans/architecture-audit-1.md", "yahoo", 2],
-  ["docs/plans/completion_report_3401.md", "alpaca", 5],
-  ["docs/plans/completion_report_3401.md", "etrade", 2],
-  ["docs/plans/completion_report_3411.md", "alpaca", 3],
-  ["docs/plans/completion_report_3411.md", "etrade", 7],
-  ["docs/plans/completion_report_3417.md", "alpaca", 1],
-  ["docs/plans/completion_report_3417.md", "etrade", 4],
-  ["docs/plans/completion_report_3418.md", "alpaca", 3],
-  ["docs/plans/completion_report_3418.md", "etrade", 6],
-  ["docs/plans/completion_report_3430.md", "alpaca", 5],
-  ["docs/plans/completion_report_3430.md", "etrade", 5],
-  ["docs/plans/completion_report_3508.md", "alpaca", 5],
-  ["docs/plans/completion_report_3513.md", "alpaca", 1],
-  ["docs/plans/completion_report_3519.md", "alpaca", 1],
-  ["docs/plans/completion_report_3541.md", "etrade", 1],
-  ["docs/plans/completion_report_3557.md", "alpaca", 5],
-  ["docs/plans/completion_report_3588.md", "alpaca", 1],
-  ["docs/plans/completion_report_3658.md", "alpaca", 4],
-  ["docs/plans/completion_report_3668.md", "alpaca", 7],
-  ["docs/plans/completion_report_3668.md", "etrade", 4],
-  ["docs/plans/completion_report_3673.md", "alpaca", 2],
-  ["docs/plans/completion_report_3673.md", "thinkorswim", 1],
   ["docs/plans/dimension-registry.json", "etrade", 3],
   ["docs/plans/dimension-registry.json", "public.com", 1],
   ["docs/plans/epic_stock_copilot_omnichannel_program.md", "alpaca", 5],
@@ -3132,10 +3118,6 @@ const BASELINE: Array<[string, string, number]> = [
   // dataLifecycleStores module names the etrade token family it wipes.
   ["docs/architecture/transition/deprecations.md", "alpaca", 5], // #8046 INTEGRATION: ledger names Alpaca broker-home move/archive successor
   ["docs/architecture/transition/deprecations.md", "tastytrade", 1],
-  ["docs/plans/completion_report_6167.md", "yahoo", 5],
-  ["docs/plans/completion_report_6238.md", "etrade", 3],
-  ["docs/plans/completion_report_7296.md", "alpaca", 1],
-  ["docs/plans/completion_report_7316.md", "alpaca", 4],
   ["src/data/migrations/meta/20261213172223_snapshot.json", "etrade", 5],
   ["src/server/routes/handlers/dataLifecycleStores.ts", "etrade", 4],
   // #5404 INTEGRATION (tech-stack inventory, 5 rows / 5 matching lines):

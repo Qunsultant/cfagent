@@ -12,7 +12,7 @@ import type { OrchestratorAgent } from "../../../agents/orchestrator";
 import type { ScreenerRunResult } from "../../suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
-import { type ScreenerRunOutcome, type DeliveryClaimsDoor } from "@supra/pub/delivery";
+import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 
 import {
@@ -144,11 +144,6 @@ function optionsChainOrchestratorDoor(env: Env): {
 /** Construct DO-resident doors injected by Agent DO hosts (`ScheduledAgent`). */
 export function createPipelineDoDoors(env: Env): PipelineDoDoors {
   return {
-    deliveryClaimsDoor: () =>
-      actorGateway.stub<DeliveryClaimsDoor>(
-        env.ORCHESTRATOR_AGENT,
-        SHARED_ORCHESTRATOR_INSTANCE,
-      ),
     screenerAgentFor: createScreenerStageServices(env),
     storeReport: buildStoreDoor(env),
     deliverOutcome: buildDeliverDoor(env),

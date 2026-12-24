@@ -70,7 +70,7 @@ describe("5175 slice 3 — run-id migration", () => {
   });
 
   it("P03 discovery-run store default idFactory mints run: ids", async () => {
-    const sqlSrc = read("src/data/doSqliteDiscoveryRunAdapter.ts");
+    const sqlSrc = read("src/data/d1DiscoveryRunAdapter.ts"); // #7530 DO-exit successor
     const memSrc = read("src/data/inMemoryDiscoveryRunAdapter.ts");
     for (const src of [sqlSrc, memSrc]) {
       expect(src).toContain("this.idFactory = options.idFactory ?? newRunId");
@@ -89,11 +89,11 @@ describe("5175 slice 3 — run-id migration", () => {
 
   it("P04 goal / scen / outc row ids mint through the leaf", () => {
     for (const rel of [
-      "src/data/doSqliteGoalScenarioAdapter.ts",
+      "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts", // #7530 DO-exit successor
       "src/data/inMemoryGoalScenarioAdapter.ts",
     ]) {
       const src = read(rel);
-      expect(src).toContain('from "../services/executionTreeIds"');
+      expect(src).toContain('services/executionTreeIds"'); // leaf import, relative depth varies by home
       expect(src).not.toContain("crypto.randomUUID()");
     }
     const store = new InMemoryGoalScenarioStore();

@@ -28,6 +28,9 @@
       "@supra/via/door-identity": [
         "./src/supra/supravia/core/doorIdentity.ts"
       ],
+      "@supra/via/define-door": [
+        "./src/supra/supravia/doors/defineDoor.ts"
+      ],
       "@supra/tap/doors": [
         "src/supra/supratap/doors/index.ts"
       ],

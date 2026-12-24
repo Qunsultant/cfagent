@@ -15,10 +15,10 @@ import { createScreeningDeliverySenders, deliverScreeningContent, formatGoalScre
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import { STOCK_SCREENING_PROVIDER_ID } from "../src/trading/screeningProvider";
-import { recordScreeningActivity } from "../src/services/screeningActivity";
+import { recordScreeningActivityD1 } from "../src/data/d1ScreeningActivity";
 
-vi.mock("../src/services/screeningActivity", () => ({
-  recordScreeningActivity: vi.fn(),
+vi.mock("../src/data/d1ScreeningActivity", () => ({
+  recordScreeningActivityD1: vi.fn(async () => "sa-1"),
 }));
 
 vi.mock("../src/supra/suprapub/adapters/screeningDelivery", () => ({
@@ -27,7 +27,7 @@ vi.mock("../src/supra/suprapub/adapters/screeningDelivery", () => ({
   createScreeningDeliverySenders: vi.fn(() => ({ sender: "fake" })),
 }));
 
-const mockedActivity = vi.mocked(recordScreeningActivity);
+const mockedActivity = vi.mocked(recordScreeningActivityD1);
 const mockedDeliver = vi.mocked(deliverScreeningContent);
 const mockedSenders = vi.mocked(createScreeningDeliverySenders);
 const mockedFormat = vi.mocked(formatGoalScreenDelivery);
@@ -214,7 +214,7 @@ describe("persistWorkflowGoalScreenReport (#1996)", () => {
     await persistWorkflowGoalScreenReport(
       undefined,
       undefined,
-      { env: {}, getOrm: () => orm },
+      { env: { AGENT_DB: new MockD1Database() }, getOrm: () => orm },
       { taskId: "task-1", scenarioSource: "stored", trigger: "scheduled", result },
       "alice",
     );
@@ -247,7 +247,7 @@ describe("persistWorkflowGoalScreenReport (#1996)", () => {
     await persistWorkflowGoalScreenReport(
       undefined,
       undefined,
-      { env: {}, getOrm: () => orm },
+      { env: { AGENT_DB: new MockD1Database() }, getOrm: () => orm },
       {
         taskId: "task-1",
         scenarioSource: "built",
@@ -277,7 +277,7 @@ describe("deliverWorkflowGoalScreenOutcome (#1996)", () => {
     await deliverWorkflowGoalScreenOutcome(
       undefined,
       undefined,
-      { env: {}, getOrm: () => orm },
+      { env: { AGENT_DB: new MockD1Database() }, getOrm: () => orm },
       { taskId: "task-1", scenarioSource: "built", trigger: "manual", result },
       "alice",
       ["slack", "email"],

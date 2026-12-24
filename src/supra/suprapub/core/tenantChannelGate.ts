@@ -42,36 +42,46 @@ export interface TenantChannelGate {
    * Issue #4610 (G15): per-tenant mapped Slack channel.
    * - `string`: tenant is mapped to this Slack channel id
    * - `null`: tenant is explicitly unmapped (Slack delivery must be refused + audited)
-   * - `undefined`: mapping was not consulted (legacy 2-arg gate construction)
+   *
+   * Required (#7885): there is no "mapping not consulted"
+   * state — every gate states its mapping explicitly.
    */
-  slackChannel?: string | null;
+  slackChannel: string | null;
   /**
    * Issue #4611 (G21): per-tenant bound outbound webhook URL.
    * - `string`: tenant is bound to this outbound webhook URL
    * - `null`: tenant has no default bound webhook URL (must match a per-schedule URL or be refused + audited)
-   * - `undefined`: webhook URL binding was not consulted (legacy gate construction)
+   *
+   * Required (#7885), same rule as `slackChannel`.
    */
-  webhookUrl?: string | null;
+  webhookUrl: string | null;
   /**
    * Issue #4611 (G21): per-schedule outbound webhook URL bindings for this tenant (`scheduleId -> webhookUrl`).
+   * Required (#7885); `{}` when the tenant has no per-schedule bindings.
    */
-  scheduleWebhookUrls?: Readonly<Record<string, string>>;
+  scheduleWebhookUrls: Readonly<Record<string, string>>;
 }
 
-/** Build a gate from an already-read config (and optional #4610 Slack channel / #4611 webhook URL bindings). */
+/**
+ * Build a gate from an already-read config plus the #4610
+ * Slack channel / #4611 webhook URL bindings. All three
+ * binding arguments are required (#7885): pass `null, null, {}`
+ * explicitly when a construction site has no bindings to state
+ * (e.g. flag-state reporting that never dispatches).
+ */
 export function channelGateFromConfig(
   tenantId: string,
   config: TenantChannelConfig,
-  slackChannel?: string | null,
-  webhookUrl?: string | null,
-  scheduleWebhookUrls?: Readonly<Record<string, string>>,
+  slackChannel: string | null,
+  webhookUrl: string | null,
+  scheduleWebhookUrls: Readonly<Record<string, string>>,
 ): TenantChannelGate {
   return {
     tenantId,
     isEnabled: (channel: TenantChannelId) => config[channel] === true,
-    ...(slackChannel !== undefined ? { slackChannel } : {}),
-    ...(webhookUrl !== undefined ? { webhookUrl } : {}),
-    ...(scheduleWebhookUrls !== undefined ? { scheduleWebhookUrls } : {}),
+    slackChannel,
+    webhookUrl,
+    scheduleWebhookUrls,
   };
 }
 
@@ -127,12 +137,12 @@ export async function resolveTenantChannelGate(
 }
 
 /**
- * Resolve the gate for an already-validated tenant (#7890
- * slice C): the caller carries the tenant from the validated
- * ExecutionContext (@supra/sec/doors/executionContext), so no
- * login -> tenant re-resolution happens on this path. Same
- * fail-open contract as the login path: null when no gate
- * applies, never a refusal by itself.
+ * Resolve the gate for an already-validated tenant (#7890):
+ * the caller carries the tenant from the validated
+ * ExecutionContext, so no login -> tenant re-resolution
+ * happens on this path. Port methods are required (#7885) —
+ * no typeof guards. Same fail-open contract: null when no
+ * gate applies, never a refusal by itself.
  */
 export async function resolveTenantChannelGateForTenant(
   env: unknown,
@@ -144,18 +154,10 @@ export async function resolveTenantChannelGateForTenant(
     const channels = adapters?.channels ?? createTenantChannelAdapter(e);
     if (!channels) return null;
     const config = await channels.getTenantChannels(tenantId);
-    const slackChannel =
-      typeof channels.getTenantSlackChannel === "function"
-        ? await channels.getTenantSlackChannel(tenantId)
-        : undefined;
-    const webhookUrl =
-      typeof channels.getTenantWebhookUrl === "function"
-        ? await channels.getTenantWebhookUrl(tenantId)
-        : undefined;
+    const slackChannel = await channels.getTenantSlackChannel(tenantId);
+    const webhookUrl = await channels.getTenantWebhookUrl(tenantId);
     const scheduleWebhookUrls =
-      typeof channels.getTenantScheduleWebhookUrls === "function"
-        ? await channels.getTenantScheduleWebhookUrls(tenantId)
-        : undefined;
+      await channels.getTenantScheduleWebhookUrls(tenantId);
     return channelGateFromConfig(
       tenantId,
       config,

@@ -53,19 +53,25 @@ function walkSrc(pattern: RegExp): string[] {
 }
 
 describe("Factor 6 durable claims / checkpoints (#2860)", () => {
-  it("the production async-jobs builder wires SupraPub D1 delivery suppression (#7893)", () => {
+  it("the production async-jobs builder wires D1 delivery suppression (#7893/#7884 zero-DO)", () => {
     const src = readFileSync("src/agents/orchestrator.ts", "utf8");
-    expect(src).toContain("deliverySuppressor: createLazySupraPubSuppressor(this.env)");
+    // Either D1 suppressor factory satisfies the pin: main's lazy
+    // SupraPub suppressor (#7893) or the slice's D1 suppressor
+    // (#7884) — both claim only in D1 mas_delivery_claims and fail
+    // closed unbound; the DO SQL store must be gone either way.
+    expect(src).toMatch(
+      /deliverySuppressor: create(?:LazySupraPub|D1Delivery)Suppressor\(this\.env\)/,
+    );
     expect(src).not.toContain("createSqlDeliverySuppressionStore");
   });
 
-  it("the only production caller of consumeAnalysisDone is the SQL-or-fallback helper", () => {
+  it("the only production caller of consumeAnalysisDone is the D1-or-fallback helper", () => {
     const callers = walkSrc(/consumeAnalysisDone\(/).filter(
       (p) => p !== "src/supra/supraflo/adapters/stageReportConsumer.ts",
     );
     expect(callers).toEqual(["src/supra/supraflo/adapters/stageReportProduction.ts"]);
     const helper = readFileSync("src/supra/supraflo/adapters/stageReportProduction.ts", "utf8");
-    expect(helper).toContain("createSqlStageClaimStore");
+    expect(helper).toContain("createD1StageClaimStore"); // #7530 DO-exit: D1 claim store, SQL/DO store deleted
   });
 
   it("the in-memory batch checkpoint tracker has no production caller", () => {

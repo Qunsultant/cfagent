@@ -51,10 +51,9 @@ import {
   resolveCopilotTradingSelection,
   type CopilotTradingSelection,
 } from "../../../../src/agents/copilotTradingMode";
-import {
-  SETTINGS_WEBHOOK_SOURCE,
-  type SettingsChangeKind,
-} from "@supra/pub";
+import type { SettingsChangeKind } from "@supra/pub";
+// #7884: sender deleted (zero-DO); source literal frozen here.
+const SETTINGS_WEBHOOK_SOURCE = "settings";
 import type { ScreenerExecutionContext } from "../../../../src/agents/orchestrator/scheduleMaintenance";
 import { createStructuredLogger } from "../../../../src/observability/structuredLogger";
 import { createObservabilitySink } from "../../../../src/observability/createObservabilityPorts";

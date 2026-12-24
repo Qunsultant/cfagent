@@ -1,3 +1,4 @@
+/** @deprecated Superseded by SupraPubGeneratedSurface consuming the SupraExp generated section (#7889, CPO coordination 2026-12-18). Archived path-mirrored per gitops §22; zero callers. */
 /**
  * SupraPub panel (issue #7858, program #7579 slice 6).
  *

@@ -215,11 +215,10 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       deferDelivery,
       canonicalLeg,
       // Issue #4064: the durable duplicate-delivery suppressor
-      // for this entry — the ONE module, backed by
-      // mas_delivery_claims in this DO's SQLite (the same table
-      // and key space the followup.deliver executor claims into,
+      // for this entry — the ONE module, backed by D1
+      // mas_delivery_claims (#7893/#7884, lazy + fail-closed; the
+      // same table and key space other delivery paths claim into,
       // so a re-run/replay of the same run never re-sends).
-      // Same store handle shape as the stage claims above.
       suppressor: createLazySupraPubSuppressor(ctx.env), // #7893 D1 only
     }),
     record: createManualOptionsRecordBuilder(ctx as never),
