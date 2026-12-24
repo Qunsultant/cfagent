@@ -24,7 +24,8 @@ import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLet
 import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
 import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
 import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";

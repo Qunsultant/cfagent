@@ -60,7 +60,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/reports",
 });
 import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { Env } from "../../../types";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";

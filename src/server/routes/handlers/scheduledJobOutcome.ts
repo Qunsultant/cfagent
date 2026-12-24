@@ -27,7 +27,8 @@ import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
 import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { auditEventPort } from "@supra/aud";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,

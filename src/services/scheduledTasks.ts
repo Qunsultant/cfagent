@@ -172,7 +172,7 @@ import { ScreenerEventBus } from "../events/screenerEvents";
 import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
-import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
+import { createD1DeliveryClaims } from "../supra/suprapub/adapters/d1DeliveryClaimsAdapter";
 import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { generateOptionsXlsx, optionsXlsxFileName } from "@supra/doc";
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";

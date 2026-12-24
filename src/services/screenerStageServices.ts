@@ -53,7 +53,7 @@ import {
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
-import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
+import { createD1DeliveryClaims } from "../supra/suprapub/adapters/d1DeliveryClaimsAdapter";
 import { createD1QuotaPort } from "@supra/sec";
 import {
   buildFeedJobRegistry,

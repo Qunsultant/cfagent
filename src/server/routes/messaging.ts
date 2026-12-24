@@ -19,7 +19,7 @@ import { unauthorizedJson } from "./apiRefusals";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { routeAgentRequest } from "agents";
 import { handleBrowserHttpRequest } from "../../agents/browserA2aDispatch";
-import { handleSlackHttpRequest } from "../../agents/slackA2aDispatch";
+import { handleSlackHttpRequest } from "../../supra/suprapub/doors/slackA2aDispatch";
 import { handleSandboxHttpRequest } from "../../agents/sandboxA2aDispatch";
 import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute } from "../../config/featureFlags";
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
@@ -32,7 +32,7 @@ import {
   createMemoryDryRunSink,
   ETradeWebhookService,
 } from "@supra/pub";
-import { createSocialStoresFromEnv } from "../../data/d1SocialAdapter";
+import { createSocialStoresFromEnv } from "../../supra/suprapub/adapters/d1SocialAdapter";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
 import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
