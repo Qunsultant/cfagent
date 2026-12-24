@@ -27,7 +27,7 @@
 - [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, derived invariants and generated census over hand-maintained lists (legacy pins being retired, issue 8168), framework vs product vs capability.
 - [`fleet-memory-consolidation-review-plan.md`](fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.
 - [`governance-checklist.md`](governance-checklist.md) — governance checklist.
-- [`../architecture/cicd/github-platform-policies.md`](../architecture/domains/cicd/github-platform-policies.md) — GitHub platform policies register: every GitHub-side policy the repo depends on, verified daily (governance row 13).
+- [`../architecture/cicd/github-platform-policies.md`](../architecture/cicd/github-platform-policies.md) — GitHub platform policies register: every GitHub-side policy the repo depends on, verified daily (governance row 13).
 - [`process-decisions.md`](process-decisions.md) — process decisions.
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.
 - [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.
@@ -37,21 +37,21 @@
 
 | Document | Proper home | Reason |
 |---|---|---|
-| cloudflare.md | docs/architecture/foundations/technology/ | technology reference, not process |
-| adaptive-RSI.md, agentic-RSI.md, agentic-transformation.md | docs/architecture/domains/agentic/ | RSI architecture |
-| agentic-architecture.md | docs/architecture/domains/agentic/ | architecture |
+| cloudflare.md | docs/technology/ | technology reference, not process |
+| adaptive-RSI.md, agentic-RSI.md, agentic-transformation.md | docs/architecture/agentic/ | RSI architecture |
+| agentic-architecture.md | docs/architecture/agentic/ | architecture |
 | anti-work-loss.md | docs/agents/ (stays) | process definition, indexed |
-| copilot-broker-capability.md | docs/architecture/domains/product/ | Stock Copilot product document |
-| tech-standards.md | docs/architecture/foundations/technology/ | technology standards |
-| workflow-runs.md | docs/architecture/domains/product/ | product workflow record |
+| copilot-broker-capability.md | docs/architecture/product/ | Stock Copilot product document |
+| tech-standards.md | docs/technology/ | technology standards |
+| workflow-runs.md | docs/architecture/product/ | product workflow record |
 | agentic-fleet-operating-plan.md | docs/plans/ | fleet operating plan (priorities/sequence) |
 | supraone.md | docs/supra/ | communication, collaboration, coordination |
 | governance-v2.md | merged into governance-checklist.md, original archived | consolidation |
 | gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
-| rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |
-| options-report-inventory.md | docs/architecture/domains/product/ | product inventory |
-| product-architecture.md | docs/architecture/domains/product/ | product architecture |
-| think-conformance.md, think-roles-decision.md | docs/architecture/domains/agentic/ | architecture decisions |
+| rca-aapl-bracket-order-3812.md | docs/architecture/survey/application/ | incident survey |
+| options-report-inventory.md | docs/architecture/product/ | product inventory |
+| product-architecture.md | docs/architecture/product/ | product architecture |
+| think-conformance.md, think-roles-decision.md | docs/architecture/agentic/ | architecture decisions |
 | skills.md | docs/agents/ (stays) | process router |
 
 ## Rules

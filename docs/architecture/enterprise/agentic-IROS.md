@@ -17,7 +17,7 @@ surfaces live in [`../agentic/copilot-autopilot.md`](../domains/agentic/copilot-
 [`../agentic/autopilot-capabilities.md`](../domains/agentic/autopilot-capabilities.md), and
 [`../agentic/stockcopilot-RSI.md`](../domains/agentic/stockcopilot-RSI.md). This document does not
 re-argue the target DAG, and does not settle the unresolved question in
-[`../survey/2380-survey-draft.md`](../survey/2380-survey-draft.md) §8 (whether the admin
+[`../survey/UX/2380-survey-draft.md`](../survey/UX/2380-survey-draft.md) §8 (whether the admin
 panel is the IROS target architecture).
 
 ## 0. Evidence basis — read this first

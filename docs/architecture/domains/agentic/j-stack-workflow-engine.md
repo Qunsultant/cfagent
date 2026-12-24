@@ -15,7 +15,7 @@ topic, this doc states the one-paragraph summary and points at it.
 
 Terminology note: the phrase "jobs-as-data" appears nowhere else in
 `docs/` — the concept lives in code as the uniform job contract
-(`docs/architecture/domains/agentic/job-system.md` §3) and in the types in
+(`docs/architecture/agentic/job-system.md` §3) and in the types in
 `src/data/jobPipelinePorts.ts`. This doc uses the phrase because it is
 the accurate name for the mechanism (§2), and records the fact so the
 next reader does not search the docs for it in vain.
@@ -68,7 +68,7 @@ mean the registry lacks those steps.
 Family membership is decided at authoring time by a step's input/output
 contract, and the registry enforces nothing about semantics. The five
 families are the five pipeline jobs of the job system — see
-[The Job System & 5-Stage Pipeline Engine Architecture](job-system.md)
+[The Job System & 5-Stage Pipeline Engine Architecture](./job-system.md)
 §2 for the jobs and their producer/consumer contract:
 
 - **feed** acquires external data into the dataset store
@@ -614,7 +614,7 @@ the artifacts step's output — the analysis output the store
 stage consumes, the shape `screenGoalStage` returned. A
 test-injected `deps.goalRunner` still wins. `runGoalScreenOnEngine`
 is retired by deprecation (ledger entry 2026-11-22,
-`docs/architecture/planning/transition/deprecations.md`, `@deprecated`
+`docs/architecture/transition/deprecations.md`, `@deprecated`
 marker on the method) — it stays, pinned, per gitops §22, like
 `runGoalScreen`; `screenGoalStage`'s default branch now points
 at the composition, so the method has no live callers. The
@@ -826,14 +826,14 @@ The governing rule is the one-engine consolidation doctrine (#3549):
 the stage contract plus the stage runner executes every workflow
 family. A second engine, a second stage vocabulary, or a second stage
 store is drift, even when it works. The doctrine is recorded in
-[The Job System & 5-Stage Pipeline Engine Architecture](job-system.md)
+[The Job System & 5-Stage Pipeline Engine Architecture](./job-system.md)
 §1.1 (the one-engine doctrine, the uniform job contract §3, execution
 modes and refusals §7, architectural guarantees §8) and in ADR 0027
-([One stage-runner contract for every screen invocation mode](../../adr/application/0027-one-stage-runner-contract.md)),
+([One stage-runner contract for every screen invocation mode](../adr/application/0027-one-stage-runner-contract.md)),
 which is the stage-runner contract decision this engine implements.
 How the engine, doors, workflows, jobs, stages, stores, and UI fit
 together in one dispatch is drawn in
-[Jobs, workflows, pipelines, stages — dispatch modes](../../../operations/jobs-workflow-pipelines-stages-dispatch-modes.md)
+[Jobs, workflows, pipelines, stages — dispatch modes](../../operations/jobs-workflow-pipelines-stages-dispatch-modes.md)
 ("Relationships — engine, doors, workflows, jobs, stages, stores, UI").
 
 ## 2. Jobs-as-data
@@ -976,7 +976,7 @@ Three records, three lifecycles:
   and recorded in the run record (§3.10). A run's terminal state is
   written exactly once by `recordTerminal` (`:2050`). One run is one
   execution tree with one id convention — see
-  [SupraFlo execution model: one tree, one id convention](../../../supra/supraflo-exe.md),
+  [SupraFlo execution model: one tree, one id convention](../../supra/supraflo-exe.md),
   which works the convention through a full stock-screen example (§6)
   and records the open rulings (§7).
 
@@ -1129,7 +1129,7 @@ agent (`src/agents/scheduled-agent.ts:1348`), at catalog load
 (`src/supra/supraflo/core/jobDefinitionCatalog.ts:179`), and at dispatch
 (`src/services/jobPipelineEngine.ts:814`). The full mode matrix,
 including refusal behavior, is in
-`docs/architecture/domains/agentic/job-system.md` §7.
+`docs/architecture/agentic/job-system.md` §7.
 
 ### 3.6 Processing config and shards
 
@@ -1176,7 +1176,7 @@ The runner checkpoints per (stage, unit) into the stage ledger
 (`StageRunnerCheckpoint`, `src/workflows/stageRunnerPorts.ts:271`).
 The checkpoint is written before the stage action is published
 (persist → checkpoint → publish, the stage contract's order —
-[ADR 0027](../../adr/application/0027-one-stage-runner-contract.md);
+[ADR 0027](../adr/application/0027-one-stage-runner-contract.md);
 `src/services/jobPipelineEngine.ts:3019-3023`). A retry keeps the
 unit's original start stamp so the window stays wall-clock time
 (#4359, `:3011-3014`). `checkpointEverySteps` (default 1) controls
@@ -1571,7 +1571,7 @@ run comes from the observers, the journal, and the run record — or it
 does not exist. One trace per run (setting `correlationid` /
 `traceparent` on engine events) is #5488 (G1). The structured audit
 sink `mas_events` and the mesh trace spine are documented in
-`docs/architecture/domains/observability/observability.md`; the engine has zero audit-ledger references
+`docs/architecture/observability/observability.md`; the engine has zero audit-ledger references
 — audit-ledger coverage for control-plane actions is #5492 (G5).
 
 ### 4.6 Configurability — partial
@@ -1585,10 +1585,10 @@ externalized; schedules are declared per node
 never pass a policy, so operator control of retry budgets does not
 reach a run — #5490 (G3). The full inventory of what is externalized
 versus hardcoded is
-`docs/architecture/survey/pipeline-variables-externalization-survey.md`;
+`docs/architecture/survey/platform/pipeline-variables-externalization-survey.md`;
 hardcoded today: the stage timeout, the fan-out cap, and the
 retry-bucket table (§4.3). The job-system doc's rule "zero code
-constants" (`docs/architecture/domains/agentic/job-system.md` §3) is the
+constants" (`docs/architecture/agentic/job-system.md` §3) is the
 doctrine; the survey is the actual state. Defaults resolve at run
 start and are journaled only once #5497 (G10) lands; until then a
 run's effective inputs are not journaled.
@@ -1596,7 +1596,7 @@ run's effective inputs are not journaled.
 ### 4.7 Operability, dashboarding, visualization — partial
 
 Built: the Workflow Runs read surface — the run ledger and its read
-surface, documented in `docs/architecture/domains/product/workflow-runs.md` (what a run is,
+surface, documented in `docs/architecture/product/workflow-runs.md` (what a run is,
 what the tab shows, trigger classification, honesty rules, the read
 surface, the code map, known limits). The stage tree is projected by
 `projectStageViews` (`src/services/jobPipelineEngine.ts:629`) and
@@ -1677,7 +1677,7 @@ the planned state only; the build stays deferred under #4177, and
 nothing in this doc authorizes starting it.
 
 The design, as recorded in
-`docs/architecture/domains/agentic/doors-and-layers.md` (Phase 6, lines
+`docs/architecture/agentic/doors-and-layers.md` (Phase 6, lines
 416, 450, 520, 704, 720): a prompt step produces a WorkflowSpec —
 never executable code. A deterministic compiler validates the spec
 against the registry allowlist, and registration needs human approval
@@ -1745,28 +1745,28 @@ points here for the authority.
 **Core references — read these first.** The four docs that define the
 engine, in the order to read them:
 
-- [The Job System & 5-Stage Pipeline Engine Architecture](job-system.md)
+- [The Job System & 5-Stage Pipeline Engine Architecture](./job-system.md)
   — the one-engine doctrine (#3549), the 5 pipeline jobs, the Uniform
   Job Contract (§3), execution modes and refusals (§7), architectural
   guarantees (§8).
-- [Jobs, workflows, pipelines, stages — dispatch modes](../../../operations/jobs-workflow-pipelines-stages-dispatch-modes.md)
+- [Jobs, workflows, pipelines, stages — dispatch modes](../../operations/jobs-workflow-pipelines-stages-dispatch-modes.md)
   — dispatch modes and the nine named components (`runJob`,
   `scheduledTasksPipeline`, `runPipelineJob`, `runPipelineChain`).
-- [SupraFlo execution model: one tree, one id convention](../../../supra/supraflo-exe.md)
+- [SupraFlo execution model: one tree, one id convention](../../supra/supraflo-exe.md)
   — one execution tree per run, one id convention, the worked
   stock-screen example (§6), open rulings (§7).
-- [ADR 0027: One stage-runner contract for every screen invocation mode](../../adr/application/0027-one-stage-runner-contract.md)
+- [ADR 0027: One stage-runner contract for every screen invocation mode](../adr/application/0027-one-stage-runner-contract.md)
   — the stage-runner contract decision.
 
 **Engine** (the four core docs above, plus)
 
-- [ADR 0033: Cross-store consistency contract](../../adr/data/0033-cross-store-consistency-contract.md)
+- [ADR 0033: Cross-store consistency contract](../adr/data/0033-cross-store-consistency-contract.md)
   — the consistency contract the engine's stores and run records
   rely on.
 
 **Operations surfaces**
 
-- [Workflow Runs — the run ledger and its read surface](../../../agents/workflow-runs.md)
+- [Workflow Runs — the run ledger and its read surface](../../agents/workflow-runs.md)
   — the dashboard doc: what a run is, what the tab shows, trigger
   classification, honesty rules, the read surface, known limits.
 - [Observability](../observability/observability.md) — Workers logs, the
@@ -1775,20 +1775,20 @@ engine, in the order to read them:
 
 **Configurability and generation**
 
-- [Pipeline variables externalization survey](../../survey/pipeline-variables-externalization-survey.md)
+- [Pipeline variables externalization survey](../../survey/platform/pipeline-variables-externalization-survey.md)
   — the full inventory of what is externalized versus hardcoded;
   the authority for §4.6's actual state.
-- [Doors and layers](doors-and-layers.md) — Phase 6 and the
+- [Doors and layers](./doors-and-layers.md) — Phase 6 and the
   WorkflowSpec design (§5); the door/layer model the engine sits
   behind.
 
 **Strategy and technology**
 
-- [Agentic IROS architecture](../../enterprise/agentic-IROS.md) —
+- [Agentic IROS architecture](../enterprise/agentic-IROS.md) —
   §10 (line 583) is the technology *needs* for the j-stack, not
   current behavior; §9 is the FOSS technology table; Q4 is the
   engine comparison (§6).
-- [Technology stack](../../foundations/technology/tech-stack.md) — the one
+- [Technology stack](../../technology/tech-stack.md) — the one
   record of what the platform is built on, including the LangGraph
   verdict (ADOPT for graph agents).
 

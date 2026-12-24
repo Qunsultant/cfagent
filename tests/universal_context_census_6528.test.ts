@@ -15,7 +15,7 @@
  * requires the new row's census disposition and reason, stated in the PR
  * that does it.
  *
- * Counting rule (from `docs/architecture/survey/context-survey-rca-plan.md`
+ * Counting rule (from `docs/architecture/survey/platform/context-survey-rca-plan.md`
  * §0, quoted):
  * > A definition is a named `type`/`interface` whose name contains
  * > `Context`, or a named config/port/file-backed object that functions as
@@ -31,7 +31,7 @@
  * Seed numbers (re-derived on the PR base by exhaustive re-measurement,
  * NOT copied from the `3e516f1c` survey — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
- * `docs/architecture/survey/6528-census-seed.md`):
+ * `docs/architecture/survey/platform/6528-census-seed.md`):
  * - app-created: 211 = 132 itemized `*Context` rows (this baseline) − 2
  *   alias rows (`BrokerOrderRouteContext`, `HuntAppContext` — type aliases,
  *   not shapes) − 2 config-named rows (counted inside the 77 instead) + 1
@@ -666,7 +666,7 @@ describe("universal context census (#6528 Phase 1)", () => {
       offenders,
       "new *Context definition(s) must reuse the existing context for the question, " +
         "or be recorded in the census with a disposition + reason in the same PR — see #6528 and " +
-        "docs/architecture/survey/context-survey-rca-plan.md §0",
+        "docs/architecture/survey/platform/context-survey-rca-plan.md §0",
     ).toEqual([]);
   });
 

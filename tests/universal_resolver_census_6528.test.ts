@@ -22,7 +22,7 @@
  * that does it.
  *
  * Counting rule (from
- * `docs/architecture/survey/resolvers-and-issues-survey.md` §1 + §4,
+ * `docs/architecture/survey/platform/resolvers-and-issues-survey.md` §1 + §4,
  * quoted):
  * > A **resolver** is a function named `resolve*`, a `create*Resolver`
  * > factory, or a `*Resolver` type/class/object, that turns raw inputs (env
@@ -46,7 +46,7 @@
  * Seed numbers (re-derived on the PR base by exhaustive re-measurement
  * with the scanner in this file — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
- * `docs/architecture/survey/6528-census-seed.md`):
+ * `docs/architecture/survey/platform/6528-census-seed.md`):
  * - standalone `resolve*` functions / const arrows (+ 5 `create*Resolver`
  *   factories), overload-collapsed: 565 (557 survey rows, all present, +
  *   the 7 new #6482 schedule-firing resolvers, named in the census seed,
@@ -1550,7 +1550,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       offenders,
       "new resolve* definition(s) must reuse the existing resolver for the question, or record " +
         "the new question in the census with a disposition + reason in the same PR — see #6528 and " +
-        "docs/architecture/survey/resolvers-and-issues-survey.md §1",
+        "docs/architecture/survey/platform/resolvers-and-issues-survey.md §1",
     ).toEqual([]);
   });
 
