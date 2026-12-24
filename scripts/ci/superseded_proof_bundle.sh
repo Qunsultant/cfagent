@@ -37,6 +37,16 @@
 #               delta line reconciled away) yields NO evidence and the
 #               verifier FAILS it as unabsorbed — fail closed, harvest
 #               or record an Obsolete-Evidence claim instead.
+#   main-absorbed — old-delta hunks covered in CURRENT main (census
+#               baseline superseded by newer main included), evidence
+#               names the main sha; only after successor merged +
+#               declared + same issue (verifier gates unchanged);
+#   archived / moved-evolved — archive/<path> (.deprecated form) or a
+#               moved candidate's text covers every old-delta hunk;
+#   obsolete-generated — still unabsorbed: bundle emits a GENERATED
+#               evidence record (deterministic id + mechanical facts);
+#               one Obsolete-Approval comment by approver != old PR
+#               author approves it. No hand per-file claims (#8478).
 # Anything else — including a file a successor touched whose old delta
 # is not in any merge tree — gets no absorption entry and the verifier
 # FAILS it as unabsorbed functional delta, unless a structured
@@ -142,7 +152,18 @@ if [ "$all_merged" = "true" ]; then
   done <<EOF
 $(jq -r '.[] | [.pr, .merge_commit] | @tsv' "$workdir/successors.json")
 EOF
+  # Current main tree for main-absorbed classification (#8478).
+  # Fail-soft: main evidence is additive; any failure leaves no main
+  # evidence and proof fails closed exactly as before.
+  default_branch=$(gh api "repos/$REPO" --jq '.default_branch // "main"' 2>/dev/null) || default_branch="main"
+  main_sha=$(gh api "repos/$REPO/branches/$default_branch" --jq '.commit.sha // ""' 2>/dev/null) || main_sha=""
+  case "$main_sha" in *[!0-9a-zA-Z-]*|"") main_sha="" ;; esac
+  if [ -n "$main_sha" ]; then
+    fetch_tree "$main_sha" main
+  fi
+  echo "$main_sha" > "$workdir/main-sha.txt"
 fi
+main_sha=$(cat "$workdir/main-sha.txt" 2>/dev/null || echo "")
 
 : > "$workdir/absorption.jsonl"
 remaining_file="$workdir/remaining.txt"
@@ -219,7 +240,7 @@ EOF
 # fetches each successor's merge-tree content for shared files, and
 # covers hunks in the union. Any failure yields no evolved evidence
 # (fail closed) and never crashes the bundle.
-echo '{"absorption":[],"old_delta":[]}' > "$workdir/evolved.json"
+echo '{"absorption":[],"old_delta":[],"generated_obsolete":[]}' > "$workdir/evolved.json"
 if [ "$all_merged" = "true" ]; then
   # Clause 6 large PR: patches from paginated pulls/files (compare API
   # caps at 300 files, contents API at 1MB); content via git blob API
@@ -231,7 +252,9 @@ if [ "$all_merged" = "true" ]; then
     OLD_HEAD_SHA="$old_head_sha" OLD_FILES_FILE="$workdir/old-files.json" \
     OLD_PATCHES_FILE="$workdir/old-patches.json" \
     REMAINING_FILE="$remaining_file" WORKDIR="$workdir" \
-    SUCCESSORS_FILE="$workdir/successors.json" python3 - <<'PYEOF' > "$workdir/evolved.json" || echo '{"absorption":[],"old_delta":[]}' > "$workdir/evolved.json"
+    SUCCESSORS_FILE="$workdir/successors.json" MAIN_SHA="$main_sha" \
+    OLD_COMMENTS_FILE="$workdir/old-comments.json" \
+    python3 - <<'PYEOF' > "$workdir/evolved.json" || echo '{"absorption":[],"old_delta":[],"generated_obsolete":[]}' > "$workdir/evolved.json"
 import base64
 import json
 import os
@@ -240,7 +263,13 @@ import sys
 import urllib.parse
 
 sys.path.insert(0, os.path.join(os.getcwd(), "scripts", "ci"))
-from superseded_classify import classify_delta, parse_hunks
+from superseded_classify import (
+    archive_candidates,
+    classify_delta,
+    generated_obsolete_record,
+    parse_hunks,
+)
+from verify_pr_closure import is_sensitive_path
 
 repo = os.environ["REPO"]
 old_base = os.environ["OLD_BASE_SHA"]
@@ -366,7 +395,14 @@ for path in old_files:
         continue
     base_text = content_text(path, old_base, "old-base") or ""
     outcome = classify_delta(path, patches.get(path), merge_texts, base_text)
-    shared = any(path in (s.get("files") or []) for s in successors)
+    shared = any(
+        path in (s.get("files") or [])
+        or any(
+            r.get("from") == path or r.get("to") == path
+            for r in (s.get("renames") or [])
+        )
+        for s in successors
+    )
     if outcome and contributing and (shared or outcome["kind"] != "successor-evolved"):
         merge_trees = ", ".join(
             f"#{s['pr']}@{s['merge_commit']}"
@@ -390,7 +426,203 @@ for path in old_files:
             }
         )
 
-print(json.dumps({"absorption": absorption, "old_delta": old_delta}))
+# --- #8478 mechanical classification for files still unabsorbed ---
+# main-absorbed / archived / moved-evolved hunk coverage, then a
+# GENERATED obsolete evidence record. Fail closed: no coverage and no
+# approval means the verifier still refuses closure, file named.
+import re as _re
+
+main_sha = os.environ.get("MAIN_SHA", "")
+claim_paths = set()
+try:
+    with open(os.environ["OLD_COMMENTS_FILE"], encoding="utf-8") as handle:
+        for comment in json.load(handle):
+            body = comment.get("body") or "" if isinstance(comment, dict) else ""
+            claim_paths.update(
+                _re.findall(r"(?im)^\s*obsolete-evidence:\s*path=(\S+)", body)
+            )
+except Exception:
+    pass
+
+
+def tree_paths(tree_name):
+    tsv = os.path.join(workdir, f"tree-{tree_name}.tsv")
+    paths = {}
+    if os.path.exists(tsv):
+        with open(tsv, encoding="utf-8") as handle:
+            for line in handle:
+                sha, _, candidate = line.rstrip("\n").partition("\t")
+                if candidate:
+                    paths[candidate] = sha
+    return paths
+
+
+successor_trees = [
+    (s["pr"], s["merge_commit"], tree_paths(str(s["pr"])))
+    for s in successors
+]
+main_tree = tree_paths("main") if main_sha else {}
+absorbed_paths = {entry["path"] for entry in absorption}
+generated_obsolete = []
+
+for path in remaining:
+    if path in absorbed_paths:
+        continue
+    if path.startswith(("changelog.d/", "docs/")) or path.endswith(".md"):
+        continue
+    patch = patches.get(path)
+    hunks = parse_hunks(patch)
+    lines_total = sum(len(h["added"]) + len(h["removed"]) for h in hunks)
+    base_text = content_text(path, old_base, "old-base") or ""
+    old_blob = tree_blob_sha(path, "old-head")
+    outcome_entry = None
+
+    def try_candidate(candidate, ref, tree_name, kind, label, prs):
+        # Byte-identity first: it needs no text fetch (binary/large).
+        cand_blob = tree_blob_sha(candidate, tree_name)
+        if old_blob and cand_blob and old_blob == cand_blob:
+            return {
+                "path": path,
+                "kind": kind,
+                "moved_to": candidate,
+                "successor_prs": prs,
+                "hunks_total": max(len(hunks), 1),
+                "hunks_covered": max(len(hunks), 1),
+                "delta_lines_total": max(lines_total, 1),
+                "delta_lines_covered": max(lines_total, 1),
+                "evidence": (
+                    f"{kind}: old-head blob byte-identical in {label} "
+                    f"{candidate} (hunk coverage by identity)"
+                ),
+            }
+        text = content_text(candidate, ref, tree_name)
+        if text is None:
+            return None
+        outcome = classify_delta(path, patch, [text], base_text) if hunks else None
+        if outcome:
+            return {
+                "path": path,
+                "kind": kind,
+                "moved_to": candidate,
+                "successor_prs": prs,
+                "hunks_total": outcome["hunks_total"],
+                "hunks_covered": outcome["hunks_covered"],
+                "delta_lines_total": outcome["delta_lines_total"],
+                "delta_lines_covered": outcome["delta_lines_covered"],
+                "evidence": (
+                    f"{kind}: every old-delta hunk covered in {label} "
+                    f"{candidate}; " + outcome["evidence"]
+                ),
+            }
+        return None
+
+    # Archived: archive candidate in a successor tree, then main.
+    for candidate in archive_candidates(path):
+        for pr, merge_commit, tree in successor_trees:
+            if candidate in tree:
+                outcome_entry = try_candidate(
+                    candidate, merge_commit, str(pr), "archived",
+                    f"successor merge tree #{pr}@{merge_commit}", [pr],
+                )
+            if outcome_entry:
+                break
+        if not outcome_entry and candidate in main_tree:
+            outcome_entry = try_candidate(
+                candidate, main_sha, "main", "archived",
+                f"current main {main_sha}", [],
+            )
+        if outcome_entry:
+            break
+    # Moved-evolved: same-basename file a successor changed.
+    if not outcome_entry:
+        basename = path.rpartition("/")[2]
+        for successor in successors:
+            for candidate in successor.get("files") or []:
+                if candidate == path or candidate.rpartition("/")[2] != basename:
+                    continue
+                if candidate.startswith("archive/"):
+                    continue
+                outcome_entry = try_candidate(
+                    candidate, successor["merge_commit"],
+                    str(successor["pr"]), "moved-evolved",
+                    f"successor merge tree #{successor['pr']}@"
+                    f"{successor['merge_commit']}",
+                    [successor["pr"]],
+                )
+                if outcome_entry:
+                    break
+            if outcome_entry:
+                break
+    # Main-absorbed: delta covered in current main (newer-main census
+    # and post-successor evolution included).
+    if not outcome_entry and main_sha and path in main_tree:
+        entry = try_candidate(
+            path, main_sha, "main", "main-absorbed",
+            f"current main {main_sha}", [],
+        )
+        if entry:
+            entry.pop("moved_to", None)
+            outcome_entry = entry
+    if outcome_entry:
+        absorption.append(outcome_entry)
+        absorbed_paths.add(path)
+        continue
+    # Unknown delta (patch-null fetch failure / empty blob: no hunks
+    # proven) or an unproven successor rename fails closed with NO
+    # generated record — approval must never bypass unknown text or
+    # rename proof (CAIO residuals, #8475, preserved on reconform).
+    if not hunks:
+        continue
+    rename_unproven = False
+    for successor, (_, _, tree) in zip(successors, successor_trees):
+        if successor.get("renames_unknown"):
+            rename_unproven = True
+        for rename in successor.get("renames") or []:
+            if rename.get("from") == path and rename.get("to") not in tree:
+                rename_unproven = True
+    if rename_unproven:
+        continue
+    # Generated obsolete evidence record: mechanical facts only.
+    facts = {
+        "present_in_successor_trees": any(
+            path in tree for _, _, tree in successor_trees
+        ),
+        "present_on_main": path in main_tree,
+        "archive_candidate_present": any(
+            candidate in tree
+            for candidate in archive_candidates(path)
+            for _, _, tree in successor_trees
+        ) or any(c in main_tree for c in archive_candidates(path)),
+        "successor_touched_same_file": any(
+            path in (s.get("files") or []) for s in successors
+        ),
+        "delta_hunks": len(hunks),
+        "delta_lines": lines_total,
+        "sensitive": is_sensitive_path(path),
+    }
+    record = generated_obsolete_record(
+        int(os.environ["OLD_PR"]), path, facts
+    )
+    generated_obsolete.append(record)
+    if path not in claim_paths:
+        absorption.append(
+            {
+                "path": path,
+                "kind": "obsolete-generated",
+                "record_id": record["record_id"],
+                "evidence": (
+                    "generated obsolete evidence record "
+                    f"{record['record_id']}: facts {facts}; approval "
+                    "required, approver != proposer"
+                ),
+            }
+        )
+
+print(json.dumps({
+    "absorption": absorption,
+    "old_delta": old_delta,
+    "generated_obsolete": generated_obsolete,
+}))
 PYEOF
 fi
 
@@ -446,6 +678,7 @@ jq -n --slurpfile base "$workdir/absorption-base.json" \
   --slurpfile obsolete "$workdir/absorption-obsolete.json" \
   '$base[0] + $evolved[0] + $obsolete[0]' > "$workdir/absorption.json"
 jq '.old_delta' "$workdir/evolved.json" > "$workdir/old-delta.json"
+jq '.generated_obsolete // []' "$workdir/evolved.json" > "$workdir/generated-obsolete.json"
 
 jq -n \
   --argjson old_pr "$OLD_PR" \
@@ -462,6 +695,8 @@ jq -n \
   --arg old_base_sha "$old_base_sha" \
   --arg old_head_sha "$old_head_sha" \
   --slurpfile old_delta "$workdir/old-delta.json" \
+  --arg main_sha "$main_sha" \
+  --slurpfile generated_obsolete "$workdir/generated-obsolete.json" \
   '{
     old_pr: $old_pr,
     successor_pr: $successor_pr,
@@ -478,5 +713,7 @@ jq -n \
     old_base_sha: $old_base_sha,
     old_head_sha: $old_head_sha,
     old_delta: $old_delta[0],
+    main_sha: $main_sha,
+    generated_obsolete: $generated_obsolete[0],
     absorption: $absorption[0]
   }' > "$OUT"

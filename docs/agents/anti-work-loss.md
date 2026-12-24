@@ -95,11 +95,24 @@ comment — the bundle builder emits a kind=obsolete absorption entry for
 such a claim (#8416), so the proof bundle is self-contained); old-only docs/changelog files are a named allowance. A successor
 changed-file subset is **not** proof: the successor may have touched the
 same file while dropping the old delta, so any functional file without
-absorption evidence FAILS as unabsorbed delta. Absorption is judged at
-the successor merge, never against current main: post-merge main
-edits/import rewires do not un-absorb a carried file (the
-#8067/#8073/#8069 simulation failure), and a file that only reached main
-later was not absorbed by this successor. For security/money paths,
+absorption evidence FAILS as unabsorbed delta. Successor absorption is
+judged at the successor merge: post-merge main edits/import rewires do
+not un-absorb a carried file (the #8067/#8073/#8069 simulation
+failure). Mechanical classification (#8478) additionally proves, per
+old functional file and only after successor merged + declared + same
+issue: `main-absorbed` (every old-delta hunk covered in current main,
+incl. a census baseline superseded by newer main; evidence names the
+main sha — closing loses nothing, and it is never mislabelled as
+successor absorption), `archived` / `moved-evolved` (the
+path-mirrored `archive/<path>` / `.deprecated` candidate or a moved
+candidate's text covers every old-delta hunk, `moved_to` named), and
+`obsolete-generated` (the bundle emits a generated evidence record —
+deterministic record id + mechanical facts — and one
+`Obsolete-Approval: record=<id>` comment by someone other than the old
+PR author approves it; approver ≠ proposer on every path, sensitive
+security/money paths included, never bypassed; no hand per-file
+claims, and the record alone never closes). Genuine unabsorbed delta
+still FAILS closed with files named and the harvest path stated. For security/money paths,
 `deleted`/`obsolete` additionally require the equivalence claim to be
 approved by someone other than the proposer (the claim comment's author is
 the approver; approver ≠ proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO

@@ -1,0 +1,3 @@
+### Fixed
+
+- Superseded-PR closure (#8478, under Qunsultant/cfagent#8112) now mechanically classifies every old functional file — `main-absorbed` (old-delta hunks covered in current main, incl. census baseline superseded by newer main), `archived`/`moved-evolved` (archive/moved candidate text covers every hunk), and `obsolete-generated` (bundle-generated evidence record approved by one `Obsolete-Approval: record=<id>` comment, approver != proposer on every path incl. sensitive security/money) — so truly-absorbed PRs close automatically without hand-written per-file claims. Genuine unabsorbed delta still fails closed, named, with harvest path. Scripts-only; `pr-closed.yml` unchanged.
