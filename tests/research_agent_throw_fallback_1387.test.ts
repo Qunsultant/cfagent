@@ -13,7 +13,7 @@
  * REMOVED that fallback (one code base, wired only once: OODA runs
  * on j-stack and nowhere else) — so the thrown dispatch now converts
  * to an error-status child before the incomplete guard, which fails
- * the run with the named `research_agent_turn_incomplete` error
+ * the run with the named `research_executor_run_incomplete` error
  * instead of degrading to a non-engine execution.
  *
  * Issue #5109 Fix 1 narrows (does not remove) the no-direct-call rule:
@@ -39,7 +39,7 @@ const publish = fs.readFileSync(
 
 function dispatchSection(): string {
   const start = publish.indexOf(
-    'executionPath: ResearchExecutionPath = "agent"'
+    'executionPath: ResearchExecutionPath = "executor"'
   );
   expect(start).toBeGreaterThan(-1);
   const guard = publish.indexOf('child.status !== "completed"', start);
@@ -51,7 +51,7 @@ describe("Agent dispatch throw fails the run with a named error (#1387, #6250)",
   const section = dispatchSection();
 
   it("the runAgentTool dispatch is wrapped in try/catch", () => {
-    const toolAt = section.indexOf("runAgentTool(ResearchAgent");
+    const toolAt = section.indexOf("agent.runResearch({");
     expect(toolAt).toBeGreaterThan(-1);
     expect(section.indexOf("try {")).toBeGreaterThan(-1);
     expect(section.indexOf("try {")).toBeLessThan(toolAt);
@@ -61,7 +61,7 @@ describe("Agent dispatch throw fails the run with a named error (#1387, #6250)",
   });
 
   it("a thrown dispatch becomes an error-status child carrying the message", () => {
-    const toolAt = section.indexOf("runAgentTool(ResearchAgent");
+    const toolAt = section.indexOf("agent.runResearch({");
     expect(toolAt).toBeGreaterThan(-1);
     const dispatchSection = section.slice(toolAt);
     expect(dispatchSection).toMatch(/status:\s*"error"/);
@@ -74,28 +74,23 @@ describe("Agent dispatch throw fails the run with a named error (#1387, #6250)",
     // leg's primary execution, not a fallback, and it lives BEFORE the
     // dispatch. The fallback rule stands: the dispatch section itself
     // (from the runAgentTool call to the guard) contains no direct call.
-    const dispatchStart = publish.indexOf("runAgentTool(ResearchAgent");
+    const dispatchStart = publish.indexOf("agent.runResearch({");
     expect(dispatchStart).toBeGreaterThan(-1);
     const guard = publish.indexOf('child.status !== "completed"', dispatchStart);
     expect(guard).toBeGreaterThan(-1);
-    expect(publish.slice(dispatchStart, guard)).not.toContain("agent.runResearch(");
+    expect(publish).not.toContain("deps.runAgentTool");
     const failAt = publish.indexOf("failResearchTask", guard);
     expect(failAt).toBeGreaterThan(guard);
-    const named = publish.indexOf("research_agent_turn_incomplete", guard);
+    const named = publish.indexOf("research_executor_run_incomplete", guard);
     expect(named).toBeGreaterThan(guard);
     expect(named).toBeLessThan(publish.indexOf("return { success: false, error: failure", guard));
   });
 
   it("the feed branch executes the analyze leg on the tenant agent (Fix 1, not a fallback)", () => {
-    const feedStart = publish.indexOf("if (effectiveSelection?.feed)");
-    expect(feedStart).toBeGreaterThan(-1);
-    const dispatchStart = publish.indexOf("runAgentTool(ResearchAgent", feedStart);
-    expect(dispatchStart).toBeGreaterThan(feedStart);
-    const feedSection = publish.slice(feedStart, dispatchStart);
-    expect(feedSection).toContain("agent.runResearch(");
-    expect(feedSection).toContain("feed: effectiveSelection.feed");
-    // The leg's report is read directly, never re-read from getLatest().
-    expect(feedSection).toContain("legReport");
+    // #8468: one deterministic leg; feed/enrich spread in when present.
+    expect(publish).toContain("...(effectiveSelection?.feed ? { feed: effectiveSelection.feed } : {})");
+    expect(publish).toContain("agent.runResearch({");
+    expect(publish).toContain("legReport");
     expect(publish.indexOf("legReport ?? (await agent.getLatest())")).toBeGreaterThan(-1);
   });
 });

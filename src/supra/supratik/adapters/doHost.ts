@@ -108,7 +108,6 @@ function createHostPort(agent: AgentLike): ScheduledAgentHostPort {
       return {
         agentDb: workerEnv.AGENT_DB,
         orchestratorAgent: workerEnv.ORCHESTRATOR_AGENT,
-        researchAgent: workerEnv.RESEARCH_AGENT,
       };
     },
     workerEnv: () => agent.env,
@@ -159,7 +158,6 @@ function createHostPort(agent: AgentLike): ScheduledAgentHostPort {
     },
     lifecycleStart: () => agent.lifecycle.start(),
     runTurn: (input) => agent.runTurn(input),
-    runAgentTool: (cls, options) => agent.runAgentTool(cls, options),
     get keepAliveWhile() {
       return typeof agent.keepAliveWhile === "function"
         ? (work: () => Promise<unknown>) => agent.keepAliveWhile(work)

@@ -67,7 +67,7 @@ import {
   dispatchResearchA2A,
   researchA2AOutcome,
   type ResearchA2AExecutor,
-} from "../src/agents/researchA2aDispatch";
+} from "../src/supra/suprares/core/researchA2aDispatch";
 import {
   REPORT_ASSET_A2A_OPERATIONS,
   dispatchReportAssetA2A,

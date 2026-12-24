@@ -30,14 +30,14 @@ import { createReportConfirmationAdapter } from "../../../data/createReportConfi
 import { resolveSupraSet } from "@supra/set";
 import {
   createResearchScheduleRunDeps,
-  researchAgentForLogin,
+  researchExecutorForHost,
   type ResearchScheduleRunDeps,
 } from "../core/research";
 
 export const scheduledAgentResearchService = {
-  /** Issue #7215 — the ResearchAgent stub for this host (same null rule as the orchestrator: null for a missing/blank/"default" login). */
-  getResearchAgent(this: ScheduledAgentRuntime, userLogin?: string) {
-    return researchAgentForLogin(this.host.bindings.researchAgent, userLogin);
+  /** Issue #7215 — the ResearchExecutor stub for this host (same null rule as the orchestrator: null for a missing/blank/"default" login). */
+  getResearchExecutor(this: ScheduledAgentRuntime, userLogin?: string) {
+    return researchExecutorForHost(this.host.workerEnv(), userLogin);
   },
 
   /**
@@ -103,16 +103,14 @@ export const scheduledAgentResearchService = {
   /**
    * Issue #7215 — the research publish context for this host,
    * mirroring the orchestrator's: env, settings, agent context,
-   * table ensure, ORM, ResearchAgent stub, the SDK's
-   * `runAgentTool`, the HITL flag, and the confirmation writer.
+   * table ensure, ORM, ResearchExecutor stub, the SDK's
    */
   researchPublishContext(this: ScheduledAgentRuntime): ResearchPublishDeps {
     return {
       env: this.host.workerEnv(),
       readSettingRaw: (key) => this.readSettingRaw(key),
       getOrm: () => this.getOrm(),
-      getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
-      runAgentTool: (cls, options) => this.host.runAgentTool(cls as any, options),
+      getResearchExecutor: (userLogin?: string) => this.getResearchExecutor(userLogin),
       getReportDispatchHitl: () => this.getReportDispatchHitl(),
       createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
         this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
@@ -169,7 +167,7 @@ export const scheduledAgentResearchService = {
   directResearchRunDeps(this: ScheduledAgentRuntime): ResearchScheduleRunDeps {
     return createResearchScheduleRunDeps({
       env: this.host.workerEnv(),
-      getResearchAgent: (login: string) => this.getResearchAgent(login),
+      getResearchExecutor: (login: string) => this.getResearchExecutor(login),
       getOrm: () => this.getOrm(),
       readSettingRaw: (key) => this.readSettingRaw(key),
       writeSetting: (key, value) => this.writeSetting(key, value),

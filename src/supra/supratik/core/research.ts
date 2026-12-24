@@ -5,7 +5,7 @@
  * `executeResearchScheduleRun` (src/supra/suprapub/adapters/researchScheduleRun.ts, via @supra/pub/research) runs IN PROCESS on the firing host
  * through the deps below — no `executeScheduleCallback` RPC.
  * The deps are the REAL research deps, not fail-closed defaults:
- * `getResearchAgent` stubs the ResearchAgent DO (the same rule
+ * `getResearchExecutor` stubs the ResearchExecutor DO (the same rule
  * the orchestrator uses — null for a missing/blank/"default"
  * login), and `runResearchAndPublish` is the host's bound publish
  * entry. The engine dispatch runs the job on the workflow
@@ -22,8 +22,8 @@
  * (named follow-up) before the steps behave identically on both
  * hosts.
  */
-import type { ResearchAgent } from "../../../agents/research-agent";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
+import { researchExecutorForLogin, type ResearchExecutor } from "../../suprares/core/researchExecutor";
+import type { Env } from "../../../types";
 import {
   executeResearchScheduleRun,
   type ResearchScheduleRunDeps,
@@ -35,7 +35,7 @@ export type { ResearchScheduleRunDeps };
 /** The host surface the research schedule run executes against. */
 export interface ResearchScheduleRunHost {
   env: ResearchScheduleRunDeps["env"];
-  getResearchAgent: ResearchScheduleRunDeps["getResearchAgent"];
+  getResearchExecutor: ResearchScheduleRunDeps["getResearchExecutor"];
   getOrm: ResearchScheduleRunDeps["getOrm"];
   readSettingRaw: ResearchScheduleRunDeps["readSettingRaw"];
   writeSetting: ResearchScheduleRunDeps["writeSetting"];
@@ -48,7 +48,7 @@ export function createResearchScheduleRunDeps(
 ): ResearchScheduleRunDeps {
   return {
     env: host.env,
-    getResearchAgent: host.getResearchAgent,
+    getResearchExecutor: host.getResearchExecutor,
     getOrm: host.getOrm,
     readSettingRaw: host.readSettingRaw,
     writeSetting: host.writeSetting,
@@ -57,21 +57,15 @@ export function createResearchScheduleRunDeps(
 }
 
 /**
- * The ResearchAgent stub rule, shared by both schedule hosts
+ * The ResearchExecutor stub rule, shared by both schedule hosts
  * (#2327): no identity, no instance. A missing, blank, or
  * retired-literal login resolves NO stub — callers fail closed
  * on the null — instead of silently landing on the shared
  * `research:default` instance.
  */
-export function researchAgentForLogin(
-  namespace: unknown,
+export function researchExecutorForHost(
+  env: Env,
   userLogin?: string,
-): ResearchAgent | null {
-  if (!namespace) return null;
-  const trimmed = typeof userLogin === "string" ? userLogin.trim() : "";
-  if (!trimmed || trimmed === "default") return null;
-  return actorGateway.stub<ResearchAgent>(
-    namespace as never,
-    `research:${trimmed}`,
-  );
+): ResearchExecutor | null {
+  return researchExecutorForLogin(env, userLogin);
 }

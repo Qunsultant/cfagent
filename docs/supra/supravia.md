@@ -276,3 +276,5 @@ schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.
 
 DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

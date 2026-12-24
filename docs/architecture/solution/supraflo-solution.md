@@ -48,3 +48,5 @@ resolves via Worker explicit routes/SupraReg, Trading cutover
 requires draft->approve->settle proof, Scheduled/Orchestrator
 alarms wait on #7605 SupraTik due-dispatch. No class unbinds
 before its successor executes the real path.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

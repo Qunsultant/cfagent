@@ -350,3 +350,5 @@ Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built
 
 DO batch extraction (#8143): `src/config/envBindings.ts` gains `slackWebhookUrl`/`slackSigningSecret` resolvers — the one config port for Slack runtime values, consumed by the Worker Slack dispatch; values still env-sourced, never in code.
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

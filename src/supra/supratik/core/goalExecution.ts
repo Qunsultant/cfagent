@@ -858,7 +858,7 @@ export const scheduledAgentGoalExecutionService = {
     // lifecycle digest and the outcome recorder run in-process on
     // this host; only adaptation and corpus-sync still ride the
     // deprecated orchestrator stub fetch (their stores — the
-    // ResearchAgent track record, the knowledge backfill — have
+    // ResearchExecutor track record, the knowledge backfill — have
     // no Worker door yet; open decisions, #7216/#7217 family).
     await dispatchTickRiders({
       userLogin,

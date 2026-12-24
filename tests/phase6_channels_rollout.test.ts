@@ -780,7 +780,7 @@ function routeCtx(overrides: Partial<ScreenerResearchRouteDeps> = {}, settings =
   const ctx = {
     getScreenerDoors: vi.fn(),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-    getResearchAgent: vi.fn(() => null),
+    getResearchExecutor: vi.fn(() => null),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),
     getOrm: vi.fn(() => orm),
     readSettingRaw: vi.fn((key: string) => settings.get(key) ?? null),
@@ -911,7 +911,7 @@ describe("scheduled research Phase 6 steps (Phase 6)", () => {
     };
     const settings = new Map<string, string>();
     if (paused) settings.set(SCREENING_FLAG_KEYS.scheduledPaused, "on");
-    const built = routeCtx({ getResearchAgent: vi.fn(() => agent as any) }, settings);
+    const built = routeCtx({ getResearchExecutor: vi.fn(() => agent as any) }, settings);
     return { ...built, agent };
   }
 

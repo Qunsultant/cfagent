@@ -317,14 +317,14 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     },
   },
   {
-    id: "agent-as-tool-research",
-    title: "Agent-as-a-tool dispatch runs the ResearchAgent child turn and publishes its fresh report (no fallback)",
-    door: "agent-as-a-tool",
+    id: "executor-research",
+    title: "SupraRes executor dispatch runs research deterministically and publishes its fresh report (no fallback)",
+    door: "chat-turn",
     className: "ResearchAgent",
-    operation: "runAgentTool",
+    operation: "runResearchAndPublish",
     expectation: {
       outcome: "completed",
-      facts: { facetCalls: 1, executionPath: "agent", fallbackRuns: 0 },
+      facts: { facetCalls: 0, executionPath: "executor", fallbackRuns: 0 },
     },
   },
   {

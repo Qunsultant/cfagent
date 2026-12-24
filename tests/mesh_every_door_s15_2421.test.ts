@@ -33,7 +33,7 @@
  *     on the TradingAgent chat door, no raw paid request on the
  *     PaymentsAgent chat door.
  *  7. The agent-as-a-tool column against the only runAgentTool
- *     facet call site in src/ (ResearchAgent, researchPublish.ts).
+ *     facet call site in src/ (ResearchExecutor, researchPublish.ts).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -109,7 +109,7 @@ describe("capability × door census (#2421)", () => {
     expect(capabilityDoor("SandboxAgent", "a2a")?.status).toBe("exposed");
     // #8143 — TickerAgent retired: no door rows remain.
     expect(capabilityDoor("TickerAgent", "a2a")).toBeUndefined();
-    expect(classesExposedOn("agent-as-a-tool")).toEqual(["ResearchAgent"]);
+    expect(classesExposedOn("agent-as-a-tool")).toEqual([]);
     expect(classesExposedOn("a2a")).not.toContain("SessionQuota");
   });
 });
@@ -725,7 +725,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 // ---------------------------------------------------------------------------
 
 describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () => {
-  it("exactly one class is exposed: ResearchAgent, through the one facet call site in src/", () => {
+  it("no class is exposed after #8468: zero runAgentTool call sites in src/", () => {
     const srcFiles = readdirSync(resolve(root, "src"), { recursive: true })
       .map(String)
       .filter((f) => f.endsWith(".ts"));
@@ -733,13 +733,13 @@ describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () 
     for (const rel of srcFiles) {
       const src = read(`src/${rel}`);
       for (const match of src.matchAll(/runAgentTool\(\s*([A-Z]\w*)/g)) {
-        callSites.push(`${rel.replace(/\\/g, "/")}:${match[1]}`);
+        callSites.push(`${rel}:${match[1]}`);
       }
     }
-    expect(callSites).toEqual(["supra/suprapub/adapters/researchPublish.ts:ResearchAgent"]);
+    expect(callSites).toEqual([]);
     const entry = capabilityDoor("ResearchAgent", "agent-as-a-tool")!;
-    expect(entry.status).toBe("exposed");
-    expect(entry.operations).toEqual(["runAgentTool"]);
+    expect(entry.status).toBe("not-exposed");
+    expect(entry.operations).toEqual([]);
   });
 });
 

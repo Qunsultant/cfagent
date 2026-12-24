@@ -62,7 +62,7 @@ export interface A2AResolution {
    * resolving a DO stub. The shell holds no logic, data, schema,
    * or state of its own — it delegates to the capability's doors.
    */
-  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments";
+  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments" | "research";
   /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
@@ -86,13 +86,7 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   // #5828 thin shell: no binding, no instance — Worker dispatch to
   // dispatchScreenerA2A over SupraRes doors (src/a2a/index.ts).
   screener: { workerHandler: "screener" },
-  research: {
-    binding: "RESEARCH_AGENT",
-    instanceName: (env) => {
-      const login = getServiceUserLogin(env);
-      return login ? `research:${login}` : null;
-    },
-  },
+  research: { workerHandler: "research" }, // #8468 SupraRes Worker executor, no DO
   // @deprecated SupraDoc (#7214, decides #7153) — frozen with the class:
   // no new operations, no new callers. Successor is the SupraDoc engine
   // (generate) + the one SupraDoc fetch (reads); repointed only when a

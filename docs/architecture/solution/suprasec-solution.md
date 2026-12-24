@@ -52,3 +52,5 @@ Evidence: `tests/signin_session_unreadable_8463.test.ts` (10 tests:
 verdict mapping, fail-closed codes, authority-side local, reason
 classes, root log event, read-back failure). Delivery proof is the
 owner Docker retest; merged is not delivered.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

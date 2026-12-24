@@ -491,7 +491,7 @@ const PLATFORM_PROVIDED: Array<[string, string, string]> = [
   ["src/server.ts", "Workers ExecutionContext", "async queue("],
   ["src/server.ts", "Workers ExecutionContext", "async email("],
   ["src/agents/aiSearchAgent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
-  ["src/agents/research-agent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
+  ["src/supra/suprares/core/researchExecutor.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/orchestrator.ts", "Agents-SDK AgentContext", 'from "agents"'],
 ];
 

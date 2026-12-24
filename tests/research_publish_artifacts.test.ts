@@ -3,7 +3,7 @@
  * stage's output — it no longer generates.
  *
  * The old generateAndStoreResearchReport (PDF via generateReportStage,
- * workbook/CSV via the ResearchAgent seam, row via
+ * workbook/CSV via the ResearchExecutor seam, row via
  * storeReportAtGeneration) was removed; the generate.apply stage body
  * owns generation + the canonical row, and runResearchAndPublish
  * consumes its publication. The canonical-row pins moved to
@@ -62,7 +62,7 @@ function depsFor(sql: MockSqlStorage) {
     env,
     ensureTables: () => sql as any,
     getOrm: () => ({}) as any,
-    getResearchAgent: () => ({}) as any,
+    getResearchExecutor: () => ({}) as any,
   } as any;
 }
 
@@ -154,7 +154,7 @@ describe("runResearchAndPublish generate stage consumes the stage's publication 
       },
       ensureTables: () => sql as any,
       getOrm: () => ({}) as any,
-      getResearchAgent: () => ({}) as any,
+      getResearchExecutor: () => ({}) as any,
     } as any;
 
     await expect(

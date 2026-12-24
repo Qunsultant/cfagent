@@ -86,7 +86,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export { OrchestratorAgent } from "./server/exports";
 // Issue #8143 — Ticker/Browser/Slack/AiSearch/Sandbox/Payments retired; no entrypoint exports remain.
 export { ScheduledAgent } from "./server/exports";
-export { ResearchAgent } from "./server/exports";
 export { TradingAgent } from "./server/exports";
 export { TradingTradeWorkflow } from "./server/exports";
 export { PaymentWorkflow } from "./server/exports";

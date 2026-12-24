@@ -30,7 +30,7 @@ describe("supraflo slice7 #7948 DO census", () => {
     );
     expect(bound.sort()).toEqual(
       [
-        "OrchestratorAgent", "ResearchAgent", "ScheduledAgent", "TradingAgent",
+        "OrchestratorAgent", "ResearchExecutor", "ScheduledAgent", "TradingAgent",
       ].sort(),
     );
     for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent", "BrowserAgent", "SlackAgent", "AiSearchAgent", "SandboxAgent", "PaymentsAgent"]) {

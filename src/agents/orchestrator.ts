@@ -46,7 +46,7 @@ import { ensureFrameworkQueueIndexes } from "../services/frameworkQueueIndexes";
 
 import { sharedCorrelationService } from "../services/correlationService";
 import { createScreenerDoors, type ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
-import type { ResearchAgent } from "./research-agent";
+import { researchExecutorForLogin, type ResearchExecutor } from "../supra/suprares/core/researchExecutor";
 import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";
 import { isDemoCalibratedChainsEnabled } from "../config/demoMode";
@@ -636,7 +636,7 @@ export class OrchestratorAgent extends PortThink {
             undefined,
             {
               env: this.env,
-              getResearchAgent: (login: string) => this.getResearchAgent(login),
+              getResearchExecutor: (login: string) => this.getResearchExecutor(login),
               getOrm: () => this.getOrm(),
               readSettingRaw: async (key) => this.readSettingRaw(key),
               writeSetting: async (key, value) => this.writeSetting(key, value),
@@ -887,10 +887,10 @@ export class OrchestratorAgent extends PortThink {
     try {
       // Issue #5975 / #6466 — the owner's stored stage modes + limits
       // win over the deployment carriers for this dispatch, same rule
-      // as the manual route. (getResearchAgent is private on this
+      // as the manual route. (getResearchExecutor is private on this
       // class, so the source is the one-method wrapper, not `this`.)
       const researchConfigSource = {
-        getResearchAgent: (login: string) => this.getResearchAgent(login),
+        getResearchExecutor: (login: string) => this.getResearchExecutor(login),
       };
       const storedStageModes = await storedStageModesFor(researchConfigSource, userLogin);
       const storedLimits = await storedResearchLimitsFor(researchConfigSource, userLogin);
@@ -905,7 +905,7 @@ export class OrchestratorAgent extends PortThink {
         // job-pipeline workflow executes the run durably, one step per stage.
         durableEnv: this.env as unknown as Env,
         researchDeps: createAgentResearchStepDeps({
-          getResearchAgent: (login) => this.getResearchAgent(login),
+          getResearchExecutor: (login) => this.getResearchExecutor(login),
           runResearchAndPublish: publish,
           trigger: "scheduled",
         }),
@@ -949,7 +949,7 @@ export class OrchestratorAgent extends PortThink {
       try {
         await runScheduledScreeningSteps({
           userLogin,
-          agent: this.getResearchAgent(userLogin),
+          agent: this.getResearchExecutor(userLogin),
           orm: this.getOrm(),
           // #7577 named exception: screening-flags pair stays DO (own slice).
           readSetting: (key) => this.readSettingRaw(key),
@@ -1296,8 +1296,7 @@ export class OrchestratorAgent extends PortThink {
       env: this.env,
       readSettingRaw: (key) => this.readSettingRawD1(key),
       getOrm: () => this.getOrm(),
-      getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
-      runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
+      getResearchExecutor: (userLogin?: string) => this.getResearchExecutor(userLogin),
       getReportDispatchHitl: async () => {
         const services = resolveSupraSet(this.env);
         return services ? services.getReportDispatchHitl() : true;
@@ -1331,7 +1330,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * ResearchAgent stub (issue #319) — one agent owns options research.
+   * ResearchExecutor stub (issue #319) — one agent owns options research.
    * Per-tenant instance id: research:<userLogin>.
    */
   /** #5976/#7577: research config via SupraSet D1 door (login kept for MCP callers). */
@@ -1342,19 +1341,10 @@ export class OrchestratorAgent extends PortThink {
     return { config: result.config as unknown as Record<string, unknown>, errors: result.errors };
   }
 
-  private getResearchAgent(userLogin?: string): ResearchAgent | null {
-    const ns = this.env.RESEARCH_AGENT;
-    if (!ns) return null;
-    // Issue #2327 (Agent Mesh S3): no identity, no instance. A
-    // missing, blank, or retired-literal login resolves NO stub —
-    // callers fail closed on the null — instead of silently landing
-    // on the shared research:default instance, which attributed
-    // work to a login that is no user.
-    const trimmed = typeof userLogin === "string" ? userLogin.trim() : "";
-    if (!trimmed || trimmed === "default") return null;
-    const login = userLogin as string;
-    // Resolve this user's actor gateway stub.
-    return actorGateway.stub<ResearchAgent>(ns, `research:${login}`);
+  private getResearchExecutor(userLogin?: string): ResearchExecutor | null {
+    // #8468 DO exit: SupraRes Worker executor, composed in-process.
+    // #2327 identity rule preserved by the factory (null = fail closed).
+    return researchExecutorForLogin(this.env, userLogin);
   }
 
   async runResearchAndPublish(
@@ -1386,7 +1376,7 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #6092 - the workflow residency's stage door: feed/enrich run on the
-   * owning ResearchAgent (its history/universe/account deps are bound there),
+   * owning ResearchExecutor (its history/universe/account deps are bound there),
    * not rebuilt in the workflow host.
    */
   async runResearchStage(input: {
@@ -1398,9 +1388,9 @@ export class OrchestratorAgent extends PortThink {
     brokerId?: string;
     mode?: string;
   }): Promise<ResearchFeedStageOutput | ResearchEnrichStageOutput> {
-    const agent = this.getResearchAgent(input.userLogin);
+    const agent = this.getResearchExecutor(input.userLogin);
     if (!agent) {
-      throw new Error("research_stage_unavailable: ResearchAgent binding not configured.");
+      throw new Error("research_stage_unavailable: research identity required.");
     }
     const req = {
       trigger: input.trigger ?? "manual",
@@ -1416,14 +1406,14 @@ export class OrchestratorAgent extends PortThink {
     return agent.runEnrichStage(input.feed, req);
   }
 
-  /** Issue #6092 - the evaluate stage through the owning ResearchAgent. */
+  /** Issue #6092 - the evaluate stage through the owning ResearchExecutor. */
   async runResearchEvaluate(input: {
     runId: string;
     userLogin?: string;
   }): Promise<unknown> {
-    const agent = this.getResearchAgent(input.userLogin);
+    const agent = this.getResearchExecutor(input.userLogin);
     if (!agent) {
-      throw new Error("research_stage_unavailable: ResearchAgent binding not configured.");
+      throw new Error("research_stage_unavailable: research identity required.");
     }
     return agent.evaluateRun(input.runId, input.userLogin ?? "");
   }
@@ -1771,7 +1761,7 @@ export class OrchestratorAgent extends PortThink {
     }
     let researchSwept = 0;
     try {
-      const research = this.getResearchAgent(userLogin);
+      const research = this.getResearchExecutor(userLogin);
       if (research) researchSwept = (await research.sweepStaleResearchTasks()).length;
     } catch (error) {
       structuredLog.warn("orchestrator.stale_research_sweep_failed", {
@@ -1794,7 +1784,7 @@ export class OrchestratorAgent extends PortThink {
     // in its own isolated legs — a prune failure never affects sweeps.
     let researchPruned = 0;
     try {
-      const research = this.getResearchAgent(userLogin);
+      const research = this.getResearchExecutor(userLogin);
       if (research) researchPruned = (await research.pruneExpiredResearchTasks()).length;
     } catch (error) {
       structuredLog.warn("orchestrator.research_retention_prune_failed", {

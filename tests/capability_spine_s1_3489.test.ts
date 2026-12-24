@@ -155,7 +155,7 @@ describe("capability resolution: truthful defaults (#3489)", () => {
   });
 
   it("a non-orchestrator class gets the fleet defaults: substrate enabled, unwired surface not-implemented", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent");
+    const m = resolveAgentCapabilityManifest("ResearchExecutor");
     expect(m.channels.chat.state).toBe("not-implemented");
     expect(m.channels.webhooks.state).toBe("enabled");
     expect(m.channels.slack.state).toBe("not-implemented");
@@ -312,7 +312,7 @@ describe("capability resolution: AGENT_CAPABILITIES_DISABLED (#3489)", () => {
   });
 
   it("a wildcard entry disables the capability for every class", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent", {
+    const m = resolveAgentCapabilityManifest("ResearchExecutor", {
       disabledRaw: "*:lifecycle",
     });
     expect(m.capabilities.lifecycle.state).toBe("disabled-by-config");
@@ -359,7 +359,7 @@ describe("capability resolution: AGENT_CAPABILITIES_DISABLED (#3489)", () => {
   });
 
   it("the override list is read from env when no explicit value is passed", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent", {
+    const m = resolveAgentCapabilityManifest("ResearchExecutor", {
       env: { AGENT_CAPABILITIES_DISABLED: "*:state" },
     });
     expect(m.capabilities.state.state).toBe("disabled-by-config");

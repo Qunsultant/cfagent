@@ -360,3 +360,5 @@ the doors importing the catalogue aggregator.
 
 SupraPub registry operations in the Via door catalogue from the one registry; hand Slack commands deleted for `pub_slack_*` doors.
 DO batch extraction (#8143): search mount dispatches to the Worker AI Search runner instead of a Durable Object binding; session-login threading unchanged.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

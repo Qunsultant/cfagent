@@ -417,7 +417,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/agents/orchestrator.ts:1102 — `research:${login}` (#3185
     //   bridge: mirror provenance label for the reconcile's research
     //   leg, not a mint — the stub at :948 is the addressing site)
-    // - src/agents/research-agent.ts:698,726 — `research:${userLogin}`
+    // - src/supra/suprares/core/researchExecutor.ts:698,726 — `research:${userLogin}`
     //   (#5109: the agent tools delegate to the tenant instance — the
     //   SAME address the orchestrator stubs at :948, not a new mint;
     //   the facet hosting the turn has throwaway storage, so the
@@ -429,7 +429,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   dispatched under, not a new mint; the step needs ctx.jobId and
     //   the canonical id is `research:<runId>`. Count moves 9 -> 10
     //   with this site.)
-    // - src/agents/research-agent.ts:1380 — `research:${login}` (#7225 /
+    // - src/supra/suprares/core/researchExecutor.ts:1380 — `research:${login}` (#7225 /
     //   #7169 D1-primary: the sourceInstance provenance label on the
     //   recordUsageEvent call — the D1 mirror row names its origin; it
     //   reuses the existing `research:<login>` address, mints no new
@@ -448,7 +448,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   id the run was dispatched under, the :199 researchPublish
     //   precedent. Count moves 14 -> 15 with this site.)
     // - src/supra/supratik/core/research.ts:76 — `research:${trimmed}`
-    //   (#7215: the ResearchAgent stub rule shared by both schedule
+    //   (#7215: the ResearchExecutor stub rule shared by both schedule
     //   hosts (#2327) — the SAME `research:<login>` address the
     //   orchestrator stubs, not a new mint. Count moves 15 -> 16
     //   with this site.)
@@ -580,7 +580,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Correlation ids, NOT run identities (12) — one screen run mints
     // several, one per dep-resolution call, so the value cannot be the
     // run's identity; they scope history / universe capture rows:
-    // - src/agents/research-agent.ts:499, 514, 591, 606, 874, 889, 1020,
+    // - src/supra/suprares/core/researchExecutor.ts:499, 514, 591, 606, 874, 889, 1020,
     //   1035 (`resolveYahooHistoryDeps` runId)
     // - src/server/routes/handlers/screenerResearch.ts:1906 (same)
     // - src/services/fitDiscoveryRunner.ts:236 (history), 253 (universe)

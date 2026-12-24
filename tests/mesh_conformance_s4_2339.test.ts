@@ -30,7 +30,7 @@
  * (tests/mesh_g6_workflow_conformance_2409.test.ts): the
  * recovery cells for OrchestratorAgent and TradingAgent are
  * IMPLEMENTED on that evidence. The two GAPs S12 left —
- * ScreenerAgent and ResearchAgent, re-dispositioned to the
+ * ScreenerAgent and ResearchExecutor, re-dispositioned to the
  * programme backlog by #2409 — were closed by the A9/A10 slices
  * (#2733 / #2761, tracker #2708): start-up recovery over each
  * class's own task ledger, terminally marking a dead
@@ -195,7 +195,7 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "ResearchAgent",
+    className: "ResearchExecutor",
     cells: {
       identity: IMPL(
         "Identity arrives per request (ResearchRunRequest.userLogin). Post-S3, explicitResearchLogin (research-agent.ts:89) refuses a missing, blank, or retired-literal login in runResearch (:496) and runDiscovery (:594); evaluateRun/refreshIdeaQuotes resolve from the caller or the run record's recorded owner and decline when neither exists. Behavioral pins: tests/mesh_identity_sweep_s3_2327.test.ts.",
@@ -427,7 +427,7 @@ const MATRIX: MatrixRow[] = [
       recovery: NA("Stateless per call over env configuration, so an eviction has nothing to recover."),
       "sdk-state": NA("No agent state to manage through any API."),
       sessions: IMPL(
-        "Turn-capable: portHooks are set in the constructor (aiSearchAgent.ts:86-99) mirroring ResearchAgent's — the namespace search is a model turn tool as well as a direct method (the agents/tools/ai-search pattern from the reference set), exposed through the MCP door as ai_search_agent_search (#2250).",
+        "Turn-capable: portHooks are set in the constructor (aiSearchAgent.ts:86-99) mirroring ResearchExecutor's — the namespace search is a model turn tool as well as a direct method (the agents/tools/ai-search pattern from the reference set), exposed through the MCP door as ai_search_agent_search (#2250).",
       ),
       routing: IMPL(
         "Binding AI_SEARCH_AGENT (migration v12, #2223); A2A surface aisearch (registry). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the primary path is live and the agent degrades honestly to its REST path when it is unavailable; the MCP path is deliberately unconfigured (owner decision — the instance's public endpoint is unauthenticated and unused) (registry note).",
@@ -657,7 +657,7 @@ describe("identity pins — round 1 (#2339)", () => {
   it("the S3 behavioral identity suite this matrix cites still exists with its describes", () => {
     const s3 = read(S3_SUITE);
     for (const title of [
-      "ResearchAgent identity discipline (#2327)",
+      "ResearchExecutor identity discipline (#2327)",
       "orchestrator research publish entry (#2327)",
       "PaymentsAgent budgetCheck identity (#2327)",
     ]) {
@@ -665,8 +665,8 @@ describe("identity pins — round 1 (#2339)", () => {
     }
   });
 
-  it("ResearchAgent's explicit-login guard is present (post-S3 identity cell)", () => {
-    const src = agentSource("ResearchAgent");
+  it("ResearchExecutor's explicit-login guard is present (post-S3 identity cell)", () => {
+    const src = agentSource("ResearchExecutor");
     expect(src).toContain("explicitResearchLogin");
     expect(src).toContain("Research run requires an explicit userLogin");
   });
@@ -851,10 +851,10 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent and ScreenerAgent (#8143)", () => {
+  it("onStart is defined by exactly OrchestratorAgent, ResearchExecutor and ScreenerAgent (#8143)", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
-      "ResearchAgent",
+      "ResearchExecutor",
       "ScreenerAgent",
     ]);
   });

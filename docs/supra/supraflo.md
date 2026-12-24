@@ -385,3 +385,5 @@ D1 research_runs store, user_login-keyed (one home, duplicate
 retired); census pin tests/research_latest_history_d1_8389.test.ts.
 Remainder per class is tracked on #8389 sub-issues; batch removal
 to zero only with live successors proven (SupraOne §10).
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

@@ -4,7 +4,7 @@
  * PaymentsAgent.
  *
  * G1's discipline is the one the two existing wires already keep
- * (the ScreenerAgent typed stub, the ResearchAgent runAgentTool
+ * (the ScreenerAgent typed stub, the ResearchExecutor runAgentTool
  * dispatch): typed methods, explicit acting identity, honest typed
  * errors. A door resolves identity first, checks gates second,
  * dispatches third (docs/architecture/domains/agentic/doors-and-layers.md
@@ -157,7 +157,7 @@ import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
-// real RPC surfaces (the getScreenerDoors/getResearchAgent cast
+// real RPC surfaces (the getScreenerDoors/getResearchExecutor cast
 // precedent); tests fake the namespace at this boundary.
 // ---------------------------------------------------------------------------
 

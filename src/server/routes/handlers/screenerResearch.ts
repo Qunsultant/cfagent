@@ -69,7 +69,7 @@ import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals"
 import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
-import type { ResearchAgent } from "../../../agents/research-agent";
+import type { ResearchExecutor } from "../../../supra/suprares/core/researchExecutor";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
@@ -110,7 +110,7 @@ async function storedStageModesFor(
   userLogin: string,
 ): Promise<ResearchStageModes | undefined> {
   try {
-    const agent = deps.getResearchAgent?.(userLogin);
+    const agent = deps.getResearchExecutor?.(userLogin);
     if (!agent) return undefined;
     const config = await agent.getResearchConfig();
     return config.stageModes && Object.keys(config.stageModes).length > 0
@@ -141,7 +141,7 @@ async function storedResearchLimitsFor(
   | undefined
 > {
   try {
-    const agent = deps.getResearchAgent?.(userLogin);
+    const agent = deps.getResearchExecutor?.(userLogin);
     if (!agent) return undefined;
     const config = await agent.getResearchConfig();
     const limits: {
@@ -179,8 +179,8 @@ export interface ScreenerResearchRouteDeps {
   getScreenerDoors?(userLogin?: string): ScreenerDoors;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
-  /** ResearchAgent accessor (owner: OrchestratorAgent.getResearchAgent - was `this.getResearchAgent`). */
-  getResearchAgent?(userLogin?: string): ResearchAgent | null;
+  /** ResearchExecutor accessor (owner: OrchestratorAgent.getResearchExecutor - was `this.getResearchExecutor`). */
+  getResearchExecutor?(userLogin?: string): ResearchExecutor | null;
   /** Single-owner research run pipeline (owner: OrchestratorAgent.runResearchAndPublish - was `(t, u) => this.runResearchAndPublish(t, u)`); the #308 canonical store lives inside it. */
   runResearchAndPublish?(
     trigger: "manual" | "scheduled",
@@ -502,10 +502,10 @@ export async function handleScreenerResearchRoutes(
           request.headers.get("x-user-login") ||
           (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent?.(userLogin);
+        const agent = deps.getResearchExecutor?.(userLogin);
         if (!agent) {
           return Response.json(
-            { error: "ResearchAgent binding not configured." },
+            { error: "research identity required." },
             { status: 503 }
           );
         }
@@ -543,10 +543,10 @@ export async function handleScreenerResearchRoutes(
           request.headers.get("x-user-login") ||
           (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent?.(userLogin);
+        const agent = deps.getResearchExecutor?.(userLogin);
         if (!agent) {
           return Response.json(
-            { error: "ResearchAgent binding not configured." },
+            { error: "research identity required." },
             { status: 503 }
           );
         }
@@ -582,10 +582,10 @@ export async function handleScreenerResearchRoutes(
           request.headers.get("x-user-login") ||
           (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent?.(userLogin);
+        const agent = deps.getResearchExecutor?.(userLogin);
         if (!agent) {
           return Response.json(
-            { error: "ResearchAgent binding not configured." },
+            { error: "research identity required." },
             { status: 503 }
           );
         }
@@ -681,7 +681,7 @@ export async function handleScreenerResearchRoutes(
           // builder the MCP host also uses; the route no longer carries its
           // own copy of the OODA stage wiring.
           researchDeps: createAgentResearchStepDeps({
-            getResearchAgent: (login) => deps.getResearchAgent?.(login),
+            getResearchExecutor: (login) => deps.getResearchExecutor?.(login),
             runResearchAndPublish: runResearchAndPublish,
           }),
           execute: (runCtx) =>
@@ -779,7 +779,7 @@ export async function handleScreenerResearchRoutes(
               );
             },
             runEvaluateStage: async (evalCtx) => {
-              const agent = deps.getResearchAgent?.(evalCtx.userLogin);
+              const agent = deps.getResearchExecutor?.(evalCtx.userLogin);
               if (!agent?.evaluateRun) return null;
               return (await agent.evaluateRun(evalCtx.runId, evalCtx.userLogin)) as any;
             },
@@ -797,14 +797,14 @@ export async function handleScreenerResearchRoutes(
     // Latest + history (trigger-labeled; one view serves both run types).
     if (path.endsWith("/research/latest") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) return Response.json({ latest: null });
       const latest = await agent.getLatest();
       return Response.json({ latest });
     }
     if (path.endsWith("/research/history") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) return Response.json({ history: [] });
       const history = await agent.getHistory();
       return Response.json({ history });
@@ -812,9 +812,9 @@ export async function handleScreenerResearchRoutes(
     // Issue #340: track record — published ideas joined to evaluations.
     if (path.endsWith("/research/track-record") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const trackRecord = await agent.getTrackRecord();
       return Response.json({ trackRecord });
@@ -827,9 +827,9 @@ export async function handleScreenerResearchRoutes(
     // weights (those stay behind #17's reviewed-config rule).
     if (path.endsWith("/research/track-record/calibration") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const { buildCalibrationFromTrackRecord } = await import("../../../services/calibrationReport");
       const trackRecord = await agent.getTrackRecord();
@@ -842,9 +842,9 @@ export async function handleScreenerResearchRoutes(
     // production consumption stays behind #17's reviewed-config rule.
     if (path.endsWith("/adaptation/weights") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const { buildWeightPolicyEvaluation } = await import("../../../services/strategyWeightsV2");
       const trackRecord = await agent.getTrackRecord();
@@ -869,9 +869,9 @@ export async function handleScreenerResearchRoutes(
     // via #755's seam.
     if (path.endsWith("/adaptation/weights/run") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const body = (await request.json().catch(() => null)) as { force?: boolean } | null;
       // Consolidation #1257 flip (C5's flag is retired): the v2
@@ -1210,9 +1210,9 @@ export async function handleScreenerResearchRoutes(
     // Typed filter/config API (amendment 1; mirrors the #277 settings pattern).
     if (path.endsWith("/research/settings") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const config = await agent.getResearchConfig();
       // Issue #6032 — the accepted set is served with the settings so the
@@ -1232,9 +1232,9 @@ export async function handleScreenerResearchRoutes(
     }
     if (path.endsWith("/research/settings") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const patch = (await request.json().catch(() => null)) as Partial<import("../../../services/researchConfig").ResearchConfig> | null;
       const out = await agent.saveConfig(patch ?? {});
@@ -1249,9 +1249,9 @@ export async function handleScreenerResearchRoutes(
     // §9 evaluation pass over a published run.
     if (path.endsWith("/research/evaluate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent?.(userLogin);
+      const agent = deps.getResearchExecutor?.(userLogin);
       if (!agent) {
-        return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
+        return Response.json({ error: "research identity required." }, { status: 503 });
       }
       const body = (await request.json().catch(() => null)) as { runId?: string } | null;
       if (!body?.runId) {

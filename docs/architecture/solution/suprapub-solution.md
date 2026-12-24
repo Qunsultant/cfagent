@@ -229,3 +229,5 @@ screening-activity recorder, D1-only confirmations). Every
 unbound-D1 path fails closed by name; no memory/DO fallback, no
 data migration. Enforcement: `tests/suprapub_zero_do_7884.test.ts`
 plus the registry/Set/schema-UI suites.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
