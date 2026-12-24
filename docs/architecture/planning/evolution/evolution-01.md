@@ -1,7 +1,7 @@
 # Architectural Evolution Strategy — Evolution-01
 
 **Status:** Approved Architectural Roadmap
-**Document ID:** `docs/architecture/evolution/evolution-01.md`
+**Document ID:** `docs/architecture/planning/evolution/evolution-01.md`
 **Authority:** Cloudflare Agent Platform Architecture Board / CAIO Mandate
 **Baseline Commit:** `e6d80a0` (main)
 

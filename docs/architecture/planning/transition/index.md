@@ -5,7 +5,7 @@ status: active
 issue: "#8051"
 ---
 
-# docs/architecture/transition/ index
+# docs/architecture/planning/transition/ index
 
 <!-- BEGIN GENERATED DOCUMENT INDEX (#8051) -->
 

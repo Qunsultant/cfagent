@@ -25,4 +25,4 @@ Dated plans (docs/plans/), deprecation records (transition/, adr/deprecations/).
 
 ## Relations
 
-transition/, strategy/. Overall structure: [architecture README](../README.md).
+transition/, strategy/. Overall structure: [architecture README](../../README.md).

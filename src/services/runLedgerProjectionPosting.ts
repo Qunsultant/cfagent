@@ -6,6 +6,6 @@
  * This file is a frozen stub: no implementation, no callers, no
  * exports. Do not add consumers. Deletion needs zero consumers plus
  * an owner decision plus a gate amendment (gitops §22); recorded in
- * docs/architecture/transition/deprecations.md (#6101).
+ * docs/architecture/planning/transition/deprecations.md (#6101).
  */
 export {};

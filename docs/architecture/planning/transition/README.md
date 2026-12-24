@@ -25,4 +25,4 @@ ADR deprecation decisions (adr/deprecations/), dated plans.
 
 ## Relations
 
-evolution/, adr/deprecations/. Overall structure: [architecture README](../README.md).
+evolution/, adr/deprecations/. Overall structure: [architecture README](../../README.md).

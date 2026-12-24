@@ -270,7 +270,7 @@ researcher.
   and `src/workflows/startScheduledShardedChain.deprecated.ts`
   exist in the tree and are referenced by NO code — only by docs
   (the deprecation ledger
-  `docs/architecture/transition/deprecations.md:43,195` and the
+  `docs/architecture/planning/transition/deprecations.md:43,195` and the
   lifecycle doc). No `src/` file imports either.
 - **Evidence:** grep for both filenames across `src/` returns
   no importers; the only hits are the two docs above.

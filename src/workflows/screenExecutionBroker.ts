@@ -345,5 +345,5 @@ export async function startStockScreenWorkflowOrNull(args: {
  * `ScheduledTasksService.autonomousMarketScreenSharded` with
  * `jobId = chainId`. The chain start itself is frozen, not deleted
  * (see the deprecation ledger:
- * `docs/architecture/transition/deprecations.md`).
+ * `docs/architecture/planning/transition/deprecations.md`).
  */

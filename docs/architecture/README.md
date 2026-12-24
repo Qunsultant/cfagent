@@ -27,7 +27,7 @@ its purpose, and how the domains relate.
 - [data/](domains/data/README.md) — Data architecture: stores, flows, ownership, retention.
 - [design/](design/README.md) — Design documents: how specific capabilities/features are designed.
 - [enterprise/](enterprise/README.md) — Enterprise architecture: overall target structure (ADD).
-- [evolution/](evolution/README.md) — Architecture evolution: how the architecture changes over time.
+- [evolution/](planning/evolution/README.md) — Architecture evolution: how the architecture changes over time.
 - [frameworks/](foundations/frameworks/README.md) — Frameworks: structured ways of thinking/building.
 - [guidelines/](foundations/guidelines/README.md) — Guidelines: advice with rationale, not enforceable rules.
 - [infrastructure/](domains/infrastructure/README.md) — Infrastructure architecture: platform/runtime structure.
@@ -36,7 +36,7 @@ its purpose, and how the domains relate.
 - [observability/](domains/observability/README.md) — Observability architecture: telemetry, tracing, audit signals.
 - [patterns/](foundations/patterns/README.md) — Proven reusable solutions to recurring problems.
 - [performance/](domains/performance/README.md) — Performance architecture and analysis.
-- [plan/](plan/README.md) — Architecture planning artifacts (not delivery plans).
+- [plan/](planning/plan/README.md) — Architecture planning artifacts (not delivery plans).
 - [platform/](domains/platform/README.md) — Platform architecture: SupraHub platform structure.
 - [principles/](foundations/principles/README.md) — Architectural principles: rules that must always hold.
 - [privacy/](domains/privacy/README.md) — Privacy architecture.
@@ -50,7 +50,7 @@ its purpose, and how the domains relate.
 - [strategy/](foundations/strategy/README.md) — Architecture strategy.
 - [survey/](survey/README.md) — Surveys: dated research/snapshot records.
 - [technical/](technical/README.md) — The one vendor/technology home. No architecture lives here.
-- [transition/](transition/README.md) — Transition architecture: deprecations and migration state.
+- [transition/](planning/transition/README.md) — Transition architecture: deprecations and migration state.
 
 ## How the domains relate
 

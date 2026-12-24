@@ -25,4 +25,4 @@ Delivery/completion plans (docs/plans/ — last reorganization item).
 
 ## Relations
 
-strategy/, enterprise/. Overall structure: [architecture README](../README.md).
+strategy/, enterprise/. Overall structure: [architecture README](../../README.md).

@@ -1,7 +1,7 @@
 # Architectural Implementation Plan — Plan-01
 
 **Status:** Approved Implementation Roadmap
-**Document ID:** `docs/architecture/plan/plan-01.md`
+**Document ID:** `docs/architecture/planning/plan/plan-01.md`
 **Authority:** Cloudflare Agent Platform Engineering Lead & Architecture Board
 **Baseline Commit:** `e6d80a0` (main)
 

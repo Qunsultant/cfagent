@@ -4,7 +4,7 @@
  * created pre-deploy only; there is no runtime recreate. This file
  * is FROZEN: no new features, no new consumers; delete only when
  * it has zero consumers and the owner decides (see
- * `docs/architecture/transition/deprecations.md`).
+ * `docs/architecture/planning/transition/deprecations.md`).
  */
 
 /**

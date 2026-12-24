@@ -18,14 +18,14 @@ export { ROUTE_SCHEMAS };
 /**
  * @deprecated Temporary bridge placeholder (#7388). Use the per-field z.object schemas in this file instead.
  * Deleted at the end of #7388 Phase A once no route file references it (see
- * docs/architecture/transition/deprecations.md).
+ * docs/architecture/planning/transition/deprecations.md).
  */
 export const GenericDomainRecordSchema = z.record(z.string(), z.unknown());
 
 /**
  * @deprecated Temporary bridge placeholder (#7388). Use the per-field z.object schemas in this file instead.
  * Deleted at the end of #7388 Phase A once no route file references it (see
- * docs/architecture/transition/deprecations.md).
+ * docs/architecture/planning/transition/deprecations.md).
  */
 export const GenericDomainRequestSchema = z.record(z.string(), z.unknown());
 
