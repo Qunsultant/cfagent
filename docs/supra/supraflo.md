@@ -16,7 +16,7 @@ reachable from production composition (#7174).
 [`supraflo-exe.md`](supraflo-exe.md) (one execution tree per run, the id convention).
 **Program tracking:** [`supraflo-r2-parity.md`](supraflo-r2-parity.md) (#6783).
 **Engine account (linked neighbour):**
-[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
 
 This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
@@ -331,7 +331,7 @@ seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 
-**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 ## Login OOM bounding, minimal (#7916)
 

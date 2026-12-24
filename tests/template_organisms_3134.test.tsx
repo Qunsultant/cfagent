@@ -144,7 +144,7 @@ describe("WorkspaceGrid breakpoints + rule of three (#3134, §1.6b)", () => {
 
   it("the breakpoint scale is named in the spec (§1.6b)", () => {
     const spec = readFileSync(
-      join(process.cwd(), "docs/architecture/UX/consolidated-design-system.md"),
+      join(process.cwd(), "docs/architecture/domains/UX/consolidated-design-system.md"),
       "utf8",
     ).replace(/\s+/g, " ");
     expect(spec).toContain("compact <900px");

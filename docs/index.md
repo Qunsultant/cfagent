@@ -72,10 +72,10 @@ the agentic standard.
 | Kind | Document |
 |---|---|
 | Overall architecture | [architecture/enterprise/ADD.md](architecture/enterprise/ADD.md) (§16 consolidated target architecture; §10.1 fifteen-factor numbering authority) |
-| Agentic architecture | [architecture/agentic/agentic-architecture.md](architecture/agentic/agentic-architecture.md) (§11 consolidated agentic structure) |
+| Agentic architecture | [architecture/agentic/agentic-architecture.md](architecture/domains/agentic/agentic-architecture.md) (§11 consolidated agentic structure) |
 | Agentic product design | [architecture/solution/agentic-product-solution.md](architecture/solution/agentic-product-solution.md) |
 | UX design | [architecture/solution/ux-solution.md](architecture/solution/ux-solution.md) |
-| UX architecture | [architecture/UX/ux-architecture.md](architecture/UX/ux-architecture.md) |
+| UX architecture | [architecture/UX/ux-architecture.md](architecture/domains/UX/ux-architecture.md) |
 | Enforceable rules | [architecture/standards/standards.md](architecture/standards/standards.md) catalogue, one standard per aspect |
 
 ## Architecture taxonomy
@@ -106,21 +106,21 @@ No document sits loose at the `docs/` root (only this index) or at the
 
 | Document | Home |
 |---|---|
-| Analysis and execution workflows | [architecture/business/analysis-and-execution-workflows.md](architecture/business/analysis-and-execution-workflows.md) |
-| Broker parity matrix | [architecture/business/broker-parity-matrix.md](architecture/business/broker-parity-matrix.md) |
+| Analysis and execution workflows | [architecture/business/analysis-and-execution-workflows.md](architecture/domains/business/analysis-and-execution-workflows.md) |
+| Broker parity matrix | [architecture/business/broker-parity-matrix.md](architecture/domains/business/broker-parity-matrix.md) |
 | Scheduling and engine tuning (technical) | [architecture/technical/scheduling-and-engine-tuning.md](architecture/technical/scheduling-and-engine-tuning.md) |
 | System configuration tiers and models (technical) | [architecture/technical/system-config-tiers-and-models.md](architecture/technical/system-config-tiers-and-models.md) |
 | Compliance review / financial disclaimer | [compliance/compliance.md](compliance/compliance.md); [compliance/disclaimer.md](compliance/disclaimer.md) |
-| External APIs and endpoints directory | [architecture/integration/external-apis-and-endpoints-directory.md](architecture/integration/external-apis-and-endpoints-directory.md) |
-| Observability | [architecture/observability/observability.md](architecture/observability/observability.md) |
-| Threat model | [architecture/security/threat-model.md](architecture/security/threat-model.md) |
-| Asynchronous capability execution | [architecture/platform/async-capabilities.md](architecture/platform/async-capabilities.md) |
-| Autopilot policy enforcement | [architecture/agentic/autopilot-policy-enforcement.md](architecture/agentic/autopilot-policy-enforcement.md) |
-| Knowledge-corpus seed manifest | [architecture/data/knowledge-corpus-seed-manifest.json](architecture/data/knowledge-corpus-seed-manifest.json) |
-| Selective testing strategy | [architecture/cicd/selective-testing-strategy.md](architecture/cicd/selective-testing-strategy.md) |
+| External APIs and endpoints directory | [architecture/integration/external-apis-and-endpoints-directory.md](architecture/domains/integration/external-apis-and-endpoints-directory.md) |
+| Observability | [architecture/observability/observability.md](architecture/domains/observability/observability.md) |
+| Threat model | [architecture/security/threat-model.md](architecture/domains/security/threat-model.md) |
+| Asynchronous capability execution | [architecture/platform/async-capabilities.md](architecture/domains/platform/async-capabilities.md) |
+| Autopilot policy enforcement | [architecture/agentic/autopilot-policy-enforcement.md](architecture/domains/agentic/autopilot-policy-enforcement.md) |
+| Knowledge-corpus seed manifest | [architecture/data/knowledge-corpus-seed-manifest.json](architecture/domains/data/knowledge-corpus-seed-manifest.json) |
+| Selective testing strategy | [architecture/cicd/selective-testing-strategy.md](architecture/domains/cicd/selective-testing-strategy.md) |
 | Feed-run residency and scheduled silence | [architecture/solution/supratik-solution.md](architecture/solution/supratik-solution.md) |
 | One-Way Register | [architecture/enterprise/one-way-register.md](architecture/enterprise/one-way-register.md) |
-| Server refactor contract | [architecture/application/server-refactor-contract.md](architecture/application/server-refactor-contract.md) |
+| Server refactor contract | [architecture/application/server-refactor-contract.md](architecture/domains/application/server-refactor-contract.md) |
 | Quota plan (move only; plans reorganization is the last item) | [plans/KV_QUOTA_PLAN.md](plans/KV_QUOTA_PLAN.md) |
 
 ## Hubs
@@ -137,16 +137,16 @@ SecHub is the first instance of this pattern; every other hub follows it.
 
 | Hub | Owner lane | Plans | Architecture | Design | Hub | Fleet memory | Status |
 |---|---|---|---|---|---|---|---|
-| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/solution/sechub-solution.md](architecture/solution/sechub-solution.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
+| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/domains/security/sechub-architecture.md) | [architecture/solution/sechub-solution.md](architecture/solution/sechub-solution.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
 | OrgHub | CEO-aimp | `plans/orghub-plans.md` | `architecture/strategy/orghub-architecture.md` | `architecture/solution/orghub-solution.md` | [supra/hubs/orghub.md](supra/hubs/orghub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
 | TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/solution/tekhub-solution.md` | [supra/hubs/tekhub.md](supra/hubs/tekhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
 | FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/solution/finhub-solution.md` | — | — | Follows SecHub pattern |
 | OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/solution/opshub-solution.md` | [supra/hubs/opshub.md](supra/hubs/opshub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
 | ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/solution/exphub-solution.md` | [supra/hubs/exphub.md](supra/hubs/exphub.md) | — | Follows SecHub pattern |
-| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/solution/wishub-solution.md` | — | — | Follows SecHub pattern |
+| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/domains/data/wishub-architecture.md` | `architecture/solution/wishub-solution.md` | — | — | Follows SecHub pattern |
 | InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/solution/invhub-solution.md` | [supra/hubs/invhub.md](supra/hubs/invhub.md) | — | Follows SecHub pattern |
 | GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/solution/grchub-solution.md` | — | — | Follows SecHub pattern |
-| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/solution/bizhub-solution.md` | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
+| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/domains/business/bizhub-architecture.md` | `architecture/solution/bizhub-solution.md` | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | — | Hub document consolidated 2026-12-22 (#8051) |
 | RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/solution/rsihub-solution.md` | — | — | Follows SecHub pattern |
 
 A hub row is added (or its status changed from "follows" to linked) in the
@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 85. Documents listed in folder indexes: 774.
+Folders: 87. Documents listed in folder indexes: 776.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -241,7 +241,6 @@ Folders: 85. Documents listed in folder indexes: 774.
 | docs/agents/fleet-memory/ | 4 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
 | docs/agents/supraops/ | 7 | [agents/supraops/index.md](agents/supraops/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
-| docs/architecture/UX/ | 15 | [architecture/UX/index.md](architecture/UX/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
 | docs/architecture/adr/UX/ | 3 | [architecture/adr/UX/index.md](architecture/adr/UX/index.md) |
 | docs/architecture/adr/agentic/ | 5 | [architecture/adr/agentic/index.md](architecture/adr/agentic/index.md) |
@@ -256,42 +255,45 @@ Folders: 85. Documents listed in folder indexes: 774.
 | docs/architecture/adr/quality/ | 2 | [architecture/adr/quality/index.md](architecture/adr/quality/index.md) |
 | docs/architecture/adr/scheduling/ | 6 | [architecture/adr/scheduling/index.md](architecture/adr/scheduling/index.md) |
 | docs/architecture/adr/security/ | 6 | [architecture/adr/security/index.md](architecture/adr/security/index.md) |
-| docs/architecture/agentic/ | 26 | [architecture/agentic/index.md](architecture/agentic/index.md) |
-| docs/architecture/application/ | 11 | [architecture/application/index.md](architecture/application/index.md) |
 | docs/architecture/approaches/ | 1 | [architecture/approaches/index.md](architecture/approaches/index.md) |
 | docs/architecture/blocks/ | 3 | [architecture/blocks/index.md](architecture/blocks/index.md) |
 | docs/architecture/blueprints/ | 3 | [architecture/blueprints/index.md](architecture/blueprints/index.md) |
-| docs/architecture/business/ | 20 | [architecture/business/index.md](architecture/business/index.md) |
-| docs/architecture/business/assessment/ | 2 | [architecture/business/assessment/index.md](architecture/business/assessment/index.md) |
-| docs/architecture/cicd/ | 3 | [architecture/cicd/index.md](architecture/cicd/index.md) |
-| docs/architecture/code/ | 21 | [architecture/code/index.md](architecture/code/index.md) |
-| docs/architecture/data/ | 19 | [architecture/data/index.md](architecture/data/index.md) |
-| docs/architecture/data/assessment/ | 2 | [architecture/data/assessment/index.md](architecture/data/assessment/index.md) |
+| docs/architecture/domains/ | 1 | [architecture/domains/index.md](architecture/domains/index.md) |
+| docs/architecture/domains/UX/ | 15 | [architecture/domains/UX/index.md](architecture/domains/UX/index.md) |
+| docs/architecture/domains/agentic/ | 26 | [architecture/domains/agentic/index.md](architecture/domains/agentic/index.md) |
+| docs/architecture/domains/application/ | 11 | [architecture/domains/application/index.md](architecture/domains/application/index.md) |
+| docs/architecture/domains/business/ | 20 | [architecture/domains/business/index.md](architecture/domains/business/index.md) |
+| docs/architecture/domains/business/assessment/ | 2 | [architecture/domains/business/assessment/index.md](architecture/domains/business/assessment/index.md) |
+| docs/architecture/domains/cicd/ | 3 | [architecture/domains/cicd/index.md](architecture/domains/cicd/index.md) |
+| docs/architecture/domains/code/ | 21 | [architecture/domains/code/index.md](architecture/domains/code/index.md) |
+| docs/architecture/domains/data/ | 19 | [architecture/domains/data/index.md](architecture/domains/data/index.md) |
+| docs/architecture/domains/data/assessment/ | 2 | [architecture/domains/data/assessment/index.md](architecture/domains/data/assessment/index.md) |
+| docs/architecture/domains/infrastructure/ | 4 | [architecture/domains/infrastructure/index.md](architecture/domains/infrastructure/index.md) |
+| docs/architecture/domains/infrastructure/deployment/ | 1 | [architecture/domains/infrastructure/deployment/index.md](architecture/domains/infrastructure/deployment/index.md) |
+| docs/architecture/domains/integration/ | 3 | [architecture/domains/integration/index.md](architecture/domains/integration/index.md) |
+| docs/architecture/domains/network/ | 2 | [architecture/domains/network/index.md](architecture/domains/network/index.md) |
+| docs/architecture/domains/observability/ | 6 | [architecture/domains/observability/index.md](architecture/domains/observability/index.md) |
+| docs/architecture/domains/performance/ | 4 | [architecture/domains/performance/index.md](architecture/domains/performance/index.md) |
+| docs/architecture/domains/platform/ | 3 | [architecture/domains/platform/index.md](architecture/domains/platform/index.md) |
+| docs/architecture/domains/privacy/ | 2 | [architecture/domains/privacy/index.md](architecture/domains/privacy/index.md) |
+| docs/architecture/domains/privacy/assessment/ | 2 | [architecture/domains/privacy/assessment/index.md](architecture/domains/privacy/assessment/index.md) |
+| docs/architecture/domains/product/ | 7 | [architecture/domains/product/index.md](architecture/domains/product/index.md) |
+| docs/architecture/domains/product/assessment/ | 2 | [architecture/domains/product/assessment/index.md](architecture/domains/product/assessment/index.md) |
+| docs/architecture/domains/quality/ | 2 | [architecture/domains/quality/index.md](architecture/domains/quality/index.md) |
+| docs/architecture/domains/security/ | 3 | [architecture/domains/security/index.md](architecture/domains/security/index.md) |
+| docs/architecture/domains/security/todo/ | 1 | [architecture/domains/security/todo/index.md](architecture/domains/security/todo/index.md) |
+| docs/architecture/domains/security/todo/measurements/ | 4 | [architecture/domains/security/todo/measurements/index.md](architecture/domains/security/todo/measurements/index.md) |
+| docs/architecture/domains/security/todo/other-lane/ | 16 | [architecture/domains/security/todo/other-lane/index.md](architecture/domains/security/todo/other-lane/index.md) |
+| docs/architecture/domains/security/todo/records/ | 15 | [architecture/domains/security/todo/records/index.md](architecture/domains/security/todo/records/index.md) |
 | docs/architecture/enterprise/ | 9 | [architecture/enterprise/index.md](architecture/enterprise/index.md) |
 | docs/architecture/enterprise/assessment/ | 4 | [architecture/enterprise/assessment/index.md](architecture/enterprise/assessment/index.md) |
 | docs/architecture/evolution/ | 2 | [architecture/evolution/index.md](architecture/evolution/index.md) |
 | docs/architecture/frameworks/ | 1 | [architecture/frameworks/index.md](architecture/frameworks/index.md) |
 | docs/architecture/guidelines/ | 2 | [architecture/guidelines/index.md](architecture/guidelines/index.md) |
-| docs/architecture/infrastructure/ | 4 | [architecture/infrastructure/index.md](architecture/infrastructure/index.md) |
-| docs/architecture/integration/ | 3 | [architecture/integration/index.md](architecture/integration/index.md) |
-| docs/architecture/network/ | 2 | [architecture/network/index.md](architecture/network/index.md) |
-| docs/architecture/observability/ | 6 | [architecture/observability/index.md](architecture/observability/index.md) |
 | docs/architecture/patterns/ | 1 | [architecture/patterns/index.md](architecture/patterns/index.md) |
-| docs/architecture/performance/ | 4 | [architecture/performance/index.md](architecture/performance/index.md) |
 | docs/architecture/plan/ | 2 | [architecture/plan/index.md](architecture/plan/index.md) |
-| docs/architecture/platform/ | 3 | [architecture/platform/index.md](architecture/platform/index.md) |
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
-| docs/architecture/privacy/ | 2 | [architecture/privacy/index.md](architecture/privacy/index.md) |
-| docs/architecture/privacy/assessment/ | 2 | [architecture/privacy/assessment/index.md](architecture/privacy/assessment/index.md) |
-| docs/architecture/product/ | 7 | [architecture/product/index.md](architecture/product/index.md) |
-| docs/architecture/product/assessment/ | 2 | [architecture/product/assessment/index.md](architecture/product/assessment/index.md) |
-| docs/architecture/quality/ | 2 | [architecture/quality/index.md](architecture/quality/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
-| docs/architecture/security/ | 3 | [architecture/security/index.md](architecture/security/index.md) |
-| docs/architecture/security/todo/ | 1 | [architecture/security/todo/index.md](architecture/security/todo/index.md) |
-| docs/architecture/security/todo/measurements/ | 4 | [architecture/security/todo/measurements/index.md](architecture/security/todo/measurements/index.md) |
-| docs/architecture/security/todo/other-lane/ | 16 | [architecture/security/todo/other-lane/index.md](architecture/security/todo/other-lane/index.md) |
-| docs/architecture/security/todo/records/ | 15 | [architecture/security/todo/records/index.md](architecture/security/todo/records/index.md) |
 | docs/architecture/solution/ | 33 | [architecture/solution/index.md](architecture/solution/index.md) |
 | docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
