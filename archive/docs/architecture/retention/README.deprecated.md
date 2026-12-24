@@ -1,3 +1,13 @@
+# Deprecated — README.md (taxonomy migration)
+
+> **Deprecated 2026-12-23 (architecture taxonomy migration, #8051).**
+> Retention is data architecture; the retention/ folder is deleted, retention-1766.md moved to data/retention.md.
+> Successor: `docs/architecture/data/retention.md`.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/data/retention.md
+
+---
+
 ---
 type: index
 owner: CEO-aimp

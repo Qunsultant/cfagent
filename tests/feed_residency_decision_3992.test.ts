@@ -5,7 +5,7 @@
  * residency for feed runs, and by #6715, which made residency
  * configuration-driven with workflow/R2 the preferred default.
  *
- * The decision doc (docs/architecture/scheduling/feed-run-residency-and-scheduled-
+ * The decision doc (docs/architecture/solution/feed-run-residency-and-scheduled-
  * silence-3992.md) records: feed jobs execute in workflow residency
  * by default, dispatched by the Worker-side pipeline dispatcher
  * as control plane; host/R1 and in-memory/R3 are selectable through
@@ -37,7 +37,7 @@ import { join } from "node:path";
 
 const DOC = join(
   process.cwd(),
-  "docs/architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md",
+  "docs/architecture/solution/supratik-solution.md",
 );
 
 const read = (p: string) => readFileSync(p, "utf8");

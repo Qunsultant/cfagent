@@ -1,3 +1,13 @@
+# Deprecated — feed-run-residency-and-scheduled-silence-3992.md (taxonomy migration)
+
+> **Deprecated 2026-12-23 (architecture taxonomy migration, #8051).**
+> Consolidated verbatim into SupraTik solution document.
+> Successor: `docs/architecture/solution/supratik-solution.md`.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/solution/supratik-solution.md
+
+---
+
 # Feed-run residency and scheduled-silence decision (#3992 PR-5)
 
 Issue #3992, PR-5 of 5 — the closing slice of the repair for the #3976

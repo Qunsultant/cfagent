@@ -16,7 +16,7 @@ instead of inventing one.
 read surface is documented in
 [`docs/architecture/product/workflow-runs.md`](../agents/workflow-runs.md); the
 ledger's inventory and the S1–S4 slice history live in
-[`docs/architecture/scheduling/3121-s0-inventory.md`](../architecture/scheduling/3121-s0-inventory.md);
+[`docs/architecture/solution/supratik-solution.md`](../architecture/solution/supratik-solution.md);
 stuck-run handling is in
 [`runbook/stuck-runs.md`](runbook/stuck-runs.md). This doc links to
 them rather than duplicating them.

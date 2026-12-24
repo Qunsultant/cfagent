@@ -597,7 +597,7 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
 
 describe("3124-P07 §9 map", () => {
   it("the S0 inventory gains a §9.9 section with the #3124 rows, all complete", () => {
-    const inventory = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const inventory = source("docs/architecture/solution/supratik-solution.md");
     expect(inventory).toContain("### 9.9 Phase 2 #3124 optimization");
     expect(inventory).toContain("Single evaluation scan");
     expect(inventory).toContain("Single ledger read path");

@@ -65,7 +65,7 @@ The filed Medium assumed "ports + stage checkpoint/unit adapters". The adapters 
 | Ledger `trigger` | `JobRunLedgerTrigger` (`src/data/jobRunRecordPorts.ts:66`) | `"scheduled" \| "manual" \| "worker-cron" \| "async-chain" \| "unknown"` | `LEDGER_TRIGGERS` + `isLedgerTrigger` + `resolveLedgerTrigger` (`src/services/consolidatedScheduling.ts:72-112`); derived from `triggeredBy` when not stamped explicitly; "unknown" is legacy-rows-only |
 | (Separate ledger — out of scope pending ruling) | `WorkflowRunTrigger` (`src/supra/supraflo/core/workflowRuns.ts:81`) | `"manual" \| "scheduled" \| "autonomous" \| "webhook" \| "agent" \| "unknown"` | Workflow runs (ThinkWorkflow residency), surfaced in `WorkflowRunsPanel.tsx` (filter enumerates scheduled/manual/autonomous/webhook/unknown) |
 
-The O4 decision (`docs/architecture/scheduling/3121-s0-inventory.md` §4, pinned): "`triggeredBy` stays the two-valued human-facing origin (scheduled | manual); `trigger` is the five-valued ledger vocabulary." The three-way split overturns the first half of O4 — the inventory doc must be updated in the same change.
+The O4 decision (`docs/architecture/solution/supratik-solution.md` §4, pinned): "`triggeredBy` stays the two-valued human-facing origin (scheduled | manual); `trigger` is the five-valued ledger vocabulary." The three-way split overturns the first half of O4 — the inventory doc must be updated in the same change.
 
 ### 2b. Dispatch sites — 13 engine `runJob(` sites, classified
 
@@ -119,7 +119,7 @@ The O4 decision (`docs/architecture/scheduling/3121-s0-inventory.md` §4, pinned
 | 12 | `src/workflows/optionsScreenEngine.ts` | `params.trigger` type widens (2 sites) |
 | 13 | `src/workflows/screenerWorkflow.ts` + `src/agents/orchestrator/runBridge.ts` | `runCommand.trigger` type widens |
 | 14 | `src/agents/scheduledTasksPipeline.ts`, `src/agents/scheduledTasksCompletion.ts` | Only if Q1 rules chain/completion firings off "scheduled" |
-| 15 | `docs/architecture/scheduling/3121-s0-inventory.md` | O4 decision updated (triggeredBy two-valued → three-valued; derivation order) |
+| 15 | `docs/architecture/solution/supratik-solution.md` | O4 decision updated (triggeredBy two-valued → three-valued; derivation order) |
 | 16 | `tests/pipeline_trigger_three_way_4767.test.ts` (new) | Dispatch-path tests (schedule fire → scheduled; Run now on scheduled job → triggered; Run now on unscheduled job → manual; ad-hoc UX → manual; re-run → triggered) + type pin (exactly the three values on `JobRunTrigger`/`runTrigger`; ledger six values) |
 | 17 | `changelog.d/4767-*.md` (new) | Fragment |
 | — | `src/agents/routes/dataProviders.ts` (7 door call sites), `src/agents/orchestrator/meshScreenDoor.ts` (3 "manual" literals) | No change under engine-derivation (verify in build); mesh literals stay valid |

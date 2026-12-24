@@ -15,7 +15,7 @@
 | **T1 — Worker cron duties** (`wrangler.jsonc`) | Deployment config, not user schedules | Nobody at runtime (deployment only) | Background-attribution gate; skip-when-unprovisioned; dispatch ledger row |
 | **T4 — Async-job follow-up chains** | `mas_async_jobs` (parent/chain/stage) | Nobody directly — minted by run outcomes inside the orchestrator | Chain rules (retry-once, recovery bounds, stuck detection) |
 
-S0 doc: `docs/architecture/scheduling/3121-s0-inventory.md` (1126 lines; §1.4 behavior inventory B-T2/B-T3/B-T1/B-T4, §7 open items, §9.7 S6 trace closure — U-10 Chat Scheduler sub-view → #3122, B-T3-07 goal store → #3123).
+S0 doc: `docs/architecture/solution/supratik-solution.md` (1126 lines; §1.4 behavior inventory B-T2/B-T3/B-T1/B-T4, §7 open items, §9.7 S6 trace closure — U-10 Chat Scheduler sub-view → #3122, B-T3-07 goal store → #3123).
 
 ---
 
@@ -242,7 +242,7 @@ The registry as it stands today, and what #3122 adds. "Agent" below means an age
 - `src/actors/actorPorts.ts:233-250` — `ActorSchedulePort`; `src/agents/orchestrator.ts:1300-1330,1770-1810` — internal ensure-schedules; `src/agents/ticker-agent.ts:164` — `pushTicks`.
 - `src/security/pepGateway.ts:71` — `evaluateRoutePep`; `src/server/routes/auth.ts:179,298,387,457` — the only four gateway sites; `src/security/session.ts:159` — stale "server.ts" note.
 - `src/server.ts:304` — `scheduled()` thin dispatch; `src/services/consolidatedCronEntries.ts` — tick/renewTokens/retention entry points.
-- `docs/architecture/scheduling/3121-s0-inventory.md` — §1.4 (B-T2/B-T3/B-T1/B-T4/B-L), §7 O1–O4, §9.7 (U-10 → #3122, B-T3-07 → #3123).
+- `docs/architecture/solution/supratik-solution.md` — §1.4 (B-T2/B-T3/B-T1/B-T4/B-L), §7 O1–O4, §9.7 (U-10 → #3122, B-T3-07 → #3123).
 - Issues (read via `issue_read`, method `get`): #3122, #3755, #3123, #3310, #3311 — all open, all `lane:ceo-aimp`.
 
 ## 13. Current-state verification (2026-11-25)

@@ -69,7 +69,7 @@ function source(rel: string): string {
 
 /** The §9 capability-coverage map section of the S0 doc. */
 function section9(): string {
-  const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+  const doc = source("docs/architecture/solution/supratik-solution.md");
   const start = doc.indexOf("## 9. Capability-coverage map");
   expect(start).toBeGreaterThan(-1);
   return doc.slice(start);
