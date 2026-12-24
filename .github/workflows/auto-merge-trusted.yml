@@ -5,7 +5,8 @@
 #
 #   - `workflow_run` (completion of any gate this workflow does not own:
 #     CI, Policy Gate, CodeQL, Secret Scanning — PR-branch runs only): resolve
-#     the PR by head branch and enroll when the WHOLE rollup is green. Each
+#     the PR by head branch and enroll when the REQUIRED checks are green
+#     by name (#8168). Each
 #     gate that finishes is one more chance; the last one to finish is the one
 #     that succeeds. This is the immediate path (#4490).
 #   - `pull_request` (opened / synchronize / reopened / ready_for_review):
@@ -30,14 +31,22 @@
 # dispatched run enrolled #4483 in 16s) but its clock does not: 30+ minutes
 # after the merge neither schedule had produced a single run, while an older
 # `*/15` scheduled workflow was running about five times a day. So the retry is
-# now the completion of every gate, with the whole rollup as the verdict — no
+# now the completion of every gate, with the required-by-name verdict — no
 # race, no cron. #7096: the 5-minute sweep is deleted (schedules are throttled
 # to hours, so a cron sweep is not a real retry); the watchdog job (check_run
 # completions + manual dispatch) replaces it as the backstop.
 #
-# WHY THE ROLLUP IS THE VERDICT: a gate completing says nothing about the
-# others. Reading the head's full statusCheckRollup means the decision is taken
-# only when every required check has finished, whichever event woke the job.
+# WHY REQUIRED-BY-NAME IS THE VERDICT (#8168): a gate completing says
+# nothing about the others, so the decision reads the head's
+# statusCheckRollup — but only the required check names externalized in
+# config/auto-merge.json `requiredChecks` decide, judged by the one
+# mechanism scripts/ci/enrollment-verdict.mjs (fetched from the default
+# branch, never PR code). Advisory checks (Playwright rendered-page
+# shards, coverage, this workflow's own checks) are excluded: failing,
+# pending or cancelled advisory never blocks a PR whose required checks
+# are green (the #8335 regression after the #8277 advisory aggregator,
+# when the whole-rollup verdict still vetoed enrollment). A required
+# name missing from the rollup fails closed (MISSING, never enroll).
 #
 # WHY NOT auto-merge (verified 2026-11-12 on #4298): GitHub records an
 # auto-merge request's method as the repository default, even when the
@@ -123,10 +132,9 @@ env:
   CONFIG_PATH: config/auto-merge.json
   # Used only while the config has not reached the default branch (bootstrap).
   FALLBACK_REF: ${{ github.event.pull_request.head.sha || github.sha }}
-  # Every job name starts with this prefix, so the enrollment verdict can
-  # ignore this workflow's own check runs: a failed attempt must stay visible
-  # (#4317) without turning the head red and blocking its own retry.
-  OWN_CHECK_PREFIX: "auto-merge:"
+  # The one verdict mechanism, fetched from the default branch at run time
+  # (never PR code): required checks by name, advisory excluded (#8168).
+  VERDICT_SCRIPT_PATH: scripts/ci/enrollment-verdict.mjs
 
 jobs:
   label:
@@ -213,7 +221,7 @@ jobs:
             echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $FALLBACK_REF (bootstrap only)."
             config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$FALLBACK_REF" --jq '.content' | base64 -d)
           fi
-          jq -e '.label and .sweepLimit and (.gatingWorkflows | length > 0)' <<<"$config" >/dev/null \
+          jq -e '.label and .sweepLimit and (.gatingWorkflows | length > 0) and (.requiredChecks | length > 0)' <<<"$config" >/dev/null \
             || { echo "::error::$CONFIG_PATH is missing label, sweepLimit or gatingWorkflows"; exit 1; }
           echo "label=$(jq -r '.label' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "limit=$(jq -r '.sweepLimit' <<<"$config")" >> "$GITHUB_OUTPUT"
@@ -223,6 +231,7 @@ jobs:
           # the default branch: REBASE expected, dead requests logged only.
           echo "merge_method=$(jq -r '.mergeMethod // "REBASE"' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "dead_handling=$(jq -r '.deadMethodHandling // "log-only"' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "required=$(jq -c '.requiredChecks' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -247,9 +256,15 @@ jobs:
           EXCLUDED: ${{ steps.config.outputs.excluded }}
           MERGE_METHOD: ${{ steps.config.outputs.merge_method }}
           DEAD_HANDLING: ${{ steps.config.outputs.dead_handling }}
+          REQUIRED_CHECKS: ${{ steps.config.outputs.required }}
         run: |
           set -euo pipefail
           FAILED=0
+          # Fetch the one verdict mechanism from the default branch (never
+          # PR code). If it cannot be fetched, enrollment fails closed:
+          # the verdict below reads MISSING and nothing enrolls (#8168).
+          VERDICT_SCRIPT=$(mktemp)
+          gh api "repos/$GITHUB_REPOSITORY/contents/$VERDICT_SCRIPT_PATH" --jq '.content' 2>/dev/null | base64 -d > "$VERDICT_SCRIPT" || true
 
           # The one enrollment decision, for one PR. Returns non-zero (and marks
           # FAILED) when the queue read-back says the enrollment did not land
@@ -287,48 +302,14 @@ jobs:
             merge_method=$(echo "$state" | jq -r '.data.node.autoMergeRequest.mergeMethod // "none"' 2>/dev/null || echo none)
             # Green means: every check on the head that is NOT this workflow's
             # own either succeeded or never needed to run. Own checks are
-            # excluded so a failed attempt cannot make the head look red and
-            # block the next sweep from retrying it.
-            verdict=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX" '
-              [ .data.node.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?
-                | select((((.name // .context) // "") | startswith($p)) | not)
-                | { name: (.name // .context // "UNKNOWN"), result: (.conclusion // .state // "UNKNOWN") }
-              ] as $ctx
-              # Dedupe by check name first (#4501): an API-created PR can run a
-              # gating workflow twice on the same head, and the earlier run is
-              # cancelled when the later starts — the rollup then carries both
-              # a SUCCESS and a CANCELLED entry for one name, and the cancelled
-              # duplicate poisoned the verdict to NOT_GREEN on every sweep
-              # (#4492 sat green-but-unenrolled; #4510 the same). A cancelled
-              # run never decides a verdict (the #3952 watcher rule): SUCCESS
-              # wins for a name if any run succeeded, then NEUTRAL, then
-              # SKIPPED; a name counts as failing only from a non-cancelled
-              # result, and a name with ONLY cancelled runs stays CANCELLED
-              # (→ NOT_GREEN, never silently green).
-              | ([$ctx[] | .name] | unique) as $names
-              | [ $names[] as $n
-                | ([$ctx[] | select(.name == $n) | .result] as $rs
-                  | if ($rs | index("SUCCESS")) then "SUCCESS"
-                    elif ($rs | index("NEUTRAL")) then "NEUTRAL"
-                    elif ($rs | index("SKIPPED")) then "SKIPPED"
-                    elif ([$rs[] | select(. != "CANCELLED")] | length) > 0 then ([$rs[] | select(. != "CANCELLED")] | .[0])
-                    else "CANCELLED" end)
-              ] as $others
-              | if ($others | length) == 0 then "MISSING"
-                elif ($others | map(. == "SUCCESS" or . == "NEUTRAL" or . == "SKIPPED") | all) then "SUCCESS"
-                else "NOT_GREEN" end
-            ' 2>/dev/null || echo MISSING)
-            # Issue #5930 - "not green yet" and "green but unqueued" must not
-            # both read as success. A check still running means the verdict is
-            # not a decision: fail the check with that reason, so the PR shows
-            # it, and let the next gate completion retry.
-            pending=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX" '
-              [ .data.node.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?
-                | select((((.name // .context) // "") | startswith($p)) | not)
-                | (.conclusion // .state // "UNKNOWN")
-              ]
-              | any(. == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING" or . == "EXPECTED" or . == "WAITING")
-            ' 2>/dev/null || echo false)
+            # Required-by-name verdict (#8168): only config requiredChecks
+            # decide; advisory (Playwright shards, coverage, own checks) is
+            # excluded, missing required fails closed. One mechanism:
+            # scripts/ci/enrollment-verdict.mjs from the default branch.
+            verdict_json=$(printf '%s' "$state" | REQUIRED_CHECKS="$REQUIRED_CHECKS" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":false}')
+            verdict=$(echo "$verdict_json" | jq -r '.verdict // "MISSING"' 2>/dev/null || echo MISSING)
+            pending=$(echo "$verdict_json" | jq -r '.pending // false' 2>/dev/null || echo false)
+            echo "PR #$pr_number verdict detail: $verdict_json"
             echo "PR #$pr_number: queue=$IN_QUEUE checks=$verdict pending=$pending mergeState=$merge_state autoMerge=$merge_method"
             if [ "$IN_QUEUE" = "true" ]; then
               echo "PR #$pr_number is already in the merge queue."
@@ -465,7 +446,7 @@ jobs:
             try_pr "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json number,id,isDraft,labels,author)"
           elif [ "$EVENT_NAME" = "workflow_run" ]; then
             # A gate completed. Resolve the PR by head branch (one open PR per
-            # branch) and judge the whole rollup: only the last gate to finish
+            # branch) and judge the required checks by name (#8168): only the last gate to finish
             # finds every check green, so only it enrolls. No race with
             # `Policy Gate` — it is part of the rollup (#4444 / #4490).
             PR_JSON=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$HEAD_BRANCH" --state open \
@@ -516,7 +497,7 @@ jobs:
             echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $FALLBACK_REF (bootstrap only)."
             config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$FALLBACK_REF" --jq '.content' | base64 -d)
           fi
-          jq -e '.label and .sweepLimit and (.gatingWorkflows | length > 0)' <<<"$config" >/dev/null \
+          jq -e '.label and .sweepLimit and (.gatingWorkflows | length > 0) and (.requiredChecks | length > 0)' <<<"$config" >/dev/null \
             || { echo "::error::$CONFIG_PATH is missing label, sweepLimit or gatingWorkflows"; exit 1; }
           echo "label=$(jq -r '.label' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "limit=$(jq -r '.sweepLimit' <<<"$config")" >> "$GITHUB_OUTPUT"
@@ -525,6 +506,7 @@ jobs:
           # enroll job (REBASE expected, dead requests logged only).
           echo "merge_method=$(jq -r '.mergeMethod // "REBASE"' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "dead_handling=$(jq -r '.deadMethodHandling // "log-only"' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "required=$(jq -c '.requiredChecks' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -546,13 +528,20 @@ jobs:
           EXCLUDED: ${{ steps.config.outputs.excluded }}
           MERGE_METHOD: ${{ steps.config.outputs.merge_method }}
           DEAD_HANDLING: ${{ steps.config.outputs.dead_handling }}
+          REQUIRED_CHECKS: ${{ steps.config.outputs.required }}
         run: |
           set -euo pipefail
           FAILED=0
           NOW=$(date -u +%s)
+          # Fetch the one verdict mechanism from the default branch (never
+          # PR code). If it cannot be fetched, enrollment fails closed:
+          # the verdict below reads MISSING and nothing enrolls (#8168).
+          VERDICT_SCRIPT=$(mktemp)
+          gh api "repos/$GITHUB_REPOSITORY/contents/$VERDICT_SCRIPT_PATH" --jq '.content' 2>/dev/null | base64 -d > "$VERDICT_SCRIPT" || true
+
 
           # The watchdog's enrollment decision for one PR. Same verdict as
-          # the enroll job (whole rollup, own checks excluded, cancelled
+          # the enroll job (required checks by name, advisory excluded, cancelled
           # never decides), plus the 15-minute head-age grace and the CLEAN
           # requirement. Returns non-zero (and marks FAILED) when the queue
           # read-back says the enrollment did not land.
@@ -594,31 +583,14 @@ jobs:
             else
               head_age=0
             fi
-            verdict=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX" '
-              [ .data.node.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?
-                | select((((.name // .context) // "") | startswith($p)) | not)
-                | { name: (.name // .context // "UNKNOWN"), result: (.conclusion // .state // "UNKNOWN") }
-              ] as $ctx
-              | ([$ctx[] | .name] | unique) as $names
-              | [ $names[] as $n
-                | ([$ctx[] | select(.name == $n) | .result] as $rs
-                  | if ($rs | index("SUCCESS")) then "SUCCESS"
-                    elif ($rs | index("NEUTRAL")) then "NEUTRAL"
-                    elif ($rs | index("SKIPPED")) then "SKIPPED"
-                    elif ([$rs[] | select(. != "CANCELLED")] | length) > 0 then ([$rs[] | select(. != "CANCELLED")] | .[0])
-                    else "CANCELLED" end)
-              ] as $others
-              | if ($others | length) == 0 then "MISSING"
-                elif ($others | map(. == "SUCCESS" or . == "NEUTRAL" or . == "SKIPPED") | all) then "SUCCESS"
-                else "NOT_GREEN" end
-            ' 2>/dev/null || echo MISSING)
-            pending=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX" '
-              [ .data.node.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?
-                | select((((.name // .context) // "") | startswith($p)) | not)
-                | (.conclusion // .state // "UNKNOWN")
-              ]
-              | any(. == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING" or . == "EXPECTED" or . == "WAITING")
-            ' 2>/dev/null || echo false)
+            # Required-by-name verdict (#8168): only config requiredChecks
+            # decide; advisory (Playwright shards, coverage, own checks) is
+            # excluded, missing required fails closed. One mechanism:
+            # scripts/ci/enrollment-verdict.mjs from the default branch.
+            verdict_json=$(printf '%s' "$state" | REQUIRED_CHECKS="$REQUIRED_CHECKS" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":false}')
+            verdict=$(echo "$verdict_json" | jq -r '.verdict // "MISSING"' 2>/dev/null || echo MISSING)
+            pending=$(echo "$verdict_json" | jq -r '.pending // false' 2>/dev/null || echo false)
+            echo "PR #$pr_number verdict detail: $verdict_json"
             echo "Watchdog PR #$pr_number: queue=$IN_QUEUE checks=$verdict pending=$pending mergeState=$merge_state autoMerge=$merge_method headAge=${head_age}s"
             if [ "$IN_QUEUE" = "true" ]; then
               return 0
