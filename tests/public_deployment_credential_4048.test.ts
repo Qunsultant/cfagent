@@ -337,7 +337,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
     expect(family, "the Public family is registered").toBeTruthy();
     expect(family!.commands).toContain("public_account");
     expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
-    const audit = readFileSync("docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "utf8");
+    const audit = readFileSync("docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md", "utf8");
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
@@ -346,7 +346,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
 });
 
 describe("Issue #4048 — the tool inventory accounts for itself", () => {
-  const doc = readFileSync("docs/architecture/agentic/mcp-server-inventory.md", "utf8");
+  const doc = readFileSync("docs/architecture/domains/agentic/mcp-server-inventory.md", "utf8");
 
   // Derived invariant (pin discipline): every count in the inventory
   // doc is checked against the single-source scope map

@@ -6,7 +6,7 @@
  * Workflow Runs tab could show the quote job, but the draft/refusal itself
  * was invisible, so an RCA ("why didn't the agent place the order?") had to
  * be reconstructed from prose. The ledger already renders an outcome with
- * no job twin as its own run (docs/architecture/product/workflow-runs.md), so one row
+ * no job twin as its own run (docs/architecture/domains/product/workflow-runs.md), so one row
  * with id `order:<orderId>` is enough — no new writer, no second copy.
  *
  * Recording is best-effort: a ledger write failure must never turn a valid

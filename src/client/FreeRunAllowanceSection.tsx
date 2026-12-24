@@ -21,7 +21,7 @@
  * the seed lives only as migration 0044's rows.
  *
  * Built strictly with src/client/components/ui/ primitives and
- * token-only styling per docs/architecture/UX/ux-architecture.md §20.
+ * token-only styling per docs/architecture/domains/UX/ux-architecture.md §20.
  * All calls go through the typed platform client (#7390 slice 3).
  */
 import { useCallback, useEffect, useState } from "react";

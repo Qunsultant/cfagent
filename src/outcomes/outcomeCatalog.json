@@ -3152,7 +3152,7 @@
   },
   "channelTemplates": {
     "legacy_missed_schedule_alert": {
-      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md"
+      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/domains/security/todo/other-lane/schedule-watchdog-3788.md"
     },
     "legacy_resource_cap_alert": {
       "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
@@ -3170,7 +3170,7 @@
       "slack": "\u26a0\ufe0f Stuck run detected: job {jobId} ({label}) has been running for ~{ageMin} min (alert threshold {thresholdMin} min; the 2h reap is the backstop).\nCapability: {capability} \u00b7 Owner: {ownerLogin} \u00b7 Started: {startedAt}\nLast activity: {lastActivityAt} (~{lastActivityMin} min ago)\nDiagnosis + safe intervention: docs/operations/runbook/stuck-runs.md"
     },
     "missed_schedule_alert": {
-      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md"
+      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/domains/security/todo/other-lane/schedule-watchdog-3788.md"
     },
     "resource_cap_alert": {
       "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
