@@ -152,8 +152,8 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - **Pending — home decision open in #7250.** Whether `blocks/` is a
   live area with an owning doc or archive is decided under #7250; no
   home is assigned by guess.
-- Related material: [block-onboarding-contract](../blocks/block-onboarding-contract.md),
-  [contract-stack-mapping](../blocks/contract-stack-mapping.md).
+- Related material: [block-onboarding-contract](../foundations/blocks/block-onboarding-contract.md),
+  [contract-stack-mapping](../foundations/blocks/contract-stack-mapping.md).
 
 ## CI/CD
 
@@ -196,17 +196,17 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 ## Strategy
 
-- [Strategy](../strategy/strategy-01.md) — the area doc.
+- [Strategy](../foundations/strategy/strategy-01.md) — the area doc.
 
 ## Evolution
 
-- [Evolution](../evolution/evolution-01.md) — the area doc.
+- [Evolution](../planning/evolution/evolution-01.md) — the area doc.
 
 ## Standards conformance
 
 - [Standards](../standards/standards.md) and
   [tech-standards](../../agents/tech-standards.md).
-- [Technology stack](../../technology/tech-stack.md) — every technology
+- [Technology stack](../foundations/technology/tech-stack.md) — every technology
   in use, the decided pieces, and the FOSS-first must-use rule.
 - SOLID / GRASP / GoF conformance anchor is issue #488.
 - Agentic patterns (ReAct, Reflection, Self-correction, Learning, Adaptive Router, Supervisor-Worker, Decentralized-Swarm, etc)
@@ -269,7 +269,7 @@ entry here, newest first:
   the one MCP server at https://mcp.openaimp.com/mcp and the one API
   server at https://api.openaimp.com/api (ADR 0034 D12) (issue #5411).
 - 2026-11-18 — Standards conformance: technology stack linked —
-  [tech-stack](../../technology/tech-stack.md) (issue #5404).
+  [tech-stack](../foundations/technology/tech-stack.md) (issue #5404).
 - 2026-11-18 — Technology, cloud, and vendor-agnostic principle
   stated; packaging and deployment section added — the solution is
   containerized per architectural layer (services, API, MCPs,

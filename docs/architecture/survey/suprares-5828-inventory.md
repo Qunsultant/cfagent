@@ -278,7 +278,7 @@ it serves.
 | Screen stage logic itself (stock/options/goal/strategy rules) | Custom-with-justification: domain logic no library covers; lives in SupraRes ports/adapters, deterministic, tested | SupraRes |
 | Quota arithmetic and authorization decisions | Custom-with-justification: deterministic domain rules in SupraPay over D1; never agent-decided, never library-delegated | SupraPay |
 
-### Tech-stack opportunities for #5828 (docs/technology/tech-stack.md)
+### Tech-stack opportunities for #5828 (docs/architecture/foundations/technology/tech-stack.md)
 
 Status is the tech-stack.md status. A technology at that status
 needs an owner decision before adoption — marked opportunity, not

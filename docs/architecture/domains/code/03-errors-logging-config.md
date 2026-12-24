@@ -6,7 +6,7 @@ the surface, technical detail in the logs, no literals where a knob belongs.
 
 **Canonical sources.** Issue #2381 (the single outcome catalog), issue #3515
 (the console ratchet), ADR 0006 (feature flags), ADR 0011 (observability
-port), `docs/technology/tech-standards.md` §5, and programme #1969 (CEO lane —
+port), `docs/architecture/foundations/technology/tech-standards.md` §5, and programme #1969 (CEO lane —
 owner of the externalization programme; its AOP form is in `14`).
 
 ## C1 — One catalog, laid out by domain
@@ -82,7 +82,7 @@ operative one.)
 line. Log payloads pass through the sanitizing logging aspect
 (`sanitizeForLog` in `src/aspects/loggingAspect.ts`); sanitization happens
 inside the aspect, not by caller discipline (see `14` Q5).
-**Status.** DOCUMENTED — `docs/technology/tech-standards.md` §5.
+**Status.** DOCUMENTED — `docs/architecture/foundations/technology/tech-standards.md` §5.
 **Conformance at `9925ead8`.** Not mechanically measured.
 
 ## C6 — Log and telemetry shape

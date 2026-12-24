@@ -661,7 +661,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 
 | Practice | Requires | Enforcement |
 |---|---|---|
-| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
+| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/planning/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
 | Primitives-only components | Build only from `src/client/components/ui/` | `ux-architecture.md` §6/§20; `tests/ux_primitives_exceptions_1772.test.ts` |
 | Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
 | Button variants primary/secondary/danger only | Exactly three variants | `src/client/components/ui/Button.tsx` |

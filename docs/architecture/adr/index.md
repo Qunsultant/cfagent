@@ -60,7 +60,7 @@ is generated in [README.md](README.md).
 | `quality/` | `docs/architecture/domains/quality/` | Test and quality decisions |
 | `scheduling/` | `docs/architecture/solution/` | Scheduling and one-clock decisions |
 | `security/` | `docs/architecture/domains/security/` | Identity, access, and permission decisions |
-| `deprecations/` | `docs/architecture/transition/` | Decisions retiring something built unnecessary |
+| `deprecations/` | `docs/architecture/planning/transition/` | Decisions retiring something built unnecessary |
 
 A new domain folder is added here, mapped to its architecture subfolder,
 in the same PR that files its first ADR. No empty domain folders.

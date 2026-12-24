@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { getRoute } from "../src/client/routes";
-import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage, runStockScreen } from "@supra/exp";
+import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage, runStockScreen, networkFailure, httpFallback } from "@supra/exp";
 // No per-test ResizeObserver stub: the seam guard must cover jsdom.
 describe("stock-screener-v2 Fluent surface", () => {
   it("only v2 URL, no fluent tab", () => {
@@ -56,6 +56,15 @@ describe("coded run failure surfaces exact detail", () => {
     expect(out.message).toBe(
       "[FAILURE_SCREEN_RUN_FAILED] The screen run failed. — Yahoo quote fetch failed: HTTP 429",
     );
+  });
+  it("network throw and bare HTTP failure name code, endpoint, cause — never generic", () => {
+    const net = networkFailure("/api/v2/screener/run", new TypeError("Failed to fetch"));
+    expect(net.code).toBe("FAILURE_SCREEN_RUN_NETWORK");
+    expect(net.message).toContain("/api/v2/screener/run");
+    expect(net.message).toContain("TypeError: Failed to fetch");
+    expect(httpFallback("/api/v2/screener/run", 502)).toContain("[FAILURE_SCREEN_RUN_HTTP_502]");
+    const seam = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts","utf8");
+    expect(seam).not.toContain("Try again later");
   });
 });
 

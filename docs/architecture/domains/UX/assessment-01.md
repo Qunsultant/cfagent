@@ -3,7 +3,7 @@
 > (2026-10-25), frozen: its findings are partially addressed since, with
 > no doc recording what remains open. It states no live rule; the live
 > gates are the current enforcement. Retirement recorded in
-> `docs/architecture/transition/deprecations.md`.
+> `docs/architecture/planning/transition/deprecations.md`.
 
 # UX Assessment & Compliance Audit (Assessment 01)
 

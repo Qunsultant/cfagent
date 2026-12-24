@@ -614,7 +614,7 @@ the artifacts step's output — the analysis output the store
 stage consumes, the shape `screenGoalStage` returned. A
 test-injected `deps.goalRunner` still wins. `runGoalScreenOnEngine`
 is retired by deprecation (ledger entry 2026-11-22,
-`docs/architecture/transition/deprecations.md`, `@deprecated`
+`docs/architecture/planning/transition/deprecations.md`, `@deprecated`
 marker on the method) — it stays, pinned, per gitops §22, like
 `runGoalScreen`; `screenGoalStage`'s default branch now points
 at the composition, so the method has no live callers. The
@@ -1788,7 +1788,7 @@ engine, in the order to read them:
   §10 (line 583) is the technology *needs* for the j-stack, not
   current behavior; §9 is the FOSS technology table; Q4 is the
   engine comparison (§6).
-- [Technology stack](../../../technology/tech-stack.md) — the one
+- [Technology stack](../../foundations/technology/tech-stack.md) — the one
   record of what the platform is built on, including the LangGraph
   verdict (ADOPT for graph agents).
 

@@ -259,7 +259,7 @@ export async function executeOpportunityHuntJob(
  * the `feed.universe` step in src/supra/supratap/feed/catalog/feedPipelineJobs.ts. This wrapper stays callable
  * so existing tests keep proving it, but it is deregistered below
  * and no live path dispatches it. See
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  *
  * Issue #1980 — the Wikipedia index-list refresh, moved verbatim from the
  * onCron production path: D1 store via AGENT_DB + global fetch over the

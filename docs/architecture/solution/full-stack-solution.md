@@ -515,7 +515,7 @@ storage — the same PR carries the complete sequence:
    with its path mirrored. Zero deletions; the archive move is a
    pure rename.
 5. **Ledger.** The retirement is recorded in the deprecations ledger
-   (`docs/architecture/transition/deprecations.md`) with its proof.
+   (`docs/architecture/planning/transition/deprecations.md`) with its proof.
 6. **Pin.** The direct-consumption and census pins fail if the legacy
    path, command, or storage reappears in the solution's import graph
    or runtime config.

@@ -1308,9 +1308,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/domains/application/api-mcp.md", "yahoo", 3],
   ["docs/architecture/domains/application/screener.md", "etrade", 8],
   ["docs/architecture/domains/application/screener.md", "yahoo", 3],
-  ["docs/architecture/blueprints/abok-target-blueprint.md", "etrade", 7],
-  ["docs/architecture/blueprints/abok-target-blueprint.md", "yahoo", 5],
-  ["docs/architecture/blueprints/blueprint-01.md", "etrade", 4],
+  ["docs/architecture/foundations/blueprints/abok-target-blueprint.md", "etrade", 7],
+  ["docs/architecture/foundations/blueprints/abok-target-blueprint.md", "yahoo", 5],
+  ["docs/architecture/foundations/blueprints/blueprint-01.md", "etrade", 4],
   ["docs/architecture/domains/business/current-state-rules.md", "etrade", 1],
   ["docs/architecture/domains/business/fit-gap-with-amuse.md", "alpaca", 1],
   ["docs/architecture/domains/business/fit-gap-with-amuse.md", "etrade", 2],
@@ -1346,7 +1346,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/domains/infrastructure/infrastructure.md", "etrade", 4],
   ["docs/architecture/domains/infrastructure/infrastructure.md", "yahoo", 1],
   ["docs/architecture/iros.md", "etrade", 1],
-  ["docs/architecture/plan/plan-01.md", "etrade", 2],
+  ["docs/architecture/planning/plan/plan-01.md", "etrade", 2],
   ["docs/architecture/domains/privacy/privacy-dsar-1765.md", "etrade", 1],
   ["docs/architecture/domains/business/recommendation-engine-rationalization.md", "etrade", 5],
   ["docs/architecture/reference/cfpay.md", "public.com", 3],
@@ -1367,7 +1367,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/standards/standards.md", "etrade", 1],
   ["docs/architecture/standards/stock-15-factor-reaudit.md", "etrade", 1],
   ["docs/architecture/standards/stock-15-factor-reaudit.md", "yahoo", 1],
-  ["docs/architecture/strategy/strategy-01.md", "etrade", 2],
+  ["docs/architecture/foundations/strategy/strategy-01.md", "etrade", 2],
   ["docs/architecture/technical/cloudflare-01.md", "alpaca", 1],
   ["docs/architecture/technical/cloudflare-01.md", "etrade", 16],
   ["docs/architecture/technical/cloudflare-01.md", "yahoo", 1],
@@ -2758,7 +2758,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/technical/system-config-tiers-and-models.md", "nasdaq", 1],
   ["docs/architecture/adr/integration/0008-market-data-circuit-breakers.md", "nasdaq", 2],
   ["docs/architecture/domains/application/screener.md", "nasdaq", 6],
-  ["docs/architecture/blueprints/abok-target-blueprint.md", "nasdaq", 4],
+  ["docs/architecture/foundations/blueprints/abok-target-blueprint.md", "nasdaq", 4],
   ["docs/architecture/domains/business/platform-capabilities.md", "nasdaq", 4],
   ["docs/architecture/domains/business/screener-workflow.md", "nasdaq", 5],
   ["docs/architecture/domains/code/component-taxonomy-01.md", "nasdaq", 2],
@@ -3123,14 +3123,14 @@ const BASELINE: Array<[string, string, number]> = [
   // #7388 slice 1 INTEGRATION: +1 for the GenericDomain deprecation ledger
   // entry, which names the replacement schema (ETradeAuthStatusResponseSchema)
   // — the provenance a reader needs to trace the deprecation.
-  ["docs/architecture/transition/deprecations.md", "etrade", 5],
+  ["docs/architecture/planning/transition/deprecations.md", "etrade", 5],
   // #7385 HISTORICAL/INTEGRATION: deletion ledger entry names the broker
   // credential stores extracted (alpaca/tastytrade); lane §15 documents
   // promoted verbatim into docs/plans/ name the providers in dated records;
   // migration 20261213172223 snapshot carries the same DEFAULT literals; the extracted
   // dataLifecycleStores module names the etrade token family it wipes.
-  ["docs/architecture/transition/deprecations.md", "alpaca", 5], // #8046 INTEGRATION: ledger names Alpaca broker-home move/archive successor
-  ["docs/architecture/transition/deprecations.md", "tastytrade", 1],
+  ["docs/architecture/planning/transition/deprecations.md", "alpaca", 5], // #8046 INTEGRATION: ledger names Alpaca broker-home move/archive successor
+  ["docs/architecture/planning/transition/deprecations.md", "tastytrade", 1],
   ["docs/plans/completion_report_6167.md", "yahoo", 5],
   ["docs/plans/completion_report_6238.md", "etrade", 3],
   ["docs/plans/completion_report_7296.md", "alpaca", 1],
@@ -3138,7 +3138,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/migrations/meta/20261213172223_snapshot.json", "etrade", 5],
   ["src/server/routes/handlers/dataLifecycleStores.ts", "etrade", 4],
   // #5404 INTEGRATION (tech-stack inventory, 5 rows / 5 matching lines):
-  // docs/technology/tech-stack.md names the providers its data-provider
+  // docs/architecture/foundations/technology/tech-stack.md names the providers its data-provider
   // adapters integrate (E*TRADE live, Alpaca live, Yahoo delayed, Nasdaq
   // universe-only, Public.com) — provenance naming of the serving
   // integration, as in #3761 (MCP server inventory) and #4802/#4813.
@@ -3161,15 +3161,15 @@ const BASELINE: Array<[string, string, number]> = [
   // 0002 migration it documents restores the Nasdaq-100 screen
   // schedule — provenance naming of the migration content.
   ["docs/supra/supraways/suprarec-supraway.md", "etrade", 1],
-  ["docs/technology/tech-stack.md", "etrade", 5],
-  ["docs/technology/tech-stack.md", "public.com", 3],
-  ["docs/technology/tech-stack.md", "alpaca", 7],
-  ["docs/technology/tech-stack.md", "yahoo", 4],
-  ["docs/technology/tech-stack.md", "nasdaq", 2],
-  ["docs/technology/tech-stack.md", "schwab", 2],
-  ["docs/technology/tech-stack.md", "interactive brokers / ibkr", 5],
-  ["docs/technology/tech-stack.md", "polygon", 2],
-  ["docs/technology/tech-stack.md", "finnhub", 2],
+  ["docs/architecture/foundations/technology/tech-stack.md", "etrade", 5],
+  ["docs/architecture/foundations/technology/tech-stack.md", "public.com", 3],
+  ["docs/architecture/foundations/technology/tech-stack.md", "alpaca", 7],
+  ["docs/architecture/foundations/technology/tech-stack.md", "yahoo", 4],
+  ["docs/architecture/foundations/technology/tech-stack.md", "nasdaq", 2],
+  ["docs/architecture/foundations/technology/tech-stack.md", "schwab", 2],
+  ["docs/architecture/foundations/technology/tech-stack.md", "interactive brokers / ibkr", 5],
+  ["docs/architecture/foundations/technology/tech-stack.md", "polygon", 2],
+  ["docs/architecture/foundations/technology/tech-stack.md", "finnhub", 2],
   ["docs/architecture/domains/data/schema-management-lifecycle.md", "nasdaq", 1],
   // Baseline (#5765, 2026-11-19) — INTEGRATION, not PLATFORM framing: one code
   // row in the neutral cancel service. The branch routes that provider through
@@ -3834,7 +3834,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the provider because naming it is the adapter/seed's job. Nasdaq
   // listings rows moved path-only from src/services/nasdaqListings.ts.
   ["docs/architecture/solution/supratap-solution.md", "nasdaq", 4],
-  ["docs/architecture/transition/deprecations.md", "nasdaq", 3],
+  ["docs/architecture/planning/transition/deprecations.md", "nasdaq", 3],
   ["docs/supra/supratap.md", "nasdaq", 5],
   ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
   ["src/supra/supratap/index.ts", "nasdaq", 3],
@@ -3942,7 +3942,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/supra/supratap.md", "etrade", 1],
   ["docs/supra/supratap.md", "yahoo", 5],
   // #8046 INTEGRATION: Yahoo/Nasdaq/Public provider move-in: adapter homes, strategy registry, and three-document sync name the provider because naming it is the adapter home's job.
-  ["docs/architecture/transition/deprecations.md", "yahoo", 2],
+  ["docs/architecture/planning/transition/deprecations.md", "yahoo", 2],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "nasdaq", 1],
   ["src/supra/supratap/adapters/brokers/public/publicData.ts", "etrade", 15],

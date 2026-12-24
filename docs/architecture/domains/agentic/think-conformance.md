@@ -1,7 +1,7 @@
 # Think Conformance Assessment — cfagent
 
 Assessment performed against the review plan in
-[`docs/technology/cloudflare.md`](cloudflare.md) (plan sections cited as §n).
+[`docs/architecture/technical/cloudflare.md`](cloudflare.md) (plan sections cited as §n).
 This document is the §14 required output for this repository. It is an
 evidence-backed assessment, not an official certification, and it does not
 declare readiness beyond the evidence listed under "Checks performed".
@@ -172,7 +172,7 @@ is not re-litigated.
 
 ## Checks performed
 
-- Read `docs/technology/cloudflare.md` in full.
+- Read `docs/architecture/technical/cloudflare.md` in full.
 - Inspected `package.json` / `package-lock.json` (declared vs resolved).
 - Downloaded `@cloudflare/think@0.19.0` and verified
   `getModel` / `getSystemPrompt` / `getTools` signatures against its

@@ -207,7 +207,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
 | Dimension | What it requires of each initiative | Where it lands |
 |---|---|---|
 | **Standards & practices** | Design by contract at every stage/step boundary; design thinking for journeys; systems thinking for cross-surface effects; documented trade-offs | `docs/architecture/standards/standards.md`, design docs, ADRs |
-| **Tech stack (libraries first)** | Prefer an existing library/port over custom code; justify any new dependency; no parallel implementations | `docs/technology/`, ADR for every new dependency |
+| **Tech stack (libraries first)** | Prefer an existing library/port over custom code; justify any new dependency; no parallel implementations | `docs/architecture/foundations/technology/`, ADR for every new dependency |
 | **Architecture layers** | Platform-first (capability on the platform, not in a family); agentic-first (agents own decisions, engine owns durability); workflow-first; UX-first; ADD.md boundaries; multi-tenant by construction | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/domains/platform/hubs/README.md` |
 | **Design surfaces** | One component, one service, one API, one MCP tool, one UX surface, one chat path per capability — no second control system | `docs/architecture/solution/`, `docs/architecture/domains/UX/` |
 | **Security (IAAA, RBAC, TBAC)** | Identify → authenticate → authorize → audit on every op; role- and attribute-based gates; no anonymous control | `docs/architecture/domains/security/`, tests per route |

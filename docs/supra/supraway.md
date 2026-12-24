@@ -844,7 +844,7 @@ per enhancement.
 
 - Industry standards, best practices, approaches: design by contract,
   design thinking, systems thinking, etc.
-- Tech stack: libraries first before custom code (`docs/technology`).
+- Tech stack: libraries first before custom code (`docs/architecture/foundations/technology`).
 - Architectural layers: platform-first, agentic first, workflow first, UX
   first, ADD.md, multi-tenant, etc.
 - Design: components, services, API, MCP, UX, chat/agents, webhooks.
@@ -1195,7 +1195,7 @@ not resolve.
   platform: CIO row). Target architecture:
   `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad
-  hoc; G3/G5/G6 open). Tech stack: `docs/technology/` (libraries first).
+  hoc; G3/G5/G6 open). Tech stack: `docs/architecture/foundations/technology/` (libraries first).
 - Framework survey: page "Framework Process Taxonomy — Findings"
   (artifact `framework-process-taxonomy-findings`, kept under the One-Way
   program goal); full report at
@@ -1234,7 +1234,7 @@ governing document named. Approved status applies to every row.
 | Data layer Drizzle, schema single source of truth | Data-layer way (suprarec-SW-3): drizzle-kit generate only, never hand-written migrations, no row copies | Drizzle schema + externalized DDL/DML; migration reconciler; data-layer pins |
 | Get off DO; no deterministic code in agents/DOs | Reside (supraflo-SW-6), deterministic (supraflo-SW-7), agentic (suprasyn-SW-2) | DO boundary gate tests; run-record residency field |
 | Full-stack, platform-wide, permanent only | Singular responsibility and implementation (suprahub-SW-1); §7.2 no one-off changes | Governance gate singularity question; §15 report naming the one home and every surface touched |
-| Deprecation in place, rename `.deprecated.ts`, never delete | gitops §22 (governing document); deprecation ledger `docs/architecture/transition/deprecations.md` | Policy Gate no-deletion check (i) and deprecation completeness check (j) |
+| Deprecation in place, rename `.deprecated.ts`, never delete | gitops §22 (governing document); deprecation ledger `docs/architecture/planning/transition/deprecations.md` | Policy Gate no-deletion check (i) and deprecation completeness check (j) |
 | One responsibility per class/file; line budget | Singular responsibility (suprahub-SW-1); split-on-touch (suprahub-SW-7) | File-size census pin (defined, suprahub-SW-7) |
 | Split-on-touch | suprahub-SW-7 | File-size census pin + Policy Gate diff check (defined) |
 | Move-on-touch | suprahub-SW-8 | Layout census pin (defined) |
