@@ -1,5 +1,7 @@
 # Schema Management Lifecycle
-One schema. One script. One deliberate action. Nothing in application code.
+One schema. One framework tool. One deliberate action. Nothing in application code.
+
+> **Update 2026-12-23 (owner-directed):** the custom planner is deleted. Drizzle Kit generates (`drizzle-kit generate`) and applies (`drizzle-kit migrate`); the target is configuration in `drizzle.config.ts` (`DATABASE_URL` for any SQLite/libSQL file, D1-over-HTTP adapter credentials for Cloudflare) — vendor-agnostic per SW-19 residency-agnostic and the ADD technology/cloud/vendor-agnostic principle. Marker table is Drizzle's own `__drizzle_migrations`. Seeds run through the SupraFlo seeding job; clean/reseed is S7 (#6125/#6897). Sections below describing the custom script are historical.
 9 December 2026
 > **Governing rule:** the schema is defined once, changed only by a human edit in a pull request, generated into one versioned SQL file per change, and applied only by one script in pre-deploy or on demand by an operator. The application uses the schema; it never creates, changes, generates, records, or rolls back schema. No push. No runtime migrator.
 
@@ -11,12 +13,12 @@ The target shape is settled; the current implementation is not yet one-of-everyt
 | **Define** | `src/data/drizzleSchema.ts` | No | Delete catalogue SQL, runner registry, count pins. |
 | **Cause** | Human edit in a PR | Yes | None. Nothing else starts a change. |
 | **Schema versions** | Git history of the schema file | Yes | None. Each merged PR is a version. |
-| **Generate** | `scripts/ci/predeploy-d1-migrate.mjs` | No | Fold Drizzle Kit generate into the one script. |
+| **Generate** | `drizzle-kit generate` | Yes | Framework tool, no custom script. |
 | **Capture** | `src/data/migrations/<tag>.sql` | Partly | Schema DDL only; move data-only files out. |
 | **SQL versions** | `src/data/migrations/meta/_journal.json` | No | Journal sole order; delete duplicate index list. |
 | **Validate** | Same one script, check mode | Missing | Add destructive-statement gate (page 5). |
-| **Apply** | `scripts/ci/predeploy-d1-migrate.mjs` | No | Fold in worker template and second script. |
-| **Record** | `d1_migrations` table | No | Stop writing `__drizzle_migrations`; drop it. |
+| **Apply** | `drizzle-kit migrate` | Yes | Done 2026-12-23; planner archived. |
+| **Record** | `__drizzle_migrations` table | Yes | Drizzle Kit maintains its own marker. |
 | **Verify** | Same one script, after apply | Partly | Add schema-fingerprint and integrity checks. |
 | **Rollback** | Same one script | Missing | Add corrective-forward rollback mode. |
 D1 is **not yet in 3NF** (S3-S8 pending; page 10). `generate`/`check`/`rollback` modes are the one script's target interface, to be added. Which Drizzle or other package does each step is mapped both ways in the appendix, pages 11-13.
@@ -52,10 +54,10 @@ Illustrative change: add a nullable `archived_at` column to `job_run_records`. E
 - Created: automatically, by merging. Used: to answer "what did the schema look like before this change", to diff two versions, and as the target a rollback returns to. Updated: append-only; history is never rewritten for schema purposes.
 - Example: the schema at the `archived_at` PR merge is that version; the previous merged state, without the column, is the previous version and the rollback target.
 - One place today? Yes. Action: none.
-### 4. Generate - `scripts/ci/predeploy-d1-migrate.mjs` (generate mode, to be added)
+### 4. Generate - `drizzle-kit migrate (drizzle.config.ts)` (generate mode, to be added)
 
 - Place: the one script. It diffs the edited schema against the last committed schema snapshot and generates the change SQL. Generated, never hand-written. `drizzle.config.ts` only points at the schema and output (`out: ./src/data/migrations`); it defines nothing and is configuration, not a second place.
-- Created: the developer runs the script deliberately during the PR, for example `node scripts/ci/predeploy-d1-migrate.mjs generate`. Process: load schema, load last snapshot, compute semantic diff (tables/columns/constraints/indexes added, removed, renamed, retyped), emit SQL statements in dependency order, write the capture file, append the journal entry, write the new snapshot, run the destructive scan (page 5) and report its verdict in the same run. Used: only in the PR, before merge. Generation never runs in pre-deploy against production and never in the application. Updated: re-running after a further schema edit regenerates the unmerged file from scratch; identical schema produces no new file.
+- Created: the developer runs the script deliberately during the PR, for example `node drizzle-kit migrate (drizzle.config.ts) generate`. Process: load schema, load last snapshot, compute semantic diff (tables/columns/constraints/indexes added, removed, renamed, retyped), emit SQL statements in dependency order, write the capture file, append the journal entry, write the new snapshot, run the destructive scan (page 5) and report its verdict in the same run. Used: only in the PR, before merge. Generation never runs in pre-deploy against production and never in the application. Updated: re-running after a further schema edit regenerates the unmerged file from scratch; identical schema produces no new file.
 - Example: the `archived_at` edit produces one statement: `ALTER TABLE job_run_records ADD COLUMN archived_at integer;`
 - One place today? No. The script does not generate; a developer runs Drizzle Kit generate manually, outside the one script.
 - Action: fold generation into the one script as an explicit mode, so generate, check, apply, and rollback are one file with four deliberate modes.
@@ -105,9 +107,9 @@ Breaking. Making `archived_at``NOT NULL` without a default is blocked until the 
 - Approval is two-key: explicit PR approval naming the destructive statement, plus the operator invoking apply with an explicit flag naming the tag, for example `--allow-destructive 0004_drop_archived_at` (target interface). Either key alone does nothing. In pre-deploy, that flag comes from a protected, manually approved pipeline step, never from a default.
 - Before an approved destructive apply: the script takes a backup point (export or Time Travel bookmark), records affected-table row counts, and prints the exact statements. After apply, verify (step 10) must pass or the pipeline stops.
 - No bypass in application code: there is no runtime path, flag, or environment variable in the app that can apply, approve, or skip the gate. The gate lives only in the one script.
-> **Action:** add check mode with the classification above to `scripts/ci/predeploy-d1-migrate.mjs`, wire it as a required PR check, and call the same code from apply. One gate, one file, three checkpoints.
+> **Action:** add check mode with the classification above to `drizzle-kit migrate (drizzle.config.ts)`, wire it as a required PR check, and call the same code from apply. One gate, one file, three checkpoints.
 
-### 8. Apply - `scripts/ci/predeploy-d1-migrate.mjs`
+### 8. Apply - `drizzle-kit migrate (drizzle.config.ts)`
 
 - Place: the one script, run only in pre-deploy or on demand by an operator (`--local` / `--remote`). Never the application, never on startup, never on a schedule. A schema update is a deliberate action and that is it.
 - Created: the script is the single entry point; its worker template and the second script fold into it (below). Used: by the pre-deploy pipeline step or an operator, once per deployment that carries a schema change. Updated: only by PR, like any code; its modes are generate, check, apply, rollback.
@@ -140,7 +142,7 @@ Full apply process, in order:
 - Created/used/updated: verify creates nothing and updates nothing; it reads the journal, the record, and the live schema, and its only output is pass or fail. That read-only property is what makes it safe to run on demand at any time.
 ### 11. Rollback - the same one script (rollback mode, to be added)
 
-- Place: one path back through `scripts/ci/predeploy-d1-migrate.mjs`: a corrective change generated from the previous schema version, captured as the next numbered file, applied the same way. There are no down-files, no second mechanism, and history is never rewritten - rollback is a new forward change that restores the earlier shape.
+- Place: one path back through `drizzle-kit migrate (drizzle.config.ts)`: a corrective change generated from the previous schema version, captured as the next numbered file, applied the same way. There are no down-files, no second mechanism, and history is never rewritten - rollback is a new forward change that restores the earlier shape.
 - Created: revert the schema edit in a PR (git supplies the previous version, step 3), run generate, review the corrective SQL, merge. Used: applied by the same pre-deploy/on-demand path, through the same destructive gate. Updated: the journal and record simply gain the corrective entry; the bad entry remains in history, superseded.
 - One place today? Missing. The script has no rollback. Action: add rollback mode to the one script.
 **Rollback goes to the last good version, one step back** - not to the initial version. If `0002` is the bad change, the target is the `0001` state, because `0001` was good; going to `0000` would undo good work as well. Staying at `0002` is not rollback; that is the broken state.
@@ -171,7 +173,7 @@ Until S3-S8 land, any claim that the whole D1 schema is in 3NF is false. Normali
 | # | Change | Result |
 | --- | --- | --- |
 | 1 | Delete catalogue SQL, runner registry, count pins, catalogue tests. | One definition: `drizzleSchema.ts`. |
-| 2 | Fold Drizzle Kit generate into `predeploy-d1-migrate.mjs`. | One script generates, in the PR. |
+| 2 | Fold Drizzle Kit generate into `drizzle-kit migrate`. | One script generates, in the PR. |
 | 3 | Move seed/restore data out of the schema journal. | Capture files carry DDL only. |
 | 4 | Journal becomes sole order; script reads it; delete `migrations/index.ts`. | One version registry. |
 | 5 | Add check mode: re-generation match, destructive classification, fail closed; required PR check, re-run inside apply. | One gate catches destructive SQL. |
@@ -188,10 +190,10 @@ Two Drizzle packages used today: `drizzle-orm` ^0.45.4 and `drizzle-kit` ^0.31.1
 | **1. Define** | `drizzle-orm` (Today); TypeScript | Schema definition API. **File:** `drizzleSchema.ts` - Hand-created, Hand-updated. |
 | **2. Cause** | Git + GitHub pull request (Today). No Drizzle package. | Human PR edit. **File:** `drizzleSchema.ts` - Hand-updated. |
 | **3. Schema versions** | Git (Today). No Drizzle package. | `drizzleSchema.ts` Hand-updated; Git history append-only. |
-| **4. Generate** | `drizzle-kit` `generate` + `drizzle.config.ts` (Today, run manually); Node.js one script (Target) | Diffs schema vs last snapshot, emits SQL. **Files:** `drizzle.config.ts` and `predeploy-d1-migrate.mjs` - Hand-created, Hand-updated. |
+| **4. Generate** | `drizzle-kit` `generate` + `drizzle.config.ts` (Today, run manually); Node.js one script (Target) | Diffs schema vs last snapshot, emits SQL. **Files:** `drizzle.config.ts` and `drizzle-kit migrate` - Hand-created, Hand-updated. |
 | **5. Capture** | `drizzle-kit` writes; Git stores; SQLite SQL (D1 dialect) | **File:** `migrations/<tag>.sql` - Generated-created, never Hand-updated (delete + regenerate pre-merge; immutable after). |
 | **6. SQL versions** | `drizzle-kit` writes; Git versions (Today) | **Files:** `_journal.json` + snapshots Generated/Generated (append). `index.ts` Hand duplicate, delete. |
-| **7. Validate** | None today (Missing). Node.js one script, check mode (Target); `drizzle-kit` check / pull-and-diff (Future, #7372) | Custom code in the one script (`predeploy-d1-migrate.mjs` - Hand-created, Hand-updated); Kit drift checks feed it. |
+| **7. Validate** | None today (Missing). Node.js one script, check mode (Target); `drizzle-kit` check / pull-and-diff (Future, #7372) | Custom code in the one script (`drizzle-kit migrate` - Hand-created, Hand-updated); Kit drift checks feed it. |
 | **8. Apply** | Node.js one script; Wrangler config; Cloudflare Workers + D1 `env.AGENT_DB.batch()` (Today) | Pre-deploy/on demand; no push. **Files:** script + `wrangler.json` Hand; worker + regenerate scripts Hand today, fold/delete. |
 | **9. Record** | Node.js one script writes; Cloudflare D1 / SQLite tables (Today) | **Tables (not files):** `d1_migrations` - Script-created, Script-appended, survives; `__drizzle_migrations` - Script-appended today, dropped. |
 | **10. Verify** | Node.js one script + D1/SQLite catalogue and PRAGMA checks (Partly today) | Reads journal (Generated) + record (Script-written); writes no file. Fingerprint + integrity in target. |
@@ -219,7 +221,7 @@ Every package the Drizzle team publishes, mapped back to the step(s) it serves. 
 File classes as Appendix A: Hand / Generated / Script-written.
 | Package / platform | Status | Step(s) and where |
 | --- | --- | --- |
-| Node.js | Used today | **8, 9** today; target hosts **4, 7, 10, 11**. **File:** `predeploy-d1-migrate.mjs` - Hand-created, Hand-updated. |
+| Node.js | Used today | **8, 9** today; target hosts **4, 7, 10, 11**. **File:** `drizzle-kit migrate` - Hand-created, Hand-updated. |
 | TypeScript | Used today | **1. Define**. **Files:** `drizzleSchema.ts`, `drizzle.config.ts` - Hand-created, Hand-updated. |
 | Git | Used today | **2, 3, 5, 6, 11**. **Files:** schema Hand/Hand; SQL/journal/snapshots Generated, committed as-is; history append-only. |
 | GitHub (pull requests and CI / pre-deploy pipeline) | Used today | **2, 7, 8**. **Files:** workflow/pipeline config Hand-created, Hand-updated; creates no schema file. |
@@ -230,7 +232,7 @@ File classes as Appendix A: Hand / Generated / Script-written.
 ### Rules the mapping enforces
 
 - One ORM, one generator:`drizzle-orm` defines and queries; `drizzle-kit` generates. No second ORM, no hand-written DDL, no `push`.
-- One script runs it: every action goes through `predeploy-d1-migrate.mjs`, pre-deploy or on demand, never application code.
+- One script runs it: every action goes through `drizzle-kit migrate`, pre-deploy or on demand, never application code.
 - One validator generator at most:`drizzle-zod` or an alternative, never several. Today it is none; Zod is hand-written.
 - Unused stays unused: adopted only by a deliberate decision naming its step, under #7372.
 > **End state:**`drizzle-orm` defines, Git versions, `drizzle-kit` generates inside the one Node.js script, that script validates, applies through Workers to D1, records in one table, verifies, and rolls back. Everything else either has exactly one named step or no step at all.

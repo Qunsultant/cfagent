@@ -40,7 +40,7 @@ export function createD1JobRunRecordDb(d1: D1Database, env?: ForeignKeysEnv): Jo
 }
 
 /** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0102 if unapplied.
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<number[]> {
   void db;

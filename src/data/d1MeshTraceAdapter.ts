@@ -23,7 +23,7 @@ export function createD1MeshTraceDb(d1: unknown) {
 }
 
 /** Create agent_mesh_trace_hops if absent (idempotent; safe to call per request).
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureMeshTraceSchema(db: D1MeshTraceDb): Promise<void> {
   void db;
