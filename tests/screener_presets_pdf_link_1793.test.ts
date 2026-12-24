@@ -116,7 +116,7 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
   });
 
   it("ScreenerResultsView surfaces RegeneratePdfButton and off-market hours notice", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/ScreenerResultsView.tsx"), "utf-8");
+    const src = readFileSync(path.join(repoRoot, "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx"), "utf-8");
     expect(src).toContain("<RegeneratePdfButton");
     expect(src).toContain("Off-market hours (live feed closed)");
   });

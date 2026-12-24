@@ -51,7 +51,7 @@
  * alphabetically by id so concurrent additions land at different
  * positions instead of one prepend anchor (the CHANGELOG lesson).
  */
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 
 export type RouteCategory = "Execution" | "Intelligence" | "Playbooks" | "Platform" | "Billing" | "Marketing";
 

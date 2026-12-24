@@ -19,7 +19,7 @@ import {
   screenRunJson,
   screenStandoutsCsv,
 } from "@supra/doc";
-import type { ScreenerResultData } from "../src/client/ScreenerResultsView";
+import type { ScreenerResultData } from "@supra/exp";
 
 const RUN: ScreenerResultData = {
   timestamp: "2026-10-20T13:55:00.000Z",

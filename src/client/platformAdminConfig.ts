@@ -13,7 +13,7 @@
  * admin access".
  */
 
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 
 export type PlatformAdminSectionId =
   | "ads"

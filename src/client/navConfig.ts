@@ -1,7 +1,7 @@
 import { ROUTES, hasNavEntry, getNavGroup, type RouteCategory, type RouteBadgeType, type NavEntryMeta, type SurfaceAudience } from "./routes";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import { PLATFORM_ADMIN_NAV_ITEMS } from "./platformAdminConfig";
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 
 export interface NavSubMenuItemConfig {
   id: string;

@@ -30,7 +30,7 @@ import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
 import { PERSONA_COMPOSITIONS, type NavPersona } from "../../../client/navConfig";
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 import {
   PERSONA_IDS,
   type PersonaId,
