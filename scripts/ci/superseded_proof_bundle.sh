@@ -126,7 +126,8 @@ fetch_tree() { # <ref> <name>
 }
 blob_sha() { # <path> <ref> <tree-name>
   if [ -f "$workdir/tree-$3.truncated" ]; then
-    gh api "repos/$REPO/contents/$1?ref=$2" --jq '.sha // ""' 2>/dev/null || echo ""
+    out=$(gh api "repos/$REPO/contents/$1?ref=$2" --jq '.sha // ""' 2>/dev/null) || out=""
+    case "$out" in *[!0-9a-f]*|"") echo "" ;; *) echo "$out" ;; esac
   else
     awk -F '\t' -v p="$1" '$2 == p { print $1; exit }' "$workdir/tree-$3.tsv"
   fi
@@ -223,7 +224,7 @@ if [ "$all_merged" = "true" ]; then
   # caps at 300 files, contents API at 1MB); content via git blob API
   # by tree sha. JSON travels through files, never argv.
   gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" \
-    --jq '.[] | {filename, patch}' 2>/dev/null | jq -s . \
+    --jq '.[] | {filename, patch, previous_filename}' 2>/dev/null | jq -s . \
     > "$workdir/old-patches.json" || echo '[]' > "$workdir/old-patches.json"
   REPO="$REPO" OLD_PR="$OLD_PR" OLD_BASE_SHA="$old_base_sha" \
     OLD_HEAD_SHA="$old_head_sha" OLD_FILES_FILE="$workdir/old-files.json" \
@@ -293,15 +294,44 @@ def content_text(path, ref, tree_name):
 
 
 patches = {e.get("filename"): e.get("patch") for e in patch_entries}
-if not any(patches.values()):
+renamed_from = {
+    e.get("filename"): e.get("previous_filename")
+    for e in patch_entries
+    if e.get("previous_filename")
+}
+# Patch-null backfill per file (large/binary files): compare API first,
+# then a difflib patch from old-base/old-head blob texts. A missing
+# patch must never silently read as no delta.
+missing = [f for f in remaining if not patches.get(f)]
+if missing:
     try:
         compare = gh_json(f"repos/{repo}/compare/{old_base}...{old_head}")
-        patches = {
-            entry.get("filename"): entry.get("patch")
-            for entry in compare.get("files") or []
-        }
+        for entry in compare.get("files") or []:
+            if entry.get("patch") and not patches.get(entry.get("filename")):
+                patches[entry.get("filename")] = entry["patch"]
+            if entry.get("previous_filename"):
+                renamed_from.setdefault(
+                    entry.get("filename"), entry["previous_filename"]
+                )
     except Exception as exc:
-        print(f"successor-evolved: patches unavailable: {exc}", file=sys.stderr)
+        print(f"successor-evolved: compare backfill: {exc}", file=sys.stderr)
+import difflib
+
+for path in missing:
+    if patches.get(path):
+        continue
+    base_text = content_text(renamed_from.get(path, path), old_base, "old-base")
+    head_text = content_text(path, old_head, "old-head")
+    if base_text is None and head_text is None:
+        continue
+    patches[path] = "\n".join(
+        difflib.unified_diff(
+            (base_text or "").splitlines(),
+            (head_text or "").splitlines(),
+            lineterm="",
+            n=3,
+        )
+    )
 
 old_delta = []
 absorption = []
@@ -323,6 +353,11 @@ for path in old_files:
         text = content_text(
             path, successor["merge_commit"], str(successor["pr"])
         )
+        if text is None and renamed_from.get(path):
+            text = content_text(
+                renamed_from[path], successor["merge_commit"],
+                str(successor["pr"]),
+            )
         if text is not None:
             merge_texts.append(text)
             contributing.append(successor["pr"])

@@ -313,7 +313,8 @@ def is_allowance_file(path: str) -> bool:
 SENSITIVE_PATH_RE = re.compile(
     r"(?i)(auth|secur|crypto|credential|password|secret|token|session|"
     r"permission|billing|payment|paywall|ledger|invoice|subscription|"
-    r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub)"
+    r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|"
+    r"monetiz|cfpay|paid|charge)"
 )
 
 ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete", "obsolete-import", "import-rewire", "census-evolved")
@@ -321,6 +322,9 @@ ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsol
 # Structured obsolete claim, one per line in an old-PR comment:
 #   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
 # The comment author is the approver. Equivalence runs to end of line.
+OBSOLETE_PROPOSAL_RE = re.compile(
+    r"(?im)^\s*obsolete-proposal:\s*path=(\S+)\s+equivalence=(.+?)\s*$"
+)
 OBSOLETE_CLAIM_RE = re.compile(
     r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
     r"equivalence=(.+?)\s*$"
@@ -348,6 +352,15 @@ def parse_obsolete_claims(comments: object) -> Dict[str, Dict[str, str]]:
                 )
             elif isinstance(entry, str):
                 entries.append(("", entry))
+    # Proposer must be authenticated by their own proposal comment;
+    # free-text proposed-by in the approver's comment proves nothing
+    # (one comment could fake approver != proposer).
+    proposals = set()
+    for author, body in entries:
+        if not author:
+            continue
+        for match in OBSOLETE_PROPOSAL_RE.finditer(body):
+            proposals.add((match.group(1), author))
     claims: Dict[str, Dict[str, str]] = {}
     for author, body in entries:
         for match in OBSOLETE_CLAIM_RE.finditer(body):
@@ -356,6 +369,9 @@ def parse_obsolete_claims(comments: object) -> Dict[str, Dict[str, str]]:
                 "proposer": match.group(2),
                 "approver": author,
                 "equivalence": match.group(3).strip(),
+                "proposer_authenticated": str(
+                    (match.group(1), match.group(2)) in proposals
+                ),
             }
     return claims
 
@@ -587,13 +603,23 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
         if (
             not problem
-            and kind in ("deleted", "obsolete", "obsolete-import")
+            and (
+                kind in ("deleted", "obsolete", "obsolete-import")
+                or "obsolete" in evidence.lower()
+                or "absent" in evidence.lower()
+            )
             and is_sensitive_path(path)
         ):
             if not (claim and claim["equivalence"]):
                 problem = (
                     "security/money path: deleted/obsolete needs an "
                     "equivalence statement (Obsolete-Evidence claim)"
+                )
+            elif claim.get("proposer_authenticated") != "True":
+                problem = (
+                    "security/money path: proposer is unauthenticated "
+                    "free text; an Obsolete-Proposal comment authored "
+                    f"by @{claim['proposer']} is required"
                 )
             elif not claim["approver"] or claim["approver"] == claim["proposer"]:
                 problem = (
