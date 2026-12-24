@@ -471,7 +471,13 @@ async function isAlreadyAchieved(
   statement: string,
   errorMessage: string,
 ): Promise<boolean> {
-  const normalized = statement.replace(/\s+/g, " ").trim();
+  // #7530: migration files carry leading `--` comment blocks; strip
+  // comments before shape matching or ^ALTER never matches and a
+  // duplicate-column on an existing DB wedges startup forever.
+  const normalized = statement
+    .replace(/--.*$/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const lowerError = errorMessage.toLowerCase();
   try {
     const addColumn =
