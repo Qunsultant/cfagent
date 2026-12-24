@@ -230,7 +230,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 93. Documents listed in folder indexes: 783.
+Folders: 94. Documents listed in folder indexes: 785.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -254,7 +254,6 @@ Folders: 93. Documents listed in folder indexes: 783.
 | docs/architecture/adr/quality/ | 2 | [architecture/adr/quality/index.md](architecture/adr/quality/index.md) |
 | docs/architecture/adr/scheduling/ | 6 | [architecture/adr/scheduling/index.md](architecture/adr/scheduling/index.md) |
 | docs/architecture/adr/security/ | 6 | [architecture/adr/security/index.md](architecture/adr/security/index.md) |
-| docs/architecture/blocks/ | 3 | [architecture/blocks/index.md](architecture/blocks/index.md) |
 | docs/architecture/domains/ | 1 | [architecture/domains/index.md](architecture/domains/index.md) |
 | docs/architecture/domains/UX/ | 15 | [architecture/domains/UX/index.md](architecture/domains/UX/index.md) |
 | docs/architecture/domains/agentic/ | 26 | [architecture/domains/agentic/index.md](architecture/domains/agentic/index.md) |
@@ -286,6 +285,7 @@ Folders: 93. Documents listed in folder indexes: 783.
 | docs/architecture/enterprise/assessment/ | 4 | [architecture/enterprise/assessment/index.md](architecture/enterprise/assessment/index.md) |
 | docs/architecture/foundations/ | 1 | [architecture/foundations/index.md](architecture/foundations/index.md) |
 | docs/architecture/foundations/approaches/ | 1 | [architecture/foundations/approaches/index.md](architecture/foundations/approaches/index.md) |
+| docs/architecture/foundations/blocks/ | 3 | [architecture/foundations/blocks/index.md](architecture/foundations/blocks/index.md) |
 | docs/architecture/foundations/blueprints/ | 3 | [architecture/foundations/blueprints/index.md](architecture/foundations/blueprints/index.md) |
 | docs/architecture/foundations/frameworks/ | 1 | [architecture/foundations/frameworks/index.md](architecture/foundations/frameworks/index.md) |
 | docs/architecture/foundations/guidelines/ | 2 | [architecture/foundations/guidelines/index.md](architecture/foundations/guidelines/index.md) |
@@ -297,6 +297,7 @@ Folders: 93. Documents listed in folder indexes: 783.
 | docs/architecture/foundations/technology/ | 3 | [architecture/foundations/technology/index.md](architecture/foundations/technology/index.md) |
 | docs/architecture/foundations/terminology/ | 1 | [architecture/foundations/terminology/index.md](architecture/foundations/terminology/index.md) |
 | docs/architecture/foundations/topology/ | 1 | [architecture/foundations/topology/index.md](architecture/foundations/topology/index.md) |
+| docs/architecture/governance/ | 2 | [architecture/governance/index.md](architecture/governance/index.md) |
 | docs/architecture/planning/ | 1 | [architecture/planning/index.md](architecture/planning/index.md) |
 | docs/architecture/planning/evolution/ | 2 | [architecture/planning/evolution/index.md](architecture/planning/evolution/index.md) |
 | docs/architecture/planning/plan/ | 2 | [architecture/planning/plan/index.md](architecture/planning/plan/index.md) |

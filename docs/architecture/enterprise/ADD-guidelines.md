@@ -152,8 +152,8 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - **Pending — home decision open in #7250.** Whether `blocks/` is a
   live area with an owning doc or archive is decided under #7250; no
   home is assigned by guess.
-- Related material: [block-onboarding-contract](../blocks/block-onboarding-contract.md),
-  [contract-stack-mapping](../blocks/contract-stack-mapping.md).
+- Related material: [block-onboarding-contract](../foundations/blocks/block-onboarding-contract.md),
+  [contract-stack-mapping](../foundations/blocks/contract-stack-mapping.md).
 
 ## CI/CD
 

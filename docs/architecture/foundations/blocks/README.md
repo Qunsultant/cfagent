@@ -25,4 +25,4 @@ Whole-system shapes (blueprints/), vendor realization (technical/).
 
 ## Relations
 
-blueprints/, patterns/. Overall structure: [architecture README](../README.md).
+blueprints/, patterns/. Overall structure: [architecture README](../../README.md).
