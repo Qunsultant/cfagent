@@ -241,7 +241,7 @@ describe("chain short ids (#4774)", () => {
     for (const id of ["feedsrc", "stockscr", "optionsscr", "goalscr", "strategyscr", "tradrun", "payrun", "sagarun", "resrch"]) {
       expect(modes).toContain(`\`${id}\``);
     }
-    const notes = doc("architecture/survey/4770-dispatch-modes-research-notes.md");
+    const notes = doc("architecture/survey/scheduling/4770-dispatch-modes-research-notes.md");
     expect(notes).toContain("Applied (#4774)");
   });
 
