@@ -48,7 +48,7 @@ export async function probePaidScreenCoverage(
     await import("../data/createPriceCataloguePorts");
   const { createFreeRunCounterAdapter, ensureFreeRunCounterSchema } =
     await import("../data/createFreeRunCounterPorts");
-  const { createApprovedFreeQuotaAdapter } = await import("../data/createApprovedFreeQuotaPorts");
+  const { createApprovedFreeQuotaAdapter } = await import("@supra/sec");
   const { createRunsPackAdapters, ensureRunsPackSchema } = await import("../data/createRunsPackPorts");
   const { createReferralCodeAdapters, ensureReferralCodeSchema } =
     await import("../data/createReferralCodePorts");

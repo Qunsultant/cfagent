@@ -25,7 +25,7 @@ import type { AgentName, Env } from "../types";
 import { getValidTokens, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import { ETradeRestClient } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
-import { sessionSecretFromEnv } from "../config/sessionSecret";
+import { sessionSecretFromEnv } from "@supra/sec";
 import type { ExecutionAccountContext } from "../services/accountBindings";
 import { AGENT_DIDS } from "../agents/did";
 import {
