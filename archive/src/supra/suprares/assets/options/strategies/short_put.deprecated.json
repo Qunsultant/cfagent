@@ -1,4 +1,5 @@
 {
+  "superseded-by": "src/supra/suprares/assets/options/strategies/cash_secured_put.json",
   "id": "short_put",
   "kind": "options",
   "name": "Short Put",

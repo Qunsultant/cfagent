@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprares/assets/options/strategies/leaps_call.json (#8142 evidence; archived #8339)
 // @ts-nocheck — deprecated migration tooling (#7558), see header.
 /**
  * @deprecated (#7543) — DO NOT RUN/IMPORT. One-time slice-1

@@ -41,7 +41,7 @@
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
-} from "../agents/orchestrator/scheduleCallbacks";
+} from "../supra/supratik/core/scheduleCallbacks";
 import {
   AGENTIC_LOOP_UNAVAILABLE_REASON,
   type ScheduleProvenance,

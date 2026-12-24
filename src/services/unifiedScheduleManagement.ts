@@ -62,7 +62,7 @@ import { classifyScheduleKind } from "./scheduleKinds";
 import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "@supra/tik/config";
 import { RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "./heartbeatDueChecks";
 import { NIGHTLY_RESEARCH_RECORD_ID } from "./researchScheduleGuard";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../agents/orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../supra/supratik/core/scheduleCallbacks";
 import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import { isBelowFrequencyFloorError } from "./scheduleFrequencyFloor";
 import {

@@ -333,4 +333,10 @@ envelope, and the legacy `STOCK_COPILOT_CHAT_EXECUTION_MODE` env
 fallback retired with the move. No setting key, default, or limit
 changes.
 
+## #8303 SupraTik move slice C (2026-12-23)
+
+`config/pin-registry.json` repoints its schedule-module row to the
+moved SupraTik core home. Config data only: no setting, default, or
+limit changes.
+
 Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built-in goals, system schedules, schedule modes, firing guards) moved from `src/config/` + `config/` into `src/supra/supratik/config/` behind `@supra/tik/config`; SupraSet remains the externalized-configuration capability for platform config, capability data lives with its capability.

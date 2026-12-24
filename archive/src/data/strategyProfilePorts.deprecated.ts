@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprares/ports/strategyProfilePorts.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated Issue #7402 (S3) — retired. Superseded by
  * src/supra/suprares/ports/strategyProfilePorts.ts (the SupraRes

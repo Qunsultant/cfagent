@@ -1,3 +1,4 @@
+// superseded-by: src/client/mcpCatalog.ts (#8142 evidence; archived #8339)
 /**
  * @deprecated Issue #6438 (sub-issue of #6266) — retired by deprecation
  * rename only (gitops §22: never deleted). Superseded by the served

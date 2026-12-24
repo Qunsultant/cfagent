@@ -8,15 +8,15 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { nameLedgerWriteFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
+import { nameLedgerWriteFailure } from "./scheduleCallbackRunRecords";
+import { RECORDED_SCHEDULE_CALLBACKS } from "./scheduleCallbacks";
 import { getScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import {
   formatMissedScheduleAlertDetail,
   watchdogMissedSchedules,
   type ScheduleWatchdogDeps,
   type ScheduleWatchdogSweepResult,
-} from "../../../agents/orchestrator/scheduleWatchdog";
+} from "./scheduleWatchdog";
 import { postSlackText } from "../../../agents/resourceGoals";
 import { fetchSlackPost } from "@supra/pub";
 import { resolveMissedScheduleGraceMs } from "../config/missedScheduleAlert";

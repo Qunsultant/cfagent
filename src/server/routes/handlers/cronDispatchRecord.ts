@@ -29,7 +29,7 @@ import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttributi
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
 import { parseCronDispatchRecordPayload } from "../../../services/consolidatedCronEntries";
-import { recordCronDispatchRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import { recordCronDispatchRun } from "../../../supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createJobRunRecordAdapter,
   resolveLedgerAttribution,

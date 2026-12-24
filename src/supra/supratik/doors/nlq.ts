@@ -15,7 +15,7 @@ import type {
   NLQSchedulingPort,
   NLQStockScreenPort,
 } from "../../../agents/nlq";
-import { createOrchestratorAgentScheduleExecutorDeps } from "../../../agents/orchestrator/agentScheduleExecutor";
+import { createOrchestratorAgentScheduleExecutorDeps } from "../core/agentScheduleExecutor";
 import {
   nlqSchedulingPort,
   nlqStockScreenPort,
@@ -107,7 +107,7 @@ export const scheduledAgentNlqService = {
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the full-shape agent
    * schedule executor deps, built on this host via the shared
-   * builder (./orchestrator/agentScheduleExecutor): the sdk +
+   * builder (../core/agentScheduleExecutor): the sdk +
    * stages adapters arm on this host's SDK scheduler, and the goal
    * ops are direct local calls (goalScheduleAdapter above), not
    * door RPCs. This is the NLQ executor's capability when NLQ

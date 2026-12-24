@@ -86,7 +86,7 @@ import {
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
   RECORDED_SCHEDULE_CALLBACKS,
-} from "../src/agents/orchestrator/scheduleCallbacks";
+} from "../src/supra/supratik/core/scheduleCallbacks";
 import {
   CREATABLE_SCHEDULE_CALLBACKS_INVENTORY,
   WORKER_CRON_TRIGGERS_INVENTORY,

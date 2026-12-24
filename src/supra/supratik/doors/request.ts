@@ -14,7 +14,7 @@ import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControl
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
-} from "../../../agents/orchestrator/scheduleCallbacks";
+} from "../core/scheduleCallbacks";
 import {
   getScreenerExecutionContext,
   SCREENER_EXECUTION_CONTEXT_KEY,

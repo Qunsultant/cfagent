@@ -30,10 +30,8 @@ import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import type {
-  ScheduledCallbacksDeps,
-  ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduledCallbacksDeps } from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
 /** The host surface the direct callback deps are built from. */
@@ -101,9 +99,9 @@ export {
   expireStaleOrderDraft,
   runWorkflowStage,
   sendScheduledReminder,
-  type ScheduledCallbackOutcome,
   type ScheduledCallbacksDeps,
 } from "../../../agents/orchestrator/scheduledCallbacks";
+export type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 
 /**
  * Deliberately NOT re-exported: `autonomousOptionsAnalysis` has no
@@ -130,4 +128,4 @@ export {
 export {
   recordScheduleCallbackRun,
   nameLedgerWriteFailure,
-} from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+} from "./scheduleCallbackRunRecords";

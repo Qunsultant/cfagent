@@ -30,7 +30,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { ResearchAgent } from "../../../agents/research-agent";
-import type { ScheduledCallbackOutcome } from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
