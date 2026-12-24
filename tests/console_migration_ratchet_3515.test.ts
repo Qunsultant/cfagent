@@ -577,7 +577,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/email/agent.ts",
   "src/trading/etrade/client.ts",
   "src/trading/etrade/platform.ts",
-  "src/trading/etrade/quoteTrace.ts",
+  "src/supra/supratap/adapters/brokers/etrade/quoteTrace.ts",
   "src/trading/options/unifiedOptionsService.ts",
   "src/trading/platformHistory.ts",
   "src/trading/screenerPipeline.ts",
