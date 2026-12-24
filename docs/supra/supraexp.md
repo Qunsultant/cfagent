@@ -643,7 +643,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 
 | Standard | Requires | Enforced by |
 |---|---|---|
-| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/UX/ux-architecture.md` §3, §13; `scripts/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
+| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/domains/UX/ux-architecture.md` §3, §13; `scripts/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
 | WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
 | OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
@@ -668,7 +668,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | Global Toast (transient) + inline Notice (persistent); no native alert()/confirm() | Transient feedback via Toast (bottom-right, app root); persistent state via inline Notice; use the ConfirmModal primitive | `Toast.tsx`; zero native `alert()`/`confirm()` calls in `src/client` (comments only) |
 | Unique URL per menu/sub-menu/tab/sub-tab; no query-param carry-over | Every navigation target addressable; navigating never carries another tab's params | `src/client/router.ts`; `tests/distinct_urls_4576.test.tsx`, `tests/canonical_urls_4626.test.ts` (#3238) |
 | Table sorting via `tableSort.ts` + SortHeader; scrolling via `.ui-scroll-frame` only | Table primitive has NO built-in sorting/scrolling | `src/client/tableSort.ts`; `tests/template_rule_of_three_4913.test.ts` |
-| §3.6 exceptions register VOID | No exceptions, ever | `docs/architecture/UX/consolidated-design-system.md` |
+| §3.6 exceptions register VOID | No exceptions, ever | `docs/architecture/domains/UX/consolidated-design-system.md` |
 | One context | Platform → tenant → user → subscription/tier → role, resolved once server-side per session | `src/security/platformContext.ts` (#6220) |
 | One of everything | One shell, one primitive set, one token system, one control plane | §1/§2; `ux-architecture.md` §6 |
 | No hard coding | Every default/constant/setting externalized and configurable through a config file | Repo AGENTS.md; `environment.config.json` (#6550) |
@@ -750,7 +750,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | WCAG 2.2 AA / WAI-ARIA APG | Accessibility target + widget behavior/roles/keyboard reference | `ux-architecture.md` §3, §13 |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication | `ux-architecture.md` §3 |
 | OWASP agentic / LLM guidance | Permission boundaries, untrusted content, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
-| Carbon / Polaris / Spectrum (reference systems) | **Governance + documentation patterns only — not components** ("steal their governance + documentation patterns, not their components") | `docs/architecture/UX/ux-framework-survey.md:62` |
+| Carbon / Polaris / Spectrum (reference systems) | **Governance + documentation patterns only — not components** ("steal their governance + documentation patterns, not their components") | `docs/architecture/domains/UX/ux-framework-survey.md:62` |
 | Radix Primitives | Behavior layer UNDER the primitives (focus traps, keyboard nav, ARIA, portals) — adopted incrementally for new/changed interactive primitives; existing primitives NOT rewritten in a big bang | `ux-framework-survey.md`; program #3132–#3133 |
 | shadcn/ui | Patterns only: semantic CSS-variable tokens, cva-style variants, `cn()` merging, data-slot hooks — NOT the kit (requires Tailwind v4, i.e. a 14k-line CSS + 26-primitive rewrite) | `ux-framework-survey.md:58` |
 | Base UI | Fallback only (Radix is the pick; Base UI stays noted, not adopted) | `ux-framework-survey.md:60` |

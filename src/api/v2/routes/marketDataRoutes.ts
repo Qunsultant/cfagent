@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Market Data, Reports & Retrieval routes (stock-screener operations: SupraRes doors, #7835)
- * (Domain #1 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #1 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import {

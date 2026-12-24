@@ -10,7 +10,7 @@
  * every section below against those sources; if a source moves, the
  * pin fails and this file is updated in the same PR (gitops §7).
  *
- * Vocabulary follows docs/architecture/agentic/doors-and-layers.md:
+ * Vocabulary follows docs/architecture/domains/agentic/doors-and-layers.md:
  * an A2A card is a SURFACE of its owning agent class, not an agent
  * (mesh survey contradiction 9); a channel is an ingress a person or
  * external system starts from; a door is an invocation surface with

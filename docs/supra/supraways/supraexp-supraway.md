@@ -18,7 +18,7 @@ Every surface renders conforming on all axes — one shell, released
 primitives only, token-only styling, named controls, unique URL per
 tab/sub-tab/menu/sub-menu, step-up confirmation for consequential
 actions — with no partial conformance. **Enforcement:** §8
-page-touch checklist (`docs/architecture/UX/consistent-ux-standards-and-patterns.md`)
+page-touch checklist (`docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md`)
 and its gates (WCAG, template conformance, #4825 composed-page,
 rule-of-three, neutrality census, primitives inventory); judgment
 items carry a recorded exception, never a silent skip.

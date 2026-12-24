@@ -39,10 +39,10 @@ Issue #3588 implemented the Tool-Driven Reflection & Self-Explanation Engine for
 - **REST Endpoint (`src/agents/routes/stockCopilot.ts`):**
   - Added `GET /stock-copilot/introspect` for web dashboards and diagnostic UIs.
 - **Governance & Traceability:**
-  - Updated tool attribution audit count (87 $\rightarrow$ 88) in `docs/architecture/security/todo/records/tool-attribution-audit-1763.md` and test pins in `tests/tool_attribution_audit_1763.test.ts` and `tests/web_fetch_2760.test.ts`.
+  - Updated tool attribution audit count (87 $\rightarrow$ 88) in `docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md` and test pins in `tests/tool_attribution_audit_1763.test.ts` and `tests/web_fetch_2760.test.ts`.
   - Added `"stock_copilot_introspect"` to mesh door tool unions in `tests/mesh_every_door_s15_2421.test.ts`.
   - Created unit test suite `tests/stock_copilot_introspection_3588.test.ts` with 7 comprehensive test scenarios.
-  - Updated architectural reference in `docs/architecture/agentic/stockcopilot-evoluation.md`.
+  - Updated architectural reference in `docs/architecture/domains/agentic/stockcopilot-evoluation.md`.
   - Added `changelog.d/3588-stock-copilot-introspection.md`.
 
 ---

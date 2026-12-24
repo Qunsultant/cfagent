@@ -14,7 +14,7 @@ There is **no single platform-wide orchestrator database**. Both agents are
 **per-login Durable Object instances**, each with **its own isolated SQLite
 database** (`this.ctx.storage.sql` — the Cloudflare Agents SDK DO storage handle;
 ADR 0022: "SQLite sits with its compute: read-your-writes, no network hop";
-`docs/architecture/data/data-model.md:469`: "settings are per-instance
+`docs/architecture/domains/data/data-model.md:469`: "settings are per-instance
 (per-login DO)"). What concurrent runs share is **per login**, not per platform.
 The one genuinely shared orchestrator instance is `shared_orchestrator` — and the
 OODA dispatch path does **not** run on it (see §2).

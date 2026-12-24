@@ -13,7 +13,7 @@
 This issue delivers **Sub-Issue 2** of the Stock Copilot Omnichannel Program:
 1. Created the bidirectional conversational door to the autonomous loop's live state and controls via `meshStockCopilotDoor.ts` and MCP tools `stock_copilot_status` and `stock_copilot_control`.
 2. Refactored the client chat surface (`copilotRegistry.ts` and `AgentChatTabContent.tsx`) to dynamically render context-aware quick-chips and hero greetings from registry declarations, eliminating hardcoded view branches.
-3. Created comprehensive architecture documentation in `docs/architecture/agentic/stockcopilot-evoluation.md` covering the 5-stage Pub/Sub pipeline, RCA of historical activity/refusals, and the Sub-Issue 6 runtime tool-driven reflection engine.
+3. Created comprehensive architecture documentation in `docs/architecture/domains/agentic/stockcopilot-evoluation.md` covering the 5-stage Pub/Sub pipeline, RCA of historical activity/refusals, and the Sub-Issue 6 runtime tool-driven reflection engine.
 
 ---
 
@@ -31,7 +31,7 @@ This issue delivers **Sub-Issue 2** of the Stock Copilot Omnichannel Program:
 - `src/agents/registry.ts`:
   - Added `stock_copilot_status` and `stock_copilot_control` to `mesh-door-mcp-commands`.
 - Tool Attribution & Census:
-  - Updated tool census and pins in `docs/architecture/security/todo/records/tool-attribution-audit-1763.md` and tests.
+  - Updated tool census and pins in `docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md` and tests.
 
 ### Client UI & Registry Layer
 - `src/client/chat/copilotRegistry.ts`:
@@ -41,7 +41,7 @@ This issue delivers **Sub-Issue 2** of the Stock Copilot Omnichannel Program:
   - Replaced 175 lines of hardcoded `if (activeView === ...)` branching with dynamic rendering from `currentCopilot.hero` and `currentCopilot.quickChips`.
 
 ### Architecture & Governance
-- `docs/architecture/agentic/stockcopilot-evoluation.md`:
+- `docs/architecture/domains/agentic/stockcopilot-evoluation.md`:
   - Reference architecture covering the 5-stage pipeline, reflection engine, and conversational loop control.
 - `changelog.d/3513-stock-copilot-chat-door.md`: Added change fragment.
 

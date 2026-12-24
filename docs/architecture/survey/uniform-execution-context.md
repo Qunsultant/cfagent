@@ -112,7 +112,7 @@ uniform execution context.
 
 ## Existing conventions reused (not redefined)
 
-- **One-id scheme (#5175, closed)** — `docs/architecture/application/execution-model.md`
+- **One-id scheme (#5175, closed)** — `docs/architecture/domains/application/execution-model.md`
   §5, ADOPTED 2026-11-17: every generated id is colon-separated
   segments; the first segment is the type; fixed arity per type.
   Family ids: resrch, tradrun, payrun, sagarun (etc.); run ids

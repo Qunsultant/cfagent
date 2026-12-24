@@ -196,7 +196,7 @@ That last one is worth doing regardless of quota: `consumeTxHash` is a `get`-the
 
 ### P4 — Guardrail (~1 hour)
 
-Document the budget in `docs/architecture/observability/observability.md` (reads, writes, the 00:00 UTC reset, the "dashboard ops count" trap), and add the rule that no new KV read may be added to a per-request path — new hot-path state belongs in a DO.
+Document the budget in `docs/architecture/domains/observability/observability.md` (reads, writes, the 00:00 UTC reset, the "dashboard ops count" trap), and add the rule that no new KV read may be added to a per-request path — new hot-path state belongs in a DO.
 
 ---
 
