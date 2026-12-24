@@ -7,6 +7,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PERSONA,
+  effectivePersona,
+  personaForRoleProfile,
   PERSONA_FORBIDDEN_CODE,
   personaAllows,
   personaUrlRefusal,
@@ -25,6 +27,18 @@ describe("persona selector (#7838)", () => {
     const admin = new Set(compositionAvailabilityIds("admin"));
     for (const id of consumer) expect(admin.has(id), id).toBe(true);
     expect(consumer.size).toBeLessThan(admin.size);
+  });
+
+  it("persona is role-profile driven: each role its menus/tabs", () => {
+    expect(personaForRoleProfile("platform-admin")).toBe("admin");
+    expect(personaForRoleProfile("tenant-admin")).toBe("tenant");
+    expect(personaForRoleProfile("paid")).toBe("consumer");
+    expect(personaForRoleProfile("non-paid")).toBe("consumer");
+    // Preview narrows below the role ceiling, never widens above it.
+    expect(effectivePersona("platform-admin", "consumer")).toBe("consumer");
+    expect(effectivePersona("paid", "admin")).toBe("consumer");
+    expect(effectivePersona("tenant-admin", "admin")).toBe("tenant");
+    expect(effectivePersona(null, null)).toBe("admin");
   });
 
   it("consumer sees research/execution, not schedules/admin", () => {

@@ -1,2 +1,2 @@
-### Persona is a settings choice, full menus by default (#7838)
-- Owner correction 2026-12-23: persona must not remove existing menus/Ctrl+K/functionality. Default persona is now the full admin composition; narrower personas filter only when explicitly selected. Persona selection is session-only in memory, nothing stored, so a narrower view never sticks across reloads. #cpo-dhmp
+### Persona is a role-driven profile (#7838)
+- Owner correction 2026-12-23: persona is a profile driven by roles — each role views its menus/tabs (platform-admin -> admin full composition, tenant-admin -> tenant, paid/non-paid -> consumer), resolved server-side via nav-availability. Not a free settings toggle, nothing stored; header selector only previews narrower at/below the role ceiling, session only. Consumer-default that hid existing menus/Ctrl+K for admins is removed. #cpo-dhmp
