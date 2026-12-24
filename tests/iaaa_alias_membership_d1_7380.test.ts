@@ -45,11 +45,11 @@ import {
   D1GenesisMarkerStore,
   D1MembershipStore,
   ensureIaaaMembershipsSchema,
-} from "../src/data/d1MembershipAdapter";
+} from "@supra/sec";
 import {
   createD1SessionDb,
   ensureIaaaSessionsSchema,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import {
   applyMigrations,
   type MigrationDb,
@@ -63,7 +63,7 @@ import { createD1FamilyKv, createD1FamilyKvForEnv, createD1GenesisMarkerKv } fro
 import { platformGenesisMarkerKey } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { isMailSuppressed, mailSuppressionKey, setMailSuppression } from "@supra/sec/membership/iaaaLifecycleWiring";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";
 import {

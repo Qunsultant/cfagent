@@ -82,7 +82,7 @@ import { approveProposal, createKvPolicyProposalStore, createProposal, promotePr
 import { type PolicySnapshot } from "@supra/sec/authz/authorization";
 import { getCompiledPolicySnapshot as compiledSnapshot } from "@supra/sec/authz/authorization";
 import { createKvPermissionDenialStore } from "@supra/sec/authz/iaaaPermissionDenialStore";
-import { wiredAccessRequestStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { wiredAccessRequestStore, wiredPermissionDenialStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { Env } from "../src/types";
 import type { PermissionDenial } from "@supra/sec/authz/authorization";

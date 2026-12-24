@@ -47,7 +47,7 @@ import {
   D1QuotaStore,
   ensureIaaaQuotasSchema,
   quotaWindowId,
-} from "../src/data/d1QuotaAdapter";
+} from "@supra/sec";
 import {
   applyMigrations,
   type MigrationDb,
