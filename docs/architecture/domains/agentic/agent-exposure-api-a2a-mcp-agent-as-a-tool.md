@@ -2,7 +2,7 @@
 
 Status: v1 (2026-11-29, #cio-aimp) — the comparison the owner asked for after the
 doors discussion; the industry half is the deep-research survey
-(`docs/architecture/survey/agent-exposure-api-a2a-mcp-industry-20261130.md`,
+(`docs/architecture/survey/agentic/agent-exposure-api-a2a-mcp-industry-20261130.md`,
 2026-11-30), the platform half is verified on `main` 2026-11-29. Companion
 references: the invocation model (`docs/architecture/domains/agentic/doors-and-layers.md`
 §2 — the five doors), the agentic-model issue (#6880), the MCP server inventory
