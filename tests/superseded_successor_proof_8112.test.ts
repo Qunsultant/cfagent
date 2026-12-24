@@ -42,8 +42,10 @@ type BundleScenario = {
   contents?: Record<string, string>;
   trees?: Record<string, [string, string][]>;
   compare?: { files: { filename: string; patch?: string; previous_filename?: string }[] };
+  comments?: { author: string; body: string }[];
   renames?: Record<string, { from: string; to: string }[]>;
   failBlobs?: string[];
+  emptyBlobs?: string[];
 };
 
 // Run superseded_proof_bundle.sh against a stubbed `gh` CLI (node stub
@@ -76,7 +78,8 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
     console.log((scenario.pulls[m[1]]?.files || []).join("\\n"));
   }
 } else if (/\\/issues\\/\\d+\\/comments/.test(endpoint)) {
-  // no comments
+  for (const c of scenario.comments || [])
+    console.log(JSON.stringify({ author: c.author, body: c.body }));
 } else if ((m = endpoint.match(/\\/pulls\\/(\\d+)$/))) {
   console.log(JSON.stringify(scenario.pulls[m[1]].json));
 } else if ((m = endpoint.match(/\\/contents\\/(.+)\\?ref=(.+)$/))) {
@@ -85,7 +88,7 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
     console.log((scenario.blobs || {})[key] || "");
   } else {
     const text = (scenario.contents || {})[key] || "";
-    console.log(JSON.stringify({ content: Buffer.from(text).toString("base64") }));
+    console.log(JSON.stringify({ content: Buffer.from(text).toString("base64"), size: text.length }));
   }
 } else if ((m = endpoint.match(/\\/git\\/trees\\/([^?]+)/))) {
   let entries = (scenario.trees || {})[m[1]];
@@ -103,7 +106,10 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
   const entry = Object.entries(scenario.blobs || {}).find(([, sha]) => sha === m[1]);
   const key = entry ? entry[0] : "";
   const text = (scenario.contents || {})[key] || "";
-  console.log(JSON.stringify({ content: Buffer.from(text).toString("base64") }));
+  if ((scenario.emptyBlobs || []).includes(m[1]))
+    console.log(JSON.stringify({ content: "", size: text.length || 10 }));
+  else
+    console.log(JSON.stringify({ content: Buffer.from(text).toString("base64"), size: text.length }));
 } else if (endpoint.includes("/compare/")) {
   if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
   console.log(JSON.stringify(scenario.compare));
@@ -482,6 +488,37 @@ describe("successor-proof verifier (#8112)", () => {
     expect(approved.status).toBe(0);
   });
 
+  it("bundle builder emits obsolete absorption entry from Obsolete-Evidence claim (#8416)", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": {
+          json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] },
+          files: ["src/legacy-widget.ts"],
+        },
+        "2": {
+          json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" },
+          files: ["src/legacy-widget.ts"],
+        },
+      },
+      blobs: {
+        "src/legacy-widget.ts@oldhead": "blobOld",
+        "src/legacy-widget.ts@mergesha": "blobNew",
+        "src/legacy-widget.ts@oldbase": "blobBase",
+      },
+      contents: { "src/legacy-widget.ts@mergesha": "export const widget = 2;\n" },
+      trees: { mergesha: [["blobNew", "src/legacy-widget.ts"]] },
+      compare: { files: [{ filename: "src/legacy-widget.ts", patch: "@@ -1 +1 @@\n-export const widget = 1;\n+export const legacyWidgetOnly = true;" }] },
+      comments: [
+        { author: "alice", body: "Obsolete-Proposal: path=src/legacy-widget.ts equivalence=widget replaced by generated surface in successor" },
+        { author: "alice", body: "Obsolete-Evidence: path=src/legacy-widget.ts proposed-by=@alice equivalence=widget replaced by generated surface in successor" },
+      ],
+    });
+    const entry = (bundle.absorption || []).find((a: any) => a.path === "src/legacy-widget.ts");
+    expect(entry?.kind).toBe("obsolete");
+    expect(entry?.evidence).toContain("generated surface");
+    expect(runProof(bundle).status).toBe(0);
+  });
+
   it("non-sensitive obsolete passes on named equivalence alone", () => {
     const { status } = runProof({
       ...base,
@@ -594,6 +631,76 @@ describe("successor-proof verifier (#8112)", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("parses sentence-start Supersedes list declarations (fleet form, #8338)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "supersedes-list-"));
+    const file = path.join(dir, "body.md");
+    fs.writeFileSync(
+      file,
+      "Refs #8125. Supersedes #8228/#8319/#8326/#8336 (stale-base/dirty ancestry).\n" +
+        "Recomposed (supersedes #8148 and #8160, duplicates).\n" +
+        "Dependencies: none; supersedes #8375 (dirty).\n" +
+        "This supersedes #9999 in prose only.\n" +
+        "Superseded #8351 closes only after proof.\n",
+    );
+    try {
+      const stdout = execFileSync(
+        "python3",
+        [scriptPath, "--parse-supersedes", file],
+        { encoding: "utf-8" },
+      );
+      expect(stdout.trim().split("\n")).toEqual([
+        "8228", "8319", "8326", "8336", "8148", "8160", "8375",
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejected disposition: MEMBER approver != PR author passes, self/non-member fails", () => {
+    const runDisposition = (bundle: Record<string, unknown>) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "disposition-"));
+      const file = path.join(dir, "bundle.json");
+      fs.writeFileSync(file, JSON.stringify(bundle));
+      try {
+        const stdout = execFileSync(
+          "python3",
+          [scriptPath, "--closure-disposition", file],
+          { encoding: "utf-8" },
+        );
+        return { status: 0, stdout };
+      } catch (e: any) {
+        return { status: e.status as number, stdout: (e.stdout ?? "").toString() };
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    const comment = (author: string, association: string) => ({
+      author,
+      author_association: association,
+      body: "Closure-Disposition: rejected reason=owner order, no custom convergence",
+    });
+    const ok = runDisposition({
+      old_pr: 8402, old_author: "bdhmrs73",
+      old_comments: [comment("OpenAIMP", "MEMBER")],
+    });
+    expect(ok.status).toBe(0);
+    expect(JSON.parse(ok.stdout).safe_to_close).toBe(true);
+    for (const bad of [
+      comment("bdhmrs73", "MEMBER"),
+      comment("someone", "CONTRIBUTOR"),
+    ]) {
+      const res = runDisposition({
+        old_pr: 8402, old_author: "bdhmrs73", old_comments: [bad],
+      });
+      expect(res.status).toBe(1);
+      expect(JSON.parse(res.stdout).safe_to_close).toBe(false);
+    }
+    const none = runDisposition({
+      old_pr: 8402, old_author: "bdhmrs73", old_comments: [],
+    });
+    expect(none.status).toBe(1);
   });
 
   const evolved = (path: string, overrides: Record<string, unknown> = {}) => ({
@@ -1247,5 +1354,45 @@ describe("multiline census/import evolved (#8112)", () => {
     const patch = "@@ -1,3 +1,3 @@\n expect(mintingSites)\n-  ).toBe(2);\n+  ).toBe(3);\n";
     expect(run(patch, "expect(mintingSites)\n  ).toBe(5);\n").kind).toBe("successor-evolved");
     expect(run(patch, "expect(otherSites)\n  ).toBe(5);\n")).toEqual({});
+  });
+
+  it("bare toBe exact line from different assertion does not pass", () => {
+    const patch = "@@ -1,3 +1,3 @@\n expect(mintingSites)\n-  ).toBe(2);\n+  ).toBe(3);\n";
+    expect(run(patch, "expect(otherSites)\n  ).toBe(3);\n")).toEqual({});
+  });
+  it("bundle rename absent target does not fall back to old path", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": { json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] }, files: ["src/a.ts"] },
+        "2": { json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" }, files: ["src/b.ts"] },
+      },
+      renames: { "2": [{ from: "src/a.ts", to: "src/b.ts" }] },
+      blobs: { "src/a.ts@oldhead": "aaaa", "src/a.ts@oldbase": "cccc", "src/a.ts@mergesha": "dddd" },
+      contents: {
+        "src/a.ts@oldbase": "const a = 1;\n",
+        "src/a.ts@oldhead": "const a = 1;\nconst feature = 2;\n",
+        "src/a.ts@mergesha": "const a = 1;\nconst feature = 2;\n",
+      },
+      trees: { mergesha: [["dddd", "src/a.ts"]] },
+      compare: { files: [{ filename: "src/a.ts", patch: "@@ -1 +1,2 @@\n const a = 1;\n+const feature = 2;\n" }] },
+    });
+    expect(bundle.absorption).toEqual([]);
+  });
+  it("bundle empty blob content with non-zero size fails closed", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": { json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] }, files: ["src/a.ts"] },
+        "2": { json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" }, files: ["src/a.ts"] },
+      },
+      blobs: { "src/a.ts@oldhead": "aaaa", "src/a.ts@mergesha": "bbbb", "src/a.ts@oldbase": "cccc" },
+      contents: {
+        "src/a.ts@oldbase": "const a = 1;\n",
+        "src/a.ts@oldhead": "const a = 1;\nconst feature = 2;\n",
+        "src/a.ts@mergesha": "const a = 1;\nconst feature = 2;\n",
+      },
+      emptyBlobs: ["aaaa"],
+      compare: { files: [{ filename: "src/a.ts", patch: undefined }] },
+    } as any);
+    expect(bundle.absorption).toEqual([]);
   });
 });

@@ -327,6 +327,30 @@ def classify_delta(path, patch, merge_texts, base_text=""):
     # Clauses 3+5: evolved v2 per hunk.
     for hunk in hunks:
         for line in hunk["added"]:
+            bare_first = re.match(
+                r"^\)\.(toBe|toEqual|toHaveLength|toBeGreaterThan|toBeLessThan)\(\s*\d[\d_]*\s*\);?$", line
+            )
+            if bare_first:
+                # Exact-generic bypass closed: a bare closing present in
+                # merge may belong to a different assertion. Site-key it.
+                items_b = hunk.get("items") or []
+                preceding_b = [
+                    text for kind_i, text in items_b[: next(
+                        (i for i, (k, tx) in enumerate(items_b)
+                         if k == "added" and tx == line), len(items_b))]
+                    if kind_i == "context"
+                ]
+                site_b = None
+                for ctx in reversed(preceding_b):
+                    m_b = re.search(r"expect\(\s*([A-Za-z_$][\w$]*)", ctx)
+                    if m_b:
+                        site_b = m_b.group(1); break
+                if site_b and re.search(
+                    rf"expect\(\s*{re.escape(site_b)}\b(?:(?!expect\().){{0,200}}?\.{bare_first.group(1)}\(",
+                    merge_text, re.S,
+                ):
+                    continue
+                return None
             if merge_lines[line] > 0:
                 continue
             if IMPORT_RE.match(line):
@@ -428,8 +452,13 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                 if merge_lines[line] < base_lines[line]:
                     continue
                 return None
-            if re.match(r"^\)\.(toBe|toEqual|toHaveLength)\(\s*\d+\s*\);?$", line):
-                continue  # count value evolved; added side keys the site
+            if re.match(r"^\)\.(toBe|toEqual|toHaveLength|toBeGreaterThan|toBeLessThan)\(\s*\d[\d_]*\s*\);?$", line):
+                # Covered only when the same hunk's added bare closing
+                # was site-keyed above; a removed-only bare closing is
+                # unproven (could be a deleted different assertion).
+                if any(re.match(r"^\)\.(toBe|toEqual|toHaveLength|toBeGreaterThan|toBeLessThan)\(", a) for a in hunk["added"]):
+                    continue
+                return None
             if re.match(r"^(?:import|export)\s*(?:type\s*)?\{?$", line):
                 continue  # import block restructured; added side judged
             # Multiplicity-aware: one occurrence removed vs old base

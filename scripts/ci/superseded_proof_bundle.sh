@@ -39,10 +39,11 @@
 #               or record an Obsolete-Evidence claim instead.
 # Anything else — including a file a successor touched whose old delta
 # is not in any merge tree — gets no absorption entry and the verifier
-# FAILS it as unabsorbed functional delta. Obsolete claims are not made
-# here: they are structured `Obsolete-Evidence:` lines in old-PR
-# comments, carried with their authors so the verifier can enforce
-# equivalence + approver != proposer on security/money paths.
+# FAILS it as unabsorbed functional delta, unless a structured
+# `Obsolete-Evidence:` claim in an old-PR comment names it: the builder
+# then emits a kind=obsolete absorption entry (#8416), and the verifier
+# still enforces equivalence + approver != proposer on sensitive paths
+# from the carried comment authors.
 set -euo pipefail
 
 OLD_PR="$1"
@@ -68,7 +69,7 @@ gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" --jq '.[].filen
 # Comments with authors: the author of an Obsolete-Evidence claim is its
 # approver, so authorship is part of the proof, not decoration.
 gh api --paginate "repos/$REPO/issues/$OLD_PR/comments?per_page=100" \
-  --jq '.[] | {author: (.user.login // ""), body: (.body // "")}' 2>/dev/null | jq -s . > "$workdir/old-comments.json" || echo '[]' > "$workdir/old-comments.json"
+  --jq '.[] | {author: (.user.login // ""), author_association: (.author_association // ""), body: (.body // "")}' 2>/dev/null | jq -s . > "$workdir/old-comments.json" || echo '[]' > "$workdir/old-comments.json"
 
 old_head_sha=$(jq -r '.head.sha' "$workdir/old.json")
 old_base_sha=$(jq -r '.base.sha' "$workdir/old.json")
@@ -80,7 +81,12 @@ all_merged=true
 for pr in "${SUCCESSOR_PRS[@]}"; do
   gh api "repos/$REPO/pulls/$pr" > "$workdir/pr-$pr.json"
   gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | jq -R . | jq -s . > "$workdir/pr-$pr-files.json"
-  gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[] | select(.previous_filename) | {from: .previous_filename, to: .filename}' | jq -s . > "$workdir/pr-$pr-renames.json" || echo '[]' > "$workdir/pr-$pr-renames.json"
+  # Rename map: fetch failure must fail closed (marker), never degrade
+  # to "no renames" and fall back to the old path in the merge tree.
+  if ! gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[] | select(.previous_filename) | {from: .previous_filename, to: .filename}' | jq -s . > "$workdir/pr-$pr-renames.json"; then
+    echo '[]' > "$workdir/pr-$pr-renames.json"
+    echo "$pr" > "$workdir/pr-$pr-renames.unknown"
+  fi
   pr_merged=$(jq -r '.merged // false' "$workdir/pr-$pr.json")
   pr_merge_commit=$(jq -r '.merge_commit_sha // ""' "$workdir/pr-$pr.json")
   if [ "$pr_merged" != "true" ] || [ -z "$pr_merge_commit" ] || [ "$pr_merge_commit" = "null" ]; then
@@ -93,9 +99,11 @@ for pr in "${SUCCESSOR_PRS[@]}"; do
     --arg merge_commit "$pr_merge_commit" \
     --slurpfile files "$workdir/pr-$pr-files.json" \
     --slurpfile renames "$workdir/pr-$pr-renames.json" \
+    --arg renames_unknown "$(test -f "$workdir/pr-$pr-renames.unknown" && echo true || echo false)" \
     --slurpfile raw "$workdir/pr-$pr.json" \
     '{pr: $pr, merged: $merged, merge_commit: $merge_commit,
       files: $files[0], renames: $renames[0],
+      renames_unknown: ($renames_unknown == "true"),
       text: (($raw[0].title // "") + "\n" + ($raw[0].body // ""))}' \
     >> "$workdir/successors.jsonl"
 done
@@ -119,8 +127,11 @@ jq -r '[.[].text] | join("\n")' "$workdir/successors.json" > "$workdir/successor
 fetch_tree() { # <ref> <name>
   if gh api "repos/$REPO/git/trees/$1?recursive=1" > "$workdir/tree-$2.json" 2>/dev/null \
       && [ "$(jq -r '.truncated // false' "$workdir/tree-$2.json" 2>/dev/null)" != "true" ]; then
-    jq -r '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' \
-      "$workdir/tree-$2.json" > "$workdir/tree-$2.tsv" 2>/dev/null || : > "$workdir/tree-$2.tsv"
+    if ! jq -r '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' \
+      "$workdir/tree-$2.json" > "$workdir/tree-$2.tsv" 2>/dev/null; then
+      : > "$workdir/tree-$2.tsv"
+      echo "$1" > "$workdir/tree-$2.truncated"
+    fi
   else
     : > "$workdir/tree-$2.tsv"
     echo "$1" > "$workdir/tree-$2.truncated"
@@ -281,10 +292,10 @@ def tree_blob_sha(path, tree_name):
 def content_text(path, ref, tree_name):
     """Git blob API by tree sha (no 1MB contents cap); contents fallback.
 
-    Returns "" only when absence is proven (complete, untruncated tree
-    without the path) or the blob is genuinely empty. Any fetch failure
-    returns None = unknown, and callers must fail closed on None rather
-    than treating unknown text as empty.
+    "" only when absence is proven (complete untruncated tree without
+    the path) or blob size is genuinely 0. Fetch failure, truncated/
+    unknown tree, or empty content for a non-empty blob -> None
+    (unknown); callers fail closed on None, never read it as empty.
     """
     sha = tree_blob_sha(path, tree_name)
     truncated = os.path.exists(os.path.join(workdir, f"tree-{tree_name}.truncated"))
@@ -301,7 +312,8 @@ def content_text(path, ref, tree_name):
         return None
     encoded = "".join((data.get("content") or "").split())
     if not encoded:
-        return ""
+        # Empty API content is proof of empty only when size says 0.
+        return "" if data.get("size") == 0 else None
     return base64.b64decode(encoded).decode("utf-8", errors="replace")
 
 
@@ -362,14 +374,16 @@ for path in old_files:
     merge_texts = []
     contributing = []
     for successor in successors:
-        # Rename: successor renamed old path -> new path; read the NEW
-        # path in the merge tree. Never fetch previous_filename from
-        # the merge tree (that may be a different live file).
-        candidates = [
-            r["to"]
-            for r in (successor.get("renames") or [])
+        if successor.get("renames_unknown"):
+            continue  # rename map unknown: fail closed for this successor
+        rename_targets = [
+            r["to"] for r in (successor.get("renames") or [])
             if r.get("from") == path and r.get("to")
-        ] + [path]
+        ]
+        # Declared rename: read ONLY the target in merge tree. Absent
+        # target is unproven, never fall back to old path (may be a
+        # different live file).
+        candidates = rename_targets if rename_targets else [path]
         text = None
         for candidate in candidates:
             text = content_text(
@@ -382,13 +396,9 @@ for path in old_files:
             contributing.append(successor["pr"])
     if not merge_texts:
         continue
-    base_text = content_text(renamed_from.get(path, path), old_base, "old-base") or ""
+    base_text = content_text(path, old_base, "old-base") or ""
     outcome = classify_delta(path, patches.get(path), merge_texts, base_text)
-    shared = any(
-        path in (s.get("files") or [])
-        or any(r.get("from") == path for r in (s.get("renames") or []))
-        for s in successors
-    )
+    shared = any(path in (s.get("files") or []) for s in successors)
     if outcome and contributing and (shared or outcome["kind"] != "successor-evolved"):
         merge_trees = ", ".join(
             f"#{s['pr']}@{s['merge_commit']}"
@@ -419,9 +429,55 @@ fi
 
 jq -s . "$workdir/absorption.jsonl" > "$workdir/absorption-base.json"
 jq '.absorption' "$workdir/evolved.json" > "$workdir/absorption-evolved.json"
+# Obsolete absorption (#8416): emit a kind=obsolete entry for every old
+# functional file carrying a structured Obsolete-Evidence claim and no
+# other absorption entry, so the proof bundle is self-contained. The
+# verifier still enforces equivalence and, on sensitive paths,
+# approver != proposer with an authenticated proposal — emitting the
+# entry never bypasses those rules. Fail closed when not all merged.
+echo '[]' > "$workdir/absorption-obsolete.json"
+if [ "$all_merged" = "true" ]; then
+  OLD_FILES_FILE="$workdir/old-files.json" \
+    OLD_COMMENTS_FILE="$workdir/old-comments.json" \
+    ABSORBED_FILE="$workdir/absorption-base.json" \
+    EVOLVED_FILE="$workdir/absorption-evolved.json" \
+    python3 - <<'PYEOF' > "$workdir/absorption-obsolete.json" || echo '[]' > "$workdir/absorption-obsolete.json"
+import json
+import os
+import re
+
+CLAIM_RE = re.compile(
+    r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
+    r"equivalence=(.+?)\s*$"
+)
+with open(os.environ["OLD_FILES_FILE"], encoding="utf-8") as handle:
+    old_files = json.load(handle)
+with open(os.environ["OLD_COMMENTS_FILE"], encoding="utf-8") as handle:
+    comments = json.load(handle)
+absorbed = set()
+for key in ("ABSORBED_FILE", "EVOLVED_FILE"):
+    with open(os.environ[key], encoding="utf-8") as handle:
+        absorbed.update(entry["path"] for entry in json.load(handle))
+claims = {}
+for comment in comments if isinstance(comments, list) else []:
+    body = comment.get("body") or "" if isinstance(comment, dict) else ""
+    for match in CLAIM_RE.finditer(body):
+        claims[match.group(1)] = match.group(3).strip()
+entries = [
+    {"path": path, "kind": "obsolete", "evidence": claims[path]}
+    for path in old_files
+    if path in claims
+    and path not in absorbed
+    and not path.startswith(("changelog.d/", "docs/"))
+    and not path.endswith(".md")
+]
+print(json.dumps(entries))
+PYEOF
+fi
 jq -n --slurpfile base "$workdir/absorption-base.json" \
   --slurpfile evolved "$workdir/absorption-evolved.json" \
-  '$base[0] + $evolved[0]' > "$workdir/absorption.json"
+  --slurpfile obsolete "$workdir/absorption-obsolete.json" \
+  '$base[0] + $evolved[0] + $obsolete[0]' > "$workdir/absorption.json"
 jq '.old_delta' "$workdir/evolved.json" > "$workdir/old-delta.json"
 
 jq -n \
@@ -451,6 +507,7 @@ jq -n \
     successor_text: ($successor_text | rtrimstr("\n")),
     old_comments: $old_comments[0],
     old_labels: [($old[0].labels // [])[].name],
+    old_author: ($old[0].user.login // ""),
     old_base_sha: $old_base_sha,
     old_head_sha: $old_head_sha,
     old_delta: $old_delta[0],
