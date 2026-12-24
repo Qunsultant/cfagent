@@ -126,7 +126,7 @@ import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import { createSocialBriefStoreFromEnv } from "../supra/suprapub/adapters/d1SocialAdapter";
+import { createSocialBriefStoreFromEnv } from "@supra/pub";
 import { postSlackText } from "@supra/pub";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";

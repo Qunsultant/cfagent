@@ -329,3 +329,9 @@ export {
   type ScreenerDeliveryConfigStatus,
   checkScreenerDeliveryConfig,
 } from "./core/screenerDeliveryConfig";
+
+// #8446: moved-home adapters/doors consumed through the barrel only.
+export { createD1DeliveryClaims } from "./adapters/d1DeliveryClaimsAdapter";
+export { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "./adapters/d1DeliveryDatasetAdapter";
+export { createSocialBriefStoreFromEnv, createSocialStoresFromEnv, createSocialPipelineStoresFromEnv } from "./adapters/d1SocialAdapter";
+export { handleSlackA2A, handleSlackHttpRequest, createSlackWorkerExecutor } from "./doors/slackA2aDispatch";

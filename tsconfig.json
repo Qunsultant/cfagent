@@ -80,6 +80,7 @@
       "@supra/pub/screen": ["./src/supra/suprapub/doors/screenEntry.ts"],
       "@supra/pub/report": ["./src/supra/suprapub/doors/reportEntry.ts"],
       "@supra/pub/brief": ["./src/supra/suprapub/ports/briefEntry.ts"],
+      "@supra/pub/panel": ["./src/supra/suprapub/client/SocialPostingPanel.tsx"],
       "@supra/pub/client": ["./src/supra/suprapub/core/clientEntry.ts"],
       "@supra/pub": ["./src/supra/suprapub/index.ts"],
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],

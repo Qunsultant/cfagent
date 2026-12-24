@@ -31,7 +31,7 @@ import {
   createSocialBriefStoreFromEnv,
   createSocialPipelineStoresFromEnv,
   createSocialStoresFromEnv,
-} from "../../suprapub/adapters/d1SocialAdapter";
+} from "@supra/pub";
 import {
   executeSocialGoal,
   priorDates,
