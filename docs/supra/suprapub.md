@@ -141,7 +141,7 @@ display synthesis or a channel log scrape.
   `slackFiles`, `slackWebhookRateLimit`) lives at
   `src/supra/suprapub/adapters/` behind the `@supra/pub` barrel
   (alias + lint boundary); the `src/services/` homes are deleted.
-  Design record: `docs/architecture/design/suprapub-design.md`;
+  Design record: `docs/architecture/solution/suprapub-solution.md`;
   SW-59 (delivery way) / SW-60 (channel way) in
   `docs/supra/supraways/suprapub-supraway.md`.
 - #7579 slice 2 — foundation + webhook: `core/` (contract, channels,
@@ -407,3 +407,5 @@ Import-path note (#7948 final slice): SupraFlo modules consumed here now live in
 SupraTik move slice C (#8303): `researchScheduleRun` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraPub semantics unchanged.
+
+Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.

@@ -18,6 +18,9 @@ import type { Env } from "../../types";
 import { unauthorizedJson } from "./apiRefusals";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { routeAgentRequest } from "agents";
+import { handleBrowserHttpRequest } from "../../agents/browserA2aDispatch";
+import { handleSlackHttpRequest } from "../../agents/slackA2aDispatch";
+import { handleSandboxHttpRequest } from "../../agents/sandboxA2aDispatch";
 import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute } from "../../config/featureFlags";
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { createIngressThrottle, pickWebhookSignature } from "../../api/ingress";
@@ -276,6 +279,19 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
     if ((path === "/nlq/webhook" || path === "/api/trading/nlq/webhook" || path === "/api/nlq/webhook") && request.method === "POST") {
       // Issue #313: advertised /api spelling — same handler, no forked logic.
       return handleNlqWebhookRequest(request, env, throttle);
+    }
+
+    // Issue #8143 — Browser/Slack/Sandbox DO classes retired (v21);
+    // their HTTP surfaces are Worker-served at the same SDK-routed
+    // path shape, behind the same session gate routeAgentRequest
+    // applied (onBeforeRequest). No WebSocket chat existed on them.
+    const workerAgentHttp = path.match(/^\/agents\/(browser-agent|slack-agent|sandbox-agent)\//);
+    if (workerAgentHttp) {
+      const session = await requireAuth(request, env);
+      if (!session) return unauthorizedJson();
+      if (workerAgentHttp[1] === "browser-agent") return handleBrowserHttpRequest(env, request);
+      if (workerAgentHttp[1] === "slack-agent") return handleSlackHttpRequest(env, request);
+      return handleSandboxHttpRequest(env, request);
     }
 
     // --- Agents Routing (WebSockets and agent HTTP calls) ---

@@ -23,7 +23,7 @@ refuse by name.
 |---|---|
 | Catalogue definitions and provider/broker selection metadata | Adapters, data, execution of registered work |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Registry contract
 
@@ -232,7 +232,7 @@ per capability is the only importable entry, one alias map
 binding list. A rename or reorganization changes exactly one
 entry here (plus the alias map); zero consumer changes. The
 design is
-[`docs/architecture/design/single-registry-module-resolution.md`](../architecture/design/single-registry-module-resolution.md)
+[`docs/architecture/solution/single-registry-module-resolution.md`](../architecture/solution/single-registry-module-resolution.md)
 (decision 12, Proposed); the lint enforcement is #7188 and the
 binding line itself is #7187, both filed and unbuilt — this
 section is the first binding, landed by #7215, pinned by

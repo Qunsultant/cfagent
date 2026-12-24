@@ -1266,13 +1266,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/business/broker-parity-matrix.md", "tastytrade", 5],
   // #3992 PR-5 INTEGRATION: the residency decision doc names the incident
   // job by its registered id (a data-bearing identifier), per the note above.
-  ["docs/architecture/design/supralin-aop-next-slices.md", "etrade", 1],
-  ["docs/architecture/design/supralin-aop-trace-design.md", "etrade", 3],
-  ["docs/architecture/design/supraset-6528-pin-design.md", "alpaca", 2],
-  ["docs/architecture/design/supraset-6528-pin-design.md", "etrade", 5],
-  ["docs/architecture/design/supraset-6528-pin-design.md", "fidelity", 2],
-  ["docs/architecture/design/supraset-6528-pin-design.md", "public.com", 1],
-  ["docs/architecture/scheduling/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
+  ["docs/architecture/solution/supralin-aop-next-slices.md", "etrade", 1],
+  ["docs/architecture/solution/supralin-aop-trace-solution.md", "etrade", 3],
+  ["docs/architecture/solution/supraset-6528-pin-solution.md", "alpaca", 2],
+  ["docs/architecture/solution/supraset-6528-pin-solution.md", "etrade", 5],
+  ["docs/architecture/solution/supraset-6528-pin-solution.md", "fidelity", 2],
+  ["docs/architecture/solution/supraset-6528-pin-solution.md", "public.com", 1],
+  ["docs/architecture/solution/supratik-solution.md", "yahoo", 1],
   ["docs/architecture/business/analysis-and-execution-workflows.md", "alpaca", 8],
   ["docs/architecture/business/analysis-and-execution-workflows.md", "etrade", 19],
   ["docs/architecture/business/analysis-and-execution-workflows.md", "yahoo", 5],
@@ -1336,9 +1336,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/code/screener-01.md", "alpaca", 9],
   ["docs/architecture/code/screener-01.md", "etrade", 15],
   ["docs/architecture/code/screener-01.md", "yahoo", 1],
-  ["docs/architecture/design/design-analysis.md", "alpaca", 1],
-  ["docs/architecture/design/design-analysis.md", "etrade", 5],
-  ["docs/architecture/design/design-analysis.md", "yahoo", 1],
+  ["docs/architecture/solution/design-analysis.md", "alpaca", 1],
+  ["docs/architecture/solution/design-analysis.md", "etrade", 5],
+  ["docs/architecture/solution/design-analysis.md", "yahoo", 1],
   ["docs/architecture/enterprise/iros-system-analysis.md", "alpaca", 2],
   ["docs/architecture/enterprise/iros-system-analysis.md", "etrade", 6],
   ["docs/architecture/enterprise/iros-system-analysis.md", "yahoo", 3],
@@ -1354,7 +1354,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/security/sechub-architecture.md", "etrade", 37],
   ["docs/architecture/security/todo/records/audit-store-bounded-backend-1760.md", "etrade", 1],
   ["archive/docs/architecture/security/do-rows-read-rca-2280.md", "etrade", 1],
-  ["docs/architecture/design/sechub-design.md", "etrade", 69],
+  ["docs/architecture/solution/sechub-solution.md", "etrade", 69],
   ["docs/architecture/security/todo/other-lane/per-user-email-destination-488.md", "etrade", 1],
   ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "alpaca", 1],
   ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "etrade", 1],
@@ -1532,7 +1532,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/a2a/agent-cards.ts", "etrade", 3],
   ["src/agentic/chainExecutor.ts", "etrade", 6],
   ["src/agentic/chainExecutor.ts", "yahoo", 2],
-  ["src/agents/browserAgent.ts", "etrade", 4],
   ["src/agents/chatPrompt.ts", "alpaca", 2],
   ["src/agents/chatPrompt.ts", "etrade", 8],
   ["src/agents/copilotTradingMode.ts", "alpaca", 8],
@@ -1565,7 +1564,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprapub/doors/operations.ts", "etrade", 1],
   ["src/supra/suprapub/doors/slackOps.ts", "etrade", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
-  ["src/agents/orchestrator/meshDoors.ts", "etrade", 24],
+  ["src/agents/orchestrator/meshDoors.ts", "etrade", 26] // #8143 disposition: +2 preTrade door delegations (substring), net fleet shrink (deleted class rows removed),
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
   ["src/agents/orchestrator/meshDoors.ts", "yahoo", 12],
   // Issue #6983 INTEGRATION (raise 8 -> 9): the ports batch retires
@@ -1604,7 +1603,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the copilot must check verbatim — same disposition; its prose comment was
   // neutralized instead, so the row is the rule line alone.
   ["src/agents/prompts/stockCopilotPrompt.ts", "yahoo", 2],
-  ["src/agents/registry.ts", "etrade", 24],
+  ["src/agents/registry.ts", "etrade", 25] // #8143 disposition: successor naming in retired records, net shrink,
   ["src/agents/registry.ts", "public.com", 5],
   ["src/server/routes/handlers/agenticPayments.ts", "etrade", 4],
   // Issue #6983 INTEGRATION (raise 41 -> 42): the scoped-mode batch
@@ -1697,7 +1696,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],
   ["src/server/routes/handlers/watchlists.ts", "alpaca", 1],
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
-  ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
   // #7215 INTEGRATION (6 -> 9): the direct-call re-pointing replaces
   // the one orchestrator-delegation call string with the imported
@@ -1721,8 +1719,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
-  ["src/agents/slackA2aDispatch.ts", "etrade", 11],
-  ["src/agents/slackAgent.ts", "etrade", 13],
+  ["src/agents/slackA2aDispatch.ts", "etrade", 16] // #8143 disposition: moved from deleted slackAgent.ts (13 removed), net shrink,
   ["src/agents/social/README.md", "etrade", 1],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "etrade", 1],
   ["src/agents/social/durableStores.ts", "etrade", 1],
@@ -2246,7 +2243,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/alpaca/credentials.ts", "alpaca", 6],
   ["src/trading/alpaca/fillLots.ts", "alpaca", 4],
   // #8043 INTEGRATION: Alpaca adapter home in SupraTap; brand names belong there.
-  ["docs/architecture/design/supratap-design.md", "alpaca", 6],
+  ["docs/architecture/solution/supratap-solution.md", "alpaca", 6],
   ["docs/supra/supratap.md", "alpaca", 11],
   ["src/supra/supratap/adapters/brokers/alpaca/index.ts", "alpaca", 3],
   ["src/supra/supratap/adapters/brokers/alpaca/occSymbol.ts", "alpaca", 8],
@@ -2468,8 +2465,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/application/client-assets.md", "etrade", 1],
   ["src/supra/supraflo/core/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "etrade", 1],
   ["src/client/SchedulesPanel.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "etrade", 2],
@@ -2539,7 +2534,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/privacy/assessment/assessment-01.md", "etrade", 7],
   ["docs/architecture/privacy/assessment/assessment-01.md", "yahoo", 2],
   ["docs/architecture/product/assessment/assessment-01.md", "etrade", 3],
-  ["docs/architecture/scheduling/3121-s0-inventory.md", "etrade", 9],
+  ["docs/architecture/solution/supratik-solution.md", "etrade", 9],
   ["docs/architecture/security/todo/records/assessment-02.md", "etrade", 1],
   ["docs/architecture/security/todo/records/assessment-01.md", "etrade", 5],
   ["docs/architecture/security/todo/records/assessment-01.md", "yahoo", 1],
@@ -2838,7 +2833,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/code/component-taxonomy-01.md", "fidelity", 1],
   ["docs/architecture/technical/cloudflare-01.md", "fidelity", 1],
   ["src/actors/actorTurnRunner.ts", "fidelity", 1],
-  ["src/agents/browserAgent.ts", "fidelity", 1],
   ["src/agents/registry.ts", "fidelity", 1],
   ["src/client/components/NavigationMenu.tsx", "polygon", 2],
   ["src/client/components/UniversalChart.tsx", "polygon", 1],
@@ -3214,7 +3208,7 @@ const BASELINE: Array<[string, string, number]> = [
   // spelling — so the row is baselined instead. No new brand mention was
   // written: the token was already in the callback's name before this slice.
   // Appended at the END so the platform slice (first 188 rows) is untouched.
-  ["src/config/runLedgerModes.ts", "etrade", 1],
+  ["src/supra/supratik/config/runLedgerModes.ts", "etrade", 1],
   // #6423 INTEGRATION: the data-layer docs move adds six documents
   // under docs/architecture/data/ that name the providers they survey
   // (E*TRADE, Yahoo, Alpaca, Nasdaq) by definition — the surveys and
@@ -3257,11 +3251,11 @@ const BASELINE: Array<[string, string, number]> = [
   // explicitly the proposed #6404 P3 scope, not an existing integration.
   // These are the documents' technical subject, not platform framing; removing
   // the names would make the mapping and survey inaccurate.
-  ["docs/architecture/design/strategy-catalog.md", "etrade", 4],
-  ["docs/architecture/design/strategy-catalog.md", "alpaca", 11],
-  ["docs/architecture/design/strategy-catalog.md", "thinkorswim", 2],
-  ["docs/architecture/design/strategy-catalog.md", "yahoo", 11],
-  ["docs/architecture/design/strategy-catalog.md", "nasdaq", 2],
+  ["docs/architecture/solution/strategy-catalog.md", "etrade", 4],
+  ["docs/architecture/solution/strategy-catalog.md", "alpaca", 11],
+  ["docs/architecture/solution/strategy-catalog.md", "thinkorswim", 2],
+  ["docs/architecture/solution/strategy-catalog.md", "yahoo", 11],
+  ["docs/architecture/solution/strategy-catalog.md", "nasdaq", 2],
   ["docs/architecture/survey/6593-strategy-catalog-survey.md", "etrade", 11],
   ["docs/architecture/survey/6593-strategy-catalog-survey.md", "alpaca", 8],
   ["docs/architecture/survey/6593-strategy-catalog-survey.md", "thinkorswim", 2],
@@ -3322,7 +3316,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/adr/scheduling/0042-supratik-one-scheduler.md", "etrade", 1],
   ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "etrade", 12],
   ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "public.com", 1],
-  ["docs/architecture/design/supratik-d1-parameter-scheme.md", "etrade", 3],
+  ["docs/architecture/solution/supratik-d1-parameter-scheme.md", "etrade", 3],
   // #6888 HISTORICAL: dated records — the phase-2 re-triage report and the
   // competitive-evaluation sweep name the providers as they stood on the
   // record date (the E*TRADE hardcode in the Schedules header; Alpaca,
@@ -3839,7 +3833,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the "nasdaq-listings" seed identity), and three-document sync name
   // the provider because naming it is the adapter/seed's job. Nasdaq
   // listings rows moved path-only from src/services/nasdaqListings.ts.
-  ["docs/architecture/design/supratap-design.md", "nasdaq", 4],
+  ["docs/architecture/solution/supratap-solution.md", "nasdaq", 4],
   ["docs/architecture/transition/deprecations.md", "nasdaq", 3],
   ["docs/supra/supratap.md", "nasdaq", 5],
   ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
@@ -3894,7 +3888,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/providers.ts", "interactive brokers / ibkr", 5],
   ["src/supra/supratap/seeds/providers.ts", "tastytrade", 8],
   // #8055 INTEGRATION: provider/broker folder boundary READMEs and design doc name each provider/broker because naming it is the adapter home's job; distinction by source stated in adapters READMEs.
-  ["docs/architecture/design/supratap-design.md", "yahoo", 2],
+  ["docs/architecture/solution/supratap-solution.md", "yahoo", 2],
   ["src/supra/suprares/adapters/brokers/alpaca/README.md", "alpaca", 3],
   ["src/supra/suprares/adapters/brokers/etrade/README.md", "etrade", 3],
   ["src/supra/suprares/adapters/brokers/ibkr/README.md", "interactive brokers / ibkr", 3],
@@ -3930,9 +3924,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "tastytrade", 1],
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "yahoo", 1],
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "nasdaq", 1],
-  ["docs/architecture/design/supratap-design.md", "etrade", 1],
-  ["docs/architecture/design/supratap-design.md", "interactive brokers / ibkr", 1],
-  ["docs/architecture/design/supratap-design.md", "tastytrade", 1],
+  ["docs/architecture/solution/supratap-solution.md", "etrade", 1],
+  ["docs/architecture/solution/supratap-solution.md", "interactive brokers / ibkr", 1],
+  ["docs/architecture/solution/supratap-solution.md", "tastytrade", 1],
   ["docs/architecture/enterprise/capability-flow.md", "etrade", 1],
   ["docs/architecture/enterprise/capability-flow.md", "alpaca", 1],
   ["docs/architecture/enterprise/capability-flow.md", "interactive brokers / ibkr", 1],

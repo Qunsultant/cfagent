@@ -176,7 +176,7 @@
  * inventory to 21, the enumerated count to 73, and the recorded total to 80.
  * Issue #7156 adds `config/webhook-endpoints.json` (the managed-webhook
  * endpoint registry): inventory 22, enumerated 74, recorded total 81.
- * Issue #7420 adds `config/system-schedules.json` (the system-schedule
+ * Issue #7420 adds `src/supra/supratik/config/system-schedules.json` (the system-schedule
  * definitions): inventory 23, enumerated 75, recorded total 82.
  *
  * Unitemized Tier A allowance (SEED GAP, flagged not hidden):
@@ -240,7 +240,7 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 82 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 82;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 138; // #7743: + PlatformContext (the ONE canonical platform context, CANONICAL) // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
+const RECORDED_APP_CREATED_TOTAL = 138; // #7743: + PlatformContext (the ONE canonical platform context, CANONICAL) // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + src/supra/supratik/config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
 
 /** [file, name, kind, disposition] — shrink-only baseline (55 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -401,10 +401,10 @@ const MODES_FILES: string[] = [
   "src/config/quoteModes.ts",
   "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
-  "src/config/runLedgerModes.ts",
-  "src/config/scheduleListModes.ts",
-  "src/config/scheduleRowModes.ts",
-  "src/config/scheduleSourceModes.ts",
+  "src/supra/supratik/config/runLedgerModes.ts",
+  "src/supra/supratik/config/scheduleListModes.ts",
+  "src/supra/supratik/config/scheduleRowModes.ts",
+  "src/supra/supratik/config/scheduleSourceModes.ts",
   "src/config/schemaMigrationModes.ts",
   "src/config/screenerModes.ts",
 ];
@@ -413,13 +413,13 @@ const MODES_FILES: string[] = [
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
-  "config/builtin-scheduled-goals.json",
+  "src/supra/supratik/config/builtin-scheduled-goals.json",
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
   "config/deployment-rollout.json",
   "config/doc-sync-map.json", // #8255 Policy Gate doc-sync map (process config, not a runtime context)
   "config/idp-profile.json",
-  "config/job-catalogue.json",
+  "src/supra/supratik/config/job-catalogue.json",
   "config/lifecycle-defaults.json",
   "config/options-reports.json",
   "config/order-capabilities.json",
@@ -436,7 +436,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/shard-pacing.json",
   "config/social-rewards.json",
   "config/stock-screener-delivery.json", // #8018 v2 delivery defaults
-  "config/system-schedules.json",
+  "src/supra/supratik/config/system-schedules.json",
   "config/vocabulary.json",
   "config/watchdogs.json",
   "config/webhook-endpoints.json",
@@ -447,14 +447,14 @@ const MISC_CONFIG: Array<[string, string]> = [
   ["src/config/genesisConfig.ts", "GenesisConfig"], // #7385: SessionQuotaConfig deleted with the agent; genesis config is its deterministic remainder
   ["src/config/platformContext.ts", "PlatformContextCacheLimits"],
   ["src/config/commercialDefaults.ts", "CommercialDefaults"],
-  ["src/supra/supraflo/core/jobCatalogue.ts", "JobCatalogueFile"],
-  ["src/supra/supraflo/core/jobCatalogue.ts", "JobCatalogueEntry"],
-  ["src/supra/supraflo/core/jobCatalogue.ts", "JobCatalogueAgent"],
+  ["src/supra/supratik/config/jobCatalogue.ts", "JobCatalogueFile"],
+  ["src/supra/supratik/config/jobCatalogue.ts", "JobCatalogueEntry"],
+  ["src/supra/supratik/config/jobCatalogue.ts", "JobCatalogueAgent"],
   ["src/config/tradingAgentConfig.ts", "TradingAgentConfig"],
   ["src/config/researchJobConfig.ts", "ResearchJobConfig"],
   ["src/config/brokerRegistry.ts", "BrokerRegistryEntry"],
   ["src/config/brokerRegistry.ts", "BrokerAssetAccountRegistry"],
-  ["src/config/heartbeatWatchdog.ts", "HeartbeatWatchdogConfig"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "HeartbeatWatchdogConfig"],
   // Issue #6503 step 13 removed the sibling `HeartbeatDueCheckConfig` row:
   // the renewal/retention due-hour checks are retired (the duties are
   // stored monthly schedules now), so the name no longer exists.

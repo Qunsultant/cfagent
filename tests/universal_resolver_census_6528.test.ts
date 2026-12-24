@@ -129,17 +129,17 @@
  * setting's managed > env > default cascade, or the G1 level-rule
  * gate): step-13 externalization — `resolveHeartbeatIntervalSecondsFrom`,
  * `resolveHeartbeatWatchdogStaleAfterMsFrom`,
- * `resolveHeartbeatWatchdogConfigFrom` (`src/config/heartbeatWatchdog.ts`),
+ * `resolveHeartbeatWatchdogConfigFrom` (`src/supra/supratik/config/heartbeatWatchdog.ts`),
  * `resolveMissedScheduleGraceMinutesFrom` /
- * `resolveMissedScheduleGraceMsFrom` (`src/config/missedScheduleAlert.ts`),
+ * `resolveMissedScheduleGraceMsFrom` (`src/supra/supratik/config/missedScheduleAlert.ts`),
  * `resolveResearchScheduleUtcHour` (`src/config/researchJobConfig.ts`),
  * `resolveScheduleDueGuardMs` / `resolveScheduleDueGuardMsFromEnv`
- * (`src/config/scheduleDueGuard.ts`), `resolveScheduleStartPaused`
- * (`src/config/scheduleStartPaused.ts`), `resolveStaleRunningReapMs` /
+ * (`src/supra/supratik/config/scheduleDueGuard.ts`), `resolveScheduleStartPaused`
+ * (`src/supra/supratik/config/scheduleStartPaused.ts`), `resolveStaleRunningReapMs` /
  * `resolveStaleSweepBatchLimit` / `resolveStaleAsyncJobReapPolicy`
- * (`src/config/staleAsyncJobReap.ts`), `resolveGoalRunJobRunRecordCap` /
+ * (`src/supra/supratik/config/staleAsyncJobReap.ts`), `resolveGoalRunJobRunRecordCap` /
  * `resolveGoalRunTickHistoryCap` / `resolveGoalRunRetention`
- * (`src/config/goalRunRetention.ts`), `resolveStaleReapPolicy`
+ * (`src/supra/supratik/config/goalRunRetention.ts`), `resolveStaleReapPolicy`
  * (`src/supra/supraflo/core/asyncJobs.ts`), and the nine
  * `resolveEffective*` managed-leg resolvers in
  * `src/services/scheduleControls.ts` (one per managed key, delegating
@@ -148,12 +148,12 @@
  * (`src/supra/supratik/doors/schedulesHandler.ts`); firing-rate alert —
  * `resolveEffectiveScheduleFiringRateAlertThreshold` /
  * `resolveEffectiveScheduleFiringRateAlertWindowMinutes`
- * (`src/config/scheduleFiringRateAlert.ts`). All 29 are CANONICAL.
+ * (`src/supra/supratik/config/scheduleFiringRateAlert.ts`). All 29 are CANONICAL.
  * The 4 removed rows are the retired heartbeat due-hour mechanism
  * (`resolveDueHourUtc`, `resolveHeartbeatDueCheckConfig`,
  * `resolveHeartbeatRenewalDueHourUtc`,
  * `resolveHeartbeatRetentionDueHourUtc` in
- * `src/config/heartbeatWatchdog.ts`): step 13 retires the renewal /
+ * `src/supra/supratik/config/heartbeatWatchdog.ts`): step 13 retires the renewal /
  * retention due-hour checks — the duties are stored monthly
  * schedules now, not daily due-checks inside the heartbeat tick —
  * so those questions no longer exist.
@@ -162,7 +162,7 @@
  * rows and ONE move. The two new rows are the paused-trigger switch's
  * resolvers, each the single home for a NEW question no existing
  * resolver answers: `resolveScheduleAllowPausedTrigger`
- * (`src/config/schedulePausedTrigger.ts`, standalone, CANONICAL) — the
+ * (`src/supra/supratik/config/schedulePausedTrigger.ts`, standalone, CANONICAL) — the
  * pure env/managed parse for the `schedule.allowPausedTrigger` switch,
  * mirroring `resolveScheduleFiringEnabled`; and
  * `resolveEffectiveSchedulePausedTriggerEnabled`
@@ -590,15 +590,15 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/etradeModes.ts", "resolveEtradeScanMode", "standalone", 1, "CANONICAL"],
   ["src/config/etradeModes.ts", "resolveEtradeStatusMode", "standalone", 1, "CANONICAL"],
   ["src/config/goalChainModes.ts", "resolveGoalCompileMode", "standalone", 1, "CANONICAL"],
-  ["src/config/goalRunRetention.ts", "resolveGoalRunJobRunRecordCap", "standalone", 1, "CANONICAL"],
-  ["src/config/goalRunRetention.ts", "resolveGoalRunRetention", "standalone", 1, "CANONICAL"],
-  ["src/config/goalRunRetention.ts", "resolveGoalRunTickHistoryCap", "standalone", 1, "CANONICAL"],
-  ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatIntervalSeconds", "standalone", 1, "CANONICAL"],
-  ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatIntervalSecondsFrom", "standalone", 1, "CANONICAL"],
-  ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogConfig", "standalone", 1, "CANONICAL"],
-  ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogConfigFrom", "standalone", 1, "CANONICAL"],
-  ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMs", "standalone", 1, "CANONICAL"],
-  ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMsFrom", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/goalRunRetention.ts", "resolveGoalRunJobRunRecordCap", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/goalRunRetention.ts", "resolveGoalRunRetention", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/goalRunRetention.ts", "resolveGoalRunTickHistoryCap", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "resolveHeartbeatIntervalSeconds", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "resolveHeartbeatIntervalSecondsFrom", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogConfigFrom", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMsFrom", "standalone", 1, "CANONICAL"],
   ["src/config/ibkr.ts", "resolveIbkrMcpUrl", "standalone", 1, "CANONICAL"],
   ["src/config/inMemoryProcessingMode.ts", "resolveInMemoryMode", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/core/jobDefinitionCatalog.ts", "resolveJobDefinitionSpec", "standalone", 1, "CANONICAL"],
@@ -619,9 +619,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/marketDataModes.ts", "resolveMarketDataResearchMode", "standalone", 1, "CANONICAL"],
   ["src/config/marketDataModes.ts", "resolveMarketDataRestSwitch", "standalone", 1, "CANONICAL"],
   ["src/config/marketDataModes.ts", "resolveMarketDataSnapshotMode", "standalone", 1, "CANONICAL"],
-  ["src/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMinutesFrom", "standalone", 1, "CANONICAL"],
-  ["src/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMs", "standalone", 1, "CANONICAL"],
-  ["src/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMsFrom", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMinutesFrom", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMsFrom", "standalone", 1, "CANONICAL"],
   ["src/config/modeSwitch.ts", "resolveSwitchWalk", "standalone", 1, "CANONICAL"],
   ["src/config/modeSwitch.ts", "resolveSwitchWithRun", "standalone", 1, "CANONICAL"],
   ["src/config/universalModes.ts", "resolveUniversalModes", "standalone", 1, "CANONICAL"],
@@ -661,30 +661,30 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/restTwinsModes.ts", "resolveAuditWriteMode", "standalone", 1, "CANONICAL"],
   ["src/config/restTwinsModes.ts", "resolveAuditWriteRestSwitch", "standalone", 1, "CANONICAL"],
   ["src/config/restTwinsModes.ts", "resolveSnapIdentity", "standalone", 1, "CANONICAL"],
-  ["src/config/runLedgerModes.ts", "resolveRunLedgerDefaultFilter", "standalone", 1, "CANONICAL"],
-  ["src/config/runLedgerModes.ts", "resolveRunLedgerFilters", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleDueGuard.ts", "resolveScheduleDueGuardMs", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleDueGuard.ts", "resolveScheduleDueGuardMsFromEnv", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleFiringKillSwitch.ts", "resolveScheduleFiringEnabled", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleFiringRateAlert.ts", "resolveEffectiveScheduleFiringRateAlertThreshold", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleFiringRateAlert.ts", "resolveEffectiveScheduleFiringRateAlertWindowMinutes", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleFiringRateAlert.ts", "resolveScheduleFiringRateAlertThreshold", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleFiringRateAlert.ts", "resolveScheduleFiringRateAlertWindowMinutes", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleFrequencyFloor.ts", "resolveScheduleMinIntervalSeconds", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleListModes.ts", "resolveScheduleListDefaultFilter", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleListModes.ts", "resolveScheduleListFilters", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleListModes.ts", "resolveScheduleListStatusFilters", "standalone", 1, "CANONICAL"],
-  ["src/config/schedulePausedTrigger.ts", "resolveScheduleAllowPausedTrigger", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleRowModes.ts", "resolveScheduleRowColumns", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSections.ts", "resolveGoalScheduleDefaultSection", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSections.ts", "resolveGoalScheduleSections", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSections.ts", "resolveQueueScheduleDefaultSection", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSections.ts", "resolveQueueScheduleSections", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSections.ts", "resolveSectionDefault", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSections.ts", "resolveSections", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleSourceModes.ts", "resolveScheduleSourceFilters", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
-  ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/runLedgerModes.ts", "resolveRunLedgerDefaultFilter", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/runLedgerModes.ts", "resolveRunLedgerFilters", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleDueGuard.ts", "resolveScheduleDueGuardMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleDueGuard.ts", "resolveScheduleDueGuardMsFromEnv", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleFiringKillSwitch.ts", "resolveScheduleFiringEnabled", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleFiringRateAlert.ts", "resolveEffectiveScheduleFiringRateAlertThreshold", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleFiringRateAlert.ts", "resolveEffectiveScheduleFiringRateAlertWindowMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleFiringRateAlert.ts", "resolveScheduleFiringRateAlertThreshold", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleFiringRateAlert.ts", "resolveScheduleFiringRateAlertWindowMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleFrequencyFloor.ts", "resolveScheduleMinIntervalSeconds", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleListModes.ts", "resolveScheduleListDefaultFilter", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleListModes.ts", "resolveScheduleListFilters", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleListModes.ts", "resolveScheduleListStatusFilters", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/schedulePausedTrigger.ts", "resolveScheduleAllowPausedTrigger", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleRowModes.ts", "resolveScheduleRowColumns", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSections.ts", "resolveGoalScheduleDefaultSection", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSections.ts", "resolveGoalScheduleSections", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSections.ts", "resolveQueueScheduleDefaultSection", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSections.ts", "resolveQueueScheduleSections", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSections.ts", "resolveSectionDefault", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSections.ts", "resolveSections", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleSourceModes.ts", "resolveScheduleSourceFilters", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
   ["src/supra/supradoc/core/registry.ts", "resolveGenerateJobType", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/core/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
@@ -696,9 +696,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/genesisConfig.ts", "resolveGenesisConfig", "standalone", 1, "CANONICAL"], // #7385: replaces resolveSessionQuotaConfig (deleted)
   ["src/config/shardPacing.ts", "resolveShardPacing", "standalone", 1, "CANONICAL"],
   ["src/config/sloThresholds.ts", "resolveSloThresholds", "standalone", 1, "CANONICAL"],
-  ["src/config/staleAsyncJobReap.ts", "resolveStaleAsyncJobReapPolicy", "standalone", 1, "CANONICAL"],
-  ["src/config/staleAsyncJobReap.ts", "resolveStaleRunningReapMs", "standalone", 1, "CANONICAL"],
-  ["src/config/staleAsyncJobReap.ts", "resolveStaleSweepBatchLimit", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/staleAsyncJobReap.ts", "resolveStaleAsyncJobReapPolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/staleAsyncJobReap.ts", "resolveStaleRunningReapMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/staleAsyncJobReap.ts", "resolveStaleSweepBatchLimit", "standalone", 1, "CANONICAL"],
   ["src/config/stuckRunAlert.ts", "resolveStuckRunAlertThresholdMs", "standalone", 1, "CANONICAL"],
   ["src/config/startupGateConfig.ts", "resolveStartupGateConfig", "standalone", 1, "CANONICAL"], // #7857 startup-gate config (env > file defaults, pre-DB knob)
   ["src/config/tradesInMemoryMode.ts", "resolveTradesInMemoryEnabled", "standalone", 1, "CANONICAL"],
@@ -1033,7 +1033,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprapub/core/tenantChannelGate.ts", "resolveTenantChannelGateForTenant", "standalone", 1, "CANONICAL"], // #7890 by-tenant gate (validated ExecutionContext tenant, no login re-resolution)
   ["src/supra/suprapub/adapters/deliveryRetry.ts", "resolveDeliveryRetryPolicy", "standalone", 1, "CANONICAL"], // #7890 one pub.retry policy read shared by send door + queue consumer
   ["src/supra/supraset/core/pubRetrySettings.ts", "resolvePubRetryPolicy", "standalone", 1, "CANONICAL"], // #7890 pub.retry stored-value resolver (defaults on unparseable)
-  ["src/services/tenantCredentialStore.ts", "resolveTenantCredentials", "standalone", 1, "CANONICAL"],
   ["src/services/tenantProviders.ts", "resolveEffectiveTenantProviders", "standalone", 1, "CANONICAL"],
   ["src/services/tenantProviders.ts", "resolveManualScreenProviders", "standalone", 1, "CANONICAL"],
   ["src/services/tenantProviders.ts", "resolveScreenProviderForRun", "standalone", 1, "CANONICAL"],
@@ -1191,8 +1190,6 @@ const QUESTION_RANGE_HIGH = 318;
  * with the issue, per the pin's convention.
  */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
-  ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
-  ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
   ["scripts/ci/select-affected-tests.mjs", "resolveImport"],
   ["scripts/lint-changed.mjs", "resolveBase"],
   ["scripts/prDeliveryState.mjs", "resolveAllowedMethods"],
