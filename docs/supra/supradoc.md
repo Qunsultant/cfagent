@@ -359,4 +359,4 @@ SupraFlo slice 8 (#7948): report/generate imports of jobPipelineSteps/engine now
 
 ## Reports Declared Doors (#8358)
 
-Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11; framework via `@supra/via/doors`, #8421): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.

@@ -20,7 +20,7 @@ The generated run form's picked properties, the page form data, and the wire pay
 
 Design: deterministic copilot doors are capability code, not agent code. The two options doors moved verbatim from `src/agents/orchestrator/` to `src/supra/suprares/doors/`; only relative import depth changed. The shared door identity gate (`MeshDoorError`/`requireActingLogin`) resolves from the SupraVia core home (`src/supra/supravia/core/doorIdentity.ts`, #8283) — one implementation for every capability door. No new MCP tool, no command registry; existing tools unchanged.
 
-Fix round (#8127): the two options command classes are retired; both tools register directly from `optionsCopilotMcpTools.ts` (one operations registry generating /mcp/v2 registration, catalogue definitions and dispatch), preserving mcp:write scope, identity gate, queued execution and audit.
+Fix round (#8127): the two options command classes are retired; both tools register directly from `optionsCopilotMcpTools.ts` (one operations registry generating /mcp/v2 registration, catalogue definitions and dispatch), preserving mcp:write scope, identity gate, queued execution and audit. Declared Doors framework imported via `@supra/via/doors` (#8421).
 
 ## Stock Copilot door home (#8129, 6d-1)
 

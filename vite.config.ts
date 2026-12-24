@@ -51,6 +51,7 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)tradeExecutionPreview$/, replacement: configPath("./src/client/tradeExecutionPreview.ts") },
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
+      { find: "@supra/via/doors", replacement: configPath("./src/supra/supravia/doors/index.ts") },
       { find: "@supra/via/door-identity", replacement: configPath("./src/supra/supravia/core/doorIdentity.ts") },
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
       { find: "@supra/tap/doors", replacement: configPath("./src/supra/supratap/doors/index.ts") },

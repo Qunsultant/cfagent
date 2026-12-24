@@ -267,6 +267,8 @@ SupraRes Options Copilot doors; the remaining hand-rolled door
 modules migrate in follow-up slices until `registerTool` outside
 the wrapper is zero.
 
+Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
+
 SupraTik move slice C (#8303): `routeDispatch` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.

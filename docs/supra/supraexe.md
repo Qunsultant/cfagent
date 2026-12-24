@@ -113,7 +113,8 @@ The eight trading tools (`propose_stock_trade`,
 `get_trading_positions`, `get_trading_quote`,
 `start_trade_approval`, `decide_trade_approval`,
 `get_trade_approval_status`) are Declared Doors in
-`src/supra/supraexe/doors/tradingMcpTools.ts` over
+`src/supra/supraexe/doors/tradingMcpTools.ts` (framework via
+`@supra/via/doors`, #8421) over
 `tradingDoor.ts`, schemas in `core/tradingDoorSchemas.ts`.
 Scopes mcp:trade / mcp:read and approval HITL on
 start/decide are preserved; proposals remain preview-only and

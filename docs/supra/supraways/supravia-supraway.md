@@ -383,7 +383,12 @@ generated from the declarations, carrying only what MCP
 `tools/list` cannot say (owning capability, scope, HITL, the
 matching REST operation); it is never a second hand-kept list of
 names, and if it merely repeats `tools/list` it is a duplicate
-and retires under SupraOne.
+and retires under SupraOne. Declaration consumers import
+`defineDoor`/`registerDoors` via the narrow `@supra/via/doors`
+entrypoint, never the whole `@supra/via` barrel (#8421): the
+barrel re-exports route dispatch first, whose graph reaches door
+modules, and top-level declarations must not depend on barrel
+initialization order.
 
 **Generation vs judgment.** Generated/mechanical from the
 declaration: MCP registration (direct `server.registerTool`),

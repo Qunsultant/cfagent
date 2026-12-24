@@ -22,7 +22,7 @@ import {
   doorMcpToolMetadata,
   registerDoors,
   type AnyDoorDeclaration,
-} from "@supra/via";
+} from "@supra/via/doors";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { resolveTenantBrokerSelection } from "../../../services/tenantProviders";

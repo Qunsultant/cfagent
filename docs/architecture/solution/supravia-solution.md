@@ -354,6 +354,6 @@ Hono + @hono/mcp; doors with an HTTP surface generate API+MCP
 from the same schemas in their migration slice. The catalogue
 projection (`doorOperationDeclaration`) is structural — the
 SupraReg generator (#8116/#8168) consumes the declaration without
-the doors importing the catalogue aggregator.
+the doors importing the catalogue aggregator. Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
 
 DO batch extraction (#8143): search mount dispatches to the Worker AI Search runner instead of a Durable Object binding; session-login threading unchanged.

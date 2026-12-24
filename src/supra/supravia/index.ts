@@ -1,6 +1,11 @@
 /**
- * SupraVia public surface (#7469) — the barrel, only importable entry.
- * Consumers import via the @supra/via alias; no deep imports (SW-45).
+ * SupraVia public surface (#7469) — the barrel.
+ * Consumers import via the @supra/via alias; no deep imports
+ * (SW-45). Declared Door consumers use the narrow
+ * @supra/via/doors subpath instead (#8421): this barrel
+ * re-exports routeDispatch first, and its graph reaches door
+ * modules whose top-level defineDoor declarations must never
+ * depend on barrel initialization order.
  */
 export { routeRequest, type RouteRequestDeps } from "./routeDispatch";
 export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";

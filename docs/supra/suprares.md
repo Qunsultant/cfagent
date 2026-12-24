@@ -295,7 +295,8 @@ SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now reso
 `run_options_strategy_screen` and `options_copilot_stage_control`
 are declared once with `defineDoor` in
 `src/supra/suprares/doors/optionsCopilotMcpTools.ts` and register
-through the SupraVia framework wrapper (`registerDoors`): same
+through the SupraVia framework wrapper (`registerDoors`,
+imported via `@supra/via/doors`, #8421): same
 tool names, mcp:write gate, HITL none, queued SupraFlo execution,
 identity, mesh trace hop, and audit payloads as before — only the
 hand-rolled registration wrapper is deleted. Metadata and the
