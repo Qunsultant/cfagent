@@ -494,13 +494,13 @@ describe("the dispatcher door list under the switch (#7422)", () => {
     // definition rows, so no feed catalogue id has a D1 row — the
     // views come from the file fallback. (The other stage
     // families' ensures still write their own rows: 4 enrich +
-    // 4 analyze + 4 generate + 4 deliver + 4 chains + migration = 21.)
+    // 4 analyze + 4 generate + 4 deliver + 4 chains = 20.)
     const rowCount = (
       d1.sqlite
         .prepare('select count(*) as n from "job_pipeline_definitions"')
         .get() as { n: number }
     ).n;
-    expect(rowCount).toBe(21); // + suprapod-migration ensure (#7654)
+    expect(rowCount).toBe(20); // #8439: no in-Worker migration job
     const rows = d1.sqlite
       .prepare('select "job_id" from "job_pipeline_definitions"')
       .all() as Array<{ job_id: string }>;

@@ -13,7 +13,6 @@ import {
   type SeedingStepDeps,
 } from "./seedingJob";
 
-import { MIGRATE_RUN_STEP, runMigrationJob } from "@supra/pod";
 
 export { SEED_RUN_STEP };
 export type { SeedingStepDeps };
@@ -23,13 +22,6 @@ export function registerSeedingStep(
   registry: JobStepRegistry,
   deps: SeedingStepDeps,
 ): void {
-  registry.register(MIGRATE_RUN_STEP, async () => {
-    const result = await runMigrationJob({ AGENT_DB: deps.agentDb });
-    return {
-      output: { ...result },
-      descriptor: `migration DDL-only: ${result.migrations} migrations, ${result.statements} statements, applied ${result.applied.length}`,
-    };
-  });
   registry.register(SEED_RUN_STEP, async () => {
     const counts = await runSeedingJob(deps);
     return {

@@ -4,7 +4,7 @@
  * Pure-Node container entrypoint (immune to Windows CRLF issues) that boots the
  * full SupraHub platform inside one local Miniflare (`wrangler dev`) container:
  *   1. Reads externalized defaults from `src/config/environment.config.json` (`defaults.containerDev`).
- *   2. Startup gate (#7654/#7857): migration (DDL-only) -> seeding
+ *   2. Startup gate (#7654/#7857): Drizzle Kit migration -> seeding
  *      (empty->insert, via the Worker's readiness gate) -> serve.
  *      Applies local D1 migrations, starts Miniflare, then polls
  *      the READINESS path (liveness /api/v2/health is ungated)
@@ -17,11 +17,11 @@
  *   3. Bridges `.dev.vars` / Compose env variables into `--env-file` for `wrangler dev`.
  *   4. Launches `wrangler dev --ip <host> --port <port> --persist-to <path> --test-scheduled`.
  *   5. Boot trigger (#8077): polls liveness read-only, then one
- *      token POST fires startup migration+seeding once; health
+ *      token POST fires startup seeding once; health
  *      only reads recorded state. Cron tick stays commented out.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -172,98 +172,6 @@ export function buildMigrateArgs(cfg) {
 
 
 export const MIGRATIONS_DIR = "src/data/migrations";
-
-/**
- * Legacy DB adoption (#8399): volumes created before Drizzle Kit (#8392)
- * carry tables + legacy `d1_migrations` markers but no
- * `__drizzle_migrations`, so `drizzle-kit migrate` replays 0000 onto
- * existing tables and exits 1 with no error text. One-time adapter:
- * reconcile missing CREATE TABLE/INDEX + ADD COLUMN objects from the
- * legacy-stamped migrations (markers can outlive tables, #8377), stamp
- * Drizzle's marker table with the real sha256 + journal timestamps, and
- * let drizzle-kit apply only what is genuinely unapplied. Fresh and
- * already-adopted databases are untouched. No planner: drizzle-kit
- * remains the one apply path.
- */
-export async function adoptLegacyMigrations(dbFile, migrationsDir = MIGRATIONS_DIR, createClientFn = null) {
-  const createClient = createClientFn ?? (await import("@libsql/client")).createClient;
-  const client = createClient({ url: `file:${path.resolve(dbFile)}` });
-  try {
-    const tables = new Set(
-      (await client.execute("SELECT name FROM sqlite_master WHERE type='table'")).rows.map((r) => String(r.name)),
-    );
-    if (tables.has("__drizzle_migrations")) {
-      const n = Number((await client.execute("SELECT count(*) AS n FROM __drizzle_migrations")).rows[0].n);
-      if (n > 0) return { adopted: [], reconciled: 0, reason: "already-adopted" };
-    }
-    const userTables = [...tables].filter(
-      (t) => !t.startsWith("sqlite_") && !t.startsWith("_cf_") && t !== "d1_migrations" && t !== "__drizzle_migrations",
-    );
-    if (userTables.length === 0) return { adopted: [], reconciled: 0, reason: "fresh" };
-
-    const journal = JSON.parse(readFileSync(path.join(migrationsDir, "meta/_journal.json"), "utf8"));
-    const entries = journal.entries;
-    let legacy = [];
-    if (tables.has("d1_migrations")) {
-      legacy = (await client.execute("SELECT name FROM d1_migrations")).rows.map((r) =>
-        String(r.name).replace(/\.sql$/, ""),
-      );
-    }
-    // Stamp every journal entry and reconcile schema objects from all of
-    // them: journal `when` values are not monotonic (0009 < 0008), so a
-    // prefix stamp would make drizzle-kit skip an unapplied migration
-    // forever. Reconcile makes the stamped schema state true; data-only
-    // chunks (INSERT/UPDATE/DROP rebuilds) are not replayed — seeds run
-    // via the SupraFlo seeding job, not migrations.
-    const stamp = entries;
-
-    let reconciled = 0;
-    for (const entry of stamp) {
-      const sql = readFileSync(path.join(migrationsDir, `${entry.tag}.sql`), "utf8");
-      for (const chunk of sql.split("--> statement-breakpoint")) {
-        const stmt = chunk.replace(/--[^\n]*/g, "").trim().replace(/;$/, "");
-        if (!stmt) continue;
-        try {
-          if (/^CREATE TABLE\s/i.test(stmt)) {
-            const name = stmt.match(/^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?[`"]([^`"]+)[`"]/i)?.[1];
-            await client.execute(stmt.replace(/^CREATE TABLE\s+(?!IF NOT EXISTS)/i, "CREATE TABLE IF NOT EXISTS "));
-            if (name && !tables.has(name)) { tables.add(name); reconciled += 1; }
-          } else if (/^CREATE (UNIQUE )?INDEX\s/i.test(stmt)) {
-            await client.execute(stmt.replace(/^(CREATE (?:UNIQUE )?INDEX)\s+(?!IF NOT EXISTS)/i, "$1 IF NOT EXISTS "));
-          } else {
-            const alter = stmt.match(/^ALTER TABLE\s+[`"]([^`"]+)[`"]\s+ADD\s+(?:COLUMN\s+)?[`"]([^`"]+)[`"]/i);
-            if (alter) {
-              const cols = (await client.execute(`PRAGMA table_info(\`${alter[1]}\`)`)).rows.map((r) => String(r.name));
-              if (cols.length > 0 && !cols.includes(alter[2])) {
-                await client.execute(stmt);
-                reconciled += 1;
-              }
-            }
-          }
-        } catch (err) {
-          throw new Error(
-            `Legacy adoption failed reconciling ${entry.tag}: ${err instanceof Error ? err.message : String(err)} :: ${stmt.slice(0, 160)}`,
-          );
-        }
-      }
-    }
-
-    await client.execute(
-      'CREATE TABLE IF NOT EXISTS "__drizzle_migrations" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)',
-    );
-    for (const entry of stamp) {
-      const sql = readFileSync(path.join(migrationsDir, `${entry.tag}.sql`), "utf8");
-      const hash = createHash("sha256").update(sql).digest("hex");
-      await client.execute({
-        sql: "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
-        args: [hash, entry.when],
-      });
-    }
-    return { adopted: stamp.map((e) => e.tag), reconciled, legacy, reason: "legacy-adopted" };
-  } finally {
-    client.close?.();
-  }
-}
 
 /** Run drizzle-kit migrate, surfacing state drizzle-kit itself swallows (#8399). */
 export function runDrizzleMigrate(cfg, dbFile, env = process.env, exec = execFileSync) {
@@ -431,12 +339,6 @@ export async function runContainerEntrypoint(env = process.env) {
     }
     const dbFile = findLocalDbFile(cfg.persistPath);
     if (!dbFile) throw new Error(`Local database file not found under ${cfg.persistPath}`);
-    const adoption = await adoptLegacyMigrations(dbFile);
-    if (adoption.adopted.length > 0) {
-      console.log(
-        `[docker-entrypoint] Adopted legacy database: stamped ${adoption.adopted.length} migration(s), reconciled ${adoption.reconciled} object(s) (#8399)`,
-      );
-    }
     runDrizzleMigrate(cfg, dbFile, env);
   } else {
     console.log("[docker-entrypoint] Skipping local D1 migrations (SKIP_DB_MIGRATE set).");
