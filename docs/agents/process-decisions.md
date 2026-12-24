@@ -31,7 +31,7 @@ the same carve-out as the §5 architecture-decision rule.
   is an index and a synthesis, not a decision record: it links to
   ADRs and process docs, it does not replace them.
 - A delivery-process rule lands in this document. A security-process
-  rule lands in `docs/architecture/security/`. A program-scan record
+  rule lands in `docs/architecture/domains/security/`. A program-scan record
   lands in `docs/compliance/`.
 - The PR body and the §15 report are pointers to the record, not a
   second record (§9 principle): they name the document and the

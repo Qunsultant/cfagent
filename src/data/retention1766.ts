@@ -29,7 +29,7 @@
  *   PITR — it is per-table, capped, truncated-flagged, and
  *   survives beyond the 30-day PITR window as a nightly
  *   chain — it does not replace PITR, and the recovery
- *   procedure in docs/architecture/data/retention.md
+ *   procedure in docs/architecture/domains/data/retention.md
  *   says which to reach for first.
  * - The snapshot and sweep ride the existing nightly
  *   0 4 * * * retention pass (same precedent as the #2294

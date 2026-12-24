@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Auth & Public OAuth routes
- * (Domain #4 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #4 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { publicClientMetadataDocument } from "@supra/sec/identity/publicOAuth";

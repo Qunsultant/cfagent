@@ -18,7 +18,7 @@ not in bulk, so each move stays a reviewable pure rename.
 ## Missing
 
 - Standalone rollout runbook referenced by
-  `docs/architecture/business/system-overview.md` (mentions a runbook
+  `docs/architecture/domains/business/system-overview.md` (mentions a runbook
   as a rollout artifact; no standalone doc exists). To be written, not
   just moved.
 

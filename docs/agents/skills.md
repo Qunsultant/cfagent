@@ -41,10 +41,10 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Record a run | `docs/supra/suprarec.md` |
 | Generate a report | `docs/supra/supradoc.md` |
 | Render a surface | `docs/supra/supraexp.md`; plan `docs/plans/supraexp-plan.md`; design `docs/architecture/solution/supraexp-solution.md` |
-| Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
+| Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
-| CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
+| CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/domains/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
 | Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md`; cadence in `docs/supra/supraone.md` |
 | How the fleet works | `docs/plans/agentic-fleet-operating-plan.md` |
 | Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/supra/supraone.md`, `docs/documentation/index.md` |
@@ -52,11 +52,11 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | A lane's hub doc | `docs/supra/hubs/<hub>.md` (orghub, tekhub, opshub, bizhub, exphub, invhub, sechub) |
 | Roles | `docs/agentic-org/agentic-roles.md` |
 | Make an architecture decision | `docs/architecture/enterprise/ADD.md` (§16 target architecture; §10.1 fifteen-factor numbering) |
-| Agentic structure — agents, task coordination, improvement control plane | `docs/architecture/agentic/agentic-architecture.md` §11 (enforceable rules: `docs/architecture/standards/agentic-ai-standard.md`) |
-| Design agentic product behavior / UX | `docs/architecture/solution/agentic-product-solution.md`; `docs/architecture/solution/ux-solution.md` (UX structure `docs/architecture/UX/ux-architecture.md`; rules `docs/architecture/standards/ux-accessibility-standard.md`) |
-| Follow a code standard | `docs/architecture/code/` (01–15 + README) |
-| Build an API or MCP | `docs/architecture/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/code/` 09 API and 10 MCP standards |
-| Agents, workflows, schedules, queues lifecycle | `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
+| Agentic structure — agents, task coordination, improvement control plane | `docs/architecture/domains/agentic/agentic-architecture.md` §11 (enforceable rules: `docs/architecture/standards/agentic-ai-standard.md`) |
+| Design agentic product behavior / UX | `docs/architecture/solution/agentic-product-solution.md`; `docs/architecture/solution/ux-solution.md` (UX structure `docs/architecture/domains/UX/ux-architecture.md`; rules `docs/architecture/standards/ux-accessibility-standard.md`) |
+| Follow a code standard | `docs/architecture/domains/code/` (01–15 + README) |
+| Build an API or MCP | `docs/architecture/domains/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/domains/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/domains/code/` 09 API and 10 MCP standards |
+| Agents, workflows, schedules, queues lifecycle | `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
 | Settle what a word means | `docs/architecture/reference/vocabulary.md` |
 | Retire or deprecate something | `docs/supra/supraone.md` (model) + `docs/agents/deprecation-process.md` §9/§10 (process); ledger `docs/architecture/transition/deprecations.md` |
 | Create, consolidate, or check for duplicates | `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence; identification on every issue/PR |

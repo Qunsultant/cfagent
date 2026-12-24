@@ -53,7 +53,7 @@ of parent #2764, with its own branch/PR, green gate, and merge-queue merge.
 - Existing goal surfaces to inventory: src/client/GoalScreenPanel.tsx,
   src/services/goalDrivenScreen.ts, goalScreenWorkflowSubmission.ts,
   goalScreenDispatch.ts, goalScreenReports.ts, Goal & Scenario Engine in
-  docs/architecture/application/screener.md.
+  docs/architecture/domains/application/screener.md.
 - Plan: goal-screen sub-issue of #2764 — goal criteria translated to
   StockScreenRunSpec + pattern/preset references, run through broker/planner/
   DAG, with goal-specific reporting preserved, lossless, no order placement
@@ -79,7 +79,7 @@ of parent #2764, with its own branch/PR, green gate, and merge-queue merge.
 - Earlier note (from docs/architecture/ADD.md alone) said 15-factor was
   awaiting its owner's definition and NOT defined. That container is
   inconsistent with other repo material, corrected here:
-  docs/architecture/application/screener.md and
+  docs/architecture/domains/application/screener.md and
   tests/fifteen_factor_and_usability.test.ts DO define 15 factors:
   1 One Codebase, 2 Explicit Dependencies, 3 Config in Environment,
   4 Backing Services as Attached Resources, 5 Build/Release/Run Separation,

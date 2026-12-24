@@ -9,7 +9,7 @@
  *
  * Built strictly with src/client/components/ui/ primitives
  * and token-only styling per
- * docs/architecture/UX/ux-architecture.md §6/§20 — no
+ * docs/architecture/domains/UX/ux-architecture.md §6/§20 — no
  * hardcoded colors, no inline-style layout, loading is a
  * Spinner (never an empty state), async submit uses the
  * Button loading prop, and status is badge text, never color

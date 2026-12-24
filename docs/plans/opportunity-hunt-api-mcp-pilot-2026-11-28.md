@@ -141,7 +141,7 @@ None — the user authorized this plan and its pilot on 2026-11-28 ("do this now
 ## 15. Platform entries
 
 - Investment platform: `docs/supra/hubs/README.md`.
-- Platform plan: `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
+- Platform plan: `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Strategy catalog: plan `docs/plans/strategy-catalog-2026-11-26.md`, design `docs/architecture/solution/strategy-catalog.md`, ADR `docs/architecture/adr/data/0040-d1-system-of-record.md`.
 - This plan's parent: #6273; plan issue #6725; slices under #6273 (see §3).
 

@@ -13,7 +13,7 @@
  * Worker isolate cannot read directly — DO SQL lives inside a
  * DO, while D1 is reachable from every context that has `env`).
  * See the decision doc
- * docs/architecture/observability/message-catalog-config-port-5086.md.
+ * docs/architecture/domains/observability/message-catalog-config-port-5086.md.
  *
  * Versioned, auditable, reversible (the #2838 / #2842
  * treatment): the table is APPEND-ONLY and versioned — every

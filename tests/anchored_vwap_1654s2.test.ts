@@ -1,6 +1,6 @@
 /**
  * Issue #1654 slice 2/8 — Anchored VWAP (52-week low)
- * (docs/architecture/business/screener-rules.md; fit-gap Gap 2).
+ * (docs/architecture/domains/business/screener-rules.md; fit-gap Gap 2).
  *
  * TDD red→green: AVWAP math on known bar series (volume weighting,
  * anchor selection on ties, zero-volume / empty / short-window

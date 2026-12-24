@@ -823,14 +823,14 @@ those standards where necessary").
 - Surveys/research: `docs/architecture/survey`.
 - Code: per `gitops.md`, `standards.md` (GoF, SOLID, GRASP, 15-factor,
   AOP, OTEL), full stack (UX, Chat, Service layer, API layer, MCP layer,
-  Data layer), `docs/architecture/code`.
+  Data layer), `docs/architecture/domains/code`.
 - SupraStack updates: `docs/supra/`.
 
 (All paths verified to exist 2026-12-01. The investment platform already
 lives in `docs/supra/hubs/README.md` — CIO, Investment and portfolio
 platform; CFO row covers FinOps and investment appraisal. The
 platform-plan already lives in
-`docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
+`docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
 — 2,129 lines, the target architecture.)
 
 ### 7.6 Plan contents
@@ -888,7 +888,7 @@ people remember:
   verification** — every surface a person sees renders conforming, and
   the checklist is what proves it. The way is catalogued in
   [`suprahub.md`](suprahub.md) §11 (supraexp-SW-1); the checklist lives at §8 of
-  `docs/architecture/UX/consistent-ux-standards-and-patterns.md`.
+  `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md`.
   Change pack:
   `~/workspace/docs/cfagent-supraway-numbering-and-conforming-surface.md`
   (issue #7266, PR #7269).
@@ -1189,11 +1189,11 @@ not resolve.
   SupraTik.
 - Architecture: `docs/architecture/enterprise/ADD.md` (15-factor, AOP,
   OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
-  §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
+  §22. Standards: `docs/architecture/domains/code/` + `standards.md` (GoF,
   SOLID, GRASP, 15-factor, AOP, OTEL).
 - Platforms and gaps: `docs/supra/hubs/README.md` (investment
   platform: CIO row). Target architecture:
-  `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
+  `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad
   hoc; G3/G5/G6 open). Tech stack: `docs/technology/` (libraries first).
 - Framework survey: page "Framework Process Taxonomy — Findings"

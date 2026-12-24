@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Agents, Chat, Search & Enrichment routes
- * (Domain #7 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #7 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  *
  * #7388 slice 4: every route carries strict per-field z.object request
  * and response schemas from src/api/v2/domainSchemas.ts (responses

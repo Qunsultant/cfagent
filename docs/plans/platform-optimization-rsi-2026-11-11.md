@@ -3,7 +3,7 @@
 - **Date** 2026-11-11 · **Status** proposed · **Owner** platform strategist, improvement and RSI domain
 - **Scope** The improvement plane of the federated model — candidate generation, sandboxing, independent tests, promotion (`docs/supra/hubs/README.md:144`) — as it is actually operated through this repository's delivery machinery, together with the evidence plane it depends on (`docs/supra/hubs/README.md:143`) and the control plane that bounds it (`docs/supra/hubs/README.md:142`).
 - **Authority** None of its own. `docs/agents/gitops.md` is the single home for delivery rules (`docs/agents/gitops.md:1636`); this is a plan, and where it and gitops disagree, gitops wins.
-- **Read for this document** `docs/supra/hubs/README.md` §3, §5, §6E, §7; `docs/agentic-org/agentic-roles.md` §7; `docs/agents/gitops.md` §7 and §22; the `scripts` block of `package.json`; `docs/architecture/agentic/mcp-server-inventory.md` §2.2. Nothing else — no repository survey. A claim that would need a file outside that list is marked unverified instead of asserted.
+- **Read for this document** `docs/supra/hubs/README.md` §3, §5, §6E, §7; `docs/agentic-org/agentic-roles.md` §7; `docs/agents/gitops.md` §7 and §22; the `scripts` block of `package.json`; `docs/architecture/domains/agentic/mcp-server-inventory.md` §2.2. Nothing else — no repository survey. A claim that would need a file outside that list is marked unverified instead of asserted.
 
 Two counts here were obtained by running, not by reading: `docs/agents/gitops.md` contains exactly 24 top-level `## N.` sections, and `package.json:18` names 9 pin suites (checked with a one-off `node -e` script over both files; output `sections 24`, `pins 9`). No test, lint or build was run for this plan — the brief named no check to run, and §5's exit evidence below is a proposal, not a result.
 
@@ -27,7 +27,7 @@ The improvement plane is not a deployment. In the federated model it is the disc
 | Completion report as single record | `docs/agents/gitops.md:651`; §15 at `:1161` | One place per change for what was built, what proves it, and what value it created | Comparability. It is a document per issue, not a schema; no two reports share fields |
 | Policy Gate and ruleset | `docs/agents/gitops.md:1583-1588`; ruleset `protectmain` id 25543527, verified 2026-11-09 (`:1567-1570`) | Presence of linked issue, lane label, agent hashtag, CHANGELOG entry, §23 line; five required checks (`:1563-1567`) | Whether any challenge occurred. Every gate field is an attribution field, not an evaluation field |
 
-The control plane is the one part of the platform with countable, current numbers: 6 scopes over 134 tools, every tool declaring exactly one scope and executing through `executeWithPermissionGate` — 65 `mcp:read`, 27 `mcp:write`, 7 `mcp:execute`, 21 `mcp:trade`, 10 `mcp:payments`, 4 `mcp:admin` (`docs/architecture/agentic/mcp-server-inventory.md:73-87`). That is a real baseline for the permission never-list, and §4 uses it as one.
+The control plane is the one part of the platform with countable, current numbers: 6 scopes over 134 tools, every tool declaring exactly one scope and executing through `executeWithPermissionGate` — 65 `mcp:read`, 27 `mcp:write`, 7 `mcp:execute`, 21 `mcp:trade`, 10 `mcp:payments`, 4 `mcp:admin` (`docs/architecture/domains/agentic/mcp-server-inventory.md:73-87`). That is a real baseline for the permission never-list, and §4 uses it as one.
 
 ### 1.3 The absence that defines the work
 
@@ -80,7 +80,7 @@ The distinguishing question is not size or risk. It is whether the change alters
 
 ### 3.2 The hole in kind 3
 
-The gap named in the kind-3 row above is the highest-value finding in this plan: the class of change most able to flatter the platform's own numbers — rewriting what counts as success — is the class with the weakest mechanical control, and it is exactly the class `hubs/README.md:264` singles out. Two adjacent holes compound it: a pure-documentation PR bypasses the linked-issue, lane, hashtag, §23 and CHANGELOG requirements (`docs/agents/gitops.md:1651-1659`), so a documentation-shaped evaluation change can land with no attribution at all; and no suite in `test:pins` is named for MCP scope, so the 134-tool / 6-scope table (`docs/architecture/agentic/mcp-server-inventory.md:73-87`) is not obviously frozen by anything in that list.
+The gap named in the kind-3 row above is the highest-value finding in this plan: the class of change most able to flatter the platform's own numbers — rewriting what counts as success — is the class with the weakest mechanical control, and it is exactly the class `hubs/README.md:264` singles out. Two adjacent holes compound it: a pure-documentation PR bypasses the linked-issue, lane, hashtag, §23 and CHANGELOG requirements (`docs/agents/gitops.md:1651-1659`), so a documentation-shaped evaluation change can land with no attribution at all; and no suite in `test:pins` is named for MCP scope, so the 134-tool / 6-scope table (`docs/architecture/domains/agentic/mcp-server-inventory.md:73-87`) is not obviously frozen by anything in that list.
 
 ### 3.3 The never-list and its tripwires
 
@@ -118,7 +118,7 @@ Three rules keep the blanks honest while they are filled.
 2. **A measure is trustworthy when a second party can recompute it from files** — the same test as §2 step 5. Author-reported numbers, however precise, are step-5 evidence wearing step-6 clothing.
 3. **Name the denominator before the numerator.** Closed issues are the only population every lane labels reliably going forward; the 1,047 unlabeled historical items (`docs/agents/gitops.md:1549-1550`) mean any rate computed over all history is a rate over a biased sample. Windows start at a declared date, not at "all time".
 
-One dimension deserves a warning rather than a plan. Trading quality (`docs/supra/hubs/README.md:344`) cannot be proxied by the 21 `mcp:trade` tools (`docs/architecture/agentic/mcp-server-inventory.md:84`) or by the trading extraction ledger pin (`package.json:18`); both count surfaces. If this platform ever reports trading quality from repository artifacts, it has substituted capability for outcome, which is the exact failure §6E's closing line forbids (`docs/supra/hubs/README.md:351`).
+One dimension deserves a warning rather than a plan. Trading quality (`docs/supra/hubs/README.md:344`) cannot be proxied by the 21 `mcp:trade` tools (`docs/architecture/domains/agentic/mcp-server-inventory.md:84`) or by the trading extraction ledger pin (`package.json:18`); both count surfaces. If this platform ever reports trading quality from repository artifacts, it has substituted capability for outcome, which is the exact failure §6E's closing line forbids (`docs/supra/hubs/README.md:351`).
 
 ### 4.1 Proxies this plan rejects
 
@@ -159,7 +159,7 @@ Phase A's sample is a table with five columns: issue number, the claim verbatim,
 ### 5.1 First bounded candidate
 
 - **Issue** `improvement: candidate record v0 — one artifact per §5 step, pinned`
-- **PR** two new files: `docs/architecture/agentic/candidate-record.md` and `tests/candidate_record_schema.test.ts`.
+- **PR** two new files: `docs/architecture/domains/agentic/candidate-record.md` and `tests/candidate_record_schema.test.ts`.
 
 The record is one table with nine rows, one per step of `hubs/README.md:233-241`, each row naming its artifact, its owner role from `agentic-roles.md:247-263`, its evidence, and — for the last row — the withdrawal condition. Beneath it, the never-list block naming every item of §3.3. Nothing else: no process, no phase gates, no scoring.
 

@@ -46,7 +46,7 @@ describe("standards evidence pack (#2860)", () => {
   });
 
   it("screener.md §9 carries the scope note (not evidence for new stock code)", () => {
-    const doc = readFileSync("docs/architecture/application/screener.md", "utf8");
+    const doc = readFileSync("docs/architecture/domains/application/screener.md", "utf8");
     const start = doc.indexOf("## 9. Compliance with 15-Factor");
     expect(start).toBeGreaterThan(-1);
     const end = doc.indexOf("## 10.", start);

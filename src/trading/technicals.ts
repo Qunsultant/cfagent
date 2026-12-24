@@ -101,7 +101,7 @@ export function computeSma(
 }
 
 /**
- * Bollinger Bands (issue #1654 slice 1/7; docs/architecture/business/
+ * Bollinger Bands (issue #1654 slice 1/7; docs/architecture/domains/business/
  * screener-rules.md §1.1). Pure function over closes supplied by the
  * caller — nothing here fetches.
  *
@@ -201,7 +201,7 @@ export function computeBollingerSqueezeGate(
 
 /**
  * Anchored VWAP from the 52-week low (issue #1654 slice 2/8;
- * docs/architecture/business/screener-rules.md: AVWAP =
+ * docs/architecture/domains/business/screener-rules.md: AVWAP =
  * Σ(Pᵢ·Vᵢ)/ΣVᵢ anchored from the 52-week low bar). Pure function
  * over bars supplied by the caller — nothing here fetches.
  *
@@ -254,7 +254,7 @@ export function computeAnchoredVwapFrom52wLow(
 }
 /**
  * Wilder's Average True Range (issue #1654 slice 3/8;
- * docs/architecture/business/screener-rules.md §1.4 + fit-gap Gap 7).
+ * docs/architecture/domains/business/screener-rules.md §1.4 + fit-gap Gap 7).
  * Pure function over bars supplied by the caller — nothing here
  * fetches. Volume is intentionally NOT read: ATR uses price ranges
  * only, so a zero-volume bar is valid input here (unlike VWAP).
@@ -345,7 +345,7 @@ export function computeHistoricalVolatility(
 }
 
 /**
- * Fractal pivots (issue #1654 slice 4/8; docs/architecture/business/
+ * Fractal pivots (issue #1654 slice 4/8; docs/architecture/domains/business/
  * screener-rules.md: "Identified High/Low pivots require P_t to be
  * extreme compared to n preceding and trailing bars"). Pure function
  * over bars supplied by the caller — nothing here fetches.
@@ -579,7 +579,7 @@ export function detectDeathCrossWithinSessions(
 
 /**
  * 15-min Opening Range Breakout (ORB) — issue #1654 slice 7/8;
- * docs/architecture/business/screener-rules.md §1.4, fit-gap Gap 6.
+ * docs/architecture/domains/business/screener-rules.md §1.4, fit-gap Gap 6.
  * Pure functions over intraday bars supplied by the caller — nothing
  * here fetches, and NOTHING here is wired to a production bars feed,
  * because the repo has no minute-bar source to wire to (read this

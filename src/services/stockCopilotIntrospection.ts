@@ -1,7 +1,7 @@
 /**
  * Issue #3588 — Stock Copilot Tool-Driven Reflection & Self-Explanation Engine.
  *
- * Implements Sub-Issue 6 of the Stock Copilot Architecture (docs/architecture/agentic/stockcopilot-evoluation.md):
+ * Implements Sub-Issue 6 of the Stock Copilot Architecture (docs/architecture/domains/agentic/stockcopilot-evoluation.md):
  * Instead of replying with hardcoded text prompts when a user asks:
  *   - "Explain your autonomous trading workflow, 5-stage pipeline, and active tools"
  *   - "What tools do you have available?"

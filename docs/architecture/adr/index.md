@@ -48,18 +48,18 @@ is generated in [README.md](README.md).
 
 | Domain folder | Architecture folder | Covers |
 |---|---|---|
-| `UX/` | `docs/architecture/UX/` | User experience decisions |
-| `agentic/` | `docs/architecture/agentic/` | Agent and agentic architecture decisions |
-| `application/` | `docs/architecture/application/` | Application and workflow decisions |
-| `business/` | `docs/architecture/business/` | Business, payment, and metering decisions |
-| `cicd/` | `docs/architecture/cicd/` | Delivery, promotion, and pipeline decisions |
-| `data/` | `docs/architecture/data/` | Data ownership, modeling, and storage decisions |
-| `integration/` | `docs/architecture/integration/` | Provider, messaging, and external seam decisions |
-| `observability/` | `docs/architecture/observability/` | Telemetry, analytics, and instrumentation decisions |
-| `platform/` | `docs/architecture/platform/` | Platform, portability, and feature-flag decisions |
-| `quality/` | `docs/architecture/quality/` | Test and quality decisions |
+| `UX/` | `docs/architecture/domains/UX/` | User experience decisions |
+| `agentic/` | `docs/architecture/domains/agentic/` | Agent and agentic architecture decisions |
+| `application/` | `docs/architecture/domains/application/` | Application and workflow decisions |
+| `business/` | `docs/architecture/domains/business/` | Business, payment, and metering decisions |
+| `cicd/` | `docs/architecture/domains/cicd/` | Delivery, promotion, and pipeline decisions |
+| `data/` | `docs/architecture/domains/data/` | Data ownership, modeling, and storage decisions |
+| `integration/` | `docs/architecture/domains/integration/` | Provider, messaging, and external seam decisions |
+| `observability/` | `docs/architecture/domains/observability/` | Telemetry, analytics, and instrumentation decisions |
+| `platform/` | `docs/architecture/domains/platform/` | Platform, portability, and feature-flag decisions |
+| `quality/` | `docs/architecture/domains/quality/` | Test and quality decisions |
 | `scheduling/` | `docs/architecture/solution/` | Scheduling and one-clock decisions |
-| `security/` | `docs/architecture/security/` | Identity, access, and permission decisions |
+| `security/` | `docs/architecture/domains/security/` | Identity, access, and permission decisions |
 | `deprecations/` | `docs/architecture/transition/` | Decisions retiring something built unnecessary |
 
 A new domain folder is added here, mapped to its architecture subfolder,

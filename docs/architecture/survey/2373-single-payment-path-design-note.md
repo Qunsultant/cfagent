@@ -4,7 +4,7 @@
 **Answer: YES.** The payment solution is the **admission/gate stage at submission**
 (submit → gate → payment-or-coverage → screener), sitting **before** the pipeline
 stages (schedule → queues → feed → gather → store → serve → deliver, per
-`docs/architecture/business/screener-workflow.md` and #1904's target DAG).
+`docs/architecture/domains/business/screener-workflow.md` and #1904's target DAG).
 #2373 makes every screener entry point pass through that same stage. It is not a
 parallel pipeline, not a new engine, not a new gate, not a new workflow.
 

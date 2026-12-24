@@ -37,7 +37,7 @@ import { createInMemoryStageCheckpointStore } from "../src/supra/supraflo/core/s
 
 const HUBS_MD = readFileSync("docs/supra/hubs/README.md", "utf8");
 const CAPABILITIES_MD = readFileSync(
-  "docs/architecture/agentic/agent-capabilities.md",
+  "docs/architecture/domains/agentic/agent-capabilities.md",
   "utf8",
 );
 

@@ -1,7 +1,7 @@
 /**
  * Issue #4038 / #4039 — the broker parity matrix is enforced, not aspirational.
  *
- * The table in docs/architecture/business/broker-parity-matrix.md is the single answer
+ * The table in docs/architecture/domains/business/broker-parity-matrix.md is the single answer
  * to "does broker X support capability Y, and if not why not". This pin reads
  * it and compares it to the platform prototypes:
  *

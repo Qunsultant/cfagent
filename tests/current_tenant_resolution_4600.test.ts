@@ -160,9 +160,9 @@ describe("Issue #4600 — current tenant resolution across three tenant authorit
     expect(body.candidateMembershipTenants).toEqual(["tenant-a", "tenant-b"]);
   });
 
-  it("pins the current-tenant resolution rule in docs/architecture/business/platform-entity-capability-map.md", () => {
+  it("pins the current-tenant resolution rule in docs/architecture/domains/business/platform-entity-capability-map.md", () => {
     const doc = readFileSync(
-      new URL("../docs/architecture/business/platform-entity-capability-map.md", import.meta.url),
+      new URL("../docs/architecture/domains/business/platform-entity-capability-map.md", import.meta.url),
       "utf-8",
     );
     expect(doc).toContain("Three tenant authorities (#4600 — resolved and pinned)");

@@ -340,6 +340,6 @@ describe("5175-S5-P05 resolve_id is in every pinned tool registry", () => {
   });
 
   it("is named in the tool-attribution audit doc", () => {
-    expect(read("docs/architecture/security/todo/records/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
+    expect(read("docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
   });
 });

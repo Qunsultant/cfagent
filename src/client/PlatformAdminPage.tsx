@@ -32,7 +32,7 @@ import { NavIcons } from "./components/NavigationMenu";
  * 7 sections.
  *
  * Built strictly with src/client/components/ui/ primitives (PageTemplate, Card, Tabs, TabPanel)
- * and token-only styling per docs/architecture/UX/ux-architecture.md §20.
+ * and token-only styling per docs/architecture/domains/UX/ux-architecture.md §20.
  *
  * Issue #7858 adds the `suprapub` section (SupraPubPanel: door
  * catalogue, channel descriptors, send test) beside `channels`,

@@ -9,7 +9,7 @@
  * wires store adapters to these ports; domain code never sees
  * the adapter.
  *
- * Design basis: docs/architecture/code/component-taxonomy-01.md
+ * Design basis: docs/architecture/domains/code/component-taxonomy-01.md
  * §5 (RSI roadmap: Level 3 → Level 4 closed-loop weight/prompt
  * tuning) and §11 Phase 3 (RSI transformation). The later
  * horizon, from the screener-doc mapping (§13.1 Phase 4

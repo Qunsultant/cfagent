@@ -11,7 +11,7 @@ Stock Copilot capabilities are now fully unified across all platform ingress cha
 - **Uniform Invocation**: The same core stock copilot capabilities (status, control, loop run, reflection learnings, strategy evaluation) are callable via Web Chat UI, REST/Webhook API endpoints, cron/schedule execution, mesh door RPCs, and OpenAIMP Platform MCP tools.
 - **Dynamic Configurable Universe & Strategies**: Stock Copilot operates over configurable universes (`NASDAQ100`, `SP100`, `MEGA_TECH`, `SEMIS`, or custom symbol lists) and pattern strategies (`sma_crossover`, `rsi_reversal`, `mean_reversion`, `breakout`, or `"all"`), externalized and persisted in `mas_settings` without code constants or rebuilds.
 - **On-Demand Evaluation Without Order Side-Effects**: Evaluates live market data against active pattern strategies on demand across all channels (`POST /stock-copilot/evaluate`, MCP tool `stock_copilot_evaluate`, mesh door `evaluateStockCopilotViaDoor`).
-- **Omnichannel Architecture Documentation**: Fully documented in `docs/architecture/agentic/stockcopilot-evoluation.md` Section 8.
+- **Omnichannel Architecture Documentation**: Fully documented in `docs/architecture/domains/agentic/stockcopilot-evoluation.md` Section 8.
 
 ## 2. Key Changes Landed
 1. **Dynamic Configuration Layer (`src/services/stockCopilotConfiguration.ts`)**:
@@ -35,7 +35,7 @@ Stock Copilot capabilities are now fully unified across all platform ingress cha
    - Extended `GET /stock-copilot/status` and `POST /stock-copilot/control` with `universe` and `strategies`.
 7. **Scheduled Task Engine (`src/agents/orchestrator/scheduledTasksCopilot.ts`)**:
    - Passed resolved `universe`, `strategies`, and `executionMode` into scheduled copilot executions.
-8. **Architecture Documentation (`docs/architecture/agentic/stockcopilot-evoluation.md`)**:
+8. **Architecture Documentation (`docs/architecture/domains/agentic/stockcopilot-evoluation.md`)**:
    - Persisted Section 8 detailing omnichannel capabilities and MCP tool interfaces.
 
 ## 3. Verification & Evidence

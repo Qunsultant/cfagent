@@ -9,7 +9,7 @@
  * All query-builder code lives in the adapters of the slices that
  * persist grants; this slice persists nothing.
  *
- * What the model states (see docs/architecture/business/social-rewards-model.md):
+ * What the model states (see docs/architecture/domains/business/social-rewards-model.md):
  *
  * - Reward types map onto EXISTING mechanisms, never a parallel
  *   system: `credit` reuses the referral-ledger RULES (earn -> vest

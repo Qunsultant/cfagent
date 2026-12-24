@@ -26,7 +26,7 @@ second adapter and a conformance suite as independence proof — the
 blueprint is the WHAT, the cloud-agnostic adapter-first rule is
 the HOW (same discipline as ADR 0002 and ADR 0003).
 
-The primary design basis is `docs/architecture/code/
+The primary design basis is `docs/architecture/domains/code/
 component-taxonomy-01.md` §5/§11: the system sits at Agentic
 Maturity Level 3 (autonomous task execution with HITL safeguards)
 and the roadmap to Level 4 (closed-loop weight optimization,

@@ -3,7 +3,7 @@
  * per-service quota port.
  *
  * The agreed entitlements definition
- * (docs/architecture/business/entitlements-01.md §5) bounds the
+ * (docs/architecture/domains/business/entitlements-01.md §5) bounds the
  * operator-granted unlimited-free entitlement (#3245) with a per-service
  * cap per period plus the grant's limited-time window. This module is
  * the ADR 0002 R1 boundary for that bound: it imports no store client,
