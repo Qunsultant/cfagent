@@ -22,7 +22,7 @@ import {
 import { navigateToTab } from "./router";
 import { getRoute, type RouteId } from "./routes";
 import { getRegisteredCopilots } from "./chat/copilotRegistry";
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 import {
   DEEP_LINK_ACTIONS,
   type DeepLinkActionId,
