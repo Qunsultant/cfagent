@@ -37,6 +37,23 @@ implement those rules. The master entry for all documentation is
 | [templates/](templates/) | Starting point for every new document — never a blank file |
 | [templates/index.md](templates/index.md) | Generated per-folder index — every folder under `docs/` has one; regenerate with `npm run docs:index` |
 
+## PR document decision table
+
+PR document requirements are defined in `config/doc-sync-map.json` and
+enforced by Policy Gate check (o): mapped code without its required
+document in the same PR fails named, unless the PR body declares
+`Process documentation impact: none — <reason>`. Trigger → document:
+
+| Trigger (PR touches) | Required document(s) in same PR |
+|---|---|
+| `src/supra/<cap>/**` capability code | `docs/supra/<cap>.md` **and** solution/design doc `docs/architecture/design/<cap>-design.md` — missing solution fails named |
+| `.github/workflows/**`, `scripts/ci/**` | CI/CD architecture or gitops rulebook |
+| `src/config/**`, `config/**` | SupraSet capability/design, gitops, or CI/CD doc |
+| `scripts/**` | gitops, process index, or CI/CD doc |
+| Architecture decision taken | ADR in `docs/architecture/adr/<domain>/` |
+| Document moved/renamed/removed | Generated indexes regenerated (`npm run docs:index`), inbound links swept, archive evidence header |
+| Diagram added/changed | Diagram-as-code (Mermaid/PlantUML) in the owning document — BPMN in business, capability map in enterprise (generated from SupraReg), UML by level |
+
 ## Templates
 
 | Template | Creates |

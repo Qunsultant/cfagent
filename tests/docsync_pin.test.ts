@@ -37,7 +37,7 @@ describe("doc-sync registry completeness", () => {
     const rule = registry.rules.find((r: any) => r.id === "cicd");
     expect(rule.code).toContain(".github/workflows/**");
     expect(rule.code).toContain("scripts/ci/**");
-    for (const doc of rule.docsAny) {
+    for (const doc of rule.docsAny ?? []) {
       expect(fs.existsSync(path.join(root, doc)), doc).toBe(true);
     }
     const workflows = fs
@@ -48,7 +48,7 @@ describe("doc-sync registry completeness", () => {
 
   it("every mapped doc target exists (template docs resolved per capability)", () => {
     for (const rule of registry.rules) {
-      for (const doc of rule.docsAny) {
+      for (const doc of rule.docsAny ?? []) {
         if (!doc.includes("{cap}")) {
           expect(fs.existsSync(path.join(root, doc)), doc).toBe(true);
         }
@@ -107,7 +107,19 @@ describe("doc-sync gate check (o)", () => {
     expect(out).toContain("docs/supra/supratap.md");
   });
 
-  it("passes with owning doc in diff", () => {
+  it("passes with capability + solution docs in diff", () => {
+    const out = fixture(
+      {
+        "src/supra/supratap/core/x.ts": "export const x=1;\n",
+        "docs/supra/supratap.md": "# SupraTap\n",
+        "docs/architecture/design/supratap-design.md": "# SupraTap design\n",
+      },
+      body
+    );
+    expect(out).not.toContain("(o) doc-sync");
+  });
+
+  it("fails named when solution doc missing", () => {
     const out = fixture(
       {
         "src/supra/supratap/core/x.ts": "export const x=1;\n",
@@ -115,7 +127,8 @@ describe("doc-sync gate check (o)", () => {
       },
       body
     );
-    expect(out).not.toContain("(o) doc-sync");
+    expect(out).toContain("(o) doc-sync [supra-capability]");
+    expect(out).toContain("docs/architecture/design/supratap-design.md");
   });
 
   it("passes with explicit none reason, fails bare none", () => {
