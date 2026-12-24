@@ -1895,3 +1895,5 @@ nightly checks, parameters in `config/quality-gates.json`, deployment
 disabled and Docker only. The doc-sync gate (#8255) is already merged.
 
 SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supraflo/core/jobCatalogue.ts import paths updated to the SupraFlo capability home (`src/supra/supraflo/core/`); no CI/CD, process, or configuration rule change.
+
+Legacy batch #8142 (2026-12-23): Policy Gate AOP (m1/m2) counts net-new raw throws/console.logs across src/ on a --no-renames diff, so a pure rename/cutover of live code to its canonical home does not fail as new code; any net excess still fails named.
