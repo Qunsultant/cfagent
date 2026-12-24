@@ -19,6 +19,7 @@ Usage:
     python3 scripts/ci/verify_pr_closure.py --parse-successor-refs <text_file>
     python3 scripts/ci/verify_pr_closure.py --parse-joint-successors <text_file>
     python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json> [--proof-markdown]
+    python3 scripts/ci/verify_pr_closure.py --closure-disposition <bundle.json>
 
 Successor-proof mode (#8112): the successor relationship is declared either
 by the successor PR body (`Supersedes #<old>`) or by the old PR itself
@@ -209,7 +210,23 @@ def check_unmerged_diff(
 
 
 
-SUPERSEDES_RE = re.compile(r"(?im)^\s*supersedes\s+#(\d+)\b")
+# Structured declaration: line-start `Supersedes #<old>` (one per line,
+# gitops 11.5), OR the fleet's sentence-start list form
+# `Supersedes #a/#b/#c (reason)` / `Supersedes #a, #b and #c`, OR a
+# parenthetical `(supersedes #a and #b, ...)`. The list forms are what
+# merged successors actually wrote (#8338: "Supersedes
+# #8228/#8319/#8326/#8336 (stale-base/dirty ancestry; ...)"), and the
+# line-start-only parser returned [] for them, so label-superseded and
+# close-superseded never fired and manual closures fell through to the
+# classic zero-diff check and reopened. Prose mentions ("This
+# supersedes #9999 in prose only.") still do not count: the verb must
+# open a line, a sentence, or a parenthetical, and every number must
+# be joined to the declaration by a list separator.
+SUPERSEDES_DECL_RE = re.compile(
+    r"(?m)(?:^\s*|[.!?;]\s+|\()"
+    r"[Ss]upersedes\s+"
+    r"((?:#\d+)(?:\s*(?:/|,|\band\b)\s*#\d+)*)"
+)
 ISSUE_REF_RE = re.compile(
     r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?)\s+"
     r"(?:[\w.-]+/[\w.-]+)?#(\d+)\b"
@@ -218,12 +235,12 @@ TITLE_ISSUE_RE = re.compile(r"\(#(\d+)\)")
 
 
 def parse_supersedes(body: str) -> List[int]:
-    """Old PR numbers declared by structured `Supersedes #<old>` lines."""
+    """Old PR numbers declared by structured `Supersedes` declarations."""
     seen: List[int] = []
-    for match in SUPERSEDES_RE.finditer(body or ""):
-        number = int(match.group(1))
-        if number not in seen:
-            seen.append(number)
+    for match in SUPERSEDES_DECL_RE.finditer(body or ""):
+        for number in (int(n) for n in re.findall(r"#(\d+)\b", match.group(1))):
+            if number not in seen:
+                seen.append(number)
     return seen
 
 
@@ -809,6 +826,82 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
 
 
 
+# Rejected-work disposition: a PR closed because its delta is
+# intentionally discarded (owner order, wrong direction) has no
+# successor and no absorption, so successor proof can never pass and
+# the classic zero-diff check reopens it forever (#8402). The governed
+# exit is a structured disposition comment, never a label:
+#   Closure-Disposition: rejected reason=<why the delta is discarded>
+# authored by a repo MEMBER/OWNER who is not the PR author
+# (approver != proposer; authorship/association from GitHub comment
+# records in the bundle -- free text proves nothing). The discarded
+# delta stays named in the watchdog alert history and the disposition
+# comment; nothing is silently lost.
+CLOSURE_DISPOSITION_RE = re.compile(
+    r"(?im)^\s*closure-disposition:\s*rejected\s+reason=(.+?)\s*$"
+)
+
+
+def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
+    """Decide a rejected-work closure from a disposition bundle.
+
+    Bundle: {old_pr, old_author, old_files,
+    old_comments: [{author, author_association, body}]}.
+    PASS iff a structured rejected disposition with a named reason is
+    authored by a MEMBER/OWNER other than the PR author.
+    """
+    old_pr = int(bundle.get("old_pr") or 0)
+    old_author = str(bundle.get("old_author") or "")
+    reasons: List[str] = []
+    approver = ""
+    reason = ""
+    for entry in bundle.get("old_comments") or []:
+        if not isinstance(entry, dict):
+            continue
+        match = CLOSURE_DISPOSITION_RE.search(str(entry.get("body") or ""))
+        if not match:
+            continue
+        author = str(entry.get("author") or "")
+        association = str(entry.get("author_association") or "")
+        if not author or author == old_author:
+            reasons.append(
+                "closure disposition approver must differ from the PR "
+                f"author (proposed by @{old_author or 'unknown'}, "
+                f"disposition by @{author or 'unknown'})"
+            )
+            continue
+        if association not in ("MEMBER", "OWNER"):
+            reasons.append(
+                "closure disposition author must be a repo MEMBER/OWNER "
+                f"(@{author} association {association or 'unknown'})"
+            )
+            continue
+        approver, reason = author, match.group(1).strip()
+        break
+    if not approver and not reasons:
+        reasons.append(
+            "no structured Closure-Disposition: rejected reason=<...>"
+            " comment by a MEMBER/OWNER other than the PR author"
+        )
+    safe = bool(approver) and not reasons
+    return {
+        "mode": "closure-disposition",
+        "old_pr": old_pr,
+        "disposition": "rejected" if safe else "none",
+        "approver": approver,
+        "reason": reason,
+        "safe_to_close": safe,
+        "reasons": [] if safe else reasons,
+        "message": (
+            f"Safe to close: PR #{old_pr} rejected by @{approver} "
+            f"(approver != proposer @{old_author}); delta intentionally "
+            f"discarded: {reason}"
+            if safe
+            else "Refusing rejected closure: " + "; ".join(reasons)
+        ),
+    }
+
+
 def proof_markdown(result: Dict[str, object]) -> str:
     """Proof bundle comment recorded on the old PR before it auto-closes."""
     # GitHub comments cap at 65,536 chars: a large old PR (#8346, 677
@@ -931,6 +1024,11 @@ def main() -> int:
         help="Verify a successor-proof bundle JSON file (see module docstring)",
     )
     parser.add_argument(
+        "--closure-disposition",
+        metavar="BUNDLE_JSON",
+        help="Verify a rejected-work closure-disposition bundle JSON file",
+    )
+    parser.add_argument(
         "--proof-markdown",
         action="store_true",
         help="With --successor-proof, print the proof bundle comment instead of JSON",
@@ -974,6 +1072,12 @@ def main() -> int:
             for number in parse_joint_successors(handle.read()):
                 print(number)
         return 0
+
+    if args.closure_disposition:
+        with open(args.closure_disposition, encoding="utf-8") as handle:
+            result = verify_closure_disposition(json.load(handle))
+        print(json.dumps(result, indent=2))
+        return 0 if result["safe_to_close"] else 1
 
     if args.successor_proof:
         with open(args.successor_proof, encoding="utf-8") as handle:
