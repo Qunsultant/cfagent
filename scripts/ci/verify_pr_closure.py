@@ -316,7 +316,7 @@ SENSITIVE_PATH_RE = re.compile(
     r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub)"
 )
 
-ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete")
+ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete", "obsolete-import", "import-rewire", "census-evolved")
 
 # Structured obsolete claim, one per line in an old-PR comment:
 #   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
@@ -542,13 +542,13 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             problem = "moved absorption must name a different successor merge-tree path (moved_to)"
         elif kind in ("identical", "moved", "deleted") and not evidence:
             problem = f"{kind} absorption must name its evidence"
-        elif kind == "successor-evolved":
+        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved"):
             hunks_total = int(entry.get("hunks_total") or 0)  # type: ignore[arg-type]
             hunks_covered = int(entry.get("hunks_covered") or 0)  # type: ignore[arg-type]
             lines_total = int(entry.get("delta_lines_total") or 0)  # type: ignore[arg-type]
             lines_covered = int(entry.get("delta_lines_covered") or 0)  # type: ignore[arg-type]
             delta = old_delta.get(path)
-            if path not in successor_set:
+            if kind == "successor-evolved" and path not in successor_set:
                 problem = (
                     "successor-evolved absorption is shared-file evidence: "
                     "no successor in the set changed this file"
@@ -587,7 +587,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
         if (
             not problem
-            and kind in ("deleted", "obsolete")
+            and kind in ("deleted", "obsolete", "obsolete-import")
             and is_sensitive_path(path)
         ):
             if not (claim and claim["equivalence"]):
@@ -705,7 +705,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     if unabsorbed:
         reasons.append(
             "unabsorbed functional delta at successor merge (no identical/moved/"
-            "deleted/successor-evolved/obsolete evidence): "
+            "deleted/successor-evolved/obsolete/obsolete-import/import-rewire/census-evolved evidence): "
             + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
@@ -762,7 +762,15 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             f"same issue(s) {shared_issues}; every old functional file is "
             f"absorbed in the successor merge tree {merge_label} "
             "with named evidence "
-            f"{[(a['path'], a['kind']) for a in absorbed]}"
+            f"({len(absorbed)} file(s): "
+            + ", ".join(
+                f"{kind}={sum(1 for a in absorbed if a['kind'] == kind)}"
+                for kind in sorted({a["kind"] for a in absorbed})
+            )
+            + "; first: "
+            f"{[(a['path'], a['kind']) for a in absorbed[:10]]}"
+            + (f" and {len(absorbed) - 10} more" if len(absorbed) > 10 else "")
+            + ")"
             + (
                 f"; docs/changelog allowance {old_only_allowance}."
                 if old_only_allowance
@@ -777,9 +785,20 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
 
 def proof_markdown(result: Dict[str, object]) -> str:
     """Proof bundle comment recorded on the old PR before it auto-closes."""
+    # GitHub comments cap at 65,536 chars: a large old PR (#8346, 677
+    # files) produced a 337 KB proof comment that `gh pr comment`
+    # rejects, crashing close-superseded before the close. Lists are
+    # capped with counts; full evidence stays in the verifier JSON.
     def bullets(files: object) -> str:
         items = list(files or [])  # type: ignore[arg-type]
-        return "\n".join(f"- `{f}`" for f in items) or "- (none)"
+        shown = items[:50]
+        lines = [f"- `{f}`" for f in shown]
+        if len(items) > len(shown):
+            lines.append(
+                f"- … and {len(items) - len(shown)} more "
+                f"({len(items)} total; full list in verifier JSON)"
+            )
+        return "\n".join(lines) or "- (none)"
 
     verdict = "PASS" if result["safe_to_close"] else "FAIL"
     successor_prs = result.get("successor_prs") or [result["successor_pr"]]
@@ -833,7 +852,14 @@ def proof_markdown(result: Dict[str, object]) -> str:
                     if e.get("approver")
                     else ""
                 )
-                for e in result.get("absorption") or []
+                for e in (result.get("absorption") or [])[:50]
+            )
+            + (
+                f"\n- … and {len(result.get('absorption') or []) - 50} more "
+                f"({len(result.get('absorption') or [])} total; "
+                "full evidence in verifier JSON)"
+                if len(result.get("absorption") or []) > 50
+                else ""
             )
             or "- (none)"
         )

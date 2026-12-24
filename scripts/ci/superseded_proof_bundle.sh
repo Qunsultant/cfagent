@@ -56,70 +56,93 @@ if [ "${#SUCCESSOR_PRS[@]}" -eq 0 ]; then
   exit 1
 fi
 
-old_json=$(gh api "repos/$REPO/pulls/$OLD_PR")
-old_files=$(gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" --jq '.[].filename' | jq -R . | jq -s .)
+# All JSON payloads travel through files, never argv/env: a large PR
+# (#8346, 677 files) makes the absorption/successor JSON exceed Linux
+# MAX_ARG_STRLEN (128 KiB per argument), so `jq --argjson "$big"` dies
+# with "Argument list too long" before any proof or held comment.
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+
+gh api "repos/$REPO/pulls/$OLD_PR" > "$workdir/old.json"
+gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" --jq '.[].filename' | jq -R . | jq -s . > "$workdir/old-files.json"
 # Comments with authors: the author of an Obsolete-Evidence claim is its
 # approver, so authorship is part of the proof, not decoration.
-old_comments=$(gh api --paginate "repos/$REPO/issues/$OLD_PR/comments?per_page=100" \
-  --jq '.[] | {author: (.user.login // ""), body: (.body // "")}' 2>/dev/null | jq -s . || echo '[]')
+gh api --paginate "repos/$REPO/issues/$OLD_PR/comments?per_page=100" \
+  --jq '.[] | {author: (.user.login // ""), body: (.body // "")}' 2>/dev/null | jq -s . > "$workdir/old-comments.json" || echo '[]' > "$workdir/old-comments.json"
 
-old_head_sha=$(echo "$old_json" | jq -r '.head.sha')
-old_base_sha=$(echo "$old_json" | jq -r '.base.sha')
+old_head_sha=$(jq -r '.head.sha' "$workdir/old.json")
+old_base_sha=$(jq -r '.base.sha' "$workdir/old.json")
 
 # Successor set: one entry per named PR. Fail closed as a set: any
 # unmerged / merge-commit-less member voids all absorption evidence.
-successors_json='[]'
+: > "$workdir/successors.jsonl"
 all_merged=true
 for pr in "${SUCCESSOR_PRS[@]}"; do
-  pr_json=$(gh api "repos/$REPO/pulls/$pr")
-  pr_files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | jq -R . | jq -s .)
-  pr_merged=$(echo "$pr_json" | jq -r '.merged // false')
-  pr_merge_commit=$(echo "$pr_json" | jq -r '.merge_commit_sha // ""')
+  gh api "repos/$REPO/pulls/$pr" > "$workdir/pr-$pr.json"
+  gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | jq -R . | jq -s . > "$workdir/pr-$pr-files.json"
+  pr_merged=$(jq -r '.merged // false' "$workdir/pr-$pr.json")
+  pr_merge_commit=$(jq -r '.merge_commit_sha // ""' "$workdir/pr-$pr.json")
   if [ "$pr_merged" != "true" ] || [ -z "$pr_merge_commit" ] || [ "$pr_merge_commit" = "null" ]; then
     all_merged=false
     pr_merge_commit=""
   fi
-  successors_json=$(echo "$successors_json" | jq \
+  jq -cn \
     --argjson pr "$pr" \
     --argjson merged "$pr_merged" \
     --arg merge_commit "$pr_merge_commit" \
-    --argjson files "$pr_files" \
-    --argjson raw "$pr_json" \
-    '. + [{pr: $pr, merged: $merged, merge_commit: $merge_commit,
-           files: $files,
-           text: (($raw.title // "") + "\n" + ($raw.body // ""))}]')
+    --slurpfile files "$workdir/pr-$pr-files.json" \
+    --slurpfile raw "$workdir/pr-$pr.json" \
+    '{pr: $pr, merged: $merged, merge_commit: $merge_commit,
+      files: $files[0],
+      text: (($raw[0].title // "") + "\n" + ($raw[0].body // ""))}' \
+    >> "$workdir/successors.jsonl"
 done
+jq -s . "$workdir/successors.jsonl" > "$workdir/successors.json"
 
 first_successor_pr="${SUCCESSOR_PRS[0]}"
 if [ "$all_merged" = "true" ]; then
-  first_merge_commit=$(echo "$successors_json" | jq -r '.[0].merge_commit')
+  first_merge_commit=$(jq -r '.[0].merge_commit' "$workdir/successors.json")
 else
   first_merge_commit=""
 fi
-successor_files_union=$(echo "$successors_json" | jq '[.[].files[]] | unique')
-successor_text_union=$(echo "$successors_json" | jq -r '[.[].text] | join("\n")')
+jq '[.[].files[]] | unique' "$workdir/successors.json" > "$workdir/successor-files.json"
+jq -r '[.[].text] | join("\n")' "$workdir/successors.json" > "$workdir/successor-text.txt"
 
-# Blob sha of a path at a ref, empty when absent/unreadable.
-blob_sha() {
-  gh api "repos/$REPO/contents/$1?ref=$2" --jq '.sha // ""' 2>/dev/null || echo ""
+# Blob lookups come from recursive trees fetched once per ref (old
+# head, old base, each successor merge commit), not one contents-API
+# call per file per ref: #8346's 677 files meant ~2,000 API calls and
+# a 4m41s close-superseded job. A truncated tree (GitHub caps the
+# recursive listing) falls back to the contents API for that ref, so
+# absence evidence (deleted) is never read off a partial tree.
+fetch_tree() { # <ref> <name>
+  if gh api "repos/$REPO/git/trees/$1?recursive=1" > "$workdir/tree-$2.json" 2>/dev/null \
+      && [ "$(jq -r '.truncated // false' "$workdir/tree-$2.json" 2>/dev/null)" != "true" ]; then
+    jq -r '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' \
+      "$workdir/tree-$2.json" > "$workdir/tree-$2.tsv" 2>/dev/null || : > "$workdir/tree-$2.tsv"
+  else
+    : > "$workdir/tree-$2.tsv"
+    echo "$1" > "$workdir/tree-$2.truncated"
+  fi
+}
+blob_sha() { # <path> <ref> <tree-name>
+  if [ -f "$workdir/tree-$3.truncated" ]; then
+    gh api "repos/$REPO/contents/$1?ref=$2" --jq '.sha // ""' 2>/dev/null || echo ""
+  else
+    awk -F '\t' -v p="$1" '$2 == p { print $1; exit }' "$workdir/tree-$3.tsv"
+  fi
 }
 
-workdir=$(mktemp -d)
-trap 'rm -rf "$workdir"' EXIT
-
-# Per-successor merge tree (blob sha -> path) for moved-file evidence,
-# fetched once each. Empty when failing closed.
 if [ "$all_merged" = "true" ]; then
+  fetch_tree "$old_head_sha" old-head
+  fetch_tree "$old_base_sha" old-base
   while IFS=$'\t' read -r pr merge_commit; do
-    gh api "repos/$REPO/git/trees/$merge_commit?recursive=1" \
-      --jq '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' \
-      > "$workdir/tree-$pr.tsv" 2>/dev/null || true
+    fetch_tree "$merge_commit" "$pr"
   done <<EOF
-$(echo "$successors_json" | jq -r '.[] | [.pr, .merge_commit] | @tsv')
+$(jq -r '.[] | [.pr, .merge_commit] | @tsv' "$workdir/successors.json")
 EOF
 fi
 
-absorption_json='[]'
+: > "$workdir/absorption.jsonl"
 remaining_file="$workdir/remaining.txt"
 : > "$remaining_file"
 while IFS= read -r path; do
@@ -131,14 +154,20 @@ while IFS= read -r path; do
     echo "$path" >> "$remaining_file"
     continue # fail closed: no merge-tree union, no evidence
   fi
-  old_blob=$(blob_sha "$path" "$old_head_sha")
+  old_blob=$(blob_sha "$path" "$old_head_sha" old-head)
   kind=""
   evidence=""
   moved_to=""
   evidence_pr=""
   # Union over the successor set: first merge tree proving the file wins.
+  # `deleted` is deferred: absence in ONE joint successor's tree must
+  # not short-circuit identical/moved/evolved evidence in another —
+  # deleted counts only when absent from EVERY successor merge tree.
+  absent_count=0
+  successor_count=0
   while IFS=$'\t' read -r pr merge_commit; do
-    merge_blob=$(blob_sha "$path" "$merge_commit")
+    successor_count=$((successor_count + 1))
+    merge_blob=$(blob_sha "$path" "$merge_commit" "$pr")
     if [ -n "$old_blob" ] && [ "$old_blob" = "$merge_blob" ]; then
       kind="identical"
       evidence="old-head blob $old_blob identical in successor merge tree $merge_commit"
@@ -154,27 +183,32 @@ while IFS= read -r path; do
         break
       fi
     fi
-    if [ -z "$merge_blob" ] && [ -n "$(blob_sha "$path" "$old_base_sha")" ]; then
-      kind="deleted"
-      evidence="present at old base, absent in successor merge tree $merge_commit (moved/deleted by successor merge)"
-      evidence_pr="$pr"
-      break
+    if [ -z "$merge_blob" ]; then
+      absent_count=$((absent_count + 1))
     fi
   done <<EOF
-$(echo "$successors_json" | jq -r '.[] | [.pr, .merge_commit] | @tsv')
+$(jq -r '.[] | [.pr, .merge_commit] | @tsv' "$workdir/successors.json")
 EOF
+  if [ -z "$kind" ] && [ "$successor_count" -gt 0 ] \
+      && [ "$absent_count" -eq "$successor_count" ] \
+      && [ -n "$(blob_sha "$path" "$old_base_sha" old-base)" ]; then
+    kind="deleted"
+    evidence="present at old base, absent in every successor merge tree (moved/deleted by successor merge)"
+    evidence_pr="$first_successor_pr"
+  fi
   if [ -n "$kind" ]; then
-    absorption_json=$(echo "$absorption_json" | jq \
+    jq -cn \
       --arg path "$path" --arg kind "$kind" --arg evidence "$evidence" \
       --arg moved_to "$moved_to" --argjson successor_pr "$evidence_pr" \
-      '. + [{path: $path, kind: $kind, evidence: $evidence,
-             successor_pr: $successor_pr}
-            + (if $moved_to == "" then {} else {moved_to: $moved_to} end)]')
+      '{path: $path, kind: $kind, evidence: $evidence,
+        successor_pr: $successor_pr}
+       + (if $moved_to == "" then {} else {moved_to: $moved_to} end)' \
+      >> "$workdir/absorption.jsonl"
   else
     echo "$path" >> "$remaining_file"
   fi
 done <<EOF
-$(echo "$old_files" | jq -r '.[]')
+$(jq -r '.[]' "$workdir/old-files.json")
 EOF
 
 # Successor-evolved evidence for the remaining shared files, plus the
@@ -183,13 +217,19 @@ EOF
 # fetches each successor's merge-tree content for shared files, and
 # covers hunks in the union. Any failure yields no evolved evidence
 # (fail closed) and never crashes the bundle.
-echo "$successors_json" > "$workdir/successors.json"
-evolved_json='{"absorption":[],"old_delta":[]}'
+echo '{"absorption":[],"old_delta":[]}' > "$workdir/evolved.json"
 if [ "$all_merged" = "true" ]; then
-  evolved_json=$(REPO="$REPO" OLD_BASE_SHA="$old_base_sha" \
-    OLD_HEAD_SHA="$old_head_sha" OLD_FILES_JSON="$old_files" \
-    REMAINING_FILE="$remaining_file" \
-    SUCCESSORS_FILE="$workdir/successors.json" python3 - <<'PYEOF' || echo '{"absorption":[],"old_delta":[]}'
+  # Clause 6 large PR: patches from paginated pulls/files (compare API
+  # caps at 300 files, contents API at 1MB); content via git blob API
+  # by tree sha. JSON travels through files, never argv.
+  gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" \
+    --jq '.[] | {filename, patch}' 2>/dev/null | jq -s . \
+    > "$workdir/old-patches.json" || echo '[]' > "$workdir/old-patches.json"
+  REPO="$REPO" OLD_PR="$OLD_PR" OLD_BASE_SHA="$old_base_sha" \
+    OLD_HEAD_SHA="$old_head_sha" OLD_FILES_FILE="$workdir/old-files.json" \
+    OLD_PATCHES_FILE="$workdir/old-patches.json" \
+    REMAINING_FILE="$remaining_file" WORKDIR="$workdir" \
+    SUCCESSORS_FILE="$workdir/successors.json" python3 - <<'PYEOF' > "$workdir/evolved.json" || echo '{"absorption":[],"old_delta":[]}' > "$workdir/evolved.json"
 import base64
 import json
 import os
@@ -197,10 +237,17 @@ import subprocess
 import sys
 import urllib.parse
 
+sys.path.insert(0, os.path.join(os.getcwd(), "scripts", "ci"))
+from superseded_classify import classify_delta, parse_hunks
+
 repo = os.environ["REPO"]
 old_base = os.environ["OLD_BASE_SHA"]
 old_head = os.environ["OLD_HEAD_SHA"]
-old_files = json.loads(os.environ["OLD_FILES_JSON"])
+workdir = os.environ["WORKDIR"]
+with open(os.environ["OLD_FILES_FILE"], encoding="utf-8") as handle:
+    old_files = json.load(handle)
+with open(os.environ["OLD_PATCHES_FILE"], encoding="utf-8") as handle:
+    patch_entries = json.load(handle)
 with open(os.environ["REMAINING_FILE"], encoding="utf-8") as handle:
     remaining = [line.strip() for line in handle if line.strip()]
 with open(os.environ["SUCCESSORS_FILE"], encoding="utf-8") as handle:
@@ -216,53 +263,45 @@ def gh_json(endpoint):
     return json.loads(out.stdout)
 
 
-def substantive(line):
-    text = line.strip()
-    return bool(text) and any(ch.isalnum() or ch in "_$#@<>=!&|+-*/%?:." for ch in text) \
-        and text.strip("{}()[];,") != ""
+def tree_blob_sha(path, tree_name):
+    tsv = os.path.join(workdir, f"tree-{tree_name}.tsv")
+    if not os.path.exists(tsv):
+        return ""
+    with open(tsv, encoding="utf-8") as handle:
+        for line in handle:
+            sha, _, candidate = line.rstrip("\n").partition("\t")
+            if candidate == path:
+                return sha
+    return ""
 
 
-def parse_hunks(patch):
-    """Substantive old-delta hunks: [{added: [...], removed: [...]}]."""
-    hunks = []
-    current = None
-    for raw in (patch or "").splitlines():
-        if raw.startswith("@@"):
-            if current and (current["added"] or current["removed"]):
-                hunks.append(current)
-            current = {"added": [], "removed": []}
-        elif current is not None and raw.startswith("+") and not raw.startswith("+++"):
-            if substantive(raw[1:]):
-                current["added"].append(raw[1:].strip())
-        elif current is not None and raw.startswith("-") and not raw.startswith("---"):
-            if substantive(raw[1:]):
-                current["removed"].append(raw[1:].strip())
-    if current and (current["added"] or current["removed"]):
-        hunks.append(current)
-    return hunks
-
-
-def content_lines(path, ref):
-    quoted = urllib.parse.quote(path)
-    data = gh_json(f"repos/{repo}/contents/{quoted}?ref={ref}")
+def content_text(path, ref, tree_name):
+    """Git blob API by tree sha (no 1MB contents cap); contents fallback."""
+    sha = tree_blob_sha(path, tree_name)
+    try:
+        if sha:
+            data = gh_json(f"repos/{repo}/git/blobs/{sha}")
+        else:
+            quoted = urllib.parse.quote(path)
+            data = gh_json(f"repos/{repo}/contents/{quoted}?ref={ref}")
+    except Exception:
+        return None
     encoded = "".join((data.get("content") or "").split())
     if not encoded:
         return None
-    text = base64.b64decode(encoded).decode("utf-8", errors="replace")
-    return {line.strip() for line in text.splitlines()}
+    return base64.b64decode(encoded).decode("utf-8", errors="replace")
 
 
-try:
-    compare = gh_json(f"repos/{repo}/compare/{old_base}...{old_head}")
-except Exception as exc:  # fail closed: no patch, no evolved evidence
-    print(f"successor-evolved: compare unavailable: {exc}", file=sys.stderr)
-    print(json.dumps({"absorption": [], "old_delta": []}))
-    sys.exit(0)
-
-patches = {
-    entry.get("filename"): entry.get("patch")
-    for entry in compare.get("files") or []
-}
+patches = {e.get("filename"): e.get("patch") for e in patch_entries}
+if not any(patches.values()):
+    try:
+        compare = gh_json(f"repos/{repo}/compare/{old_base}...{old_head}")
+        patches = {
+            entry.get("filename"): entry.get("patch")
+            for entry in compare.get("files") or []
+        }
+    except Exception as exc:
+        print(f"successor-evolved: patches unavailable: {exc}", file=sys.stderr)
 
 old_delta = []
 absorption = []
@@ -278,28 +317,21 @@ for path in old_files:
         )
     if path not in remaining or not hunks:
         continue
-    # Shared-file only: a successor must have changed this file.
-    covered = set()
+    merge_texts = []
     contributing = []
     for successor in successors:
-        if path not in (successor.get("files") or []):
-            continue
-        try:
-            lines = content_lines(path, successor["merge_commit"])
-        except Exception:
-            lines = None
-        if lines is None:
-            continue
-        for index, hunk in enumerate(hunks):
-            if index in covered:
-                continue
-            if all(line in lines for line in hunk["added"]) and all(
-                line not in lines for line in hunk["removed"]
-            ):
-                covered.add(index)
-                if successor["pr"] not in contributing:
-                    contributing.append(successor["pr"])
-    if len(covered) == len(hunks) and contributing:
+        text = content_text(
+            path, successor["merge_commit"], str(successor["pr"])
+        )
+        if text is not None:
+            merge_texts.append(text)
+            contributing.append(successor["pr"])
+    if not merge_texts:
+        continue
+    base_text = content_text(path, old_base, "old-base") or ""
+    outcome = classify_delta(path, patches.get(path), merge_texts, base_text)
+    shared = any(path in (s.get("files") or []) for s in successors)
+    if outcome and contributing and (shared or outcome["kind"] != "successor-evolved"):
         merge_trees = ", ".join(
             f"#{s['pr']}@{s['merge_commit']}"
             for s in successors
@@ -308,62 +340,60 @@ for path in old_files:
         absorption.append(
             {
                 "path": path,
-                "kind": "successor-evolved",
+                "kind": outcome["kind"],
                 "successor_prs": contributing,
-                "hunks_total": len(hunks),
-                "hunks_covered": len(covered),
-                "delta_lines_total": lines_total,
-                "delta_lines_covered": lines_total,
+                "hunks_total": outcome["hunks_total"],
+                "hunks_covered": outcome["hunks_covered"],
+                "delta_lines_total": outcome["delta_lines_total"],
+                "delta_lines_covered": outcome["delta_lines_covered"],
                 "evidence": (
-                    f"successor-evolved shared file: all {len(hunks)} "
-                    f"old-delta hunk(s) vs old base {old_base} "
-                    f"({lines_total} substantive delta lines: added "
-                    "present, removed absent) covered in successor "
-                    f"merge tree union {merge_trees}"
+                    outcome["evidence"]
+                    + f" vs old base {old_base}; successor merge tree "
+                    f"union {merge_trees}"
                 ),
             }
         )
 
 print(json.dumps({"absorption": absorption, "old_delta": old_delta}))
 PYEOF
-)
 fi
 
-absorption_json=$(jq -n \
-  --argjson base "$absorption_json" \
-  --argjson evolved "$(echo "$evolved_json" | jq '.absorption')" \
-  '$base + $evolved')
-old_delta_json=$(echo "$evolved_json" | jq '.old_delta')
+jq -s . "$workdir/absorption.jsonl" > "$workdir/absorption-base.json"
+jq '.absorption' "$workdir/evolved.json" > "$workdir/absorption-evolved.json"
+jq -n --slurpfile base "$workdir/absorption-base.json" \
+  --slurpfile evolved "$workdir/absorption-evolved.json" \
+  '$base[0] + $evolved[0]' > "$workdir/absorption.json"
+jq '.old_delta' "$workdir/evolved.json" > "$workdir/old-delta.json"
 
 jq -n \
   --argjson old_pr "$OLD_PR" \
   --argjson successor_pr "$first_successor_pr" \
   --argjson successor_merged "$all_merged" \
   --arg successor_merge_commit "$first_merge_commit" \
-  --argjson successors "$successors_json" \
-  --argjson old "$old_json" \
-  --argjson old_files "$old_files" \
-  --argjson successor_files "$successor_files_union" \
-  --arg successor_text "$successor_text_union" \
-  --argjson old_comments "$old_comments" \
-  --argjson absorption "$absorption_json" \
+  --slurpfile successors "$workdir/successors.json" \
+  --slurpfile old "$workdir/old.json" \
+  --slurpfile old_files "$workdir/old-files.json" \
+  --slurpfile successor_files "$workdir/successor-files.json" \
+  --rawfile successor_text "$workdir/successor-text.txt" \
+  --slurpfile old_comments "$workdir/old-comments.json" \
+  --slurpfile absorption "$workdir/absorption.json" \
   --arg old_base_sha "$old_base_sha" \
   --arg old_head_sha "$old_head_sha" \
-  --argjson old_delta "$old_delta_json" \
+  --slurpfile old_delta "$workdir/old-delta.json" \
   '{
     old_pr: $old_pr,
     successor_pr: $successor_pr,
     successor_merged: $successor_merged,
     successor_merge_commit: $successor_merge_commit,
-    successors: $successors,
-    old_files: $old_files,
-    successor_files: $successor_files,
-    old_text: (($old.title // "") + "\n" + ($old.body // "")),
-    successor_text: $successor_text,
-    old_comments: $old_comments,
-    old_labels: [($old.labels // [])[].name],
+    successors: $successors[0],
+    old_files: $old_files[0],
+    successor_files: $successor_files[0],
+    old_text: (($old[0].title // "") + "\n" + ($old[0].body // "")),
+    successor_text: ($successor_text | rtrimstr("\n")),
+    old_comments: $old_comments[0],
+    old_labels: [($old[0].labels // [])[].name],
     old_base_sha: $old_base_sha,
     old_head_sha: $old_head_sha,
-    old_delta: $old_delta,
-    absorption: $absorption
+    old_delta: $old_delta[0],
+    absorption: $absorption[0]
   }' > "$OUT"
