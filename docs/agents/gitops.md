@@ -411,7 +411,7 @@ For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/technology/tech-standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/compliance/anti-drift.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/architecture/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/architecture/domains/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
 
 ## Agentic design (docs/agents)
 Allocation is a decision, not a default — do NOT turn every service into an agent.
@@ -795,7 +795,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 ## Checklist
 - [ ] Required checks green on the current merge with `main`
 - [ ] Pins my change alters are updated in this PR (gitops §7)
-- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/UX/ux-architecture.md §20)
+- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/domains/UX/ux-architecture.md §20)
 - [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Any new deprecation names what superseded it (gitops §22, gate check (j))
@@ -997,7 +997,7 @@ A failed required deployment remains blocking; an intentional, documented approv
 
 ## 11. Merge policy and parallel execution
 
-Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/domains/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
 
 ### Before merge
 
@@ -1798,7 +1798,7 @@ implement.
   This document is the one place for all rules unless another place is
   justified. Issue bodies record proposals and point here; they are not
   parallel rule homes. Code standards are that justified other place
-  (owner direction 2026-11-08): `docs/architecture/code/` is the
+  (owner direction 2026-11-08): `docs/architecture/domains/code/` is the
   operational home for the standards code must follow. The set states
   each code standard operationally and points to its canonical source;
   it does not copy rule text wholesale, and delivery and process rules

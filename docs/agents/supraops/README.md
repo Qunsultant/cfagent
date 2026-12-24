@@ -17,5 +17,5 @@ in slices, gap automation is new content defined per section):
 - automate.md — manual-work elimination backlog and gap fills
 
 Architecture (components, relationships, workings):
-docs/architecture/cicd/. Plan: docs/plans/supraops-automation.md.
+docs/architecture/domains/cicd/. Plan: docs/plans/supraops-automation.md.
 Process index references this folder once. #CDO-mha7

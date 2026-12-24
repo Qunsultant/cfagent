@@ -5,7 +5,7 @@
 - Deciders: owner (Mars); #CBO-mlops (author, issue #5343)
 - Issue: #5343
 - Implementing PR: this PR (number and main commit recorded on merge)
-- Design doc: `docs/architecture/application/cbo-api-layer-design.md` (the full
+- Design doc: `docs/architecture/domains/application/cbo-api-layer-design.md` (the full
   record: inventory, decision table, standards matrix, gateway rollout,
   mapping and granularity policy, slice plan)
 - Extends: ADR 0002 (port-first data foundation), ADR 0012 (MCP tool
@@ -96,7 +96,7 @@ full in the design doc §2, is:
 
 - Identity: IAAA Slice 1 `(issuer, subject)` to stable internal id
   (`src/security/identityBinding.ts`); sessions carry `internalUserId`
-  (`docs/architecture/security/sechub-architecture.md`); the dispatcher mints
+  (`docs/architecture/domains/security/sechub-architecture.md`); the dispatcher mints
   `x-user-login` only from the verified session
   (`platform.ts:472–479`); `SERVICE_USER_LOGIN` via `getServiceUserLogin`
   (`src/security/serviceIdentity.ts`, #1185) for unattended work only,
@@ -309,7 +309,7 @@ catalog entries, handler modules, and ports through one mapping table;
 granularity stays fine-grained and action/RPC-style (one POST per
 action), composition stays in the caller, and new routes enter through
 the catalog with schemas. The internal API stays unversioned per
-`docs/architecture/code/09-api-standards.md` J7 (additive change +
+`docs/architecture/domains/code/09-api-standards.md` J7 (additive change +
 deprecation discipline; a versioned path family needs its own ADR).
 
 ### D10 — Slice plan

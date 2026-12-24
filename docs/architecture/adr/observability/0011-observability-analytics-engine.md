@@ -3,7 +3,7 @@
 - Status: Accepted
 - Issue: #1743 (sub-issue of #1736, item 7)
 - Supersedes: nothing (consumes ADR 0003 messaging, ADR 0009 telemetry hooks)
-- Related: `docs/architecture/code/aop-fit-gap-analysis.md` (625-file audit, 69.3/100 → 93.5/100 target); screener doc §10 join-point inventory (routes, agent firing paths, projection writers)
+- Related: `docs/architecture/domains/code/aop-fit-gap-analysis.md` (625-file audit, 69.3/100 → 93.5/100 target); screener doc §10 join-point inventory (routes, agent firing paths, projection writers)
 
 ## Context
 
