@@ -42,6 +42,7 @@ type BundleScenario = {
   contents?: Record<string, string>;
   trees?: Record<string, [string, string][]>;
   compare?: { files: { filename: string; patch?: string }[] };
+  comments?: { author: string; body: string }[];
 };
 
 // Run superseded_proof_bundle.sh against a stubbed `gh` CLI (node stub
@@ -71,7 +72,8 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
     console.log((scenario.pulls[m[1]]?.files || []).join("\\n"));
   }
 } else if (/\\/issues\\/\\d+\\/comments/.test(endpoint)) {
-  // no comments
+  for (const c of scenario.comments || [])
+    console.log(JSON.stringify({ author: c.author, body: c.body }));
 } else if ((m = endpoint.match(/\\/pulls\\/(\\d+)$/))) {
   console.log(JSON.stringify(scenario.pulls[m[1]].json));
 } else if ((m = endpoint.match(/\\/contents\\/(.+)\\?ref=(.+)$/))) {
@@ -474,6 +476,37 @@ describe("successor-proof verifier (#8112)", () => {
       ],
     });
     expect(approved.status).toBe(0);
+  });
+
+  it("bundle builder emits obsolete absorption entry from Obsolete-Evidence claim (#8416)", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": {
+          json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] },
+          files: ["src/legacy-widget.ts"],
+        },
+        "2": {
+          json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" },
+          files: ["src/legacy-widget.ts"],
+        },
+      },
+      blobs: {
+        "src/legacy-widget.ts@oldhead": "blobOld",
+        "src/legacy-widget.ts@mergesha": "blobNew",
+        "src/legacy-widget.ts@oldbase": "blobBase",
+      },
+      contents: { "src/legacy-widget.ts@mergesha": "export const widget = 2;\n" },
+      trees: { mergesha: [["blobNew", "src/legacy-widget.ts"]] },
+      compare: { files: [{ filename: "src/legacy-widget.ts", patch: "@@ -1 +1 @@\n-export const widget = 1;\n+export const legacyWidgetOnly = true;" }] },
+      comments: [
+        { author: "alice", body: "Obsolete-Proposal: path=src/legacy-widget.ts equivalence=widget replaced by generated surface in successor" },
+        { author: "alice", body: "Obsolete-Evidence: path=src/legacy-widget.ts proposed-by=@alice equivalence=widget replaced by generated surface in successor" },
+      ],
+    });
+    const entry = (bundle.absorption || []).find((a: any) => a.path === "src/legacy-widget.ts");
+    expect(entry?.kind).toBe("obsolete");
+    expect(entry?.evidence).toContain("generated surface");
+    expect(runProof(bundle).status).toBe(0);
   });
 
   it("non-sensitive obsolete passes on named equivalence alone", () => {
