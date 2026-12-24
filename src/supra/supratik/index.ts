@@ -90,7 +90,7 @@ export { scheduledAgentBudgetService } from "./adapters/budget";
 export {
   scheduledAgentDeprecatedDelegationService,
   createDeprecatedOrchestratorLegacyFetch,
-} from "./adapters/orchestratorDelegation.deprecated";
+} from "./adapters/orchestratorDelegation";
 export * from "./config";
 /**
  * Host config/types (#7606) and the managed floor resolver keep

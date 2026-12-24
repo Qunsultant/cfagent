@@ -7,13 +7,13 @@
  * the extracted services to the ScheduledAgent DO until the
  * firer cutover (#7604) and host retirement (#7607); the
  * deprecated orchestrator delegations live in
- * ./orchestratorDelegation.deprecated.ts, never deleted.
+ * ./orchestratorDelegation.ts, never deleted.
  */
 export * from "./d1";
 export * from "./do";
 export * from "./doHost";
 export * from "./budget";
-export * from "./orchestratorDelegation.deprecated";
+export * from "./orchestratorDelegation";
 export * from "./d1UnifiedScheduleAdapter";
 export * from "./inMemoryUnifiedScheduleAdapter";
 export * from "./unifiedScheduleIndexSchema";
