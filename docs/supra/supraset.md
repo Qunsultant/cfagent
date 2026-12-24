@@ -350,3 +350,8 @@ Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built
 
 DO batch extraction (#8143): `src/config/envBindings.ts` gains `slackWebhookUrl`/`slackSigningSecret` resolvers — the one config port for Slack runtime values, consumed by the Worker Slack dispatch; values still env-sourced, never in code.
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
+
+Env binding port (#8479): `scheduledAgentBinding` in
+`src/config/envBindings.ts` resolves the SupraTik scheduler host
+binding for Worker-side Slack ingress NLQ arming; no direct env
+reads outside the port.
