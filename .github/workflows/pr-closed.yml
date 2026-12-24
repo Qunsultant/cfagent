@@ -11,7 +11,11 @@ name: PR Closed
 #   label-superseded (opened/reopened/edited) labels `Supersedes #<old>`
 #                    targets `superseded` (#8112)
 #   close-superseded (merged) verifies successor proof and auto-closes the
-#                    declared old PRs, alerting only on mismatch (#8112)
+#                    declared old PRs, alerting only on mismatch (#8112);
+#                    joint successor sets (Joint-Successors: #a, #b) are
+#                    proven as a merge-tree union, fail closed if any
+#                    member is unmerged, with successor-evolved old-delta
+#                    hunk evidence for shared files
 #
 # A manual dispatch is a replay for the named PR: close-merged plus
 # close-superseded (retroactive superseded closure for an already-merged
@@ -149,6 +153,23 @@ jobs:
               gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' >> /tmp/old-pr-text.md 2>/dev/null || true
               MARKER_SUCCESSOR=$(grep -o "superseded-proof: old=$PR_NUMBER successor=[0-9]* verdict=PASS" /tmp/old-pr-text.md | tail -1 | sed -n 's/.*successor=\([0-9]*\).*/\1/p' || true)
               CANDIDATES=$( { echo "$MARKER_SUCCESSOR"; python3 scripts/ci/verify_pr_closure.py --parse-successor-refs /tmp/old-pr-text.md; } | grep -E '^[0-9]+$' | awk '!seen[$0]++' || true)
+              # Joint successors (#8112): a declared Joint-Successors set
+              # is proven as a union over all merge trees, failing closed
+              # if ANY member is unmerged. Try the joint bundle first; a
+              # partial/single proof must not close a joint old PR.
+              JOINT_SET=$(python3 scripts/ci/verify_pr_closure.py --parse-joint-successors /tmp/old-pr-text.md | grep -E '^[0-9]+$' | awk '!seen[$0]++' | paste -sd, - || true)
+              if [ -n "$JOINT_SET" ]; then
+                echo "Declared joint successors for PR #$PR_NUMBER: $JOINT_SET"
+                if bash scripts/ci/superseded_proof_bundle.sh "$PR_NUMBER" "$JOINT_SET" /tmp/superseded-bundle.json \
+                  && python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json; then
+                  echo "Joint successor proof verified by watchdog: PR #$PR_NUMBER superseded jointly by $JOINT_SET."
+                  python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json --proof-markdown > /tmp/superseded-proof.md
+                  gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md || true
+                  delete_stale_branch
+                  exit 0
+                fi
+                echo "Joint successor proof for $JOINT_SET did NOT verify (fail closed); falling through to classic verification."
+              fi
               for SUCCESSOR in $CANDIDATES; do
                 [ "$SUCCESSOR" != "$PR_NUMBER" ] || continue
                 MERGED=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$SUCCESSOR" --jq '.merged' || echo "false")
@@ -340,7 +361,24 @@ jobs:
               echo "Superseded target #$OLD is not open; skipping."
               continue
             fi
-            bash scripts/ci/superseded_proof_bundle.sh "$OLD" "$SUCCESSOR_PR" /tmp/superseded-bundle.json
+            # Joint successors (#8112): union set = this successor plus
+            # any Joint-Successors declaration in its body or the old PR.
+            # The verifier fails closed if any member is unmerged, so a
+            # joint old PR closes only when the whole set has landed.
+            echo "$OLD_JSON" | jq -r '(.title // "") + "\n" + (.body // "")' > /tmp/old-pr-text.md || true
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$OLD/comments?per_page=100" --jq '.[].body' >> /tmp/old-pr-text.md 2>/dev/null || true
+            JOINT_SET=$( { echo "$SUCCESSOR_PR"; python3 scripts/ci/verify_pr_closure.py --parse-joint-successors /tmp/successor-body.md; python3 scripts/ci/verify_pr_closure.py --parse-joint-successors /tmp/old-pr-text.md; } | grep -E '^[0-9]+$' | awk '!seen[$0]++' | paste -sd, - || true)
+            [ -n "$JOINT_SET" ] || JOINT_SET="$SUCCESSOR_PR"
+            echo "Successor set for PR #$OLD: $JOINT_SET"
+            # Bundle-builder failure fails closed with a held alert,
+            # never a silent job crash (#8346: jq argv overflow left
+            # the old PR open with no proof and no alert).
+            if ! bash scripts/ci/superseded_proof_bundle.sh "$OLD" "$JOINT_SET" /tmp/superseded-bundle.json; then
+              echo "::warning::Superseded proof bundle failed for PR #$OLD (successor set $JOINT_SET); alerting, not closing."
+              { echo "## ⚠️ Superseded auto-close held (#8112)"; echo; echo "Successor PR #$SUCCESSOR_PR merged declaring \`Supersedes #$OLD\`, but the successor-proof bundle builder failed (see the close-superseded job log). This PR stays open; fix the bundle builder or harvest the delta, then replay via workflow_dispatch naming #$SUCCESSOR_PR."; } > /tmp/superseded-alert.md
+              gh pr comment "$OLD" --body-file /tmp/superseded-alert.md || true
+              continue
+            fi
             set +e
             python3 scripts/ci/verify_pr_closure.py --successor-proof /tmp/superseded-bundle.json
             STATUS=$?
