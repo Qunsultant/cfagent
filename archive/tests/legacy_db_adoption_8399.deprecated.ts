@@ -1,3 +1,4 @@
+// Deprecated: reverted #8400 legacy adoption, owner order clean fresh only. Successor: CDO Drizzle Kit path.
 /**
  * #8399 regression: existing (pre-Drizzle) volume adoption.
  * Legacy DB = tables + d1_migrations, no __drizzle_migrations rows.
