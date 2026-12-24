@@ -60,7 +60,7 @@ import {
   stampLedgerLinkageIntoResult,
 } from "../src/services/consolidatedScheduling";
 import { planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, resolveScreenerFollowupConfig, type ScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
 import { MockD1Database } from "./mock-d1";
 
 /**
