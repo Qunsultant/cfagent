@@ -42,7 +42,7 @@ export default defineConfig({
       // client code, which would otherwise drag mppx into the client graph.)
       // The mppx root is external for the same reason: Credential.fromRequest
       // is loaded lazily from it in the same flows (issue #700).
-      external: ["mppx/server", "mppx"],
+      external: ["mppx/server", "mppx", /^cloudflare:/],
     },
   },
   resolve: {
@@ -52,6 +52,7 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
       { find: "@supra/via/door-identity", replacement: configPath("./src/supra/supravia/core/doorIdentity.ts") },
+      { find: "@supra/via/define-door", replacement: configPath("./src/supra/supravia/doors/defineDoor.ts") },
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
       { find: "@supra/tap/doors", replacement: configPath("./src/supra/supratap/doors/index.ts") },
       { find: "@supra/tap/commands", replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts") },
@@ -268,6 +269,7 @@ export default defineConfig({
     // load. The stub only provides the base class; tests never instantiate one.
     alias: {
       "@supra/via/door-identity": configPath("./src/supra/supravia/core/doorIdentity.ts"),
+      "@supra/via/define-door": configPath("./src/supra/supravia/doors/defineDoor.ts"),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
       "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
