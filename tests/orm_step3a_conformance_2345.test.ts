@@ -71,7 +71,7 @@ import { externalTableSql } from "../src/data/externalDdl";
 import {
   applyMigrations,
   DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import type { RepositoryPort } from "../src/data/repositoryPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics). */

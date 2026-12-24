@@ -1702,7 +1702,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #7606: the 9 etrade identifiers moved verbatim into the
   // SupraTik folders (1+5+1+1+2=10 with the surface signature);
   // code identifiers, not brand copy.
-  ["src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "etrade", 1],
+  ["src/supra/supratik/adapters/orchestratorDelegation.ts", "etrade", 1],
   ["src/supra/supratik/core/callbackExecution.ts", "etrade", 5],
   ["src/supra/supratik/core/contexts.ts", "etrade", 1],
   ["src/supra/supratik/doors/request.ts", "etrade", 1],
@@ -1792,9 +1792,9 @@ const BASELINE: Array<[string, string, number]> = [
   // ("yahoo-finance") named verbatim — a data-bearing identifier.
   ["src/client/screeningAdapters.ts", "yahoo", 7],
   ["src/client/stockCopilotApi.ts", "alpaca", 1],
-  ["src/client/styles.deprecated.css", "alpaca", 8],
-  ["src/client/styles.deprecated.css", "etrade", 79],
-  ["src/client/styles.deprecated.css", "yahoo", 4],
+  ["src/client/styles.css", "alpaca", 8],
+  ["src/client/styles.css", "etrade", 79],
+  ["src/client/styles.css", "yahoo", 4],
   ["src/client/tenantProviders.ts", "alpaca", 10],
   ["src/client/tenantProviders.ts", "etrade", 4],
   ["src/client/tenantProviders.ts", "nasdaq", 1],
@@ -2835,7 +2835,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/components/UniversalChart.tsx", "polygon", 1],
   ["src/client/landing.ts", "polygon", 1],
   ["src/client/options/riskManagementEngine.ts", "etrade", 2],
-  ["src/client/options/strategyDiscovery.deprecated.css", "fidelity", 1],
+  ["src/client/options/strategyDiscovery.css", "fidelity", 1],
   ["src/client/tokens.css", "fidelity", 1],
   ["src/client/trading/strategyAutobuild.ts", "etrade", 1],
   ["src/config/curatedStockUniverse.json", "robinhood", 1],

@@ -50,9 +50,9 @@ import type { SqlStorage } from "../src/orm";
 import {
   planForLeg,
   resolveRecreatePlan,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/recreateRunner";
 import { externalTableSql } from "../src/data/externalDdl";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const PATH = "/api/data-lifecycle/recreate";
