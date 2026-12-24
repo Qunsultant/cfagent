@@ -70,7 +70,7 @@ hardcoded `"manual"`); `runBridge.ts:59` (`trigger: "manual" | "scheduled"`).
 - Record `triggeredBy`: `JobRunTrigger = "scheduled" | "manual"` (`src/data/jobRunRecordPorts.ts:54`); validated by `TRIGGERS` (`src/supra/supraflo/core/jobRunRecords.ts:64`, enforced :97).
 - Ledger `trigger`: five-valued (`scheduled|manual|worker-cron|async-chain|unknown`, `jobRunRecordPorts.ts:66–71`); `LEDGER_TRIGGERS` (`src/services/consolidatedScheduling.ts:70`); read normalizer degrades unlisted values to `"unknown"` (`:176`).
 - Separate: `WorkflowRunTrigger` six-valued (`src/supra/supraflo/core/workflowRuns.ts:81`).
-- O4 decision: `docs/architecture/scheduling/3121-s0-inventory.md:803` — `trigger` sits ALONGSIDE `triggeredBy`, does not supersede it.
+- O4 decision: `docs/architecture/solution/supratik-solution.md:803` — `trigger` sits ALONGSIDE `triggeredBy`, does not supersede it.
 - Current state (honest): Run now on a scheduled job records `"manual"` (door :935 + feed step :583 hardcode it); the three-way split is filed as #4767, not built. Q1 ruled 2026-11-16: chain/completion firings keep `"scheduled"`.
 
 ## Schedule, deadline, stores (verified)

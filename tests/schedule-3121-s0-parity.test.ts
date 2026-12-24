@@ -2,7 +2,7 @@
  * Issue Qunsultant/cfagent#3121 Slice S0 — scheduling parity harness.
  *
  * Baseline parity tests for the #3121 feature inventory
- * (docs/architecture/scheduling/3121-s0-inventory.md), verified against
+ * (docs/architecture/solution/supratik-solution.md), verified against
  * fresh main at 3c352390. These tests assert CURRENT behavior — including
  * the preserved quirks and the ledger gaps the program closes — so that
  * migration slices S1–S6 fail loudly if any inventoried behavior changes.

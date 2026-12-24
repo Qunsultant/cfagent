@@ -707,7 +707,7 @@ describe("3123-P10 before/after counts", () => {
 
 describe("3123-P11 §9 map", () => {
   function section9(): string {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     return doc.slice(doc.indexOf("## 9. Capability-coverage map"));
   }
 

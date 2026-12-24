@@ -16,7 +16,7 @@ entity relationships, and status vocabularies live in
 Workflow Runs tab's read surface is in
 [`../agents/workflow-runs.md`](../agents/workflow-runs.md); the
 scheduling inventory and the pinned O4 decision live in
-[`../architecture/scheduling/3121-s0-inventory.md`](../architecture/scheduling/3121-s0-inventory.md);
+[`../architecture/solution/supratik-solution.md`](../architecture/solution/supratik-solution.md);
 stuck-run handling is in [`runbook/stuck-runs.md`](runbook/stuck-runs.md).
 This doc links to them rather than duplicating them. What this doc adds
 is the component inventory (what each piece is and what it supports),
@@ -1006,7 +1006,7 @@ not have the same values.
 | Ledger `trigger` | `JobRunLedgerTrigger` (`src/data/jobRunRecordPorts.ts:66`) | `"scheduled" \| "manual" \| "worker-cron" \| "async-chain" \| "unknown"` | `LEDGER_TRIGGERS` + `isLedgerTrigger` + `resolveLedgerTrigger` (`src/services/consolidatedScheduling.ts:70–112`); derived from `triggeredBy` when not stamped explicitly; `"unknown"` is legacy-rows-only |
 | Workflow runs (separate ledger) | `WorkflowRunTrigger` (`src/supra/supraflo/core/workflowRuns.ts:81`) | `"manual" \| "scheduled" \| "autonomous" \| "webhook" \| "agent" \| "unknown"` | Workflow runs (ThinkWorkflow residency), surfaced in `WorkflowRunsPanel.tsx` (filter enumerates scheduled/manual/autonomous/webhook/unknown) |
 
-**The O4 decision** (`docs/architecture/scheduling/3121-s0-inventory.md:803`,
+**The O4 decision** (`docs/architecture/solution/supratik-solution.md:803`,
 pinned): "`trigger` sits ALONGSIDE `triggeredBy` — it does not
 supersede it." `triggeredBy` stays the two-valued human-facing
 origin; `trigger` is the five-valued ledger vocabulary that
