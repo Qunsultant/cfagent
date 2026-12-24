@@ -92,23 +92,6 @@ export interface ScreenerPdfStub {
 }
 
 /**
- * The TickerAgent RPC used by the Schedules home list read (issue
- * #3121 #4237): the one ticker-push record, or null when the feed
- * was never armed. Typed RPC through `actorGateway.stub`, the
- * `budgetCheck` / `getPdfByKey` precedent — no new addressing.
- */
-export interface TickerPushRecordStub {
-  getTickerPushRecord(): Promise<UnifiedScheduleRecord | null>;
-  /** Issue #4352 — the feed is schedulable: pause, resume, set the cadence. */
-  pauseTickerPush(): Promise<{ ok: true }>;
-  resumeTickerPush(): Promise<{ ok: true }>;
-  setTickerPushInterval(intervalSeconds: number): Promise<{ ok: true; intervalSeconds: number }>;
-  // Issue #6935 slice 2 — triggerTickerPush is REMOVED with the agent's
-  // WS loop: Trigger Now is a D1 flag (`requestTickerPushTrigger`),
-  // picked up by the Worker's next tick cycle, not an immediate push.
-}
-
-/**
  * The one actor-gateway port: address a DO instance, fetch through
  * it, or take a typed RPC stub for it. All methods delegate to the
  * SAME namespace object the caller passes in — existing namespace

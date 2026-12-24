@@ -23,7 +23,7 @@ const stage = (s: StageRunnerStage["stage"]): StageRunnerStage => ({
 });
 
 describe("supraflo slice7 #7948 DO census", () => {
-  it("bound DO classes are exactly the 10 live Think agents; deleted classes stay unbound", () => {
+  it("bound DO classes are exactly the 9 live Think agents; deleted classes stay unbound (#8143 TickerAgent retired)", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bound = [...wrangler.matchAll(/"name": "([A-Z_]+_AGENT)", "class_name": "(\w+)"/g)].map(
       (m) => m[2],
@@ -32,10 +32,10 @@ describe("supraflo slice7 #7948 DO census", () => {
       [
         "AiSearchAgent", "BrowserAgent", "OrchestratorAgent", "PaymentsAgent",
         "ResearchAgent", "SandboxAgent", "ScheduledAgent", "SlackAgent",
-        "TickerAgent", "TradingAgent",
+        "TradingAgent",
       ].sort(),
     );
-    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent"]) {
+    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent"]) {
       expect(bound).not.toContain(deleted);
       expect(wrangler).toContain(`"deleted_classes": ["${deleted}"]`);
     }

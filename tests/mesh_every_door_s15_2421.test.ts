@@ -107,7 +107,8 @@ describe("capability × door census (#2421)", () => {
 
   it("accessors answer the S20/S16 questions: doors for a class, classes on a door", () => {
     expect(capabilityDoor("SandboxAgent", "a2a")?.status).toBe("exposed");
-    expect(capabilityDoor("TickerAgent", "a2a")?.status).toBe("not-exposed");
+    // #8143 — TickerAgent retired: no door rows remain.
+    expect(capabilityDoor("TickerAgent", "a2a")).toBeUndefined();
     expect(classesExposedOn("agent-as-a-tool")).toEqual(["ResearchAgent"]);
     expect(classesExposedOn("a2a")).not.toContain("SessionQuota");
   });
@@ -741,16 +742,13 @@ describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () 
 // ---------------------------------------------------------------------------
 
 describe("deliberate non-exposures carry their real reasons (#2421)", () => {
-  it("TickerAgent on A2A: the public streaming tape cannot be carried by an authenticated request/response door", () => {
-    const entry = capabilityDoor("TickerAgent", "a2a")!;
-    expect(entry.status).toBe("not-exposed");
-    expect(entry.reason).toContain("WebSocket");
-    expect(entry.reason).toContain("public");
-    // Its one exposed door is the WS route, with its no-auth posture
-    // recorded rather than silently inherited.
-    const http = capabilityDoor("TickerAgent", "http-routes")!;
-    expect(http.status).toBe("exposed");
-    expect(http.gate).toContain("public");
+  it("TickerAgent is retired on every door (#8143)", () => {
+    // Record control is D1-direct (unifiedScheduleManagement helpers via
+    // schedulesHandler); the tape is the Worker WS accept. No registry
+    // entry, no door rows — the SessionQuota precedent.
+    for (const door of DOOR_IDS) {
+      expect(capabilityDoor("TickerAgent", door), door).toBeUndefined();
+    }
   });
 
   it("SessionQuota is not exposed on any door — the credential boundary", () => {

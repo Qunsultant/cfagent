@@ -13,8 +13,8 @@
  *  - Docs & Reports (`DocsAndReportsPanel`, `/api/runs` mocked):
  *    bound + legacy rows, via the real `runSummaryFromReport` →
  *    `toDocumentRows` path;
- *  - the run ledger (`ScheduleRunLedgerPanel`, `listAllRuns`
- *    mocked): bound + legacy rows;
+ *  - the run ledger (`WorkflowRunsPanel`, canonical read mocked;
+ *    #8371 successor): bound + legacy rows;
  *  - the audit vault card (`AuditEventCard`): the masked binding
  *    cell on a brokered event, no cell on a non-broker event.
  *    NOTE: the card's pre-existing raw-payload `<pre>` still shows
@@ -39,7 +39,8 @@ import { formatRecordBindingLabel } from "../src/client/ActiveBindingBadge";
 import { maskAccountId } from "../src/config/accountBindings";
 import { LedgerPanel } from "../src/client/LedgerPanel";
 import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
+import { workflowRunFixture } from "./helpers/workflowRunFixture";
 import { AuditEventCard } from "../src/client/components/AuditEventCard";
 import { RunDetailsModal } from "../src/client/components/RunDetailsModal";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
@@ -48,13 +49,6 @@ import type { TradeRecord } from "../src/types";
 import type { AuditLogEvent } from "../src/client/chat/types";
 import type { RunDetail } from "../src/services/runDetails";
 
-vi.mock("../src/client/jobsApi", () => ({
-  listAllRuns: vi.fn(),
-  triggerGoal: vi.fn(),
-  triggerResearchRun: vi.fn(),
-}));
-
-import { listAllRuns } from "../src/client/jobsApi";
 
 const FULL_ID = "PA-9001234";
 const MASKED = maskAccountId(FULL_ID);
@@ -208,6 +202,8 @@ describe("run ledger rows (#5102)", () => {
       finished: "2026-11-03T00:00:01.000Z",
       outcome: "success",
       triggeredBy: "scheduled",
+      brokerId: "alpaca",
+      mode: "paper",
       accountType: "stock",
       accountId: FULL_ID,
       bindingScope: "schedule",
@@ -221,14 +217,21 @@ describe("run ledger rows (#5102)", () => {
       finished: "2026-11-02T00:00:01.000Z",
       outcome: "success",
       triggeredBy: "scheduled",
+      brokerId: "alpaca",
+      mode: "paper",
     });
-    vi.mocked(listAllRuns).mockResolvedValue({ runs: [bound, legacy], partial: false });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ runs: [], jobs: [] })),
+      vi.fn(async (input: unknown) =>
+        String(input).includes("/api/workflow-runs")
+          ? Response.json({
+              runs: [bound, legacy].map((r) => workflowRunFixture(r as never)),
+            })
+          : Response.json({ runs: [] }),
+      ),
     );
-    const container = await mount(<ScheduleRunLedgerPanel />);
-    expect(container.textContent).toContain("Account");
+    const container = await mount(<WorkflowRunsPanel />);
+    expect(container.textContent).toContain("Linkage");
     expect(container.textContent).toContain(`Stock ${MASKED}`);
     expect(container.textContent).toContain("Unbound");
     expect(container.textContent).not.toContain(FULL_ID);

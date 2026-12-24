@@ -11,7 +11,7 @@
  *    submitJob is present on the context (never wraps them into async jobs).
  * 3. renderInlineFormatted parses markdown links [text](url), bare /api/jobs/:id links,
  *    and URLs into clickable anchor elements.
- * 4. ScheduleRunLedgerPanel renders Job and Async job IDs as clickable links to /api/jobs/:id.
+ * 4. WorkflowRunsPanel renders Job and Async job IDs as clickable controls (#8371 successor).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -183,9 +183,10 @@ describe("Issue #3605 & #3624: renderInlineFormatted clickable links", () => {
   });
 });
 
-describe("Issue #3605 & #3624: ScheduleRunLedgerPanel and ToolResultView clickable links", () => {
-  it("renders Job and Async job IDs as interactive controls in ScheduleRunLedgerPanel", async () => {
-    const { ScheduleRunLedgerPanel } = await import("../src/client/ScheduleRunLedgerPanel.deprecated");
+describe("Issue #3605 & #3624: WorkflowRunsPanel and ToolResultView clickable links", () => {
+  it("renders Job and Async job IDs as interactive controls in WorkflowRunsPanel (#8371 successor)", async () => {
+    const { WorkflowRunsPanel } = await import("../src/client/WorkflowRunsPanel");
+    const { workflowRunFixture } = await import("./helpers/workflowRunFixture");
     const { createRoot } = await import("react-dom/client");
     const { act } = await import("react");
 
@@ -209,17 +210,15 @@ describe("Issue #3605 & #3624: ScheduleRunLedgerPanel and ToolResultView clickab
 
     const originalFetch = globalThis.fetch;
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
-      // The one merged read (#3123): the panel reads runs only from
-      // GET /api/ledger/runs now.
-      if (url.includes("/api/ledger/runs")) {
-        return Promise.resolve(new Response(JSON.stringify({ runs: [mockRun] }), { status: 200 }));
+      if (url.includes("/api/workflow-runs")) {
+        return Promise.resolve(new Response(JSON.stringify({ runs: [workflowRunFixture(mockRun as never)] }), { status: 200 }));
       }
       return Promise.resolve(new Response(JSON.stringify({ runs: [] }), { status: 200 }));
     });
 
     try {
       await act(async () => {
-        root.render(React.createElement(ScheduleRunLedgerPanel));
+        root.render(React.createElement(WorkflowRunsPanel));
       });
       // Settle promises
       await act(async () => {
@@ -227,8 +226,8 @@ describe("Issue #3605 & #3624: ScheduleRunLedgerPanel and ToolResultView clickab
       });
 
       const buttons = Array.from(container.querySelectorAll("button"));
-      const jobBtn = buttons.find((b) => b.textContent?.includes("job-12345"));
-      const asyncJobBtn = buttons.find((b) => b.textContent?.includes("async-abc-777"));
+      const jobBtn = buttons.find((b) => b.textContent?.trim() === "job-12345");
+      const asyncJobBtn = buttons.find((b) => b.textContent?.trim() === "async-abc-777");
 
       expect(jobBtn).toBeDefined();
       expect(jobBtn?.getAttribute("title")).toContain("job-12345");

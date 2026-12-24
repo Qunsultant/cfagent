@@ -326,27 +326,10 @@ interface FakeSchedule {
 let schedules: Map<string, FakeSchedule>;
 let sql: MockSqlStorage;
 let ctx: any;
-let tickerPaused: string[];
 let d1: MockD1Database;
-
-function fakeTickerNamespace() {
-  return {
-    idFromName: (_name: string) => "ticker-id",
-    get: (_id: unknown) => ({
-      getTickerPushRecord: async () => null,
-      pauseTickerPush: async () => {
-        tickerPaused.push("ticker-push");
-        return { ok: true };
-      },
-      resumeTickerPush: async () => ({ ok: true }),
-      setTickerPushInterval: async (intervalSeconds: number) => ({ ok: true, intervalSeconds }),
-    }),
-  };
-}
 
 beforeEach(async () => {
   schedules = new Map();
-  tickerPaused = [];
   sql = new MockSqlStorage();
   d1 = new MockD1Database();
   schedules.set("job-cron", {
@@ -360,7 +343,7 @@ beforeEach(async () => {
   ctx = {
     // Issue #6503 — the unified store is D1 only (fail-closed), so
     // the route tests bind a MockD1 AGENT_DB.
-    env: { AGENT_DB: d1, TICKER_AGENT: fakeTickerNamespace() },
+    env: { AGENT_DB: d1 },
     agentCtx: { storage: { sql } },
     audit: vi.fn(),
     // Issue #6503 step 9 (G2) — DELETE audits-before-write through
@@ -456,7 +439,10 @@ describe("5891 DELETE route deletes honestly and audits truthfully", () => {
     expect(res?.status).toBe(200);
     const body = await res!.json();
     expect(body).toEqual({ scheduleId: "ticker-push", cancelled: true });
-    expect(tickerPaused).toEqual(["ticker-push"]);
+    // #8143 — Delete pauses the feed D1-direct: the record is paused.
+    const feedRecord = await createD1UnifiedSchedulePorts({ d1: d1 as never })
+      .unifiedSchedules.get("ticker-push");
+    expect(feedRecord?.state).toBe("paused");
     expect(ctx.audit).toHaveBeenCalledWith(
       "schedule.cancelled",
       "orchestrator",

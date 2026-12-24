@@ -160,8 +160,8 @@ export interface Env {
   // by constructor.name, not through env; the stale optional
   // declaration for the never-rebound v9 root namespace is removed.
   ORCHESTRATOR_AGENT: DurableObjectNamespace;
-  // Issue #2230 — TickerAgent DO (market quotes WebSocket, PortThink)
-  TICKER_AGENT: DurableObjectNamespace;
+  // Issue #8143 — TickerAgent DO retired (wrangler v20 deleted_classes);
+  // no TICKER_AGENT binding: quotes WS is a Worker accept, record is D1.
   // PR #3 — x402 PaymentsAgent DO (issue #161)
   PAYMENTS_AGENT: DurableObjectNamespace;
   // PR #4 — ScheduledAgent DO (issue #166)
