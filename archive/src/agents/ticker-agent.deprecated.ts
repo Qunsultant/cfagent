@@ -1,4 +1,18 @@
 /**
+ * superseded-by: src/services/unifiedScheduleManagement.ts
+ *
+ * DEPRECATED — TickerAgent DO retired under #8143 (2026-12-23, #CAIO-quns).
+ * Successor: ticker-push record control is D1-direct through the shared
+ * helpers in src/services/unifiedScheduleManagement.ts (readTickerPushRecord /
+ * pauseTickerPush / resumeTickerPush / setTickerPushInterval) consumed by
+ * src/supra/supratik/doors/schedulesHandler.ts; the quotes WebSocket is the
+ * Worker accept in src/services/marketStream.ts. Wrangler binding
+ * TICKER_AGENT removed; migration v20 deleted_classes: ["TickerAgent"].
+ * Frozen archive copy — never imported, never built.
+ *
+ * @deprecated Superseded by D1-direct record helpers + Worker WS accept.
+ */
+/**
  * Issue #2230 — market quotes ticker as a PortThink agent.
  *
  * Issue #6935 slice 2 — this agent no longer owns the socket. The

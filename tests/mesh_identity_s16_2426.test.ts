@@ -612,7 +612,8 @@ describe("registry identity records (#2426)", () => {
     // The two classes whose identity story this slice completes:
     expect(getIdentityRecord("SlackAgent")?.meshCredentials).toEqual(["A2A_TOKEN_SLACK"]);
     expect(getIdentityRecord("PaymentsAgent")?.did).toBe(AGENT_DIDS.PAYMENTS);
-    expect(getIdentityRecord("TickerAgent")?.meshCredentials).toEqual([]);
+    // #8143 — TickerAgent retired: no identity record remains.
+    expect(getIdentityRecord("TickerAgent")).toBeUndefined();
   });
 
   it("the A2A door's recorded gate names the per-agent credential and the transitional fallback", () => {

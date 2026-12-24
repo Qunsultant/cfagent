@@ -1,14 +1,12 @@
 /**
- * TickerAgent instance naming + missed-push threshold (extracted from
- * ticker-agent.ts; issue #6933 — platform code must not value-import
- * the agent class module for a pure naming helper / constant, so they
- * live here, mirroring screenerAgentName.ts).
+ * Ticker-push record naming + cadence/threshold resolution (extracted
+ * from the retired ticker-agent.ts, #6933/#8143 — platform code must
+ * not value-import an agent class module for pure helpers/constants).
+ * The TickerAgent DO is retired (#8143): the feed is the Worker WS
+ * accept (marketStream.ts) and its record is D1-direct.
  */
 import type { Env } from "../types";
 import { resolveEnvironmentConfig } from "../config/environment";
-
-/** Name of the single shared ticker instance. */
-export const TICKER_INSTANCE_NAME = "ticker";
 
 /**
  * Stale threshold default, in missed intervals (issue #4237):

@@ -1507,3 +1507,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Reason: security-audit code lives in the SupraAud capability home inside SupraHub; the data/services folders held it as parallel residency.
 - Replacement: `src/supra/supraaud/{ports,adapters,core}/` behind the `@supra/aud` barrel.
 - Consumers at deprecation: none on old paths — all consumers rerouted to `@supra/aud` in the same PR; zero old-path imports pinned by `tests/supra/supraaud/static/supraaud-residency.static-pin.small.i3.test.ts`.
+
+## 2026-12-23 — TickerAgent DO extraction (#8143)
+
+- File deprecated by rename + archive move (path-mirrored, superseded-by header, identical apart from header): `src/agents/ticker-agent.ts` -> `archive/src/agents/ticker-agent.deprecated.ts`.
+- Date: 2026-12-23
+- Reason: deterministic ticker-push record control ran as record-only RPCs on a Durable Object; deterministic work never runs in a DO (SupraOne Deprecate/Archive, programme #8287).
+- Replacement: D1-direct helpers `readTickerPushRecord` / `pauseTickerPush` / `resumeTickerPush` / `setTickerPushInterval` in `src/services/unifiedScheduleManagement.ts`, consumed by `src/supra/supratik/doors/schedulesHandler.ts`; quotes WebSocket remains the Worker accept in `src/services/marketStream.ts`.
+- Consumers at deprecation: none — schedulesHandler cut over in the same PR; wrangler `TICKER_AGENT` binding removed, migration v20 `deleted_classes: ["TickerAgent"]`, Env/exports/registry/identity/door/stub/manifest entries removed; zero callers both ways (grep census in PR).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

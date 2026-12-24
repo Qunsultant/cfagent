@@ -23,7 +23,15 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { TICKER_PUSH_MIN_INTERVAL_SECONDS, TickerAgent } from "../src/agents/ticker-agent";
+import {
+  TICKER_PUSH_MIN_INTERVAL_SECONDS,
+  pauseTickerPush,
+  readTickerPushRecord,
+  resumeTickerPush,
+  setTickerPushInterval,
+  tickerPushRecordStore,
+} from "../src/services/unifiedScheduleManagement";
+import { resolveTickerPushIntervalSeconds } from "../src/agents/tickerAgentName";
 import {
   TICKER_PUSH_RECORD_ID,
   tickerPushScheduleToRecord,
@@ -91,16 +99,23 @@ function mkTick(symbol: string, price: number): any {
   };
 }
 
-/** The ticker-test idiom (tests/schedule-3121-4237-ticker-push.test.ts). */
+/**
+ * #8143 — D1-direct control (retired TickerAgent RPC shape). Without
+ * a bound MockD1Database the store is null and writes no-op.
+ */
+/** #8143 — D1-direct ticker-push control (retired TickerAgent RPC shape). */
 function bareAgent(mockD1?: MockD1Database): { agent: any } {
-  const agent = Object.create(TickerAgent.prototype);
-  // Issue #6503 — the feed record lives in D1 now (the store is the D1
-  // port over env.AGENT_DB); without a bound MockD1Database the store
-  // is null and every record write no-ops, so pause/resume/cadence
-  // read back as undefined.
-  agent.env = mockD1 ? { AGENT_DB: mockD1 } : {};
-  return { agent };
+  const store = tickerPushRecordStore(mockD1 ? ({ AGENT_DB: mockD1 } as never) : undefined);
+  const now = () => new Date().toISOString();
+  const fallback = () => resolveTickerPushIntervalSeconds(undefined);
+  return { agent: {
+    getTickerPushRecord: () => readTickerPushRecord(store),
+    pauseTickerPush: () => pauseTickerPush(store, now(), fallback()),
+    resumeTickerPush: () => resumeTickerPush(store, now(), fallback()),
+    setTickerPushInterval: (s: number) => setTickerPushInterval(store, s, now(), fallback()),
+  } };
 }
+
 
 /** Handler-level timer setup for the P01/P02 push assertions. */
 function useHandlerTimers() {
@@ -129,8 +144,7 @@ describe("4352-P01 pause is recorded and survives a start", () => {
     expect(record?.definition.paused).toBe(true);
     expect(record?.definition.armed).toBe(false);
 
-    // A start asks nothing anymore (onStart is a no-op): the pause wins.
-    await agent.onStart();
+    // #8143 — no agent start exists anymore; the pause simply wins.
     expect((await agent.getTickerPushRecord())?.state).toBe("paused");
 
     // A connection does not re-arm a paused feed either: the handler
@@ -234,7 +248,7 @@ describe("4352-P05 the route reaches the feed by id", () => {
   it("deleting a live feed stops it (the row's dialog says so)", () => {
     // Issue #4389 — Delete is every row's control; on a feed it is the only
     // destructive thing there is: cancel the push.
-    expect(route).toContain("await tickerPushStub().pauseTickerPush();");
+    expect(route).toContain("await tickerPushControl.pauseTickerPush();");
     expect(route).toContain("return Response.json({ scheduleId, cancelled: true });");
   });
 });

@@ -42,7 +42,7 @@ import { externalTableSql } from "../src/data/externalDdl";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_CRON, STORAGE_RETENTION_DEFAULT_BATCH_SIZE, STORAGE_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_DEFAULT_MAX_PER_RUN } from "@supra/sec/audit/storageRetention";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
-import { TICKER_PUSH_CALLBACK } from "../src/agents/ticker-agent";
+import { TICKER_PUSH_CALLBACK } from "../src/agents/tickerAgentName";
 import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/observability/scheduledJobOutcomes";
 import { TRIGGER_ROUTES } from "../src/client/scheduledOptionsManager/systemJobs";
 
