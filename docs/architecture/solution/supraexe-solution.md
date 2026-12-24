@@ -18,3 +18,6 @@ Trading family moved from Orchestrator meshDoors to
 `src/supra/supraexe/doors/tradingDoor.ts` verbatim, exposed as
 eight Declared Doors (`tradingMcpTools.ts`, schemas in core).
 Command classes deleted; catalog and /mcp/v2 dispatch direct.
+
+Approval ticket (#8388): ninth trading Declared Door, mcp:trade,
+HITL approval, sync; proposerDid derived server-side.
