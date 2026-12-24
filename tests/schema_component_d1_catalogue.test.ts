@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { classifyDdlStatement, makeIdempotentDdlStatement } from "../src/data/externalDdl";
 import {
   GENERATED_SQL_MIGRATIONS,
@@ -11,18 +11,18 @@ import {
   RECREATE_SEEDS_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
-} from "../src/data/migrations/index.deprecated";
+} from "../src/data/migrations/index";
 import {
   buildD1Catalogue,
   D1_CATALOGUE_ENTRIES,
   D1_MIGRATION_CODES,
   d1MigrationSql,
-} from "../src/data/schemaComponent/d1Catalogue.deprecated";
+} from "../src/data/schemaComponent/d1Catalogue";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import {
   introspectSchema,
   type SchemaModel,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/recreateRunner";
 import { diffSchema } from "../src/data/schemaComponent/equalityHarness";
 
 async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {

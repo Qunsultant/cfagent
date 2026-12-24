@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-23 — #8142 batch cutover: final 20 deprecated-in-src to zero
+
+- Files: the 11 client CSS sheets (#8368), 8 data/schema modules (#8369) and SupraTik orchestratorDelegation (#8370) formerly under `src/**/*.deprecated.*`, archived path-mirrored under `archive/src/**` with `superseded-by:` markers naming their canonical homes.
+- Date: 2026-12-23
+- Reason: owner direction batch all 20 in one PR. Regression census on main c2a0ff68: all 20 were live code under a deprecated name (rename-only deprecations #5178/#6118/#7606, importers updated to the deprecated paths; named successors primitives/Drizzle/predeploy did not carry their load). Archiving on the label would repeat the #8276 failure; cutover first.
+- Replacement: canonical non-deprecated homes (same folder, `.deprecated` dropped), bodies unchanged below the header, same line counts, every importer in src/tests/config/scripts rewired; deprecated-in-src pin 20 -> 0. Future migration into ui primitives / Drizzle / SupraTik per-method successors (#7215/#7614/#7615) stays tracked on owning-lane issues, not claimed done.
+- Consumers at deprecation: live importers throughout (CSS panels, migration/schema machinery incl. ~80 test files, SupraTik schedule executions); all rewired, zero refs to deprecated paths remain outside archive/formerly literals.
+- Deletion condition: archive copies are the record; deletion needs zero consumers plus an owner decision plus a gate amendment.
+
 ## 2026-12-23 — #8128 (6c-0) archives the Orchestrator legacy set
 
 - Files: `archive/src/agents/orchestrator/governanceSeed.deprecated.ts`, `archive/src/agents/orchestrator/idpProfileConfig.deprecated.ts`, `archive/src/agents/orchestrator/meshResearchDoor.deprecated.ts`, `archive/src/agents/orchestrator/researchConfigDoor.deprecated.ts`, `archive/src/agents/orchestrator/settingsWebhook.deprecated.ts`, `archive/src/agents/orchestrator/meshMcpClient.deprecated.ts`, `archive/src/agents/orchestrator/pipelinePolicySettings.deprecated.ts` (path-mirrored from `src/agents/orchestrator/`; the last two renamed to `.deprecated.ts` in the same move)
@@ -1458,6 +1467,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Reason: deterministic Options Copilot doors are capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21).
 - Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
 - Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
+### DO/in-memory screener preset adapters (#8015)
+- Date: 2026-12-20
+- Reason: parallel preset store — CRUD wrote the D1 ledger (#7838) while run-time resolution read the DO-SQLite adapter; one D1 ledger only.
+- Replacement: `src/data/d1ScreenerPresetsAdapter.ts` (CRUD + `getD1ScreenerPresetResolutionRow`); resolution in `src/services/screenerPresetResolution.ts` (`resolvePresetFilter`).
+- Consumers at deprecation: none — zero callers both ways in `src/` at archive time (ports composition, tableSchema ensure, scheduled resolution all re-pointed in the same PR; in-memory class removed with its port).
+- Archived: `archive/src/data/doSqliteScreenerPresetAdapter.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
 ### Hand-defined screener criteria panels (#8015)

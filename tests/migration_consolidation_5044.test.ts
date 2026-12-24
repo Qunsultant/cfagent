@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { getTableName } from "drizzle-orm";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { listExternalTableNames } from "../src/data/externalDdl";
-import * as migrationRunner from "../src/data/migrationRunner.deprecated";
+import * as migrationRunner from "../src/data/migrationRunner";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -17,7 +17,10 @@ describe("#5044 migration mechanism consolidation", () => {
       .filter((f) =>
         readFileSync(resolve(dataDir, f), "utf8").includes("applyDoSchemaMigrations"),
       );
-    expect(optedIn.length).toBeGreaterThanOrEqual(5);
+    // #7530 DO-exit deleted every DO adapter; the only remaining
+    // do*.ts file opting into applyDoSchemaMigrations is the
+    // schema-migrations ledger itself.
+    expect(optedIn).toEqual(["doSchemaMigrations.ts"]);
   });
 
   it("D-13: zero hardcoded MIGRATION_00* constants remain in migrationRunner", () => {

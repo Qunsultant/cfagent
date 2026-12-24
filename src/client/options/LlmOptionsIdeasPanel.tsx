@@ -10,7 +10,7 @@ import {
   type RawOptionsIdeasExport,
   type RetrievedOptionsDataExport,
 } from "@supra/doc/client";
-import "./optionsResearch.deprecated.css";
+import "./optionsResearch.css";
 
 export interface LlmOptionsIdeasResponse {
   mode: "llm_evaluation_of_quant_candidates";

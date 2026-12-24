@@ -39,10 +39,11 @@
 #               or record an Obsolete-Evidence claim instead.
 # Anything else — including a file a successor touched whose old delta
 # is not in any merge tree — gets no absorption entry and the verifier
-# FAILS it as unabsorbed functional delta. Obsolete claims are not made
-# here: they are structured `Obsolete-Evidence:` lines in old-PR
-# comments, carried with their authors so the verifier can enforce
-# equivalence + approver != proposer on security/money paths.
+# FAILS it as unabsorbed functional delta, unless a structured
+# `Obsolete-Evidence:` claim in an old-PR comment names it: the builder
+# then emits a kind=obsolete absorption entry (#8416), and the verifier
+# still enforces equivalence + approver != proposer on sensitive paths
+# from the carried comment authors.
 set -euo pipefail
 
 OLD_PR="$1"
@@ -395,9 +396,55 @@ fi
 
 jq -s . "$workdir/absorption.jsonl" > "$workdir/absorption-base.json"
 jq '.absorption' "$workdir/evolved.json" > "$workdir/absorption-evolved.json"
+# Obsolete absorption (#8416): emit a kind=obsolete entry for every old
+# functional file carrying a structured Obsolete-Evidence claim and no
+# other absorption entry, so the proof bundle is self-contained. The
+# verifier still enforces equivalence and, on sensitive paths,
+# approver != proposer with an authenticated proposal — emitting the
+# entry never bypasses those rules. Fail closed when not all merged.
+echo '[]' > "$workdir/absorption-obsolete.json"
+if [ "$all_merged" = "true" ]; then
+  OLD_FILES_FILE="$workdir/old-files.json" \
+    OLD_COMMENTS_FILE="$workdir/old-comments.json" \
+    ABSORBED_FILE="$workdir/absorption-base.json" \
+    EVOLVED_FILE="$workdir/absorption-evolved.json" \
+    python3 - <<'PYEOF' > "$workdir/absorption-obsolete.json" || echo '[]' > "$workdir/absorption-obsolete.json"
+import json
+import os
+import re
+
+CLAIM_RE = re.compile(
+    r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
+    r"equivalence=(.+?)\s*$"
+)
+with open(os.environ["OLD_FILES_FILE"], encoding="utf-8") as handle:
+    old_files = json.load(handle)
+with open(os.environ["OLD_COMMENTS_FILE"], encoding="utf-8") as handle:
+    comments = json.load(handle)
+absorbed = set()
+for key in ("ABSORBED_FILE", "EVOLVED_FILE"):
+    with open(os.environ[key], encoding="utf-8") as handle:
+        absorbed.update(entry["path"] for entry in json.load(handle))
+claims = {}
+for comment in comments if isinstance(comments, list) else []:
+    body = comment.get("body") or "" if isinstance(comment, dict) else ""
+    for match in CLAIM_RE.finditer(body):
+        claims[match.group(1)] = match.group(3).strip()
+entries = [
+    {"path": path, "kind": "obsolete", "evidence": claims[path]}
+    for path in old_files
+    if path in claims
+    and path not in absorbed
+    and not path.startswith(("changelog.d/", "docs/"))
+    and not path.endswith(".md")
+]
+print(json.dumps(entries))
+PYEOF
+fi
 jq -n --slurpfile base "$workdir/absorption-base.json" \
   --slurpfile evolved "$workdir/absorption-evolved.json" \
-  '$base[0] + $evolved[0]' > "$workdir/absorption.json"
+  --slurpfile obsolete "$workdir/absorption-obsolete.json" \
+  '$base[0] + $evolved[0] + $obsolete[0]' > "$workdir/absorption.json"
 jq '.old_delta' "$workdir/evolved.json" > "$workdir/old-delta.json"
 
 jq -n \

@@ -37,3 +37,14 @@ the same service, A2A resolution becomes a workerHandler surface,
 mesh doors return the executor, HTTP surfaces intercept at the same
 SDK-routed path behind the same session gate, and binding/Env/
 exports/registry-live entries are removed in the same change.
+Legacy batch #8142: live code under a deprecated name cuts over to its canonical home first (body unchanged, importers rewired, parity by construction), then the deprecated copy archives path-mirrored with superseded-by marker and §10 record; pin ratchets 20 -> 0, never weakened.
+
+DO4 remainder design (#8389): ResearchAgent latest/history are
+derived on read from D1 research_runs.report_json filtered by
+user_login (newest first, history capped 20, summary shape
+unchanged); persistRun writes only the D1 row. Orchestrator chat
+history migrates to D1 mas_* (not abandoned), sub-agent root
+resolves via Worker explicit routes/SupraReg, Trading cutover
+requires draft->approve->settle proof, Scheduled/Orchestrator
+alarms wait on #7605 SupraTik due-dispatch. No class unbinds
+before its successor executes the real path.

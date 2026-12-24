@@ -51,7 +51,7 @@ import {
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import {
   iaaaIdentityAliases,
   iaaaUserQuotas,

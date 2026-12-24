@@ -97,7 +97,7 @@ import {
 } from "../core/goals";
 import { createDirectTickFetch } from "../core/tick";
 import { runGoalTick } from "../core/tickEngine";
-import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation.deprecated";
+import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation";
 
 export const scheduledAgentGoalExecutionService = {
   /**

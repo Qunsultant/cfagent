@@ -91,7 +91,8 @@ union, hunks/delta-lines covered == total; one uncovered hunk FAILS
 closed as unabsorbed), or
 `obsolete` (structured
 `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim in an old-PR
-comment); old-only docs/changelog files are a named allowance. A successor
+comment — the bundle builder emits a kind=obsolete absorption entry for
+such a claim (#8416), so the proof bundle is self-contained); old-only docs/changelog files are a named allowance. A successor
 changed-file subset is **not** proof: the successor may have touched the
 same file while dropping the old delta, so any functional file without
 absorption evidence FAILS as unabsorbed delta. Absorption is judged at

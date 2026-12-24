@@ -45,22 +45,22 @@ describe("supraflo slice8 #7948 census", () => {
     }
   });
 
-  it("remaining deprecated in src is exactly the still-imported remainder (20)", () => {
+  it("remaining deprecated in src is exactly zero (#8142 batch cutover)", () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
       );
     const deprecated = walk("src").filter((f) => f.includes(".deprecated."));
-    expect(deprecated).toHaveLength(20); // #8371: ScheduleRunLedgerPanel archived (21 -> 20)
+    expect(deprecated).toHaveLength(0); // #8142: final 20 batch cutover (20 -> 0)
   });
 
-  it("DO census unchanged: 10 bound Think agents, none zero-caller, deleted stay unbound", () => {
+  it("DO census: 9 bound Think agents (#8380 TickerAgent extracted), none zero-caller, deleted stay unbound", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bound = [...wrangler.matchAll(/"name": "([A-Z_]+_AGENT)", "class_name": "(\w+)"/g)].map(
       (m) => m[2],
     );
-    expect(bound).toHaveLength(10);
-    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent"]) {
+    expect(bound).toHaveLength(9); // #8380: TickerAgent DO extraction (10 -> 9)
+    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent"]) {
       expect(bound).not.toContain(deleted);
     }
   });

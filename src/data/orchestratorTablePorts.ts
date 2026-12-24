@@ -195,9 +195,12 @@ export interface ReportConfirmationPort {
 
 // ---------------------------------------------------------------------------
 // mas_screener_presets — user-scoped screener presets (#1495).
+// Issue #8015: the ONE preset ledger is D1 (d1ScreenerPresetsAdapter);
+// the DO/in-memory preset port and adapters are retired to archive/.
+// The row shape remains here as the shared stored-row contract.
 // ---------------------------------------------------------------------------
 
-/** The full stored row, exactly as the table holds it. */
+/** The full stored row, exactly as the D1 table holds it. */
 export interface ScreenerPresetRow {
   id: string;
   user_login: string;
@@ -206,24 +209,7 @@ export interface ScreenerPresetRow {
   criteria_json: string;
   created_at: string;
   updated_at: string;
-}
-
-export interface ScreenerPresetPort {
-  /** The table's ONE DDL home. Ensure-style; idempotent. */
-  ensureSchema(): void;
-  /** One user's presets, most recently updated first. */
-  listByUser(userLogin: string): ScreenerPresetRow[];
-  /** Insert one preset (insert-or-throw on the id). */
-  insertPreset(row: ScreenerPresetRow): void;
-  /** True when the id exists FOR THIS USER (no existence
-   *  oracle across users — the delete path's 404 discipline). */
-  existsForUser(id: string, userLogin: string): boolean;
-  /** Delete one preset scoped to its owner. */
-  deleteForUser(id: string, userLogin: string): void;
-  /** The run-time resolution projection (asset class + stored
-   *  criteria) for (id, user), or null. */
-  getResolutionRow(
-    id: string,
-    userLogin: string
-  ): { asset_class: unknown; criteria_json: unknown } | null;
+  /** Issue #8015: 'system' defaults vs 'user' rows/clones. */
+  scope?: string;
+  cloned_from?: string | null;
 }

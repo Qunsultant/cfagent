@@ -14,8 +14,8 @@ function ruleBody(css: string, selector: string): string {
 }
 
 describe("Ctrl-K palette layout (#5501): filter pills and result groups never overlap", () => {
-  it("loads primitives.css after styles.deprecated.css so palette layout rules win", () => {
-    const depIdx = MAIN_TSX.indexOf("./styles.deprecated.css");
+  it("loads primitives.css after styles.css so palette layout rules win", () => {
+    const depIdx = MAIN_TSX.indexOf("./styles.css");
     const primIdx = MAIN_TSX.indexOf("./components/ui/primitives.css");
     expect(depIdx).toBeGreaterThan(-1);
     expect(primIdx).toBeGreaterThan(depIdx);
