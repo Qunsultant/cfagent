@@ -5,6 +5,8 @@ export {
   listStockScreenerRuns,
   runStockScreen,
   screenerOutcomeMessage,
+  networkFailure,
+  httpFallback,
   type StockScreenRunPayload,
   type StockScreenerRunSelection,
 } from "./stockScreenerV2Client";
