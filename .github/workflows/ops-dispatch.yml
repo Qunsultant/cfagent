@@ -26,10 +26,9 @@ on:
       mode:
         description: "Regeneration mode (d1-regenerate only)"
         required: true
-        default: "empty-and-apply-ddl"
+        default: "apply-ddl-only"
         type: choice
         options:
-          - empty-and-apply-ddl
           - apply-ddl-only
       confirm:
         description: "Type REGENERATE to confirm (d1-regenerate only)"
@@ -52,8 +51,8 @@ jobs:
     #     for the partial-0109 state (identity index missing on live
     #     `job_run_records`).
     #   - apply-ddl-only: apply pending DDL only, exactly as the Deploy
-    #     pre-deploy step does (`scripts/ci/predeploy-d1-migrate.mjs
-    #     --remote`). No tables are dropped.
+    #     pre-deploy step does (`npx drizzle-kit
+    #     migrate`). No tables are dropped.
     #
     # Gate: the `confirm` input must be the literal value REGENERATE. The job
     # is skipped otherwise, and the empty-mode step re-checks the input
@@ -78,24 +77,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Empty and re-apply the master DDL
-        if: inputs.mode == 'empty-and-apply-ddl'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: |
-          if [ "${{ inputs.confirm }}" != "REGENERATE" ]; then
-            echo "::error::confirm input must be REGENERATE to run."
-            exit 1
-          fi
-          node scripts/ci/regenerate-d1-from-master.mjs --remote --confirm
 
       - name: Apply pending DDL only
         if: inputs.mode == 'apply-ddl-only'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: node scripts/ci/predeploy-d1-migrate.mjs --remote
+          CLOUDFLARE_DATABASE_ID: 8d1bebf1-b2c4-4a55-8673-03140afb8023
+        run: npx drizzle-kit migrate
 
   probe-public-mcp-schema:
     name: Probe Public.com MCP tools/list
