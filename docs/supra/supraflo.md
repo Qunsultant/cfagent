@@ -373,3 +373,4 @@ DO stores, ledger owner, alarm callbacks), ScheduledAgent (alarm
 plane, COO #7604/#7605/#7607), ResearchAgent (DO latest/history +
 blob storage, tenant turn), TradingAgent (approval draft store in
 DO storage, saga/workflow settle door).
+Legacy batch #8142 (2026-12-23): final 20 deprecated-in-src (CSS 11 #8368, data/schema 8 #8369, SupraTik 1 #8370) batch-cut-over to canonical homes, bodies unchanged, importers rewired, deprecated copies archived path-mirrored; pin 20 -> 0.

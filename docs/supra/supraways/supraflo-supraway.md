@@ -199,3 +199,4 @@ when every caller cuts over to the existing service in the same
 change; classes with DO-resident state, alarm planes or chat hosts
 stay bound with named blockers — never fake removal, never claim
 zero while a remainder stands.
+Legacy batch way (#8142): batch cutover of live-but-deprecated-named files to canonical homes in one PR on owner direction; zero refs to deprecated paths, archive copies as record, pin to zero.

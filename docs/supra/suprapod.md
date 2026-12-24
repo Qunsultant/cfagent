@@ -243,3 +243,5 @@ composition list, same generator, same validation.
 first cut of the registry and `src/platforms/tekhub/worker.ts` imports
 doors by hand. The manifest + generator step replaces both; until it
 lands, add/remove = registry entry + worker import + OpenAPI regen.
+
+Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
