@@ -10,7 +10,7 @@ restates it at length.
 — canonical for F1/F2; note ADR 0004 exists twice, see the README's
 known-conflicts table), repo AGENTS.md (UX paragraph), gitops §7 "No drift"
 item 2, `docs/architecture/standards/standards.md` §§9.1–9.2, ADR 0021,
-`docs/technology/tech-standards.md` §10.
+`docs/architecture/foundations/technology/tech-standards.md` §10.
 
 ## F1 — UI is built only from the `ui/` primitives
 
@@ -66,7 +66,7 @@ deferral; not pinned.
 **Definition.** Supported journeys meet WCAG 2.2 AA: semantic structure,
 keyboard access, visible focus, accessible names and errors, contrast, and
 non-color status indicators.
-**Status.** DOCUMENTED — `docs/technology/tech-standards.md` §10;
+**Status.** DOCUMENTED — `docs/architecture/foundations/technology/tech-standards.md` §10;
 `standards.md` §9.2. `tests/theme_preferences.test.ts` pins theme parity
 only; the axe-core CI gate proposed in `anti-drift.md` §3 does not exist.
 **Conformance at `9925ead8`.** Not mechanically measured. The platform-level

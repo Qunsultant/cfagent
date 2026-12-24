@@ -1788,7 +1788,7 @@ engine, in the order to read them:
   §10 (line 583) is the technology *needs* for the j-stack, not
   current behavior; §9 is the FOSS technology table; Q4 is the
   engine comparison (§6).
-- [Technology stack](../../../technology/tech-stack.md) — the one
+- [Technology stack](../../foundations/technology/tech-stack.md) — the one
   record of what the platform is built on, including the LangGraph
   verdict (ADOPT for graph agents).
 

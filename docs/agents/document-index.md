@@ -125,7 +125,7 @@ frameworks, patterns, approaches, principles, technical) carries a
 once, in [../index.md](../index.md), the one listing place. Other
 documents link to the master index instead of duplicating listings.
 The capability-residency guideline
-([../architecture/guidelines/capability-residency.md](../architecture/guidelines/capability-residency.md))
+([../architecture/guidelines/capability-residency.md](../architecture/foundations/guidelines/capability-residency.md))
 applies to everyone: code created or modified moves into its Supra
 capability folder in the same PR, consumers through doors, old path
 archived with proof; Policy Gate enforcement is filed as #8117.

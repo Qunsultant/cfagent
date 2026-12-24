@@ -54,7 +54,7 @@
 - **Standards:** [`docs/architecture/standards/standards.md`](../../standards/standards.md)
   §9. (Note: §9.1 still repeats the stale C4 claim that the tab-mechanism
   reconciliation is open — fix in place in D2, out of scope for D0.)
-- **Accessibility:** `docs/technology/tech-standards.md` §10.
+- **Accessibility:** `docs/architecture/foundations/technology/tech-standards.md` §10.
 - **Reference pattern:**
   [`docs/architecture/reference/tabbed-browsing.md`](../../reference/tabbed-browsing.md)
   (note: C3 — the hub never adopted the `Tabs` primitive; fix work

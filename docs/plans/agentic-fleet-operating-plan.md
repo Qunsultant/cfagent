@@ -74,7 +74,7 @@ No lane's work is included in this overall plan.
 - **Surveys/research** — `docs/architecture/survey/`.
 - **Code** — per `gitops.md` (`docs/agents/gitops.md`), `standards.md`, GoF/SOLID/GRASP, 15-factor, AOP, OTEL; full stack (UX, Chat, Service, API, MCP, Data layers); `docs/architecture/domains/code/`.
 - **SupraStack updates** — `docs/supra/` (35 files on current main, was 33 on 2026-12-02).
-- **Tech stack** — `docs/technology/tech-stack.md` (libraries first, before custom code).
+- **Tech stack** — `docs/architecture/foundations/technology/tech-stack.md` (libraries first, before custom code).
 - **Hubs overview** — `docs/supra/hubs/README.md` (exists; per-lane hub documents sit beside it in `docs/supra/hubs/`).
 - **Platform plan** — `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (exists; per-lane platform plans to add there).
 

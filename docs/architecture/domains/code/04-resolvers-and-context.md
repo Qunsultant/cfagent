@@ -6,7 +6,7 @@ resolution rules it sits beside.
 
 **Canonical sources.** Issue #3786 (resolver consistency census + standard;
 this file is that issue's standard deliverable, pulled forward into this
-set), `docs/technology/tech-standards.md` §6, ADR 0001 (derived identity),
+set), `docs/architecture/foundations/technology/tech-standards.md` §6, ADR 0001 (derived identity),
 `src/security/executionContext.ts` (#1069 §8, via #1078).
 
 **Scope note.** "Resolver" here means the tree's `resolve*` function family:
@@ -86,7 +86,7 @@ touch.
 authenticated session (practised via `resolveIaaaTenant`). A client-supplied
 tenant identifier is never sufficient authority and is never the source of a
 tenant fact.
-**Status.** DOCUMENTED — `docs/technology/tech-standards.md` §6;
+**Status.** DOCUMENTED — `docs/architecture/foundations/technology/tech-standards.md` §6;
 `src/services/tenantProviders.ts` header ("never from a client value").
 **Conformance at `9925ead8`.** Practised at the resolution sites; no pin
 asserts it per route.
