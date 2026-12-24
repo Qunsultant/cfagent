@@ -74,7 +74,7 @@ import {
   SUPRAPUB_SNAP_OPERATIONS,
   executeSupraPubSnapTool,
   isSupraPubSnapTool,
-} from "@supra/pub/doors";
+} from "../../supra/suprapub/doors/snapMcpTools";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {

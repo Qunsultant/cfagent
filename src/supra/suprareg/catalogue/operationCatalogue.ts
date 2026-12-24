@@ -39,7 +39,8 @@
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
-import { SUPRAPUB_DOOR_OPERATIONS, SUPRAPUB_SNAP_OPERATIONS } from "@supra/pub/doors";
+import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import { SUPRAPUB_SNAP_OPERATIONS } from "../../suprapub/doors/snapMcpTools";
 import {
   SUPRASEC_DOOR_OPERATIONS,
   deriveSupraSecApiName,

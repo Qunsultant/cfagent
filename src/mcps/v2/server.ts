@@ -21,7 +21,8 @@ import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
-import { SUPRAPUB_MCP_TOOL_METADATA, SUPRAPUB_SNAP_MCP_TOOL_METADATA, registerSupraPubMcpTools, registerSupraPubSnapMcpTools } from "@supra/pub/doors";
+import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
+import { SUPRAPUB_SNAP_MCP_TOOL_METADATA, registerSupraPubSnapMcpTools } from "../../supra/suprapub/doors/snapMcpTools";
 import {
   SupraSetDoorRefusal,
   SupraSetSettingsFamilySchema,
