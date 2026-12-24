@@ -335,10 +335,10 @@ describe("schedules route inventory (extraction #379)", () => {
     expect(orchSrc).not.toContain("runStorageRetention");
     expect(orchSrc).not.toContain("UNIVERSES");
     // The #111 allow-list constants moved with the dispatcher by #2942:
-    // their definition lives in src/agents/orchestrator/scheduleCallbacks.ts
+    // their definition lives in src/supra/supratik/core/scheduleCallbacks.ts
     // (CREATABLE_SCHEDULE_CALLBACKS stays a public export of orchestrator.ts
     // via re-export) and they are wired into the delegation context.
-    expect(src("agents/orchestrator/scheduleCallbacks.ts")).toContain("export const CREATABLE_SCHEDULE_CALLBACKS");
+    expect(src("supra/supratik/core/scheduleCallbacks.ts")).toContain("export const CREATABLE_SCHEDULE_CALLBACKS");
     expect(orchSrc).toContain("export { CREATABLE_SCHEDULE_CALLBACKS");
     expect(dispatchSrc).toContain("creatableScheduleCallbacks: CREATABLE_SCHEDULE_CALLBACKS");
     expect(dispatchSrc).toContain("accountScopedScheduleCallbacks: ACCOUNT_SCOPED_SCHEDULE_CALLBACKS");

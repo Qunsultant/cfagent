@@ -506,8 +506,8 @@ describe("3123-P05 one ledger write entry", () => {
     // the one entry; no `store.record(` on a JobRunRecordStore
     // survives outside unifiedLedger.ts itself.
     for (const file of [
-      "src/agents/orchestrator/scheduleCallbackRunRecords.ts",
-      "src/agents/orchestrator/scheduleWatchdog.ts",
+      "src/supra/supratik/core/scheduleCallbackRunRecords.ts",
+      "src/supra/supratik/core/scheduleWatchdog.ts",
       "src/supra/supraflo/core/jobPipelineEngine.ts",
     ]) {
       const body = source(file);
@@ -681,10 +681,10 @@ describe("3123-P10 before/after counts", () => {
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
       "src/data/drizzleSchema.ts",
-      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
     ]);
     expect(source("src/supra/supratik/ports/unifiedSchedulePorts.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",

@@ -127,7 +127,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /** A D1 ledger for the run-record assertions: the store + the env that carries it. */
@@ -559,7 +559,6 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const ledger = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as never,
       "autonomousMarketScreen",
       { trigger: "scheduled" },
       { id: "sched-1" },
@@ -578,7 +577,7 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const sql = killSwitchSql("on");
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
-    await recordScheduleCallbackRun(sql as never, "autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
+    await recordScheduleCallbackRun("autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
     expect(run).toHaveBeenCalledTimes(1);
     const rows = await ledger.store.listRecent(10);
     expect(rows).toHaveLength(1);
@@ -589,7 +588,7 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const sql = killSwitchSql(null);
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
-    await recordScheduleCallbackRun(sql as never, "autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
+    await recordScheduleCallbackRun("autonomousMarketScreen", { trigger: "scheduled" }, { id: "sched-1" }, run, { env: ledger.env });
     expect(run).toHaveBeenCalledTimes(1);
     expect(DEFAULT_SCHEDULE_FIRING_ENABLED).toBe(true);
     expect(SCHEDULE_FIRING_ENABLED_ENV_VAR).toBe("SCHEDULE_FIRING_ENABLED");
@@ -600,7 +599,6 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as never,
       "autonomousMarketScreen",
       { trigger: "scheduled" },
       { id: "sched-1" },
@@ -625,7 +623,6 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     const run = vi.fn(async () => ({ outcome: "success" as const, descriptor: "ran" }));
     const ledger = ledgerD1();
     await recordScheduleCallbackRun(
-      sql as never,
       "autonomousMarketScreen",
       { trigger: "manual", scheduleId: "sched-1" },
       { id: "sched-1" },
