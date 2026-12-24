@@ -37,10 +37,21 @@ CENSUS_TUPLE_RE = re.compile(
 SPECIFIER_RE = re.compile(r"^\s*(?:\}\s*)?from\s+['\"][^'\"]+['\"]\s*;?\s*$")
 
 
+CENSUS_COUNT_RE = re.compile(
+    r"^(.+?)\.(toBe|toEqual|toHaveLength|toBeGreaterThan|toBeLessThan)"
+    r"\(\s*\d[\d_]*\s*\)\s*;?\s*$"
+)
+
+
 def census_key(line):
+    """Full census key: tuple keys keep BOTH elements; count assertions
+    key on the asserted site+matcher (value may evolve)."""
     tuple_match = CENSUS_TUPLE_RE.match(line)
     if tuple_match:
-        return tuple_match.group(1)
+        return (tuple_match.group(1), tuple_match.group(2))
+    count_match = CENSUS_COUNT_RE.match(line.strip())
+    if count_match:
+        return (re.sub(r"\s+", "", count_match.group(1)), count_match.group(2))
     match = CENSUS_RE.match(line)
     return match.group(1) if match else None
 
@@ -66,18 +77,21 @@ def parse_hunks(patch):
         if raw.startswith("@@"):
             if current and (current["added"] or current["removed"]):
                 hunks.append(current)
-            current = {"added": [], "removed": [], "context": []}
+            current = {"added": [], "removed": [], "context": [], "items": []}
         elif current is None or raw.startswith(("+++", "---")):
             continue
         elif raw.startswith("+"):
             if substantive(raw[1:]) and not is_comment(raw[1:]):
                 current["added"].append(raw[1:].strip())
+                current["items"].append(("added", raw[1:].strip()))
         elif raw.startswith("-"):
             if substantive(raw[1:]) and not is_comment(raw[1:]):
                 current["removed"].append(raw[1:].strip())
+                current["items"].append(("removed", raw[1:].strip()))
         elif raw.startswith(" "):
             if substantive(raw[1:]):
                 current["context"].append(raw[1:].strip())
+                current["items"].append(("context", raw[1:].strip()))
     if current and (current["added"] or current["removed"]):
         hunks.append(current)
     return hunks
@@ -152,6 +166,12 @@ def classify_delta(path, patch, merge_texts, base_text=""):
         line.strip() for line in (base_text or "").splitlines()
     )
     imported = imported_symbols(merge_text)
+    merge_census_keys = {
+        key
+        for text in merge_texts
+        for line in text.splitlines()
+        if (key := census_key(line.strip())) is not None
+    }
     all_added = [l for h in hunks for l in h["added"]]
     all_removed = [l for h in hunks for l in h["removed"]]
     lines_total = len(all_added) + len(all_removed)
@@ -185,10 +205,13 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             or not re.search(rf"\b{re.escape(s)}\b", merge_text)
             for s in set(context_symbols)
         ):
+            # Mixed obsolete+rewire is obsolete-import, never
+            # import-rewire: any absent symbol must trip the
+            # sensitive-path claim gate in the verifier.
             kind = (
-                "import-rewire"
-                if any(s in imported for s in set(context_symbols))
-                else "obsolete-import"
+                "obsolete-import"
+                if any(s not in imported for s in set(context_symbols))
+                else "import-rewire"
             )
             return result(
                 kind,
@@ -245,7 +268,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                 "successor merge tree",
             )
         return result(
-            "import-rewire",
+            "obsolete-import",
             f"symbols rewired {sorted(set(rewired))}, obsolete "
             f"{sorted(set(absent))} in successor merge tree",
         )
@@ -260,7 +283,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             break
         census_keys.append(key)
     if census_only and census_keys:
-        if all(key in merge_text for key in set(census_keys)):
+        if all(key in merge_census_keys for key in set(census_keys)):
             return result(
                 "census-evolved",
                 f"keys {sorted(set(census_keys))} present in successor "
@@ -283,20 +306,26 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                     continue
                 return None
             key = census_key(line)
-            if key and key in merge_text:
+            if key and key in merge_census_keys:
                 continue
             # Clause 5 same-site: unique anchor + removed absent +
             # shared identifier between added and removed/context.
-            anchors = [c for c in hunk["context"] if merge_lines[c] == 1]
+            items = hunk.get("items") or []
+            adjacent = [
+                items[i + d][1]
+                for i, (kind_i, text_i) in enumerate(items)
+                if kind_i == "added" and text_i == line
+                for d in (-1, 1)
+                if 0 <= i + d < len(items) and items[i + d][0] == "context"
+            ]
+            anchors = [c for c in adjacent if merge_lines[c] == 1]
             removed_absent = all(
                 merge_lines[r] == 0 for r in hunk["removed"]
             )
             shared = (
                 set(IDENT_RE.findall(line)) - KEYWORDS
             ) & set(
-                IDENT_RE.findall(
-                    " ".join(hunk["removed"] + hunk["context"])
-                )
+                IDENT_RE.findall(" ".join(hunk["removed"] + anchors))
             )
             if anchors and removed_absent and shared:
                 continue
@@ -316,7 +345,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             if base_lines[line] > 0 and merge_lines[line] < base_lines[line]:
                 continue
             key = census_key(line)
-            if key and key in merge_text:
+            if key and key in merge_census_keys:
                 continue
             return None
     return result(

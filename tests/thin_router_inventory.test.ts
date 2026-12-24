@@ -1622,7 +1622,8 @@ describe("thin router inventory (#359-17)", () => {
     // Prelude: request-scoped bindings the delegations consume.
     expect(body).toContain("const url = new URL(request.url);");
     expect(body).toContain("const path = url.pathname;");
-    expect(body).toContain("const sql = deps.ensureTables();");
+    // #7530 DO-exit: the ensureTables/sql prelude is retired — handlers take D1 ports/env, no DO sql handle.
+    expect(body).not.toContain("deps.ensureTables()");
     expect(body).toContain("const sessionId = deps.sessionKey();");
     // requestedEnv is computed once in the dispatcher and passed through
     // the context to the E*TRADE options and watchlists delegations.

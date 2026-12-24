@@ -203,7 +203,6 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "GET /auth/public/start",
   "GET /auth/public/callback",
   "GET /auth/etrade/callback",
-  "GET /api/social/approval",
   "POST /slack/commands",
   "POST /slack/slash",
   "GET /slack/install",
@@ -496,7 +495,7 @@ describe("strict domain schemas 7388 — slice 1 pattern + baseline", () => {
         p.startsWith("/auth/") ||
         p.startsWith("/api/v2/sec/public/") ||
         p.startsWith("/api/etrade/") ||
-        p.startsWith("/api/social/") ||
+        p.startsWith("/api/v2/pub/social-") ||
         p.startsWith("/slack") ||
         p.startsWith("/nlq/") ||
         p.startsWith("/api/nlq/") ||

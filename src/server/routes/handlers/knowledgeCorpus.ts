@@ -9,7 +9,7 @@
  * The body carries base64 (not multipart) mirroring the repo's
  * DO-storage precedent; admin uploads are infrequent and small
  * (seed documents are KBs to low MBs — see
- * docs/architecture/data/knowledge-corpus-seed-manifest.json).
+ * docs/architecture/domains/data/knowledge-corpus-seed-manifest.json).
  *
  * Responses:
  * - 201 + full metadata + idempotent:false on a fresh ingest.
@@ -109,7 +109,7 @@ import type { SqlStorage } from "../../../orm";
 // researchEvaluationDatasets.ts importing evaluations/*/manifest.json).
 // Entries are mapped to SeedManifestEntry below; the manifest itself
 // is never rewritten by this route.
-import seedManifest from "../../../../docs/architecture/data/knowledge-corpus-seed-manifest.json";
+import seedManifest from "../../../../docs/architecture/domains/data/knowledge-corpus-seed-manifest.json";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,

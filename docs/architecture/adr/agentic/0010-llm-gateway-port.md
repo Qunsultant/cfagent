@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Issue:** #1741 (sub-issue of #1736, item 5)
 - **Design basis:** No doc pattern exists — AI Gateway does not
-  appear in `docs/architecture/code/` (recorded honest gap at
+  appear in `docs/architecture/domains/code/` (recorded honest gap at
   program filing). The port design below is the implementer's,
   justified here.
 - **Related ADRs:** 0002 (data foundation layer, R1–R9),

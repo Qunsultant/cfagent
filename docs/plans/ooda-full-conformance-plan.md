@@ -331,7 +331,7 @@ Build starts at slice 0.
 
 ### Slice 12 — Doc / survey promotion (order-independent)
 
-**Tracking issue:** #7111 (existing tracking issue for survey promotion; no new issue). **Files (2):** this plan (this file) → `docs/plans/ooda-full-conformance-plan.md`; `~/workspace/ooda-suprahub-conformance.md` → `docs/architecture/survey/ooda-suprahub-conformance.md`. The two superseded source files (`ooda-r2-rebind-plan.md` and the earlier `ooda-full-conformance-plan.md`) are NOT promoted separately — this file is the plan. (Verified 2026-12-03: batches #7117/#7120 are fully on main; full inventory in `unpromoted-docs.md`.)
+**Tracking issue:** #7111 (existing tracking issue for survey promotion; no new issue). **Files (2):** this plan (this file) → `docs/plans/ooda-full-conformance-plan.md`; `~/workspace/ooda-suprahub-conformance.md` → `docs/architecture/survey/application/ooda-suprahub-conformance.md`. The two superseded source files (`ooda-r2-rebind-plan.md` and the earlier `ooda-full-conformance-plan.md`) are NOT promoted separately — this file is the plan. (Verified 2026-12-03: batches #7117/#7120 are fully on main; full inventory in `unpromoted-docs.md`.)
 **Scope:** the two files promote WITH the first code PR (slice 0's first build, or slice 1a's resumption — whichever lands first), under #7111; no docs-only PR, no separate issue (user ruling 2026-12-03: documentation combines with code work). README row where applicable, changelog fragment, title governance — as part of that code PR. This slice does not depend on any build slice for content, and no build slice depends on it — only the landing rides with code.
 **Acceptance:** both files readable on main at their destinations; the survey home's README indexes them.
 

@@ -122,7 +122,7 @@ export const scheduledAgentGoalExecutionService = {
     if (envOrOpts) {
       if (
         typeof envOrOpts === "object" &&
-        ("PAYMENTS_AGENT" in envOrOpts || "AGENT_DB" in envOrOpts)
+        ("ORCHESTRATOR_AGENT" in envOrOpts || "AGENT_DB" in envOrOpts)
       ) {
         env = envOrOpts as Env;
       } else if (!opts) {
@@ -1139,7 +1139,7 @@ export const scheduledAgentGoalExecutionService = {
     }
     const origLastRun = goal.lastRun;
     const targetEnv =
-      env && typeof env === "object" && ("PAYMENTS_AGENT" in env || "AGENT_DB" in env)
+      env && typeof env === "object" && ("ORCHESTRATOR_AGENT" in env || "AGENT_DB" in env)
         ? env
         : this.host.workerEnv();
 

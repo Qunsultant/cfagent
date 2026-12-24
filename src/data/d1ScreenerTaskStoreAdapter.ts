@@ -30,7 +30,7 @@ export function createD1ScreenerTaskStoreDb(d1: D1Database): ScreenerTaskStoreDb
 }
 
 /** Idempotent schema-ensure: applies migration 0080 if unapplied.
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureScreenerTaskEntriesSchema(
   db: ScreenerTaskStoreDb,

@@ -169,7 +169,12 @@ export class MockD1Database {
   }
   prepare(sql: string) {
     const db = this.sqlite;
-    return {
+    const statement = {
+      // Real D1PreparedStatement exposes run/all/first/raw unbound too.
+      async run() { return statement.bind().run(); },
+      async all() { return statement.bind().all(); },
+      async first() { return statement.bind().first(); },
+      async raw() { return statement.bind().raw(); },
       bind(...params: unknown[]) {
         return {
           async run() {
@@ -198,6 +203,7 @@ export class MockD1Database {
         };
       },
     };
+    return statement;
   }
   async batch(statements: any[]) {
     const results: any[] = [];

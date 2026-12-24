@@ -33,8 +33,29 @@ vi.mock("../src/actors/thinkAdapter", () => {
   };
 });
 
-import { BrowserAgent } from "../src/agents/browserAgent";
-import { SlackAgent } from "../src/agents/slackAgent";
+import { createBrowserWorkerExecutor, handleBrowserA2A, handleBrowserHttpRequest } from "../src/agents/browserA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class BrowserAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createBrowserWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleBrowserHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleBrowserA2A(env, body);
+  }
+}
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SlackAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSlackWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSlackHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSlackA2A(env, body);
+    this.sessionKey = () => "slack";
+  }
+}
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import {
   confirmSlackLink,

@@ -299,7 +299,7 @@ export async function runResearchAndPublish(
   const { ResearchAgent } = await import("../../../agents/research-agent");
   const previousRunId = (await agent.getLatest())?.runId;
   // Issue #577: durable task record for this delegated run (mandate §6;
-  // design in docs/architecture/agentic/agentic-architecture.md §5/§7). The ledger
+  // design in docs/architecture/domains/agentic/agentic-architecture.md §5/§7). The ledger
   // dedups the *record* for duplicate dispatches after the same
   // predecessor report; execution suppression is deliberately not
   // implied. Ledger failures never break research — warn, continue.

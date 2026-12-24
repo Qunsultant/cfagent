@@ -76,7 +76,7 @@ realized — components, interfaces, data, flows, and decisions in detail.
 Neither is a section of the other. By type: architecture is structure
 (components, planes, relationships, flow — overall
 `docs/architecture/enterprise/ADD.md` §16, agentic
-`docs/architecture/agentic/agentic-architecture.md` §11); a standard is
+`docs/architecture/domains/agentic/agentic-architecture.md` §11); a standard is
 enforceable rules (one per aspect,
 `docs/architecture/standards/standards.md`); design documents live in
 `docs/architecture/solution/` (agentic product design, UX design), never
@@ -91,7 +91,7 @@ Every hub has exactly three hub-level documents, named and homed as follows
 | Document | Name | Home | SecHub instance |
 |---|---|---|---|
 | Plans | `<hub>-plans.md` | `docs/plans/` | `docs/plans/sechub-plans.md` |
-| Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/security/sechub-architecture.md` |
+| Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/domains/security/sechub-architecture.md` |
 | Design | `<hub>-design.md` | `docs/architecture/solution/` | `docs/architecture/solution/sechub-solution.md` |
 
 Rules:
@@ -125,7 +125,7 @@ frameworks, patterns, approaches, principles, technical) carries a
 once, in [../index.md](../index.md), the one listing place. Other
 documents link to the master index instead of duplicating listings.
 The capability-residency guideline
-([../architecture/guidelines/capability-residency.md](../architecture/guidelines/capability-residency.md))
+([../architecture/guidelines/capability-residency.md](../architecture/foundations/guidelines/capability-residency.md))
 applies to everyone: code created or modified moves into its Supra
 capability folder in the same PR, consumers through doors, old path
 archived with proof; Policy Gate enforcement is filed as #8117.
@@ -179,7 +179,7 @@ docs/architecture/<domain>/todo/
   other-lane/     Documents owned by another lane, held here pending handoff
 ```
 
-Example: `docs/architecture/security/todo/{records,measurements,other-lane}/`.
+Example: `docs/architecture/domains/security/todo/{records,measurements,other-lane}/`.
 
 Every `todo/` document names its owner, its intended successor document,
 and the issue tracking its consolidation. `todo/` is a queue, not a home:

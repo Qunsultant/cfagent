@@ -64,3 +64,12 @@ Adapter move-in way (#8046): working provider code moves as-is into
 consumers repoint to the one barrel,
 old home archives mirrored with a ledger entry, pin proves homes +
 zero old-path imports. No new agent/DO code; deterministic only.
+
+## Way: broker data code lives in the broker home (issue 8044)
+
+A broker source's data strategy, config, trace, and types live in
+`src/supra/supratap/adapters/brokers/<broker>/`, moved as-is whole-file,
+consumed barrel-only; providers live only in `adapters/providers/`
+(Yahoo/Nasdaq/iShares/Wikipedia). The seed row (adapterKind + precedence)
+is the registration; adding/moving a source never adds a job or a second
+code path. Orders and credentials never enter the data adapter home.

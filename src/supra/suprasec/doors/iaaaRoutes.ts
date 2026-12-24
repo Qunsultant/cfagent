@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Access & Identity (IAAA) & Governance routes
- * (Domain #3 of docs/architecture/application/api-domains.md).
+ * (Domain #3 of docs/architecture/domains/application/api-domains.md).
  *
  * #7877 registry completion: this registrar no longer hand-lists
  * routes. Every /api/v2/sec/* operation with registrar "iaaa"

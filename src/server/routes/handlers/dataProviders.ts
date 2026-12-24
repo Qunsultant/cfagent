@@ -61,6 +61,7 @@
  * verified/enabled into servability.
  */
 
+import { createETradeDataProviderFromEnv, verifyETradeDataProvider } from "@supra/tap";
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
@@ -69,8 +70,6 @@ import {
   YahooFinanceProvider,
 } from "../../../services/marketDataResearch";
 import {
-  createETradeDataProviderFromEnv,
-  verifyETradeDataProvider,
   createPublicDataProviderFromEnv,
   verifyPublicDataProvider,
   verifyYahooDataProvider,

@@ -3,7 +3,7 @@
  * Superseded by Drizzle (`src/data/drizzleSchema.ts`): one ORM.
  * This file is FROZEN: no new features, no new consumers; delete
  * only when it has zero consumers and the owner decides (see
- * `docs/architecture/transition/deprecations.md`).
+ * `docs/architecture/planning/transition/deprecations.md`).
  */
 
 /**

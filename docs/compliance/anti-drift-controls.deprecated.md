@@ -3,7 +3,7 @@
 > consumers; refactoring only to migrate readers to the successor. Its controls are
 > stated in the successor (the one item unique to this document — zero-FOUC pre-paint
 > hydration — was folded into the successor's §2 in the same slice). Retirement is
-> recorded in the deprecation ledger (`docs/architecture/transition/deprecations.md`).
+> recorded in the deprecation ledger (`docs/architecture/planning/transition/deprecations.md`).
 > The original text follows unchanged.
 
 Architectural & UX Drift Analysis and Governance Framework

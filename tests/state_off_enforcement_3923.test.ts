@@ -26,7 +26,17 @@
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { PortThink } from "../src/actors/thinkAdapter";
-import { PaymentsAgent as RealPaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class RealPaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 
 /**
  * The test stub for the Think base (tests/stubs/cloudflareThink.ts)

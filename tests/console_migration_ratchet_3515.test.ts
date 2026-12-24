@@ -189,7 +189,7 @@
  * default sink now emits the record as the fields of one
  * `storeMetrics.store_op` info event (the batch-5 `screenRunAspects`
  * precedent for a hand-built JSON line); the T1/T2 aggregation
- * queries in docs/architecture/observability/observability.md (§4) read the fields under
+ * queries in docs/architecture/domains/observability/observability.md (§4) read the fields under
  * `fields`. One test asserted on the old default-sink JSON line and
  * was updated to the structured form (spy console.info, parse the
  * JSON event, assert on operation + level + fields) — no behavior
@@ -436,7 +436,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/server/routes/handlers/screenerResearch.ts",
   "src/agents/scheduled-agent.ts",
   "src/supra/suprares/doors/screenerA2aDoors.ts",
-  "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
   "src/agents/trading-agent.ts",
   "src/aspects/loggingAspect.ts",
   "src/aspects/transactionAspect.ts",
@@ -475,7 +474,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/data/retentionPurge.ts",
   "src/data/retentionRoute.ts",
   "src/data/shardJobRoute.ts",
-  "src/data/tokenFamilyKvImpl.ts",
   "src/data/traceRecordPorts.ts",
   "src/config/restTwinsModes.ts",
   "src/enrichment/enrichmentPorts.ts",
@@ -527,8 +525,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/adaptationAudit.ts",
   "src/services/agenticPayments.ts",
   "src/services/aiSearch.ts",
-  "src/services/auditGate.ts",
-  "src/services/auditTamperAlert.ts",
   "src/services/cfpayLedger.ts",
   "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
   "src/services/corpusAiSearchIndex.ts",
@@ -581,7 +577,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/email/agent.ts",
   "src/trading/etrade/client.ts",
   "src/trading/etrade/platform.ts",
-  "src/trading/etrade/quoteTrace.ts",
+  "src/supra/supratap/adapters/brokers/etrade/quoteTrace.ts",
   "src/trading/options/unifiedOptionsService.ts",
   "src/trading/platformHistory.ts",
   "src/trading/screenerPipeline.ts",

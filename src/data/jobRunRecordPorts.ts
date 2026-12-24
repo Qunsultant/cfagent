@@ -274,7 +274,7 @@ export interface JobRunRecord {
    * backfilled. No master tables exist yet (#6427), so the
    * REFERENCES constraints wait on the masters — the columns are
    * the spine, and the ER relationships are declared in
-   * docs/architecture/data/data-model.md §2.2.
+   * docs/architecture/domains/data/data-model.md §2.2.
    */
   tenantId?: string | null;
   platformId?: string | null;

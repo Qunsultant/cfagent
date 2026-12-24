@@ -4,7 +4,7 @@ Capability: SupraRes (`docs/supra/suprares.md`). Ways: `docs/supra/supraways/sup
 
 ## DO-exit D1 adapters (#7530)
 
-Slice: the SupraRes share of the 23-adapter DO-exit build (#7530, census `docs/architecture/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
+Slice: the SupraRes share of the 23-adapter DO-exit build (#7530, census `docs/architecture/domains/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
 
 Files: `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts`, exported from `src/supra/suprares/adapters/index.ts`.
 

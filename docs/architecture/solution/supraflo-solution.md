@@ -4,7 +4,7 @@ Capability: SupraFlo (`docs/supra/supraflo.md`). Ways: `docs/supra/supraways/sup
 
 ## DO-exit D1 adapters (#7530)
 
-Slice: the SupraFlo share of the 23-adapter DO-exit build (#7530, census `docs/architecture/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
+Slice: the SupraFlo share of the 23-adapter DO-exit build (#7530, census `docs/architecture/domains/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
 
 Files: `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts`, exported from `src/supra/supraflo/adapters/index.ts`.
 
@@ -21,9 +21,19 @@ executors and workflow hosts/seams to `adapters/`, seed-row definitions to
 script, never hand-edited). No parallel config/seeding home; SupraReg owns
 the seeding engine/index, SupraSet owns settings, SupraFlo executes.
 
+## SupraPub one-job wiring (#7884)
+
+Delivery claims in D1 (`mas_delivery_claims`) in both residencies; delivery-claims DO door deleted. Scheduling SupraTik, execution SupraFlo.
 DO extraction design (#8143): a record-only DO is not a design surface —
 the one D1 record is read/written by deterministic helpers at the door,
 the socket is a Worker accept, and the class/binding/registry entries are
 removed in the same change that cuts callers over (zero callers both ways).
 
 Legacy remainder #8371: the retired Schedules run ledger archives only after its test coverage migrates to WorkflowRunsPanel (equivalence + named differences in the census §10 record); pin ratchets 21 -> 20, never weakened.
+
+DO batch extraction design (#8143): a stateless shell class is not a
+design surface — its dispatch module gains the Worker executor over
+the same service, A2A resolution becomes a workerHandler surface,
+mesh doors return the executor, HTTP surfaces intercept at the same
+SDK-routed path behind the same session gate, and binding/Env/
+exports/registry-live entries are removed in the same change.

@@ -49,7 +49,7 @@ import type {
   DiscoveryModeResult,
 } from "../../../services/researchDiscovery";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
-import { recordScreeningActivity } from "../../../services/screeningActivity";
+import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
 import {
   channelDisabledError,
   mapScreeningChannelToTenantChannel,
@@ -387,13 +387,13 @@ export async function deliverScreeningContent(input: {
       `Delivery "${input.subject}": ` +
       results.map((r) => `${r.channel} ${r.ok ? "ok" : `failed (${r.error ?? "unknown"})`}`).join("; ") +
       ".";
-    await recordScreeningActivity(undefined as never, {
+    await recordScreeningActivityD1(input.env, {
       userLogin: input.userLogin,
       kind: "delivery",
       summary,
       detail: { event: input.event, results },
       actor: input.actor,
-    }, input.env as { AGENT_DB?: unknown });
+    });
   }
   return results;
 }

@@ -257,7 +257,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       expect(matchFeatureForRoute("/api/trading/orders/preview")).toBe("trading_orders");
       expect(matchFeatureForRoute("/api/trading/voice/synthesize")).toBe("voice_trading");
       expect(matchFeatureForRoute("/api/autopilot/status")).toBe("autopilot");
-      expect(matchFeatureForRoute("/api/social/publish")).toBe("social_publishing");
+      expect(matchFeatureForRoute("/social")).toBe("social_publishing");
       expect(matchFeatureForRoute("/api/trading/nlq/webhook")).toBe("nlq");
       expect(matchFeatureForRoute("/api/premium/verify")).toBe("payments");
       expect(matchFeatureForRoute("/api/schedules/list")).toBe("schedules");

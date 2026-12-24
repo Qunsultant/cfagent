@@ -194,4 +194,4 @@ through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
 
-SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm

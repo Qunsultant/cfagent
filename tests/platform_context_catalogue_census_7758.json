@@ -4,7 +4,7 @@
   "note": "Generated census baseline — never hand-edit. Rows only shrink: regenerate in the PR that removes a row.",
   "counts": {
     "contextTypes": 95,
-    "localLists": 25
+    "localLists": 24
   },
   "contextTypes": [
     "AgentAspectContext@src/aspects/loggingAspect.ts",
@@ -117,7 +117,6 @@
     "src/supra/supradoc/doors/schema.ts:[chat,email,slack,webhook]",
     "src/supra/supraflo/core/asyncJobs.ts:[email,slack,webhook]",
     "src/supra/supraflo/core/shardJobs.ts:[etrade,nasdaq,yahoo]",
-    "src/supra/suprapub/adapters/deliverJobs.ts:[email,slack,webhook]",
     "src/supra/suprapub/core/channels.ts:[email,slack,webhook]",
     "src/supra/suprapub/core/screenerFollowups.ts:[email,slack,webhook]",
     "src/supra/suprapub/doors/operations.ts:[email,slack,webhook]",

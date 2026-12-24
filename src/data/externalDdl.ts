@@ -66,7 +66,7 @@ export function classifyDdlStatement(stmt: string): {
   targetTable?: string;
   unique?: boolean;
 } {
-  const words = stmt.trim().split(/\s+/);
+  const words = stmt.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim().split(/\s+/);
   const w0 = words[0]?.toUpperCase();
   const w1 = words[1]?.toUpperCase();
   const w2 = words[2]?.toUpperCase();
@@ -139,7 +139,7 @@ export function classifyDdlStatement(stmt: string): {
 
 /** The column an `ALTER … ADD COLUMN <column> …` statement adds, or undefined for other ALTER forms. */
 function alterTableAddColumnName(stmt: string): string | undefined {
-  const words = stmt.trim().split(/\s+/);
+  const words = stmt.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim().split(/\s+/);
   const addIdx = words.findIndex((w) => w.toUpperCase() === "ADD");
   if (addIdx === -1) return undefined;
   const colIdx = words.findIndex(
@@ -237,12 +237,13 @@ function getParsed(): ParsedExternalDdl {
     (migration) =>
       migration.version > 2 &&
       migration.tag !== "0006_key_atomization_6117" &&
-      migration.tag !== "0011_join_tables_6118",
+      migration.tag !== "0011_join_tables_6118" &&
+      migration.tag !== "20261220044000_job_enriched_datasets_7838",
   ).map((migration) => migration.sql);
   const allSchemaStatements = [
     ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
     ...laterSchemaSql.flatMap((sql) => splitSqlBreakpoints(sql)),
-  ].map(ensureIfNotExists);
+  ].map((stmt) => ensureIfNotExists(stmt.replace(/^\s*(--[^\n]*\n\s*)+/, "")));
 
   // Later DDL migrations add columns by ALTER (0008 mas_async_jobs):
   // the catalogue's create_table statement is the table's full
@@ -310,10 +311,10 @@ function getParsed(): ParsedExternalDdl {
     // contribute none.
     seedStatements: splitSqlBreakpoints(SEEDS_SQL)
       .map((s) => s.trim().replace(/;+$/, ""))
-      .filter((s) => classifyDdlStatement(s).kind === "seed"),
+      .filter((s) => classifyDdlStatement(s).kind === "seed" && !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, '').trim())),
     recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL)
       .map((s) => s.trim().replace(/;+$/, ""))
-      .filter((s) => classifyDdlStatement(s).kind === "seed"),
+      .filter((s) => classifyDdlStatement(s).kind === "seed" && !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, '').trim())),
     // Issue #7353, #7320 slice 2 — post-0001 migrations enter the
     // catalogue as seed entries under their migration version (see
     // buildExternalD1CatalogueEntries), but ONLY their data (seed-kind)
@@ -326,10 +327,11 @@ function getParsed(): ParsedExternalDdl {
       (m) =>
         m.version > 2 &&
         m.tag !== "0006_key_atomization_6117" &&
-        m.tag !== "0011_join_tables_6118",
+        m.tag !== "0011_join_tables_6118" &&
+        m.tag !== "20261220044000_job_enriched_datasets_7838",
     ).flatMap((m) =>
       m.statements
-        .filter((s) => classifyDdlStatement(s).kind === "seed")
+        .filter((s) => classifyDdlStatement(s).kind === "seed" && !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, '').trim()))
         .map((s) => ({
           version: m.version,
           statement: s.trim().replace(/;+$/, ""),

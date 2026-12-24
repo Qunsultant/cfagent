@@ -849,7 +849,7 @@ body:
           required: true
         - label: "`docs/compliance/anti-drift.md` — answered below"
           required: true
-        - label: "`docs/architecture/UX/ux-architecture.md` — answered below"
+        - label: "`docs/architecture/domains/UX/ux-architecture.md` — answered below"
           required: true
 
   - type: textarea
@@ -864,7 +864,7 @@ body:
         docs/agents/gitops.md — applies (evidence: ) / N/A (reason: )
         docs/agents/tech-standards.md — applies (evidence: ) / N/A (reason: )
         docs/compliance/anti-drift.md — applies (evidence: ) / N/A (reason: )
-        docs/architecture/UX/ux-architecture.md — applies (evidence: ) / N/A (reason: )
+        docs/architecture/domains/UX/ux-architecture.md — applies (evidence: ) / N/A (reason: )
     validations:
       required: true
 

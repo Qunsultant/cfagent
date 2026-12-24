@@ -25,6 +25,7 @@
  *    forwards its injected suppressor to the run.
  */
 import { describe, expect, it } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
@@ -46,7 +47,6 @@ import {
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import type { SqlStorage } from "../src/orm";
 import type { Env } from "../src/types";
-import { MockD1Database } from "./mock-d1";
 import type { AsyncDeliverySuppressor } from "@supra/pub";
 
 const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";

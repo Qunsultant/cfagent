@@ -52,20 +52,12 @@ describe("DO bindings verification (#2470 S3)", () => {
     expect(queues).not.toContain("SEARCH_AGENT");
   });
 
-  it("SANDBOX_AGENT is bound and reached through the A2A dynamic binding lookup", () => {
-    expect(wrangler).toMatch(/"name":\s*"SANDBOX_AGENT",\s*"class_name":\s*"SandboxAgent"/);
+  it("SANDBOX_AGENT retired (#8143): Worker handler resolution, no binding/export", () => {
+    expect(wrangler).not.toMatch(/"name":\s*"SANDBOX_AGENT"/);
+    expect(wrangler).toMatch(/"tag":\s*"v21",\s*"deleted_classes":\s*\[[^\]]*"SandboxAgent"/);
     const resolution = readFileSync("src/a2a/resolution.ts", "utf8");
-    expect(resolution).toContain('sandbox: { binding: "SANDBOX_AGENT" }');
-    const edge = readFileSync("src/a2a/index.ts", "utf8");
-    // Dynamic access: no literal env.SANDBOX_AGENT exists, which is
-    // why the doc's static call-site search missed this path.
-    expect(edge).toMatch(/\(env as any\)\[resolution\.binding\]/);
-    // Slice 9 of #2902 moves the exports to src/server/exports.ts;
-    // server.ts re-exports them. The live export surface is both files.
+    expect(resolution).toContain('sandbox: { workerHandler: "sandbox" }');
     const server = readFileSync("src/server.ts", "utf8") + readFileSync("src/server/exports.ts", "utf8");
-    // Slice 9 of #2902: the export moved one directory deeper
-    // (src/server/exports.ts), so the relative path is now ../ —
-    // the module is the same; the pattern accepts either spelling.
-    expect(server).toMatch(/export \{ SandboxAgent \} from "\.{1,2}\/agents\/sandbox-agent"/);
+    expect(server).not.toMatch(/SandboxAgent/);
   });
 });

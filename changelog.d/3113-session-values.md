@@ -5,7 +5,7 @@
   idle window (operator override clamped to 5 min–7 days), 300 s touch
   interval, 60 s/10 s session-cache TTLs, 10-min OAuth state, 8 cookie
   candidates, per-user cap 10 (from #2840) — recorded in
-  `docs/architecture/security/session-values-3113.md` with pin tests.
+  `docs/architecture/domains/security/session-values-3113.md` with pin tests.
 - CSRF double-submit protection for cookie-authenticated mutations:
   `csrf_token` cookie minted at login, `X-CSRF-Token` header required on
   state-changing requests carrying a session cookie (403 `csrf_invalid`

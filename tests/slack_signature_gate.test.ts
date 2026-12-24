@@ -100,7 +100,18 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { SlackAgent } from "../src/agents/slackAgent";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SlackAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSlackWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSlackHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSlackA2A(env, body);
+    this.sessionKey = () => "slack";
+  }
+}
 import {
   confirmSlackLink,
   slackPrincipalLinkStoreFromEnv,
@@ -714,10 +725,10 @@ describe("source pins (#147)", () => {
     expect(server.match(/gateSlackRequest\(request, env\.SLACK_SIGNING_SECRET\)/g)).toHaveLength(3);
   });
 
-  it("slackAgent.ts gates its ingress paths and drops the optional check", () => {
-    const agent = src("agents/slackAgent.ts");
+  it("slack Worker handler gates its ingress paths and drops the optional check (#8143)", () => {
+    const agent = src("agents/slackA2aDispatch.ts");
     expect(agent).not.toContain("Verify Slack signature if secret is configured");
-    expect(agent).toContain("gateSlackRequest(request.clone(), this.env.SLACK_SIGNING_SECRET)");
+    expect(agent).toContain("gateSlackRequest(request.clone(), env.SLACK_SIGNING_SECRET)");
   });
 
   it("the gate names the missing configuration in webhookSecurity.ts", () => {

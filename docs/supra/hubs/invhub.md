@@ -38,7 +38,7 @@ capabilities.
 Capability detail lives in those documents and is not repeated here.
 
 The catalog is document-first: the Investment Research and Strategy
-Selection Framework (`docs/architecture/business/`) is the target-state
+Selection Framework (`docs/architecture/domains/business/`) is the target-state
 specification, and the catalog conforms to it through #7711 under #6606.
 Definitions are JSON files first under
 `src/supra/suprares/assets/<asset-class>/<kind>/` — 99 active definitions
@@ -211,7 +211,7 @@ alternatives, owning lane, enforcing test):
 - Capability documents: [`suprares.md`](../suprares.md),
   [`supracap.md`](../supracap.md), [`suprasim.md`](../suprasim.md),
   [`suprabox.md`](../suprabox.md)
-- Framework: `docs/architecture/business/investment-research-and-strategy-selection.md`
+- Framework: `docs/architecture/domains/business/investment-research-and-strategy-selection.md`
   (landed with this document, #7725)
 - Lane role: `docs/agentic-org/cio.md`; platform list:
   `docs/supra/hubs/README.md` §1

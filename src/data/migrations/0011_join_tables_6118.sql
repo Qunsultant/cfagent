@@ -114,4 +114,4 @@ CREATE TABLE IF NOT EXISTS `agent_bulk_move_targets` (
 	FOREIGN KEY (`target_version_id`) REFERENCES `product_versions`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE INDEX IF NOT EXISTS `idx_agent_bulk_move_targets_version_id` ON `agent_bulk_move_targets` (`target_version_id`);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `idx_agent_bulk_move_targets_version_id` ON `agent_bulk_move_targets` (`target_version_id`);

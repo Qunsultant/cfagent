@@ -1,7 +1,7 @@
 # SupraOps automation plan — full automation of GitOps and CI/CD
 
 Owner direction 2026-12-21. Capability: SupraOps
-(docs/agents/supraops/). Architecture: docs/architecture/cicd/.
+(docs/agents/supraops/). Architecture: docs/architecture/domains/cicd/.
 
 ## Existing issues brought under SupraOps (no new programme)
 

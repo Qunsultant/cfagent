@@ -261,19 +261,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * inherits the enforcement and no state-dependent work starts
  * silently on an ephemeral instance.
  */
-export class PortCapabilityRefusalError extends Error {
-  readonly code: string;
-  readonly capability: CapabilityId;
-  constructor(refusal: string, className: string, capability: CapabilityId) {
-    super(
-      `${refusal}: ${className} cannot serve "${capability}" while state is ` +
-        "disabled by config (fully ephemeral instance)",
-    );
-    this.name = "PortCapabilityRefusalError";
-    this.code = refusal;
-    this.capability = capability;
-  }
-}
+export { PortCapabilityRefusalError } from "./capabilityManifest";
+import { PortCapabilityRefusalError } from "./capabilityManifest";
 
 /**
  * Think base for port-backed agents. A migrating agent class extends

@@ -8,7 +8,7 @@
  * endpoints below are deprecated aliases of the membership-grant
  * route (POST /api/v2/sec/iaaa/membership/grant). The list endpoint
  * stays canonical: the Role grants section is now a read-only
- * admin-role list. See docs/architecture/transition/deprecations.md
+ * admin-role list. See docs/architecture/planning/transition/deprecations.md
  * (#6165 entry).
  *
  * The grantable roles here are the admin subset of the single

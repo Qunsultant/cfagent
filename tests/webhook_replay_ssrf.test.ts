@@ -16,6 +16,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
+import { MockD1Database } from "./mock-d1";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
 import { WEBHOOK_REPLAY_TTL_MS, deriveTradingViewNonce, deriveETradeNonce, deriveNlqNonce, OrmReplayStore, MemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
@@ -30,18 +31,19 @@ function makeOrm(): DatabaseORM {
   return orm;
 }
 
+let sharedD1 = new MockD1Database();
 function tvEnv(): Env {
   // No ETRADE_ENVIRONMENT set, so the environment resolves to live
   // (PROD default) — the live-env assertions below apply.
-  return { TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET } as Env;
+  return { AGENT_DB: sharedD1, TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET } as Env;
 }
 
 function tvSandboxEnv(): Env {
-  return { TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET, ETRADE_ENVIRONMENT: "sandbox" } as Env;
+  return { AGENT_DB: sharedD1, TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET, ETRADE_ENVIRONMENT: "sandbox" } as Env;
 }
 
 function etEnv(): Env {
-  return { ETRADE_WEBHOOK_SECRET: ET_SECRET } as Env;
+  return { AGENT_DB: sharedD1, ETRADE_WEBHOOK_SECRET: ET_SECRET } as Env;
 }
 
 // ===========================================================================
@@ -52,6 +54,7 @@ describe("TradingView inbound replay protection (#143 P0)", () => {
   let orm: DatabaseORM;
   beforeEach(() => {
     orm = makeOrm();
+    sharedD1 = new MockD1Database();
   });
 
   const BODY = JSON.stringify({ ticker: "NVDA", action: "BUY", quantity: 2 });
@@ -126,6 +129,7 @@ describe("E*TRADE inbound replay protection (#143 P0)", () => {
   let orm: DatabaseORM;
   beforeEach(() => {
     orm = makeOrm();
+    sharedD1 = new MockD1Database();
   });
 
   async function send(payload: Record<string, unknown>) {

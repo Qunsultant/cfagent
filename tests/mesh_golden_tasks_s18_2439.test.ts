@@ -986,7 +986,17 @@ function makeDoorEnv() {
 /* ------------------------------------------------------------------ */
 
 import { handleA2A } from "../src/a2a/index";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import { createSandboxWorkerExecutor, handleSandboxA2A, handleSandboxHttpRequest } from "../src/agents/sandboxA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SandboxAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSandboxWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSandboxHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSandboxA2A(env, body);
+  }
+}
 
 function makeA2aEnv(posture: "per-surface" | "none") {
   const agent: { env?: unknown } = Object.create(SandboxAgent.prototype);

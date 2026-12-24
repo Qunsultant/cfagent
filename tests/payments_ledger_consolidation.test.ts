@@ -34,7 +34,17 @@ vi.mock("agents", () => {
   };
 });
 
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -359,46 +369,10 @@ describe("Budget truth reconciles with mas_transactions (#896)", () => {
   });
 });
 
-describe("Legacy blob migration (#896)", () => {
-  it("migrates pre-existing blob records losslessly + idempotently, reports guard-only keys, then retires the blob", async () => {
-    const ledger = makeLedger();
-    const ctx = makeCtx();
-    const ts = new Date().toISOString();
-    ctx._store.set("payments", [
-      { id: "pay_old1", agentId: "a1", operation: "search.query", amountCents: 300, timestamp: ts, idempotencyKey: "old-1", status: "verified" },
-      { id: "pay_old2", agentId: "a1", operation: "payments.draft", amountCents: 700, timestamp: ts, idempotencyKey: "old-2", status: "verified" },
-    ]);
-    ctx._store.set("budgetGuard", {
-      dailySpend: [["a1", ts.slice(0, 10), 1000]],
-      seenKeys: ["old-1", "old-2", "orphan-key"],
-    });
-    const agent = new (PaymentsAgent as any)(ctx, makeEnv(ledger));
-
-    const result = await agent.migrateLegacyLedger();
-    expect(result.found).toBe(2);
-    expect(result.migrated).toBe(2);
-    expect(result.orphanedGuardKeys).toEqual(["orphan-key"]);
-
-    const rows = await paymentsAgentRows(ledger.orm);
-    expect(rows).toHaveLength(2);
-    expect(rows.map((t) => t.gatewayRef).sort()).toEqual(["old-1", "old-2"]);
-    // Lossless: original timestamps survive the move.
-    expect(rows.every((t) => t.createdAt === ts)).toBe(true);
-    // The blob is retired only after the records landed.
-    expect(ctx._store.has("payments")).toBe(false);
-    expect(ctx._store.has("budgetGuard")).toBe(false);
-
-    // Idempotent: re-seeding the same blob and re-running adds no rows.
-    ctx._store.set("payments", [
-      { id: "pay_old1", agentId: "a1", operation: "search.query", amountCents: 300, timestamp: ts, idempotencyKey: "old-1", status: "verified" },
-    ]);
-    const again = await agent.migrateLegacyLedger();
-    expect(again.migrated).toBe(0);
-    expect(again.duplicates).toBe(1);
-    expect(await paymentsAgentRows(ledger.orm)).toHaveLength(2);
-
-    // And the migrated spend is live budget truth now.
-    const spent = await agent.todaySpent();
-    expect(spent).toBe(1000);
+describe("Legacy blob migration retired with the DO class (#896, #8143)", () => {
+  it("Worker executor has no migrateLegacyLedger: blob lived in deleted DO storage, expected empty", () => {
+    const agent = new (PaymentsAgent as any)(makeCtx(), makeEnv(makeLedger()));
+    expect(agent.migrateLegacyLedger).toBeUndefined();
   });
 });
+

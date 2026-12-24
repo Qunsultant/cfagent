@@ -197,7 +197,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`run:\$\{/g),
       "run: templates: a new one is a new run-id mint outside the leaf",
-    ).toBe(3);
+    ).toBe(2); // #7530 DO-exit: one run: reassembly template retired with its DO adapter
   });
 
   it("P02 job: goal-run descriptors + stage addresses only (10)", () => {
@@ -459,7 +459,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`research:/g),
       "research: templates: a new one is a new research-id mint outside the leaf",
-    ).toBe(16);
+    ).toBe(15); // #7530 DO-exit: one research: template retired with its DO adapter
   });
 
   it("P12 saga- family is exactly 7", () => {

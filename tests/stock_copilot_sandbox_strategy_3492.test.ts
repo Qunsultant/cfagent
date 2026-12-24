@@ -14,7 +14,17 @@ import {
   runStrategyInSandbox,
 } from "../src/services/stockCopilotStrategySandbox";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import { createSandboxWorkerExecutor, handleSandboxA2A, handleSandboxHttpRequest } from "../src/agents/sandboxA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SandboxAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSandboxWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSandboxHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSandboxA2A(env, body);
+  }
+}
 
 function stripJsonc(src: string): string {
   let out = "";
@@ -214,29 +224,15 @@ describe("Wrangler Containers Configuration & SandboxAgent Readiness (#3492)", (
     expect(wrangler.containers).toBeUndefined();
     expect(raw).toContain('"max_instances": 1');
     expect(raw).toContain('"instance_type": "lite"');
-    expect(raw).toContain('"SANDBOX_AGENT"');
+    // #8143: SANDBOX_AGENT binding retired (v21); no sandbox DO remains.
+    expect(raw).not.toContain('"name": "SANDBOX_AGENT"');
   });
 
-  it("SandboxAgent binds container when available on ctx", () => {
-    const container = {
-      running: true,
-      exec: async () => ({
-        exitCode: 0,
-        output: async () => ({
-          exitCode: 0,
-          stdout: new Uint8Array([111, 107]),
-          stderr: new Uint8Array([]),
-        }),
-      }),
-    };
-    const ctx = {
-      id: { toString: () => "sandbox-1" },
-      container,
-    } as any;
-    const agent = new SandboxAgent(ctx, {} as any);
+  it("sandbox Worker executor stays degraded: no container can bind (#8143)", () => {
+    const agent = new SandboxAgent({ id: { toString: () => "sandbox-1" } } as any, {} as any);
     const status = agent.sandboxStatus();
-    expect(status.backendConfigured).toBe(true);
-    expect(status.degraded).toBe(false);
+    expect(status.backendConfigured).toBe(false);
+    expect(status.degraded).toBe(true);
   });
 });
 

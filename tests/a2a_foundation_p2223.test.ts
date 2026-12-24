@@ -118,11 +118,11 @@ describe("A2A resolution map (#2223 slice 1)", () => {
     expect(resolveA2AInstanceName(resolution!, "trading", {} as never)).toBe("trading");
   });
 
-  it("payments carries no instance override — the URL name is the instance (parity)", () => {
+  it("payments is a Worker surface (#8143): workerHandler, no binding, no instance", () => {
     const resolution = resolveA2AAgent("payments");
-    expect(resolution!.binding).toBe("PAYMENTS_AGENT");
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("payments");
     expect(resolution!.instanceName).toBeUndefined();
-    expect(resolveA2AInstanceName(resolution!, "payments", {} as never)).toBe("payments");
   });
 
   it("unknown names do not resolve — including qa (no on-demand executor, SURVEY §6.5)", () => {
@@ -220,12 +220,13 @@ describe("A2A dispatcher resolves through the map (#2223 slice 1)", () => {
     expect(stubCalls).toHaveLength(1);
   });
 
-  it("payments reaches the stub check and 500s exactly as today (handler is a later slice)", async () => {
-    const { env, idFromNameCalls } = makeA2aEnv();
+  it("payments dispatches in the Worker (#8143): no DO instance resolved, unknown op refused by name", async () => {
+    const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
     const res = await handleA2A(postA2a("/a2a/payments", "test-token"), env);
-    expect(res.status).toBe(500);
-    expect(await res.text()).toContain("Agent does not expose handleA2A");
-    expect(idFromNameCalls).toEqual([{ binding: "PAYMENTS_AGENT", name: "payments" }]);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("unknown_operation");
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
   it("unknown name with a valid token 404s at resolution; with a wrong token it 401s first", async () => {

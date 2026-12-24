@@ -10,7 +10,7 @@
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
 import { createD1BudgetCheckPort } from "../adapters/do";
-import { GUARD_ALLOWLIST } from "../../../agents/payments-agent";
+import { GUARD_ALLOWLIST } from "../../../agents/payments/workerExecutor";
 import type { BudgetCheckPort } from "../ports/budget";
 
 export const scheduledAgentBudgetService = {

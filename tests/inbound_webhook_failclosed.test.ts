@@ -26,6 +26,7 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import { verifyHmacSha256Signature, verifySlackSignature } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo
@@ -134,7 +135,7 @@ describe("processTradingViewAlert — secret configuration gate (#140)", () => {
   });
 
   it("configured + valid signature: alert accepted and an order draft created", async () => {
-    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST" } as unknown as Env;
+    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST", AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const sig = await computeHmacSha256Hex(SECRET, BODY);
     const res = await svc.processTradingViewAlert(BODY, { "X-TradingView-Signature": sig });
@@ -145,7 +146,7 @@ describe("processTradingViewAlert — secret configuration gate (#140)", () => {
   });
 
   it("configured + invalid signature: 401, nothing persisted", async () => {
-    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST" } as unknown as Env;
+    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST", AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const res = await svc.processTradingViewAlert(BODY, { "X-TradingView-Signature": "0".repeat(64) });
 
@@ -194,7 +195,7 @@ describe("processETradeBrokerWebhook — secret configuration gate (#140)", () =
   });
 
   it("configured + valid signature: fill processed and the order becomes executed", async () => {
-    const env = { ETRADE_WEBHOOK_SECRET: SECRET } as Env;
+    const env = { ETRADE_WEBHOOK_SECRET: SECRET, AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const sig = await computeHmacSha256Hex(SECRET, fillBody);
     const res = await svc.processETradeBrokerWebhook(fillBody, { "X-ETrade-Signature": sig });
@@ -205,7 +206,7 @@ describe("processETradeBrokerWebhook — secret configuration gate (#140)", () =
   });
 
   it("configured + invalid signature: 401 and the stored order is untouched", async () => {
-    const env = { ETRADE_WEBHOOK_SECRET: SECRET } as Env;
+    const env = { ETRADE_WEBHOOK_SECRET: SECRET, AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const res = await svc.processETradeBrokerWebhook(fillBody, { "X-ETrade-Signature": "0".repeat(64) });
 

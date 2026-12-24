@@ -14,7 +14,7 @@ that inventory here, with every site mapped to its remediation slice.
 
 Location note (owner-directed exception for this program's scan reports ONLY):
 this report lives in `docs/compliance/`, not the usual
-`docs/architecture/security/`. The file name carries the parent issue number.
+`docs/architecture/domains/security/`. The file name carries the parent issue number.
 
 ## Directive (owner, 2026-10-26, verbatim in substance)
 

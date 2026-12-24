@@ -24,11 +24,11 @@ composable — and make it prominent in this record. Its account lives in
 [`supraexp.md`](supraexp.md).
 **Docs home:** `docs/supra/` is the home for Supra capability docs going forward
 (moved here from `docs/architecture/enterprise/` and `docs/operations/` by #6947);
-the agentic engine accounts stay in `docs/architecture/agentic/` as linked neighbours.
+the agentic engine accounts stay in `docs/architecture/domains/agentic/` as linked neighbours.
 **Governing neighbours (linked, never duplicated):** the IROS target system and its
 technology needs live in [`agentic-IROS.md`](../architecture/enterprise/agentic-IROS.md); the execution engine
-account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md);
-the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/agentic/job-system.md).
+account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md);
+the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/domains/agentic/job-system.md).
 This document owns only the SupraLab/SupraHub capability naming, the capability map,
 and how the capabilities relate.
 
@@ -389,7 +389,7 @@ Divergences flagged by name, not silently adopted:
 ## 5. SupraFlo execution model (summary)
 
 The full capability account is [`supraflo.md`](supraflo.md); the engine account is
-[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
 This is the naming-level summary.
 
 - **j-stack core:** `JobPipelineControl` (engine) + stage runner + journal ports +

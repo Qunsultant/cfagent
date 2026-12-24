@@ -23,7 +23,7 @@ the underlying stack. The blueprint contains no portability
 language; this ADR supplies it, following the same discipline as
 ADR 0002 (D1 as one adapter behind a storage port).
 
-The screener capability doc (`docs/architecture/application/
+The screener capability doc (`docs/architecture/domains/application/
 screener.md` §8.1) states that `screenerEvents.ts` +
 `screenerPublishers.ts` already implement an async event bus
 where delivery modules subscribe to `screener.completed` and

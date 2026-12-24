@@ -12,7 +12,7 @@ Screener executions run synchronously inside request handlers:
 routes await the full scan and hold the request open, coupling
 user-facing latency to scan duration and losing the run if the
 request dies mid-scan. The ABoK Target State Blueprint (§19,
-Top-10 item 1; `docs/architecture/blueprints/abok-target-blueprint.md`
+Top-10 item 1; `docs/architecture/foundations/blueprints/abok-target-blueprint.md`
 §12 "Adoption of Cloudflare Workflows for Long-Running Screener
 Pipelines", Status Approved — note: this is the blueprint's own
 numbering, NOT `docs/architecture/adr/integration/0003-messaging-port.md`

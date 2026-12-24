@@ -823,14 +823,14 @@ those standards where necessary").
 - Surveys/research: `docs/architecture/survey`.
 - Code: per `gitops.md`, `standards.md` (GoF, SOLID, GRASP, 15-factor,
   AOP, OTEL), full stack (UX, Chat, Service layer, API layer, MCP layer,
-  Data layer), `docs/architecture/code`.
+  Data layer), `docs/architecture/domains/code`.
 - SupraStack updates: `docs/supra/`.
 
 (All paths verified to exist 2026-12-01. The investment platform already
 lives in `docs/supra/hubs/README.md` — CIO, Investment and portfolio
 platform; CFO row covers FinOps and investment appraisal. The
 platform-plan already lives in
-`docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
+`docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
 — 2,129 lines, the target architecture.)
 
 ### 7.6 Plan contents
@@ -844,7 +844,7 @@ per enhancement.
 
 - Industry standards, best practices, approaches: design by contract,
   design thinking, systems thinking, etc.
-- Tech stack: libraries first before custom code (`docs/technology`).
+- Tech stack: libraries first before custom code (`docs/architecture/foundations/technology`).
 - Architectural layers: platform-first, agentic first, workflow first, UX
   first, ADD.md, multi-tenant, etc.
 - Design: components, services, API, MCP, UX, chat/agents, webhooks.
@@ -888,7 +888,7 @@ people remember:
   verification** — every surface a person sees renders conforming, and
   the checklist is what proves it. The way is catalogued in
   [`suprahub.md`](suprahub.md) §11 (supraexp-SW-1); the checklist lives at §8 of
-  `docs/architecture/UX/consistent-ux-standards-and-patterns.md`.
+  `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md`.
   Change pack:
   `~/workspace/docs/cfagent-supraway-numbering-and-conforming-surface.md`
   (issue #7266, PR #7269).
@@ -1189,13 +1189,13 @@ not resolve.
   SupraTik.
 - Architecture: `docs/architecture/enterprise/ADD.md` (15-factor, AOP,
   OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
-  §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
+  §22. Standards: `docs/architecture/domains/code/` + `standards.md` (GoF,
   SOLID, GRASP, 15-factor, AOP, OTEL).
 - Platforms and gaps: `docs/supra/hubs/README.md` (investment
   platform: CIO row). Target architecture:
-  `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
+  `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad
-  hoc; G3/G5/G6 open). Tech stack: `docs/technology/` (libraries first).
+  hoc; G3/G5/G6 open). Tech stack: `docs/architecture/foundations/technology/` (libraries first).
 - Framework survey: page "Framework Process Taxonomy — Findings"
   (artifact `framework-process-taxonomy-findings`, kept under the One-Way
   program goal); full report at
@@ -1234,7 +1234,7 @@ governing document named. Approved status applies to every row.
 | Data layer Drizzle, schema single source of truth | Data-layer way (suprarec-SW-3): drizzle-kit generate only, never hand-written migrations, no row copies | Drizzle schema + externalized DDL/DML; migration reconciler; data-layer pins |
 | Get off DO; no deterministic code in agents/DOs | Reside (supraflo-SW-6), deterministic (supraflo-SW-7), agentic (suprasyn-SW-2) | DO boundary gate tests; run-record residency field |
 | Full-stack, platform-wide, permanent only | Singular responsibility and implementation (suprahub-SW-1); §7.2 no one-off changes | Governance gate singularity question; §15 report naming the one home and every surface touched |
-| Deprecation in place, rename `.deprecated.ts`, never delete | gitops §22 (governing document); deprecation ledger `docs/architecture/transition/deprecations.md` | Policy Gate no-deletion check (i) and deprecation completeness check (j) |
+| Deprecation in place, rename `.deprecated.ts`, never delete | gitops §22 (governing document); deprecation ledger `docs/architecture/planning/transition/deprecations.md` | Policy Gate no-deletion check (i) and deprecation completeness check (j) |
 | One responsibility per class/file; line budget | Singular responsibility (suprahub-SW-1); split-on-touch (suprahub-SW-7) | File-size census pin (defined, suprahub-SW-7) |
 | Split-on-touch | suprahub-SW-7 | File-size census pin + Policy Gate diff check (defined) |
 | Move-on-touch | suprahub-SW-8 | Layout census pin (defined) |

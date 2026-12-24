@@ -93,7 +93,7 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
-**DO-exit D1 adapters (#7530):** `src/supra/supraexe/adapters/d1LadderStateAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/supraexe/adapters/d1LadderStateAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 - #8059 broker seed rows still sit in `src/supra/supraexe/seeds/brokers.ts`,
   predating the 2026-12-22 decision; broker definitions belong with the
   SupraTap broker adapters and SupraReg catalogue metadata. Correcting the

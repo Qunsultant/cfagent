@@ -443,14 +443,14 @@ original is deprecated and archived out of docs/ to archive/
 (paths mirrored). No deletions.
 
 Fold into this document (agent design duplicates):
-- docs/architecture/agentic/agent-as-a-service.md
-- docs/architecture/agentic/agent-capabilities.md
-- docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md
-- docs/architecture/agentic/agents-sdk-conformance-matrix.md
-- docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md
-- docs/architecture/agentic/doors-and-layers.md
-- docs/architecture/agentic/multi-turn-agentic-workflows.md
-- docs/architecture/agentic/think-or-DO.md
+- docs/architecture/domains/agentic/agent-as-a-service.md
+- docs/architecture/domains/agentic/agent-capabilities.md
+- docs/architecture/domains/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md
+- docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md
+- docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md
+- docs/architecture/domains/agentic/doors-and-layers.md
+- docs/architecture/domains/agentic/multi-turn-agentic-workflows.md
+- docs/architecture/domains/agentic/think-or-DO.md
 - docs/agents/agentic-architecture.md
 - docs/agents/agentic-transformation.md
 - docs/agents/think-conformance.md

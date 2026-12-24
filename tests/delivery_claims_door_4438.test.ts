@@ -34,7 +34,7 @@ import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedData
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
 import { buildDeliverJobRegistry, runDeliverJob, DELIVER_APPLY_STEP, registerDeliverStep } from "@supra/pub/jobs";
-import { createDeliveryClaimsDoor, createDoorDeliverySuppressor, type DeliveryClaimsDoor } from "@supra/pub/delivery";
+import { createD1DeliverySuppressor } from "@supra/pub";
 import {
   createAsyncDeliverySuppressor,
   createDeliverySuppressor,
@@ -76,32 +76,6 @@ class RecordingAsyncStore implements AsyncDeliverySuppressionStore {
         return `${runId} -> ${destination}`;
       })
       .sort();
-  }
-}
-
-/** A fake orchestrator door over one shared set: the durable table double. */
-class FakeClaimsDoor implements DeliveryClaimsDoor {
-  readonly claimed = new Set<string>();
-  readonly calls: Array<{ op: string; runId: string; destination: string }> = [];
-  private pairKey(runId: string, destination: string): string {
-    return JSON.stringify([runId, destination]);
-  }
-  async tryClaimDelivery(input: { runId: string; destination: string }) {
-    const key = this.pairKey(input.runId, input.destination);
-    this.calls.push({ op: "tryClaim", ...input });
-    if (this.claimed.has(key)) return { claimed: false, ...input };
-    this.claimed.add(key);
-    return { claimed: true, ...input };
-  }
-  async wasClaimedDelivery(input: { runId: string; destination: string }) {
-    const key = this.pairKey(input.runId, input.destination);
-    this.calls.push({ op: "wasClaimed", ...input });
-    return { claimed: this.claimed.has(key), ...input };
-  }
-  async releaseDeliveryClaim(input: { runId: string; destination: string }) {
-    const key = this.pairKey(input.runId, input.destination);
-    this.calls.push({ op: "release", ...input });
-    this.claimed.delete(key);
   }
 }
 
@@ -226,6 +200,12 @@ async function seededWorld() {
   return { generatedStore, deliveryStore, registry };
 }
 
+/** #7884: claims are D1 mas_delivery_claims in every residency. */
+function d1World() {
+  const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
+  return { env, suppressor: createD1DeliverySuppressor(env) };
+}
+
 describe("async suppressor seam (#4438)", () => {
   it("claims once, holds the second claim, releases on demand — the sync discipline, async backing", async () => {
     const store = new RecordingAsyncStore();
@@ -248,78 +228,30 @@ describe("async suppressor seam (#4438)", () => {
   });
 });
 
-describe("claims door handler, orchestrator side (#4438)", () => {
-  it("claims into the sync suppressor and names the claimed pair", async () => {
-    const sync = createDeliverySuppressor();
-    const door = createDeliveryClaimsDoor(sync);
-    const first = await door.tryClaimDelivery({ runId: "run-1", destination: "slack" });
-    expect(first).toEqual({ claimed: true, runId: "run-1", destination: "slack" });
-    const second = await door.tryClaimDelivery({ runId: "run-1", destination: "slack" });
-    expect(second).toEqual({ claimed: false, runId: "run-1", destination: "slack" });
-    expect(
-      await door.wasClaimedDelivery({ runId: "run-1", destination: "slack" }),
-    ).toEqual({ claimed: true, runId: "run-1", destination: "slack" });
-    await door.releaseDeliveryClaim({ runId: "run-1", destination: "slack" });
-    expect(
-      await door.wasClaimedDelivery({ runId: "run-1", destination: "slack" }),
-    ).toEqual({ claimed: false, runId: "run-1", destination: "slack" });
-  });
-
-  it("two handlers over one store share claims — the door is one table, not one instance", async () => {
-    const sync = createDeliverySuppressor();
-    const first = createDeliveryClaimsDoor(sync);
-    const second = createDeliveryClaimsDoor(sync);
-    expect(
-      (await first.tryClaimDelivery({ runId: "run-1", destination: "slack" })).claimed,
-    ).toBe(true);
-    expect(
-      (await second.tryClaimDelivery({ runId: "run-1", destination: "slack" })).claimed,
-    ).toBe(false);
-  });
-});
-
-describe("door-backed suppressor, caller side (#4438)", () => {
-  it("delegates with the canonical pairs and resolves the door lazily, once", async () => {
-    const door = new FakeClaimsDoor();
-    let resolutions = 0;
-    const suppressor = createDoorDeliverySuppressor(() => {
-      resolutions += 1;
-      return door;
-    });
-    expect(resolutions).toBe(0);
+describe("D1 claims suppressor (#7884, door deleted)", () => {
+  it("claims once, holds the second, releases — one D1 table", async () => {
+    const { suppressor } = d1World();
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
-    expect(resolutions).toBe(1);
-    expect(door.calls).toEqual([
-      { op: "tryClaim", runId: "run-1", destination: "slack" },
-      { op: "tryClaim", runId: "run-1", destination: "slack" },
-    ]);
     expect(await suppressor.wasClaimed("run-1", "slack")).toBe(true);
     await suppressor.release("run-1", "slack");
-    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
-    expect(resolutions).toBe(1);
+    expect(await suppressor.wasClaimed("run-1", "slack")).toBe(false);
   });
 
-  it("a restart — a fresh suppressor over the same door — does not re-send", async () => {
-    const door = new FakeClaimsDoor();
-    const before = createDoorDeliverySuppressor(() => door);
-    expect(await before.tryClaim("run-1", "slack")).toBe(true);
-    // The restart: a new suppressor instance, same door (same table).
-    const after = createDoorDeliverySuppressor(() => door);
+  it("a restart — a fresh suppressor over the same D1 — does not re-send", async () => {
+    const { env, suppressor } = d1World();
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
+    const after = createD1DeliverySuppressor(env);
     expect(await after.tryClaim("run-1", "slack")).toBe(false);
     expect(await after.wasClaimed("run-1", "slack")).toBe(true);
   });
 });
 
-describe("deliver run over the door (#4438)", () => {
+describe("deliver run over D1 claims (#4438)", () => {
   it("a pre-claimed pair suppresses without sending, and the result names the claim pair", async () => {
     const { generatedStore, deliveryStore, registry } = await seededWorld();
-    const door = new FakeClaimsDoor();
-    await door.tryClaimDelivery({
-      runId: "deliver-1",
-      destination: deliveryDestinationFor("slack"),
-    });
-    const suppressor = createDoorDeliverySuppressor(() => door);
+    const { suppressor } = d1World();
+    await suppressor.tryClaim("deliver-1", deliveryDestinationFor("slack"));
     const spy = spySenders();
     const result = await runDeliverJob(
       registry,
@@ -338,8 +270,7 @@ describe("deliver run over the door (#4438)", () => {
 
   it("a fresh run sends and reports no suppressed claims", async () => {
     const { generatedStore, deliveryStore, registry } = await seededWorld();
-    const door = new FakeClaimsDoor();
-    const suppressor = createDoorDeliverySuppressor(() => door);
+    const { suppressor } = d1World();
     const spy = spySenders();
     const result = await runDeliverJob(
       registry,
@@ -352,10 +283,9 @@ describe("deliver run over the door (#4438)", () => {
     expect(result.suppressedClaims).toEqual([]);
   });
 
-  it("a failed send releases through the door — the pair retries on the next run", async () => {
+  it("a failed send releases the D1 claim — the pair retries on the next run", async () => {
     const { generatedStore, deliveryStore, registry } = await seededWorld();
-    const door = new FakeClaimsDoor();
-    const suppressor = createDoorDeliverySuppressor(() => door);
+    const { suppressor } = d1World();
     const failing = {
       calls: { webhook: [] as unknown[] },
       senders: {
@@ -373,10 +303,7 @@ describe("deliver run over the door (#4438)", () => {
     );
     expect(r1.status).toBe("failed"); // every attempted channel failed: the one pair
     expect(
-      (await door.wasClaimedDelivery({
-        runId: "deliver-1",
-        destination: deliveryDestinationFor("webhook"),
-      })).claimed,
+      await suppressor.wasClaimed("deliver-1", deliveryDestinationFor("webhook")),
     ).toBe(false);
     const retry = spySenders();
     const r2 = await runDeliverJob(
@@ -397,12 +324,8 @@ describe("deliver run over the door (#4438)", () => {
 
   it("the deliver step forwards the async suppressor and surfaces the suppression in its output and descriptor", async () => {
     const { generatedStore, deliveryStore, registry } = await seededWorld();
-    const door = new FakeClaimsDoor();
-    await door.tryClaimDelivery({
-      runId: "step-run-1",
-      destination: deliveryDestinationFor("slack"),
-    });
-    const suppressor = createDoorDeliverySuppressor(() => door);
+    const { suppressor } = d1World();
+    await suppressor.tryClaim("step-run-1", deliveryDestinationFor("slack"));
     const stepRegistry = new JobStepRegistry();
     registerDeliverStep(stepRegistry, {
       registry,
@@ -435,35 +358,22 @@ describe("deliver run over the door (#4438)", () => {
 });
 
 describe("workflow residency wiring (#4438, #6699)", () => {
-  it("the workflow residency's suppressor claims through D1, never the orchestrator door", async () => {
-    const door = new FakeClaimsDoor();
-    let gets = 0;
-    const namespace = {
-      idFromName: (name: string) => `id:${name}`,
-      get: () => {
-        gets += 1;
-        return door;
-      },
-    };
-    const env = {
-      AGENT_DB: new MockD1Database(),
-      ORCHESTRATOR_AGENT: namespace,
-    } as unknown as Env;
+  it("the workflow residency's suppressor claims through D1, never a DO door", async () => {
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const suppressor = createWorkflowDeliveryClaimsSuppressor(env);
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
     expect(await suppressor.wasClaimed("run-1", "slack")).toBe(true);
     await suppressor.release("run-1", "slack");
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
-    expect(gets).toBe(0);
-    expect(door.calls).toHaveLength(0);
   });
 
   it("an unbound AGENT_DB fails the first claim closed with a named error, never a silent send", async () => {
     const env = {} as unknown as Env;
     const suppressor = createWorkflowDeliveryClaimsSuppressor(env);
-    await expect(suppressor.tryClaim("run-1", "slack")).rejects.toThrow(
-      /DELIVERY_CLAIMS_D1_UNBOUND/,
-    );
+    await expect(suppressor.tryClaim("run-1", "slack")).rejects.toMatchObject({
+      code: "FAILURE_SETTINGS_STORE_UNAVAILABLE",
+      context: { reason: expect.stringContaining("DELIVERY_CLAIMS_D1_UNBOUND") },
+    });
   });
 });

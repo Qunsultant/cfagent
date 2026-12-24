@@ -15,7 +15,7 @@
  * requires the new row's census disposition and reason, stated in the PR
  * that does it.
  *
- * Counting rule (from `docs/architecture/survey/context-survey-rca-plan.md`
+ * Counting rule (from `docs/architecture/survey/platform/context-survey-rca-plan.md`
  * §0, quoted):
  * > A definition is a named `type`/`interface` whose name contains
  * > `Context`, or a named config/port/file-backed object that functions as
@@ -31,7 +31,7 @@
  * Seed numbers (re-derived on the PR base by exhaustive re-measurement,
  * NOT copied from the `3e516f1c` survey — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
- * `docs/architecture/survey/6528-census-seed.md`):
+ * `docs/architecture/survey/platform/6528-census-seed.md`):
  * - app-created: 211 = 132 itemized `*Context` rows (this baseline) − 2
  *   alias rows (`BrokerOrderRouteContext`, `HuntAppContext` — type aliases,
  *   not shapes) − 2 config-named rows (counted inside the 77 instead) + 1
@@ -417,6 +417,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
   "config/deployment-rollout.json",
+  "config/doc-sync-map.json", // #8255 Policy Gate doc-sync map (process config, not a runtime context)
   "config/idp-profile.json",
   "src/supra/supratik/config/job-catalogue.json",
   "config/lifecycle-defaults.json",
@@ -666,7 +667,7 @@ describe("universal context census (#6528 Phase 1)", () => {
       offenders,
       "new *Context definition(s) must reuse the existing context for the question, " +
         "or be recorded in the census with a disposition + reason in the same PR — see #6528 and " +
-        "docs/architecture/survey/context-survey-rca-plan.md §0",
+        "docs/architecture/survey/platform/context-survey-rca-plan.md §0",
     ).toEqual([]);
   });
 
@@ -743,9 +744,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(28) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json, #8018 +stock-screener-delivery.json;
-    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(28);
+    // Derived invariant (#8168): config JSON on disk == catalogue, no hand count.
+    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json")).sort();
+    expect(jsonOnDisk).toEqual(CONFIG_JSON_FILES.map((f) => f.replace("config/", "")).sort());
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

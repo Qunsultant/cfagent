@@ -3,7 +3,7 @@
  * and runtime-configurable Broker / Asset-Type / Account-Type Registry Manager.
  *
  * Built strictly from `src/client/components/ui` primitives with token-only
- * styling (`docs/architecture/UX/ux-architecture.md` §20), synced with
+ * styling (`docs/architecture/domains/UX/ux-architecture.md` §20), synced with
  * `/api/broker/account-binding` and the `broker_account_binding` chat tool.
  */
 import React, { useEffect, useState } from "react";

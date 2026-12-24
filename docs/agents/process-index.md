@@ -8,6 +8,10 @@
 - [`fleet-memory/clo-arsi.md`](fleet-memory/clo-arsi.md) — temporary per-lane input to the fleet memory consolidation: CLO-arsi lane role, daily process, platform rulings and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 - [`fleet-memory/cto-mbshr.md`](fleet-memory/cto-mbshr.md) — temporary per-lane input to the fleet memory consolidation: CTO-mbshr lane role, programmes, boundaries and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 
+## Local deployment
+
+- Pristine local reset (#8407): `scripts/reset-pristine.ps1` (Windows) / `scripts/reset-pristine.sh` — anyone deploying locally runs one command to remove containers+volumes, pull latest main, rebuild, and wait for health. Migrations are CDO Drizzle Kit only on the fresh database; no legacy adoption or convergence.
+
 ## GitHub delivery
 
 - [`gitops.md`](gitops.md) — GitHub activity only: issues, branches, PRs, CI, merge queue, releases, lane labels, Policy Gate enforcement. Non-GitHub sections are pointers to their process documents below.
@@ -44,7 +48,7 @@
 | supraone.md | docs/supra/ | communication, collaboration, coordination |
 | governance-v2.md | merged into governance-checklist.md, original archived | consolidation |
 | gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
-| rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |
+| rca-aapl-bracket-order-3812.md | docs/architecture/survey/application/ | incident survey |
 | options-report-inventory.md | docs/architecture/product/ | product inventory |
 | product-architecture.md | docs/architecture/product/ | product architecture |
 | think-conformance.md, think-roles-decision.md | docs/architecture/agentic/ | architecture decisions |

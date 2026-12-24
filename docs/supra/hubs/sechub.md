@@ -242,7 +242,7 @@ key fails closed) — check whether #6819 can close.
 - Security-out-of-DO program: #6803 (Phase 0 #6804; slices #6837, #6989, #7036,
   #7080, #7126, #7143, #7173)
 - Security Hub service catalog (12 services):
-  `docs/architecture/security/sechub-architecture.md`
+  `docs/architecture/domains/security/sechub-architecture.md`
 - IAAA epic: #945; DID program: #5066; Observability: #5080
 - One-Way process: #7048 (CPO); SupraSec One-Way parent #7066
 - Platform definition: `docs/supra/suprahub.md`; capability owners:

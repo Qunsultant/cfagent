@@ -197,6 +197,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-1");
     const cid = await createReportConfirmation(
       undefined, undefined, dispatch, TTL_MS,
@@ -218,6 +219,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-2");
     const cid = await createReportConfirmation(
       undefined, undefined, dispatch, TTL_MS,
@@ -239,6 +241,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-3");
     const cid = await createReportConfirmation(
       undefined, undefined, dispatch, TTL_MS,
@@ -259,6 +262,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-4");
     await dispatch.reportConfirmationStore!.insertConfirmation({ id: "rc_legacy_alice", kind: "email", payloadJson: JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }), status: "pending", createdAt: new Date().toISOString(), reportId: reportId, createdBy: null });
     const audits: string[] = [];
@@ -274,6 +278,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-5");
     await dispatch.reportConfirmationStore!.insertConfirmation({ id: "rc_legacy_bob", kind: "email", payloadJson: JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }), status: "pending", createdAt: new Date().toISOString(), reportId: reportId, createdBy: null });
     const audits: string[] = [];
@@ -295,6 +300,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     await dispatch.reportConfirmationStore!.insertConfirmation({ id: "rc_legacy_orphan", kind: "email", payloadJson: JSON.stringify({ recipient: "nobody@example.com", title: "T", fileName: "r.xlsx" }), status: "pending", createdAt: new Date().toISOString(), reportId: null, createdBy: null });
     const audits: string[] = [];
     const { req, url, path } = confirmReq("alice", "rc_legacy_orphan", "approved");
@@ -309,6 +315,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
+    await dispatch.reportConfirmationStore?.ensureSchema();
     const audits: string[] = [];
     const { req, url, path } = confirmReq("alice", "rc_nope", "approved");
     const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");

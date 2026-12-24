@@ -12,7 +12,7 @@
 -- idempotently (DDL-only, #7654: no seed DML in migrations);
 -- the FK parent rows are backfilled insert-missing by the one
 -- seeding mechanism (seedingJob). No runtime DDL: this runs
--- pre-deploy / Docker startup via predeploy-d1-migrate.
+-- pre-deploy / Docker startup via drizzle-kit migrate.
 CREATE TABLE IF NOT EXISTS `job_enriched_datasets` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` text NOT NULL,

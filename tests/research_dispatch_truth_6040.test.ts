@@ -205,7 +205,7 @@ describe("Issue #6040 — the Copilot research door is retired, not left hollow"
 
   it("records the retirement in the single deprecation ledger", () => {
     const ledger = readFileSync(
-      join(REPO, "docs/architecture/transition/deprecations.md"),
+      join(REPO, "docs/architecture/planning/transition/deprecations.md"),
       "utf8",
     );
     expect(ledger).toContain("meshResearchDoor.deprecated.ts");

@@ -409,9 +409,9 @@ For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/technology/tech-standards.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/architecture/foundations/technology/tech-standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/compliance/anti-drift.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/architecture/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/architecture/domains/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
 
 ## Agentic design (docs/agents)
 Allocation is a decision, not a default — do NOT turn every service into an agent.
@@ -795,7 +795,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 ## Checklist
 - [ ] Required checks green on the current merge with `main`
 - [ ] Pins my change alters are updated in this PR (gitops §7)
-- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/UX/ux-architecture.md §20)
+- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/domains/UX/ux-architecture.md §20)
 - [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Any new deprecation names what superseded it (gitops §22, gate check (j))
@@ -875,7 +875,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 - Request the appropriate code owners.
 - Address substantive comments.
 - Do not equate silence with approval.
-- Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
+- Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/foundations/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
 - Do not self-approve where independent review is required.
 - Revalidate approvals after material changes according to repository policy.
 - Keep review discussions factual and evidence-backed.
@@ -997,7 +997,7 @@ A failed required deployment remains blocking; an intentional, documented approv
 
 ## 11. Merge policy and parallel execution
 
-Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/domains/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
 
 ### Before merge
 
@@ -1097,7 +1097,10 @@ When the same change lands on `main` through another PR first (parallel lanes, �
 4. Reconcile the issue from the landed PR (completion report, checklist state).
 5. **Make the retirement automatic — declare `Supersedes #<old PR>` (#8112).**
    The successor PR body carries a structured declaration line,
-   `Supersedes #<old PR>` (one per superseded PR). Automation in
+   `Supersedes #<old PR>` (one per superseded PR; the sentence-start
+   list form `Supersedes #a/#b/#c (reason)` is also parsed, as merged
+   successors wrote it and a line-start-only parser silently dropped
+   the declaration). Automation in
    `.github/workflows/pr-closed.yml` does the rest, with no manual per-PR
    decision in the normal path:
    - At successor open/reopen/edit, the `label-superseded` job labels each
@@ -1140,7 +1143,15 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      patches from paginated pulls/files and content via the git blob
      API (compare 300-file / contents 1MB caps never truncate proof).
      Security/money `obsolete-import` needs the approved equivalence
-     claim like `deleted`/`obsolete`.
+     claim like `deleted`/`obsolete`; mixed obsolete+rewire classifies
+     as `obsolete-import` (any absent symbol trips the gate, incl.
+     checkout/monetization/cfpay/paid/charge paths), the proposer must
+     be authenticated by their own `Obsolete-Proposal: path=…
+     equivalence=…` comment (free-text `proposed-by=` proves nothing),
+     census keys are full parsed keys (tuple both elements, count
+     assertions keyed by site+matcher, substring never matches),
+     same-site anchors must be adjacent to the delta and unique, and
+     patch-null files backfill via compare then blob-text diff.
    - **Joint successors** (content landed through several PRs, e.g.
      #7813 via #8242 + #8296): declare the set with a structured
      `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
@@ -1163,6 +1174,13 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      (#8346, 677 files) overflowed `MAX_ARG_STRLEN` via
      `jq --argjson` and crashed `close-superseded` silently; a
      bundle-builder failure must fail closed with a held alert.
+   - Rejected work (delta intentionally discarded, e.g. owner order;
+     no successor, no absorption) closes via a structured
+     `Closure-Disposition: rejected reason=<why>` comment authored by
+     a repo MEMBER/OWNER other than the PR author, verified by
+     `verify_pr_closure.py --closure-disposition` in the watchdog.
+     The proof/disposition path is not gated on any label. A label or
+     an unstructured comment never lets a rejected closure stand.
    - Manual superseded closure also works: label the old PR `superseded`
      and name the successor in a comment (`Superseded by #<new>` or
      `Content successor: #<new>`), then close. The closure watchdog
@@ -1735,7 +1753,7 @@ implement.
      be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
      add a header marker naming what superseded it, remove it from
      exports/indexes, and record an entry in the single deprecation
-     ledger at `docs/architecture/transition/deprecations.md` (file,
+     ledger at `docs/architecture/planning/transition/deprecations.md` (file,
      date, reason, replacement, consumers at deprecation, deletion
      condition). Deprecated code must not be used.
   3. Move out of the source tree into repo-root `archive/`, original
@@ -1798,7 +1816,7 @@ implement.
   This document is the one place for all rules unless another place is
   justified. Issue bodies record proposals and point here; they are not
   parallel rule homes. Code standards are that justified other place
-  (owner direction 2026-11-08): `docs/architecture/code/` is the
+  (owner direction 2026-11-08): `docs/architecture/domains/code/` is the
   operational home for the standards code must follow. The set states
   each code standard operationally and points to its canonical source;
   it does not copy rule text wholesale, and delivery and process rules

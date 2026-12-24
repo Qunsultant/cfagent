@@ -419,6 +419,10 @@ describe("successor-proof verifier (#8112)", () => {
     };
     const claim = (author: string) => [
       {
+        author: "alice",
+        body: "Obsolete-Proposal: path=src/payments/charge.ts equivalence=successor charges through SupraPay door",
+      },
+      {
         author,
         body: "Obsolete-Evidence: path=src/payments/charge.ts proposed-by=@alice equivalence=successor charges through SupraPay door api_pay_charge with same amount/idempotency semantics",
       },
@@ -459,6 +463,10 @@ describe("successor-proof verifier (#8112)", () => {
     const approved = runProof({
       ...deleted,
       old_comments: [
+        {
+          author: "alice",
+          body: "Obsolete-Proposal: path=src/auth/session.ts equivalence=session handling moved to SupraSec door",
+        },
         {
           author: "carol",
           body: "Obsolete-Evidence: path=src/auth/session.ts proposed-by=@alice equivalence=session handling moved to SupraSec door with same expiry semantics",
@@ -580,6 +588,76 @@ describe("successor-proof verifier (#8112)", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("parses sentence-start Supersedes list declarations (fleet form, #8338)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "supersedes-list-"));
+    const file = path.join(dir, "body.md");
+    fs.writeFileSync(
+      file,
+      "Refs #8125. Supersedes #8228/#8319/#8326/#8336 (stale-base/dirty ancestry).\n" +
+        "Recomposed (supersedes #8148 and #8160, duplicates).\n" +
+        "Dependencies: none; supersedes #8375 (dirty).\n" +
+        "This supersedes #9999 in prose only.\n" +
+        "Superseded #8351 closes only after proof.\n",
+    );
+    try {
+      const stdout = execFileSync(
+        "python3",
+        [scriptPath, "--parse-supersedes", file],
+        { encoding: "utf-8" },
+      );
+      expect(stdout.trim().split("\n")).toEqual([
+        "8228", "8319", "8326", "8336", "8148", "8160", "8375",
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejected disposition: MEMBER approver != PR author passes, self/non-member fails", () => {
+    const runDisposition = (bundle: Record<string, unknown>) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "disposition-"));
+      const file = path.join(dir, "bundle.json");
+      fs.writeFileSync(file, JSON.stringify(bundle));
+      try {
+        const stdout = execFileSync(
+          "python3",
+          [scriptPath, "--closure-disposition", file],
+          { encoding: "utf-8" },
+        );
+        return { status: 0, stdout };
+      } catch (e: any) {
+        return { status: e.status as number, stdout: (e.stdout ?? "").toString() };
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    const comment = (author: string, association: string) => ({
+      author,
+      author_association: association,
+      body: "Closure-Disposition: rejected reason=owner order, no custom convergence",
+    });
+    const ok = runDisposition({
+      old_pr: 8402, old_author: "bdhmrs73",
+      old_comments: [comment("OpenAIMP", "MEMBER")],
+    });
+    expect(ok.status).toBe(0);
+    expect(JSON.parse(ok.stdout).safe_to_close).toBe(true);
+    for (const bad of [
+      comment("bdhmrs73", "MEMBER"),
+      comment("someone", "CONTRIBUTOR"),
+    ]) {
+      const res = runDisposition({
+        old_pr: 8402, old_author: "bdhmrs73", old_comments: [bad],
+      });
+      expect(res.status).toBe(1);
+      expect(JSON.parse(res.stdout).safe_to_close).toBe(false);
+    }
+    const none = runDisposition({
+      old_pr: 8402, old_author: "bdhmrs73", old_comments: [],
+    });
+    expect(none.status).toBe(1);
   });
 
   const evolved = (path: string, overrides: Record<string, unknown> = {}) => ({
@@ -1054,5 +1132,80 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
     });
     expect(sensitive.status).toBe(1);
     expect(sensitive.stdout).toContain("security/money");
+  });
+});
+
+describe("CAIO objection negatives (#8112)", () => {
+  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const run = (patch: string, merge: string, baseText = "") =>
+    JSON.parse(execFileSync("python3", [classifyPath], {
+      input: JSON.stringify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: baseText }),
+      encoding: "utf-8",
+    }));
+  it("mixed obsolete+rewire is obsolete-import (sensitive gate fires)", () => {
+    const out = run(
+      "@@ -1 +1 @@\n+import { Gone, Kept } from './x';\n",
+      "import { Kept } from './y';\nKept();\n",
+    );
+    expect(out.kind).toBe("obsolete-import");
+  });
+  it("census substring/tuple-second/count-site negatives", () => {
+    // key only as substring of another line: not same-key
+    expect(run("@@ -1 +1 @@\n-  count: 41,\n+  count: 48,\n",
+      "  recount: 52,\n")).toEqual({});
+    // tuple second element differs: different key
+    expect(run("@@ -1 +1 @@\n-  ['a', 'b', 41],\n+  ['a', 'b', 48],\n",
+      "  ['a', 'c', 52],\n")).toEqual({});
+    expect(run("@@ -1 +1 @@\n-  ['a', 'b', 41],\n+  ['a', 'b', 48],\n",
+      "  ['a', 'b', 52],\n").kind).toBe("census-evolved");
+    // no_minting count site evolved
+    expect(run("@@ -1 +1 @@\n-  expect(mintingSites).toBe(2);\n+  expect(mintingSites).toBe(3);\n",
+      "  expect(mintingSites).toBe(5);\n").kind).toBe("census-evolved");
+    expect(run("@@ -1 +1 @@\n-  expect(mintingSites).toBe(2);\n+  expect(mintingSites).toBe(3);\n",
+      "  expect(otherSites).toBe(5);\n")).toEqual({});
+  });
+  it("same-site anchor elsewhere (not adjacent) fails", () => {
+    const patch = "@@ -1,4 +1,4 @@\n export function run(\n const z = 1;\n-  cb: OldCb,\n+  cb: NewCb,\n";
+    expect(run(patch, "export function run(\n  cb: NewerCb,\n")).toEqual({});
+  });
+  it("sensitive mixed-rewire + unauthenticated proposer fail; checkout sensitive", () => {
+    const entry = {
+      path: "src/checkout/flow.ts", kind: "import-rewire", successor_prs: [8248],
+      hunks_total: 1, hunks_covered: 1, delta_lines_total: 1, delta_lines_covered: 1,
+      evidence: "import-rewire: all 1 old-delta hunk(s) symbols rewired, obsolete Gone",
+    };
+    const bundle = { ...base, old_files: ["src/checkout/flow.ts"],
+      successor_files: ["src/checkout/flow.ts"], absorption: [entry] };
+    expect(runProof(bundle).status).toBe(1);
+    const unauth = runProof({ ...bundle, old_comments: [{
+      author: "bob",
+      body: "Obsolete-Evidence: path=src/checkout/flow.ts proposed-by=@alice equivalence=same checkout semantics",
+    }]});
+    expect(unauth.status).toBe(1);
+    expect(unauth.stdout).toContain("unauthenticated");
+    const ok = runProof({ ...bundle, old_comments: [
+      { author: "alice", body: "Obsolete-Proposal: path=src/checkout/flow.ts equivalence=same checkout semantics" },
+      { author: "bob", body: "Obsolete-Evidence: path=src/checkout/flow.ts proposed-by=@alice equivalence=same checkout semantics" },
+    ]});
+    expect(ok.status).toBe(0);
+  });
+  it("bundle patch-null backfills from blob texts; genuine delta still fails", () => {
+    const scenario = (mergeContent: string) => runBundleScenario("1", "2", {
+      pulls: {
+        "1": { json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] }, files: ["src/a.ts"] },
+        "2": { json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" }, files: ["src/a.ts"] },
+      },
+      blobs: { "src/a.ts@oldhead": "aaaa", "src/a.ts@mergesha": "bbbb", "src/a.ts@oldbase": "cccc" },
+      contents: {
+        "src/a.ts@oldbase": "const a = 1;\n",
+        "src/a.ts@oldhead": "const a = 1;\nconst feature = 2;\n",
+        "src/a.ts@mergesha": mergeContent,
+      },
+      compare: { files: [{ filename: "src/a.ts", patch: undefined }] },
+    });
+    const absorbed = scenario("const a = 1;\nconst feature = 2;\nconst later = 3;\n");
+    expect(absorbed.absorption.map((a: any) => a.kind)).toContain("successor-evolved");
+    const genuine = scenario("const a = 1;\n");
+    expect(genuine.absorption).toEqual([]);
   });
 });

@@ -46,3 +46,15 @@ export function configuredAppBaseUrl(env: unknown): string | undefined {
   const value = binding(env, "APP_BASE_URL");
   return typeof value === "string" && value ? value : undefined;
 }
+
+/** Slack webhook URL for snap dispatch (undefined when unset). */
+export function slackWebhookUrl(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_WEBHOOK_URL");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Slack signing secret for ingress verification (undefined when unset). */
+export function slackSigningSecret(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_SIGNING_SECRET");
+  return typeof value === "string" && value ? value : undefined;
+}

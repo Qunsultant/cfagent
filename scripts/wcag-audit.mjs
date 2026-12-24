@@ -2,7 +2,7 @@
 /**
  * WCAG 2.2 AA static audit for the client tree (#3830, S7 of #3695).
  *
- * Measures the app against docs/architecture/UX/consistent-ux-standards-and-patterns.md
+ * Measures the app against docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md
  * §2.1 (target size, focus appearance, live regions, accessible naming,
  * reduced motion) plus the token-contrast dimension, which is OWNED by
  * scripts/token-contrast.mjs + tests/ux_token_contrast_drift.test.ts and is

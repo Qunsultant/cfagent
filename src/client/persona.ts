@@ -1,19 +1,32 @@
 /**
  * Persona selection (#7838/#7947): the header selector's one store.
  *
- * Personas and compositions come from the ONE registry
- * (nav-config.json personaCompositions via navConfig.ts); this
- * module only holds the caller's selected persona, persisted in
- * localStorage, default consumer. Nav, sub-menus, Ctrl+K and the
+ * Persona is a PROFILE driven by the caller's ROLES (owner
+ * 2026-12-23, discussed at length): each role sees its menus/tabs
+ * from its composition. The role profile is resolved server-side
+ * (GET /api/platform/nav-availability -> platformContextStore:
+ * platform-admin | tenant-admin | paid | non-paid) and mapped here
+ * to a composition — platform-admin -> admin (full), tenant-admin
+ * -> tenant, paid/non-paid -> consumer. It is not a free settings
+ * toggle and nothing is stored. The header selector only previews
+ * a narrower composition at or below the role ceiling, session
+ * only; it can never widen beyond the caller's roles. Until the
+ * role profile resolves, the full composition shows (view only;
+ * server doors enforce) so existing menus never vanish for an
+ * admin whose profile is still loading. Nav, sub-menus, Ctrl+K and the
  * direct-URL guard all filter through here — one definition,
  * consumed everywhere. Server doors enforce independently
  * (screenerPersona.ts); this filter is the view, not the gate.
  */
 import { useEffect, useState } from "react";
 import {
+  getCachedPlatformContext,
+  usePlatformContext,
+  type PlatformContextResponse,
+} from "./platformContextStore";
+import {
   PERSONA_COMPOSITIONS,
   compositionAvailabilityIds,
-  isPersonaCompositionKey,
   type PersonaCompositionKey,
 } from "./navConfig";
 
@@ -21,39 +34,70 @@ export type PersonaKey = PersonaCompositionKey;
 export const PERSONA_KEYS = Object.keys(
   PERSONA_COMPOSITIONS,
 ) as PersonaKey[];
-export const DEFAULT_PERSONA: PersonaKey = "consumer";
-export const PERSONA_STORAGE_KEY = "cf_persona";
+export const DEFAULT_PERSONA: PersonaKey = "admin";
 export const PERSONA_FORBIDDEN_CODE = "PERSONA_SURFACE_FORBIDDEN";
 
 const listeners = new Set<(persona: PersonaKey) => void>();
+let previewPersona: PersonaKey | null = null;
 
-export function readPersona(): PersonaKey {
-  if (typeof window === "undefined") return DEFAULT_PERSONA;
-  try {
-    const saved = window.localStorage.getItem(PERSONA_STORAGE_KEY);
-    return isPersonaCompositionKey(saved) ? saved : DEFAULT_PERSONA;
-  } catch {
-    return DEFAULT_PERSONA;
+/** Role profile (server-resolved) -> composition ceiling. */
+export function personaForRoleProfile(
+  rolePersona: PlatformContextResponse["persona"] | null | undefined,
+): PersonaKey {
+  switch (rolePersona) {
+    case "platform-admin":
+      return "admin";
+    case "tenant-admin":
+      return "tenant";
+    case "paid":
+    case "non-paid":
+      return "consumer";
+    default:
+      return DEFAULT_PERSONA;
   }
 }
 
+const PERSONA_RANK: Record<PersonaKey, number> = {
+  consumer: 0,
+  tenant: 1,
+  platform: 2,
+  admin: 3,
+};
+
+/** Effective persona: role ceiling, narrowed by session preview. */
+export function effectivePersona(
+  rolePersona: PlatformContextResponse["persona"] | null | undefined,
+  preview: PersonaKey | null = previewPersona,
+): PersonaKey {
+  const ceiling = personaForRoleProfile(rolePersona);
+  if (preview && PERSONA_RANK[preview] < PERSONA_RANK[ceiling]) return preview;
+  return ceiling;
+}
+
+export function readPersona(): PersonaKey {
+  return effectivePersona(getCachedPlatformContext()?.persona);
+}
+
+/** Preview a narrower composition (session only, never stored,
+ * never above the role ceiling). */
 export function writePersona(persona: PersonaKey): void {
-  try {
-    window.localStorage.setItem(PERSONA_STORAGE_KEY, persona);
-  } catch {}
-  for (const listener of listeners) listener(persona);
+  previewPersona = persona;
+  const effective = readPersona();
+  for (const listener of listeners) listener(effective);
 }
 
 export function usePersona(): [PersonaKey, (persona: PersonaKey) => void] {
-  const [persona, setPersona] = useState<PersonaKey>(readPersona);
+  const context = usePlatformContext();
+  const [previewTick, setPreviewTick] = useState(0);
   useEffect(() => {
-    const listener = (next: PersonaKey) => setPersona(next);
+    const listener = () => setPreviewTick((n) => n + 1);
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
     };
   }, []);
-  return [persona, writePersona];
+  void previewTick;
+  return [effectivePersona(context?.persona), writePersona];
 }
 
 /** Availability ids (top + parent:sub) the persona may see. */
@@ -105,4 +149,14 @@ export function personaUrlRefusal(
     code: PERSONA_FORBIDDEN_CODE,
     message: `Surface "${subId ?? tab}" is not in the ${persona} persona composition. Switch persona in the header to view it.`,
   };
+}
+
+/** The caller's role ceiling composition (selector upper bound). */
+export function usePersonaCeiling(): PersonaKey {
+  const context = usePlatformContext();
+  return personaForRoleProfile(context?.persona);
+}
+
+export function personaAtOrBelowCeiling(persona: PersonaKey, ceiling: PersonaKey): boolean {
+  return PERSONA_RANK[persona] <= PERSONA_RANK[ceiling];
 }

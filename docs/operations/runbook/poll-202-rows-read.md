@@ -1,6 +1,6 @@
 # Poll-202 rows-read lens (slice 2.10, #2665)
 
-Answers the doc follow-up at `docs/architecture/business/screener-workflow.md`
+Answers the doc follow-up at `docs/architecture/domains/business/screener-workflow.md`
 §8 item 12 — "Poll-202 rows-read design: interval × isolate churn ×
 per-request auth reads under the #1819 lens" — with numbers derived from
 code on main `260569a0`, not estimates. Cadences cited here are pinned by

@@ -32,7 +32,7 @@ export function createD1AuditReportDb(d1: unknown, env?: ForeignKeysEnv) {
 }
 
 /** Create audit + report tables if absent (idempotent; safe to call per request).
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureAuditReportSchema(db: D1AuditReportDb): Promise<void> {
   // Issue #4116 (migrations 0059–0060): the adapter's report

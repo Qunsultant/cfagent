@@ -10,7 +10,7 @@ Failure/success codes and messages were not externalized the AOP way, and
 the 2026-10-27 morning cluster proved the cost at every layer (#1969):
 cataloged codes surfaced different hand-written texts per channel, success
 strings had no catalog at all, and audit payloads could not be read back.
-The AOP fit-gap analysis (`docs/architecture/code/aop-fit-gap-analysis.md`)
+The AOP fit-gap analysis (`docs/architecture/domains/code/aop-fit-gap-analysis.md`)
 scored the aspects non-uniform (logging 38/100, instrumentation 45/100,
 exception handling 52/100, configuration 60/100, security 68/100,
 auditing 78/100) and set a four-phase remediation roadmap (§5), now
@@ -54,7 +54,7 @@ approved it.
   cleanup; orphaned domains surface in #2299 instead of staying
   ownerless.
 - The 15-factor methodology is cited as named, not defined here. Its
-  definition home has since landed (`docs/architecture/code/dbc-and-15-factor.md`)
+  definition home has since landed (`docs/architecture/domains/code/dbc-and-15-factor.md`)
   and #1449 is closed; this ADR's citation stands unchanged.
 
 ## Alternatives considered

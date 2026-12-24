@@ -1,6 +1,6 @@
 /**
  * Issue #1654 slice 5/8 — HH/HL Regime Classification (UP/DN/RNG)
- * (docs/architecture/business/screener-rules.md; fit-gap Gap 4).
+ * (docs/architecture/domains/business/screener-rules.md; fit-gap Gap 4).
  *
  * TDD red→green: regime classification on known bar series (UP/DN/RNG,
  * flat, equality boundary, last-20-only, insufficient/invalid data),

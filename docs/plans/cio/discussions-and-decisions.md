@@ -384,7 +384,7 @@ The fullest single discussion to date. Decisions:
   merged the identical tree. The flip to `SQUASH` (with
   `branchUpdateMode: queue`) happens in a drained-queue coordinated window
   after #7712 merges; rollback is the same flip in reverse, no workflow
-  edits. Machinery reference: `docs/architecture/infrastructure/cicd.md`.
+  edits. Machinery reference: `docs/architecture/domains/infrastructure/cicd.md`.
 - **#7712 lands as ONE PR** (owner direction 2026-12-13): merge-method
   parameterization, one parameterized watchdog (`watchdog.yml` +
   `config/watchdogs.json`), trigger consolidation (`pr-closed.yml`,
@@ -395,7 +395,7 @@ The fullest single discussion to date. Decisions:
   deploying only on Docker and nowhere else" — the single-container
   Miniflare Docker Compose instance on the owner's machine is the runtime;
   there is no cloud production deployment. The #7712 machinery changes
-  touch no Docker surface (evidence in `docs/architecture/infrastructure/cicd.md`).
+  touch no Docker surface (evidence in `docs/architecture/domains/infrastructure/cicd.md`).
 - **Directional classification** (owner, 2026-12-13, DECIDED): the scale
   very_bearish / bearish / bullish / very_bullish / directional / neutral
   IS the thesis (directional outlook) classification; every options

@@ -18,7 +18,7 @@ not in bulk, so each move stays a reviewable pure rename.
 ## Missing
 
 - Standalone rollout runbook referenced by
-  `docs/architecture/business/system-overview.md` (mentions a runbook
+  `docs/architecture/domains/business/system-overview.md` (mentions a runbook
   as a rollout artifact; no standalone doc exists). To be written, not
   just moved.
 
@@ -26,6 +26,6 @@ not in bulk, so each move stays a reviewable pure rename.
 
 - `changelog.d/1864-web-submit-runbook.md` is a changelog fragment,
   not a runbook.
-- Mentions of the word "runbook" in `docs/technology/tech-standards.md`,
+- Mentions of the word "runbook" in `docs/architecture/foundations/technology/tech-standards.md`,
   `docs/agentic-org/*.md`, and `docs/agents/*.md` are references to
   runbooks as a category, not runbooks themselves.

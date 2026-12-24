@@ -8,7 +8,7 @@ date: 2026-12-20
 standards: [TOGAF-10]
 links:
   master-entry: ../index.md
-  architecture: ../architecture/security/sechub-architecture.md
+  architecture: ../architecture/domains/security/sechub-architecture.md
   design: ../architecture/solution/sechub-solution.md
   hub: ../supra/hubs/sechub.md
   adr: ../architecture/adr/security/
@@ -21,7 +21,7 @@ This is the plans document for SecHub, the security and trust hub of
 SupraHub. It was created first in the hub-document sequence (plans →
 architecture → design), lists the documents to be created, and carries the
 complete census of the security documentation it consolidates. Architecture
-and design are separate documents: [sechub-architecture.md](../architecture/security/sechub-architecture.md)
+and design are separate documents: [sechub-architecture.md](../architecture/domains/security/sechub-architecture.md)
 states what exists, its boundaries, ownership, and principles;
 [sechub-design.md](../architecture/solution/sechub-solution.md) states how it is
 realized. Capability documents (`docs/supra/suprasec.md`, `supraaud.md`,
@@ -33,7 +33,7 @@ are linked, never absorbed.
 ### Problem
 
 Business terms: security knowledge for the platform was spread across 69
-documents in `docs/architecture/security/` plus 2 plan documents in
+documents in `docs/architecture/domains/security/` plus 2 plan documents in
 `docs/plans/`, written at different times against different states of the
 system. Several described a deployment and a storage mechanism that no
 longer exist (a Durable-Object SessionStore, an independently running
@@ -65,7 +65,7 @@ sat outside `docs/architecture/adr/security/`.
    `sechub-architecture.md`; design content from 19 sources into
    `sechub-design.md`; the 2 prior plan sources into this document's
    lineage; records, measurements, and other-lane documents into
-   `docs/architecture/security/todo/` subfolders; the RCA into the
+   `docs/architecture/domains/security/todo/` subfolders; the RCA into the
    archive (evidence belongs on its issue); the decision record into
    `docs/architecture/adr/security/`. Every source is itemized below with
    its target, so completeness is checkable, not asserted.
@@ -182,7 +182,7 @@ source is retained in the archive as history.
 | Document | Home | Status | Tracking issue |
 |---|---|---|---|
 | `sechub-plans.md` (this file) | `docs/plans/` | active | #8003 |
-| `sechub-architecture.md` | `docs/architecture/security/` | created with this plan | #8003 |
+| `sechub-architecture.md` | `docs/architecture/domains/security/` | created with this plan | #8003 |
 | `sechub-design.md` | `docs/architecture/solution/` | created with this plan | #8003 |
 | Capability chapters (SupraSec, SupraAud, SupraWho, SupraIVV) | Inside architecture + design; capability documents linked, not absorbed | created with this plan | #8003 |
 | ADRs | `docs/architecture/adr/security/` (never flat) | `iaaa-decisions-1757.md` re-homed; further extraction per §6 | #8003 |
@@ -196,7 +196,7 @@ checkable against the tables below:
 
 - 35 consolidated = 16 architecture sources (§4.1) + 19 design sources
   (§4.2), each archived path-mirrored under
-  `archive/docs/architecture/security/` after consolidation.
+  `archive/docs/architecture/domains/security/` after consolidation.
 - 32 to todo = 14 records + 3 measurements + 15 other-lane (§4.4).
 - 1 RCA archived (§4.5); 1 decision record to ADR (§4.6).
 - Additionally, the 2 prior plan sources in `docs/plans/` (§4.3) are
@@ -210,48 +210,48 @@ reference sweep proving zero stale pointers.
 
 ### 4.1 Architecture sources (16) → `sechub-architecture.md`, then archive
 
-| # | Source (`docs/architecture/security/`) | Target |
+| # | Source (`docs/architecture/domains/security/`) | Target |
 |---|---|---|
-| 1 | `design.md` | Consolidated → `sechub-architecture.md` §1–§2 (folder map superseded by hub documents); archived → `archive/docs/architecture/security/design.md` |
-| 2 | `zero-trust.md` | Consolidated → `sechub-architecture.md` §3, §10; archived → `archive/docs/architecture/security/zero-trust.md` |
-| 3 | `authn.md` | Consolidated → `sechub-architecture.md` §7.1; archived → `archive/docs/architecture/security/authn.md` |
-| 4 | `authz.md` | Consolidated → `sechub-architecture.md` §7.2; archived → `archive/docs/architecture/security/authz.md` |
-| 5 | `identity-lifecycle.md` | Consolidated → `sechub-architecture.md` §7.3; archived → `archive/docs/architecture/security/identity-lifecycle.md` |
-| 6 | `iaaa-pdp-architecture-1755.md` | Consolidated → `sechub-architecture.md` §7.2, §11; archived → `archive/docs/architecture/security/iaaa-pdp-architecture-1755.md` |
-| 7 | `security-hub-service-catalog.md` | Consolidated → `sechub-architecture.md` §4, §6; archived → `archive/docs/architecture/security/security-hub-service-catalog.md` |
-| 8 | `api-security.md` | Consolidated → `sechub-architecture.md` §7.4; archived → `archive/docs/architecture/security/api-security.md` |
-| 9 | `mcp-security.md` | Consolidated → `sechub-architecture.md` §7.5; archived → `archive/docs/architecture/security/mcp-security.md` |
-| 10 | `workflow-security.md` | Consolidated → `sechub-architecture.md` §7.6; archived → `archive/docs/architecture/security/workflow-security.md` |
-| 11 | `security-analysis.md` | Consolidated → `sechub-architecture.md` §10, §12; archived → `archive/docs/architecture/security/security-analysis.md` |
-| 12 | `security-workflow.md` | Consolidated → `sechub-architecture.md` §7.7; archived → `archive/docs/architecture/security/security-workflow.md` |
-| 13 | `audit-canonical-store-5084.md` | Consolidated → `sechub-architecture.md` §5, §7.8; archived → `archive/docs/architecture/security/audit-canonical-store-5084.md` |
-| 14 | `secrets-inventory-and-rotation-policy.md` | Consolidated → `sechub-architecture.md` §7.9; archived → `archive/docs/architecture/security/secrets-inventory-and-rotation-policy.md` |
-| 15 | `soc2-controls-1774.md` | Consolidated → `sechub-architecture.md` §10.3; archived → `archive/docs/architecture/security/soc2-controls-1774.md` |
-| 16 | `vendor-risk-1774.md` | Consolidated → `sechub-architecture.md` §10.4; archived → `archive/docs/architecture/security/vendor-risk-1774.md` |
+| 1 | `design.md` | Consolidated → `sechub-architecture.md` §1–§2 (folder map superseded by hub documents); archived → `archive/docs/architecture/domains/security/design.md` |
+| 2 | `zero-trust.md` | Consolidated → `sechub-architecture.md` §3, §10; archived → `archive/docs/architecture/domains/security/zero-trust.md` |
+| 3 | `authn.md` | Consolidated → `sechub-architecture.md` §7.1; archived → `archive/docs/architecture/domains/security/authn.md` |
+| 4 | `authz.md` | Consolidated → `sechub-architecture.md` §7.2; archived → `archive/docs/architecture/domains/security/authz.md` |
+| 5 | `identity-lifecycle.md` | Consolidated → `sechub-architecture.md` §7.3; archived → `archive/docs/architecture/domains/security/identity-lifecycle.md` |
+| 6 | `iaaa-pdp-architecture-1755.md` | Consolidated → `sechub-architecture.md` §7.2, §11; archived → `archive/docs/architecture/domains/security/iaaa-pdp-architecture-1755.md` |
+| 7 | `security-hub-service-catalog.md` | Consolidated → `sechub-architecture.md` §4, §6; archived → `archive/docs/architecture/domains/security/security-hub-service-catalog.md` |
+| 8 | `api-security.md` | Consolidated → `sechub-architecture.md` §7.4; archived → `archive/docs/architecture/domains/security/api-security.md` |
+| 9 | `mcp-security.md` | Consolidated → `sechub-architecture.md` §7.5; archived → `archive/docs/architecture/domains/security/mcp-security.md` |
+| 10 | `workflow-security.md` | Consolidated → `sechub-architecture.md` §7.6; archived → `archive/docs/architecture/domains/security/workflow-security.md` |
+| 11 | `security-analysis.md` | Consolidated → `sechub-architecture.md` §10, §12; archived → `archive/docs/architecture/domains/security/security-analysis.md` |
+| 12 | `security-workflow.md` | Consolidated → `sechub-architecture.md` §7.7; archived → `archive/docs/architecture/domains/security/security-workflow.md` |
+| 13 | `audit-canonical-store-5084.md` | Consolidated → `sechub-architecture.md` §5, §7.8; archived → `archive/docs/architecture/domains/security/audit-canonical-store-5084.md` |
+| 14 | `secrets-inventory-and-rotation-policy.md` | Consolidated → `sechub-architecture.md` §7.9; archived → `archive/docs/architecture/domains/security/secrets-inventory-and-rotation-policy.md` |
+| 15 | `soc2-controls-1774.md` | Consolidated → `sechub-architecture.md` §10.3; archived → `archive/docs/architecture/domains/security/soc2-controls-1774.md` |
+| 16 | `vendor-risk-1774.md` | Consolidated → `sechub-architecture.md` §10.4; archived → `archive/docs/architecture/domains/security/vendor-risk-1774.md` |
 
 ### 4.2 Design sources (19) → `sechub-design.md`, then archive
 
-| # | Source (`docs/architecture/security/`) | Target |
+| # | Source (`docs/architecture/domains/security/`) | Target |
 |---|---|---|
-| 1 | `agent-access-2171.md` | Consolidated → `sechub-design.md` §3.1; archived → `archive/docs/architecture/security/agent-access-2171.md` |
-| 2 | `apple-login-2686.md` | Consolidated → `sechub-design.md` §3.2; archived → `archive/docs/architecture/security/apple-login-2686.md` |
-| 3 | `iaaa-admin-bootstrap-genesis.md` | Consolidated → `sechub-design.md` §3.3; archived → `archive/docs/architecture/security/iaaa-admin-bootstrap-genesis.md` |
-| 4 | `iaaa-admin-ui.md` | Consolidated → `sechub-design.md` §3.4; archived → `archive/docs/architecture/security/iaaa-admin-ui.md` |
-| 5 | `iaaa-github-end-to-end-defaults.md` | Consolidated → `sechub-design.md` §3.5; archived → `archive/docs/architecture/security/iaaa-github-end-to-end-defaults.md` |
-| 6 | `iaaa-google-defaults.md` | Consolidated → `sechub-design.md` §3.6; archived → `archive/docs/architecture/security/iaaa-google-defaults.md` |
-| 7 | `iaaa-lifecycle-wiring-1758.md` | Consolidated → `sechub-design.md` §3.7; archived → `archive/docs/architecture/security/iaaa-lifecycle-wiring-1758.md` |
-| 8 | `iaaa-login-key-cutover-1759.md` | Consolidated → `sechub-design.md` §3.8; archived → `archive/docs/architecture/security/iaaa-login-key-cutover-1759.md` |
-| 9 | `iaaa-provider-onboarding.md` | Consolidated → `sechub-design.md` §3.9; archived → `archive/docs/architecture/security/iaaa-provider-onboarding.md` |
-| 10 | `logged-in-users-2836.md` | Consolidated → `sechub-design.md` §3.10; archived → `archive/docs/architecture/security/logged-in-users-2836.md` |
-| 11 | `policy-proposals-2838.md` | Consolidated → `sechub-design.md` §3.11; archived → `archive/docs/architecture/security/policy-proposals-2838.md` |
-| 12 | `role-grants-2688.md` | Consolidated → `sechub-design.md` §3.12; archived → `archive/docs/architecture/security/role-grants-2688.md` |
-| 13 | `service-tokens-2681.md` | Consolidated → `sechub-design.md` §3.13; archived → `archive/docs/architecture/security/service-tokens-2681.md` |
-| 14 | `session-values-3113.md` | Consolidated → `sechub-design.md` §3.14; archived → `archive/docs/architecture/security/session-values-3113.md` |
-| 15 | `sessions-runs-quota-2840.md` | Consolidated → `sechub-design.md` §3.15; archived → `archive/docs/architecture/security/sessions-runs-quota-2840.md` |
-| 16 | `step-up-windows-3102.md` | Consolidated → `sechub-design.md` §3.16; archived → `archive/docs/architecture/security/step-up-windows-3102.md` |
-| 17 | `user-request-quota-2842.md` | Consolidated → `sechub-design.md` §3.17; archived → `archive/docs/architecture/security/user-request-quota-2842.md` |
-| 18 | `etrade.md` | Consolidated → `sechub-design.md` §3.18; archived → `archive/docs/architecture/security/etrade.md` |
-| 19 | `email-communications.md` | Consolidated → `sechub-design.md` §3.19; archived → `archive/docs/architecture/security/email-communications.md` |
+| 1 | `agent-access-2171.md` | Consolidated → `sechub-design.md` §3.1; archived → `archive/docs/architecture/domains/security/agent-access-2171.md` |
+| 2 | `apple-login-2686.md` | Consolidated → `sechub-design.md` §3.2; archived → `archive/docs/architecture/domains/security/apple-login-2686.md` |
+| 3 | `iaaa-admin-bootstrap-genesis.md` | Consolidated → `sechub-design.md` §3.3; archived → `archive/docs/architecture/domains/security/iaaa-admin-bootstrap-genesis.md` |
+| 4 | `iaaa-admin-ui.md` | Consolidated → `sechub-design.md` §3.4; archived → `archive/docs/architecture/domains/security/iaaa-admin-ui.md` |
+| 5 | `iaaa-github-end-to-end-defaults.md` | Consolidated → `sechub-design.md` §3.5; archived → `archive/docs/architecture/domains/security/iaaa-github-end-to-end-defaults.md` |
+| 6 | `iaaa-google-defaults.md` | Consolidated → `sechub-design.md` §3.6; archived → `archive/docs/architecture/domains/security/iaaa-google-defaults.md` |
+| 7 | `iaaa-lifecycle-wiring-1758.md` | Consolidated → `sechub-design.md` §3.7; archived → `archive/docs/architecture/domains/security/iaaa-lifecycle-wiring-1758.md` |
+| 8 | `iaaa-login-key-cutover-1759.md` | Consolidated → `sechub-design.md` §3.8; archived → `archive/docs/architecture/domains/security/iaaa-login-key-cutover-1759.md` |
+| 9 | `iaaa-provider-onboarding.md` | Consolidated → `sechub-design.md` §3.9; archived → `archive/docs/architecture/domains/security/iaaa-provider-onboarding.md` |
+| 10 | `logged-in-users-2836.md` | Consolidated → `sechub-design.md` §3.10; archived → `archive/docs/architecture/domains/security/logged-in-users-2836.md` |
+| 11 | `policy-proposals-2838.md` | Consolidated → `sechub-design.md` §3.11; archived → `archive/docs/architecture/domains/security/policy-proposals-2838.md` |
+| 12 | `role-grants-2688.md` | Consolidated → `sechub-design.md` §3.12; archived → `archive/docs/architecture/domains/security/role-grants-2688.md` |
+| 13 | `service-tokens-2681.md` | Consolidated → `sechub-design.md` §3.13; archived → `archive/docs/architecture/domains/security/service-tokens-2681.md` |
+| 14 | `session-values-3113.md` | Consolidated → `sechub-design.md` §3.14; archived → `archive/docs/architecture/domains/security/session-values-3113.md` |
+| 15 | `sessions-runs-quota-2840.md` | Consolidated → `sechub-design.md` §3.15; archived → `archive/docs/architecture/domains/security/sessions-runs-quota-2840.md` |
+| 16 | `step-up-windows-3102.md` | Consolidated → `sechub-design.md` §3.16; archived → `archive/docs/architecture/domains/security/step-up-windows-3102.md` |
+| 17 | `user-request-quota-2842.md` | Consolidated → `sechub-design.md` §3.17; archived → `archive/docs/architecture/domains/security/user-request-quota-2842.md` |
+| 18 | `etrade.md` | Consolidated → `sechub-design.md` §3.18; archived → `archive/docs/architecture/domains/security/etrade.md` |
+| 19 | `email-communications.md` | Consolidated → `sechub-design.md` §3.19; archived → `archive/docs/architecture/domains/security/email-communications.md` |
 
 ### 4.3 Plans sources (2) → this document, then archive
 
@@ -264,12 +264,12 @@ reference sweep proving zero stale pointers.
 
 Non-consolidated documents are not architecture and do not stay in the
 architecture folder. They move, unabsorbed, to
-`docs/architecture/security/todo/` subfolders, each with a named
+`docs/architecture/domains/security/todo/` subfolders, each with a named
 successor: consolidation into the hub documents, re-homing to the owning
 lane, or closure on its issue. A todo document older than its review
 cadence is a governance failure, named in daily governance.
 
-**Records (14) → `docs/architecture/security/todo/records/`**
+**Records (14) → `docs/architecture/domains/security/todo/records/`**
 
 | # | Source | Target |
 |---|---|---|
@@ -288,7 +288,7 @@ cadence is a governance failure, named in daily governance.
 | 13 | `tenancy-isolation-audit-1761.md` | `todo/records/tenancy-isolation-audit-1761.md` |
 | 14 | `tool-attribution-audit-1763.md` | `todo/records/tool-attribution-audit-1763.md` |
 
-**Measurements (3) → `docs/architecture/security/todo/measurements/`**
+**Measurements (3) → `docs/architecture/domains/security/todo/measurements/`**
 
 | # | Source | Target |
 |---|---|---|
@@ -296,7 +296,7 @@ cadence is a governance failure, named in daily governance.
 | 2 | `sessionstore-resource-process-1819.md` | `todo/measurements/sessionstore-resource-process-1819.md` |
 | 3 | `sessionstore-resource-rollup-alert-1819.md` | `todo/measurements/sessionstore-resource-rollup-alert-1819.md` |
 
-**Other-lane (15) → `docs/architecture/security/todo/other-lane/`**
+**Other-lane (15) → `docs/architecture/domains/security/todo/other-lane/`**
 (owned by other lanes; SecHub does not absorb them — each is re-homed to
 its owning lane or closed on its issue)
 
@@ -322,7 +322,7 @@ its owning lane or closed on its issue)
 
 | # | Source | Target |
 |---|---|---|
-| 1 | `do-rows-read-rca-2280.md` | Archived → `archive/docs/architecture/security/do-rows-read-rca-2280.md`; RCA evidence belongs on its issue (#2280), linked from there — verification evidence lives on the issue, not in architecture |
+| 1 | `do-rows-read-rca-2280.md` | Archived → `archive/docs/architecture/domains/security/do-rows-read-rca-2280.md`; RCA evidence belongs on its issue (#2280), linked from there — verification evidence lives on the issue, not in architecture |
 
 ### 4.6 Decision record (1) → ADR
 

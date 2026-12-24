@@ -23,21 +23,22 @@ const stage = (s: StageRunnerStage["stage"]): StageRunnerStage => ({
 });
 
 describe("supraflo slice7 #7948 DO census", () => {
-  it("bound DO classes are exactly the 9 live Think agents; deleted classes stay unbound (#8143 TickerAgent retired)", () => {
+  it("bound DO classes are exactly the 4 remaining Think agents; deleted classes stay unbound (#8143 batch extraction 9->4)", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bound = [...wrangler.matchAll(/"name": "([A-Z_]+_AGENT)", "class_name": "(\w+)"/g)].map(
       (m) => m[2],
     );
     expect(bound.sort()).toEqual(
       [
-        "AiSearchAgent", "BrowserAgent", "OrchestratorAgent", "PaymentsAgent",
-        "ResearchAgent", "SandboxAgent", "ScheduledAgent", "SlackAgent",
-        "TradingAgent",
+        "OrchestratorAgent", "ResearchAgent", "ScheduledAgent", "TradingAgent",
       ].sort(),
     );
-    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent"]) {
+    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent", "BrowserAgent", "SlackAgent", "AiSearchAgent", "SandboxAgent", "PaymentsAgent"]) {
       expect(bound).not.toContain(deleted);
-      expect(wrangler).toContain(`"deleted_classes": ["${deleted}"]`);
+      expect(
+        wrangler.includes(`"deleted_classes": ["${deleted}"]`) ||
+          new RegExp(`"deleted_classes": \\[[^\\]]*"${deleted}"`).test(wrangler),
+      ).toBe(true);
     }
   });
 
@@ -108,5 +109,31 @@ describe("supraflo slice7 #7948 runtime job proof", () => {
       "slice7_injected_failure:u3",
     ]);
     expect(final.units.filter((u) => u.status === "never-attempted")).toHaveLength(0);
+  });
+});
+
+describe("supraflo #8143 batch DO extraction proof", () => {
+  it("bound DO count expected=actual: 4; v21 deletes exactly the 5 extracted classes", () => {
+    const wrangler = readFileSync("wrangler.jsonc", "utf8");
+    const bound = [...wrangler.matchAll(/"name": "([A-Z_]+_AGENT)", "class_name": "(\w+)"/g)];
+    expect(bound).toHaveLength(4);
+    const v21 = wrangler.match(/"tag": "v21", "deleted_classes": \[([^\]]+)\]/);
+    expect(v21).not.toBeNull();
+    const deleted = [...v21![1].matchAll(/"(\w+)"/g)].map((m) => m[1]).sort();
+    expect(deleted).toEqual(
+      ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent"].sort(),
+    );
+    for (const f of [
+      "browserAgent.deprecated.ts",
+      "slackAgent.deprecated.ts",
+      "aiSearchAgent.deprecated.ts",
+      "sandbox-agent.deprecated.ts",
+      "payments-agent.deprecated.ts",
+    ]) {
+      expect(existsSync(`archive/src/agents/${f}`)).toBe(true);
+    }
+    for (const f of ["browserAgent.ts", "slackAgent.ts", "aiSearchAgent.ts", "sandbox-agent.ts", "payments-agent.ts"]) {
+      expect(existsSync(`src/agents/${f}`)).toBe(false);
+    }
   });
 });

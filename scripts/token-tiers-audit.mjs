@@ -3,7 +3,7 @@
  * DTCG token-tier audit for the client tree (#3833, S10 of #3695).
  *
  * Measures the token system against
- * docs/architecture/UX/consistent-ux-standards-and-patterns.md §2.4
+ * docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md §2.4
  * (DTCG 3-tier tokens) and §6 (Rule of Three + anti-drift CI).
  *
  * THE TIER MODEL AS IMPLEMENTED (measured on main 17758ad — see the audit

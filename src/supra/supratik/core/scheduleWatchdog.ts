@@ -21,7 +21,7 @@
  * via its heartbeat), but keyed by record id, not alarm id, so the
  * watchdog's alarm-id lookup still cannot observe them; the home
  * shows their runs instead. See the durable doc
- * docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md for the
+ * docs/architecture/domains/security/todo/other-lane/schedule-watchdog-3788.md for the
  * per-firing-type coverage table.
  *
  * Exactly-once: the missed-fire ledger record IS the claim. It is

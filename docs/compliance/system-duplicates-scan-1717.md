@@ -12,7 +12,7 @@ publication only; no unification slice is built by this document. Phase C builds
 as one PR per domain sub-issue under #1717.
 
 Location note (owner-directed exception for this program's scan reports ONLY):
-this report lives in `docs/compliance/`, not the usual `docs/architecture/security/`.
+this report lives in `docs/compliance/`, not the usual `docs/architecture/domains/security/`.
 The file name carries the parent issue number, as directed.
 
 ## Predecessors — read, not reopened
@@ -35,7 +35,7 @@ IAAA implementation was previously CTO-lane-only with this lane assurance-only.
 The owner has now directed remediation of IAAA enforcement gaps AS PART OF THIS
 PROGRAM — that is the authorization for this program to carry those slices:
 (a) legacy-session PDP exemption (close it or bound it with an explicit
-expiry/migration rule; source `docs/architecture/security/sechub-architecture.md` §6/§8);
+expiry/migration rule; source `docs/architecture/domains/security/sechub-architecture.md` §6/§8);
 (b) numeric revocation-propagation targets per trigger plus tests proving each
 (also #945 adoption Q6); (c) obligation/advice channel, or an explicit documented
 decision that ad-hoc gates stand; (d) authn gaps — TOTP/WebAuthn/magic links as a

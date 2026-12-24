@@ -2,7 +2,7 @@
  * Issue #2339 (Agent Mesh S4, programme #2225 G7) — Agents SDK
  * conformance matrix, round 1: the classification data and its pins.
  *
- * The matrix doc (docs/architecture/agentic/agents-sdk-conformance-matrix.md)
+ * The matrix doc (docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md)
  * is the human-readable record; the MATRIX below is the same
  * classification as data, and this suite pins the two together and
  * against the code:
@@ -49,7 +49,7 @@ import { MESH_AGENTS, MESH_SURFACES } from "../src/agents/registry";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
 
-const DOC_PATH = "docs/architecture/agentic/agents-sdk-conformance-matrix.md";
+const DOC_PATH = "docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md";
 const S3_SUITE = "tests/mesh_identity_sweep_s3_2327.test.ts";
 
 // ---------------------------------------------------------------------------
@@ -672,7 +672,8 @@ describe("identity pins — round 1 (#2339)", () => {
   });
 
   it("PaymentsAgent requires an explicit agentId and carries no attribution default", () => {
-    const src = agentSource("PaymentsAgent");
+    // #8143: Worker executor successor carries the same guard.
+    const src = read("src/agents/payments/workerExecutor.ts");
     expect(src).toContain("budget check requires an explicit agentId");
     expect(src).not.toContain('?? "orchestrator"');
   });
@@ -719,9 +720,10 @@ describe("identity pins — round 1 (#2339)", () => {
     expect(src).toContain("SCHEDULED_AGENT_AUDIT_ACTOR");
   });
 
-  it("SlackAgent's synthetic master fallback is retired (S13, #2412) — the literal is absent from the class and sessionKey fails closed", () => {
-    expect(agentSource("SlackAgent")).not.toContain("slack_agent_master");
-    expect(agentSource("SlackAgent")).toContain("refusing to invent a session identity");
+  it("SlackAgent's synthetic master fallback is retired (S13, #2412; #8143 Worker successor uses the fixed slack session key)", () => {
+    const src = read("src/agents/slackA2aDispatch.ts");
+    expect(src).not.toContain("slack_agent_master");
+    expect(src).toContain('SLACK_WORKER_SESSION_KEY = "slack"');
   });
 
   it("TickerAgent is retired (#8143): socket is a direct Worker accept, record is D1-direct", () => {
@@ -761,10 +763,10 @@ describe("state pins — round 1 (#2339)", () => {
     }
   });
 
-  it("PaymentsAgent's derived-state posture: the ledger module and the legacy migration are both present", () => {
-    const src = agentSource("PaymentsAgent");
+  it("PaymentsAgent's derived-state posture: Worker executor derives from the ledger (#8143)", () => {
+    const src = read("src/agents/payments/workerExecutor.ts");
     expect(src).toContain("payments/ledger");
-    expect(src).toContain("migrateLegacyLedger");
+    expect(src).toContain("fetchLedgerBudgetState");
   });
 
   it("no agent source uses the SDK state API (this.setState) — the sdk-state divergence the matrix records", () => {

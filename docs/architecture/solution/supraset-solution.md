@@ -22,6 +22,7 @@ resolved inside a SupraFlo file.
 | Settings-key registration into SupraReg | #7628 follow-on | After CIO #7625 merges |
 | SupraPub webhook config through SupraSet | #7579 slice 2 | After PR #7623 merges |
 | Remaining config families converge | #6899 | Open programme |
+| `pub` deliver-job family | #7885 (under #7579) | This slice: values in `core/pubDeliverJobSettings.ts`, family on the one contract, existing door |
 
 ## Shape
 
@@ -39,6 +40,9 @@ boundary mirroring `@supra/pub`, pin
 - `core/manualDelivery.ts` — SupraPub delivery configuration
   resolution (envelope > settings > env > default, coded skips).
 - `core/quotaPolicy.ts` — quota values, key list, validator, reader.
+- `core/pubDeliverJobSettings.ts` — SupraPub deliver-job values
+  (cadence/stale/channels recorded defaults, destination keys with
+  no default), key list, validator, reader (#7885).
 - `core/settingsContract.ts` — the settings-family registry: every
   family declares id/owner/keys/defaults/validator once; unknown
   family/key refuses by name; strict Zod door schemas

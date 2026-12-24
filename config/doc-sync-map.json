@@ -22,7 +22,7 @@
     "scripts/ci/**"
    ],
    "docsAny": [
-    "docs/architecture/infrastructure/cicd.md",
+    "docs/architecture/domains/infrastructure/cicd.md",
     "docs/agents/gitops.md"
    ],
    "id": "cicd",
@@ -37,7 +37,7 @@
     "docs/supra/supraset.md",
     "docs/architecture/solution/supraset-solution.md",
     "docs/agents/gitops.md",
-    "docs/architecture/infrastructure/cicd.md"
+    "docs/architecture/domains/infrastructure/cicd.md"
    ],
    "id": "config",
    "owner": "SupraSet configuration capability"
@@ -49,7 +49,7 @@
    "docsAny": [
     "docs/agents/gitops.md",
     "docs/agents/process-index.md",
-    "docs/architecture/infrastructure/cicd.md"
+    "docs/architecture/domains/infrastructure/cicd.md"
    ],
    "id": "process",
    "owner": "process index / gitops"

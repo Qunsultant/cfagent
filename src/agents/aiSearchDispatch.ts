@@ -237,3 +237,16 @@ export function aiSearchA2AOutcome(data: AiSearchA2ADataResult): AiSearchA2AOutc
   }
   return { text: successText(data), data };
 }
+
+/**
+ * Issue #8143 — A2A door served in the Worker: the AiSearchAgent DO
+ * class is retired (wrangler v21 deleted_classes); search/index
+ * execute through the same two-path runner (aiSearchPaths.ts) the
+ * class delegated to. Its turn tool was the same search; the chat
+ * turn reaches it through ai_search_agent_search (Worker command),
+ * so no conversational surface is lost.
+ */
+export async function handleAiSearchA2A(env: Env, body: unknown): Promise<AiSearchA2AOutcome> {
+  const data = await dispatchAiSearchA2A(env, body);
+  return aiSearchA2AOutcome(data);
+}

@@ -140,7 +140,7 @@ each item is carried as an owner decision with its reason.
    verification (high-entropy credential-shaped strings fed as env to a
    real Alpaca MCP server process, a live-credential usage path), so the
    values were treated as exposed and the owner revoked and rotated them
-   (recorded in `docs/architecture/security/sechub-architecture.md`
+   (recorded in `docs/architecture/domains/security/sechub-architecture.md`
    §4). What remains open is the SEPARATE history-purge decision for the
    pre-#1486 git history carrying those values — purge is about history
    hygiene, not about killing a live credential, and #768 stays closed

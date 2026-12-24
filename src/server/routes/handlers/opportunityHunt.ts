@@ -32,7 +32,7 @@
  * imports it rather than defining its own copy. The canonical row
  * this route wrote via storeReportStage (DO mas_reports) is retired:
  * the Worker report route writes the D1 row instead. See
- * docs/architecture/transition/deprecations.md (2026-11-29, #6731).
+ * docs/architecture/planning/transition/deprecations.md (2026-11-29, #6731).
  */
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";

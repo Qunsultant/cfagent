@@ -155,8 +155,7 @@
   "durable_objects": {
     "bindings": [
       { "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" },
-      // PR #3 — x402 PaymentsAgent DO (ledger + budget guards)
-      { "name": "PAYMENTS_AGENT", "class_name": "PaymentsAgent" },
+      // Issue #8143 — Payments/Browser/Slack/AiSearch/Sandbox DOs retired (v21 deleted_classes); Worker executors serve their doors.
       // PR #4 — ScheduledAgent DO (autonomous cron-driven goals)
       { "name": "SCHEDULED_AGENT", "class_name": "ScheduledAgent" },
       // Issue #319 — ResearchAgent DO (autonomous options research)
@@ -166,7 +165,7 @@
       // (AGENT_DB); no deterministic store runs in a Durable Object.
       // Issue #7153 — ReportAssetAgent retired; binding removed, v19 deletes the class.
       // Issue #291 — TradingAgent DO (provider-neutral trading competency)
-      { "name": "TRADING_AGENT", "class_name": "TradingAgent" },
+      { "name": "TRADING_AGENT", "class_name": "TradingAgent" }
       // Issue #1387 — the OrchestratorAgent root namespace (v9) that
       // used to be bound here is tombstoned by migration v14 (#2330,
       // Agent Mesh S2-A): the legacy Delete-migration procedure removes
@@ -176,8 +175,6 @@
       // unavailable in the A→B window by design (accepted cost, #2326).
       // Issue #2215 — BrowserAgent + SlackAgent DO bindings (Think agents
       // via PortThink; server.ts already exports both classes).
-      { "name": "BROWSER_AGENT", "class_name": "BrowserAgent" },
-      { "name": "SLACK_AGENT", "class_name": "SlackAgent" },
       // Issue #8143 — TickerAgent retired: quotes WS is a Worker accept
       // (marketStream.ts), ticker-push record is D1-direct; v20 deletes class.
       // Issue #2223 — AiSearchAgent DO (AI Search as an agent: namespace
@@ -186,10 +183,8 @@
       // ai_search_namespaces binding is declared below (namespace
       // "default", owner-provided 2026-11-05 under #1169; see
       // src/types.ts AI_SEARCH).
-      { "name": "AI_SEARCH_AGENT", "class_name": "AiSearchAgent" },
       // Issue #2253 / #3492 — SandboxAgent DO (fleet registration:
       // delegates to ETradeSandboxService with bound container backend).
-      { "name": "SANDBOX_AGENT", "class_name": "SandboxAgent" }
     ]
   },
   // Issue #4112 (owner direction): the deployment provisions NO container.
@@ -275,7 +270,13 @@
     // (unifiedScheduleManagement helpers via schedulesHandler), socket is
     // the Worker accept; binding removed above, class deleted here.
     // Historical v11 new_sqlite_classes entry stays (append-only history).
-    { "tag": "v20", "deleted_classes": ["TickerAgent"] }
+    { "tag": "v20", "deleted_classes": ["TickerAgent"] },
+    // Issue #8143 — batch extraction: Browser/Slack/AiSearch/Sandbox/
+    // Payments were stateless/env-driven shells over Worker services;
+    // their doors execute in the Worker (A2A workerHandler surfaces,
+    // mesh doors, HTTP intercepts). Bindings removed above; classes
+    // deleted here. Historical new_sqlite_classes entries stay.
+    { "tag": "v21", "deleted_classes": ["BrowserAgent", "SlackAgent", "AiSearchAgent", "SandboxAgent", "PaymentsAgent"] }
   ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // broker credentials live on D1 (#7385), report PDFs

@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Saga & Metering routes
- * (Domain #8 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #8 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { createIngressThrottle } from "../../ingress";

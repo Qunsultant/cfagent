@@ -36,8 +36,8 @@
  * absent the route fails honestly with a 500 instead of serving
  * instance-only results as the full MAS answer.
  *
- * Issue #3323: POST /search/ai-agent dispatches to the REAL
- * AiSearchAgent through the AI_SEARCH_AGENT Durable Object binding —
+ * Issue #3323, updated #8143: POST /search/ai-agent calls
+ * runAiSearchPaths directly in the Worker (AiSearchAgent DO retired) —
  * the hub surface the "Search Agent" tab's name always implied but
  * never was (that tab calls the service, above). The dispatch
  * mirrors AISearchAgentSearchCommand.execute (#2250) exactly: the
@@ -59,7 +59,7 @@
  * (AiSearchAgentSearchResult) the command shapes from.
  */
 import type { AISearchQueryResponse } from "../../../services/aiSearch";
-import { aiSearchAgentResultToQueryResponse } from "../../../agents/aiSearchPaths";
+import { aiSearchAgentResultToQueryResponse, runAiSearchPaths } from "../../../agents/aiSearchPaths";
 import { searchPlatformKnowledge } from "../../../services/platformKnowledge";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { createMAS, type MASOptions } from "../../../agents/mas";
@@ -75,16 +75,6 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
-/** The AiSearchAgent service instance (mirrors the #2250 command). */
-const AI_SEARCH_AGENT_SERVICE_INSTANCE = "aisearch";
-
-/** Structural minimum of the AiSearchAgent stub this route calls. */
-interface AiSearchAgentStubLike {
-  search(
-    query: string,
-    opts?: AiSearchAgentSearchOptions,
-  ): Promise<AiSearchAgentSearchResult>;
-}
 
 /**
  * The route's answer shape — field-for-field the `data` half of the
@@ -162,28 +152,8 @@ export async function handleSearchHubRoutes(
     // shares. An absent binding answers the degraded contract
     // in-band (endpoint_not_configured, zero results), exactly the
     // answer the unconfigured service used to give.
-    const namespace = (deps.env as any)?.AI_SEARCH_AGENT as
-      | DurableObjectNamespace
-      | undefined;
-    if (
-      !namespace ||
-      typeof namespace.get !== "function" ||
-      typeof namespace.idFromName !== "function"
-    ) {
-      const answer: AISearchQueryResponse = {
-        query,
-        results: [],
-        totalMatches: 0,
-        provider: "cloudflare_ai_search",
-        timestamp: new Date().toISOString(),
-        degraded: "endpoint_not_configured",
-      };
-      return Response.json(answer);
-    }
-    const stub = namespace.get(
-      namespace.idFromName(AI_SEARCH_AGENT_SERVICE_INSTANCE),
-    ) as unknown as AiSearchAgentStubLike;
-    const result = await stub.search(query, { callerLogin: login, limit });
+    // #8143: Worker-direct two-path runner; no DO binding.
+    const result = await runAiSearchPaths(deps.env as Env, query, { callerLogin: login, limit });
     return Response.json(aiSearchAgentResultToQueryResponse(query, result));
   }
 
@@ -258,35 +228,9 @@ export async function handleSearchHubRoutes(
     }
     const limit = typeof body.limit === "number" && body.limit > 0 ? body.limit : 5;
     const audit = deps.audit ?? (() => {});
-    const namespace = (deps.env as any)?.AI_SEARCH_AGENT as
-      | DurableObjectNamespace
-      | undefined;
-    if (
-      !namespace ||
-      typeof namespace.get !== "function" ||
-      typeof namespace.idFromName !== "function"
-    ) {
-      const detail =
-        "the AI_SEARCH_AGENT Durable Object binding is not configured in this environment, so the AiSearchAgent cannot be reached";
-      audit("ai_search_agent.query", "search", {
-        query,
-        ok: false,
-        code: "not_configured",
-      });
-      const answer: SearchHubAiAgentResponse = {
-        ok: false,
-        code: "not_configured",
-        errorToken: AgentErrorCode.UNKNOWN_AGENT_ERROR,
-        error: detail,
-        results: [],
-        correlationId: crypto.randomUUID(),
-      };
-      return Response.json(answer);
-    }
-    const stub = namespace.get(
-      namespace.idFromName(AI_SEARCH_AGENT_SERVICE_INSTANCE),
-    ) as unknown as AiSearchAgentStubLike;
-    const result = await stub.search(query, { callerLogin: login, limit });
+    // #8143: Worker-direct two-path runner; no DO binding. An
+    // unconfigured runner answers not_configured in-band.
+    const result = await runAiSearchPaths(deps.env as Env, query, { callerLogin: login, limit });
     audit("ai_search_agent.query", "search", {
       query,
       ok: result.ok,

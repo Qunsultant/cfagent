@@ -248,6 +248,10 @@ into SupraVia core (`src/supra/supravia/core/doorIdentity.ts`), consumed via
 the `@supra/via/door-identity` subpath by every mesh/capability door; identity
 resolves first, refusals stay coded and fail-closed, no behaviour change.
 
+## SupraPub one-job wiring (#7884)
+
+SupraPub operations registered in the Via door catalogue from the one registry; hand Slack commands deleted in favour of `pub_slack_*` registry operations (#7884).
+
 ## Declared Doors mechanism (supravia-SW-11) (#8167, 2026-12-23)
 
 One declaration, one wrapper: a capability declares each MCP
@@ -270,3 +274,5 @@ the wrapper is zero.
 SupraTik move slice C (#8303): `routeDispatch` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.
+
+DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.

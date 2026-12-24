@@ -1644,7 +1644,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
  *
  * @deprecated Issue #5828 ([One engine] #4437 slice 7): retired by
  * rename, recorded in the deprecation ledger
- * (docs/architecture/transition/deprecations.md). Superseded by
+ * (docs/architecture/planning/transition/deprecations.md). Superseded by
  * `registerScreenerSteps(createBuiltinStepRegistry(), deps)` — the
  * generic builtin step registry (`createBuiltinStepRegistry` in
  * `src/supra/supraflo/core/jobPipelineSteps.ts:146`) composed with the screener

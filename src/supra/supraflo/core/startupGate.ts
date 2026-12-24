@@ -34,7 +34,6 @@ import {
   startupGatePollDelayMs,
   type StartupGateConfig,
 } from "../../../config/startupGateConfig";
-import { runMigrationJob } from "@supra/pod";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
@@ -115,8 +114,6 @@ const defaultRunner: StartupGateRunner = async (env) => {
     logStartupStage({ ...timing, phase: "done" });
     return result;
   };
-  const migration = await timed("migration", () => runMigrationJob(env),
-    (r) => ({ migrations: r.migrations, statements: r.statements, applied: r.applied.length }));
   const stores = createJobPipelineStoresFromD1(agentDb as never);
   const envStrings = Object.fromEntries(
     Object.entries(env).filter(([, v]) => typeof v === "string"),
@@ -132,7 +129,6 @@ const defaultRunner: StartupGateRunner = async (env) => {
   }
   return {
     state: "ready",
-    appliedMigrations: migration.applied,
     definitionsTotal: seeding.definitionsTotal,
     areas: seeding.areas,
     stages,

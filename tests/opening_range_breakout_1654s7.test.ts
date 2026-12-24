@@ -1,6 +1,6 @@
 /**
  * Issue #1654 slice 7/8 — 15-min Opening Range Breakout (ORB)
- * (docs/architecture/business/screener-rules.md §1.4; fit-gap Gap 6).
+ * (docs/architecture/domains/business/screener-rules.md §1.4; fit-gap Gap 6).
  *
  * TDD red→green: OR_H/OR_L computation, trigger threshold incl. the
  * ×1.001 factor, time-prorated RVOL ≥ 1.5×, VWAP-hold ≥ 70% rule,

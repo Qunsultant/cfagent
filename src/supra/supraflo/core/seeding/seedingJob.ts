@@ -61,7 +61,6 @@ import { buildAllAnalyzePipelineJobDefinitions } from "../../adapters/analyzePip
 import { buildAllGeneratePipelineJobDefinitions } from "../../adapters/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../../adapters/chainPipelineJobs";
-import { buildMigrationJobDefinition, MIGRATION_JOB_ID } from "@supra/pod";
 import { buildJobDefinitionSeedRows } from "../../seeds/catalogueDefinitions";
 
 /** The seeding job's id: one job, named for its capability. */
@@ -137,18 +136,6 @@ export async function ensureSeedingJobDefinition(
   );
 }
 
-/** Issue #7654 — the migration job's definition, ensured like seeding. */
-export async function ensureMigrationJobDefinition(
-  control: JobPipelineControl,
-  cadenceMinutes: number,
-): Promise<string> {
-  return ensureCatalogueJobDefinition(
-    control,
-    buildMigrationJobDefinition(cadenceMinutes),
-    MIGRATION_JOB_ID,
-  );
-}
-
 /** The host-wired deps the seeding step runs with. */
 export interface SeedingStepDeps {
   /** The D1 provider-config store (providers + routes write path). */
@@ -163,7 +150,7 @@ export interface SeedingStepDeps {
   cadenceMinutes: number;
   /** Spine seed row store (tenants/platforms/...); absent = spine areas named skipped in counts. */
   seedRowStore?: SeedRowStore;
-  /** Raw AGENT_DB binding for the migration job step. */
+  /** Raw AGENT_DB binding. */
   agentDb?: unknown;
 }
 
@@ -248,8 +235,8 @@ function withScheduleDisabled(rawConfig: unknown): unknown {
 
 /**
  * Every catalogue definition the seeding job inserts: feed (13) +
- * enrich/analyze/generate/deliver/chain (4 each) + migration
- * (1) + seeding (1) = 35, in logical sequence. One list, built from the family
+ * enrich/analyze/generate/deliver/chain (4 each)
+ * + seeding (1) = 34, in logical sequence. One list, built from the family
  * builders — the same definitions the catalogue door lists.
  */
 export function buildAllCatalogueJobDefinitions(
@@ -261,9 +248,8 @@ export function buildAllCatalogueJobDefinitions(
   // #7654: the whole catalogue — spec jobs (screener/research/
   // opportunity-hunt/goal + shortIds), feed13, enrich/analyze/
   // generate/deliver/chain families, maintenance identities,
-  // plus migration + seeding. One list, logical sequence at read.
+  // plus seeding. One list, logical sequence at read.
   return buildJobDefinitionSeedRows(env, [
-    buildMigrationJobDefinition(cadenceMinutes),
     buildSeedingJobDefinition(cadenceMinutes),
   ]).map((row) => row.definition.rawConfig);
 }

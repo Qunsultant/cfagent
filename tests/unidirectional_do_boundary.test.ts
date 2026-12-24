@@ -135,10 +135,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "Raw-namespace DO stub for the orchestrator migration RPC; no D1 replacement in this slice.",
     owner: "#6928 follow-up",
   },
-  "src/server/routes/handlers/searchHub.ts:idFromName": {
-    reason: "Raw-namespace AiSearchAgent stub; no D1 replacement in this slice.",
-    owner: "#6928 follow-up",
-  },
+  // #8143: searchHub AiSearchAgent stub removed (Worker runner); entry deleted.
 };
 
 /**
@@ -204,6 +201,10 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
  * verified to reach the gateway only through a named hub.
  */
 const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
+  "src/supra/suprasec/doors/commercialRoutes.ts": {
+    reason: "Route registration delegating to payments/platform handlers — same documented exception as iaaaRoutes.ts/authPublicRoutes.ts; pre-existing on main, surfaced by #7884 rebase affected-test run.",
+    owner: "SupraSec",
+  },
   "src/supra/suprasec/doors/iaaaRoutes.ts": {
     reason: "Route registration for the auth handlers — same documented exception as authHandlers.ts.",
     owner: "SupraSet",

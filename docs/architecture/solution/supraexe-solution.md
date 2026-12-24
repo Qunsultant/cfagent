@@ -4,7 +4,7 @@ Capability: SupraExe (`docs/supra/supraexe.md`). Ways: `docs/supra/supraways/sup
 
 ## DO-exit D1 adapters (#7530)
 
-Slice: the SupraExe share of the 23-adapter DO-exit build (#7530, census `docs/architecture/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
+Slice: the SupraExe share of the 23-adapter DO-exit build (#7530, census `docs/architecture/domains/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
 
 Files: `src/supra/supraexe/adapters/d1LadderStateAdapter.ts`, exported from `src/supra/supraexe/adapters/index.ts`.
 

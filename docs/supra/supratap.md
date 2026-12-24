@@ -127,7 +127,7 @@ would create dual DO+D1 residency. Design:
 composition root, not a hand count).
 
 - #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
-**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 ## Index-list refresh job (#8045)
 
@@ -193,3 +193,16 @@ SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modu
 SupraFlo slice 8 (#7948): feed pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTap semantics unchanged.
 
 Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+
+## E*TRADE broker data home (issue 8044)
+
+The E*TRADE data strategy — quotes, batch quotes, option chains, expiry
+dates, verify — lives in `src/supra/supratap/adapters/brokers/etrade/`
+(`etradeDataProvider.ts`, `quoteConfig.ts`, `quoteTrace.ts`, `types.ts`),
+consumed barrel-only via `@supra/tap`. E*TRADE is a broker source, never a
+provider: `adapters/providers/` holds only Yahoo/Nasdaq/iShares/Wikipedia.
+Seed identity unchanged: adapterKind `etrade-service`, precedence 2.
+Data reads only; broker/orders remainder (`src/services/etrade.ts`,
+`etradeBroker*.ts`) is SupraExe-bound, OAuth/session/credentials are
+SupraSec/SupraWho-bound — references, never values. Deterministic only;
+nothing for agents or Durable Objects.

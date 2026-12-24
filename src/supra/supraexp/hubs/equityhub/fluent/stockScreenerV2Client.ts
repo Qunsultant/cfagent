@@ -93,6 +93,21 @@ async function readBody(res: Response): Promise<Record<string, unknown>> {
   return (await res.json().catch(() => ({}))) as Record<string, unknown>;
 }
 
+/** Exact coded failure, never generic: network throw names endpoint + cause. */
+export function networkFailure(endpoint: string, cause: unknown): { ok: false; code: string; message: string } {
+  const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+  return {
+    ok: false,
+    code: "FAILURE_SCREEN_RUN_NETWORK",
+    message: `[FAILURE_SCREEN_RUN_NETWORK] Screening request to ${endpoint} did not complete — ${detail}`,
+  };
+}
+
+/** Non-OK with no code/detail on the wire still names status + endpoint. */
+export function httpFallback(endpoint: string, status: number): string {
+  return `[FAILURE_SCREEN_RUN_HTTP_${status}] Screening request to ${endpoint} failed with HTTP ${status} and no coded detail from the server.`;
+}
+
 export async function runStockScreen(
   selection: StockScreenerRunSelection,
   fetchFn: FetchFn = fetch,
@@ -114,8 +129,8 @@ export async function runStockScreen(
   let first: Awaited<ReturnType<typeof post>>;
   try {
     first = await post({ ...buildStockScreenRunPayload(selection) });
-  } catch {
-    return { ok: false, message: "Screening request failed. Try again later." };
+  } catch (cause) {
+    return networkFailure(endpoint, cause);
   }
   // Monetization ON (#2373/#3239): the sync run is refused 402
   // monetization_enabled_workflow_required. No bypass — resubmit
@@ -133,14 +148,14 @@ export async function runStockScreen(
         { ...buildStockScreenRunPayload(selection) },
         { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
       ));
-    } catch {
-      return { ok: false, message: "Screening request failed. Try again later." };
+    } catch (cause) {
+      return networkFailure(endpoint, cause);
     }
-    if (!retry.res.ok) return { ok: false, ...screenerOutcomeMessage(retry.body, "Screening request failed. Try again later.") };
+    if (!retry.res.ok) return { ok: false, ...screenerOutcomeMessage(retry.body, httpFallback(endpoint, retry.res.status)) };
     if (isPaymentStarted(retry.body)) return { ok: true, value: { ...retry.body, async: true } };
     return { ok: true, value: retry.body };
   }
-  if (!first.res.ok) return { ok: false, ...screenerOutcomeMessage(first.body, "Screening request failed. Try again later.") };
+  if (!first.res.ok) return { ok: false, ...screenerOutcomeMessage(first.body, httpFallback(endpoint, first.res.status)) };
   if (isPaymentStarted(first.body)) return { ok: true, value: { ...first.body, async: true } };
   return { ok: true, value: first.body };
 }
@@ -151,11 +166,12 @@ export async function listStockScreenerRuns(
   let res: Response;
   try {
     res = await fetchFn("/api/v2/screener/runs");
-  } catch {
-    return { ok: false, message: "Run history could not be loaded. Try again later." };
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return { ok: false, code: "FAILURE_SCREEN_RUNS_NETWORK", message: `[FAILURE_SCREEN_RUNS_NETWORK] Run history request to /api/v2/screener/runs did not complete — ${detail}` };
   }
   const body = await readBody(res);
-  if (!res.ok) return { ok: false, ...screenerOutcomeMessage(body, "Run history could not be loaded. Try again later.") };
+  if (!res.ok) return { ok: false, ...screenerOutcomeMessage(body, `[FAILURE_SCREEN_RUNS_HTTP_${res.status}] Run history request failed with HTTP ${res.status} and no coded detail from the server.`) };
   const list = body.ok === true && Array.isArray(body.result) ? (body.result as Array<Record<string, unknown>>) : [];
   return { ok: true, value: list };
 }

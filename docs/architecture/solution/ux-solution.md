@@ -16,7 +16,7 @@ issue: "#8051"
 
 Design document: how user experience is specified and validated. It
 is not an architecture document and not a standard — UX structure is
-`docs/architecture/UX/ux-architecture.md` (including its §22
+`docs/architecture/domains/UX/ux-architecture.md` (including its §22
 consolidated users, journeys, and design-system structure), and the
 enforceable UX and accessibility rules are
 `docs/architecture/standards/ux-accessibility-standard.md`, which
@@ -120,7 +120,7 @@ Token, component, and page-shell enforceable rules — one token
 source of truth, contrast, keyboard and focus behavior, generated
 surfaces, and per-surface accessibility testing — are the UX and
 accessibility standard; the structural component and token model is
-`docs/architecture/UX/ux-architecture.md` §6 and §22.
+`docs/architecture/domains/UX/ux-architecture.md` §6 and §22.
 
 ## 4. UX deliverables
 

@@ -149,7 +149,7 @@ No UX drift, no architecture drift, no rework, no regression — reuse is mandat
 
 ### Agentic design (docs/agents)
 
-Every solution states its agentic design per docs/architecture/agentic/agentic-architecture.md. Allocation is a decision, not a default.
+Every solution states its agentic design per docs/architecture/domains/agentic/agentic-architecture.md. Allocation is a decision, not a default.
 
 1. **State it in the issue.** The issue template's `## Agentic design` field names the capability allocation (which parts are agent judgment vs deterministic service/tool, and why the agent earns its cost), the coordinator/delegation path, the evaluator with independent criteria, the task state and records, the adaptive policies and budgets, and the deterministic rules kept in code. An issue without it is incomplete.
 2. **Agent only where judgment earns its cost.** An agent is assigned only where judgment, uncertain planning, interpretation, or dynamic tool selection earns its cost (agentic-architecture.md §2). Turning a service into an agent merely for architectural symmetry is drift, and the PR is sent back.
