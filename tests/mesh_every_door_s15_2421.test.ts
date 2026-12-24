@@ -323,9 +323,9 @@ describe("sandbox A2A dispatch (#2421)", () => {
   it("card, resolution, and registry surface agree with the dispatch constant", () => {
     expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
     const resolution = resolveA2AAgent("sandbox")!;
-    expect(resolution.binding).toBe("SANDBOX_AGENT");
-    // Stateless/env-driven like browser: the URL name is the instance.
-    expect(resolveA2AInstanceName(resolution, "sandbox", {} as Env)).toBe("sandbox");
+    // #8143: Worker surface, no binding/instance.
+    expect(resolution.binding).toBeUndefined();
+    expect(resolution.workerHandler).toBe("sandbox");
     expect(getSurface("sandbox")).toEqual({
       name: "sandbox",
       ownerClass: "SandboxAgent",
@@ -381,11 +381,11 @@ describe("A2A edge gate parity — /a2a/sandbox (#2421)", () => {
     expect(stubCalls).toEqual([]);
   });
 
-  it("a valid token reaches the sandbox stub and returns its outcome", async () => {
+  it("a valid token reaches the Worker sandbox dispatch and returns its outcome (#8143)", async () => {
     const { env, stubCalls } = makeSandboxEnv();
     const res = await handleA2A(post("/a2a/sandbox", "test-token"), env as Env);
     expect(res.status).toBe(200);
-    expect(stubCalls.length).toBe(1);
+    expect(stubCalls.length).toBe(0);
     const payload = (await res.json()) as { result?: { artifacts?: unknown[] } };
     expect(payload.result?.artifacts).toBeDefined();
   });

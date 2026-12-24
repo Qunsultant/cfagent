@@ -13,6 +13,11 @@ import {
 } from "./reportAssetDispatch";
 import { createSupraDocReportAssetExecutor } from "@supra/doc";
 import { ScreenerAgent } from "../agents/screenerAgent";
+import { handleBrowserA2A } from "../agents/browserA2aDispatch";
+import { handleSlackA2A } from "../agents/slackA2aDispatch";
+import { handleSandboxA2A } from "../agents/sandboxA2aDispatch";
+import { handleAiSearchA2A } from "../agents/aiSearchDispatch";
+import { handlePaymentsA2A } from "../agents/payments/workerExecutor";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
@@ -97,6 +102,9 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // service identity (runs and reads are attributed to it; the
     // dispatch enforces the same rule per operation).
     const isScreenerShell = resolution.workerHandler === "screener";
+    // #8143: browser/slack/sandbox/aisearch/payments are Worker
+    // dispatch surfaces — their DO classes are retired (v21).
+    const isWorkerSurface = resolution.workerHandler !== undefined && !isScreenerShell;
     if (isScreenerShell && !getServiceUserLogin(env)) {
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
@@ -104,7 +112,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
       );
     }
     let stub: { handleA2A: (body: unknown, origin: string, attribution: unknown, traceparent: string) => Promise<{ text?: string; data?: unknown }> } | null = null;
-    if (!isReportAsset && !isScreenerShell) {
+    if (!isReportAsset && !isScreenerShell && !isWorkerSurface) {
       const namespace = resolution.binding ? (env as any)[resolution.binding] : undefined;
       if (!namespace) return new Response(`Binding not configured: ${resolution.binding}`, { status: 500 });
 
@@ -176,6 +184,16 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     let outcome: { text?: string; data?: unknown };
     if (isScreenerShell) {
 outcome = await ScreenerAgent.handleA2A(env, body);
+    } else if (resolution.workerHandler === "browser") {
+      outcome = await handleBrowserA2A(env, body);
+    } else if (resolution.workerHandler === "slack") {
+      outcome = await handleSlackA2A(env, body);
+    } else if (resolution.workerHandler === "sandbox") {
+      outcome = await handleSandboxA2A(env, body);
+    } else if (resolution.workerHandler === "aisearch") {
+      outcome = await handleAiSearchA2A(env, body);
+    } else if (resolution.workerHandler === "payments") {
+      outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {
       const dispatch = await dispatchReportAssetA2A(
         env,

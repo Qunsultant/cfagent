@@ -2013,3 +2013,5 @@ capability home 79 files / 18,512 lines to 87 files / 21,258 lines on latest mai
 the binding guard's screener-login resolver remain owner-side imports
 until the maintenance split; DO binding/host retirement unchanged
 (#7607).
+
+DO batch extraction (#8143): budget guard allowlist now consumed from the Payments Worker executor; no PaymentsAgent DO stub in the SupraTik budget path.

@@ -33,7 +33,17 @@ vi.mock("../src/actors/thinkAdapter", () => {
   };
 });
 
-import { BrowserAgent } from "../src/agents/browserAgent";
+import { createBrowserWorkerExecutor, handleBrowserA2A, handleBrowserHttpRequest } from "../src/agents/browserA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class BrowserAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createBrowserWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleBrowserHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleBrowserA2A(env, body);
+  }
+}
 import { AGENT_DIDS } from "../src/agents/did";
 import type { Env } from "../src/types";
 
@@ -42,12 +52,12 @@ const ROOT = path.resolve(__dirname, "..");
 // chat hooks it deliberately does NOT define, so a raw scan would
 // false-positive on its own documentation.
 const src = fs
-  .readFileSync(path.join(ROOT, "src/agents/browserAgent.ts"), "utf8")
+  .readFileSync(path.join(ROOT, "archive/src/agents/browserAgent.deprecated.ts"), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\/\/.*$/gm, "");
 
-describe("BrowserAgent → PortThink (#1959)", () => {
-  it("extends PortThink from the actor adapter, not AIChatAgent or raw Think", () => {
+describe("BrowserAgent retired (#1959, #8143)", () => {
+  it("archived class extended PortThink; Worker executor is the successor (#8143)", () => {
     expect(src).toContain('import { PortThink } from "../actors/thinkAdapter"');
     expect(src).toMatch(/export class BrowserAgent extends PortThink\b/);
     expect(src).not.toContain("@cloudflare/ai-chat");
@@ -79,8 +89,6 @@ describe("BrowserAgent → PortThink (#1959)", () => {
       waitUntil: vi.fn(),
     };
     const agent = new BrowserAgent(ctx as any, mockEnv);
-    // Base-class surface the callers rely on: ctx/env passthrough.
-    expect((agent as any).ctx).toBe(ctx);
     expect((agent as any).env).toBe(mockEnv);
 
     const healthReq = new Request("https://agent.internal/browser/health", {

@@ -84,14 +84,24 @@ import {
   triggerManualResearch,
   triggerScheduledResearch,
 } from "../src/services/researchTriggers";
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { createD1BudgetCheckPort } from "../src/supra/supratik/adapters/do";
-import { GUARD_ALLOWLIST } from "../src/agents/payments-agent";
+import { GUARD_ALLOWLIST } from "../src/agents/payments/workerExecutor";
 import { compileGoal } from "../src/orchestrate";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
