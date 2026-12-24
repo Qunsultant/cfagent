@@ -145,15 +145,16 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
     expect(slack.gate).toContain("gateSlackRequest");
   });
 
-  it("the production Slack host is unchanged: the server entry still forwards to the per-team orchestrator instance", () => {
+  it("production Slack ingress is Worker-served: no OrchestratorAgent DO forward remains", () => {
     // Slice 6 of Qunsultant/cfagent#2902 (2026-11-05): the Slack routes
     // moved from src/server.ts to src/server/routes/messaging.ts; the
     // entry surface is server.ts + routes/*.ts, so the pin reads both
     // files.
     const server = read("src/server.ts") + read("src/server/routes/messaging.ts");
-    // #1779: the per-team forward now rides the ActorGateway; the
-    // pin tracks the gateway spelling, the instance still per-team.
-    expect(server).toContain("actorGateway.dispatch(env.ORCHESTRATOR_AGENT, `slack_${teamId}`");
+    // DO-exit: ingress calls the Worker handler directly with the
+    // per-team session identity preserved.
+    expect(server).not.toContain("ORCHESTRATOR_AGENT, `slack_${teamId}`");
+    expect(server).toContain("handleSlackTradingIngress");
     expect(server).toContain('"/trading/slack/command"');
     expect(server).toContain('"/trading/slack/event"');
     expect(server).toContain('"/trading/slack/interaction"');

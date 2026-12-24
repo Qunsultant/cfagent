@@ -360,3 +360,9 @@ the doors importing the catalogue aggregator.
 
 SupraPub registry operations in the Via door catalogue from the one registry; hand Slack commands deleted for `pub_slack_*` doors.
 DO batch extraction (#8143): search mount dispatches to the Worker AI Search runner instead of a Durable Object binding; session-login threading unchanged.
+
+Slack ingress DO-exit (#8479): `handleSlackTradingIngress`
+(src/agents/slackA2aDispatch.ts) is the one Worker ingress path for
+production Slack routes and the test simulator, delegating to
+`handleTradingIntegrationsRoutes` with D1 orm/audit and the SupraTik
+NLQ scheduling stub. Remaining OrchestratorAgent callers: #8480-#8485.
