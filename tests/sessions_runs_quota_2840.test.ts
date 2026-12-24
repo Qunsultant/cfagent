@@ -111,7 +111,7 @@ import type { KvLike } from "../src/supra/suprasec/ports/kvResilience";
 import {
   getSession,
   listSessionFamilyEntries,
-} from "../src/supra/suprasec/core/sessions/session";
+} from "@supra/sec";
 import { seedD1Session } from "./d1-session-seed";
 import type { Env } from "../src/types";
 
