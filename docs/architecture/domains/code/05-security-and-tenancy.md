@@ -4,7 +4,7 @@
 tool scopes, and the human-approval and step-cap rules for autonomous
 execution.
 
-**Canonical sources.** `docs/technology/tech-standards.md` §§5–6,
+**Canonical sources.** `docs/architecture/foundations/technology/tech-standards.md` §§5–6,
 `docs/compliance/anti-drift.md` (§§1E, 2), ADR 0012 (MCP scopes),
 `docs/architecture/standards/standards.md` §§6.1/6.4, the repository
 `.gitleaks.toml`.
@@ -26,7 +26,7 @@ data can touch: database, object storage, search/vector, caches, queues,
 agent state, conversations, artifacts, integrations, notifications, logs,
 and exports. Every cross-tenant access path carries negative tests — a test
 that a tenant cannot reach another tenant's data through that path.
-**Status.** DOCUMENTED — `docs/technology/tech-standards.md` §6.
+**Status.** DOCUMENTED — `docs/architecture/foundations/technology/tech-standards.md` §6.
 **Conformance at `9925ead8`.** Not measured as a single figure; the negative-
 test requirement is discharged per surface and is part of the agentic test
 list in `07` G9.
@@ -37,7 +37,7 @@ list in `07` G9.
 organization policy ∩ resource policy ∩ tool policy ∩ current approval.
 Authorization is rechecked before consequential execution, not only at
 session start.
-**Status.** DOCUMENTED — `docs/technology/tech-standards.md` §6 ("Delegated agent
+**Status.** DOCUMENTED — `docs/architecture/foundations/technology/tech-standards.md` §6 ("Delegated agent
 authority").
 **Conformance at `9925ead8`.** Relied on by the agent lifecycle standard in
 `15` (R8); not mechanically measured.
@@ -47,7 +47,7 @@ authority").
 **Definition.** Prefer established libraries over custom security mechanisms.
 Never implement custom cryptographic algorithms. Verify signatures in
 constant time.
-**Status.** DOCUMENTED — `docs/technology/tech-standards.md` §5;
+**Status.** DOCUMENTED — `docs/architecture/foundations/technology/tech-standards.md` §5;
 `anti-drift.md` §2 (constant-time HMAC in `src/security/session.ts`).
 **Conformance at `9925ead8`.** Not mechanically measured.
 

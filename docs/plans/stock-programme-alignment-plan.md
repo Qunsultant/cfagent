@@ -61,7 +61,7 @@ of parent #2764, with its own branch/PR, green gate, and merge-queue merge.
 
 ## 5. standards.md + architecture + design patterns/principles/best practices — partially followed
 - Followed so far: docs/architecture/standards/standards.md (TOGAF/C4, ITIL,
-  COBIT, Zero Trust/OWASP), docs/technology/tech-standards.md (applicability),
+  COBIT, Zero Trust/OWASP), docs/architecture/foundations/technology/tech-standards.md (applicability),
   docs/architecture/ADD.md (SOLID/GRASP/GoF anchor #488),
   docs/agents/gitops.md, docs/agents/ux-architecture.md,
   docs/compliance/anti-drift.md, src/patterns/*, TDD/pins in same PR,

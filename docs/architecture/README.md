@@ -18,9 +18,9 @@ its purpose, and how the domains relate.
 - [adr/](adr/README.md) — Architecture Decision Records, by architectural domain.
 - [agentic/](domains/agentic/README.md) — Agentic architecture: agent roles, coordination, reasoning/control planes.
 - [application/](domains/application/README.md) — Application architecture: services, doors, runtime composition.
-- [approaches/](approaches/README.md) — Named approaches: how a class of problem is tackled.
+- [approaches/](foundations/approaches/README.md) — Named approaches: how a class of problem is tackled.
 - [blocks/](blocks/README.md) — Building blocks: composable architectural units.
-- [blueprints/](blueprints/README.md) — Complete reusable target shapes for a class of thing.
+- [blueprints/](foundations/blueprints/README.md) — Complete reusable target shapes for a class of thing.
 - [business/](domains/business/README.md) — Business architecture: capabilities, workflows, value streams.
 - [cicd/](domains/cicd/README.md) — CI/CD architecture: build, verify, deliver, release structure.
 - [code/](domains/code/README.md) — Code architecture: structure and organization of the codebase.
@@ -28,17 +28,17 @@ its purpose, and how the domains relate.
 - [design/](design/README.md) — Design documents: how specific capabilities/features are designed.
 - [enterprise/](enterprise/README.md) — Enterprise architecture: overall target structure (ADD).
 - [evolution/](evolution/README.md) — Architecture evolution: how the architecture changes over time.
-- [frameworks/](frameworks/README.md) — Frameworks: structured ways of thinking/building.
-- [guidelines/](guidelines/README.md) — Guidelines: advice with rationale, not enforceable rules.
+- [frameworks/](foundations/frameworks/README.md) — Frameworks: structured ways of thinking/building.
+- [guidelines/](foundations/guidelines/README.md) — Guidelines: advice with rationale, not enforceable rules.
 - [infrastructure/](domains/infrastructure/README.md) — Infrastructure architecture: platform/runtime structure.
 - [integration/](domains/integration/README.md) — Integration architecture: how systems/capabilities connect.
 - [network/](domains/network/README.md) — Network architecture.
 - [observability/](domains/observability/README.md) — Observability architecture: telemetry, tracing, audit signals.
-- [patterns/](patterns/README.md) — Proven reusable solutions to recurring problems.
+- [patterns/](foundations/patterns/README.md) — Proven reusable solutions to recurring problems.
 - [performance/](domains/performance/README.md) — Performance architecture and analysis.
 - [plan/](plan/README.md) — Architecture planning artifacts (not delivery plans).
 - [platform/](domains/platform/README.md) — Platform architecture: SupraHub platform structure.
-- [principles/](principles/README.md) — Architectural principles: rules that must always hold.
+- [principles/](foundations/principles/README.md) — Architectural principles: rules that must always hold.
 - [privacy/](domains/privacy/README.md) — Privacy architecture.
 - [product/](domains/product/README.md) — Product architecture: product structure and surfaces.
 - [quality/](domains/quality/README.md) — Quality architecture: verification and quality structure.
@@ -47,7 +47,7 @@ its purpose, and how the domains relate.
 - [scheduling/](scheduling/README.md) — Scheduling architecture records. Target home: SupraTik solution/design — scheduling belongs to SupraTik.
 - [security/](domains/security/README.md) — Security architecture: identity, authorization, trust boundaries.
 - [standards/](standards/README.md) — Standards: enforceable rules derived from architecture.
-- [strategy/](strategy/README.md) — Architecture strategy.
+- [strategy/](foundations/strategy/README.md) — Architecture strategy.
 - [survey/](survey/README.md) — Surveys: dated research/snapshot records.
 - [technical/](technical/README.md) — The one vendor/technology home. No architecture lives here.
 - [transition/](transition/README.md) — Transition architecture: deprecations and migration state.

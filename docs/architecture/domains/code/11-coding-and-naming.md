@@ -6,7 +6,7 @@ for files, types, functions, and tests. The naming rules below were measured
 practice with no document behind them; this file ratifies them.
 
 **Canonical sources.** `tsconfig.json`, `package.json` scripts,
-`docs/technology/tech-standards.md` (a standards-*selection* policy; its
+`docs/architecture/foundations/technology/tech-standards.md` (a standards-*selection* policy; its
 code-level rules are §§5–6, harvested in `03`/`05`), gitops §§5–6, §22
 (process naming — M8).
 
@@ -86,7 +86,7 @@ cleared on touch.
 
 **Definition.** Where this set adopts an external framework's code-shaped
 rules (secure SDLC, supply chain, reliability baselines), the adoption is
-recorded in the selection register, `docs/technology/tech-standards.md`
+recorded in the selection register, `docs/architecture/foundations/technology/tech-standards.md`
 §§11–13, §17. This set extracts only the register's code-shaped rules and
 points back for the rest; it does not restate the register.
 **Status.** DOCUMENTED.

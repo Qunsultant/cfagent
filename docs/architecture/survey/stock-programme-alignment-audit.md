@@ -83,7 +83,7 @@ Inventory entry says engine "`unifiedReportPipeline.runReportPipeline` via Repor
 - **Still goal-owned:** execution and delivery. `runGoalDrivenScreen` (`goalDrivenScreen.ts:203`) screens through the goal provider registry and `goalScreenDispatch`; goal delivery stays goal-owned. The module header says this in plain language ("It is NOT an execution reroute").
 - **Therefore:** goal-screen is on the spec/broker/planner path as a *record/translation* only. It is NOT on the canonical execution path. This matches the inventory's `target` status and is the G7 remainder for goal execution. Any claim that "goal-screen is migrated" would be false. The broker guard is a safety property (goal specs cannot accidentally start workflows), not a migration.
 
-## 5. Per-PR standards matrix (docs/technology/tech-standards.md)
+## 5. Per-PR standards matrix (docs/architecture/foundations/technology/tech-standards.md)
 
 tech-standards.md's core rule (§1, §3 step 5, §10 end): identify applicable standards, translate to testable requirements, maintain requirement→evidence traceability, report gaps/exceptions, and **"Do not claim certification, legal compliance, or full conformance unless the scope and supporting assessment justify that claim."** Owner per the doc is the security/legal/privacy/domain owner for applicability questions — the stock PRs name `#clo-arsi` as agent, not a human security/legal owner, so owner fields below are "clo-arsi (agent) / human owner NOT recorded in PR" where applicable.
 

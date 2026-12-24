@@ -1,7 +1,7 @@
 # Decision Record — Designated Think Roles
 
 Resolves the unresolved requirement identified in
-[`docs/technology/cloudflare.md`](cloudflare.md) §2 and tracked as
+[`docs/architecture/technical/cloudflare.md`](cloudflare.md) §2 and tracked as
 finding F2 in [`think-conformance.md`](think-conformance.md):
 *no project document designated which agent roles are required to run
 through Cloudflare Think (`@cloudflare/think`).*

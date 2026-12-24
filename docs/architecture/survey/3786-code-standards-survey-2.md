@@ -71,7 +71,7 @@ The J/K tables above state rules in harvested form. Per the programme's two-part
 
 ## Area 3 — General coding standards (L)
 
-Sources: `tsconfig.json`, `package.json` scripts, absence of linter/formatter configs (checked: no `eslint.config.*`, `.eslintrc*`, `biome.json`, `.prettierrc*` anywhere at base), `docs/technology/tech-standards.md` (a standards-*selection* policy; its code-level rules are §§5–6, harvested in SURVEY.md C/E).
+Sources: `tsconfig.json`, `package.json` scripts, absence of linter/formatter configs (checked: no `eslint.config.*`, `.eslintrc*`, `biome.json`, `.prettierrc*` anywhere at base), `docs/architecture/foundations/technology/tech-standards.md` (a standards-*selection* policy; its code-level rules are §§5–6, harvested in SURVEY.md C/E).
 
 | # | Rule (definition) | Source / measurement | Status |
 |---|---|---|---|
@@ -81,7 +81,7 @@ Sources: `tsconfig.json`, `package.json` scripts, absence of linter/formatter co
 | L4 | `any` is not used as a type escape (`: any`, `as any`, `any[]`) outside dispositioned seams | No rule anywhere. **Measure:** 1,625 grep lines matching `: any\|<any>\|as any\|any\[\]`; **275 of 1,574 files** (17.5%) contain at least one (200 with `: any`, 169 with `as any`, 51 with `any[]`) | **GAP** — the raw material for a C4-style per-file ratchet exists; no baseline has ever been taken |
 | L5 | A linter and formatter define import order, style, and dead-code rules, run in `npm run check` | None exist: no eslint/biome/prettier config, no `lint`/`format` script; `npm run check` = token check + typecheck + tests + build. (30 stale `eslint-disable` comments remain in `src/` from an earlier regime) | **GAP** |
 | L6 | Async code uses `async`/`await`; `.then()` chains are not written | Practice only. **Measure:** `.then(` occurrences in `src/**/*.ts` = 26 vs `await` = 7,407 (99.7% of the pair) | **PRACTISED-UNDOCUMENTED** |
-| L7 | Coding rules come from the selected external standards register (secure SDLC, supply chain, reliability baselines) | `docs/technology/tech-standards.md` §§11–13, §17 | DOCUMENTED-ONLY — a selection policy for frameworks, not checkable code rules; the doc set should extract only its code-shaped rules and point back |
+| L7 | Coding rules come from the selected external standards register (secure SDLC, supply chain, reliability baselines) | `docs/architecture/foundations/technology/tech-standards.md` §§11–13, §17 | DOCUMENTED-ONLY — a selection policy for frameworks, not checkable code rules; the doc set should extract only its code-shaped rules and point back |
 
 ## Area 4 — Naming standards (M)
 

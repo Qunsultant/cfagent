@@ -33,12 +33,12 @@
 
 | Document | Proper home | Reason |
 |---|---|---|
-| cloudflare.md | docs/technology/ | technology reference, not process |
+| cloudflare.md | docs/architecture/foundations/technology/ | technology reference, not process |
 | adaptive-RSI.md, agentic-RSI.md, agentic-transformation.md | docs/architecture/domains/agentic/ | RSI architecture |
 | agentic-architecture.md | docs/architecture/domains/agentic/ | architecture |
 | anti-work-loss.md | docs/agents/ (stays) | process definition, indexed |
 | copilot-broker-capability.md | docs/architecture/domains/product/ | Stock Copilot product document |
-| tech-standards.md | docs/technology/ | technology standards |
+| tech-standards.md | docs/architecture/foundations/technology/ | technology standards |
 | workflow-runs.md | docs/architecture/domains/product/ | product workflow record |
 | agentic-fleet-operating-plan.md | docs/plans/ | fleet operating plan (priorities/sequence) |
 | supraone.md | docs/supra/ | communication, collaboration, coordination |
