@@ -283,13 +283,14 @@ jobs:
             echo "vector-memory index already exists"
           fi
 
-      # Deploys ephemeral ai-search-agent-d1-migrator Worker bound to env.AGENT_DB,
-      # applies reconciled/pending D1 DDL pre-deployment, then deletes it (#7331).
-      - name: Apply D1 migrations (pre-deployment via migrator Worker)
+      # Drizzle Kit applies migrations pre-deployment (vendor-agnostic;
+      # D1 is the configured adapter target, see drizzle.config.ts).
+      - name: Apply migrations (pre-deployment via Drizzle Kit)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: node scripts/ci/predeploy-d1-migrate.mjs --remote
+        CLOUDFLARE_DATABASE_ID: 8d1bebf1-b2c4-4a55-8673-03140afb8023
+        run: npx drizzle-kit migrate
 
       - name: Deploy Worker
         env:
