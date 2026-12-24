@@ -415,14 +415,16 @@ function slackNlqSchedulingPort(env: Env): NLQSchedulingPort {
   const schedule = createLazyScheduledAgentStub<ScheduledAgentScheduleStub>(
     scheduledAgentBinding(env),
   );
-  return {
+  const port: NLQSchedulingPort = {
     schedule: (when, callback, payload, options) =>
-      schedule.schedule(when, callback, payload, options),
+      schedule.schedule(when, callback, payload, options) as ReturnType<NLQSchedulingPort["schedule"]>,
     scheduleEvery: (intervalSeconds, callback, payload) =>
-      schedule.scheduleEvery(intervalSeconds, callback, payload),
+      schedule.scheduleEvery(intervalSeconds, callback, payload) as ReturnType<NLQSchedulingPort["scheduleEvery"]>,
     cancelSchedule: (id) => schedule.cancelSchedule(id),
-    listSchedules: () => schedule.listSchedules(),
-  } as unknown as NLQSchedulingPort;
+    listSchedules: () =>
+      schedule.listSchedules() as ReturnType<NLQSchedulingPort["listSchedules"]>,
+  };
+  return port;
 }
 
 /**
