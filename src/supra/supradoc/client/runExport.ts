@@ -37,7 +37,7 @@
  */
 
 import type { BrokerEnvironment } from "../../../client/brokerEnvironment";
-import type { ScreenerResultData } from "../../../client/ScreenerResultsView";
+import type { ScreenerResultData } from "@supra/exp";
 import type {
   OpportunityScanResponse,
   StoredScanRun,

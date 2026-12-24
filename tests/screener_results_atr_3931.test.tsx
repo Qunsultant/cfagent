@@ -19,7 +19,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { ScreenerResultsView, type ScreenerResultData } from "../src/client/ScreenerResultsView";
+import { ScreenerResultsView, type ScreenerResultData } from "@supra/exp";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
