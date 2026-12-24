@@ -41,3 +41,18 @@ export {
   type SupraPubSendOutput,
   type SupraPubSendSlackDelivery,
 } from "./sendDoors";
+export {
+  SUPRAPUB_SNAP_DOORS,
+  SUPRAPUB_SNAP_OPERATIONS,
+  SUPRAPUB_SNAP_MCP_TOOL_METADATA,
+  executeSupraPubSnapTool,
+  isSupraPubSnapTool,
+  registerSupraPubSnapMcpTools,
+  type SupraPubSnapOperation,
+} from "./snapMcpTools";
+export {
+  sendTransactionSnapViaDoor,
+  capturePageSnapshotViaDoor,
+  dispatchTransactionSnapViaDoor,
+  type TransactionSnapDoorInput,
+} from "./snapDoor";

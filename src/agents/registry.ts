@@ -858,11 +858,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "browser_snap_transaction",
-      "browser_capture_page",
       "browser_scrape_tables",
-      "slack_send_pre_trade_approval",
-      "slack_dispatch_transaction_snap",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -997,6 +993,16 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
     notes:
       "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+  },
+  {
+    id: "suprapub-snap-doors",
+    name: "SupraPub Snap doors",
+    source: "src/supra/suprapub/doors/snapMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["browser_snap_transaction", "browser_capture_page", "slack_dispatch_transaction_snap"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8388): snap/capture/dispatch declare once in SupraPub home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); scrape held in meshDoors. meshDoors snap/ticket sections deleted same slice; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "mas-tools",

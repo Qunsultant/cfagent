@@ -663,6 +663,12 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     const directDoorOps = new Set([
       ...EXPECTED_CHAT_OPS.TradingAgent,
       ...EXPECTED_CHAT_OPS.SupraDoc,
+      // #8388: snap/capture/dispatch (SupraPub) + approval ticket
+      // (SupraExe) are Declared Doors; scrape stays in the family.
+      "browser_snap_transaction",
+      "browser_capture_page",
+      "slack_send_pre_trade_approval",
+      "slack_dispatch_transaction_snap",
     ]);
     expect([
       ...union.filter((op) => !directDoorOps.has(op)),

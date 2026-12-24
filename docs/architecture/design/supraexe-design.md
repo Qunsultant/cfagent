@@ -18,3 +18,7 @@ Trading family moved from Orchestrator meshDoors to
 `src/supra/supraexe/doors/tradingDoor.ts` verbatim, exposed as
 eight Declared Doors (`tradingMcpTools.ts`, schemas in core).
 Command classes deleted; catalog and /mcp/v2 dispatch direct.
+
+Approval ticket (#8388): the pre-trade HITL ticket door joins the
+trading Declared Doors (ninth door); proposer identity derives
+server-side. Command class deleted; dispatch direct.

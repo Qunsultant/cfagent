@@ -331,3 +331,18 @@ export {
   type ScreenerDeliveryConfigStatus,
   checkScreenerDeliveryConfig,
 } from "./core/screenerDeliveryConfig";
+
+// Snap/capture/dispatch Declared Doors (#8388, ex meshDoors Batch C).
+export {
+  SUPRAPUB_SNAP_DOORS,
+  SUPRAPUB_SNAP_OPERATIONS,
+  SUPRAPUB_SNAP_MCP_TOOL_METADATA,
+  executeSupraPubSnapTool,
+  isSupraPubSnapTool,
+  registerSupraPubSnapMcpTools,
+  sendTransactionSnapViaDoor,
+  capturePageSnapshotViaDoor,
+  dispatchTransactionSnapViaDoor,
+  type SupraPubSnapOperation,
+  type TransactionSnapDoorInput,
+} from "./doors/deliveryDoors";

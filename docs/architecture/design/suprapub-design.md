@@ -191,3 +191,10 @@ The scheduled research run execution core moved from the Orchestrator folder int
 ## Delivery claims (#7893)
 
 One suppressor home: SupraPub D1 (`delivery_claims`), composed lazily so fresh-instance context building never throws on an unbound DB; the claim itself fails closed. The legacy DO store definition remains only for frozen-history reads in tests until its archive slice.
+
+## Snap doors (#8388)
+
+Snap/capture/dispatch are delivery: Declared Doors in the SupraPub home
+over the Browser/Slack agent stubs (fixed instances, env-configured
+delivery targets only, verbatim results). Command classes deleted;
+catalog, /mcp/v2 and SupraReg derive from the declarations.
