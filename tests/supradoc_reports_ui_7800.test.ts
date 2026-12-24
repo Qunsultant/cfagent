@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { operationSchemas, rowSchemaOf } from "@supra/exp";
-import { existingRunPayload, generateFromExistingRun, generateSupraDocAsset, listExistingRuns, listSupraDocAssets, serveSupraDocAsset } from "@supra/doc/reports-surface";
+import { existingRunPayload, generateFromExistingRun, generateSupraDocAsset, listExistingRuns, listSupraDocAssets, serveSupraDocAsset } from "@supra/doc/client";
 
 const surface = readFileSync("src/supra/supradoc/client/SupraDocReportsSurface.tsx", "utf8");
 

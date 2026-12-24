@@ -42,3 +42,5 @@ export const supraDocMcpDoor = { operations: Object.keys(SUPRADOC_OPERATIONS), d
 // mcpTools exports ride the capability barrel directly: exporting
 // them here cycles doors/index <-> doors/mcpTools and can leave
 // registerSupraDocMcpTools undefined under some import orders.
+export * from "./v2Routes";
+export * from "./a2aDispatch";

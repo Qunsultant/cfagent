@@ -31,7 +31,7 @@ import { registerV2SupraFloRoutes } from "./routes/suprafloRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
 import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
 import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
-import { registerV2SupraDocRoutes } from "@supra/doc/doors/v2";
+import { registerV2SupraDocRoutes } from "@supra/doc";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
 import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
 import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";

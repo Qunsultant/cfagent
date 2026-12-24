@@ -10,7 +10,7 @@ import { authenticateA2A } from "./meshCredentials";
 import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
-} from "@supra/doc/doors/a2a";
+} from "@supra/doc";
 import { createSupraDocReportAssetExecutor } from "@supra/doc";
 import { ScreenerAgent } from "../agents/screenerAgent";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
