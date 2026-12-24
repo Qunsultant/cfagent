@@ -34,3 +34,4 @@ the same service, A2A resolution becomes a workerHandler surface,
 mesh doors return the executor, HTTP surfaces intercept at the same
 SDK-routed path behind the same session gate, and binding/Env/
 exports/registry-live entries are removed in the same change.
+Legacy batch #8142: live code under a deprecated name cuts over to its canonical home first (body unchanged, importers rewired, parity by construction), then the deprecated copy archives path-mirrored with superseded-by marker and §10 record; pin ratchets 20 -> 0, never weakened.

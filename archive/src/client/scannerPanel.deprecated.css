@@ -1,0 +1,462 @@
+/* superseded-by: src/client/scannerPanel.css (#8142 batch cutover evidence; archived 2026-12-23) */
+/**
+ * DEPRECATED — S-U7 (#5178): renamed to scannerPanel.deprecated.css per gitops §22.
+ * Superseded by src/client/components/ui/primitives.css (ui-* utilities) and
+ * src/client/tokens.css (design tokens). 67 selectors, 7 with live users
+ * in 7 files; rules unchanged, import updated to the new path.
+ * Deletion needs zero consumers plus an owner decision plus a gate
+ * amendment; deletion is never part of a program slice (gitops §22).
+ * See docs/architecture/transition/deprecations.md.
+ */
+/* Opportunity Scanner panel (issue #84 slice 1) — scp- prefixed,
+   matches the Portfolio Risk / Account panels palette. */
+.scp-panel {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-muted);
+}
+.scp-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.scp-header h3 {
+  margin: 0;
+  font-size: var(--font-size-title-sm);
+}
+.scp-asof {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-sm);
+}
+.scp-mode-switch {
+  display: inline-flex;
+  margin-top: 0.9rem;
+  border: 1px solid var(--color-border-medium);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.scp-mode-btn {
+  padding: 0.45rem 0.9rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: var(--font-size-body);
+}
+.scp-mode-btn + .scp-mode-btn {
+  border-left: 1px solid var(--color-border-medium);
+}
+.scp-mode-btn.active {
+  background: var(--color-info-subtle);
+  color: var(--color-on-gradient);
+  font-weight: 700;
+}
+.scp-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-end;
+  margin-top: 0.8rem;
+}
+.scp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.scp-field label {
+  font-size: var(--font-size-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+.scp-field input,
+.scp-field select {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-medium);
+  background: var(--color-muted);
+  color: inherit;
+  font-size: var(--font-size-body);
+}
+.scp-field-wide {
+  flex: 1;
+  min-width: 220px;
+}
+.scp-field-wide input {
+  width: 100%;
+}
+.scp-run {
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-medium);
+  background: var(--color-muted);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+.scp-run:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.scp-note {
+  margin-top: 0.6rem;
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+.scp-muted {
+  margin-top: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+}
+.scp-error {
+  margin-top: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+  font-size: var(--font-size-body);
+}
+.scp-results {
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 0.8rem;
+}
+.scp-results-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.scp-counts {
+  margin-top: 0.35rem;
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+.scp-table {
+  width: 100%;
+  margin-top: 0.8rem;
+  border-collapse: collapse;
+  font-size: var(--font-size-body-sm);
+}
+.scp-table th,
+.scp-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-subtle);
+  vertical-align: top;
+}
+.scp-table th {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+.scp-badge {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: var(--font-size-caption);
+  background: var(--color-muted);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.scp-badge-profile {
+  background: var(--color-info-subtle);
+  color: var(--color-info-text);
+}
+.scp-badge-fit {
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+}
+.scp-badge-borderline {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+.scp-badge-no_fit,
+.scp-badge-none {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+}
+.scp-reasons {
+  margin-top: 0.2rem;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  max-width: 240px;
+}
+.scp-nofit {
+  margin-top: 0.8rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  border: 1px dashed var(--color-warning-border);
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-body);
+}
+.scp-assumptions {
+  margin-top: 0.8rem;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-secondary);
+}
+.scp-assumptions ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+}
+.scp-subhead {
+  margin-top: 1.4rem;
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.scp-mini-btn {
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-medium);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--font-size-body-sm);
+}
+.scp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.scp-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  flex: 1;
+}
+.scp-row-summary {
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-secondary);
+}
+.scp-row-meta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.scp-danger {
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-danger-border);
+  background: transparent;
+  color: var(--color-danger-text);
+  cursor: pointer;
+  font-size: var(--font-size-body-sm);
+}
+.scp-danger.armed {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-on-gradient);
+  font-weight: 700;
+}
+.scp-profile-form {
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 0.4rem;
+}
+.scp-form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.scp-form-grid .scp-field {
+  min-width: 170px;
+}
+.scp-form-actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+/* Slice 2: type roll-up cards (#26) + fit matrix board (#22). */
+.scp-legend {
+  margin-top: 0.3rem;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  max-width: 720px;
+}
+.scp-rollup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.scp-rollup-card {
+  min-width: 210px;
+  flex: 1;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-muted);
+}
+.scp-rollup-type {
+  font-weight: 700;
+  font-size: var(--font-size-body);
+}
+.scp-rollup-line {
+  margin-top: 0.2rem;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-secondary);
+}
+.scp-rollup-meta {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.scp-rollup-best {
+  margin-top: 0.35rem;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-secondary);
+}
+.scp-badge-verdict-pass {
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+}
+.scp-badge-verdict-no_pass {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+.scp-badge-verdict-skipped {
+  background: var(--color-muted);
+  color: var(--color-text-muted);
+}
+.scp-matrix-scroll {
+  overflow-x: auto;
+  margin-top: 0.4rem;
+}
+.scp-matrix-table th,
+.scp-matrix-table td {
+  min-width: 120px;
+}
+.scp-matrix-table .scp-matrix-symbol {
+  min-width: 170px;
+}
+.scp-matrix-symbol .scp-badge + .scp-badge {
+  margin-left: 0.3rem;
+}
+.scp-cell-score {
+  font-weight: 700;
+  font-size: var(--font-size-body);
+}
+.scp-cell-label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.scp-cell-reason {
+  margin-top: 0.2rem;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scp-cell-empty {
+  color: var(--color-text-dim);
+}
+.scp-skip-reason {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+.scp-cell-btn {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 8px;
+  background: var(--color-info-subtle);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.scp-cell-btn:hover {
+  background: var(--color-info-subtle);
+}
+/* Slice 3: trust layer — target-provenance chips, composite captions,
+   borderline bucket chips. */
+.scp-chip-target {
+  margin-left: 0.35rem;
+  background: var(--color-purple-subtle);
+  color: var(--color-purple-text);
+}
+.scp-cell-caption {
+  font-size: var(--font-size-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+.scp-borderline .scp-badge + .scp-badge {
+  margin-left: 0.3rem;
+}
+/* Slice 5: scan history (#27) — saved-run banner, diff view,
+   compare picks. */
+.scp-historical {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-accent-border);
+  background: var(--color-info-subtle);
+  color: var(--color-text-secondary);
+}
+.scp-diff {
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 0.8rem;
+}
+.scp-diff-line {
+  margin-top: 0.55rem;
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.scp-diff-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+.scp-diff-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.scp-row > .ui-checkbox-label {
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.scp-compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Issue #450: button opening the shared StrategyLibraryModal.
+   Token colors only (no new hardcoded hex — see #422). */
+.scp-strategy-picker-btn {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border-medium);
+  border-radius: 6px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  font-size: var(--font-size-body);
+  text-align: left;
+  max-width: 24rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scp-strategy-picker-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
