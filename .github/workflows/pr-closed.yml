@@ -129,7 +129,7 @@ jobs:
 
           # No label bypass: a 'superseded' label is a claim, not proof.
           # Successor proof (#8112) is verified here, by the watchdog
-          # itself: superseded label + a successor reference (recorded
+          # itself: a successor reference (recorded
           # proof marker, or the old PR body/comments naming its
           # successor — "Superseded by #N" / "Content successor: #N" —
           # or the successor's own Supersedes declaration, checked by
@@ -146,9 +146,12 @@ jobs:
           # was the root cause of manual superseded closures reopening:
           # a plain successor comment carried no marker, so closures
           # that proof would have accepted were reopened on stale diff.
-          LABELS=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '[.labels[].name] | join(",")' || echo "")
-          case ",$LABELS," in
-            *,superseded,*)
+          # The proof path is NOT gated on the superseded label: the
+          # label is a claim, and gating proof on it meant an
+          # unlabelled superseded/rejected closure (#8402, auto-merge
+          # label only) never reached verification and reopened on
+          # the classic check. Candidates come from the PR text.
+          if true; then
               gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '(.title // "") + "\n" + (.body // "")' > /tmp/old-pr-text.md || true
               gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' >> /tmp/old-pr-text.md 2>/dev/null || true
               MARKER_SUCCESSOR=$(grep -o "superseded-proof: old=$PR_NUMBER successor=[0-9]* verdict=PASS" /tmp/old-pr-text.md | tail -1 | sed -n 's/.*successor=\([0-9]*\).*/\1/p' || true)
@@ -192,8 +195,21 @@ jobs:
                 fi
                 echo "Successor proof for PR #$SUCCESSOR did NOT verify; falling through to classic verification."
               done
-              ;;
-          esac
+          fi
+
+          # Rejected-work disposition (#8402): intentionally discarded
+          # delta has no successor/absorption. A structured
+          # Closure-Disposition: rejected comment by a MEMBER/OWNER
+          # other than the PR author (verifier-enforced) lets the
+          # closure stand; anything else falls through and reopens.
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > /tmp/old-pr.json || true
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" --jq '.[] | {author: (.user.login // ""), author_association: (.author_association // ""), body: (.body // "")}' 2>/dev/null | jq -s . > /tmp/old-comments.json || echo '[]' > /tmp/old-comments.json
+          jq -n --argjson old_pr "$PR_NUMBER" --slurpfile old /tmp/old-pr.json --slurpfile comments /tmp/old-comments.json '{old_pr: $old_pr, old_author: ($old[0].user.login // ""), old_comments: $comments[0]}' > /tmp/disposition-bundle.json || true
+          if python3 scripts/ci/verify_pr_closure.py --closure-disposition /tmp/disposition-bundle.json; then
+            echo "Rejected-work disposition verified by watchdog: PR #$PR_NUMBER stays closed."
+            delete_stale_branch
+            exit 0
+          fi
 
           echo "Evaluating closed PR #$PR_NUMBER ($HEAD_SHA)..."
           git fetch origin "$HEAD_SHA" || git fetch origin "+refs/pull/$PR_NUMBER/head:pr-$PR_NUMBER" || true
