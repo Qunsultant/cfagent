@@ -100,7 +100,7 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/supra/suprapub/doors/slackA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class SlackAgent {
   [key: string]: any;

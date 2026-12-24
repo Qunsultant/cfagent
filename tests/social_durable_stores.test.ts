@@ -6,7 +6,7 @@ import {
   createSocialBriefStoreFromEnv,
   createSocialPipelineStoresFromEnv,
   createSocialStoresFromEnv,
-} from "../src/data/d1SocialAdapter";
+} from "../src/supra/suprapub/adapters/d1SocialAdapter";
 import type { SocialDraft } from "@supra/pub";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";

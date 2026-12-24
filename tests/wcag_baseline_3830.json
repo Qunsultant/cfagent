@@ -377,11 +377,11 @@
     },
     {
       "rule": "unnamed-input",
-      "file": "src/client/SocialPostingPanel.tsx",
+      "file": "src/supra/suprapub/client/SocialPostingPanel.tsx",
       "line": 193,
       "element": "<TextInput type=? className=?>>",
       "namedBy": "none",
-      "key": "src/client/SocialPostingPanel.tsx::unnamed-input::<TextInput type=? className=?>>"
+      "key": "src/supra/suprapub/client/SocialPostingPanel.tsx::unnamed-input::<TextInput type=? className=?>>"
     },
     {
       "rule": "unnamed-button",

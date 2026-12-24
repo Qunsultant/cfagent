@@ -35,7 +35,7 @@ const screenerStage = read("src/services/screenerStageServices.ts");
 const screenerDoors = read("src/supra/suprares/doors/screenerDoors.ts");
 const orchestrator = read("src/agents/orchestrator.ts");
 // Issue #992 subset 2: the research-publish bodies moved to this module.
-const researchPublish = read("src/supra/suprapub/adapters/researchPublish.ts");
+const researchPublish = read("src/supra/suprares/adapters/researchPublish.ts");
 const platformHistory = read("src/trading/platformHistory.ts");
 
 describe("task heartbeat wiring (#624)", () => {

@@ -54,7 +54,7 @@ class PaymentsAgent {
 }
 import { createJob } from "../src/orchestrate";
 import { zonedDateParts } from "../src/schedule";
-import { createSocialBriefStoreFromEnv } from "../src/data/d1SocialAdapter";
+import { createSocialBriefStoreFromEnv } from "../src/supra/suprapub/adapters/d1SocialAdapter";
 
 // #6503 — the "goals" KV key is dead: goals live in the D1 unified
 // store only (fail-closed without AGENT_DB). Fixtures plant via D1.

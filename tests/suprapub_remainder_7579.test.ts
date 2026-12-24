@@ -20,7 +20,7 @@ const MOVES: Record<string, string> = {
   "src/agents/social/briefStore.ts": "src/supra/suprapub/ports/socialBriefStore.ts",
   "src/agents/social/interactions.ts": "src/supra/suprapub/doors/socialInteractions.ts",
   "src/agents/orchestrator/goalScreenDispatch.ts": "src/supra/suprapub/doors/goalScreenDispatch.ts",
-  "src/agents/orchestrator/researchPublish.ts": "src/supra/suprapub/adapters/researchPublish.ts",
+  "src/agents/orchestrator/researchPublish.ts": "src/supra/suprares/adapters/researchPublish.ts",
   "src/agents/orchestrator/reportDispatch.ts": "src/supra/suprapub/adapters/reportDispatch.ts",
   "src/services/deliverJobs.ts": "src/supra/suprapub/adapters/deliverJobs.ts",
   "src/services/deliverPipelineJobs.ts": "src/supra/suprapub/adapters/deliverPipelineJobs.ts",
@@ -94,7 +94,7 @@ describe("suprapub remainder (#7579 slice 5)", () => {
   });
 
   it("delivery entry is the one remainder surface", () => {
-    const entry = readFileSync("src/supra/suprapub/delivery.ts", "utf8");
+    const entry = readFileSync("src/supra/suprapub/doors/deliveryEntry.ts", "utf8");
     expect(entry).toContain("@supra/pub/delivery");
     const tsconfig = readFileSync("tsconfig.json", "utf8");
     expect(tsconfig).toContain('"@supra/pub/delivery"');

@@ -30,7 +30,7 @@ import { describe, expect, it } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { listScheduledReports } from "../src/services/scheduledReports";
-import { runResearchAndPublish } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 
 function report() {
   return {

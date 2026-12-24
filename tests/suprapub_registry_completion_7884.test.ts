@@ -106,7 +106,7 @@ describe("suprapub registry completion (#7884)", () => {
     expect(mesh).not.toContain("SlackDispatchTransactionSnapCommand");
     expect(mesh).not.toContain('"slack_send_pre_trade_approval"');
     expect(mesh).not.toContain('"slack_dispatch_transaction_snap"');
-    const client = readFileSync("src/client/socialPostingApi.ts", "utf8");
+    const client = readFileSync("src/supra/suprapub/client/socialPostingApi.ts", "utf8");
     expect(client).not.toMatch(/fetch\(.*\/api\/social\//);
     expect(client).toContain("/api/v2/pub/social-briefs");
     expect(client).toContain("platformApiClient");

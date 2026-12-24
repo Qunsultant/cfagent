@@ -45,7 +45,7 @@ vi.mock("../src/orchestrate", () => ({
 }));
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { createSocialBriefStoreFromEnv, createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
+import { createSocialBriefStoreFromEnv, createSocialStoresFromEnv } from "../src/supra/suprapub/adapters/d1SocialAdapter";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";

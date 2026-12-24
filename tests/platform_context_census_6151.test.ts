@@ -67,7 +67,7 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveRunBrokerContext", 1, "INTEGRATION"],
   ["src/agents/orchestrator/nlqPorts.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
   ["src/supra/suprares/doors/screenerPersona.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
-  ["src/supra/suprapub/adapters/researchPublish.ts", "resolveTenantBroker", 1, "INTEGRATION"],
+  ["src/supra/suprares/adapters/researchPublish.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/server/routes/handlers/agenticPayments.ts", "resolveEffectiveTier", 6, "INTEGRATION"],
   ["src/server/routes/handlers/brokerOptions.ts", "resolveTenantBroker", 3, "INTEGRATION"], // #7402: the stored-reads branch (S3) reuses the broker-reads composition verbatim (brokerReads.ts has the same call, INTEGRATION) — migration to resolvePlatformContext belongs to #6151 slices 2–3.

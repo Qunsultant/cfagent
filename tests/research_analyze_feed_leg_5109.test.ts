@@ -17,7 +17,7 @@
  * suites still pin its no-fallback rule.
  */
 import { describe, it, expect, vi } from "vitest";
-import { runResearchAndPublish, type ResearchPublishDeps } from "@supra/pub/research";
+import { runResearchAndPublish, type ResearchPublishDeps } from "@supra/res/research-publish";
 import type { ResearchAgent } from "../src/agents/research-agent";
 import type { ResearchReport } from "../src/services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";

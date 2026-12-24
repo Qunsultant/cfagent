@@ -5,7 +5,7 @@ import {
   createD1SocialBriefStore,
   createD1SocialDb,
   createSocialBriefStoreFromEnv,
-} from "../src/data/d1SocialAdapter";
+} from "../src/supra/suprapub/adapters/d1SocialAdapter";
 import type { Env } from "../src/types";
 
 function makeStore() {

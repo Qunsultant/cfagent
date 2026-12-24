@@ -14,12 +14,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { ROUTES } from "../src/client/routes";
 import { TRADING_TABS } from "../src/client/chat/types";
 import { SHELL_RETAINED_PAGES } from "../src/client/chat/types";
-import { SocialPostingPanel } from "../src/client/SocialPostingPanel";
+import { SocialPostingPanel } from "../src/supra/suprapub/client/SocialPostingPanel";
 import { PaymentsPage } from "../src/client/PaymentsPage";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/socialPostingApi", () => ({
+vi.mock("../src/supra/suprapub/client/socialPostingApi", () => ({
   DAILY_SOCIAL_POST_GOAL_ID: "daily-social-post",
   SOCIAL_BRIEF_MAX_CHARS: 280,
   SOCIAL_CHANNEL_ORDER: ["x", "threads"],

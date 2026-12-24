@@ -8,7 +8,7 @@
  * Layers under test, in dependency order:
  *  1. Body schema (src/api/ingressSchemas.ts) — shape + login shape +
  *     capability allow-list membership.
- *  2. Submission + mint-record builders (src/services/scheduleWebhookFollowup.ts)
+ *  2. Submission + mint-record builders (src/supra/suprapub/core/scheduleWebhookFollowup.ts)
  *     — pure: capability allow-list, runAt parsing, per-capability
  *     requirements, §4 linkage, ledger-row shape.
  *  3. Edge handler (src/supra/suprapub/doors/scheduleWebhook.ts) — throttle,
@@ -71,7 +71,7 @@ import {
   buildScheduleWebhookFollowupSubmission,
   buildScheduleWebhookMintRecord,
   isScheduleWebhookFollowupCapability,
-} from "../src/services/scheduleWebhookFollowup";
+} from "../src/supra/suprapub/core/scheduleWebhookFollowup";
 import {
   handleScheduleWebhookRequest,
   SCHEDULE_WEBHOOK_ROUTE,
