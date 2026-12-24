@@ -3,4 +3,3 @@ export * from "./runExport";
 export * from "./researchReports";
 export * from "../core/reportTimestamp";
 export * from "../core/stockReportFormatStatus";
-export * from "./SupraDocReportsSurface";
