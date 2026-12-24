@@ -68,7 +68,7 @@ gh api --paginate "repos/$REPO/pulls/$OLD_PR/files?per_page=100" --jq '.[].filen
 # Comments with authors: the author of an Obsolete-Evidence claim is its
 # approver, so authorship is part of the proof, not decoration.
 gh api --paginate "repos/$REPO/issues/$OLD_PR/comments?per_page=100" \
-  --jq '.[] | {author: (.user.login // ""), body: (.body // "")}' 2>/dev/null | jq -s . > "$workdir/old-comments.json" || echo '[]' > "$workdir/old-comments.json"
+  --jq '.[] | {author: (.user.login // ""), author_association: (.author_association // ""), body: (.body // "")}' 2>/dev/null | jq -s . > "$workdir/old-comments.json" || echo '[]' > "$workdir/old-comments.json"
 
 old_head_sha=$(jq -r '.head.sha' "$workdir/old.json")
 old_base_sha=$(jq -r '.base.sha' "$workdir/old.json")
@@ -427,6 +427,7 @@ jq -n \
     successor_text: ($successor_text | rtrimstr("\n")),
     old_comments: $old_comments[0],
     old_labels: [($old[0].labels // [])[].name],
+    old_author: ($old[0].user.login // ""),
     old_base_sha: $old_base_sha,
     old_head_sha: $old_head_sha,
     old_delta: $old_delta[0],

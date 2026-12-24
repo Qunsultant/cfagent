@@ -62,7 +62,7 @@ describe("deliverGatedSlack (#3177)", () => {
 
   it("refuses a disabled Slack with the typed error and never attempts the sender", async () => {
     mockResolveGate.mockResolvedValueOnce(
-      channelGateFromConfig("tenant-a", { ...DEFAULT_TENANT_CHANNELS, slack: false }),
+      channelGateFromConfig("tenant-a", { ...DEFAULT_TENANT_CHANNELS, slack: false }, null, null, {}),
     );
     const result = await deliverGatedSlack(env, { userLogin: "alice", text: "t" });
     expect(result).toEqual({
@@ -74,7 +74,7 @@ describe("deliverGatedSlack (#3177)", () => {
 
   it("sends via the master sender when Slack is enabled for the tenant", async () => {
     mockResolveGate.mockResolvedValueOnce(
-      channelGateFromConfig("tenant-a", { ...DEFAULT_TENANT_CHANNELS, slack: true }),
+      channelGateFromConfig("tenant-a", { ...DEFAULT_TENANT_CHANNELS, slack: true }, "C-env-screener", null, {}),
     );
     const result = await deliverGatedSlack(env, { userLogin: "alice", text: "t" });
     expect(result.ok).toBe(true);

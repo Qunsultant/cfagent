@@ -5,9 +5,18 @@
  * Internal worker: no subdomain, no public route; the suprahub
  * composition is the one public entry and reaches this worker over
  * the defined HTTP contract (config/platform-workers.json).
+ *
+ * #7884: the SupraPub catalogue route is generated from the
+ * operations registry by the one registrar — no hand-written
+ * duplicate route. Tekhub registers the catalogue operation
+ * only, under its internal composition caller; every other
+ * SupraPub operation is served by the suprahub composition
+ * with real caller auth, never widened here.
  */
-import { Hono } from "hono";
-import { supraPubDoorCatalogue } from "@supra/pub/doors";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import { registerSupraPubRegistryRoutes } from "../../api/v2/routes/suprapubRoutes";
 
 export const TEKHUB_CAPABILITIES = [
   "SupraFlo",
@@ -17,19 +26,32 @@ export const TEKHUB_CAPABILITIES = [
   "SupraPub",
 ] as const;
 
-export function createTekhubApp(): Hono {
-  const app = new Hono();
+export function createTekhubApp(): OpenAPIHono<V2HonoEnv> {
+  const app = new OpenAPIHono<V2HonoEnv>();
   app.get("/health", (c) =>
     c.json({ ok: true, platform: "tekhub", capabilities: [...TEKHUB_CAPABILITIES] }),
+  );
+  const catalogueOps = SUPRAPUB_DOOR_OPERATIONS.filter(
+    (op) => op.name === "pub_door_catalogue",
   );
   app.get("/api/v2/tekhub/door", (c) =>
     c.json({
       platform: "tekhub",
       capabilities: [...TEKHUB_CAPABILITIES],
-      doors: [{ capability: "SupraPub", method: "GET", path: "/api/v2/pub/door" }],
+      doors: catalogueOps.map((op) => ({
+        capability: "SupraPub",
+        method: op.method.toUpperCase(),
+        path: op.path,
+      })),
     }),
   );
-  app.get("/api/v2/pub/door", (c) => c.json(supraPubDoorCatalogue(), 200));
+  registerSupraPubRegistryRoutes(app, {
+    operations: catalogueOps,
+    resolveCaller: () => ({
+      userLogin: "tekhub-internal",
+      principalKind: "service",
+    }),
+  });
   return app;
 }
 

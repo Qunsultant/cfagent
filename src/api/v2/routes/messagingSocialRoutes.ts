@@ -8,7 +8,6 @@ import { nlqWebhookBodySchema } from "../../ingressSchemas";
 import {
   handleMessagingSagaRoutes,
   handleMessagingSlackRoutes,
-  handleMessagingSocialRoutes,
 } from "../../../server/routes/messaging";
 import type { Env } from "../../../types";
 import {
@@ -16,15 +15,6 @@ import {
   PassthroughResponseSchema,
   SlackInteractionResponseSchema,
   SlackUrlVerificationResponseSchema,
-  SocialApprovalBodySchema,
-  SocialApprovalResponseSchema,
-  SocialApprovalsResponseSchema,
-  SocialBriefBodySchema,
-  SocialBriefCreateResponseSchema,
-  SocialBriefResponseSchema,
-  SocialDateQuerySchema,
-  SocialPostsResponseSchema,
-  SocialTokenHealthResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -36,9 +26,6 @@ import {
 
 const TAG = "Messaging & social";
 
-const wrapSocial: DomainHandlerFn = (req, env, url, path) =>
-  handleMessagingSocialRoutes(req, env, url, path);
-
 const wrapSlack: DomainHandlerFn = (req, env, url, path) =>
   handleMessagingSlackRoutes(req, env, url, path);
 
@@ -46,10 +33,12 @@ const wrapNlqWebhook: DomainHandlerFn = (req, env, url, path) =>
   handleMessagingSagaRoutes(req, env, url, path, createIngressThrottle(req));
 
 export function registerMessagingSocialRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
-  // #7388 slice 1: strict per-field schemas. Slack commands/slash
+  // #7884: social delivery routes are SupraPub registry
+  // operations (/api/v2/pub/social-*) — the legacy /api/social/*
+  // entries are deleted, no alias. Slack commands/slash
   // dispatch opaquely to the orchestrator agent (DO), so they carry
   // the passthrough response. Slack install / oauth_callback redirect
-  // (302). GET /api/social/approval answers 405 (POST only). NLQ
+  // (302). NLQ
   // reuses the handler's own nlqWebhookBodySchema (REST+MCP parity:
   // the same Zod input the handler validates with).
   const routes: Array<{
@@ -61,13 +50,6 @@ export function registerMessagingSocialRoutes(app: OpenAPIHono<DomainHonoEnv>): 
     requestBody?: z.ZodTypeAny;
     responseSchema: z.ZodTypeAny;
   }> = [
-    { method: "get", path: "/api/social/brief", summary: "Read latest social media brief", handler: wrapSocial, requestQuery: SocialDateQuerySchema, responseSchema: SocialBriefResponseSchema },
-    { method: "post", path: "/api/social/brief", summary: "Generate social media brief", handler: wrapSocial, requestBody: SocialBriefBodySchema, responseSchema: SocialBriefCreateResponseSchema },
-    { method: "get", path: "/api/social/approval", summary: "Read pending social post approval", handler: wrapSocial, responseSchema: PassthroughResponseSchema },
-    { method: "post", path: "/api/social/approval", summary: "Submit social approval decision", handler: wrapSocial, requestBody: SocialApprovalBodySchema, responseSchema: SocialApprovalResponseSchema },
-    { method: "get", path: "/api/social/approvals", summary: "List social approvals", handler: wrapSocial, requestQuery: SocialDateQuerySchema, responseSchema: SocialApprovalsResponseSchema },
-    { method: "get", path: "/api/social/posts", summary: "List published social posts", handler: wrapSocial, requestQuery: SocialDateQuerySchema, responseSchema: SocialPostsResponseSchema },
-    { method: "get", path: "/api/social/token-health", summary: "Check OAuth social token health", handler: wrapSocial, responseSchema: SocialTokenHealthResponseSchema },
     { method: "post", path: "/slack/commands", summary: "Handle Slack slash commands", handler: wrapSlack, responseSchema: PassthroughResponseSchema },
     { method: "post", path: "/slack/slash", summary: "Handle Slack slash alias", handler: wrapSlack, responseSchema: PassthroughResponseSchema },
     { method: "post", path: "/slack", summary: "Handle Slack webhook", handler: wrapSlack, responseSchema: SlackUrlVerificationResponseSchema },

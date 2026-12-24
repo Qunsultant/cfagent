@@ -34,8 +34,8 @@ import { NavIcons } from "./components/NavigationMenu";
  * Built strictly with src/client/components/ui/ primitives (PageTemplate, Card, Tabs, TabPanel)
  * and token-only styling per docs/architecture/domains/UX/ux-architecture.md §20.
  *
- * Issue #7858 adds the `suprapub` section (SupraPubPanel: door
- * catalogue, channel descriptors, send test) beside `channels`,
+ * Issue #7858 adds the `suprapub` section (SupraPubGeneratedSurface:
+ * SupraExp generated sections over the registered doors) beside `channels`,
  * the delivery-channel enablement surface it links back to.
  *
  * Issue #4575 removed the last two duplicate sections: `free-runs` and
@@ -69,7 +69,7 @@ import {
 import { ApiKeysPanel } from "./ApiKeysPanel";
 import { TenantAdminPanel } from "./TenantAdminPanel";
 import { ChannelsAdminPanel } from "./ChannelsAdminPanel";
-import { SupraPubPanel } from "./SupraPubPanel";
+import { SupraPubGeneratedSurface } from "./SupraPubGeneratedSurface";
 import { AccountAdminPanel } from "./AccountAdminPanel";
 import { EngineTuningPanel } from "./options/EtapiConfigModal";
 import { FeedJobConfigSection } from "./FeedJobConfigSection";
@@ -271,7 +271,7 @@ export function PlatformAdminPage({
             title="SupraPub"
             meta={<span className="ui-meta-sm">Delivery doors, channel descriptors &amp; send test</span>}
           />
-          <SupraPubPanel />
+          <SupraPubGeneratedSurface />
         </Card>
       </TabPanel>
 

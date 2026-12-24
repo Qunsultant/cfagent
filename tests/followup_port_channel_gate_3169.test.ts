@@ -40,12 +40,13 @@ function portWithGate(gate: ReturnType<typeof channelGateFromConfig> | null) {
 
 describe("followup delivery port: tenant channel gate (#3169)", () => {
   it("deliver() refuses a disabled channel before any transport, for the delivery's login", async () => {
-    const gate = channelGateFromConfig("tenant-a", {
-      ...DEFAULT_TENANT_CHANNELS,
-      slack: false,
-      email: false,
-      webhook: false,
-    });
+    const gate = channelGateFromConfig(
+      "tenant-a",
+      { ...DEFAULT_TENANT_CHANNELS, slack: false, email: false, webhook: false },
+      null,
+      null,
+      {},
+    );
     const { port, seen } = portWithGate(gate);
     for (const channel of ["slack", "email", "webhook"] as const) {
       const r = await port.deliver({ channel, userLogin: "alice", outcome: outcome(), artifacts: [] });
@@ -57,10 +58,13 @@ describe("followup delivery port: tenant channel gate (#3169)", () => {
   });
 
   it("notify() refuses a disabled channel", async () => {
-    const gate = channelGateFromConfig("tenant-a", {
-      ...DEFAULT_TENANT_CHANNELS,
-      slack: false,
-    });
+    const gate = channelGateFromConfig(
+      "tenant-a",
+      { ...DEFAULT_TENANT_CHANNELS, slack: false },
+      null,
+      null,
+      {},
+    );
     const { port } = portWithGate(gate);
     const r = await port.notify({ channel: "slack", userLogin: "alice", text: "hello" });
     expect(r.ok).toBe(false);

@@ -6,7 +6,7 @@ pins landed (`tests/worker_var_count_6528.test.ts`,
 `tests/universal_resolver_census_6528.test.ts`) and are in `test:pins`; the
 six survey documents landed in `docs/architecture/survey/`. The §5 open
 reconciliation items were settled at seed time and are recorded in the pin
-headers and `6528-census-seed.md`: text vars 51 live / 53 keys (Phase 3
+headers and `platform/6528-census-seed.md`: text vars 51 live / 53 keys (Phase 3
 later moved them into the config file and the var pin now asserts the hard
 cap, 1 live key); resolvers seeded at 596 (the pin scan found a fourth
 interface declaration — neither 586 nor 587); distinct questions recorded as
@@ -81,7 +81,7 @@ explicitly, and #6491's own fix is superseded:
 - #6491's fix (consolidate the 53 text vars into ONE JSON config var +
   hydration code at the server entry) is **SUPERSEDED by the owner's fork
   decision (2026-11-25, config-file route)** — recorded in
-  `docs/architecture/survey/target-state-counts.md`: *"Design decided by the
+  `docs/architecture/survey/platform/target-state-counts.md`: *"Design decided by the
   owner (2026-11-25): 'let's use json file as a context' — the config-file
   route. The JSON file (`environment.config.json`, extended) IS the context
   carrier… NOT the JSON-var packing."* #6528's Related section confirms:
@@ -405,8 +405,8 @@ Every census pin stores its baseline as an inline array in the test file:
 is the pin test file itself, whose `BASELINE` array + header comment
 (counting rule, seed base, dispositions) is the machine-readable census.
 The human-readable census is the survey docs in `docs/architecture/survey/`
-(`context-survey-rca-plan.md` §1 tables; `resolvers-and-issues-survey.md`
-§3 list; `copies-and-overlaps.md` §0/§2), which the PR also lands. A
+(`platform/context-survey-rca-plan.md` §1 tables; `platform/resolvers-and-issues-survey.md`
+§3 list; `deprecations/copies-and-overlaps.md` §0/§2), which the PR also lands. A
 separate census JSON read by the test would be a **new mechanism with no
 repo precedent** and needs a reuse-first justification if the builder
 prefers it; the default is inline.
@@ -656,7 +656,7 @@ Either way the PR body must state which option was taken and why.
 
 **File:** `tests/universal_context_census_6528.test.ts`.
 
-**Counting rule (from `docs/architecture/survey/context-survey-rca-plan.md`
+**Counting rule (from `docs/architecture/survey/platform/context-survey-rca-plan.md`
 §0 — quoted):**
 
 > A definition is a named `type`/`interface` whose name contains
@@ -723,7 +723,7 @@ it("no *Context definition exists outside the baseline", () => {
   // "new *Context definition(s) <file / name> must reuse the existing
   //  context for the question, or be recorded in the census with a
   //  disposition + reason in the same PR — see #6528 and
-  //  docs/architecture/survey/context-survey-rca-plan.md §0"
+  //  docs/architecture/survey/platform/context-survey-rca-plan.md §0"
 });
 
 it("the app-created context count only shrinks", () => {
@@ -766,7 +766,7 @@ is a sanity check only.)
 
 **File:** `tests/universal_resolver_census_6528.test.ts`.
 
-**Counting rule (from `docs/architecture/survey/resolvers-and-issues-survey.md`
+**Counting rule (from `docs/architecture/survey/platform/resolvers-and-issues-survey.md`
 §1 + §4 — quoted):**
 
 > A **resolver** is a function named `resolve*`, a `create*Resolver`
@@ -808,10 +808,10 @@ extended to the four definition shapes):
 | `resolve*` interface method declarations (contracts only) | `resolve\w+\s*\(` in an interface body | 3 |
 
 **Seed total: 586 or 587 — see §5.2 (unresolved ±1).** The survey's §1
-total is **586** (557 + 17 + 9 + 3); `copies-and-overlaps.md` and the
+total is **586** (557 + 17 + 9 + 3); `deprecations/copies-and-overlaps.md` and the
 #6528 title say **587**. The recount must settle it on the PR base; the
 pin seeds from whichever the recount proves. Distinct questions **≈306**
-(range ≈285–320, central estimate — `copies-and-overlaps.md` §5: "an
+(range ≈285–320, central estimate — `deprecations/copies-and-overlaps.md` §5: "an
 estimate, not a recount") are recorded as census data with the range, and
 **must NOT be asserted as an exact number**; the lossless check is that
 every definition maps to a question (281 copies = definitions − questions).
@@ -835,7 +835,7 @@ it("no resolve* definition exists outside the baseline", () => {
   // "new resolve* definition(s) <file / name> must reuse the existing
   //  resolver for the question, or record the new question in the census
   //  with a disposition + reason in the same PR — see #6528 and
-  //  docs/architecture/survey/resolvers-and-issues-survey.md §1"
+  //  docs/architecture/survey/platform/resolvers-and-issues-survey.md §1"
 });
 
 it("no new same-question duplicate without a disposition", () => {
@@ -897,9 +897,9 @@ the seed must come from the recount, not from these rough greps.
 
 ### 5.2 Resolver count: 586 (resolver survey) vs 587 (copies-and-overlaps, #6528 title)
 
-- `resolvers-and-issues-survey.md` §1: **586** = 557 + 17 + 9 + 3.
-- `copies-and-overlaps.md` §0/§2: **587** (281 copies = 587 − ≈306);
-  `target-state-counts.md` §0 says 586 again. The two survey docs
+- `platform/resolvers-and-issues-survey.md` §1: **586** = 557 + 17 + 9 + 3.
+- `deprecations/copies-and-overlaps.md` §0/§2: **587** (281 copies = 587 − ≈306);
+  `platform/target-state-counts.md` §0 says 586 again. The two survey docs
   disagree by one; #6528's title follows 587.
 - The recount must settle 586 vs 587 on the PR base. Candidates for the
   ±1: the ±4–6 DI-fallback boundary (§4.3), or the `EmailResolver`
@@ -907,7 +907,7 @@ the seed must come from the recount, not from these rough greps.
 
 ### 5.3 Distinct questions ≈306 is an estimate, not a recount
 
-Range ≈285–320 (`copies-and-overlaps.md` §5). The resolver pin records
+Range ≈285–320 (`deprecations/copies-and-overlaps.md` §5). The resolver pin records
 the question mapping as data and pins the *definition* census; it must
 not assert `=== 306`.
 
@@ -928,7 +928,7 @@ not assert `=== 306`.
 
 ### 5.5 Context seed gap: 2 unitemized Tier A shapes
 
-`context-survey-rca-plan.md` §0: "207 itemized + 2 unitemized Tier A
+`platform/context-survey-rca-plan.md` §0: "207 itemized + 2 unitemized Tier A
 shapes… flagged here, not assumed." The seed must itemize all 209 (find
 the 2 companions during seeding) — the pin's baseline must have no
 "unknown" rows.
@@ -937,9 +937,9 @@ the 2 companions during seeding) — the pin's baseline must have no
 
 Per #6528 item 5, the six documents land in `docs/architecture/survey/`
 with the PR. In this worktree they are staged (untracked) on main
-`e5541ff`: `context-survey-rca-plan.md`, `resolvers-and-issues-survey.md`,
-`copies-and-overlaps.md`, `target-state-counts.md`,
-`domain-attribution.md`, `per-domain-end-state.md`. (Documentation-location
+`e5541ff`: `platform/context-survey-rca-plan.md`, `platform/resolvers-and-issues-survey.md`,
+`deprecations/copies-and-overlaps.md`, `platform/target-state-counts.md`,
+`platform/domain-attribution.md`, `platform/per-domain-end-state.md`. (Documentation-location
 rule: surveys live in `docs/architecture/survey/`.) The pin test files
 cite the survey docs by path + section as the counting-rule source; the
 survey docs themselves are not parsed by the pins.

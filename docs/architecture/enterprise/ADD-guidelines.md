@@ -262,8 +262,8 @@ entry here, newest first:
   from its 3-level statement to this 7-level statement. The
   tenant-override home (runtime level) stays an open owner decision;
   no read site changes in this slice. Survey decomposition:
-  [target-state counts §2](../survey/target-state-counts.md) and
-  [per-domain end state, D1 (Config)](../survey/per-domain-end-state.md)
+  [target-state counts §2](../survey/platform/target-state-counts.md) and
+  [per-domain end state, D1 (Config)](../survey/platform/per-domain-end-state.md)
   (issue #6540).
 - 2026-11-18 — Packaging and deployment: canonical endpoints named —
   the one MCP server at https://mcp.openaimp.com/mcp and the one API

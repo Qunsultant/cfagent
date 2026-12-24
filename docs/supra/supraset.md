@@ -34,6 +34,11 @@ one settings-family contract (`core/settingsContract.ts`); V2 doors
 `set_settings_write` (supravia-SW-2, registered in the SupraVia door
 catalogue) over the existing D1 settings store; SupraPub
 manual-delivery configuration resolves through SupraSet core.
+The `pub` family (#7885, owner SupraPub) joins `pipeline`/`quota`
+on the one contract: deliver-job cadence/stale/channels +
+destination defaults (`core/pubDeliverJobSettings.ts`), resolved
+settings > per-job env > recorded default by the SupraPub
+deliver-job resolvers; destination keys carry no recorded default.
 Design: [`../architecture/solution/supraset-solution.md`](../architecture/solution/supraset-solution.md).
 Still open: #6899 consolidation of remaining families, #7313 matrix,
 settings-key registration into SupraReg (after CIO #7625), SupraPub
@@ -290,6 +295,8 @@ that reader's validation, not copied into this document as a second list.
 | Persona settings keys | All 4 keys: `persona.consumer.surfaces`, `persona.tenant.surfaces`, `persona.platform.surfaces`, `persona.admin.surfaces` | `PERSONA_SETTING_KEYS` |
 | Persona settings validation | Unknown-key refusal; empty-value refusal; non-JSON refusal; non-string-array refusal; unknown surface id refused by name (known ids are the union of the default compositions) | `validatePersonaSetting` |
 | Persona settings surface | `GET/POST /api/v2/set/settings/persona` + MCP `set_settings_read`/`set_settings_write` through the settings-family contract; stored values scope per-caller until the Slice 3 scope/write-gate enforcement, recorded defaults govern until then | `SUPRASET_SETTING_FAMILIES` (`persona`, owner SupraExp) |
+| Pub deliver-job settings keys | All 6 keys: `pub.deliverJob.cadenceMinutes` (default 60), `pub.deliverJob.staleAfterMinutes` (default 180), `pub.deliverJob.channels` (default `slack,email,webhook,ux`), `pub.deliverJob.slackChannel`, `pub.deliverJob.emailTo`, `pub.deliverJob.webhookUrl` (destinations: no recorded default) | `PUB_DELIVER_JOB_SETTING_KEYS`, #7885 |
+| Pub settings validation + surface | Unknown-key/empty refusal; minutes whole-number >= 1; channels subset of `slack,email,webhook,ux`; read/write through the existing settings door (`GET/POST /api/v2/set/settings/pub`, MCP `set_settings_read`/`set_settings_write`, family enum derived from the contract) | `validatePubDeliverJobSetting`, `tests/pub_deliver_job_settings_7885.test.ts` |
 | Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
 | Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
 | Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 closed (shard keys settable from the Define view); quota policy externalized (#7322, settings > env > recorded default, UX panel); census pin + duplicated-default removal still open | #6899, #6755, #7322 |

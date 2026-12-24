@@ -5,7 +5,7 @@
 - Plan: `docs/plans/opportunity-hunt-api-mcp-pilot-2026-11-28.md` (this file).
 - Design: the hunt's design is recorded in the plan issue and the slices; the strategy catalog design lives at `docs/architecture/solution/strategy-catalog.md` (CIO Investment Program #6593).
 - ADR: ADR 0034 (#5343) — the new API stack (Hono/chanfana/zod); ADR 0040 (#6593) — D1 is the system of record.
-- Survey: the hunt research was verified live on main `a2fe80ed` 2026-11-28 (see §1); the catalog survey is `docs/architecture/survey/6593-strategy-catalog-survey.md`.
+- Survey: the hunt research was verified live on main `a2fe80ed` 2026-11-28 (see §1); the catalog survey is `docs/architecture/survey/application/6593-strategy-catalog-survey.md`.
 - Parent epic: #6273 (onboard the hunt onto the one engine, all stages, real code). Plan issue: #6725. Slices: five pilot slices under #6273 (see §3).
 - Governing rule (user, 2026-11-28): ALL API/MCP endpoints must not be in a DO — the DO is the host for the agent code only.
 
