@@ -75,6 +75,11 @@ import {
   executeSupraPubSnapTool,
   isSupraPubSnapTool,
 } from "../../supra/suprapub/doors/snapMcpTools";
+import {
+  SUPRARSI_BROWSER_OPERATIONS,
+  executeSupraRsiBrowserTool,
+  isSupraRsiBrowserTool,
+} from "../../supra/suprarsi/doors/browserToolMcpTools";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -278,7 +283,15 @@ export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] =
  * dispatches directly. Scope stays static SupraSec mcp:write.
  * The approval ticket rides the SupraExe trading doors above.
  */
-export { isSupraPubSnapTool };
+export { isSupraPubSnapTool, isSupraRsiBrowserTool };
+export const GENERATED_SUPRARSI_BROWSER_TOOLS: MCPToolDefinition[] =
+  SUPRARSI_BROWSER_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
 export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] =
   SUPRAPUB_SNAP_OPERATIONS.map((op) => ({
     name: op.name,
@@ -297,6 +310,7 @@ export const MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_TRADING_TOOLS,
   ...GENERATED_SUPRADOC_TOOLS,
   ...GENERATED_SUPRAPUB_SNAP_TOOLS,
+  ...GENERATED_SUPRARSI_BROWSER_TOOLS,
 ];
 
 /**
@@ -622,6 +636,20 @@ export async function executeMCPTool(
       executionContext: context.executionContext,
     });
     return executeSupraPubSnapTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isSupraRsiBrowserTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraRsiBrowserTool(toolName, args ?? {}, {
       ...context,
       audit: context.audit,
     } as never);

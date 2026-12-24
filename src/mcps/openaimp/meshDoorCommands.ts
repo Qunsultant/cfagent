@@ -60,12 +60,9 @@
  * The synchronous settle (executeApprovedOrder) still has no
  * command: it is reached only by the workflow's settle step.
  *
- * Batch C (#2351) homes (#8388, Mars correction): snap/capture/
- * scrape are BrowserAgent tools, commands held here (mcp:write/
- * mcp:write/mcp:read); slack_dispatch_transaction_snap is a
- * SupraPub Declared Door, slack_send_pre_trade_approval a
- * SupraExe Declared Door (mcp:trade, HITL approval).
- * No webhookUrl, no caller-supplied humanApproved/proposerDid.
+ * Batch C (#2351) homes (#8388, Mars ruling: agent tools belong
+ * to SupraRSI): snap/capture/scrape SupraRSI Declared Doors,
+ * dispatch SupraPub, ticket SupraExe — no Batch C commands.
  *
  * Batch E (#2488) screen command is RETIRED (#7838): the stock
  * screen is the generated mcp_screener_screen_run door
@@ -93,15 +90,10 @@
 
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import type { BrowserAgentSnapResult, BrowserInspectResult } from "../../types";
 import {
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
-  sendTransactionSnapViaDoor,
-  capturePageSnapshotViaDoor,
-  scrapePageTablesViaDoor,
   type PaymentBudgetDoorResult,
-  type TransactionSnapDoorInput,
   type PaymentsOverviewDoorResult,
 } from "../../agents/orchestrator/meshDoors";
 // #8306 slice D: scheduled-goal doors live in SupraTik (direct door
@@ -322,208 +314,3 @@ export class GetPaymentsOverviewCommand implements IMcpToolCommand<{
     return result;
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* Batch C shared input shapes (#2351)                                 */
-/* ------------------------------------------------------------------ */
-
-const transactionSnapLegSchema = z.object({
-  action: z.string().min(1).describe("Leg action"),
-  symbol: z.string().min(1).describe("Leg symbol"),
-  strike: z.number().optional().describe("Leg strike (optional)"),
-  expiry: z.string().optional().describe("Leg expiry (optional)"),
-  type: z.string().optional().describe("Leg type (optional)"),
-});
-
-const transactionSnapSchema = z.object({
-  transactionId: z.string().min(1).describe("The transaction id"),
-  symbol: z.string().min(1).describe("The transaction symbol"),
-  action: z.string().min(1).describe("The transaction action, e.g. BUY"),
-  quantity: z.number().describe("The transaction quantity"),
-  status: z.string().min(1).describe("The transaction status, e.g. executed"),
-  price: z.number().optional().describe("Execution price (optional)"),
-  orderType: z.string().optional().describe("Order type (optional)"),
-  totalValue: z.number().optional().describe("Total value (optional)"),
-  environment: z.string().optional().describe("Environment label (optional)"),
-  accountKey: z.string().optional().describe("Account key (optional)"),
-  commission: z.number().optional().describe("Commission (optional)"),
-  timestamp: z.string().optional().describe("Transaction timestamp (optional)"),
-  notes: z.string().optional().describe("Notes (optional)"),
-  legs: z.array(transactionSnapLegSchema).optional().describe("Option legs (optional)"),
-});
-
-const transactionSnapJsonProperties = {
-  transactionId: { type: "string", description: "The transaction id." },
-  symbol: { type: "string", description: "The transaction symbol." },
-  action: { type: "string", description: "The transaction action, e.g. BUY." },
-  quantity: { type: "number", description: "The transaction quantity." },
-  status: { type: "string", description: "The transaction status, e.g. executed." },
-  price: { type: "number", description: "Execution price (optional)." },
-  orderType: { type: "string", description: "Order type (optional)." },
-  totalValue: { type: "number", description: "Total value (optional)." },
-  environment: { type: "string", description: "Environment label (optional)." },
-  accountKey: { type: "string", description: "Account key (optional)." },
-  commission: { type: "number", description: "Commission (optional)." },
-  timestamp: { type: "string", description: "Transaction timestamp (optional)." },
-  notes: { type: "string", description: "Notes (optional)." },
-  legs: { type: "array", description: "Option legs: action, symbol, and optionally strike, expiry, type (optional)." },
-};
-
-/* ------------------------------------------------------------------ */
-/* browser_snap_transaction (#2351)                                    */
-/* ------------------------------------------------------------------ */
-
-export interface BrowserSnapTransactionInput {
-  transaction: TransactionSnapDoorInput;
-  channel?: string;
-  caption?: string;
-}
-
-export class BrowserSnapTransactionCommand implements IMcpToolCommand<BrowserSnapTransactionInput> {
-  readonly name = "browser_snap_transaction";
-  readonly description =
-    "Generate a transaction snap receipt through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim: a not-delivered outcome is reported as such, never as a success. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    transaction: transactionSnapSchema.describe("The transaction to snap"),
-    channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
-    caption: z.string().optional().describe("Caption (optional)"),
-  });
-
-  async execute(
-    input: BrowserSnapTransactionInput,
-    context: McpToolContext,
-  ): Promise<BrowserAgentSnapResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "BrowserAgent");
-    const result = await sendTransactionSnapViaDoor(context.env, actingLogin, input);
-    context.audit("browser_snap_transaction", "mcp", {
-      actingLogin: actingLogin ?? null,
-      transactionId: input.transaction.transactionId,
-      symbol: input.transaction.symbol,
-      success: result.success,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* browser_capture_page (#2351)                                        */
-/* ------------------------------------------------------------------ */
-
-export interface BrowserCapturePageInput {
-  url: string;
-  caption?: string;
-  channel?: string;
-}
-
-export class BrowserCapturePageCommand implements IMcpToolCommand<BrowserCapturePageInput> {
-  readonly name = "browser_capture_page";
-  readonly description =
-    "Capture a rendered page snapshot through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    url: z.string().min(1).describe("The page URL to capture"),
-    caption: z.string().optional().describe("Caption (optional)"),
-    channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
-  });
-
-  async execute(
-    input: BrowserCapturePageInput,
-    context: McpToolContext,
-  ): Promise<BrowserAgentSnapResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "BrowserAgent");
-    const result = await capturePageSnapshotViaDoor(context.env, actingLogin, input);
-    context.audit("browser_capture_page", "mcp", {
-      actingLogin: actingLogin ?? null,
-      url: input.url,
-      success: result.success,
-    });
-    return result;
-  }
-}
-
-
-/* ------------------------------------------------------------------ */
-/* browser_scrape_tables (#2351)                                       */
-/* ------------------------------------------------------------------ */
-
-export class BrowserScrapeTablesCommand implements IMcpToolCommand<{ url: string }> {
-  readonly name = "browser_scrape_tables";
-  readonly description =
-    "Scrape structured DOM tables from a rendered page through BrowserAgent. Read-only. The inspect result is returned verbatim, including its provenance labelling: when no real browser capture was available, the screenshot is labelled a placeholder and must not be presented as a capture of the page. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    url: z.string().min(1).describe("The page URL to scrape"),
-  });
-
-  async execute(
-    input: { url: string },
-    context: McpToolContext,
-  ): Promise<BrowserInspectResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "BrowserAgent");
-    const result = await scrapePageTablesViaDoor(context.env, actingLogin, input.url);
-    context.audit("browser_scrape_tables", "mcp", {
-      actingLogin: actingLogin ?? null,
-      url: input.url,
-      success: result.success,
-      screenshotKind: result.screenshotKind ?? null,
-      tables: result.tables?.length ?? 0,
-    });
-    return result;
-  }
-}
-
-
-/* ------------------------------------------------------------------ */
-/* run_options_strategy_screen (#2581)                                 */
-/* ------------------------------------------------------------------ */
-
-/* #8127: run_options_strategy_screen + options_copilot_stage_control
-   command classes retired — both tools are direct SupraRes doors
-   (src/supra/suprares/doors/optionsCopilotMcpTools.ts), no platform
-   command, no registry besides SupraReg. */
-
-/* ------------------------------------------------------------------ */
-/* stock_copilot_status/control/learnings/evaluate/introspect are     */
-/* RETIRED as commands (#8129 slice 6d-1): direct SupraRes doors      */
-/* (src/supra/suprares/doors/stockCopilotMcpTools.ts), no platform    */
-/* command, no registry besides SupraReg.                             */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* stock_copilot_remediate_gaps                                       */
-/* ------------------------------------------------------------------ */
-
-export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipelineChainSource?: string }> {
-  readonly name = "stock_copilot_remediate_gaps";
-  readonly description =
-    "Autonomously remediate diagnosed platform gaps: kicks off or resumes stalled 5-stage pipeline chains (Feed -> Enrich -> Analyze -> Generate -> Deliver), clears execution bottlenecks, confirms Cloudflare Workers/DO runtime invariant (zero Kafka/RabbitMQ), and verifies payment tool allowance.";
-  readonly zodSchema = z.object({
-    pipelineChainSource: z.string().optional().describe("The pipeline chain to run/resume (e.g. 'nasdaq100 pipeline'). Defaults to 'nasdaq100 pipeline'."),
-  });
-
-  async execute(
-    input: { pipelineChainSource?: string },
-    context: McpToolContext,
-  ): Promise<PlatformRemediationResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const sql = (context.storage as any)?.sql;
-    const result = await remediatePlatformGaps({
-      env: context.env,
-      userLogin: actingLogin ?? "owner",
-      sql,
-      sessionId: context.sessionId,
-      readSettingRaw: (key: string) =>
-        readActingLoginSetting(context.env as never, async () => actingLogin, key),
-      pipelineChainSource: input.pipelineChainSource,
-    });
-    context.audit("stock_copilot_remediate_gaps", "mcp", {
-      actingLogin: actingLogin ?? null,
-      remediated: result.remediated,
-      actionsCount: result.actions.length,
-    });
-    return result;
-  }
-}
-

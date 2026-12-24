@@ -9,4 +9,20 @@
  * with the owning lane's slices. Consumers import via the
  * barrel alias only; no deep imports into internals.
  */
-export {};
+export {
+  SUPRARSI_BROWSER_DOORS,
+  SUPRARSI_BROWSER_OPERATIONS,
+  SUPRARSI_BROWSER_MCP_TOOL_METADATA,
+  isSupraRsiBrowserTool,
+  executeSupraRsiBrowserTool,
+  registerSupraRsiBrowserMcpTools,
+  type SupraRsiBrowserOperation,
+} from "./doors/browserToolMcpTools";
+export {
+  sendTransactionSnapViaDoor,
+  capturePageSnapshotViaDoor,
+  scrapePageTablesViaDoor,
+  getBrowserAgentDoor,
+  type BrowserAgentDoorStub,
+  type TransactionSnapDoorInput,
+} from "./doors/browserToolDoor";

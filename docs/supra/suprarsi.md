@@ -135,3 +135,14 @@ cohesive around the one agentic-lifecycle boundary, secure by fail-closed
 named refusals, reusable through the one definition/implementation rule, and
 maintainable through the landed-vs-open evidence in this document and the
 design record's slice table.
+
+## Agent-tools mapping (Mars ruling 2026-12-23, #8388)
+
+Agent tools belong to SupraRSI — all eight Agentic-Tools map to
+this home: Workspace, Sandbox (consumes SupraBox), Browser, Web
+fetch, Web search, MCP servers (one MCP client), AI Search, and
+agent Payments. Landed first: Browser snap/capture/scrape as
+SupraRSI Declared Doors (`src/supra/suprarsi/doors/`, scopes
+mcp:write/mcp:write/mcp:read, HITL none, sync; no webhookUrl, no
+humanApproved). Slack dispatch is SupraPub, approval ticket
+SupraExe. Remaining seven tool families move by their slices.

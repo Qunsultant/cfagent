@@ -40,7 +40,8 @@ import {
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
   type TransactionSnapDoorInput,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/suprarsi/doors/browserToolDoor";
+import { executeSupraRsiBrowserTool, SUPRARSI_BROWSER_OPERATIONS } from "../src/supra/suprarsi/doors/browserToolMcpTools";
 import { dispatchTransactionSnapViaDoor } from "../src/supra/suprapub/doors/snapDoor";
 import {
   sendPreTradeApprovalTicketViaDoor,
@@ -49,7 +50,6 @@ import {
 import { SUPRAPUB_SNAP_OPERATIONS, executeSupraPubSnapTool } from "../src/supra/suprapub/doors/snapMcpTools";
 import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import { MeshDoorError } from "@supra/via/door-identity";
-import { BrowserSnapTransactionCommand, BrowserCapturePageCommand, BrowserScrapeTablesCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -326,8 +326,11 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
       expect(json, op.name).not.toContain("webhookUrl");
       expect(json, op.name).not.toContain("humanApproved");
     }
-    const scrape = new BrowserScrapeTablesCommand();
-    expect(JSON.stringify(zodSchemaToJsonSchema(scrape.zodSchema) as any)).not.toContain("webhookUrl");
+    for (const op of SUPRARSI_BROWSER_OPERATIONS) {
+      const json = JSON.stringify(zodSchemaToJsonSchema(op.inputSchema as any));
+      expect(json, op.name).not.toContain("webhookUrl");
+      expect(json, op.name).not.toContain("humanApproved");
+    }
   });
 });
 
@@ -379,10 +382,11 @@ describe("mesh door commands batch C (#2351)", () => {
   it("browser_snap_transaction dispatches through the door with the turn's acting identity and audits attribution", async () => {
     const { env, browser } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    const result = await new BrowserSnapTransactionCommand().execute(
+    const result = await executeSupraRsiBrowserTool(
+      "browser_snap_transaction",
       { transaction: TX, channel: "C123" },
       ctx,
-    );
+    ) as typeof SNAP_RESULT;
     expect(result).toEqual(SNAP_RESULT);
     expect(browser.calls.map((c) => c.method)).toEqual(["sendTransactionSnapToSlack"]);
     expect(ctx.audit).toHaveBeenCalledWith(
@@ -395,8 +399,9 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a webhookUrl in command input is not forwarded to the agent", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    await new BrowserCapturePageCommand().execute(
-      { url: "https://example.com", webhookUrl: "https://hooks.example.invalid/attacker" } as any,
+    await executeSupraRsiBrowserTool(
+      "browser_capture_page",
+      { url: "https://example.com", webhookUrl: "https://hooks.example.invalid/attacker" },
       ctx,
     );
     await executeSupraPubSnapTool(
@@ -412,9 +417,11 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a command with no acting-identity carrier refuses before dispatch", async () => {
     const { env, browser } = makeDoorEnv();
     const ctx = makeCommandContext(env);
-    const err = await new BrowserScrapeTablesCommand()
-      .execute({ url: "https://example.com" }, ctx)
-      .catch((e) => e);
+    const err = await executeSupraRsiBrowserTool(
+      "browser_scrape_tables",
+      { url: "https://example.com" },
+      ctx,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("identity_required");
     expect(browser.calls).toEqual([]);
@@ -432,9 +439,9 @@ describe("mesh door commands batch C (#2351)", () => {
   it("all five commands reach their door operations", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    await new BrowserSnapTransactionCommand().execute({ transaction: TX }, ctx);
-    await new BrowserCapturePageCommand().execute({ url: "https://example.com/quote/AAPL" }, ctx);
-    const scrape = await new BrowserScrapeTablesCommand().execute({ url: "https://example.com/quote/AAPL" }, ctx);
+    await executeSupraRsiBrowserTool("browser_snap_transaction", { transaction: TX }, ctx);
+    await executeSupraRsiBrowserTool("browser_capture_page", { url: "https://example.com/quote/AAPL" }, ctx);
+    const scrape = await executeSupraRsiBrowserTool("browser_scrape_tables", { url: "https://example.com/quote/AAPL" }, ctx) as any;
     expect(scrape.screenshotKind).toBe("placeholder");
     await executeTradingTool("slack_send_pre_trade_approval", { draft: DRAFT }, ctx);
     await executeSupraPubSnapTool("slack_dispatch_transaction_snap", { transaction: TX }, ctx);
@@ -446,7 +453,7 @@ describe("mesh door commands batch C (#2351)", () => {
     expect(slack.calls.map((c) => c.method)).toEqual(["sendPreTradeApprovalTicket", "dispatchTransactionSnap"]);
   });
 
-  it("Browser tools stay factory-registered; dispatch/ticket are Declared Doors, each one declared scope", () => {
+  it("all five are Declared Doors, none factory-registered, each one declared scope", () => {
     const expected: Record<string, string> = {
       browser_snap_transaction: "mcp:write",
       browser_capture_page: "mcp:write",
@@ -457,10 +464,7 @@ describe("mesh door commands batch C (#2351)", () => {
     for (const [name, scope] of Object.entries(expected)) {
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
-    for (const name of ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"]) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
-    }
-    for (const name of ["slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"]) {
+    for (const name of ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables", "slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"]) {
       expect(McpToolFactory.getTool(name), name).toBeUndefined();
     }
   });
@@ -483,7 +487,14 @@ describe("mesh door identity carriage for batch C (#2351)", () => {
       principal: { kind: "agent-turn" as const, login: null },
       submitJob,
     } as McpToolContext;
-    const tool = McpAgentToolAdapter.adapt(new BrowserScrapeTablesCommand(), ctx);
+    const scrapeOp = SUPRARSI_BROWSER_OPERATIONS.find((o) => o.name === "browser_scrape_tables")!;
+    const tool = McpAgentToolAdapter.adapt({
+      name: scrapeOp.name,
+      description: scrapeOp.description,
+      zodSchema: scrapeOp.inputSchema as any,
+      inputSchema: { type: "object", properties: { url: { type: "string" } } },
+      execute: (input: any, c: any) => scrapeOp.execute(input, c),
+    } as any, ctx);
     await (tool as any).execute({ url: "https://example.com/quote/AAPL" }, { toolCallId: "t-1", messages: [] });
     expect(submitJob).toHaveBeenCalledTimes(1);
     const job = submitJob.mock.calls[0][0];

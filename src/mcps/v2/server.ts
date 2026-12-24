@@ -23,6 +23,7 @@ import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
 import { SUPRAPUB_SNAP_MCP_TOOL_METADATA, registerSupraPubSnapMcpTools } from "../../supra/suprapub/doors/snapMcpTools";
+import { SUPRARSI_BROWSER_MCP_TOOL_METADATA, registerSupraRsiBrowserMcpTools } from "../../supra/suprarsi/doors/browserToolMcpTools";
 import {
   SupraSetDoorRefusal,
   SupraSetSettingsFamilySchema,
@@ -91,6 +92,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   ...TRADING_MCP_TOOL_METADATA,
   ...SUPRADOC_MCP_TOOL_METADATA,
   ...SUPRAPUB_SNAP_MCP_TOOL_METADATA,
+  ...SUPRARSI_BROWSER_MCP_TOOL_METADATA,
   // SupraSoc BizCopilot manage_accounts/manage_channels metadata
   // derived from its operations registry (#7466; mcp:admin gate in
   // SupraSec, metadata scope is the v2 read/write axis).
@@ -433,6 +435,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerTradingMcpTools(server, env, caller);
   registerSupraDocMcpTools(server, env, caller);
   registerSupraPubSnapMcpTools(server, env, caller);
+  registerSupraRsiBrowserMcpTools(server, env, caller);
   // SupraSoc BizCopilot tools direct-registered from the capability
   // home (#7466, #7793 — never platform commands).
   registerSupraSocMcpTools(server, env, caller);

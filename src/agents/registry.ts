@@ -858,9 +858,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -1005,6 +1002,16 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["slack_dispatch_transaction_snap"],
     notes:
       "Declared Door (supravia-SW-11, #8388): Slack dispatch alone declares in SupraPub home (Mars correction: snap/capture/scrape are BrowserAgent tools held in meshDoors), registerDoors owns registerTool/SupraSec gate/audit/OTEL; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
+  },
+  {
+    id: "suprarsi-browser-tools",
+    name: "SupraRSI Browser tools",
+    source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "mas-tools",

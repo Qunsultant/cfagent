@@ -160,9 +160,6 @@ import {
   CheckPaymentBudgetCommand,
   GetPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
-  BrowserSnapTransactionCommand,
-  BrowserCapturePageCommand,
-  BrowserScrapeTablesCommand,
   StockCopilotRemediateGapsCommand,
 } from "./meshDoorCommands";
 import {
@@ -1556,12 +1553,9 @@ export const McpToolFactory = PlatformCommandRegistry;
     // from the workflow binding (get_trade_approval_status). The
     // synchronous settle still has no command.
 
-    // #8388 Mars correction: snap/capture/scrape are BrowserAgent
-    // tools, commands held here; dispatch is a SupraPub Declared
-    // Door and the approval ticket a SupraExe Declared Door.
-    self.registerTool(new BrowserSnapTransactionCommand());
-    self.registerTool(new BrowserCapturePageCommand());
-    self.registerTool(new BrowserScrapeTablesCommand());
+    // #8388 Mars ruling: Browser tools are SupraRSI Declared
+    // Doors, dispatch SupraPub, ticket SupraExe — no Batch C
+    // platform commands remain.
 
     // #7838: stock screen is mcp_screener_screen_run, generated from the
     // SupraRes registry — no platform command for this operation.

@@ -1,3 +1,3 @@
 ### Changed
 
-- Browser/Slack extraction (#8388, Mars correction): Slack dispatch is a SupraPub Declared Door (mcp:write, HITL none, sync), approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval, sync); snap/capture/scrape remain BrowserAgent tools. Caller-supplied humanApproved/proposerDid removed; proposerDid derived server-side. Version bump: patch.
+- Browser/Slack extraction (#8388, Mars ruling: agent tools belong to SupraRSI, all eight): Browser snap/capture/scrape are SupraRSI Declared Doors, Slack dispatch a SupraPub Declared Door, approval ticket a SupraExe Declared Door; parity scopes/HITL/sync. Caller-supplied humanApproved/proposerDid removed; proposerDid derived server-side. Version bump: patch.

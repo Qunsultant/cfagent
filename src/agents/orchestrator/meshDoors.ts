@@ -67,15 +67,13 @@
  * it is called only by the workflow's settle step, inside the
  * agent that holds the draft store.
  *
- * Batch C (#2351) homes (#8388, Mars correction 2026-12-23):
- * snap/capture/scrape are BrowserAgent tools and stay here;
- * Slack dispatch is a SupraPub Declared Door, the approval
- * ticket a SupraExe Declared Door — no dispatch/ticket code
- * remains in this module. No webhookUrl, no caller-supplied
- * humanApproved/proposerDid flags.
+ * Batch C (#2351) homes (#8388, Mars ruling 2026-12-23: agent
+ * tools belong to SupraRSI, all eight): snap/capture/scrape are
+ * SupraRSI Declared Doors, Slack dispatch SupraPub, approval
+ * ticket SupraExe — no Batch C code remains in this module.
  */
 
-import type { Env, BrowserAgentSnapResult, BrowserInspectResult } from "../../types";
+import type { Env } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
@@ -129,12 +127,6 @@ import {
 } from "@supra/tap";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
-import { supraPubSnapEnv } from "../../supra/suprapub/adapters/snapEnvAdapter";
-import {
-  buildTransactionSnap,
-  type TransactionSnapDoorInput,
-} from "../../supra/suprapub/doors/snapDoor";
-export type { TransactionSnapDoorInput };
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
@@ -1643,78 +1635,4 @@ export async function getPaymentsOverviewViaDoor(
   const todaySpentCents = await door.todaySpent();
   const recentPayments = await door.listPayments(limit);
   return { todaySpentCents, recentPayments };
-}
-
-// ---------------------------------------------------------------------------
-// BrowserAgent tools (#2351) — snap, capture, scrape are Browser
-// agent tools (Mars correction 2026-12-23: not SupraPub; dispatch
-// alone moved to SupraPub, ticket to SupraExe). Fixed instance
-// "browser" (A2A parity). No webhookUrl, no humanApproved flag.
-// ---------------------------------------------------------------------------
-
-export interface BrowserAgentDoorStub {
-  sendTransactionSnapToSlack(
-    tx: ReturnType<typeof buildTransactionSnap>,
-    options: { channel?: string; caption?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  capturePageSnapshot(
-    url: string,
-    options: { caption?: string; channel?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  scrapeTables(url: string): Promise<BrowserInspectResult>;
-}
-
-const BROWSER_AGENT_INSTANCE = "browser";
-
-export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
-  return resolveStub<BrowserAgentDoorStub>(
-    supraPubSnapEnv.browserAgent(env),
-    BROWSER_AGENT_INSTANCE,
-    "BrowserAgent door",
-  );
-}
-
-export async function sendTransactionSnapViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  const options: { channel?: string; caption?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.caption !== undefined) options.caption = input.caption;
-  return door.sendTransactionSnapToSlack(buildTransactionSnap(input.transaction), options);
-}
-
-export async function capturePageSnapshotViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { url: string; caption?: string; channel?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  const options: { caption?: string; channel?: string } = {};
-  if (input.caption !== undefined) options.caption = input.caption;
-  if (input.channel !== undefined) options.channel = input.channel;
-  return door.capturePageSnapshot(input.url, options);
-}
-
-/**
- * Scrape structured DOM tables from a rendered page through
- * BrowserAgent. The inspect result propagates verbatim —
- * including its provenance labelling: when no real Browser
- * Rendering capture was available, the service marks the
- * screenshot "placeholder" (#120), and the door returns that
- * label untouched rather than presenting the image as a capture
- * of the page.
- */
-export async function scrapePageTablesViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  url: string,
-): Promise<BrowserInspectResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  return door.scrapeTables(url);
 }

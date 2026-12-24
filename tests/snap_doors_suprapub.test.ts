@@ -38,11 +38,22 @@ describe("SupraPub snap Declared Doors (#8388)", () => {
     const ticket = TRADING_DOORS.find((d) => d.mcpName === "slack_send_pre_trade_approval")!;
     expect(JSON.stringify(ticket.inputSchema)).not.toContain("proposerDid");
   });
-  it("meshDoors holds Browser tools; no dispatch/ticket code", () => {
+  it("Browser tools declare in SupraRSI with parity scopes", () => {
+    expect(SUPRARSI_BROWSER_DOORS.map((d) => d.mcpName)).toEqual([
+      "browser_snap_transaction", "browser_capture_page", "browser_scrape_tables",
+    ]);
+    expect(SUPRARSI_BROWSER_OPERATIONS.map((o) => o.scope)).toEqual([
+      "mcp:write", "mcp:write", "mcp:read",
+    ]);
+    for (const door of SUPRARSI_BROWSER_DOORS) {
+      expect(door.capability).toBe("suprarsi");
+      expect(door.hitl).toBe("none");
+      expect(door.execution).toBe("sync");
+    }
+  });
+
+  it("meshDoors carries no Batch C code", () => {
     const text = readFileSync(join(__dirname, "../src/agents/orchestrator/meshDoors.ts"), "utf8");
-    expect(text).not.toMatch(/dispatchTransactionSnapViaDoor|sendPreTradeApprovalTicketViaDoor|SlackAgentDoorStub/);
-    expect(text).toContain("sendTransactionSnapViaDoor");
-    expect(text).toContain("capturePageSnapshotViaDoor");
-    expect(text).toContain("scrapePageTablesViaDoor");
+    expect(text).not.toMatch(/sendTransactionSnapViaDoor|capturePageSnapshotViaDoor|scrapePageTablesViaDoor|dispatchTransactionSnapViaDoor|sendPreTradeApprovalTicketViaDoor|SlackAgentDoorStub|BrowserAgentDoorStub/);
   });
 });
