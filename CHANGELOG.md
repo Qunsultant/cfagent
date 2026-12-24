@@ -19,6 +19,9 @@ and releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### SupraTik schedule-maintenance home (#7406)
+- Generic schedule maintenance (legacy migration sweep, unowned-baseline removal, unified-store adoption/record saving, IV record ensure, blank-broker repair, strategy-scan arm/adopt) moved into `src/supra/supratik/core/scheduleMaintenance.ts` behind the barrel Facade (GoF: Facade, Template Method, Strategy, Adapter, Observer — named in code). Screener execution context and broker binding stay orchestrator-owned (`src/agents/orchestrator/scheduleMaintenance.ts`, 954 to 207 lines), delegating via the product binding Strategy. Behaviour unchanged; host `scheduled-agent.ts` unchanged at 49 lines.
+
 ### Screener direct generated v2 doors (#7838)
 - One SupraRes registry generates `/api/v2/screener/*`, `api_screener_*`, `mcp_screener_*`, OpenAPI, catalogue, and generated EquityHub UI; legacy screener paths and the `run_stock_screen` platform command retired; positions at `/api/v2/broker/positions`; schedules consumed via SupraTik doors. SupraFlo workflow execution, DO-free elsewhere (suprahub-SW-22).
 

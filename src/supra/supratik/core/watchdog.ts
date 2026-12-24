@@ -10,7 +10,7 @@
 import type { ScheduledAgentRuntime } from "../ports/host";
 import { nameLedgerWriteFailure } from "./scheduleCallbackRunRecords";
 import { RECORDED_SCHEDULE_CALLBACKS } from "./scheduleCallbacks";
-import { getScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import { getStoredExecutionContext as getScreenerExecutionContext } from "./scheduleMaintenance";
 import {
   formatMissedScheduleAlertDetail,
   watchdogMissedSchedules,

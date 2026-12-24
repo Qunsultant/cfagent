@@ -1594,7 +1594,10 @@ const BASELINE: Array<[string, string, number]> = [
   // the one row is the dispatch-stub method name autoRenewETradeTokens (data-bearing
   // identifier, moved not new brand framing).
   ["src/supra/supratik/core/scheduleCallbackTypes.ts", "etrade", 1],
-  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
+  // #7406: maintenance lifecycle moved to SupraTik home; the 2 rows are the
+  // stored callback string autoRenewETradeTokens (stable, data-bearing).
+  ["src/supra/supratik/core/scheduleMaintenance.ts", "etrade", 2],
+  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/skillPacks.ts", "etrade", 1],
   ["src/agents/orchestrator/skills/chat-screening-doors/SKILL.md", "etrade", 1],

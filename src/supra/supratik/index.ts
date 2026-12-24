@@ -124,6 +124,11 @@ export { scheduledAgentStoresService } from "./core/stores";
 export { scheduledAgentWatchdogService } from "./core/watchdog";
 export { scheduledAgentServiceTriggerService } from "./core/serviceTriggers";
 export * from "./core/declaredTaskObserve";
+// Schedule maintenance (#7406): generic maintenance lifecycle
+// (Template Method arm/adopt, record-builder Strategy, D1 Adapter)
+// behind this barrel Facade; product screener context/broker
+// binding stays in the orchestrator, delegating.
+export * from "./core/scheduleMaintenance";
 export { createD1ScheduleAlarms, isD1AlarmRecord, d1RecordToAlarm } from "./adapters/d1Alarms";
 export { fireDueUnifiedSchedules, type UnifiedFirerDeps, type UnifiedFirerResult } from "./core/fireDueUnifiedSchedules";
 export { dispatchScheduleCallbackFromWorker } from "./core/dispatchScheduleCallback";
