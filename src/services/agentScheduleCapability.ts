@@ -89,7 +89,7 @@ import {
 import { resolveEnvironmentConfig } from "../config/environment";
 import {
   DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
-} from "../config/scheduleFrequencyFloor";
+} from "@supra/tik/config";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   refuseBelowFloorTiming,

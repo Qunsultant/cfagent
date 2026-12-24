@@ -9,7 +9,7 @@
  *
  * Finding rules (shared by both consumers):
  * - Disabled schedules never alert; a grace of 0 disables the
- *   watchdog outright (the config seam, src/config/missedScheduleAlert.ts).
+ *   watchdog outright (the config seam, src/supra/supratik/config/missedScheduleAlert.ts).
  * - The most recent expected tick comes from previousCronTickMs, which
  *   mirrors isDue's matching rules — a schedule the firing predicate
  *   can never fire (the opportunity-hunt step-hour quirk, a

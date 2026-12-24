@@ -177,7 +177,7 @@ Parts of the platform already follow the data-first pattern:
 - job definition specs and parameters are data validated on load
   (`src/supra/supraflo/core/jobDefinitionCatalog.ts`);
 - the job catalogue and vocabulary are config JSON read through validating
-  readers (`config/job-catalogue.json`, `config/vocabulary.json`);
+  readers (`src/supra/supratik/config/job-catalogue.json`, `config/vocabulary.json`);
 - many mode/default families live under `config/` and `src/config/` rather
   than inside execution logic.
 
@@ -338,3 +338,5 @@ changes.
 `config/pin-registry.json` repoints its schedule-module row to the
 moved SupraTik core home. Config data only: no setting, default, or
 limit changes.
+
+Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built-in goals, system schedules, schedule modes, firing guards) moved from `src/config/` + `config/` into `src/supra/supratik/config/` behind `@supra/tik/config`; SupraSet remains the externalized-configuration capability for platform config, capability data lives with its capability.

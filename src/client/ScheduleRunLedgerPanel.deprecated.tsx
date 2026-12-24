@@ -70,7 +70,7 @@ import {
   resolveRunLedgerFilters,
   type RunLedgerFilter,
   type RunLedgerKind,
-} from "../config/runLedgerModes";
+} from "@supra/tik/config";
 import {
   classifyRunKind,
   countRunsByKind,
@@ -473,7 +473,7 @@ export function ScheduleRunLedgerPanel({
   }, [runs, workflowEntries, reportEntries, autopilotEntries]);
   const visible = filterLedgerRuns(mergedRuns, scheduleId, runId);
   // Issue #4262 (S1) — the one ledger's kind filters. The filter set and the
-  // default come from config (src/config/runLedgerModes.ts), never literals.
+  // default come from config (src/supra/supratik/config/runLedgerModes.ts), never literals.
   const filters = useMemo(() => resolveRunLedgerFilters(), []);
   const activeFilter: RunLedgerFilter =
     kind && filters.includes(kind) ? kind : resolveRunLedgerDefaultFilter({}, filters);
