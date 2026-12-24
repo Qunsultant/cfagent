@@ -1,30 +1,30 @@
-import {
-  createD1UnifiedSchedulePorts,
-  type AgentScheduleLoopSettings,
-  type AgentScheduleLoopSettingsResolution,
-} from "@supra/tik";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import type {
+  AgentScheduleLoopSettings,
+  AgentScheduleLoopSettingsResolution,
+} from "../config/agentScheduleLoopSettings";
 import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
   type AgentGoalScheduleAdapter,
   type AgentScheduleExecutorDeps,
-} from "../../services/agentScheduleCapability";
-import type { JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
+} from "../../../services/agentScheduleCapability";
+import type { JobStatusView } from "../../supraflo/core/jobPipelineEngine";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
-} from "../../supra/supraflo/core/workflowStageSchedule";
+} from "../../supraflo/core/workflowStageSchedule";
 import {
   resolveEffectiveScheduleFloor,
   resolveEffectiveSchedulePausedTriggerEnabled,
   resolveEffectiveScheduleStartPaused,
-} from "../../services/scheduleControls";
-import type { Env } from "../../types";
-import { createGoalScheduleService } from "@supra/tik";
-import { getScheduledAgentDoor } from "./meshDoors";
-import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
+} from "../../../services/scheduleControls";
+import type { Env } from "../../../types";
+import { createGoalScheduleService } from "./goalScheduleService";
+import { getScheduledAgentDoor } from "../../../agents/orchestrator/meshDoors";
+import { getPipelineDispatcher } from "../../supraflo/doors/pipelineDispatcher";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../doors/schedulesHandler";
 
 type ScheduleActionAudit = (
   type: string,

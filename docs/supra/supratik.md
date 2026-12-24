@@ -212,3 +212,25 @@ Client-reachable consumers address the `@supra/tik/data-ports` subpath door (sam
 SupraFlo slice 8 (#7948): schedule/goal execution imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTik semantics unchanged.
 
 Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+
+## Move slice C — #8303 — orchestrator schedule* into the capability home (2026-12-23)
+
+Moved into `src/supra/supratik/` (barrel-exported, import-path lines
+only, no behaviour change): `core/scheduleCallbacks.ts` (callback
+allow-lists), `core/scheduleCallbackRunRecords.ts` (per-run recording),
+`core/scheduleWatchdog.ts` (missed-schedule sweep),
+`core/schedulerCensus.ts` and `core/alarmInventory.ts` (the two
+registers), `core/scheduleBindingGuard.ts` (fire-time binding guard),
+`core/agentScheduleExecutor.ts` (executor deps); `doors/scheduledA2aDispatch.ts` (scheduled A2A dispatch) had already landed with slice D and is verified in the home. Split:
+the callback outcome/broker/dispatch-stub contract types extracted
+from the rider file into `core/scheduleCallbackTypes.ts`; the rider
+callback bodies (`scheduledCallbacks.ts`), the Stock Copilot cycle
+(`scheduledTasksCopilot.ts`), the strategy-scan observe declaration
+(`scheduledTasksObserve.ts`), and schedule maintenance with the
+screener execution context (`scheduleMaintenance.ts`) stay with
+their owners — SupraTik owns when/record/dispatch, owners own what
+fires. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines;
+capability home 79 files / 18,512 lines to 87 files / 21,258 lines on latest main (rebased over slices D and data-ports, which had already landed `doors/scheduledA2aDispatch.ts` and the data ports). Residue: maintenance arming arms and
+the binding guard's screener-login resolver remain owner-side imports
+until the maintenance split; DO binding/host retirement unchanged
+(#7607).

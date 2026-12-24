@@ -790,7 +790,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Run-now through the SupraTik executor: the A2A door triggers a goal, it never arms one.",
   },
   {
-    file: "src/agents/orchestrator/agentScheduleExecutor.ts",
+    file: "src/supra/supratik/core/agentScheduleExecutor.ts",
     kind: "manual-trigger",
     count: 1,
     disposition: "declared-consumer",

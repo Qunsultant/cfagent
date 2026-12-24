@@ -44,9 +44,9 @@ import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
   resolveLedgerAttribution,
-} from "../../data/createJobRunRecordPorts";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
-import { resolveEffectiveMissedScheduleGrace } from "../../services/scheduleControls";
+} from "../../../data/createJobRunRecordPorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import { resolveEffectiveMissedScheduleGrace } from "../../../services/scheduleControls";
 
 import {
   findMissedDurableSchedule,
@@ -54,9 +54,9 @@ import {
   SCHEDULE_WATCHDOG_FIRST_SEEN_KEY,
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
   type DurableScheduleShape,
-} from "../../services/scheduleWatchdog";
-import type { FirstSeenStore } from "../../supra/supratik/core/goals";
-import type { UniversalEnvContext } from "../../config/environment";
+} from "../../../services/scheduleWatchdog";
+import type { FirstSeenStore } from "./goals";
+import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export type ScheduleWatchdogSchedule = DurableScheduleShape;

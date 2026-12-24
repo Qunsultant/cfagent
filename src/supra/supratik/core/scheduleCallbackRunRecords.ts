@@ -27,28 +27,28 @@ import {
   resolveLedgerAttribution,
   type D1JobRunRecordStore,
   type LedgerAttribution,
-} from "../../data/createJobRunRecordPorts";
-import { normalizeRunProvenance, type JobRunProvenance } from "../../data/jobPipelinePorts";
+} from "../../../data/createJobRunRecordPorts";
+import { normalizeRunProvenance, type JobRunProvenance } from "../../../data/jobPipelinePorts";
 import {
   buildCronDispatchRecord,
   type CronDispatchRecordInput,
-} from "../../services/consolidatedCronEntries";
+} from "../../../services/consolidatedCronEntries";
 import {
   resolveScheduleRunJobId,
   resolveScheduleRunTrigger,
   type JobRunRecord,
-} from "../../supra/supraflo/core/jobRunRecords";
-import { buildLedgerLinkage } from "../../services/consolidatedScheduling";
-import type { ScheduledCallbackOutcome } from "./scheduledCallbacks";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { OBS_LEDGER_WRITE_FAILED, formatCatalogMessage } from "../../observability/otelMessages";
+} from "../../supraflo/core/jobRunRecords";
+import { buildLedgerLinkage } from "../../../services/consolidatedScheduling";
+import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { OBS_LEDGER_WRITE_FAILED, formatCatalogMessage } from "../../../observability/otelMessages";
 import {
   checkScheduleFiringRate,
   resolveEffectiveScheduleFiringEnabled,
-} from "../../services/scheduleControls";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
-import { findStoredRecordForFiring } from "../../services/unifiedScheduleManagement";
+} from "../../../services/scheduleControls";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import { findStoredRecordForFiring } from "../../../services/unifiedScheduleManagement";
 
 type OutcomeInput = ScheduledCallbackOutcome | void;
 
@@ -132,13 +132,13 @@ export type LedgerWriteFailureAudit = (
 
 const ledgerWriteFailureLog = createStructuredLogger(
   createObservabilitySink({}),
-  { component: "agents/orchestrator/scheduleCallbackRunRecords" },
+  { component: "supra/supratik/core/scheduleCallbackRunRecords" },
 );
 
 /** Issue #6482 — the firing-rate guardrail's log floor (the audit sink carries the coded observation; this line is the queryable signal). */
 const firingRateLog = createStructuredLogger(
   createObservabilitySink({}),
-  { component: "agents/orchestrator/scheduleCallbackRunRecords" },
+  { component: "supra/supratik/core/scheduleCallbackRunRecords" },
 );
 
 export function nameLedgerWriteFailure(

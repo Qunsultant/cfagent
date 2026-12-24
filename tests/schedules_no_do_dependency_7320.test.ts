@@ -101,7 +101,7 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
   });
 
   it("the orchestrator executor's goal CRUD rides the D1 service, not the door", () => {
-    const text = readSrc("src/agents/orchestrator/agentScheduleExecutor.ts");
+    const text = readSrc("src/supra/supratik/core/agentScheduleExecutor.ts");
     expect(text).toContain("createGoalScheduleService({ env: context.env })");
     expect(text).not.toContain("scheduledAgent().listGoals()");
     expect(text).not.toContain("scheduledAgent().addGoal(");
