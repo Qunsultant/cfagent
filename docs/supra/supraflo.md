@@ -353,3 +353,11 @@ schema, schedule, or DO change. Pin + runtime proof:
 `tests/supraflo_home_rest_7948.test.ts`.
 
 Folder-move slice A (SupraTik config/catalogue): SupraFlo consumers (`core/asyncJobs.ts` stale-reap policy, `core/catalogueDefinitions.ts` built-in goals) repoint to `@supra/tik/config`; SupraFlo semantics, values, and doors unchanged.
+
+DO extraction (#8143): TickerAgent retired — bound DO classes 10 → 9.
+Ticker-push record control is D1-direct (shared helpers in
+`src/services/unifiedScheduleManagement.ts` via the SupraTik schedules
+handler); wrangler v20 `deleted_classes: ["TickerAgent"]`; class archived
+path-mirrored with SupraOne evidence in the PR.
+
+Legacy remainder #8371 (2026-12-23): ScheduleRunLedgerPanel archived to `archive/src/client/` after test migration to WorkflowRunsPanel (one ledger); deprecated-in-src pin 21 -> 20, remainder tracked #8142.

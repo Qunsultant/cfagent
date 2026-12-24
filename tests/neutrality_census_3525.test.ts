@@ -2465,8 +2465,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/application/client-assets.md", "etrade", 1],
   ["src/supra/supraflo/core/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "etrade", 1],
   ["src/client/SchedulesPanel.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "etrade", 2],
