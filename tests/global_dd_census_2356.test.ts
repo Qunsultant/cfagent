@@ -1125,7 +1125,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // through the same membership factory — same factory, no new
   // funnel, no bypass.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
+  ["src/supra/supratik/core/callbackDispatch.ts", "wiredAliasKv", 1],
   ["src/supra/suprasec/doors/resolveApiCaller.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/doors/authHandlers.ts", "listSessionFamilyEntries", 24],
   ["src/supra/suprasec/doors/authHandlers.ts", "wiredAccessRequestStore", 1],
