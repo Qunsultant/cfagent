@@ -320,7 +320,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
    * other module below still has a live consumer.
    */
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
-    ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
+    ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supratik/doors/schedules.ts", "schedulesHandler"], // routeDispatch now consumes via @supra/tik barrel; doors/schedules re-exports live
     ["src/services/unifiedScheduleManagement.ts", "src/supra/supratik/doors/schedulesHandler.ts", "unifiedScheduleManagement"],
     ["src/supra/supratik/core/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
     ["src/supra/supratik/core/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
@@ -355,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames, with the final twenty #8142 live-remainder files batch-cut-over to canonical homes and archived (deprecated-in-src zero; only the docs rename remains in the src+docs walk)", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -371,26 +371,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/client/accountPanels.deprecated.css",
-      "src/client/agenticWalletPanel.deprecated.css",
-      "src/client/options/optionsResearch.deprecated.css",
-      "src/client/options/strategyDiscovery.deprecated.css",
-      "src/client/optionsResearch.deprecated.css",
-      "src/client/portfolioRiskPanel.deprecated.css",
-      "src/client/reports.deprecated.css",
-      "src/client/scannerPanel.deprecated.css",
-      "src/client/stockCopilotPanel.deprecated.css",
-      "src/client/styles.deprecated.css",
-      "src/client/workflowsHub.deprecated.css",
-      "src/data/migrationRunner.deprecated.ts",
-      "src/data/migrations/index.deprecated.ts",
-      "src/data/schemaComponent/d1Catalogue.deprecated.ts",
-      "src/data/schemaComponent/doCatalogue.deprecated.ts",
-      "src/data/schemaComponent/ormCatalogue.deprecated.ts",
-      "src/data/schemaComponent/recreatePlanner.deprecated.ts",
-      "src/data/schemaComponent/recreateRunner.deprecated.ts",
-      "src/data/schemaComponent/remainderCatalogue.deprecated.ts",
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
     ]);
   });
 

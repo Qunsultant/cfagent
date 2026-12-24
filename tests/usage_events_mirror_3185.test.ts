@@ -29,8 +29,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { externalIndexSql, externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import {
   createD1UsageEventMirrorDb,
   D1UsageEventMirrorAdapter,

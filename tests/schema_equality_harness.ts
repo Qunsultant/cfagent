@@ -39,10 +39,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
-import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue.deprecated";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
+import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue";
+import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
+import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue";
 import { createCatalogue } from "../src/data/schemaComponent/catalogue";
 import type { SchemaCatalogue } from "../src/data/schemaComponent/catalogue";
 import type { CatalogueEntry } from "../src/data/schemaComponent/catalogueTypes";
@@ -61,12 +61,12 @@ import {
   isEmptyDiff,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
-import type { UncreatableLayer } from "../src/data/schemaComponent/recreatePlanner.deprecated";
+import type { UncreatableLayer } from "../src/data/schemaComponent/recreatePlanner";
 import {
   legOfEntry,
   renameTarget,
   type RecreateLeg,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/recreateRunner";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 

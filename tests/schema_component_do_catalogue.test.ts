@@ -57,12 +57,12 @@ import {
   doIndexSql,
   doStatementSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue.deprecated";
+} from "../src/data/schemaComponent/doCatalogue";
 import {
   remainderAlterSql,
   remainderFrozenTableSql,
-} from "../src/data/schemaComponent/remainderCatalogue.deprecated";
-import { ormIndexSql, ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
+} from "../src/data/schemaComponent/remainderCatalogue";
+import { ormIndexSql, ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import { resolveStatementText } from "../src/data/schemaComponent/executor";
 import {
