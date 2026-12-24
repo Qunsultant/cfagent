@@ -66,7 +66,7 @@ import {
   REPORT_ASSET_A2A_OPERATIONS,
   dispatchReportAssetA2A,
   type ReportAssetA2AExecutor,
-} from "../src/a2a/reportAssetDispatch";
+} from "../src/supra/supradoc/doors/a2aDispatch";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";

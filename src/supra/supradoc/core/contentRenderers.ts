@@ -221,9 +221,14 @@ function baseContent(
 ): SupraDocContent {
   const result = request.result ?? request.analyzedArtifact;
   const document = buildDocument(request);
-  const title =
-    request.config?.title ?? document?.title ?? defaultTitle(type, result);
   const summaryRecord = asRecord(result);
+  const title =
+    request.config?.title ??
+    (typeof summaryRecord["title"] === "string" && summaryRecord["title"]
+      ? (summaryRecord["title"] as string)
+      : undefined) ??
+    document?.title ??
+    defaultTitle(type, result);
   const summary =
     request.config?.summary ??
     document?.summary ??
@@ -599,11 +604,25 @@ const jsonRenderer: SupraDocFormatRenderer = async (content, request) => {
 
 const markdownRenderer: SupraDocFormatRenderer = async (content, request) => {
   if (content.document) return renderDocumentFormat(content, request, "markdown");
-  return unsupportedFormat(
-    request.type,
-    "markdown",
-    `no markdown renderer exists for this type (only the document model renders markdown)`,
-  );
+  // Issue #7800 live fix: markdown is an advertised selectable format
+  // for every type, so the canonical payload renders as markdown
+  // (title + summary + the one canonical artifact) instead of failing
+  // SUPRADOC_UNSUPPORTED_FORMAT after the door accepted the format.
+  const body = [
+    `# ${content.title}`,
+    "",
+    content.summary,
+    "",
+    "```json",
+    stableJsonStringify(canonicalPayload(request.type, request, content)),
+    "```",
+    "",
+  ].join("\n");
+  return {
+    body,
+    contentType: "text/markdown",
+    fileName: documentFileName(request.type, "markdown", request.generationId),
+  };
 };
 
 const uxRenderer: SupraDocFormatRenderer = async (content, request, deps) => {

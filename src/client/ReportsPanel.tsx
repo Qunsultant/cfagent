@@ -24,7 +24,8 @@ import { ResearchRunDetail } from "./chat/tabs/ResearchRunDetail";
 import { replayReport, replaySummary, type ReplayResponse } from "./replayReport";
 import { ResearchIdeasBrowser } from "./chat/tabs/ResearchIdeasBrowser";
 import { ResearchTrackRecord } from "./chat/tabs/ResearchTrackRecord";
-import { SupraDocReportsSurface, SupraExpThemeProvider } from "@supra/exp";
+import { SupraExpThemeProvider } from "@supra/exp";
+import { SupraDocReportsSurface } from "@supra/doc/reports-surface";
 import "./reports.deprecated.css";
 
 export interface ReportItem {

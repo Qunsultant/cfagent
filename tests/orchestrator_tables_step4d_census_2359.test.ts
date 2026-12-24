@@ -216,7 +216,7 @@ describe("4d family census: surface-1 execution sites", () => {
       ["src/data/d1PolicyVerdictAdapter.ts", 0],
       ["src/data/d1ReportConfirmationAdapter.ts", 0],
       ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts", 0],
-      ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts", 0],
+      ["src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts", 0],
       ["src/supra/supralin/adapters/d1UsageEventAdapter.ts", 0],
     ]);
     for (const [f, n] of layer) {
@@ -272,7 +272,7 @@ describe("4d family census: writer sets", () => {
       "src/data/migrations/0000_initial_schema.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
-      "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts",
+      "src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts",
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",

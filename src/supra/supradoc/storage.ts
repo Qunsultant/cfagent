@@ -25,3 +25,4 @@ export * from "./adapters/inMemoryCanonicalReportStoreAdapters";
 export * from "./core/canonicalReportLeg";
 export * from "./core/reportTimestamp";
 export * from "./core/stockReportFormatStatus";
+export * from "./adapters/d1CanonicalReportStoreAdapter";

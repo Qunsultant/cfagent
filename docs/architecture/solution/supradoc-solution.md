@@ -153,3 +153,9 @@ that changes a state updates this table in the same PR.
 ## Reports Declared Doors (#8358)
 
 One declaration per report endpoint in the SupraDoc home; identity from context, fail-closed, owner-scoped seam unchanged. No platform command, no registry besides SupraReg.
+
+Live-generation fix (#7800, 2026-12-21): RCA was contract mismatch, not
+container staleness alone — door accepted markdown/no-timestamp payloads
+the renderers then failed, and the seam swallowed outcomes into a generic
+code. Markdown renders canonically, timestamp normalizes at the seam,
+failures carry outcomes, run references resolve in the seam.

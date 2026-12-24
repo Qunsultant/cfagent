@@ -69,6 +69,10 @@ const MOVED: ReadonlyArray<readonly [string, string]> = [
   ["src/data/createCanonicalReportStorePorts.ts", "src/supra/supradoc/adapters/createCanonicalReportStorePorts.ts"],
   ["src/data/doSqliteCanonicalReportStoreAdapter.ts", "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts"],
   ["src/data/inMemoryCanonicalReportStoreAdapters.ts", "src/supra/supradoc/adapters/inMemoryCanonicalReportStoreAdapters.ts"],
+  // Residency completion (#7800): doors, A2A, canonical adapter.
+  ["src/api/v2/routes/supradocRoutes.ts", "src/supra/supradoc/doors/v2Routes.ts"],
+  ["src/a2a/reportAssetDispatch.ts", "src/supra/supradoc/doors/a2aDispatch.ts"],
+  ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts", "src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts"],
 ];
 
 function archivePath(old: string): string {
@@ -98,7 +102,7 @@ describe("supradoc singularity census (#7800)", () => {
       const liveSuccessor =
         successor ===
         "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts"
-          ? "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"
+          ? "src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts"
           : successor;
       expect(existsSync(liveSuccessor), liveSuccessor).toBe(true);
       const arch = archivePath(old);

@@ -31,7 +31,7 @@ describe("SupraDoc V2 door conformance (one core, one schema, coded errors)", ()
   });
 
   it("V2 route is transport-only: no local response schemas, status via shared map", () => {
-    const route = readFileSync("src/api/v2/routes/supradocRoutes.ts", "utf8");
+    const route = readFileSync("src/supra/supradoc/doors/v2Routes.ts", "utf8");
     expect(route).not.toMatch(/const SupraDoc\w+ = z\.object/);
     expect(route).toContain("supraDocHttpStatus");
     expect(route).not.toMatch(/,\s*200\)/);
