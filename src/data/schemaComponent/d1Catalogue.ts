@@ -64,7 +64,8 @@ for (const migration of GENERATED_SQL_MIGRATIONS) {
   if (
     migration.tag === "0006_key_atomization_6117" ||
     migration.tag === "0011_join_tables_6118" ||
-    migration.tag === "20261220044000_job_enriched_datasets_7838"
+    migration.tag === "20261220044000_job_enriched_datasets_7838" ||
+    migration.tag === "20261224150000_eneo_s6_tenant_fk_6122"
   ) {
     codesByVersion[migration.version] = [];
     continue;
@@ -72,8 +73,18 @@ for (const migration of GENERATED_SQL_MIGRATIONS) {
   const statements = new Set(
     splitSqlBreakpoints(migration.sql).map(normalizeDdlStatement),
   );
-  codesByVersion[migration.version] = D1_CATALOGUE_ENTRIES.filter((entry) =>
-    statements.has(normalizeDdlStatement(entry.statement)),
+  codesByVersion[migration.version] = D1_CATALOGUE_ENTRIES.filter(
+    (entry) =>
+      statements.has(normalizeDdlStatement(entry.statement)) ||
+      (migration.tag.includes("eneo_s5") && entry.code.includes(".alter_table_drop_column_") &&
+        [...statements].some((s) =>
+          s.toLowerCase().includes(entry.code.split("_drop_column_")[1]),
+        )) ||
+      (migration.version === 1 &&
+        entry.code.endsWith(".create_table") &&
+        [...statements].some((s) =>
+          new RegExp(`CREATE TABLE\\s+["\x60]?${entry.table}["\x60]?\\s*\\(`, "i").test(s),
+        )),
   ).map((entry) => entry.code);
 }
 export const D1_MIGRATION_CODES: Record<number, readonly string[]> =
