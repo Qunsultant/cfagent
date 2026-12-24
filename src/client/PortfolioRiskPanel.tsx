@@ -44,7 +44,7 @@ import {
   type SizingResult,
 } from "./portfolioRiskApi";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
-import "./portfolioRiskPanel.deprecated.css";
+import "./portfolioRiskPanel.css";
 import { Button, Table, TextInput, Select } from "./components/ui";
 
 interface PortfolioRiskPanelProps {

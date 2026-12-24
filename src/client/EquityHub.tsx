@@ -63,7 +63,7 @@ import { stockPatternById } from "../workflows/stockPatternCatalog";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { EQUITYHUB_TABS_COMPOSITION } from "@supra/exp";
-import "./optionsResearch.deprecated.css";
+import "./optionsResearch.css";
 
 /** EquityHub (#7838, ex-StockHub #2896): the equity screener surface
  *  at its distinct `?tab=stock-hub` address, composed from

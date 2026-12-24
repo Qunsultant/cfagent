@@ -52,7 +52,7 @@ import {
   type ReceiptEntry,
 } from "./agenticWalletApi";
 import { fmtUsd } from "./portfolioRiskApi";
-import "./agenticWalletPanel.deprecated.css";
+import "./agenticWalletPanel.css";
 
 export function AgenticWalletPanel() {
   const [status, setStatus] = useState<AgenticWalletStatus | null>(null);
