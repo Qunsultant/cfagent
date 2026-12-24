@@ -11,7 +11,7 @@ import { ROUTE_SCHEMAS } from "../routeSchemas";
 import {
   SCHEDULE_LIST_ALL_FILTER,
   SCHEDULE_LIST_KIND_IDS,
-} from "../../config/scheduleListModes";
+} from "@supra/tik/config";
 
 export { ROUTE_SCHEMAS };
 
@@ -2370,7 +2370,7 @@ export const ScheduleSystemsResponseSchema = z.object({
   workerDuties: z.array(UnifiedScheduleRecordSchema).optional(),
 }).catchall(z.unknown());
 
-/** A schedule row's derived source (src/config/scheduleSourceModes.ts). */
+/** A schedule row's derived source (src/supra/supratik/config/scheduleSourceModes.ts). */
 export const ScheduleSourceSchema = z.object({
   kind: z.enum([
     "seeded",
@@ -2519,7 +2519,7 @@ export const ScheduleCancelAllResponseSchema = z.object({
 
 /**
  * Bulk pause / resume / trigger body. `scope` is `all` or one
- * schedule kind (src/config/scheduleListModes.ts); the handler 400s
+ * schedule kind (src/supra/supratik/config/scheduleListModes.ts); the handler 400s
  * anything else, and 401/403s the level-rule gate before it.
  */
 export const BulkScheduleBodySchema = z.object({

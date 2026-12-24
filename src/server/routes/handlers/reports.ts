@@ -59,7 +59,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/reports",
 });
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { Env } from "../../../types";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";

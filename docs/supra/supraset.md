@@ -23,7 +23,7 @@ boundary and the current state without claiming the programme is complete.
 |---|---|
 | Configuration and the one platform context composition | Catalogue definitions, adapters, data |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 **Foundation home landed (#7627, sub-issue of #7313):**
 `src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
@@ -39,7 +39,7 @@ on the one contract: deliver-job cadence/stale/channels +
 destination defaults (`core/pubDeliverJobSettings.ts`), resolved
 settings > per-job env > recorded default by the SupraPub
 deliver-job resolvers; destination keys carry no recorded default.
-Design: [`../architecture/design/supraset-design.md`](../architecture/design/supraset-design.md).
+Design: [`../architecture/solution/supraset-solution.md`](../architecture/solution/supraset-solution.md).
 Still open: #6899 consolidation of remaining families, #7313 matrix,
 settings-key registration into SupraReg (after CIO #7625), SupraPub
 webhook config (after PR #7623).
@@ -182,7 +182,7 @@ Parts of the platform already follow the data-first pattern:
 - job definition specs and parameters are data validated on load
   (`src/supra/supraflo/core/jobDefinitionCatalog.ts`);
 - the job catalogue and vocabulary are config JSON read through validating
-  readers (`config/job-catalogue.json`, `config/vocabulary.json`);
+  readers (`src/supra/supratik/config/job-catalogue.json`, `config/vocabulary.json`);
 - many mode/default families live under `config/` and `src/config/` rather
   than inside execution logic.
 
@@ -345,3 +345,7 @@ changes.
 `config/pin-registry.json` repoints its schedule-module row to the
 moved SupraTik core home. Config data only: no setting, default, or
 limit changes.
+
+Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built-in goals, system schedules, schedule modes, firing guards) moved from `src/config/` + `config/` into `src/supra/supratik/config/` behind `@supra/tik/config`; SupraSet remains the externalized-configuration capability for platform config, capability data lives with its capability.
+
+DO batch extraction (#8143): `src/config/envBindings.ts` gains `slackWebhookUrl`/`slackSigningSecret` resolvers — the one config port for Slack runtime values, consumed by the Worker Slack dispatch; values still env-sourced, never in code.

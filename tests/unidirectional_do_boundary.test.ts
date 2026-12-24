@@ -39,7 +39,7 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
  * reconcile RPCs, the mas_settings reads (SupraSet), the Worker
  * cron -> agent dispatch (the firing substrate, DQ3), the
  * per-instance webhook settlement routing, the ticker-push record
- * (TickerAgent DO, #4237), the cfpay ledger (DO-authoritative) and
+ * (retired #8143, D1-direct), the cfpay ledger (DO-authoritative) and
  * the saga audit chain (#5868). Each is an allowlist entry below,
  * never a silent pass.
  */
@@ -61,7 +61,7 @@ const AGENT_CLASS_MODULES = new Set([
   "src/agents/sandbox-agent.ts",
   "src/agents/scheduled-agent.ts",
   "src/agents/screener-agent.ts",
-  "src/agents/ticker-agent.ts",
+  "archive/src/agents/ticker-agent.deprecated.ts",
   "src/agents/trading-agent.ts",
 ]);
 
@@ -107,10 +107,6 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "Per-instance webhook settlement routing (money path); settlement store is per-instance DO.",
     owner: "payments",
   },
-  "src/supra/supratik/doors/schedulesHandler.ts:actorGateway": {
-    reason: "Ticker-push record RPCs (TickerAgent DO, ADR 0029 D-0) + screener door builders.",
-    owner: "#4237 / #6928",
-  },
   "src/server/routes/messaging.ts:actorGateway": {
     reason: "Slack forwards — conversational entrypoint exception.",
     owner: "conversational",
@@ -139,10 +135,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "Raw-namespace DO stub for the orchestrator migration RPC; no D1 replacement in this slice.",
     owner: "#6928 follow-up",
   },
-  "src/server/routes/handlers/searchHub.ts:idFromName": {
-    reason: "Raw-namespace AiSearchAgent stub; no D1 replacement in this slice.",
-    owner: "#6928 follow-up",
-  },
+  // #8143: searchHub AiSearchAgent stub removed (Worker runner); entry deleted.
 };
 
 /**
@@ -182,10 +175,6 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     reason: "Same settlement routing as the call entry above.",
     owner: "payments",
   },
-  "src/supra/supratik/doors/schedulesHandler.ts:cloudflareActorGateway": {
-    reason: "Same ticker-push RPCs as the call entry above.",
-    owner: "#4237 / #6928",
-  },
   "src/server/routes/messaging.ts:cloudflareActorGateway": {
     reason: "Same Slack forwards as the call entry above.",
     owner: "conversational",
@@ -212,18 +201,6 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
  * verified to reach the gateway only through a named hub.
  */
 const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
-  "src/supra/suprapub/doors/operations.ts": {
-    reason: "#7884 registry: Slack ticket/snap operations delegate to the SlackAgent/BrowserAgent mesh door (agent-hosted delivery, no SupraPub DO adapter); extraction of that hosting is the named loose end.",
-    owner: "#7884 / #7579",
-  },
-  "src/supra/suprapub/doors/webhookDoors.ts": {
-    reason: "#7884 registry: schedule-webhook operation delegates to the schedule followup handler (SupraFlo hosting concern); no SupraPub DO adapter.",
-    owner: "#7884 / #7579",
-  },
-  "src/supra/suprapub/doors/webhookOps.ts": {
-    reason: "#7884 registry: schedule-webhook operation delegates to the schedule followup handler (SupraFlo hosting concern); no SupraPub DO adapter.",
-    owner: "#7884 / #7579",
-  },
   "src/supra/suprasec/doors/commercialRoutes.ts": {
     reason: "Route registration delegating to payments/platform handlers — same documented exception as iaaaRoutes.ts/authPublicRoutes.ts; pre-existing on main, surfaced by #7884 rebase affected-test run.",
     owner: "SupraSec",
@@ -260,10 +237,6 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "payments",
   },
-  "src/supra/supratik/doors/schedulesHandler.ts": {
-    reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
-    owner: "#4237 / #6928",
-  },
   "src/server/routes/workerSchedulesContext.ts": {
     reason: "#7838 D1-backed schedules context: reaches the gateway only through dispatchScheduleCallbackFromWorker (executeScheduleCallback on the shared orchestrator) — the dispatch leg, no ScheduledAgent reach.",
     owner: "#7838",
@@ -288,13 +261,9 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "scheduling redesign / conversational",
   },
-  "src/server/routes/handlers/maintenance.ts": {
-    reason: "Reaches the gateway only through the allowlisted schedules handler (direct exception).",
-    owner: "#4237 / #6928",
-  },
-  "src/supra/suprapub/doors/scheduleWebhook.ts": {
-    reason: "Reaches the gateway only through the allowlisted schedules handler (direct exception).",
-    owner: "#4237 / #6928",
+  "src/supra/suprasec/doors/commercialRoutes.ts": {
+    reason: "Reaches the gateway only through the allowlisted platform/payments handlers (direct exceptions); pre-existing reacher exposed when #8143 removed the stale schedulesHandler entries that masked it on main.",
+    owner: "#6928 follow-up",
   },
   "src/server/routes/paymentsWorkerApi.ts": {
     reason: "Reaches the gateway only through the allowlisted payments handler (direct exception).",

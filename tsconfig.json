@@ -28,6 +28,9 @@
       "@supra/via/door-identity": [
         "./src/supra/supravia/core/doorIdentity.ts"
       ],
+      "@supra/via/define-door": [
+        "./src/supra/supravia/doors/defineDoor.ts"
+      ],
       "@supra/tap/doors": [
         "src/supra/supratap/doors/index.ts"
       ],
@@ -48,6 +51,12 @@
       ],
       "@supra/tik/data-ports": [
         "src/supra/supratik/dataPorts.ts"
+      ],
+      "@supra/tik/config/catalogue": [
+        "src/supra/supratik/config/catalogue.ts"
+      ],
+      "@supra/tik/config": [
+        "src/supra/supratik/config/index.ts"
       ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
@@ -223,6 +232,9 @@
       "@supra/sec/throttle/userRequestQuota": ["./src/supra/suprasec/core/throttle/userRequestQuota.ts"],
       "@supra/sec/throttle/webhookReplay": ["./src/supra/suprasec/core/throttle/webhookReplay.ts"],
       "@supra/sec/throttle/webhookSecurity": ["./src/supra/suprasec/core/throttle/webhookSecurity.ts"],
+      "@supra/sec/adapters/d1CredentialAdapter": ["./src/supra/suprasec/adapters/d1CredentialAdapter.ts"],
+      "@supra/sec/adapters/d1SlackLinkAdapter": ["./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"],
+      "@supra/sec/ports/slackLinkPorts": ["./src/supra/suprasec/ports/slackLinkPorts.ts"],
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],
