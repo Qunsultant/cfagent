@@ -377,6 +377,7 @@ function dispatchCtx(agent: any): ReportDispatchDeps {
   return {
     env,
     reportConfirmationStore: createReportConfirmationAdapter(env),
+    __mock: mock,
     ensureTables: () => agent.ensureTables(),
     getOrm: () => {
       throw new Error("getOrm not used by these pins");

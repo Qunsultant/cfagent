@@ -359,8 +359,11 @@ describe("chain short ids (#4774)", () => {
     expect(research).toContain("const runId = opts.runId ?? newRunId()");
     const asyncJobs = src("supra/supraflo/core/asyncJobs.ts");
     expect(asyncJobs).toContain("crypto.randomUUID()");
-    const orm = src("data/doSqliteOrmAdapters.ts");
-    expect(orm).toContain('"mas_transactions", "id"');
+    // #7530 DO-exit: doSqliteOrmAdapters deleted; the ledger row id
+    // PK lives in the D1 adapter (tableName mas_transactions) and
+    // the in-memory twin ("mas_transactions", "id").
+    expect(src("data/d1TransactionLedgerAdapter.ts")).toContain('tableName: "mas_transactions"');
+    expect(src("data/inMemoryOrmAdapters.ts")).toContain('"mas_transactions", "id"');
     // A trace step's instance id is derived: distinct per run, per
     // step, and per index within a run.
     const a = traceStepInstanceId("run:m9x-1", "ooda:observe", 0);
