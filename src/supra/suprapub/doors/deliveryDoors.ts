@@ -8,10 +8,16 @@
 export {
   SUPRAPUB_DOOR_OPERATIONS,
   SUPRAPUB_MCP_TOOL_METADATA,
+  SUPRAPUB_OPERATION_REGISTRATIONS,
+  SUPRAPUB_GENERATED_SURFACE,
+  SupraPubCatalogueOperationSchema,
   SupraPubDoorCatalogueSchema,
   SupraPubEmptyInputSchema,
   registerSupraPubMcpTools,
+  supraPubFeatureEnabled,
   supraPubDoorCatalogue,
+  supraPubOperationInputJsonSchema,
+  type SupraPubCatalogueOperation,
   type SupraPubDoorCatalogue,
   type SupraPubDoorOperation,
 } from "./operations";
@@ -41,3 +47,7 @@ export {
   type SupraPubSendOutput,
   type SupraPubSendSlackDelivery,
 } from "./sendDoors";
+export {
+  SupraPubDoorError,
+  type SupraPubDoorDeps,
+} from "./doorError";

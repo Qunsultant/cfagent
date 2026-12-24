@@ -141,12 +141,6 @@ export interface ReportsRouteDeps {
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
   getReportDispatchHitl?(): Promise<boolean>;
   setReportDispatchHitl?(enabled: boolean): Promise<void>;
-  getReportConfirmation?(id: string): Promise<any | null>;
-  decideReportConfirmation?(
-    id: string,
-    status: "approved" | "rejected" | "expired",
-    decidedBy: string | null
-  ): Promise<void>;
   createReportConfirmation?(
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
@@ -421,9 +415,9 @@ function runConfirmationToItem(row: {
           pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
         });
       }
-      // #7893: D1 only — unbound store fails closed, no DO list.
+      // #7884/#7893: D1 is the only store; unbound fails closed named.
       return Response.json(
-        { error: "Held items unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." },
+        { error: "Held items unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
         { status: 503 },
       );
     } catch (err) {
@@ -470,9 +464,9 @@ function runConfirmationToItem(row: {
           confirmations: rows.map((row) => runConfirmationToItem(row)),
         });
       }
-      // #7893: D1 only.
+      // #7884/#7893: D1 only; unbound fails closed named.
       return Response.json(
-        { error: "Confirmations unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." },
+        { error: "Confirmations unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
         { status: 503 },
       );
     } catch (err) {
