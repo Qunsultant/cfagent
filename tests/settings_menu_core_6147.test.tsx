@@ -6,7 +6,7 @@
  *
  * - Item 1: `.broker-brand-title` has a flex-row rule in the sanctioned
  *   token-only sheet (`primitives.css`) — icon beside the name, not
- *   stacked above it — and NO rule in the frozen `styles.deprecated.css`.
+ *   stacked above it — and NO rule in the frozen `styles.css`.
  * - Item 3: the rendered picker shows IBKR as a disabled pill carrying
  *   its reason, and the header still renders the brand wrapper.
  * - Item 4: the rendered section order is Broker → Data provider —
@@ -30,7 +30,7 @@ const PRIMITIVES_CSS = fs.readFileSync(
   "utf8",
 );
 const DEPRECATED_CSS = fs.readFileSync(
-  path.resolve(process.cwd(), "src/client/styles.deprecated.css"),
+  path.resolve(process.cwd(), "src/client/styles.css"),
   "utf8",
 );
 const MENU_SRC = fs.readFileSync(

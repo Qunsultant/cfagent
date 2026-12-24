@@ -31,7 +31,7 @@ import {
   applyMigrations,
   type DataMigration,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 
 const dialect = new SQLiteSyncDialect();
 
