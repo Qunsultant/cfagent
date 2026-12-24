@@ -10,10 +10,12 @@
  *    defaults, env override, unknown ids dropped, "all" always first, a
  *    default outside the set falls back to "all".
  *  - 4262-P03 "All" returns every row; each kind filter returns only its kind.
- *  - 4262-P04 the panel renders one filter button per configured kind with the
- *    live count, and selecting a filter shows only that kind's rows.
- *  - 4262-P05 the row's kind is visible in the table (a Kind column), and an
- *    unknown `kind` deep link falls back to the configured default.
+ *  - 4262-P04/P05 (#8371 successor WorkflowRunsPanel) the panel renders
+ *    family + trigger filter buttons, selecting a family shows only
+ *    that family's rows (refetch carries family=), the row's family
+ *    is visible (Source column), and an unknown trigger deep link
+ *    falls back to all. Named differences from the retired panel:
+ *    no per-kind live counts on the pills, no kind= URL write.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
@@ -21,7 +23,8 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
+import { workflowRunFixture } from "./helpers/workflowRunFixture";
 import {
   DEFAULT_RUN_LEDGER_FILTER,
   DEFAULT_RUN_LEDGER_FILTERS,
@@ -107,7 +110,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   vi.stubGlobal("fetch", vi.fn());
-  window.history.replaceState({}, "", "/?tab=schedules&view=runs");
+  window.history.replaceState({}, "", "/?tab=workflow-runs");
 });
 
 afterEach(() => {
@@ -125,16 +128,36 @@ async function render(element: React.ReactElement): Promise<void> {
   });
 }
 
-function ledgerStub(rows: readonly unknown[]): void {
+const FAMILY_BY_JOB: Record<string, string> = {
+  "opt-1": "options",
+  "stock-1": "stock",
+  "goal-1": "goal",
+  "yahoo-sp500-quotes": "feed",
+};
+function ledgerStub(rows: readonly unknown[]): string[] {
+  const urls: string[] = [];
   (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
     async (input: unknown) => {
       const url = String(input);
-      if (url.includes("/api/ledger/runs")) {
-        return new Response(JSON.stringify({ runs: rows }), { status: 200 });
+      urls.push(url);
+      if (url.includes("/api/workflow-runs")) {
+        return new Response(
+          JSON.stringify({
+            runs: rows.map((r) => {
+              const run = workflowRunFixture(r as never);
+              return { ...run, family: FAMILY_BY_JOB[run.engineJobId ?? ""] ?? run.family };
+            }),
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/api/options/latest")) {
+        return new Response(JSON.stringify({ runs: [] }), { status: 200 });
       }
       throw new Error(`unexpected fetch: ${url}`);
     },
   );
+  return urls;
 }
 
 function radio(label: string): HTMLButtonElement | undefined {
@@ -295,37 +318,38 @@ describe("4262-P03 filtering", () => {
   });
 });
 
-describe("4262-P04/P05 the panel's filter buttons and Kind column", () => {
-  it("renders one filter button per configured kind with live counts", async () => {
+describe("4262-P04/P05 the successor panel's family/trigger filters and Source column", () => {
+  it("renders family filter buttons for every kind family", async () => {
     ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
-    expect(radio("All")).toBeDefined();
+    expect(radio("All families")).toBeDefined();
     expect(radio("Stock")).toBeDefined();
     expect(radio("Options")).toBeDefined();
-    expect((radio("All")!.textContent ?? "").replace(/\s+/g, "")).toBe("All4");
+    expect(radio("Goal")).toBeDefined();
+    expect(radio("Feeds")).toBeDefined();
   });
 
-  it("renders Autopilot and Copilot filter buttons, empty until a row arrives (#6003)", async () => {
+  it("renders Autopilot and Copilot trigger filter buttons (#6003)", async () => {
     ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     expect(radio("Autopilot")).toBeDefined();
     expect(radio("Copilot")).toBeDefined();
-    expect((radio("Autopilot")!.textContent ?? "").replace(/\s+/g, "")).toBe("Autopilot0");
-    expect((radio("Copilot")!.textContent ?? "").replace(/\s+/g, "")).toBe("Copilot0");
   });
 
-  it("an Autopilot filter with no autopilot rows says so honestly (#6003)", async () => {
+  it("an Autopilot trigger filter with no autopilot rows says so honestly (#6003)", async () => {
+    window.history.replaceState({}, "", "/?tab=workflow-runs&trigger=autopilot");
     ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel kind="autopilot" />);
+    await render(<WorkflowRunsPanel />);
     await settle();
-    expect(bodyText()).toContain("No Autopilot run is recorded in the ledger");
+    expect(bodyText()).toContain("No runs match these filters");
   });
 
-  it("an options filter shows only options runs", async () => {
+  it("an options family filter shows only options runs", async () => {
+    window.history.replaceState({}, "", "/?tab=workflow-runs&family=options");
     ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel kind="options" />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const text = bodyText();
     expect(text).toContain("opt-1");
@@ -333,30 +357,32 @@ describe("4262-P04/P05 the panel's filter buttons and Kind column", () => {
     expect(text).not.toContain("goal-1");
   });
 
-  it("All shows every kind and the row's kind is visible", async () => {
+  it("All families shows every kind and the row's family is visible", async () => {
     ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel kind="all" />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const text = bodyText();
     for (const id of ["opt-1", "stock-1", "goal-1", "yahoo-sp500-quotes"]) {
       expect(text).toContain(id);
     }
     expect(text).toContain("Options");
-    expect(text).toContain("Pipeline");
+    expect(text).toContain("Feed");
+    expect(text).toContain("Source");
   });
 
-  it("an unknown kind falls back to the configured default", async () => {
+  it("an unknown trigger deep link falls back to all", async () => {
+    window.history.replaceState({}, "", "/?tab=workflow-runs&trigger=nonsense");
     ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel kind={"nonsense" as never} />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const text = bodyText();
     expect(text).toContain("opt-1");
     expect(text).toContain("stock-1");
   });
 
-  it("selecting a filter writes kind= into the URL", async () => {
-    ledgerStub(ALL_ROWS);
-    await render(<ScheduleRunLedgerPanel kind="all" />);
+  it("selecting a family filter refetches with family= and narrows rows", async () => {
+    const urls = ledgerStub(ALL_ROWS);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const target = radio("Options");
     expect(target).toBeDefined();
@@ -364,6 +390,7 @@ describe("4262-P04/P05 the panel's filter buttons and Kind column", () => {
       target!.click();
     });
     await settle();
-    expect(window.location.search).toContain("kind=options");
+    expect(urls.some((u) => u.includes("family=options"))).toBe(true);
+    expect(bodyText()).not.toContain("stock-1");
   });
 });

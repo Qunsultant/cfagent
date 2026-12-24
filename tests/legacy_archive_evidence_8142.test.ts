@@ -1,8 +1,9 @@
 /**
  * #8142 — legacy archive evidence: the 28 files archived in #8339
- * carry machine-checkable superseded-by markers naming an existing
+ * plus ScheduleRunLedgerPanel archived in #8371 carry
+ * machine-checkable superseded-by markers naming an existing
  * successor, are absent from src/, and the remaining live legacy
- * remainder stays exactly 21 (not archived here). The retired
+ * remainder is exactly 20. The retired
  * #3113 CSRF unit test is archived; its successor ingress test is
  * the live coverage.
  */
@@ -38,11 +39,12 @@ const ARCHIVED: Array<[string, string]> = [
   ["archive/src/trading/options/strategies/catalog.deprecated.ts", "src/trading/options/strategies/catalogRuntime.ts"],
   ["archive/src/trading/setupCatalogOptionsFamilies.deprecated.ts", "src/supra/suprares/assets/options/strategies/call_debit_spread.json"],
   ["archive/src/workflows/startScheduledShardedChain.deprecated.ts", "src/workflows/runStockScreenViaEngine.ts"],
+  ["archive/src/client/ScheduleRunLedgerPanel.deprecated.tsx", "src/client/WorkflowRunsPanel.tsx"],
 ];
 
 describe("legacy archive evidence #8142", () => {
-  it("28 archived: present in archive, absent in src, exact marker, successor exists", () => {
-    expect(ARCHIVED).toHaveLength(28);
+  it("29 archived: present in archive, absent in src, exact marker, successor exists", () => {
+    expect(ARCHIVED).toHaveLength(29);
     for (const [archived, successor] of ARCHIVED) {
       expect(existsSync(archived), archived).toBe(true);
       expect(existsSync(archived.replace(/^archive\//, "")), archived).toBe(false);
@@ -57,7 +59,7 @@ describe("legacy archive evidence #8142", () => {
     }
   });
 
-  it("per-file §10 records present in census doc (28 + retired test)", () => {
+  it("per-file §10 records present in census doc (29 + retired test)", () => {
     const census = readFileSync(
       "docs/plans/supraflo-migration-7948-census.md",
       "utf8",
@@ -82,11 +84,11 @@ describe("legacy archive evidence #8142", () => {
     );
   });
 
-  it("remaining deprecated in src is exactly the 21 live remainder", () => {
+  it("remaining deprecated in src is exactly the 20 live remainder", () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
       );
-    expect(walk("src").filter((f) => f.includes(".deprecated."))).toHaveLength(21);
+    expect(walk("src").filter((f) => f.includes(".deprecated."))).toHaveLength(20);
   });
 });

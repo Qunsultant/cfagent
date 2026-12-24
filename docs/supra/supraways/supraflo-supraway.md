@@ -191,3 +191,5 @@ SupraWay (#8143): extract deterministic ownership to D1/services first,
 cut every caller over, prove zero callers both ways, then remove
 binding/Env/exports/registry and append `deleted_classes`; archive the
 class path-mirrored with the structured SupraOne evidence record.
+
+Legacy remainder way (#8371): tests-as-live legacy archives only after coverage migrates to the named successor; zero callers both ways, superseded-by marker, §10 record, pin ratchet down in the same PR.

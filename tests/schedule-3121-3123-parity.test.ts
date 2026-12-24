@@ -551,8 +551,10 @@ describe("3123-P06 one merged read", () => {
   });
 
   it("the panels use the one merged read and nothing else for run history", () => {
+    // #8371: the retired Schedules ledger is archived; its successor
+    // WorkflowRunsPanel reads the canonical /api/workflow-runs, and
+    // the remaining listAllRuns panels are these two.
     for (const panel of [
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/JobsPanel.tsx",
       "src/client/ScheduledGoalsPanel.tsx",
     ]) {

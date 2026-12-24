@@ -228,7 +228,7 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
   it("SchedulesHome renders each view's consolidated panel", () => {
     const home = source("src/client/SchedulesHome.tsx");
     expect(home).toContain("SchedulesPanel");
-    expect(home).not.toContain("ScheduleRunLedgerPanel"); // #7523
+    expect(home).not.toContain("WorkflowRunsPanel"); // #7523 one ledger on Workflows
     expect(home).toContain("ScheduledGoalsPanel");
     expect(home).toContain("ScheduleQueueView");
     expect(home).toContain("AsyncJobsPanel");
@@ -371,7 +371,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/accountPanels.deprecated.css",
       "src/client/agenticWalletPanel.deprecated.css",
       "src/client/options/optionsResearch.deprecated.css",
@@ -383,9 +382,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/stockCopilotPanel.deprecated.css",
       "src/client/styles.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
-      "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-      "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
-      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
       "src/data/migrationRunner.deprecated.ts",
       "src/data/migrations/index.deprecated.ts",
       "src/data/schemaComponent/d1Catalogue.deprecated.ts",

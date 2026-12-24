@@ -46,11 +46,16 @@ describe("#7523 one run place", () => {
 
   it("one ledger surface: Schedules has no runs view; only WorkflowRunsPanel renders the ledger", () => {
     expect(SCHEDULES_HOME_VIEWS).not.toContain("runs");
-    expect(read("src/client/SchedulesHome.tsx")).not.toContain("ScheduleRunLedgerPanel");
+    expect(read("src/client/SchedulesHome.tsx")).not.toContain("WorkflowRunsPanel");
+    // #8371: the retired Schedules ledger is archived; the only
+    // ledger mount in src/client is WorkflowRunsPanel itself.
     const ledgerMounts = clientTsx.filter((p) =>
-      /ScheduleRunLedgerPanel/.test(read(p)),
+      /import \{ WorkflowRunsPanel \}|<WorkflowRunsPanel/.test(read(p)),
     );
-    expect(ledgerMounts).toEqual([]);
+    expect(ledgerMounts.sort()).toEqual([
+      "src/client/Chat.tsx",
+      "src/client/chat/SchedulerCopilotSurface.tsx",
+    ]);
     // The chat scheduler embeds the SAME ledger component.
     expect(read("src/client/chat/SchedulerCopilotSurface.tsx")).toContain("WorkflowRunsPanel");
   });
