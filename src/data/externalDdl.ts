@@ -237,7 +237,8 @@ function getParsed(): ParsedExternalDdl {
     (migration) =>
       migration.version > 2 &&
       migration.tag !== "0006_key_atomization_6117" &&
-      migration.tag !== "0011_join_tables_6118",
+      migration.tag !== "0011_join_tables_6118" &&
+      migration.tag !== "20261220044000_job_enriched_datasets_7838",
   ).map((migration) => migration.sql);
   const allSchemaStatements = [
     ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
@@ -326,7 +327,8 @@ function getParsed(): ParsedExternalDdl {
       (m) =>
         m.version > 2 &&
         m.tag !== "0006_key_atomization_6117" &&
-        m.tag !== "0011_join_tables_6118",
+        m.tag !== "0011_join_tables_6118" &&
+        m.tag !== "20261220044000_job_enriched_datasets_7838",
     ).flatMap((m) =>
       m.statements
         .filter((s) => classifyDdlStatement(s).kind === "seed")
