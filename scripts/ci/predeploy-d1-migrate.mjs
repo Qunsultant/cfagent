@@ -467,11 +467,50 @@ export function planMigrationStatements({
   }
 
   const unapplied = migrationFiles.filter((f) => !appliedSet.has(f));
+
+  // #8377: a managed DB trusts d1_migrations markers, but markers can
+  // outlive the tables they claim (baseline regenerated after the
+  // marker was stamped, partial apply, dropped table on a persistent
+  // volume). Sessions then work while profile tables stay missing
+  // forever and nothing self-heals. Reconcile the baseline schema
+  // against the actual tables/columns on every managed plan:
+  // CREATE TABLE/INDEX IF NOT EXISTS + ADD COLUMN for missing
+  // columns only, seeds never replayed. A complete schema plans
+  // zero reconciliation statements and stays managed-up-to-date.
+  let reconcileStatements = [];
+  if (hasD1Migrations && migrationFiles.includes("0000_initial_schema.sql")) {
+    const initialSchemaSql = readSql("0000_initial_schema.sql");
+    const expectedColsByTable = parseCreateTableColumns(initialSchemaSql);
+    const missingTable = [...expectedColsByTable.keys()].some(
+      (tableName) => !tableSet.has(tableName),
+    );
+    const missingColumn = [...expectedColsByTable.entries()].some(
+      ([tableName, expectedCols]) =>
+        tableSet.has(tableName) &&
+        expectedCols.some(
+          (col) => !(colsMap.get(tableName) ?? new Set()).has(col.name),
+        ),
+    );
+    if (missingTable || missingColumn) {
+      reconcileStatements = planPreCutoverReconciliation({
+        existingTables: tableSet,
+        existingColumnsByTable: colsMap,
+        initialSchemaSql,
+        seedsSql: "",
+        preCutoverVersion: 115,
+        migrationFiles: migrationFiles.filter((f) => BASELINE_MIGRATION_FILES.has(f)),
+      });
+    }
+  }
+
   if (unapplied.length === 0) {
+    if (reconcileStatements.length > 0) {
+      return { mode: "managed-reconcile", statements: reconcileStatements };
+    }
     return { mode: hasD1Migrations ? "managed-up-to-date" : "fresh", statements: [] };
   }
 
-  const statements = [D1_MIGRATIONS_CREATE_SQL];
+  const statements = [...reconcileStatements, D1_MIGRATIONS_CREATE_SQL];
   for (const fileName of unapplied) {
     appendMigration(statements, fileName);
   }

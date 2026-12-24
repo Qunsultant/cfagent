@@ -22,5 +22,5 @@ export const UNAUTHORIZED_MESSAGE =
 
 /** One JSON 401 for every HTTP API refusal. */
 export function unauthorizedJson(message: string = UNAUTHORIZED_MESSAGE): Response {
-  return Response.json({ code: UNAUTHORIZED_CODE, error: message }, { status: 401 });
+  return Response.json({ code: UNAUTHORIZED_CODE, error: message, message }, { status: 401 });
 }
