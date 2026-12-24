@@ -18,7 +18,7 @@ import {
   D1LoginAliasStore,
   ensureIaaaSessionsSchema,
   sessionToRow,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import { iaaaSessions } from "../src/data/drizzleSchema";
 import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
 import type { SessionData } from "../src/types";

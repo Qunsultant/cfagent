@@ -24,7 +24,7 @@ import {
   DEFAULT_TENANT_CHANNELS,
   type TenantChannelConfig,
 } from "../src/data/tenantChannelPorts";
-import type { StoreOperators, StoreOperatorEntry } from "../src/data/storeOperatorsPorts";
+import type { StoreOperators, StoreOperatorEntry } from "@supra/sec";
 
 const OPERATOR = "op@example.com";
 const NON_OPERATOR = "mallory@example.com";

@@ -117,7 +117,7 @@ import {
   resolveRetentionD1,
 } from "../../../data/d1RetentionAdapters";
 import { pruneAuditChainForTenant } from "@supra/aud";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
+import { createProfileAdapter } from "@supra/sec";
 import { loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
 import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "@supra/aud";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
@@ -149,7 +149,7 @@ import {
 import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 
 import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../supra/supratik/core/scheduleCallbackRunRecords";
 import {

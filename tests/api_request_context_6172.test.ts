@@ -96,7 +96,7 @@ import {
   resolveUniversalContext,
   type UniversalEnvContext,
 } from "../src/config/environment";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import worker from "../src/server";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";

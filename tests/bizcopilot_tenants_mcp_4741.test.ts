@@ -41,7 +41,7 @@ import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import { BIZCOPILOT_TENANTS_PAGE_URL } from "../src/services/bizCopilotTenants";
 import type { CommercialStore, TenantSettingsRecord, CommercialAccountRecord } from "../src/data/commercialPorts";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
-import type { StoreOperators, StoreOperatorEntry } from "../src/data/storeOperatorsPorts";
+import type { StoreOperators, StoreOperatorEntry } from "@supra/sec";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";

@@ -48,7 +48,7 @@ import {
   type TenantChannelStore,
 } from "../../../data/tenantChannelPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { IMcpToolCommand, McpToolContext } from "../../../patterns/interfaces";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
