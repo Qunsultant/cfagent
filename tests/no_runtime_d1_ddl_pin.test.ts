@@ -2,8 +2,8 @@
 /**
  * Issue #7331 — Permanent CI gate: zero runtime D1 DDL in application/business code.
  *
- * All D1 DDL must execute pre-deployment (`scripts/ci/predeploy-d1-migrate.mjs` /
- * `wrangler d1 migrations apply`), never inside Worker request handlers or
+ * All DDL must execute pre-deployment (`drizzle-kit migrate`,
+ * vendor-agnostic), never inside Worker request handlers or
  * runtime D1 adapters.
  */
 import { describe, expect, it } from "vitest";
@@ -86,9 +86,9 @@ describe("zero runtime D1 DDL pin (#7331)", () => {
     expect(violations).toEqual([]);
   });
 
-  it("deploy workflow runs predeploy-d1-migrate before wrangler deploy", () => {
+  it("deploy workflow runs drizzle-kit migrate before wrangler deploy", () => {
     const deployYml = readFileSync(path.join(ROOT, ".github/workflows/deploy.yml"), "utf8");
-    const migrateIdx = deployYml.indexOf("node scripts/ci/predeploy-d1-migrate.mjs --remote");
+    const migrateIdx = deployYml.indexOf("npx drizzle-kit migrate");
     const deployIdx = deployYml.indexOf("node scripts/ci/deploy-worker.mjs");
     expect(migrateIdx).toBeGreaterThan(-1);
     expect(deployIdx).toBeGreaterThan(-1);

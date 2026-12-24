@@ -1844,7 +1844,7 @@ export const agentSubscriptions = sqliteTable("agent_subscriptions", {
  * (one row per member product, ≥2, unique) — S4 (#6118) replaced
  * the `member_product_ids` JSON array. DDL authority is the
  * schema-first path: this file + generated migration SQL,
- * applied by `scripts/ci/predeploy-d1-migrate.mjs`.
+ * applied by `drizzle-kit migrate (drizzle.config.ts)`.
  */
 export const agentProductBundles = sqliteTable("agent_product_bundles", {
   id: text("id").primaryKey(),

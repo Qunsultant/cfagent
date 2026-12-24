@@ -52,16 +52,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(cfg.migrateOnStart).toBe(false);
     expect(cfg.cronEnabled).toBe(false);
     expect(cfg.cronIntervalSeconds).toBe(60);
-    expect(buildMigrateArgs(cfg)).toEqual([
-      "scripts/ci/predeploy-d1-migrate.mjs",
-      "--local",
-      "--persist-to",
-      "/data/state",
-      "--config",
-      "wrangler.jsonc",
-      "--predeploy-config",
-      "scripts/ci/predeploy-d1.config.json",
-    ]);
+    expect(buildMigrateArgs(cfg)).toEqual(["node_modules/drizzle-kit/bin.cjs", "migrate"]);
     expect(buildWranglerDevArgs(cfg, "/tmp/.dev.vars", {})).toEqual([
       getWranglerBin(),
       "dev",
@@ -235,7 +226,6 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(pkg.dependencies).toHaveProperty("wrangler");
     for (const entryPath of [
       "scripts/docker-entrypoint.mjs",
-      "scripts/ci/predeploy-d1-migrate.mjs",
     ]) {
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
