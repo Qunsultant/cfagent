@@ -31,7 +31,7 @@ import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/cre
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { unifiedSchedules } from "../src/data/drizzleSchema";
 import type {

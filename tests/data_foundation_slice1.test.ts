@@ -36,7 +36,7 @@ import {
 import { InMemoryChainScheduleAdapter } from "../src/supra/supratik/adapters/inMemoryChainScheduleAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentChains,

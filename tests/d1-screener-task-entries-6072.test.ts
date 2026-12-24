@@ -25,7 +25,7 @@ import {
   D1ScreenerTaskStore,
   ensureScreenerTaskEntriesSchema,
 } from "../src/data/d1ScreenerTaskStoreAdapter";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 
