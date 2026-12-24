@@ -443,7 +443,7 @@ function screenerSummary(overrides: Partial<RunSummary>): RunSummary {
     status: "completed",
     resultCount: 2,
     pdfKey: "pdf-tech",
-    reportUrl: "/api/screener/report.pdf?key=pdf-tech",
+    reportUrl: "/api/v2/screener/reports.pdf?key=pdf-tech",
     xlsxKey: null,
     xlsxUrl: null,
     csvKey: null,
