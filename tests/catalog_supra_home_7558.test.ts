@@ -155,7 +155,7 @@ describe("catalog Supra home conformance (#7558)", () => {
       idx: 12,
       tag: "0012_catalog_kind_equity_7558",
     });
-    expect(readFileSync("src/data/migrations/index.deprecated.ts", "utf8")).toContain(
+    expect(readFileSync("src/data/migrations/index.ts", "utf8")).toContain(
       "0012_catalog_kind_equity_7558",
     );
   });

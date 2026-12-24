@@ -45,7 +45,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { iaaaAuditEvents } from "../src/data/drizzleSchema";
 import { computeEventHash, recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";

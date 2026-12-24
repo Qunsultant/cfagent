@@ -17,7 +17,7 @@ import {
 } from "../src/retrieval/d1MarketGraphAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentMarketEdges,
