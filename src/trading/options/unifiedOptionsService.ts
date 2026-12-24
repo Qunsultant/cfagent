@@ -517,7 +517,7 @@ export class UnifiedOptionsService {
    * which runs the same screen through the one engine-routed workflow.
    * This static is frozen: no production caller remains; tests that pin the
    * screen decomposition keep calling it. Recorded in
-   * docs/architecture/transition/deprecations.md.
+   * docs/architecture/planning/transition/deprecations.md.
    */
   static async screenContractsRetired4068(
     client: OptionChainSource | undefined,
@@ -550,7 +550,7 @@ export class UnifiedOptionsService {
    * the scanRunStore, and shapeReport returns the result + save receipt).
    * This static is frozen: no production caller remains; tests that pin the
    * scan decomposition keep calling it. Recorded in
-   * docs/architecture/transition/deprecations.md.
+   * docs/architecture/planning/transition/deprecations.md.
    */
   static async scanOpportunitiesRetired4068(
     source: OptionChainSource | undefined,

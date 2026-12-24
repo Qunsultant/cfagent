@@ -1346,7 +1346,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/domains/infrastructure/infrastructure.md", "etrade", 4],
   ["docs/architecture/domains/infrastructure/infrastructure.md", "yahoo", 1],
   ["docs/architecture/iros.md", "etrade", 1],
-  ["docs/architecture/plan/plan-01.md", "etrade", 2],
+  ["docs/architecture/planning/plan/plan-01.md", "etrade", 2],
   ["docs/architecture/domains/privacy/privacy-dsar-1765.md", "etrade", 1],
   ["docs/architecture/domains/business/recommendation-engine-rationalization.md", "etrade", 5],
   ["docs/architecture/reference/cfpay.md", "public.com", 3],
@@ -3120,14 +3120,14 @@ const BASELINE: Array<[string, string, number]> = [
   // #7388 slice 1 INTEGRATION: +1 for the GenericDomain deprecation ledger
   // entry, which names the replacement schema (ETradeAuthStatusResponseSchema)
   // — the provenance a reader needs to trace the deprecation.
-  ["docs/architecture/transition/deprecations.md", "etrade", 5],
+  ["docs/architecture/planning/transition/deprecations.md", "etrade", 5],
   // #7385 HISTORICAL/INTEGRATION: deletion ledger entry names the broker
   // credential stores extracted (alpaca/tastytrade); lane §15 documents
   // promoted verbatim into docs/plans/ name the providers in dated records;
   // migration 20261213172223 snapshot carries the same DEFAULT literals; the extracted
   // dataLifecycleStores module names the etrade token family it wipes.
-  ["docs/architecture/transition/deprecations.md", "alpaca", 5], // #8046 INTEGRATION: ledger names Alpaca broker-home move/archive successor
-  ["docs/architecture/transition/deprecations.md", "tastytrade", 1],
+  ["docs/architecture/planning/transition/deprecations.md", "alpaca", 5], // #8046 INTEGRATION: ledger names Alpaca broker-home move/archive successor
+  ["docs/architecture/planning/transition/deprecations.md", "tastytrade", 1],
   ["docs/plans/completion_report_6167.md", "yahoo", 5],
   ["docs/plans/completion_report_6238.md", "etrade", 3],
   ["docs/plans/completion_report_7296.md", "alpaca", 1],
@@ -3831,7 +3831,7 @@ const BASELINE: Array<[string, string, number]> = [
   // the provider because naming it is the adapter/seed's job. Nasdaq
   // listings rows moved path-only from src/services/nasdaqListings.ts.
   ["docs/architecture/solution/supratap-solution.md", "nasdaq", 4],
-  ["docs/architecture/transition/deprecations.md", "nasdaq", 3],
+  ["docs/architecture/planning/transition/deprecations.md", "nasdaq", 3],
   ["docs/supra/supratap.md", "nasdaq", 5],
   ["src/supra/supratap/adapters/index.ts", "nasdaq", 1],
   ["src/supra/supratap/index.ts", "nasdaq", 3],
@@ -3939,7 +3939,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/supra/supratap.md", "etrade", 1],
   ["docs/supra/supratap.md", "yahoo", 5],
   // #8046 INTEGRATION: Yahoo/Nasdaq/Public provider move-in: adapter homes, strategy registry, and three-document sync name the provider because naming it is the adapter home's job.
-  ["docs/architecture/transition/deprecations.md", "yahoo", 2],
+  ["docs/architecture/planning/transition/deprecations.md", "yahoo", 2],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "yahoo", 1],
   ["src/supra/supratap/adapters/providers/providerStrategies.ts", "nasdaq", 1],
   ["src/supra/supratap/adapters/brokers/public/publicData.ts", "etrade", 15],

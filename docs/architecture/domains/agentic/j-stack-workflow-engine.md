@@ -614,7 +614,7 @@ the artifacts step's output — the analysis output the store
 stage consumes, the shape `screenGoalStage` returned. A
 test-injected `deps.goalRunner` still wins. `runGoalScreenOnEngine`
 is retired by deprecation (ledger entry 2026-11-22,
-`docs/architecture/transition/deprecations.md`, `@deprecated`
+`docs/architecture/planning/transition/deprecations.md`, `@deprecated`
 marker on the method) — it stays, pinned, per gitops §22, like
 `runGoalScreen`; `screenGoalStage`'s default branch now points
 at the composition, so the method has no live callers. The

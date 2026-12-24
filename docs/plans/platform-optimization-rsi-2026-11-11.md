@@ -47,7 +47,7 @@ The `scripts` block (`package.json:8-28`) contains `test`, `test:ci`, `test:pins
 | 6 | Independent challenge | PR review; Policy Gate (`:1583-1588`) | Independent Quality Agent (`agentic-roles.md:253-254`) | The gate checks that fields are present, never that anyone challenged the claim. No challenge record exists to be inspected |
 | 7 | Authorized promotion | Queue merge under ruleset 25543527, empty bypass list expected (`:1561-1575`); workflow-file PRs need a human merge click (`:1665-1670`) | Authorized release owner | For non-workflow files, promotion is automated once checks are green — including changes to the pins and the lint config themselves (§3) |
 | 8 | Monitored adoption | §17 post-merge verification (`:1222`); daily Main Audit (`:1678`) | Operations | Monitoring checks provenance and breakage, not the candidate's predicted effect. Nothing reads the hypothesis at step 3 again |
-| 9 | Retain, revise, reverse, retire | Deprecation ledger for files (`:1591-1600`, `docs/architecture/transition/deprecations.md`) | Release owner with the improvement owner | No withdrawal record for a *decision*. A merged improvement can only be undone by another issue, which loses the reason the first one was believed |
+| 9 | Retain, revise, reverse, retire | Deprecation ledger for files (`:1591-1600`, `docs/architecture/planning/transition/deprecations.md`) | Release owner with the improvement owner | No withdrawal record for a *decision*. A merged improvement can only be undone by another issue, which loses the reason the first one was believed |
 
 Steps 3, 5, 6 and 9 are where the loop is thinner than its own machinery. Steps 1, 2, 4, 7 and 8 have real artifacts a reviewer can open today.
 

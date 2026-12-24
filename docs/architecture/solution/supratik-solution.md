@@ -926,7 +926,7 @@ S1–S6 extend this harness per slice (same firing times, same payloads,
 same audit events, same pause/resume/trigger semantics); old paths stay
 live until their slice's parity tests are green, then are deprecated by
 rename only (gitops §22; ledger at
-`docs/architecture/transition/deprecations.md`).
+`docs/architecture/planning/transition/deprecations.md`).
 
 ## 6. Sequencing (unchanged from the program plan)
 
@@ -1318,7 +1318,7 @@ SDK scheduler's `cf_agents_jobs` stays the alarm substrate
 | One client module: goal wrappers + run reads converge onto jobsApi; `listAllRuns` is the one merged read | #3123 | `src/client/jobsApi.ts` | #3123 — landed |
 | Worker duties as records (kind worker-duty, state disabled) | #3123 | `workerDutiesFromInventory` + `GET /api/schedule/systems` `workerDuties` | #3123 — landed |
 | Maintenance wipe clears paused records only | #3123 | `clearPaused()` over `unified_schedules` | #3123 — landed |
-| Five duplicated modules retired by deprecation rename only (zero deletions) | #3123 | `*.deprecated.ts` + `docs/architecture/transition/deprecations.md` | #3123 — landed |
+| Five duplicated modules retired by deprecation rename only (zero deletions) | #3123 | `*.deprecated.ts` + `docs/architecture/planning/transition/deprecations.md` | #3123 — landed |
 | D1 pipeline run records stay in D1 (workflow residency has no DO sql handle) | #3123 | — no home — | **Filed #4124 (open)** |
 | `mas_async_jobs` stays the async-job execution record; `mas_job_outcomes` stays the outcome sink (recorded scoping decision, not a merge) | #3123 | Scoping decision in the #3123 PR body + this row | #3123 — landed |
 

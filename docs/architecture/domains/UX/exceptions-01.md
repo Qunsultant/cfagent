@@ -4,7 +4,7 @@
 > allowlist (empty) and
 > `docs/architecture/domains/security/ux-primitives-1772-verification.md`
 > (44/44 converted). Retirement recorded in
-> `docs/architecture/transition/deprecations.md`.
+> `docs/architecture/planning/transition/deprecations.md`.
 
 # UX Token Architecture & Primitive Conformance Exceptions Report (Exceptions 01)
 

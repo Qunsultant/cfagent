@@ -230,7 +230,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 92. Documents listed in folder indexes: 782.
+Folders: 93. Documents listed in folder indexes: 783.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -284,7 +284,6 @@ Folders: 92. Documents listed in folder indexes: 782.
 | docs/architecture/domains/security/todo/records/ | 15 | [architecture/domains/security/todo/records/index.md](architecture/domains/security/todo/records/index.md) |
 | docs/architecture/enterprise/ | 9 | [architecture/enterprise/index.md](architecture/enterprise/index.md) |
 | docs/architecture/enterprise/assessment/ | 4 | [architecture/enterprise/assessment/index.md](architecture/enterprise/assessment/index.md) |
-| docs/architecture/evolution/ | 2 | [architecture/evolution/index.md](architecture/evolution/index.md) |
 | docs/architecture/foundations/ | 1 | [architecture/foundations/index.md](architecture/foundations/index.md) |
 | docs/architecture/foundations/approaches/ | 1 | [architecture/foundations/approaches/index.md](architecture/foundations/approaches/index.md) |
 | docs/architecture/foundations/blueprints/ | 3 | [architecture/foundations/blueprints/index.md](architecture/foundations/blueprints/index.md) |
@@ -298,7 +297,10 @@ Folders: 92. Documents listed in folder indexes: 782.
 | docs/architecture/foundations/technology/ | 3 | [architecture/foundations/technology/index.md](architecture/foundations/technology/index.md) |
 | docs/architecture/foundations/terminology/ | 1 | [architecture/foundations/terminology/index.md](architecture/foundations/terminology/index.md) |
 | docs/architecture/foundations/topology/ | 1 | [architecture/foundations/topology/index.md](architecture/foundations/topology/index.md) |
-| docs/architecture/plan/ | 2 | [architecture/plan/index.md](architecture/plan/index.md) |
+| docs/architecture/planning/ | 1 | [architecture/planning/index.md](architecture/planning/index.md) |
+| docs/architecture/planning/evolution/ | 2 | [architecture/planning/evolution/index.md](architecture/planning/evolution/index.md) |
+| docs/architecture/planning/plan/ | 2 | [architecture/planning/plan/index.md](architecture/planning/plan/index.md) |
+| docs/architecture/planning/transition/ | 2 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
 | docs/architecture/solution/ | 32 | [architecture/solution/index.md](architecture/solution/index.md) |
 | docs/architecture/standards/ | 21 | [architecture/standards/index.md](architecture/standards/index.md) |
@@ -306,7 +308,6 @@ Folders: 92. Documents listed in folder indexes: 782.
 | docs/architecture/survey/ | 146 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/world-class-platform-architecture-sources/ | 6 | [architecture/survey/world-class-platform-architecture-sources/index.md](architecture/survey/world-class-platform-architecture-sources/index.md) |
 | docs/architecture/technical/ | 5 | [architecture/technical/index.md](architecture/technical/index.md) |
-| docs/architecture/transition/ | 2 | [architecture/transition/index.md](architecture/transition/index.md) |
 | docs/business/ | 0 | [business/index.md](business/index.md) |
 | docs/business/valueprop/ | 1 | [business/valueprop/index.md](business/valueprop/index.md) |
 | docs/compliance/ | 25 | [compliance/index.md](compliance/index.md) |

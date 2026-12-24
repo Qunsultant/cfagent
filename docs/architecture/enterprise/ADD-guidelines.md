@@ -200,7 +200,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 ## Evolution
 
-- [Evolution](../evolution/evolution-01.md) — the area doc.
+- [Evolution](../planning/evolution/evolution-01.md) — the area doc.
 
 ## Standards conformance
 
