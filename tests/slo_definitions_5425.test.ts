@@ -193,7 +193,7 @@ describe("evaluateUptimeSlo — the uptime SLO as a metric + threshold", () => {
 
 describe("percentile95 / evaluateP95LatencySlo — the P95 SLO as a metric + threshold", () => {
   it("computes the nearest-rank P95 over the raw sample", () => {
-    expect(percentile95([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])).toBe(19);
+    expect(percentile95([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21])).toBe(19);
     expect(percentile95([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])).toBe(100);
     expect(percentile95([42])).toBe(42);
     expect(percentile95([])).toBeNull();
@@ -368,7 +368,7 @@ describe("migration 0079: tenant SLO threshold columns (#5425)", () => {
     expect(ddl).toContain("slo_uptime_target_ratio");
     expect(ddl).toContain("slo_p95_latency_max_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

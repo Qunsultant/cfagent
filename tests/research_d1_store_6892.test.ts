@@ -108,7 +108,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
     for (const table of [
       "research_settings",
       "research_task_store",
@@ -262,7 +262,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     expect(await ensureResearchStoreSchema(db)).toEqual([]);
-    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
     const ports = createD1ResearchStorePorts(db);
     await ports.ensureSchema();
     await ports.ensureSchema();

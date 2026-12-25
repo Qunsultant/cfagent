@@ -21,7 +21,7 @@ import {
   doorOperationDeclaration,
   registerDoors,
   type AnyDoorDeclaration,
-} from "@supra/via/doors";
+} from "@supra/via";
 import {
   OPTIONS_COPILOT_DOORS,
   OPTIONS_COPILOT_MCP_TOOL_METADATA,

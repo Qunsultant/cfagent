@@ -136,7 +136,7 @@ const EXPECTED_CRON = etToUtcCron(
 
 describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
   it("migration 0002 exists as Drizzle version 3", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
     const restore = DRIZZLE_MIGRATIONS.find((m) => m.version === 3);
     expect(restore?.tag).toBe("0002_restore_stock_market_screen");
     // #7654 DDL-only: the row lives in the seeding mechanism.
@@ -145,9 +145,9 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     expect(schedules.rows.some((r) => r[0] === "36T9yF2WQ")).toBe(true);
   });
 
-  it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] and the row exists with the #7353 definition", async () => {
+  it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] and the row exists with the #7353 definition", async () => {
     const db = new TestMigrationDb();
-    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
     seedSchedules(db);
 
     const row = readScheduleRow(db, "36T9yF2WQ");
@@ -206,7 +206,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
 
   it("idempotent: a second migration run applies nothing and the row is unchanged", async () => {
     const db = new TestMigrationDb();
-    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
     seedSchedules(db);
     const before = readScheduleRow(db, "36T9yF2WQ");
     expect(await migrateD1Database(db)).toEqual([]);
