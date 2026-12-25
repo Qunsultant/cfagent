@@ -46,8 +46,7 @@ import type { TradingIntegrationsRouteDeps } from "../../../server/routes/handle
 import { auditEventPort } from "@supra/aud";
 import { BrowserService } from "../../../services/browserAgent";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { scheduledAgentBinding, slackSigningSecret, slackWebhookUrl } from "../../../config/envBindings";
-import { createLazyScheduledAgentStub } from "../../supratik/doors/scheduledAgentDoor";
+import { slackSigningSecret, slackWebhookUrl } from "../../../config/envBindings";
 
 /**
  * The operations this dispatch serves. This constant is the
@@ -415,17 +414,28 @@ interface SlackSchedulingPort {
 type SlackScheduleStub = SlackSchedulingPort;
 
 /**
- * Slack scheduling arms through SupraTik (the ScheduledAgent
- * "default" stub) — the exact stub OrchestratorAgent's
- * nlqPortsContext used, now constructed Worker-side so Slack
- * ingress needs no Orchestrator DO hop. Lazy: a missing
- * SCHEDULED_AGENT binding fails closed at first schedule use,
+ * Slack scheduling arms through SupraTik on the Worker runtime
+ * (#8473) — D1 alarms, no ScheduledAgent DO hop. Lazy: a
+ * missing AGENT_DB binding fails closed at first schedule use,
  * never at ingress construction.
  */
 function slackSchedulingPort(env: Env): SlackSchedulingPort {
-  const schedule = createLazyScheduledAgentStub<SlackScheduleStub>(
-    scheduledAgentBinding(env),
+  // Dynamic import: static workerHost import cycles through
+  // SupraTik doors/nlq -> SupraPub adapters -> this dispatch.
+  const schedulePromise = import("../../supratik/adapters/workerHost").then(
+    ({ createWorkerScheduledRuntime }) =>
+      createWorkerScheduledRuntime(env) as unknown as SlackScheduleStub,
   );
+  const schedule: SlackScheduleStub = {
+    schedule: async (...args: Parameters<SlackScheduleStub["schedule"]>) =>
+      (await schedulePromise).schedule(...args),
+    scheduleEvery: async (
+      ...args: Parameters<SlackScheduleStub["scheduleEvery"]>
+    ) => (await schedulePromise).scheduleEvery(...args),
+    cancelSchedule: async (id: string) =>
+      (await schedulePromise).cancelSchedule(id),
+    listSchedules: async () => (await schedulePromise).listSchedules(),
+  };
   const port: SlackSchedulingPort = {
     schedule: (when, callback, payload, options) =>
       schedule.schedule(when, callback, payload, options) as ReturnType<SlackSchedulingPort["schedule"]>,

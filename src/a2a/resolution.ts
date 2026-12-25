@@ -62,7 +62,8 @@ export interface A2AResolution {
    * resolving a DO stub. The shell holds no logic, data, schema,
    * or state of its own — it delegates to the capability's doors.
    */
-  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments" | "trading" | "research";  /**
+  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments" | "trading" | "research" | "scheduled";
+  /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
    * agent is not configured for this deployment (the dispatcher
@@ -80,7 +81,7 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   memory: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
   nlq: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
   payments: { workerHandler: "payments" }, // #8143 Worker dispatch, no DO
-  scheduled: { binding: "SCHEDULED_AGENT", instanceName: "default" },
+  scheduled: { workerHandler: "scheduled" }, // #8473 Worker SupraTik runtime, no DO
   aisearch: { workerHandler: "aisearch" }, // #8143 Worker dispatch, no DO
   // #5828 thin shell: no binding, no instance — Worker dispatch to
   // dispatchScreenerA2A over SupraRes doors (src/a2a/index.ts).
