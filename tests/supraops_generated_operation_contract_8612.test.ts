@@ -19,7 +19,7 @@
  */
 import { readFileSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
