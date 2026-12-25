@@ -32,7 +32,7 @@ import {
   readResearchStages,
 } from "../src/workflows/researchScreenEngine";
 import { readResearchRunStages } from "../src/server/routes/handlers/workflowRuns";
-import { runResearchAndPublish } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 
 const USER = "alice@example.com";
 
@@ -320,7 +320,7 @@ describe("6416-U06 the deliver leg returns the full delivery outcome", () => {
       agentCtx: {},
       ensureTables: () => ({ exec: () => [] }),
       getOrm: () => ({}),
-      getResearchAgent: () => ({
+      getResearchExecutor: () => ({
         getResearchPdfByKey: async () => null,
         refreshIdeaQuotes: async () => [],
         getResearchConfig: async () => ({ autoEmail: false }),
@@ -364,7 +364,7 @@ describe("6416-U06 the deliver leg returns the full delivery outcome", () => {
       agentCtx: {},
       ensureTables: () => ({ exec: () => [] }),
       getOrm: () => ({}),
-      getResearchAgent: () => ({
+      getResearchExecutor: () => ({
         getResearchPdfByKey: async () => null,
         refreshIdeaQuotes: async () => [],
         getResearchConfig: async () => ({ autoEmail: true, emailTo: "ops@example.com" }),

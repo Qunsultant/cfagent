@@ -401,7 +401,8 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
-import { persistScreenerReportCanonical, type ReportDispatchDeps, runResearchAndPublish } from "@supra/pub/research";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
@@ -1084,7 +1085,7 @@ function makeResearchDriver() {
     agentCtx: { storage: { sql } },
     ensureTables: () => sql,
     getOrm: () => ({}),
-    getResearchAgent: (_userLogin?: string) => agentFacade,
+    getResearchExecutor: (_userLogin?: string) => agentFacade,
     runAgentTool: async (cls: unknown, options: { input: { trigger: "manual" | "scheduled"; userLogin: string } }) => {
       facetCalls.push({ cls, input: options.input });
       // The child turn's own work: it persists its typed report

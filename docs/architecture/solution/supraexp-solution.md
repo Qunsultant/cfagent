@@ -245,3 +245,8 @@ Consumption resolves in SupraReg with identity/context enforced at
 the door. Optimization measures record in SupraRec, SupraAud
 verdicts over the evidence, candidates promote only on verified
 net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+- #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
+
+- #8546: Stock Screener v2 client seam preserves exact raw detail on non-JSON/empty HTTP failures (below-Worker 503) under named FAILURE_SCREEN_RUN_HTTP_<status> / FAILURE_SCREEN_RUNS_HTTP_<status> codes; server coded envelopes (e.g. STARTUP_GATE_NOT_READY) surface first, unchanged. #CAIO-quns

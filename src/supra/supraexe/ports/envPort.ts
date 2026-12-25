@@ -7,8 +7,6 @@
 import type { Env } from "../../../types";
 
 export interface SupraExeEnvPort {
-  /** TRADING_AGENT: per-user TradingAgent DO namespace binding. */
-  tradingAgent(env: Env): Env["TRADING_AGENT"];
   /** TRADE_WORKFLOW: trade-approval workflow binding. */
   tradeWorkflow(env: Env): Env["TRADE_WORKFLOW"];
 }

@@ -111,18 +111,18 @@ const tapOperations = (): OperationDeclaration[] =>
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
     defineOperation({
-      capability: "suprapub",
-      slug: "pub",
-      operation: op.name.replace(/^pub_/, ""),
-      apiName: op.name,
-      mcpName: op.name,
-      scope: op.scope === "mcp:write" ? "write" : "read",
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope === "mcp:read" ? "read" : "write",
       method: op.method,
       path: op.path,
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+      source: op.source,
     }),
   );
 

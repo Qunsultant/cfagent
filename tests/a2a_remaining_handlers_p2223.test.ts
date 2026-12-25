@@ -67,7 +67,7 @@ import {
   dispatchResearchA2A,
   researchA2AOutcome,
   type ResearchA2AExecutor,
-} from "../src/agents/researchA2aDispatch";
+} from "../src/supra/suprares/core/researchA2aDispatch";
 import {
   REPORT_ASSET_A2A_OPERATIONS,
   dispatchReportAssetA2A,
@@ -85,7 +85,7 @@ import {
   dispatchSlackA2A,
   slackA2AOutcome,
   type SlackA2AExecutor,
-} from "../src/agents/slackA2aDispatch";
+} from "../src/supra/suprapub/doors/slackA2aDispatch";
 import { getAgentCard } from "../src/a2a/agent-cards";
 import {
   resolveA2AAgent,

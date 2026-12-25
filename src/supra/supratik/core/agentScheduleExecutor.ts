@@ -22,7 +22,6 @@ import {
 } from "../../../services/scheduleControls";
 import type { Env } from "../../../types";
 import { createGoalScheduleService } from "./goalScheduleService";
-import { getScheduledAgentDoor } from "../../../agents/orchestrator/meshDoors";
 import { getPipelineDispatcher } from "../../supraflo/doors/pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../doors/schedulesHandler";
 
@@ -47,8 +46,7 @@ export interface AgentScheduleExecutorInput {
    * default below (issue #7320 slice 2: goal CRUD rides the
    * Worker-side goal service over D1, never the ScheduledAgent
    * door — no schedules operation routes through the DO stub; only
-   * `trigger` still rides the door, because firing is the alarm
-   * entrypoint that stays on the DO). The builder is host-neutral;
+   * `trigger` fires execution, on the Worker SupraTik runtime (#8473)). The builder is host-neutral;
    * only these two inputs differ between hosts.
    */
   goals?: AgentGoalScheduleAdapter;
@@ -77,7 +75,11 @@ export async function createOrchestratorAgentScheduleExecutorDeps(
       }
     },
   };
-  const scheduledAgent = () => getScheduledAgentDoor(context.env);
+  // Dynamic import: core must not statically import the adapter
+  // composition (workerHost -> serviceRuntime -> doors/nlq ->
+  // this module is an import cycle).
+  const scheduledRuntime = async () =>
+    (await import("../adapters/workerHost")).createWorkerScheduledRuntime(context.env);
 
   // Issue #7320 slice 2 — goal CRUD rides the Worker-side goal
   // service over D1 (`createGoalScheduleService`, the same service
@@ -134,7 +136,7 @@ export async function createOrchestratorAgentScheduleExecutorDeps(
     setEnabled: (id, enabled, actor) =>
       goalService().setGoalEnabled(id, enabled, actor),
     trigger: (id, actor) =>
-      scheduledAgent().triggerGoal(id, context.env, actor),
+      scheduledRuntime().then((runtime) => runtime.triggerGoal(id, context.env, actor)),
   };
 
   const deps = await createAgentScheduleExecutorDepsForDo(

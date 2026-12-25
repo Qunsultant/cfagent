@@ -89,3 +89,5 @@ before archiving; nothing is simply deleted.
 ---
 
 #CISO-bhdm — Issue #8187
+
+**No manual pins (#8523):** pins are generated, never hand-created, hand-edited, or flipped to green. Contract tests are generated from operation definitions. Doors are deprecated/archived in favour of the one Hono middleware gateway; NLQ is deprecated/archived in favour of Copilot+MCP through that gateway.

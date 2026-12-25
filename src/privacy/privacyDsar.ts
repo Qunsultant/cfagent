@@ -33,7 +33,7 @@
  *    silently omitted and never claimed erased.
  *  - Retention on current main: the nightly mas_messages pass
  *    (src/server.ts scheduled handler, issue #255) plus the #635
- *    task-ledger prunes (ResearchAgent/ScreenerAgent
+ *    task-ledger prunes (ResearchExecutor/ScreenerAgent
  *    pruneExpired*Tasks, driven by OrchestratorAgent maintenance).
  *    The registry below is the SHARED extension point for the
  *    #1766 slice: #1766 adds its tables/rules to this registry
@@ -133,7 +133,7 @@ export function admtNotice(
   return {
     version: ADMT_NOTICE_VERSION,
     logic:
-      "Automated research and screening: ResearchAgent and ScreenerAgent " +
+      "Automated research and screening: ResearchExecutor and ScreenerAgent " +
       "analyze market data and your saved criteria to rank opportunities, " +
       "and payment drafts may be generated from those results.",
     consequentialUses: [
@@ -335,7 +335,7 @@ export function buildExportPayload(input: {
  *   owner product decision, not hygiene.
  * - research_runs keeps its declared 30d target but is
  *   carried, not enforced: the track-record feed reads
- *   research_runs directly (ResearchAgent.getTrackRecord)
+ *   research_runs directly (ResearchExecutor.getTrackRecord)
  *   and research runs write no canonical mas_reports row,
  *   so pruning would truncate track history outright.
  *   Enforcement needs a track-record source decision first.
@@ -387,7 +387,7 @@ const RETENTION_RULES: Record<string, RetentionRule> = {
     table: "research_runs",
     maxAgeDays: 30,
     action: "bound",
-    reason: "F-41/PRV-006: declared 30d target for research run history (physical table in ResearchAgent DO SQLite)",
+    reason: "F-41/PRV-006: declared 30d target for research run history (physical table in ResearchExecutor DO SQLite)",
     physicalTables: ["research_runs"],
     enforcement: "carried",
     enforcementNote: "carried, not enforced: the track-record feed reads research_runs directly and research runs write no canonical mas_reports row, so pruning would truncate track history; enforcement needs a track-record source decision first",
@@ -589,7 +589,7 @@ const RETENTION_RULES: Record<string, RetentionRule> = {
     action: "bound",
     reason: "issue #792 deferral: metering companion rows (one small row per research run/evaluation); PRUNE-CLASS at 365d",
     enforcement: "at_source",
-    enforcementNote: "at_source since #3185 (bridge slice): the prune runs in every instance that holds rows — the per-login Orchestrator instance + the D1 mirror in its maintenance leg (OrchestratorAgent.pruneUsageEvents), the ResearchAgent instance via its stub leg (ResearchAgent.pruneUsageEvents), and the shared_orchestrator instance via the reconcile route (POST /api/ops/usage-events-reconcile, which prunes DO + mirror in the same pass). A partial prune would misstate tenant totals, so no pass prunes one side alone.",
+    enforcementNote: "at_source since #3185 (bridge slice): the prune runs in every instance that holds rows — the per-login Orchestrator instance + the D1 mirror in its maintenance leg (OrchestratorAgent.pruneUsageEvents), the ResearchExecutor instance via its stub leg (ResearchExecutor.pruneUsageEvents), and the shared_orchestrator instance via the reconcile route (POST /api/ops/usage-events-reconcile, which prunes DO + mirror in the same pass). A partial prune would misstate tenant totals, so no pass prunes one side alone.",
   },
   // --- Research / screener stores ---
   research_task_store: {
@@ -598,7 +598,7 @@ const RETENTION_RULES: Record<string, RetentionRule> = {
     action: "bound",
     reason: "issue #635: terminal task records past the retention tiers are deleted by the task ledger (90d base tier, 365d failed/escalated tier, by updatedAt; active records never pruned)",
     enforcement: "at_source",
-    enforcementNote: "pruned by the task ledger (ResearchAgent.pruneExpiredResearchTasks / ScreenerAgent.pruneExpiredScreenerTasks, driven by OrchestratorAgent maintenance)",
+    enforcementNote: "pruned by the task ledger (ResearchExecutor.pruneExpiredResearchTasks / ScreenerAgent.pruneExpiredScreenerTasks, driven by OrchestratorAgent maintenance)",
   },
   research_settings: {
     table: "research_settings",

@@ -31,23 +31,13 @@
  */
 
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
-import { PortThink, createThinkActorPort } from "../actors/thinkAdapter";
-import { tradingAgentName, tradingAgentUserLogin } from "./tradingAgentName";
-import type {
-  ActorPort,
-  ActorTurnHooks,
-  ChatResponseResult,
-  TurnConfig,
-  TurnContext,
-  TurnInput,
-} from "../actors/actorPorts";
 import { tool, type ToolSet } from "ai";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import { createApprovalWorkflow } from "../services/cloudflareApprovalWorkflow";
-import type {
-  ApprovalWorkflow,
-  ApprovalWorkflowHost,
-} from "../services/approvalWorkflowPorts";
+import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
+import {
+  sendManagedWorkflowEvent,
+  startManagedWorkflowInstance,
+  type ManagedWorkflowBinding,
+} from "../supra/supraflo/adapters/workflowInstanceSeam";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";
 import { z } from "zod";
@@ -912,516 +902,136 @@ export async function settleTradingOrder(
   }
 }
 
-export class TradingAgent extends PortThink {
-  // Issue #1954 (think-fleet): TradingAgent is a Think agent behind
-  // the existing actor port (shape (a), tracker #1951). PortThink
-  // extends Think, which extends Agent, so the workflow doors
-  // (runWorkflow/sendWorkflowEvent) live on the base itself —
-  // verified against agents 0.24.0 types — and the approval workflow
-  // path is unchanged by the base change. The trade workflow class
-  // itself stays on ThinkWorkflow (ADR 0004 W13); that is not an
-  // agent class and is out of this slice's scope.
-  //
-  // Turn path: this class drives turns ONLY through the actor port
-  // (getThinkActorPort().turn / runThinkTurn), i.e. through the
-  // foundation's ThinkActorTurn. That adapter owns the lifecycle
-  // boot (await lifecycle.start() before any turn — idempotent;
-  // never lifecycle.ready?.(), which silently no-ops), the one-shot
-  // beforeTurn override, and the append -> onChatResponse hook
-  // order; this class does not re-implement any of them. The flat
-  // port session and Think's tree session coexist (dual stores);
-  // tree operations (branching, compaction, FTS) have no port
-  // equivalent and stay outside the port. TradingAgent schedules
-  // nothing, so it defines no scheduler callbacks (the SDK
-  // validates callback names at schedule time; the port's schedule
-  // facet delegates to the base scheduler and is unused here).
-  private config(): TradingAgentConfig {
-    return getTradingAgentConfig(this.env as unknown as Record<string, unknown>);
-  }
-
-  getModel() {
-    return resolveAiModelName(this.env, "tradingAgent");
-  }
-
-  getSystemPrompt(): string {
-    const config = this.config();
-    const services = liveTradingServices(config)
-      .map((s) => `- ${s.toolName}: ${s.description}`)
-      .join("\n");
-    return [
-      "You are the TradingAgent: the platform's provider-neutral trading competency.",
-      `Providers enabled: ${config.enabledProviders.join(", ")} (default: ${config.defaultProvider}). ` +
-        "Never assume a broker — resolve the provider per call; a new provider onboards without any change to your services.",
-      "Services available to you:",
-      services || "- (none enabled)",
-      "Screening is read-only. Trading actions follow the platform's human-in-the-loop approval discipline: " +
-        "preview first, and execute only with an approved execution context.",
-    ].join("\n");
-  }
-
-  getTools(): ToolSet {
-    return buildTradingTools(this.env, this.config(), this.instanceUserLogin() ?? undefined, { orm: this.getOrm(), storage: this.ctx.storage });
-  }
-
-  // -- Actor-port turn hooks (issue #1954) -------------------------------
-  // The port hooks for a Think turn, as an OBJECT — never as class
-  // methods named beforeTurn/onChatResponse/onChatError. PortThink
-  // already defines those names with Think's signatures, and its
-  // translations (one-shot override, record-then-flush ordering,
-  // adapter-turn error accounting) are the dispatch path: a class
-  // method with the same name would override the translation and
-  // break the protocol (and fails typecheck — Think's hook shapes
-  // are not assignable from the port's). TradingAgent is a non-chat
-  // actor (actorPorts: it exposes the model/tool identity facet);
-  // beforeTurn therefore supplies exactly the identity the class
-  // already exposes — system prompt, tools, model — and nothing
-  // else, so a port turn behaves like the class's own tool surface.
-  // onChatResponse has no side effects to preserve (the class never
-  // had a chat turn); onChatError is SYNCHRONOUS by requirement —
-  // Think calls it fire-and-forget without awaiting, so a Promise
-  // return could not control the error text (see thinkAdapter).
-
-  /** The port hooks object, bound to this instance. */
-  private tradingTurnHooks(): ActorTurnHooks {
-    return {
-      getModel: () => this.getModel(),
-      getSystemPrompt: () => this.getSystemPrompt(),
-      getTools: () => this.getTools(),
-      beforeTurn: (_ctx: TurnContext): Promise<TurnConfig | void> =>
-        Promise.resolve({
-          instructions: this.getSystemPrompt(),
-          tools: this.getTools(),
-          model: this.getModel(),
-        }),
-      onChatResponse: async (_result: ChatResponseResult): Promise<void> => {
-        // No chat side effects: the assistant message is already in
-        // the port session by the time this fires (adapter append order).
-      },
-      onChatError: (error: unknown): string =>
-        error instanceof Error ? error.message : String(error),
-    };
-  }
-
-  private thinkPort?: ActorPort;
-
-  /**
-   * The Think-backed actor port for this instance (memoized; the
-   * session is storage-backed, so rebuilding callers share one
-   * transcript). Wires portHooks for direct Think turns too, so a
-   * direct turn delegates to these hooks exactly once per turn via
-   * PortThink. The scheduler facet defaults to this instance (the
-   * base scheduler); TradingAgent schedules nothing through it.
-   */
-  getThinkActorPort(): ActorPort {
-    const hooks = (this.portHooks ??= this.tradingTurnHooks());
-    return (this.thinkPort ??= createThinkActorPort({
-      think: this,
-      hooks,
-      storage: {
-        get: (key) => this.ctx.storage.get(key) as Promise<unknown>,
-        put: (key, value) => this.ctx.storage.put(key, value),
-        delete: async (key) => {
-          await this.ctx.storage.delete(key);
-        },
-        sql: this.ctx.storage.sql,
-      },
-    }));
-  }
-
-  /**
-   * Drive one Think turn through the actor port. The adapter boots
-   * the lifecycle, applies the input delta, runs the one-shot
-   * beforeTurn, appends the assistant message, then fires
-   * onChatResponse (or onChatError + rethrow on model failure).
-   * A configOverride turn with an empty stored history completes
-   * with no message via Think's "skipped" path — never an
-   * identity-factory shape (see thinkAdapter).
-   */
-  async runThinkTurn(input: TurnInput): Promise<ChatResponseResult> {
-    return this.getThinkActorPort().turn.runTurn(input);
-  }
-
-  /**
-   * Issue #1686: the DO's ORM, mirroring OrchestratorAgent.getOrm —
-   * the SQL handle the listings-seam build needs. The trading-agent
-   * leg previously passed no ORM at all, so its screens returned the
-   * missing-seam error result; with this + storage they fetch + capture.
-   */
-  private getOrm(): DatabaseORM {
-    return new DatabaseORM(resolveAgentDbBinding(this.env));
-  }
-
-  /** Door 3: typed RPC for in-process callers. */
-  async executeService(call: TradingServiceCall): Promise<unknown> {
-    return executeTradingService(this.env, this.config(), {
-      ...call,
-      userLogin: call.userLogin ?? this.instanceUserLogin() ?? undefined,
-      door: "rpc",
-      // Issue #1686: instance handles as fallback, so RPC screens
-      // capture like tool screens; an explicit call orm/storage wins.
-      orm: call.orm ?? this.getOrm(),
-      storage: call.storage ?? this.ctx.storage,
-    });
-  }
-
-  // -- Read surface (#291 T5a) ---------------------------------------------
-  // The platform reads, exposed as typed RPC so callers can stop
-  // constructing broker services directly. Each resolves the platform
-  // through the registry for THIS instance's user (the instance name
-  // encodes the login) — provider-pluggable, env-only, no ORM: the
-  // positions read here is the broker's live view; the caller's
-  // ORM-merged view stays caller-side by design (see #291 T5 note).
-
-  /**
-   * This instance's user login (issue #1185): "trading:<login>"
-   * instances encode their owner; the bare "trading" instance is the
-   * configured service identity. Null when the bare instance has no
-   * service identity configured — reads then fail closed.
-   */
-  private instanceUserLogin(): string | null {
-    return tradingAgentUserLogin(this.name ?? "trading", getServiceUserLogin(this.env));
-  }
-
-  /**
-   * Issue #1780 (Adapter S6, program #1717): the ApprovalWorkflow
-   * port for this instance, built fresh per call so the adapter
-   * resolves the host doors at call time (a door stubbed on the
-   * instance after construction still flows through the port —
-   * the existing approval tests' idiom). The host is this agent
-   * itself, so a run keeps its existing agent origin (this
-   * instance's name, addressed via tradingAgentName by the S5
-   * gateway / mesh door), and the binding stays
-   * TRADE_WORKFLOW_BINDING — no new naming, no new binding.
-   */
-  private approvalWorkflow(): ApprovalWorkflow {
-    return createApprovalWorkflow(
-      this as unknown as ApprovalWorkflowHost,
-      TRADE_WORKFLOW_BINDING,
-    );
-  }
-
-  private readPlatform(provider?: string): ITradingPlatform {
-    const userLogin = this.instanceUserLogin();
-    if (!userLogin) {
-      throw new TradingServiceError(
-        "invalid_input",
-        "This TradingAgent instance has no user identity (the shared instance requires SERVICE_USER_LOGIN to be configured).",
-      );
-    }
-    return resolveTradingPlatform(
-      this.env,
-      this.config(),
-      provider,
-      userLogin,
-    );
-  }
-
-  async getStatus(provider?: string): Promise<unknown> {
-    return this.readPlatform(provider).getStatus();
-  }
-
-  async getQuote(symbol: string, provider?: string): Promise<unknown> {
-    return this.readPlatform(provider).getQuote(symbol);
-  }
-
-  async getAccounts(provider?: string): Promise<unknown> {
-    return this.readPlatform(provider).getAccounts();
-  }
-
-  async getPositions(accountKey?: string, provider?: string): Promise<unknown> {
-    return this.readPlatform(provider).getPositions(accountKey);
-  }
-
-  async getOptionChains(
-    params: {
-      symbol: string;
-      expiryYear?: number;
-      expiryMonth?: number;
-      expiryDay?: number;
-      strikePrice?: number;
-      noOfStrikes?: number;
-      includeWeekly?: boolean;
-      chainType?: "CALL" | "PUT" | "CALLPUT";
-      includeRawResponse?: boolean;
-    },
-    provider?: string,
-  ): Promise<unknown> {
-    const platform = this.readPlatform(provider);
-    if (typeof platform.getOptionChains !== "function") {
-      throw new TradingServiceError(
-        "provider_unsupported",
-        `Provider "${platform.platformId}" does not expose options chain data.`,
-      );
-    }
-    return platform.getOptionChains(params);
-  }
-
-  async getOptionExpireDates(symbol: string, provider?: string): Promise<unknown> {
-    const platform = this.readPlatform(provider);
-    if (typeof platform.getOptionExpireDates !== "function") {
-      throw new TradingServiceError(
-        "provider_unsupported",
-        `Provider "${platform.platformId}" does not expose options expiry data.`,
-      );
-    }
-    return platform.getOptionExpireDates(symbol);
-  }
-
-  async getQuoteDetailed(symbol: string, provider?: string): Promise<unknown> {
-    const platform = this.readPlatform(provider);
-    if (typeof platform.getQuoteDetailed !== "function") {
-      throw new TradingServiceError(
-        "provider_unsupported",
-        `Provider "${platform.platformId}" does not expose detailed quote reads.`,
-      );
-    }
-    return platform.getQuoteDetailed(symbol);
-  }
-
-  /**
-   * The approval door — the ONLY path that can place an order (#291 T3,
-   * cfpay proposal -> approval -> verify -> execute). Deliberately NOT a
-   * registry service: no Think tool and no A2A operation reaches it. The
-   * caller must present the previewed order id, an explicit authorizer
-   * identity, and the decision; the platform's executeOrder re-validates
-   * the draft and records the authorizer. Rejection flows through the
-   * same door with decision "rejected".
-   */
-  async executeApprovedOrder(input: {
-    provider?: string;
-    userLogin?: string;
-    orderId: string;
-    authorizerDid: string;
-    decision: "approved" | "rejected";
-  }): Promise<unknown> {
-    // Issue #1185: settle under the caller's explicit login or this
-    // instance's own owner login — settleTradingOrder fails closed
-    // when neither exists.
-    const userLogin = input.userLogin ?? this.instanceUserLogin() ?? undefined;
-    // Issue #2178 (Q7 S2): fail-closed validation BEFORE any audit
-    // row — an invalid call is not an approval decision and must not
-    // create one (mirrors settleTradingOrder's own guards).
-    if (!input?.orderId || typeof input.orderId !== "string") {
-      throw new TradingServiceError("invalid_input", "settleTradingOrder requires an orderId.");
-    }
-    if (!input.authorizerDid || typeof input.authorizerDid !== "string") {
-      throw new TradingServiceError(
-        "invalid_input",
-        "settleTradingOrder requires an authorizerDid — anonymous approvals are refused.",
-      );
-    }
-    if (input.decision !== "approved" && input.decision !== "rejected") {
-      throw new TradingServiceError(
-        "invalid_input",
-        `settleTradingOrder decision must be "approved" or "rejected".`,
-      );
-    }
-    if (!userLogin) {
-      throw new TradingServiceError("invalid_input", "settleTradingOrder requires an explicit userLogin.");
-    }
-    // Decision audit BEFORE settle: a throwing store blocks execution.
-    // #6102: the claim writes to D1 now; a null port (AGENT_DB
-    // unbound) throws, so an unaudited decision never executes.
-    await recordBlockingAuditAsync(await auditEventPort(this.env as unknown as { AGENT_DB?: unknown }), {
-      id: crypto.randomUUID(),
-      sessionId: userLogin,
-      type: "trade.approval_decision",
-      agent: "trading",
-      payload: {
-        orderId: input.orderId,
-        authorizerDid: input.authorizerDid,
-        decision: input.decision,
-        door: "rpc-approval",
-      },
-      createdAt: new Date().toISOString(),
-    });
-    const result = await settleTradingOrder(
-    // Issue #2375: thread this instance's ORM — door previews drafted
-    // into this instance's store, so the settle must look there.
-      this.env,
-      this.config(),
-      { ...input, userLogin },
-      "rpc-approval",
-      this.getOrm(),
-    );
-    // Result audit AFTER settle. Execution already happened and
-    // cannot be undone — but a failed audit write surfaces as a
-    // throw naming the unrecorded execution, never as success.
-    try {
-      // #6102: the result claim writes to D1 now (see the decision
-      // audit above for the null-port contract).
-      await recordBlockingAuditAsync(await auditEventPort(this.env as unknown as { AGENT_DB?: unknown }), {
-        id: crypto.randomUUID(),
-        sessionId: userLogin,
-        type: "trade.order_executed",
-        agent: "trading",
-        payload: {
-          orderId: input.orderId,
-          authorizerDid: input.authorizerDid,
-          decision: input.decision,
-          door: "rpc-approval",
-        },
-        createdAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      throw new TradingServiceError(
-        "internal_error",
-        `Trade execution for order ${input.orderId} completed but the execution audit write failed; the execution may be unrecorded: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-    return result;
-  }
-
-  /**
-   * Start the durable approval workflow for a previewed order (#291 T3b).
-   * Returns the workflow id; the workflow waits up to 24h for a decision
-   * delivered via decideTradeApproval, then settles through the same core
-   * as the synchronous door. Fails closed when the workflow binding is
-   * not configured.
-   */
-  async startTradeApproval(input: {
-    provider?: string;
-    userLogin?: string;
-    orderId: string;
-    /** Issue #2730: the caller's W3C traceparent (server-side carrier only), carried into the run's params. */
-    traceparent?: string;
-  }): Promise<{ workflowId: string; orderId: string; status: "awaiting_approval" }> {
-    if (!input?.orderId || typeof input.orderId !== "string") {
-      throw new TradingServiceError("invalid_input", "startTradeApproval requires an orderId.");
-    }
-    if (!(TRADE_WORKFLOW_BINDING in this.env)) {
-      throw new TradingServiceError(
-        "internal_error",
-        "The trade approval workflow is not configured (TRADE_WORKFLOW binding missing).",
-      );
-    }
-    // Issue #1185: the approval workflow runs under the order owner's
-    // login — the caller's explicit login, or this instance's own
-    // (the instance name encodes its owner). Absent both, fail closed.
-    const ownerLogin = input.userLogin ?? this.instanceUserLogin() ?? undefined;
-    if (!ownerLogin) {
-      throw new TradingServiceError(
-        "invalid_input",
-        "startTradeApproval requires an explicit userLogin.",
-      );
-    }
-    const params: TradeApprovalParams = {
-      orderId: input.orderId,
-      provider: input.provider,
-      userLogin: ownerLogin,
-      ...(input.traceparent ? { traceparent: input.traceparent } : {}),
-    };
-    const workflowId = await this.approvalWorkflow().start(params);
-    // Issue #2989: the trade approval start's job record at start
-    // time. Best-effort, never blocking: the workflow already
-    // started, so a failing audit store must warn, not strand
-    // the run (contrast decideTradeApproval's blocking audit,
-    // where an unaudited decision must never take effect).
-    try {
-      // #6102: the start claim writes to D1 now; a failed write
-      // still only warns (best-effort, per the comment above).
-      await recordBlockingAuditAsync(await auditEventPort(this.env as unknown as { AGENT_DB?: unknown }), {
-        id: crypto.randomUUID(),
-        sessionId: this.instanceUserLogin() ?? "unknown",
-        type: "trade.approval_started",
-        agent: "trading",
-        payload: {
-          orderId: input.orderId,
-          workflowId,
-          userLogin: ownerLogin,
-        },
-        createdAt: new Date().toISOString(),
-      });
-    } catch (auditErr) {
-      structuredLog.warn("tradingAgent.trade_approval_started_audit_failed", {
-        message: `[trading] trade.approval_started audit failed for order ${input.orderId}: ${auditErr instanceof Error ? auditErr.message : String(auditErr)}`,
-        orderId: input.orderId,
-        error: auditErr instanceof Error ? auditErr.message : String(auditErr),
-      });
-    }
-    return { workflowId, orderId: input.orderId, status: "awaiting_approval" };
-  }
-
-  /**
-   * Deliver a decision to a waiting trade approval workflow (#291 T3b).
-   * The authorizer identity is mandatory and travels in the event payload
-   * — the workflow re-verifies it at settle time through the shared core.
-   */
-  async decideTradeApproval(input: {
-    workflowId: string;
-    authorizerDid: string;
-    decision: "approved" | "rejected";
-    reason?: string;
-    expectedTerms?: ExpectedTradeTerms;
-  }): Promise<{ workflowId: string; delivered: true }> {
-    if (!input?.workflowId || typeof input.workflowId !== "string") {
-      throw new TradingServiceError("invalid_input", "decideTradeApproval requires a workflowId.");
-    }
-    if (!input.authorizerDid || typeof input.authorizerDid !== "string") {
-      throw new TradingServiceError(
-        "invalid_input",
-        "decideTradeApproval requires an authorizerDid — anonymous decisions are refused.",
-      );
-    }
-    if (input.decision !== "approved" && input.decision !== "rejected") {
-      throw new TradingServiceError(
-        "invalid_input",
-        `decideTradeApproval decision must be "approved" or "rejected".`,
-      );
-    }
-    // Issue #2178 (Q7 S2): decision audit BEFORE delivery. A throwing
-    // store propagates, so an unaudited decision never reaches the
-    // workflow and cannot take effect. The delivery carries no owner
-    // login, so the session is the instance owner's when known and an
-    // explicit "unknown" marker otherwise — never a defaulted
-    // "system" identity (G-AUD-3).
-    // #6102: the decision claim writes to D1 now; a null port
-    // (AGENT_DB unbound) throws, so an unaudited decision never
-    // reaches the workflow and cannot take effect.
-    await recordBlockingAuditAsync(await auditEventPort(this.env as unknown as { AGENT_DB?: unknown }), {
-      id: crypto.randomUUID(),
-      sessionId: this.instanceUserLogin() ?? "unknown",
-      type: "trade.approval_decision",
-      agent: "trading",
-      payload: {
-        workflowId: input.workflowId,
-        authorizerDid: input.authorizerDid,
-        decision: input.decision,
-        reason: input.reason,
-      },
-      createdAt: new Date().toISOString(),
-    });
-    await this.approvalWorkflow().decide(input.workflowId, {
-      decision: input.decision,
-      authorizerDid: input.authorizerDid,
-      reason: input.reason,
-      expectedTerms: input.expectedTerms,
-    });
-    return { workflowId: input.workflowId, delivered: true };
-  }
-
-  /**
-   * Door 2: A2A endpoint, cfpay signature — the dispatcher in src/a2a
-   * parses the HTTP request at the edge and calls this with the plain
-   * body + origin (a Request cannot cross the DO RPC boundary). Returns
-   * the collected { text, data } outcome; the transport shapes the wire.
-   */
-  async handleA2A(body: unknown, origin: string): Promise<TradingA2AOutcome> {
-    void origin; // reserved for per-origin policy (cfpay parity); unused in v1
-    const data = await dispatchTradingA2A(this.env, this.config(), body, this.instanceUserLogin() ?? undefined, { orm: this.getOrm(), storage: this.ctx.storage });
-    return tradingA2AOutcome(data);
-  }
+// ---------------------------------------------------------------------------
+// #8470 DO exit: Worker free-function executor (env, explicit login).
+// Drafts are D1 mas_trades, audit D1 mas_events, approval wait is
+// TradingTradeWorkflow; no DO state remains. Approval start/decide go
+// through the TRADE_WORKFLOW binding via the one workflowInstanceSeam
+// (previously SDK host doors: agent-origin stamp/tracking/retry are
+// NOT reproduced — remainder #8472). Money fail-closed preserved:
+// blocking D1 audit before decide/settle, anonymous refused.
+// ---------------------------------------------------------------------------
+export function tradingConfig(env: Env): TradingAgentConfig {
+  return getTradingAgentConfig(env as unknown as Record<string, unknown>);
 }
-
-export { tradingAgentName, tradingAgentUserLogin } from "./tradingAgentName";
-
-/**
- * Caller helper: the TradingAgent stub for a user, or null when the
- * TRADING_AGENT binding is not configured (callers degrade gracefully,
- * matching the ReportAssetAgent helper pattern).
- */
-export function getTradingAgentStub(env: Env, userLogin: string): any | null {
-  const ns = (env as any).TRADING_AGENT;
-  if (!ns) return null;
-  return ns.get(ns.idFromName(tradingAgentName(userLogin, getServiceUserLogin(env))));
+function tradingOrm(env: Env): DatabaseORM | undefined {
+  const db = resolveAgentDbBinding(env);
+  return db ? new DatabaseORM(db) : undefined;
+}
+function tradingCaptureStorage(env: Env) {
+  return createR2CaptureBlobStorage(env) ?? undefined;
+}
+export function tradingModelName(env: Env) { return resolveAiModelName(env, "tradingAgent"); }
+export function tradingSystemPrompt(env: Env): string {
+  const config = tradingConfig(env);
+  const services = liveTradingServices(config).map((s) => `- ${s.toolName}: ${s.description}`).join("\n");
+  return [
+    "You are the TradingAgent: the platform's provider-neutral trading competency.",
+    `Providers enabled: ${config.enabledProviders.join(", ")} (default: ${config.defaultProvider}). Never assume a broker — resolve the provider per call; a new provider onboards without any change to your services.`,
+    "Services available to you:", services || "- (none enabled)",
+    "Screening is read-only. Trading actions follow the platform's human-in-the-loop approval discipline: preview first, and execute only with an approved execution context.",
+  ].join("\n");
+}
+export function buildTradingToolsForUser(env: Env, userLogin: string): ToolSet {
+  return buildTradingTools(env, tradingConfig(env), userLogin, { orm: tradingOrm(env), storage: tradingCaptureStorage(env) });
+}
+export async function executeTradingServiceForUser(env: Env, userLogin: string, call: TradingServiceCall): Promise<unknown> {
+  if (!userLogin) throw new TradingServiceError("invalid_input", "executeTradingServiceForUser requires an explicit userLogin.");
+  return executeTradingService(env, tradingConfig(env), {
+    ...call, userLogin: call.userLogin ?? userLogin, door: call.door ?? "rpc",
+    orm: call.orm ?? tradingOrm(env), storage: call.storage ?? tradingCaptureStorage(env),
+  });
+}
+function readPlatform(env: Env, userLogin: string, provider?: string): ITradingPlatform {
+  if (!userLogin) throw new TradingServiceError("invalid_input", "Trading reads require an explicit userLogin.");
+  return resolveTradingPlatform(env, tradingConfig(env), provider, userLogin);
+}
+export const getTradingStatus = (env: Env, userLogin: string, provider?: string) => readPlatform(env, userLogin, provider).getStatus();
+export const getTradingQuote = (env: Env, userLogin: string, symbol: string, provider?: string) => readPlatform(env, userLogin, provider).getQuote(symbol);
+export const getTradingAccounts = (env: Env, userLogin: string, provider?: string) => readPlatform(env, userLogin, provider).getAccounts();
+export const getTradingPositions = (env: Env, userLogin: string, accountKey?: string, provider?: string) => readPlatform(env, userLogin, provider).getPositions(accountKey);
+export async function getTradingOptionChains(env: Env, userLogin: string, params: { symbol: string; expiryYear?: number; expiryMonth?: number; expiryDay?: number; strikePrice?: number; noOfStrikes?: number; includeWeekly?: boolean; chainType?: "CALL" | "PUT" | "CALLPUT"; includeRawResponse?: boolean }, provider?: string): Promise<unknown> {
+  const platform = readPlatform(env, userLogin, provider);
+  if (typeof platform.getOptionChains !== "function") throw new TradingServiceError("provider_unsupported", `Provider "${platform.platformId}" does not expose options chain data.`);
+  return platform.getOptionChains(params);
+}
+export async function getTradingOptionExpireDates(env: Env, userLogin: string, symbol: string, provider?: string): Promise<unknown> {
+  const platform = readPlatform(env, userLogin, provider);
+  if (typeof platform.getOptionExpireDates !== "function") throw new TradingServiceError("provider_unsupported", `Provider "${platform.platformId}" does not expose options expiry data.`);
+  return platform.getOptionExpireDates(symbol);
+}
+export async function getTradingQuoteDetailed(env: Env, userLogin: string, symbol: string, provider?: string): Promise<unknown> {
+  const platform = readPlatform(env, userLogin, provider);
+  if (typeof platform.getQuoteDetailed !== "function") throw new TradingServiceError("provider_unsupported", `Provider "${platform.platformId}" does not expose detailed quote reads.`);
+  return platform.getQuoteDetailed(symbol);
+}
+function tradeWorkflowBinding(env: Env): ManagedWorkflowBinding {
+  const binding = (env as unknown as Record<string, unknown>)[TRADE_WORKFLOW_BINDING] as ManagedWorkflowBinding | undefined;
+  if (!binding || typeof binding.create !== "function" || typeof binding.get !== "function") {
+    throw new TradingServiceError("internal_error", "The trade approval workflow is not configured (TRADE_WORKFLOW binding missing).");
+  }
+  return binding;
+}
+/** Approval door — ONLY path that can place an order. Blocking audit before settle. */
+export async function executeApprovedOrder(env: Env, input: { provider?: string; userLogin?: string; orderId: string; authorizerDid: string; decision: "approved" | "rejected"; expectedTerms?: ExpectedTradeTerms }): Promise<unknown> {
+  const userLogin = input.userLogin;
+  if (!input?.orderId || typeof input.orderId !== "string") throw new TradingServiceError("invalid_input", "settleTradingOrder requires an orderId.");
+  if (!input.authorizerDid || typeof input.authorizerDid !== "string") throw new TradingServiceError("invalid_input", "settleTradingOrder requires an authorizerDid — anonymous approvals are refused.");
+  if (input.decision !== "approved" && input.decision !== "rejected") throw new TradingServiceError("invalid_input", `settleTradingOrder decision must be "approved" or "rejected".`);
+  if (!userLogin) throw new TradingServiceError("invalid_input", "settleTradingOrder requires an explicit userLogin.");
+  await recordBlockingAuditAsync(await auditEventPort(env as unknown as { AGENT_DB?: unknown }), {
+    id: crypto.randomUUID(), sessionId: userLogin, type: "trade.approval_decision", agent: "trading",
+    payload: { orderId: input.orderId, authorizerDid: input.authorizerDid, decision: input.decision, door: "rpc-approval" },
+    createdAt: new Date().toISOString(),
+  });
+  const result = await settleTradingOrder(env, tradingConfig(env), { ...input, userLogin }, "rpc-approval", tradingOrm(env));
+  try {
+    await recordBlockingAuditAsync(await auditEventPort(env as unknown as { AGENT_DB?: unknown }), {
+      id: crypto.randomUUID(), sessionId: userLogin, type: "trade.order_executed", agent: "trading",
+      payload: { orderId: input.orderId, authorizerDid: input.authorizerDid, decision: input.decision, door: "rpc-approval" },
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    throw new TradingServiceError("internal_error", `Trade execution for order ${input.orderId} completed but the execution audit write failed; the execution may be unrecorded: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return result;
+}
+export async function startTradeApproval(env: Env, input: { provider?: string; userLogin?: string; orderId: string; traceparent?: string }): Promise<{ workflowId: string; orderId: string; status: "awaiting_approval" }> {
+  if (!input?.orderId || typeof input.orderId !== "string") throw new TradingServiceError("invalid_input", "startTradeApproval requires an orderId.");
+  const binding = tradeWorkflowBinding(env);
+  const ownerLogin = input.userLogin;
+  if (!ownerLogin) throw new TradingServiceError("invalid_input", "startTradeApproval requires an explicit userLogin.");
+  const params: TradeApprovalParams = { orderId: input.orderId, provider: input.provider, userLogin: ownerLogin, ...(input.traceparent ? { traceparent: input.traceparent } : {}) };
+  const { workflowId } = await startManagedWorkflowInstance(binding, { id: crypto.randomUUID(), params });
+  try {
+    await recordBlockingAuditAsync(await auditEventPort(env as unknown as { AGENT_DB?: unknown }), {
+      id: crypto.randomUUID(), sessionId: ownerLogin, type: "trade.approval_started", agent: "trading",
+      payload: { orderId: input.orderId, workflowId, userLogin: ownerLogin }, createdAt: new Date().toISOString(),
+    });
+  } catch (auditErr) {
+    structuredLog.warn("tradingAgent.trade_approval_started_audit_failed", {
+      message: `[trading] trade.approval_started audit failed for order ${input.orderId}: ${auditErr instanceof Error ? auditErr.message : String(auditErr)}`,
+      orderId: input.orderId, error: auditErr instanceof Error ? auditErr.message : String(auditErr),
+    });
+  }
+  return { workflowId, orderId: input.orderId, status: "awaiting_approval" };
+}
+export async function decideTradeApproval(env: Env, input: { workflowId: string; authorizerDid: string; decision: "approved" | "rejected"; reason?: string; expectedTerms?: ExpectedTradeTerms; userLogin?: string }): Promise<{ workflowId: string; delivered: true }> {
+  if (!input?.workflowId || typeof input.workflowId !== "string") throw new TradingServiceError("invalid_input", "decideTradeApproval requires a workflowId.");
+  if (!input.authorizerDid || typeof input.authorizerDid !== "string") throw new TradingServiceError("invalid_input", "decideTradeApproval requires an authorizerDid — anonymous decisions are refused.");
+  if (input.decision !== "approved" && input.decision !== "rejected") throw new TradingServiceError("invalid_input", `decideTradeApproval decision must be "approved" or "rejected".`);
+  await recordBlockingAuditAsync(await auditEventPort(env as unknown as { AGENT_DB?: unknown }), {
+    id: crypto.randomUUID(), sessionId: input.userLogin ?? "unknown", type: "trade.approval_decision", agent: "trading",
+    payload: { workflowId: input.workflowId, authorizerDid: input.authorizerDid, decision: input.decision, reason: input.reason },
+    createdAt: new Date().toISOString(),
+  });
+  await sendManagedWorkflowEvent(tradeWorkflowBinding(env), input.workflowId, {
+    type: "approval",
+    payload: { decision: input.decision, authorizerDid: input.authorizerDid, reason: input.reason, expectedTerms: input.expectedTerms },
+  });
+  return { workflowId: input.workflowId, delivered: true };
+}
+export async function handleTradingA2A(env: Env, userLogin: string | undefined, body: unknown): Promise<TradingA2AOutcome> {
+  const data = await dispatchTradingA2A(env, tradingConfig(env), body, userLogin, { orm: tradingOrm(env), storage: tradingCaptureStorage(env) });
+  return tradingA2AOutcome(data);
 }

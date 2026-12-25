@@ -46,7 +46,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 vi.mock("agents", () => {
-  // Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+  // Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
   // Agents SDK actors now, so the mock must export the Agent base
   // the classes extend (previously Think, aliased to a stub).
   return {

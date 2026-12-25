@@ -40,7 +40,8 @@
     "check:openapi": "vitest run tests/openapi_codegen_drift.test.ts",
     "docs:index": "node scripts/generate-document-index.mjs",
     "docs:index:check": "node scripts/generate-document-index.mjs --check",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "proof:suprapub": "vitest run tests/suprapub_independent_proof_8446.test.ts tests/suprapub_registry_completion_7884.test.ts tests/suprapub_zero_do_7884.test.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",

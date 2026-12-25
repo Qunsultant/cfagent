@@ -389,3 +389,37 @@ to zero only with live successors proven (SupraOne §10).
 Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
 tool set (approval ticket executes inline, never queued); dispatch
 pub_slack_transaction_snap remains synchronous.
+DO exit batch (#8470, 2026-12-24): bound DO classes 4 -> 3
+(OrchestratorAgent, ScheduledAgent, ResearchAgent; wrangler v22
+deleted_classes ["TradingAgent"] only). TradingAgent full exit:
+Worker free-function executor (env, explicit login), drafts D1
+mas_trades, audit D1 mas_events (blocking before decide/settle),
+approval start/decide via TRADE_WORKFLOW binding through
+workflowInstanceSeam, tradingDoor/saga/workflow/A2A direct calls.
+Named non-equivalence: SDK host-door origin stamp/tracking/retry
+not reproduced; in-flight approval + CAS claim window remainder
+#8472. ResearchAgent excluded: COO owns Research full exit
+(#8468 / PR #8492); no Research files in this slice.
+Orchestrator slice (binding stays, Think chat #7456): IdP config
+route regression (#8471) rewired from missing Orchestrator RPCs to
+D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
+SDK alarms are the only live clock (#7605).
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
+## #8436 Clean+reseed chain execution (2026-12-24)
+
+SupraFlo executes the SupraReg `suprareg-clean-reseed` chain
+(R2) through the one step registry: `clean.run` and
+`verify.run` register beside the existing `seed.run` in
+`registerSeedingStep` (`migrate.run` removed #8439/#8440); the definition is seeded
+in the catalogue (53 definitions) and ensured on both host
+ensure paths like migration/seeding, schedule disabled.
+Door-stamped run params (confirmation + role, stamped by the
+run door after its platform-admin check) ride the existing
+runInputs.params carrier through dispatch and the workflow
+payload into each step's ctx.params; the pre-clean census
+rides the step hand-off to verify. No new engine, scheduler,
+or residency: SupraTik never fires it.

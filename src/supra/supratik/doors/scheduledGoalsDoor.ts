@@ -16,23 +16,8 @@ import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
 import type { Env } from "../../../types";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { createGoalScheduleService } from "../core/goalScheduleService";
+import { agentDbBinding } from "../../../config/envBindings";
 
-interface ScheduledAgentGoalDoorStub {
-  triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<ScheduleTick>;
-}
-
-function scheduledAgentGoalDoorStub(env: Env): ScheduledAgentGoalDoorStub {
-  const { SCHEDULED_AGENT: namespace } = env;
-  if (!namespace) {
-    throw new MeshDoorError(
-      "door_unavailable",
-      "ScheduledAgent door is unavailable: its Durable Object binding is not configured in this deployment.",
-    );
-  }
-  return namespace.get(
-    namespace.idFromName("default"),
-  ) as unknown as ScheduledAgentGoalDoorStub;
-}
 
 // ---------------------------------------------------------------------------
 // ScheduledAgent door — list/inspect the goal catalogue, trigger one
@@ -86,7 +71,7 @@ export interface ScheduledGoalTriggerDoorResult {
 }
 
 /**
- * Trigger one goal now. The returned tick is ScheduledAgent's own
+ * Trigger one goal now. The returned tick is the SupraTik Worker's own
  * outcome, verbatim: a budget-denied or skipped firing surfaces in
  * tick.errors / jobsSkipped — the door never converts it into a
  * success shape.
@@ -97,11 +82,23 @@ export async function triggerScheduledGoalViaDoor(
   goalId: string,
 ): Promise<ScheduledGoalTriggerDoorResult> {
   requireActingLogin(actingLogin);
-  const door = scheduledAgentGoalDoorStub(env);
-  // Issue #3121 S3 (#3312) — the mesh door is a third entry path
-  // into the DO mutation methods, so it threads the identified chat
-  // user as the lifecycle-audit actor (the DO funnel emits
-  // `schedule.goal.triggered` with it when the goal fires).
-  const tick = await door.triggerGoal(goalId, undefined, actingLogin);
+  if (!agentDbBinding(env)) {
+    throw new MeshDoorError(
+      "door_unavailable",
+      "Scheduled-goal trigger is unavailable: AGENT_DB is not bound on this deployment.",
+    );
+  }
+  // Issue #8473 — trigger executes on the Worker SupraTik runtime
+  // (env + D1 + D1 alarms), no ScheduledAgent DO RPC. The mesh
+  // door threads the identified chat user as the lifecycle-audit
+  // actor (`schedule.goal.triggered` when the goal fires).
+  const { createWorkerScheduledRuntime } = await import(
+    "../adapters/workerHost"
+  );
+  const tick = await createWorkerScheduledRuntime(env).triggerGoal(
+    goalId,
+    undefined,
+    actingLogin,
+  );
   return { goalId, tick };
 }

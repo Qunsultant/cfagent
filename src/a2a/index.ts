@@ -14,10 +14,12 @@ import {
 import { createSupraDocReportAssetExecutor } from "@supra/doc";
 import { ScreenerAgent } from "../agents/screenerAgent";
 import { handleBrowserA2A } from "../agents/browserA2aDispatch";
-import { handleSlackA2A } from "../agents/slackA2aDispatch";
+import { handleSlackA2A } from "@supra/pub";
 import { handleSandboxA2A } from "../agents/sandboxA2aDispatch";
 import { handleAiSearchA2A } from "../agents/aiSearchDispatch";
 import { handlePaymentsA2A } from "../agents/payments/workerExecutor";
+import { handleTradingA2A } from "../agents/trading-agent";
+import { createWorkerScheduledRuntime } from "../supra/supratik/adapters/workerHost";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
@@ -105,7 +107,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // #8143: browser/slack/sandbox/aisearch/payments are Worker
     // dispatch surfaces — their DO classes are retired (v21).
     const isWorkerSurface = resolution.workerHandler !== undefined && !isScreenerShell;
-    if (isScreenerShell && !getServiceUserLogin(env)) {
+    if ((isScreenerShell || resolution.workerHandler === "research") && !getServiceUserLogin(env)) {
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
         { status: 500 },
@@ -192,6 +194,21 @@ outcome = await ScreenerAgent.handleA2A(env, body);
       outcome = await handleSandboxA2A(env, body);
     } else if (resolution.workerHandler === "aisearch") {
       outcome = await handleAiSearchA2A(env, body);
+    } else if (resolution.workerHandler === "trading") {
+      outcome = await handleTradingA2A(env, getServiceUserLogin(env) ?? undefined, body);
+
+    } else if (resolution.workerHandler === "research") {
+      const { researchExecutorForLogin } = await import("../supra/suprares/core/researchExecutor");
+      const executor = researchExecutorForLogin(env, getServiceUserLogin(env) ?? undefined);
+      outcome = executor
+        ? await executor.handleA2A(body, url.origin)
+        : { text: "Agent is not configured: research" };
+    } else if (resolution.workerHandler === "scheduled") {
+      outcome = await createWorkerScheduledRuntime(env).handleA2A(
+        body,
+        url.origin,
+        auth.attribution,
+      );
     } else if (resolution.workerHandler === "payments") {
       outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {

@@ -532,7 +532,7 @@ export function Chat({ user }: { user: User }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/trading/settings/report-dispatch-hitl", {
+        const res = await fetch("/api/v2/set/report-dispatch/hitl", {
           headers: { Accept: "application/json" },
         });
         if (!res.ok) return;
@@ -586,7 +586,7 @@ export function Chat({ user }: { user: User }) {
   const handleToggleReportDispatchHitl = async (enabled: boolean) => {
     setReportDispatchHitl(enabled);
     try {
-      const res = await fetch("/api/trading/settings/report-dispatch-hitl", {
+      const res = await fetch("/api/v2/set/report-dispatch/hitl", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled }),

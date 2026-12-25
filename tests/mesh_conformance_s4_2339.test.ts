@@ -30,7 +30,7 @@
  * (tests/mesh_g6_workflow_conformance_2409.test.ts): the
  * recovery cells for OrchestratorAgent and TradingAgent are
  * IMPLEMENTED on that evidence. The two GAPs S12 left —
- * ScreenerAgent and ResearchAgent, re-dispositioned to the
+ * ScreenerAgent and ResearchExecutor, re-dispositioned to the
  * programme backlog by #2409 — were closed by the A9/A10 slices
  * (#2733 / #2761, tracker #2708): start-up recovery over each
  * class's own task ledger, terminally marking a dead
@@ -195,7 +195,7 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "ResearchAgent",
+    className: "ResearchExecutor",
     cells: {
       identity: IMPL(
         "Identity arrives per request (ResearchRunRequest.userLogin). Post-S3, explicitResearchLogin (research-agent.ts:89) refuses a missing, blank, or retired-literal login in runResearch (:496) and runDiscovery (:594); evaluateRun/refreshIdeaQuotes resolve from the caller or the run record's recorded owner and decline when neither exists. Behavioral pins: tests/mesh_identity_sweep_s3_2327.test.ts.",
@@ -230,13 +230,13 @@ const MATRIX: MatrixRow[] = [
     className: "TradingAgent",
     cells: {
       identity: IMPL(
-        "Name-derived acting identity: instanceUserLogin() (trading-agent.ts:1042) inverts tradingAgentName (:1254); the workflow door refuses a payload without userLogin (trading-trade-workflow.ts) and decideTradeApproval requires an authorizer DID. The fleet's fail-closed precedent (#1185/#291) that G8/G14 generalize from.",
+        "#8470 Worker executor: explicit login argument on every free function (executeTradingServiceForUser/handleTradingA2A/executeApprovedOrder); anonymous settle refused, workflow payload requires userLogin, decideTradeApproval requires an authorizer DID. No instance-name identity remains.",
       ),
       state: IMPL(
-        "ctx.storage KV facade plus SQLite ORM over ctx.storage.sql in-instance; config resolved per call from env.",
+        "#8470: drafts D1 mas_trades, audit D1 mas_events via resolveAgentDbBinding(env) ORM; capture blobs R2. No ctx.storage; config resolved per call from env.",
       ),
       connections: NA(
-        "No client connects and no connection surface exists; reachable via A2A dispatch and via stub RPC — since #2349 the orchestrator's chat turn is a production stub caller through the G1 door (proposals + reads, src/agents/orchestrator/meshDoors.ts), and since #2375 also through the approval door's workflow operations (start/decide).",
+        "No client connects and no connection surface exists; #8470 reachable via A2A Worker dispatch and direct door calls (proposals + reads + approval start/decide); no DO stub.",
       ),
       scheduling: NA(
         "None in the agent: its durable timing lives in TradingTradeWorkflow's 24h waitForEvent, not in any schedule of its own.",
@@ -245,13 +245,14 @@ const MATRIX: MatrixRow[] = [
         "No onStart; the recovery story is the workflow's, and S12 (#2409) pinned it against the REAL agent (tests/mesh_g6_workflow_conformance_2409.test.ts): a proposal drafts into the agent's own storage through the door; the TradingTradeWorkflow approval wait survives instance replacement (abandoned-wait model — the incarnation is discarded parked, the decision is journaled, a fresh incarnation's wait returns it) and the resumed incarnation settles through the agent's executeApprovedOrder exactly once; a commit-window replay of the settle step (execution landed, step memo lost) is refused by the shared settle core's claim-then-execute against the already-executed draft — one execution, an honest errored terminal state read back through the status door.",
         "Simulation scope: eviction is modeled at the flow/step seam (journaling step fake: instance restart + step-journal replay), not live workerd eviction. The settle refusal's error surface is genericized by the core's error classification.",
       ),
-      "sdk-state": SDK_STATE_DIVERGENT,
-      sessions: GAP(
-        "Programme backlog (re-dispositioned by #2375 — S9 landed the door caller, not a turn)",
-        "The mechanism is wired: portHooks are set lazily via tradingTurnHooks(). #2375 (S9/G4) made the chat turn the first production caller of this class's door surface — proposal → approval-workflow start → decision → settle — but that path is typed RPC from the orchestrator's turn and drives no turn ON this class, so no transcript has ever accumulated and claiming IMPLEMENTED would overclaim; NOT-APPLICABLE is barred because the hooks are set (the portHooks coherence pin below). Re-dispositioned by #2375: the GAP stays; conversion needs a slice that drives a real turn on this class.",
+      "sdk-state": NA(
+        "#8470: no agent class, no SDK state API; durable state is D1 mas_trades/mas_events + R2 captures.",
+      ),
+      sessions: NA(
+        "#8470: class retired, no portHooks, no turn, no transcript; chat reaches trading through the orchestrator door only.",
       ),
       routing: IMPL(
-        "Binding TRADING_AGENT; A2A surface trading — handleA2A at :1236 dispatching to dispatchTradingA2A, pinned by tests/trading_agent.test.ts. The orchestrator's G1 chat door (#2349, src/agents/orchestrator/meshDoors.ts) is the first production stub caller: proposals and reads, addressed per-user via tradingAgentName. Since #2375 (S9/G4) the door also carries the approval door's workflow operations — startTradeApproval starts TradingTradeWorkflow, decideTradeApproval delivers the decision with the authorizer derived server-side — while executeApprovedOrder stays workflow-called only (the settle step), never door-called.",
+        "#8470: no binding (wrangler v22 deleted_classes); A2A surface trading is a Worker handler (handleTradingA2A, explicit service login); chat door calls free functions directly with acting login; approval start/decide via TRADE_WORKFLOW binding; executeApprovedOrder workflow-called only, never door-called.",
       ),
       websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
       "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
@@ -427,7 +428,7 @@ const MATRIX: MatrixRow[] = [
       recovery: NA("Stateless per call over env configuration, so an eviction has nothing to recover."),
       "sdk-state": NA("No agent state to manage through any API."),
       sessions: IMPL(
-        "Turn-capable: portHooks are set in the constructor (aiSearchAgent.ts:86-99) mirroring ResearchAgent's — the namespace search is a model turn tool as well as a direct method (the agents/tools/ai-search pattern from the reference set), exposed through the MCP door as ai_search_agent_search (#2250).",
+        "Turn-capable: portHooks are set in the constructor (aiSearchAgent.ts:86-99) mirroring ResearchExecutor's — the namespace search is a model turn tool as well as a direct method (the agents/tools/ai-search pattern from the reference set), exposed through the MCP door as ai_search_agent_search (#2250).",
       ),
       routing: IMPL(
         "Binding AI_SEARCH_AGENT (migration v12, #2223); A2A surface aisearch (registry). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the primary path is live and the agent degrades honestly to its REST path when it is unavailable; the MCP path is deliberately unconfigured (owner decision — the instance's public endpoint is unauthenticated and unused) (registry note).",
@@ -657,7 +658,7 @@ describe("identity pins — round 1 (#2339)", () => {
   it("the S3 behavioral identity suite this matrix cites still exists with its describes", () => {
     const s3 = read(S3_SUITE);
     for (const title of [
-      "ResearchAgent identity discipline (#2327)",
+      "ResearchExecutor identity discipline (#2327)",
       "orchestrator research publish entry (#2327)",
       "PaymentsAgent budgetCheck identity (#2327)",
     ]) {
@@ -665,8 +666,8 @@ describe("identity pins — round 1 (#2339)", () => {
     }
   });
 
-  it("ResearchAgent's explicit-login guard is present (post-S3 identity cell)", () => {
-    const src = agentSource("ResearchAgent");
+  it("ResearchExecutor's explicit-login guard is present (post-S3 identity cell)", () => {
+    const src = agentSource("ResearchExecutor");
     expect(src).toContain("explicitResearchLogin");
     expect(src).toContain("Research run requires an explicit userLogin");
   });
@@ -690,11 +691,11 @@ describe("identity pins — round 1 (#2339)", () => {
     );
   });
 
-  it("TradingAgent derives its acting identity from the instance name", () => {
+  it("TradingAgent retired (#8470): explicit-login Worker executor, no instance identity", () => {
     const src = agentSource("TradingAgent");
-    expect(src).toContain("instanceUserLogin()");
-    expect(src).toContain("tradingAgentName");
-    expect(src).toContain("async handleA2A(");
+    expect(src).not.toContain("instanceUserLogin");
+    expect(src).toContain("export async function handleTradingA2A(env: Env, userLogin: string | undefined");
+    expect(src).not.toContain("class TradingAgent");
   });
 
   it("ScreenerAgent fails closed on owner identity; the tenantId residual is retired (S16): zero 'default' literals, the owner login threaded at both gather sites", () => {
@@ -721,7 +722,7 @@ describe("identity pins — round 1 (#2339)", () => {
   });
 
   it("SlackAgent's synthetic master fallback is retired (S13, #2412; #8143 Worker successor uses the fixed slack session key)", () => {
-    const src = read("src/agents/slackA2aDispatch.ts");
+    const src = read("src/supra/suprapub/doors/slackA2aDispatch.ts");
     expect(src).not.toContain("slack_agent_master");
     expect(src).toContain('SLACK_WORKER_SESSION_KEY = "slack"');
   });
@@ -754,7 +755,8 @@ describe("state pins — round 1 (#2339)", () => {
         // #7606: ScheduledAgent state arrives through the host port.
         agentSource(row.className).includes("agent.ctx?.storage") ||
         // #7530: DO-exit state lives in D1 via env.AGENT_DB.
-        agentSource(row.className).includes("env.AGENT_DB");
+        agentSource(row.className).includes("env.AGENT_DB") ||
+        agentSource(row.className).includes("resolveAgentDbBinding(env)");
       if (row.cells.state.state === "IMPLEMENTED") {
         expect(uses, row.className).toBe(true);
       } else if (row.cells.state.state === "NOT-APPLICABLE") {
@@ -851,10 +853,10 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent and ScreenerAgent (#8143)", () => {
+  it("onStart is defined by exactly OrchestratorAgent, ResearchExecutor and ScreenerAgent (#8143)", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
-      "ResearchAgent",
+      "ResearchExecutor",
       "ScreenerAgent",
     ]);
   });

@@ -331,7 +331,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     ["src/data/d1AsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "d1AsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
     ["src/services/scheduleDedupe.ts", "src/supra/supratik/doors/schedulesHandler.ts", "scheduleDedupe"],
-    ["src/services/researchScheduleGuard.ts", "src/agents/research-agent.ts", "researchScheduleGuard"],
+    ["src/services/researchScheduleGuard.ts", "src/supra/suprares/core/researchExecutor.ts", "researchScheduleGuard"],
     ["src/services/scheduledTasks.ts", "src/agents/orchestrator.ts", "scheduledTasks"],
     ["src/services/scheduledReports.ts", "src/agents/mas.ts", "scheduledReports"],
     ["src/services/scheduleWatchdog.ts", "src/agents/orchestrator.ts", "scheduleWatchdog"],

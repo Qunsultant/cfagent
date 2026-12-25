@@ -38,7 +38,7 @@ import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { createJob } from "../src/orchestrate";
-import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
+import { createSocialStoresFromEnv } from "../src/supra/suprapub/adapters/d1SocialAdapter";
 import { approveDraft } from "@supra/pub/delivery";
 import { createMemoryDryRunSink } from "@supra/pub";
 

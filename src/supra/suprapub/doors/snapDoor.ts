@@ -30,7 +30,7 @@ export interface SlackSnapDoorStub {
 export function getSlackSnapDoor(env: Env): SlackSnapDoorStub {
   // #8143: Worker executor — SlackAgent DO retired, no binding.
   const load = async () =>
-    (await import("../../../agents/slackA2aDispatch")).createSlackWorkerExecutor(env);
+    (await import("./slackA2aDispatch")).createSlackWorkerExecutor(env);
   return {
     dispatchTransactionSnap: async (tx, options) => (await load()).dispatchTransactionSnap(tx, options),
   };

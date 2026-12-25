@@ -43,7 +43,7 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
+import { createSocialStoresFromEnv } from "../src/supra/suprapub/adapters/d1SocialAdapter";
 import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
 import type { SocialDraft } from "@supra/pub";
 

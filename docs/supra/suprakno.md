@@ -96,3 +96,5 @@ separated by the `agent` column, every operation scoped by
 session id, fail-closed when `AGENT_DB` is unbound. Retention
 already prunes this table from D1. Remaining DO message writers
 (ScheduledTasksService) are named in issue #7977's PR body.
+
+NLQ is deprecated/archived (#8523) and is not a SupraKno product; Copilot+MCP through the Hono gateway replaces it.

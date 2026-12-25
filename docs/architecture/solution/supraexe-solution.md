@@ -22,3 +22,11 @@ Command classes deleted; catalog and /mcp/v2 dispatch direct.
 
 Approval ticket (#8388): ninth trading Declared Door, mcp:trade,
 HITL approval, sync; proposerDid derived server-side.
+## DO exit batch (#8470)
+
+SupraExe trading doors are Worker-direct over D1 drafts/audit
+(mas_trades/mas_events) with TradingTradeWorkflow approval via the
+binding seam. Bound DO census 4 -> 3; non-equivalence (SDK origin
+stamping, in-flight sendEvent, CAS window) tracked in #8472.
+
+SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.
