@@ -65,8 +65,8 @@ export const DEFAULT_CONFIG = "scripts/metrics/measure-startup.config.json";
 export const DEFAULT_RUNS = 5;
 export const TOP_MODULES = 10;
 
-const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
-const STUB_PATH = join(REPO_ROOT, "scripts", "measure-startup.cloudflare-stub.mjs");
+const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const STUB_PATH = join(REPO_ROOT, "scripts", "metrics", "measure-startup.cloudflare-stub.mjs");
 
 // ---------------------------------------------------------------------------
 // Pure helpers (unit-tested in tests/measure_startup_6281.test.ts)
@@ -287,7 +287,7 @@ export async function measureParseMs(bundlePath, runs) {
  */
 export async function measureImportMs(bundlePath, runs) {
   const samples = [];
-  const setupHref = pathToFileURL(join(REPO_ROOT, "scripts", "measure-startup.import-setup.mjs")).href;
+  const setupHref = pathToFileURL(join(REPO_ROOT, "scripts", "metrics", "measure-startup.import-setup.mjs")).href;
   const bundleHref = pathToFileURL(bundlePath).href;
   const code = [
     "try {",
