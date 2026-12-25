@@ -6,9 +6,7 @@
   },
   "rules": [
     {
-      "code": [
-        "src/supra/{cap}/**"
-      ],
+      "code": ["src/supra/{cap}/**"],
       "docsAll": [
         "docs/supra/{cap}.md",
         "docs/architecture/solution/{cap}-solution.md"
@@ -17,10 +15,7 @@
       "owner": "capability doc + solution doc (both required; missing solution fails named)"
     },
     {
-      "code": [
-        ".github/workflows/**",
-        "scripts/ci/**"
-      ],
+      "code": [".github/workflows/**", "scripts/ci/**"],
       "docsAny": [
         "docs/architecture/domains/infrastructure/cicd.md",
         "docs/agents/gitops.md"
@@ -29,10 +24,7 @@
       "owner": "CI/CD machinery reference / gitops rulebook"
     },
     {
-      "code": [
-        "src/config/**",
-        "config/**"
-      ],
+      "code": ["src/config/**", "config/**"],
       "docsAny": [
         "docs/supra/supraset.md",
         "docs/architecture/solution/supraset-solution.md",
@@ -44,9 +36,7 @@
       "owner": "SupraSet configuration capability"
     },
     {
-      "code": [
-        "scripts/**"
-      ],
+      "code": ["scripts/**"],
       "docsAny": [
         "docs/agents/gitops.md",
         "docs/agents/process-index.md",
@@ -61,9 +51,7 @@
         "scripts/**/generat*",
         "src/supra/supravia/**"
       ],
-      "docsAny": [
-        "docs/supra/supraway.md"
-      ],
+      "docsAny": ["docs/supra/supraway.md"],
       "id": "decision-generation",
       "owner": "SupraOps generation way / capability doc"
     },
@@ -86,22 +74,13 @@
         "src/supra/suprareg/**",
         "src/supra/supraflo/core/seeding/**"
       ],
-      "docsAny": [
-        "docs/supra/suprareg.md",
-        "docs/supra/supraflo.md"
-      ],
+      "docsAny": ["docs/supra/suprareg.md", "docs/supra/supraflo.md"],
       "id": "decision-seeds",
       "owner": "SupraReg/SupraFlo seeding docs"
     },
     {
-      "code": [
-        "src/**/gateway*",
-        "src/supra/supravia/**"
-      ],
-      "docsAny": [
-        "docs/supra/supravia.md",
-        "docs/supra/supraway.md"
-      ],
+      "code": ["src/**/gateway*", "src/supra/supravia/**"],
+      "docsAny": ["docs/supra/supravia.md", "docs/supra/supraway.md"],
       "id": "decision-gateway",
       "owner": "SupraVia gateway doc"
     },

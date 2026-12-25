@@ -29,29 +29,29 @@ CBO gateway slice, CAIO Copilot MCP-client.
 
 ## Artifact table
 
-| Artifact | Home | Owner | Generated from |
-|---|---|---|---|
-| Capability definition | `src/supra/<capability>/` | Capability owner; CTO contract | Authored once |
-| Registry entry | SupraReg | CDO pipeline | Definition |
-| Catalogue | SupraReg catalogue | CDO pipeline (#8152 module) | Definition |
-| Census | SupraOps generation | CDO pipeline (#8152 module) | Definition + tree |
-| Barrels | `src/supra/<capability>/index.ts` | CDO pipeline (#8152 module) | Definition |
-| API routes | SupraVia gateway | CTO/CBO gateway slice | Definition |
-| MCP tools | SupraVia gateway | CTO/CBO gateway slice | Definition |
-| OpenAPI document | SupraVia gateway | CTO | Definition |
-| Client types/client | SupraExp consumption | CPO collaborator | Definition |
-| Zod schemas | Capability doors | Capability owner | Drizzle table via drizzle-zod |
-| Door validation | Hono gateway | SupraVia/CTO | Zod schema (`@hono/zod-validator`) |
-| Tests | `tests/supra/<capability>/` | Capability lane; SupraIVV verdict | Definition + fixtures |
-| Documentation | `docs/supra/`, `docs/index.md` listing | Capability owner | Definition + decision register |
-| Doc-sync map | `config/doc-sync-map.json` | SupraOps | Definition (target; hand rows until generated) |
-| CI selection | SupraOps CI | SupraOps/SupraIVV | Definition + change graph |
-| Drift gate verdict | Policy Gate / CI | SupraOps; CISO invariant | Generated vs committed diff |
-| Security proof | SupraSec proof case | CISO collaborator | Definition permission fields |
-| Gateway validation schema | SupraVia gateway | CBO collaborator | Same schema object |
-| Copilot MCP-client | SupraSyn/Copilot | CAIO collaborator | MCP protocol catalogue |
-| Edge configuration | API Shield config | SupraOps; SupraSec quota | Definition |
-| Duty proof census | SupraOne daily proof | Duty lead | Census deltas |
+| Artifact                  | Home                                   | Owner                             | Generated from                                 |
+| ------------------------- | -------------------------------------- | --------------------------------- | ---------------------------------------------- |
+| Capability definition     | `src/supra/<capability>/`              | Capability owner; CTO contract    | Authored once                                  |
+| Registry entry            | SupraReg                               | CDO pipeline                      | Definition                                     |
+| Catalogue                 | SupraReg catalogue                     | CDO pipeline (#8152 module)       | Definition                                     |
+| Census                    | SupraOps generation                    | CDO pipeline (#8152 module)       | Definition + tree                              |
+| Barrels                   | `src/supra/<capability>/index.ts`      | CDO pipeline (#8152 module)       | Definition                                     |
+| API routes                | SupraVia gateway                       | CTO/CBO gateway slice             | Definition                                     |
+| MCP tools                 | SupraVia gateway                       | CTO/CBO gateway slice             | Definition                                     |
+| OpenAPI document          | SupraVia gateway                       | CTO                               | Definition                                     |
+| Client types/client       | SupraExp consumption                   | CPO collaborator                  | Definition                                     |
+| Zod schemas               | Capability doors                       | Capability owner                  | Drizzle table via drizzle-zod                  |
+| Door validation           | Hono gateway                           | SupraVia/CTO                      | Zod schema (`@hono/zod-validator`)             |
+| Tests                     | `tests/supra/<capability>/`            | Capability lane; SupraIVV verdict | Definition + fixtures                          |
+| Documentation             | `docs/supra/`, `docs/index.md` listing | Capability owner                  | Definition + decision register                 |
+| Doc-sync map              | `config/doc-sync-map.json`             | SupraOps                          | Definition (target; hand rows until generated) |
+| CI selection              | SupraOps CI                            | SupraOps/SupraIVV                 | Definition + change graph                      |
+| Drift gate verdict        | Policy Gate / CI                       | SupraOps; CISO invariant          | Generated vs committed diff                    |
+| Security proof            | SupraSec proof case                    | CISO collaborator                 | Definition permission fields                   |
+| Gateway validation schema | SupraVia gateway                       | CBO collaborator                  | Same schema object                             |
+| Copilot MCP-client        | SupraSyn/Copilot                       | CAIO collaborator                 | MCP protocol catalogue                         |
+| Edge configuration        | API Shield config                      | SupraOps; SupraSec quota          | Definition                                     |
+| Duty proof census         | SupraOne daily proof                   | Duty lead                         | Census deltas                                  |
 
 ## Invariants
 
