@@ -145,7 +145,7 @@ const baseCtx = (
     // Issue #6355 - the feed/enrich stages now run for real (their steps
     // carry userLogin), so the fixture provides the agent the production
     // route always has, with an empty feed/enrich.
-    getResearchAgent: vi.fn(() => ({
+    getResearchExecutor: vi.fn(() => ({
       runFeedStage: async (input: { runId?: string }) => ({
         runId: input.runId ?? "r1",
         asOf: new Date().toISOString(),
@@ -374,21 +374,21 @@ describe("screener + research behavior (extraction #378)", () => {
   });
 
   it("GET /research/latest returns a null latest when no agent is configured", async () => {
-    const ctx = baseCtx({ getResearchAgent: vi.fn(() => null) });
+    const ctx = baseCtx({ getResearchExecutor: vi.fn(() => null) });
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/research/latest"), urlOf("/research/latest"), "/research/latest", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ latest: null });
   });
 
-  it("GET /research/settings returns 503 when the ResearchAgent binding is missing", async () => {
-    const ctx = baseCtx({ getResearchAgent: vi.fn(() => null) });
+  it("GET /research/settings returns 503 when the ResearchExecutor binding is missing", async () => {
+    const ctx = baseCtx({ getResearchExecutor: vi.fn(() => null) });
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/research/settings"), urlOf("/research/settings"), "/research/settings", "s1");
     expect((res as Response).status).toBe(503);
   });
 
   it("POST /research/settings saves through the agent", async () => {
     const saveConfig = vi.fn(async (p: any) => ({ ok: true, saved: p }));
-    const ctx = baseCtx({ getResearchAgent: vi.fn(() => ({ saveConfig }) as any) });
+    const ctx = baseCtx({ getResearchExecutor: vi.fn(() => ({ saveConfig }) as any) });
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/settings", { pmccEnabled: false }), urlOf("/research/settings"), "/research/settings", "s1");
     expect((res as Response).status).toBe(200);
     expect(saveConfig).toHaveBeenCalledWith({ pmccEnabled: false });
@@ -396,7 +396,7 @@ describe("screener + research behavior (extraction #378)", () => {
 
   it("POST /research/evaluate requires runId and otherwise returns the evaluation", async () => {
     const evaluateRun = vi.fn(async () => ({ score: 0.9 }));
-    const ctx = baseCtx({ getResearchAgent: vi.fn(() => ({ evaluateRun }) as any) });
+    const ctx = baseCtx({ getResearchExecutor: vi.fn(() => ({ evaluateRun }) as any) });
     const bad = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/evaluate", {}), urlOf("/research/evaluate"), "/research/evaluate", "s1");
     expect((bad as Response).status).toBe(400);
     const good = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/evaluate", { runId: "r1" }), urlOf("/research/evaluate"), "/research/evaluate", "s1");
