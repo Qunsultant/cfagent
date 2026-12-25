@@ -104,12 +104,11 @@ describe("A2A resolution map (#2223 slice 1)", () => {
     }
   });
 
-  it("scheduled resolves to SCHEDULED_AGENT on the live \"default\" instance", () => {
-    // SURVEY §1.4: the bare name would seed DEFAULT_SCHEDULES in a
-    // virgin instance and serve plausible-looking wrong state.
+  it("scheduled is a Worker surface (#8473): workerHandler, no binding, no instance", () => {
     const resolution = resolveA2AAgent("scheduled");
-    expect(resolution!.binding).toBe("SCHEDULED_AGENT");
-    expect(resolveA2AInstanceName(resolution!, "scheduled", {} as never)).toBe("default");
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("scheduled");
+    expect(resolution!.instanceName).toBeUndefined();
   });
 
   it("trading is a Worker surface (#8470): workerHandler, no binding, no instance", () => {
@@ -206,11 +205,12 @@ describe("A2A dispatcher resolves through the map (#2223 slice 1)", () => {
     ]);
   });
 
-  it("scheduled lands on the \"default\" instance, never the seeded bare name", async () => {
-    const { env, idFromNameCalls } = makeA2aEnv();
+  it("scheduled dispatches in the Worker (#8473): no DO instance resolved", async () => {
+    const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
     const res = await handleA2A(postA2a("/a2a/scheduled", "test-token"), env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "SCHEDULED_AGENT", name: "default" }]);
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
   it("trading dispatches in the Worker (#8470): no DO instance resolved", async () => {
