@@ -109,10 +109,18 @@ export async function handleBrokerScreenerWorkerRoutes(
     envParam === "paper" || envParam === "live" ? envParam : undefined;
 
   if (subPath === "/watchlists" || subPath.startsWith("/watchlists/")) {
-    const res = await handleWatchlistsRoutes(undefined, undefined, {
+    const res = await handleWatchlistsRoutes(
+      undefined,
+      undefined,
+      {
         env,
         requestedEnv,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+      },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
@@ -121,9 +129,17 @@ export async function handleBrokerScreenerWorkerRoutes(
     // ("no research pipeline is bound") until #6892 binds the
     // engine path; latest/history answer honest empty; settings /
     // evaluate 503 named. No DO fallback, no fabricated run.
-    const res = await handleScreenerResearchRoutes(undefined, undefined, {
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      {
         env,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+      },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
@@ -133,16 +149,35 @@ export async function handleBrokerScreenerWorkerRoutes(
     // reads the Durable Object options:last_runs key. A named 503 is
     // honest until the D1 store move lands; `/api/options/flows/*`
     // remains owned by handleTradingApproveRoutes in server.ts.
-    return Response.json({
-      error: "Options runs are not available from D1 yet.",
-      code: "OPTIONS_RUNS_D1_STORE_UNAVAILABLE",
-    }, { status: 503 });
+    return Response.json(
+      {
+        error: "Options runs are not available from D1 yet.",
+        code: "OPTIONS_RUNS_D1_STORE_UNAVAILABLE",
+      },
+      { status: 503 },
+    );
   }
 
   if (subPath === "/market-data" || subPath.startsWith("/market-data/")) {
-    const quoteRes = await handleMarketDataQuoteResearchRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const quoteRes = await handleMarketDataQuoteResearchRoutes(
+      undefined,
+      undefined,
+      { env, audit: auditFn },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (quoteRes) return quoteRes;
-    const compareRes = await handleMarketDataCompareScreenRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const compareRes = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      { env, audit: auditFn },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (compareRes) return compareRes;
     // The stock screen is the generated SupraRes door
     // (POST|GET /api/v2/screener/screens) — no legacy screen
@@ -150,7 +185,15 @@ export async function handleBrokerScreenerWorkerRoutes(
   }
 
   if (subPath === "/integrations" || subPath.startsWith("/integrations/")) {
-    const res = await handleTradingIntegrationsRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const res = await handleTradingIntegrationsRoutes(
+      undefined,
+      undefined,
+      { env, audit: auditFn },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
@@ -166,7 +209,15 @@ export async function handleBrokerScreenerWorkerRoutes(
   }
 
   if (subPath === "/broker/screen") {
-    const res = await handleBrokerScreenRoutes(undefined, undefined, { env }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const res = await handleBrokerScreenRoutes(
+      undefined,
+      undefined,
+      { env },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
@@ -177,13 +228,37 @@ export async function handleBrokerScreenerWorkerRoutes(
     subPath === "/environment" ||
     subPath.startsWith("/environment/")
   ) {
-    const optRes = await handleEtradeOptionsRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const optRes = await handleEtradeOptionsRoutes(
+      undefined,
+      undefined,
+      { env, requestedEnv, audit: auditFn } as never,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (optRes) return optRes;
 
-    const brokerRes = await handleEtradeBrokerRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const brokerRes = await handleEtradeBrokerRoutes(
+      undefined,
+      undefined,
+      { env, requestedEnv, audit: auditFn } as never,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (brokerRes) return brokerRes;
 
-    const actRes = await handleEtradeBrokerActivityRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const actRes = await handleEtradeBrokerActivityRoutes(
+      undefined,
+      undefined,
+      { env, requestedEnv, audit: auditFn } as never,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (actRes) return actRes;
   }
 

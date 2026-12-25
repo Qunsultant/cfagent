@@ -124,10 +124,7 @@ import {
 // never an inline literal. The shared 401 body is the one
 // exception, deliberately: it belongs to unauthenticatedResponse()
 // (shared by every route) and S2 must not fork it.
-import {
-  KNOWLEDGE_ERROR_CATALOG,
-  KnowledgeErrorCode,
-} from "../../../aspects/errorCodes";
+import { KNOWLEDGE_ERROR_CATALOG, KnowledgeErrorCode } from "../../../aspects/errorCodes";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
@@ -180,22 +177,26 @@ export interface KnowledgeCorpusRouteDeps {
    * Optional so older callers keep working; without it the
    * recording degrades to a no-op, never to a changed response.
    */
-  getOrm?: () => {
-    events?: { create?: unknown; findMany?: unknown };
-  } | null | undefined;
+  getOrm?: () =>
+    | {
+        events?: { create?: unknown; findMany?: unknown };
+      }
+    | null
+    | undefined;
 }
 
 /** Seed-manifest entries, mapped to the corpus module's entry shape. */
-const SEED_MANIFEST_ENTRIES = (
-  seedManifest as unknown as {
-    entries?: Array<Record<string, unknown>>;
-  }
-).entries?.map((e) => ({
-  title: typeof e.title === "string" ? e.title : "",
-  category: typeof e.category === "string" ? e.category : "",
-  sha256: typeof e.sha256 === "string" ? e.sha256 : null,
-  fetchStatus: typeof e.fetchStatus === "string" ? e.fetchStatus : undefined,
-})) ?? [];
+const SEED_MANIFEST_ENTRIES =
+  (
+    seedManifest as unknown as {
+      entries?: Array<Record<string, unknown>>;
+    }
+  ).entries?.map((e) => ({
+    title: typeof e.title === "string" ? e.title : "",
+    category: typeof e.category === "string" ? e.category : "",
+    sha256: typeof e.sha256 === "string" ? e.sha256 : null,
+    fetchStatus: typeof e.fetchStatus === "string" ? e.fetchStatus : undefined,
+  })) ?? [];
 
 function badRequest(message: string): Response {
   return Response.json({ success: false, error: message }, { status: 400 });
@@ -212,7 +213,7 @@ function badRequest(message: string): Response {
 async function recordCorpusSyncOutcome(
   deps: KnowledgeCorpusRouteDeps,
   sessionId: string,
-  input: Omit<ScheduledJobOutcomeInput, "job">
+  input: Omit<ScheduledJobOutcomeInput, "job">,
 ): Promise<void> {
   try {
     await recordScheduledJobOutcome(
@@ -229,10 +230,10 @@ async function recordCorpusSyncOutcome(
           });
         },
         threshold: resolveScheduledJobAlertThreshold(
-          deps.env as unknown as Record<string, unknown>
+          deps.env as unknown as Record<string, unknown>,
         ),
       },
-      { job: "corpus-sync", ...input }
+      { job: "corpus-sync", ...input },
     );
   } catch {
     // Observation never fails the response.
@@ -243,7 +244,7 @@ async function recordCorpusSyncOutcome(
 function corpusSyncTrigger(deps: KnowledgeCorpusRouteDeps, request: Request): JobOutcomeTrigger {
   const attribution = resolveActorAttribution(
     request.headers,
-    getServiceUserLogin(deps.env as unknown as Parameters<typeof getServiceUserLogin>[0])
+    getServiceUserLogin(deps.env as unknown as Parameters<typeof getServiceUserLogin>[0]),
   );
   return attribution.actorKind === "background" ? "scheduled" : "manual";
 }
@@ -264,7 +265,7 @@ const CORPUS_SYNC_INCOMPLETE_CODE = "corpus_sync_incomplete";
 async function recordCorpusSyncRun(
   deps: KnowledgeCorpusRouteDeps,
   request: Request,
-  result: CorpusSyncResult
+  result: CorpusSyncResult,
 ): Promise<void> {
   if (!resolveAgentDbBinding(deps.env)) return;
   try {
@@ -272,19 +273,15 @@ async function recordCorpusSyncRun(
     let present = 0;
     for (const entry of result.integrity.entries) {
       if (entry.status === "present") present += 1;
-      const key =
-        entry.bucketKey ?? `manifest:${entry.category}:${entry.title}`;
+      const key = entry.bucketKey ?? `manifest:${entry.category}:${entry.title}`;
       deliveryStates[`integrity:${key}`] = entry.status;
     }
     for (const item of result.corpusIndex.items) {
       deliveryStates[`index:${item.bucketKey}`] =
-        item.state === "failed" && item.reason
-          ? `failed:${item.reason}`
-          : item.state;
+        item.state === "failed" && item.reason ? `failed:${item.reason}` : item.state;
     }
     const failed = !result.completed;
-    const partial =
-      !failed && (!result.integrity.ok || result.corpusIndex.failed > 0);
+    const partial = !failed && (!result.integrity.ok || result.corpusIndex.failed > 0);
     // Issue #6101 — the outcome folds directly onto D1 (no DO
     // row, no projection); best-effort, never fails the corpus
     // sync. An unbound ledger is the named error, logged by the
@@ -350,7 +347,8 @@ export async function handleKnowledgeCorpusRoutes(
         // No catalog code here: the 401 body is the SHARED
         // unauthenticatedResponse(), not an S2 catalog entry.
         structuredLog.warn("knowledgeCorpus.knowledge_file_denied_unauthenticated", {
-          message: "[knowledgeServing] denied GET /knowledge/file status=401 reason=unauthenticated",
+          message:
+            "[knowledgeServing] denied GET /knowledge/file status=401 reason=unauthenticated",
           status: 401,
           reason: "unauthenticated",
         });
@@ -364,7 +362,9 @@ export async function handleKnowledgeCorpusRoutes(
           code: KnowledgeErrorCode.SERVING_KEY_REQUIRED,
           reason: "missing",
         });
-        return badRequest(KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_KEY_REQUIRED].defaultMessage);
+        return badRequest(
+          KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_KEY_REQUIRED].defaultMessage,
+        );
       }
       const parsed = parseKnowledgeBucketKey(key);
       if (!parsed) {
@@ -374,13 +374,15 @@ export async function handleKnowledgeCorpusRoutes(
           code: KnowledgeErrorCode.SERVING_KEY_INVALID,
           reason: "malformed",
         });
-        return badRequest(KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_KEY_INVALID].defaultMessage);
+        return badRequest(
+          KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_KEY_INVALID].defaultMessage,
+        );
       }
       const doc = await getKnowledgeDoc(
         deps.env,
-        (deps.storage as any),
+        deps.storage as any,
         deps.userLogin,
-        `knowledge:${parsed.category}:${parsed.sha256}`
+        `knowledge:${parsed.category}:${parsed.sha256}`,
       );
       if (!doc) {
         structuredLog.warn("knowledgeCorpus.knowledge_file_denied_not_found", {
@@ -391,8 +393,11 @@ export async function handleKnowledgeCorpusRoutes(
           shaPrefix: parsed.sha256.slice(0, 12),
         });
         return Response.json(
-          { success: false, error: KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_NOT_FOUND].defaultMessage },
-          { status: 404 }
+          {
+            success: false,
+            error: KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_NOT_FOUND].defaultMessage,
+          },
+          { status: 404 },
         );
       }
       structuredLog.info("knowledgeCorpus.knowledge_file_served", {
@@ -425,8 +430,11 @@ export async function handleKnowledgeCorpusRoutes(
         error: message,
       });
       return Response.json(
-        { success: false, error: KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_FAILED].defaultMessage },
-        { status: 500 }
+        {
+          success: false,
+          error: KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_FAILED].defaultMessage,
+        },
+        { status: 500 },
       );
     }
   }
@@ -441,7 +449,7 @@ export async function handleKnowledgeCorpusRoutes(
     try {
       const report = await runCorpusIntegrityCheck({
         manifest: SEED_MANIFEST_ENTRIES,
-        recordStore: (deps.storage as any),
+        recordStore: deps.storage as any,
         bucket: createBlobStore(deps.env),
       });
       structuredLog.info("knowledgeCorpus.integrity_get_completed", {
@@ -459,7 +467,7 @@ export async function handleKnowledgeCorpusRoutes(
       });
       return Response.json(
         { success: false, error: "Failed to run corpus integrity check." },
-        { status: 500 }
+        { status: 500 },
       );
     }
   }
@@ -500,7 +508,7 @@ export async function handleKnowledgeCorpusRoutes(
       } catch {
         return badRequest("Field 'contentBase64' is not valid base64.");
       }
-      const result = await putKnowledgeDoc(deps.env, (deps.storage as any), deps.userLogin, {
+      const result = await putKnowledgeDoc(deps.env, deps.storage as any, deps.userLogin, {
         title,
         category: category as KnowledgeCategory,
         sourceUrl,
@@ -538,7 +546,7 @@ export async function handleKnowledgeCorpusRoutes(
               : "failed",
           },
         },
-        { status: result.idempotent ? 200 : 201 }
+        { status: result.idempotent ? 200 : 201 },
       );
     } catch (err) {
       if (err instanceof KnowledgeCorpusError) {
@@ -550,7 +558,7 @@ export async function handleKnowledgeCorpusRoutes(
       });
       return Response.json(
         { success: false, error: "Failed to ingest knowledge document." },
-        { status: 500 }
+        { status: 500 },
       );
     }
   }
@@ -569,8 +577,7 @@ export async function handleKnowledgeCorpusRoutes(
     // fired, guard-skipped, or honestly unable to run — records
     // its outcome in the system sink; only an actual run adds a
     // #1333 run row. Recording never changes the responses below.
-    const traceId =
-      parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
+    const traceId = parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
     if (!resolveAgentDbBinding(deps.env)) {
       await recordCorpusSyncOutcome(deps, sessionId, {
         outcome: "skipped",
@@ -586,7 +593,7 @@ export async function handleKnowledgeCorpusRoutes(
     const settings = createSettingsPort(resolveAgentDbBinding(deps.env));
     const decision = shouldFireCorpusSyncTick(
       new Date(),
-      await settings.get(CORPUS_SYNC_LAST_RUN_KEY)
+      await settings.get(CORPUS_SYNC_LAST_RUN_KEY),
     );
     if (!decision.fire) {
       await recordCorpusSyncOutcome(deps, sessionId, {
@@ -603,7 +610,7 @@ export async function handleKnowledgeCorpusRoutes(
     }
     const result = await runCorpusSync({
       manifest: SEED_MANIFEST_ENTRIES,
-      recordStore: (deps.storage as any),
+      recordStore: deps.storage as any,
       bucket: createBlobStore(deps.env),
       // Issue #3345: sync also backfills the corpus items-API
       // bridge — per-item indexing state rides the sync result
@@ -615,7 +622,7 @@ export async function handleKnowledgeCorpusRoutes(
       corpusIndex: () =>
         runCorpusAiSearchIndexBackfill(deps.env, {
           manifest: SEED_MANIFEST_ENTRIES,
-          recordStore: (deps.storage as any),
+          recordStore: deps.storage as any,
           bucket: createBlobStore(deps.env),
         }),
     });
@@ -631,7 +638,7 @@ export async function handleKnowledgeCorpusRoutes(
             outcome: "failed",
             traceId,
             errorCode: CORPUS_SYNC_INCOMPLETE_CODE,
-          }
+          },
     );
     await recordCorpusSyncRun(deps, request, result);
     return Response.json({ success: true, ...result });

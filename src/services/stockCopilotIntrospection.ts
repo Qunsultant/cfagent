@@ -20,9 +20,7 @@
  */
 
 import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
-import {
-  resolveCopilotTradingSelection,
-} from "../agents/copilotTradingMode";
+import { resolveCopilotTradingSelection } from "../agents/copilotTradingMode";
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { createD1IndexListStore } from "../data/d1IndexListAdapter";
@@ -35,26 +33,17 @@ import type {
 } from "../data/stockCopilotStorePorts";
 import type { SettingsReader } from "../data/settingsReadPorts";
 import type { Env } from "../types";
-import {
-  DEFAULT_COPILOT_STRATEGIES,
-  copilotUniverseFromEnv,
-} from "./stockCopilot";
+import { DEFAULT_COPILOT_STRATEGIES, copilotUniverseFromEnv } from "./stockCopilot";
 import {
   resolveCopilotUniverse,
   resolveCopilotUniverseFull,
   resolveCopilotUniversePreset,
   resolveCopilotStrategies,
 } from "./stockCopilotConfiguration";
-import {
-  resolveCopilotSessions,
-  type CopilotSessionId,
-} from "./stockCopilotSessions";
+import { resolveCopilotSessions, type CopilotSessionId } from "./stockCopilotSessions";
 import { resolveCopilotCadence } from "./stockCopilotCadence";
 import { resolveCopilotExecutionMode } from "./stockCopilotExecutionMode";
-import {
-  latestCopilotCycleLedgerRow,
-  parseCopilotCycleOutcome,
-} from "./stockCopilotLedger";
+import { latestCopilotCycleLedgerRow, parseCopilotCycleOutcome } from "./stockCopilotLedger";
 import {
   resolveStockCopilotRsiMode,
   resolveStockCopilotRsiModeState,
@@ -165,7 +154,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       stage: 1,
       name: "FEED",
       title: "Stage 1: Feed (Market Ingestion & Universe Selection)",
-      description: "Ingests real-time bars, quotes, and market feeds across regular and extended sessions.",
+      description:
+        "Ingests real-time bars, quotes, and market feeds across regular and extended sessions.",
       tools: [
         {
           name: "get_trading_quote",
@@ -174,7 +164,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
         },
         {
           name: "feed_jobs",
-          description: "Scheduled and ad-hoc feed ingestion jobs for NASDAQ-100, Yahoo, and Alpaca.",
+          description:
+            "Scheduled and ad-hoc feed ingestion jobs for NASDAQ-100, Yahoo, and Alpaca.",
           role: "Bulk universe feed synchronization.",
         },
       ],
@@ -183,7 +174,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       stage: 2,
       name: "ENRICH",
       title: "Stage 2: Enrich (Technical Indicators & Signals)",
-      description: "Calculates technical momentum indicators (SMA, RSI, MACD, Bollinger Bands) and unusual flow.",
+      description:
+        "Calculates technical momentum indicators (SMA, RSI, MACD, Bollinger Bands) and unusual flow.",
       tools: [
         {
           name: "technical_indicators",
@@ -201,7 +193,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       stage: 3,
       name: "ANALYZE",
       title: "Stage 3: Analyze (Pattern Scoring & CVaR Risk)",
-      description: "Scores candidate setups against trading strategies and applies mathematical portfolio risk sizing.",
+      description:
+        "Scores candidate setups against trading strategies and applies mathematical portfolio risk sizing.",
       tools: [
         {
           name: SCREENER_SCREEN_RUN_MCP_TOOL,
@@ -210,7 +203,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
         },
         {
           name: "cvar_optimizer",
-          description: "Conditional Value at Risk (CVaR) mathematical optimization and position sizing.",
+          description:
+            "Conditional Value at Risk (CVaR) mathematical optimization and position sizing.",
           role: "Strict downside risk protection.",
         },
       ],
@@ -219,7 +213,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       stage: 4,
       name: "GENERATE",
       title: "Stage 4: Generate (Execution & Bracket Orders)",
-      description: "Constructs atomic parent orders with automatic take-profit (+10%) and stop-loss (-5%) brackets.",
+      description:
+        "Constructs atomic parent orders with automatic take-profit (+10%) and stop-loss (-5%) brackets.",
       tools: [
         {
           name: "propose_trade",
@@ -237,7 +232,8 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       stage: 5,
       name: "DELIVER",
       title: "Stage 5: Deliver (Audit Ledgers, Telemetry & Reports)",
-      description: "Records trade lifecycle in Durable Object SQLite ledgers and delivers multi-channel telemetry.",
+      description:
+        "Records trade lifecycle in Durable Object SQLite ledgers and delivers multi-channel telemetry.",
       tools: [
         {
           name: "stock_copilot_status",
@@ -339,7 +335,8 @@ export function synthesizeCapabilityProposals(params: {
   if (params.strategies.length <= 5) {
     proposals.push({
       gapId: "GAP_STRATEGY_SYNTHESIS_SANDBOX",
-      title: "Autonomous Strategy Research & Sandboxed Backtesting (via SandboxAgent & BrowserAgent)",
+      title:
+        "Autonomous Strategy Research & Sandboxed Backtesting (via SandboxAgent & BrowserAgent)",
       diagnosis:
         "The loop currently relies on 4 generic pattern strategies (SMA, RSI, Mean Reversion, Breakout), missing regime-specific edge in choppy or mean-reverting markets.",
       neededCapabilities: [
@@ -465,11 +462,9 @@ export async function introspectStockCopilot(
   // refusals (feed stats, not the liveness proof). A context
   // without a bound D1 ledger keeps today's read (#6101).
   const lastCycle = env?.AGENT_DB
-    ? (await latestCopilotCycleLedgerRow(createJobRunRecordAdapter(env))) ?? null
+    ? ((await latestCopilotCycleLedgerRow(createJobRunRecordAdapter(env))) ?? null)
     : null;
-  const lastCycleStatus = lastCycle
-    ? parseCopilotCycleOutcome(lastCycle)
-    : null;
+  const lastCycleStatus = lastCycle ? parseCopilotCycleOutcome(lastCycle) : null;
 
   // 3. Assemble 5-stage pipeline tool mappings
   const pipeline = buildPipelineStageCatalog();
@@ -562,7 +557,10 @@ export async function introspectStockCopilot(
     `- **Critic Assessment:** ${criticSummary}`,
     `**Key Learnings from Recent Cycles:**`,
     ...learnings.map((l) => `- ${l}`),
-    adaptationRecommendations.length > 0 ? `\n**Optimization Recommendations:**\n` + adaptationRecommendations.map((r) => `- ${r}`).join("\n") : "",
+    adaptationRecommendations.length > 0
+      ? `\n**Optimization Recommendations:**\n` +
+        adaptationRecommendations.map((r) => `- ${r}`).join("\n")
+      : "",
     ``,
     `---`,
     ``,
@@ -584,7 +582,9 @@ export async function introspectStockCopilot(
         : `  - *Governed Option:* ${p.governedPathway.actionablePlan}`,
       ``,
     ]),
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return {
     ok: true,
@@ -762,16 +762,18 @@ export async function remediatePlatformGaps(params: {
       action: "resolve_job_stagnation",
       target: "async_jobs",
       status: "success",
-      details: reapedCount > 0
-        ? `Auto-healed ${reapedCount} stagnant async job(s) stuck in running state. Cleared DO-SQLite execution locks.`
-        : "Checked DO-SQLite async job ledger; no job was past the 5-minute stall threshold.",
+      details:
+        reapedCount > 0
+          ? `Auto-healed ${reapedCount} stagnant async job(s) stuck in running state. Cleared DO-SQLite execution locks.`
+          : "Checked DO-SQLite async job ledger; no job was past the 5-minute stall threshold.",
     });
   } else {
     actions.push({
       action: "resolve_job_stagnation",
       target: "async_jobs",
       status: "skipped",
-      details: "Not run: this remediation does not read the DO-SQLite async job ledger, clear execution locks, or verify multi-broker execution endpoints or market data ingestion pathways. Stuck runs are covered by the stale-async-job sweep (#3784) and the run bridge (#3787), not by this step.",
+      details:
+        "Not run: this remediation does not read the DO-SQLite async job ledger, clear execution locks, or verify multi-broker execution endpoints or market data ingestion pathways. Stuck runs are covered by the stale-async-job sweep (#3784) and the run bridge (#3787), not by this step.",
     });
   }
 
@@ -781,7 +783,8 @@ export async function remediatePlatformGaps(params: {
     action: "verify_payment_budget",
     target: "tool_openaimp_get_payment_budget",
     status: "skipped",
-    details: "Not run: this remediation does not call tool_openaimp_get_payment_budget or tool_openaimp_check_payment_budget, so no BudgetGuard allowance was verified.",
+    details:
+      "Not run: this remediation does not call tool_openaimp_get_payment_budget or tool_openaimp_check_payment_budget, so no BudgetGuard allowance was verified.",
   });
 
   // 4. Scheduled Goals & Cadence Assurance — not verified by
@@ -790,7 +793,8 @@ export async function remediatePlatformGaps(params: {
     action: "configure_scheduled_goals",
     target: "scheduled_tasks",
     status: "skipped",
-    details: "Not run: this remediation does not read scheduled goals or affirm any cadence. Feed datasets are produced by the per-job Think scheduled tasks (one `pipeline-job:` task per feed job, monthly); their firings are visible in the Job outcomes feed.",
+    details:
+      "Not run: this remediation does not read scheduled goals or affirm any cadence. Feed datasets are produced by the per-job Think scheduled tasks (one `pipeline-job:` task per feed job, monthly); their firings are visible in the Job outcomes feed.",
   });
 
   const architectureGrounding =
@@ -802,8 +806,7 @@ export async function remediatePlatformGaps(params: {
     "",
     "### 🚀 Executed Actions:",
     ...actions.map(
-      (a) =>
-        `- **[${a.status.toUpperCase()}] ${a.action}** (${a.target}): ${a.details}`,
+      (a) => `- **[${a.status.toUpperCase()}] ${a.action}** (${a.target}): ${a.details}`,
     ),
     "",
     "### 🏛️ Architecture Verification:",

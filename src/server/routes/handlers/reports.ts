@@ -30,10 +30,7 @@ import {
   canonicalResearchWebhookBody,
   type ScheduledReportHit,
 } from "../../../services/scheduledReports";
-import {
-  type SettingsChangeNotifier,
-  type SlackDeliveryEnv,
-} from "@supra/pub";
+import { type SettingsChangeNotifier, type SlackDeliveryEnv } from "@supra/pub";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import {
   runCanonicalIndexBackfillPage,
@@ -114,9 +111,12 @@ export interface ReportsRouteDeps {
    * Optional so older callers keep working; without it the
    * recording degrades to a no-op, never to a changed response.
    */
-  getOrm?: () => {
-    events?: { create?: unknown; findMany?: unknown };
-  } | null | undefined;
+  getOrm?: () =>
+    | {
+        events?: { create?: unknown; findMany?: unknown };
+      }
+    | null
+    | undefined;
   /**
    * Issue #3471: after a tenant provider (broker) selection write
    * commits, notify the caller's own orchestrator instance through
@@ -147,7 +147,7 @@ export interface ReportsRouteDeps {
     payloadJson: string,
     reportId?: string | null,
     /** Issue #2664: the login creating the hold. */
-    createdBy?: string | null
+    createdBy?: string | null,
   ): string | Promise<string>;
   /** Issue #1123 S5c: resubmit a held screener follow-up delivery on
    *  approval (the resubmitted job carries the approval marker). */
@@ -160,17 +160,17 @@ export interface ReportsRouteDeps {
       parentJobId?: string;
       displayName?: string;
     },
-    confirmationId: string
+    confirmationId: string,
   ) => Promise<boolean>;
   confirmationDeliveryMeta?(row: any): { recipient?: string };
   deliverStoredReportEmail?(
     reportId: string,
     recipient: string,
-    userLogin: string
+    userLogin: string,
   ): Promise<"sent" | "missing" | "failed">;
   deliverStoredReportWebhook?(
     reportId: string,
-    userLogin: string
+    userLogin: string,
   ): Promise<{
     outcome: "sent" | "missing" | "failed";
     result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean };
@@ -180,22 +180,22 @@ export interface ReportsRouteDeps {
     title: string,
     fileName: string,
     attachmentBase64: string,
-    userLogin: string
+    userLogin: string,
   ): Promise<boolean>;
   sendReportWebhook?(
     title: string,
     query: string,
     sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
-    userLogin: string
+    userLogin: string,
   ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }>;
   storeResearchReportCanonicalAsync?(
     bodyJson: string,
-    meta: { title: string; summary: string; userLogin?: string }
+    meta: { title: string; summary: string; userLogin?: string },
   ): Promise<{ reportId: string; generationId: string } | null>;
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): void;
   /** #7577: the D1-backed report-confirmation TTL (managed setting, default 24h) */
   reportConfirmationTtlMs?(): Promise<number>;
@@ -207,7 +207,8 @@ export interface ReportsRouteDeps {
    * mount (creation is D1-first too). The DO ports below are the
    * fallback only when AGENT_DB is unbound and this store is null.
    */
-  reportConfirmationStore?: import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
+  reportConfirmationStore?:
+    import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
 }
 
 /**
@@ -221,7 +222,7 @@ export interface ReportsRouteDeps {
  * approved-confirmation marker, and reports success.
  */
 export function makeSubmitFollowupDelivery(
-  submitAsyncJob: (job: AsyncJobSubmission) => Promise<unknown>
+  submitAsyncJob: (job: AsyncJobSubmission) => Promise<unknown>,
 ): NonNullable<ReportsRouteDeps["submitFollowupDelivery"]> {
   return async (delivery, confirmationId) => {
     await submitAsyncJob({
@@ -256,7 +257,7 @@ export function makeSubmitFollowupDelivery(
 async function recordReportsBackfillOutcome(
   deps: ReportsRouteDeps,
   sessionId: string,
-  input: Omit<ScheduledJobOutcomeInput, "job">
+  input: Omit<ScheduledJobOutcomeInput, "job">,
 ): Promise<void> {
   try {
     await recordScheduledJobOutcome(
@@ -272,11 +273,9 @@ async function recordReportsBackfillOutcome(
             text,
           });
         },
-        threshold: resolveScheduledJobAlertThreshold(
-          (deps.env ?? {}) as Record<string, unknown>
-        ),
+        threshold: resolveScheduledJobAlertThreshold((deps.env ?? {}) as Record<string, unknown>),
       },
-      { job: "reports-index-backfill", ...input }
+      { job: "reports-index-backfill", ...input },
     );
   } catch {
     // Observation never fails the response.
@@ -302,91 +301,93 @@ export async function handleReportsRoutes(
   // metadata (file names/links, never payload bytes). Expired rows are
   // marked expired with an audit row — mirroring the confirm path —
   // so they leave the queue instead of lingering past their window.
-/**
- * Issue #7146 (Gap 4b) — one pending-confirmation row (DO or D1
- * store — same projection) as the queue item the client renders.
- * Shared by the DO path and the D1 path below so the two stores
- * cannot drift apart in shape.
- */
-function pendingConfirmationToItem(
-  row: { id: string; kind: string; payload_json: string; created_at: string },
-  ttlMs: number,
-) {
-  let payload: any = {};
-  try {
-    payload = JSON.parse(String(row.payload_json));
-  } catch {
-    payload = {};
+  /**
+   * Issue #7146 (Gap 4b) — one pending-confirmation row (DO or D1
+   * store — same projection) as the queue item the client renders.
+   * Shared by the DO path and the D1 path below so the two stores
+   * cannot drift apart in shape.
+   */
+  function pendingConfirmationToItem(
+    row: { id: string; kind: string; payload_json: string; created_at: string },
+    ttlMs: number,
+  ) {
+    let payload: any = {};
+    try {
+      payload = JSON.parse(String(row.payload_json));
+    } catch {
+      payload = {};
+    }
+    // Issue #308: new rows carry delivery metadata in payload_json
+    // (sheetCount); legacy rows carry the full payload (sheets).
+    const sheetCount = (payload.sheets || []).length || payload.sheetCount || 0;
+    const delivery = (payload as any).delivery ?? {};
+    const artifacts = Array.isArray(delivery.artifacts)
+      ? delivery.artifacts.map((a: any) => String(a.fileName || a.key || "")).filter(Boolean)
+      : row.kind === "email" && payload.fileName
+        ? [String(payload.fileName)]
+        : [];
+    const createdMs = new Date(String(row.created_at)).getTime();
+    return {
+      confirmationId: String(row.id),
+      kind: String(row.kind),
+      createdAt: String(row.created_at),
+      expiresAt: Number.isFinite(createdMs) ? new Date(createdMs + ttlMs).toISOString() : null,
+      detail:
+        row.kind === "email"
+          ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
+          : row.kind === "screener"
+            ? `${delivery.displayName || "Screener delivery"} · ${delivery.channel || "?"}`
+            : `${payload.title || "Research report"} · ${sheetCount} sheets`,
+      artifacts,
+      ...(row.kind === "screener"
+        ? {
+            channel: typeof delivery.channel === "string" ? delivery.channel : undefined,
+            displayName:
+              typeof delivery.displayName === "string" ? delivery.displayName : undefined,
+            reportUrl:
+              typeof delivery.outcome?.reportUrl === "string"
+                ? delivery.outcome.reportUrl
+                : undefined,
+          }
+        : {}),
+    };
   }
-  // Issue #308: new rows carry delivery metadata in payload_json
-  // (sheetCount); legacy rows carry the full payload (sheets).
-  const sheetCount =
-    (payload.sheets || []).length || payload.sheetCount || 0;
-  const delivery = (payload as any).delivery ?? {};
-  const artifacts = Array.isArray(delivery.artifacts)
-    ? delivery.artifacts.map((a: any) => String(a.fileName || a.key || "")).filter(Boolean)
-    : row.kind === "email" && payload.fileName
-      ? [String(payload.fileName)]
-      : [];
-  const createdMs = new Date(String(row.created_at)).getTime();
-  return {
-    confirmationId: String(row.id),
-    kind: String(row.kind),
-    createdAt: String(row.created_at),
-    expiresAt: Number.isFinite(createdMs) ? new Date(createdMs + ttlMs).toISOString() : null,
-    detail:
-      row.kind === "email"
-        ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
-        : row.kind === "screener"
-          ? `${delivery.displayName || "Screener delivery"} · ${delivery.channel || "?"}`
-          : `${payload.title || "Research report"} · ${sheetCount} sheets`,
-    artifacts,
-    ...(row.kind === "screener"
-      ? {
-          channel: typeof delivery.channel === "string" ? delivery.channel : undefined,
-          displayName: typeof delivery.displayName === "string" ? delivery.displayName : undefined,
-          reportUrl: typeof delivery.outcome?.reportUrl === "string" ? delivery.outcome.reportUrl : undefined,
-        }
-      : {}),
-  };
-}
 
-/**
- * Issue #7146 (Gap 4b) — one per-report confirmation row (DO or D1
- * store — same projection) as the item the client renders. Shared
- * by the DO path and the D1 path so the two stores cannot drift
- * apart in shape.
- */
-function runConfirmationToItem(row: {
-  id: string;
-  kind: string;
-  status: string;
-  created_at: string;
-  decided_at: string | null;
-  decided_by: string | null;
-  payload_json: string;
-}) {
-  let payload: any = {};
-  try {
-    payload = JSON.parse(String(row.payload_json));
-  } catch {
-    payload = {};
+  /**
+   * Issue #7146 (Gap 4b) — one per-report confirmation row (DO or D1
+   * store — same projection) as the item the client renders. Shared
+   * by the DO path and the D1 path so the two stores cannot drift
+   * apart in shape.
+   */
+  function runConfirmationToItem(row: {
+    id: string;
+    kind: string;
+    status: string;
+    created_at: string;
+    decided_at: string | null;
+    decided_by: string | null;
+    payload_json: string;
+  }) {
+    let payload: any = {};
+    try {
+      payload = JSON.parse(String(row.payload_json));
+    } catch {
+      payload = {};
+    }
+    const sheetCount = (payload.sheets || []).length || payload.sheetCount || 0;
+    return {
+      confirmationId: String(row.id),
+      kind: String(row.kind),
+      status: String(row.status),
+      createdAt: String(row.created_at),
+      decidedAt: row.decided_at ? String(row.decided_at) : null,
+      decidedBy: row.decided_by ? String(row.decided_by) : null,
+      detail:
+        row.kind === "email"
+          ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
+          : `${payload.title || "Research report"} · ${sheetCount} sheets`,
+    };
   }
-  const sheetCount =
-    (payload.sheets || []).length || payload.sheetCount || 0;
-  return {
-    confirmationId: String(row.id),
-    kind: String(row.kind),
-    status: String(row.status),
-    createdAt: String(row.created_at),
-    decidedAt: row.decided_at ? String(row.decided_at) : null,
-    decidedBy: row.decided_by ? String(row.decided_by) : null,
-    detail:
-      row.kind === "email"
-        ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
-        : `${payload.title || "Research report"} · ${sheetCount} sheets`,
-  };
-}
 
   if (path.endsWith("/trading/reports/pending") && request.method === "GET") {
     try {
@@ -402,7 +403,8 @@ function runConfirmationToItem(row: {
         const store = deps.reportConfirmationStore;
         const rows = await store.listPending();
         const nowMs = Date.now();
-        const live: Array<{ id: string; kind: string; payload_json: string; created_at: string }> = [];
+        const live: Array<{ id: string; kind: string; payload_json: string; created_at: string }> =
+          [];
         for (const row of rows) {
           const ageMs = nowMs - new Date(String(row.created_at)).getTime();
           if (Number.isFinite(ageMs) && ageMs <= ttlMs) {
@@ -410,7 +412,9 @@ function runConfirmationToItem(row: {
             continue;
           }
           await store.decide(String(row.id), "expired", new Date(nowMs).toISOString(), null);
-          deps.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
+          deps.audit("research_report.confirmation_expired", "trading", {
+            confirmationId: String(row.id),
+          });
         }
         return Response.json({
           pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
@@ -418,7 +422,10 @@ function runConfirmationToItem(row: {
       }
       // #7884/#7893: D1 is the only store; unbound fails closed named.
       return Response.json(
-        { error: "Held items unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
+        {
+          error:
+            "Held items unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback).",
+        },
         { status: 503 },
       );
     } catch (err) {
@@ -447,9 +454,7 @@ function runConfirmationToItem(row: {
       // #7146 migrates the confirmations half to D1 too
       // (migration 0110); the DO half below is the fallback
       // only when AGENT_DB is unbound.
-      const { getScheduledReportByRunId } = await import(
-        "../../../services/scheduledReports"
-      );
+      const { getScheduledReportByRunId } = await import("../../../services/scheduledReports");
       const hit = await getScheduledReportByRunId(deps.env ?? {}, runId);
       const reportId = hit?.id ?? null;
       if (!reportId) {
@@ -467,7 +472,10 @@ function runConfirmationToItem(row: {
       }
       // #7884/#7893: D1 only; unbound fails closed named.
       return Response.json(
-        { error: "Confirmations unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
+        {
+          error:
+            "Confirmations unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback).",
+        },
         { status: 503 },
       );
     } catch (err) {
@@ -480,7 +488,10 @@ function runConfirmationToItem(row: {
   // setting explicitly opts out.
   if (path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "GET") {
     if (!deps.getReportDispatchHitl) {
-      return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
+      return Response.json(
+        { error: "Report-dispatch HITL unavailable: no HITL store is bound." },
+        { status: 503 },
+      );
     }
     return Response.json({ enabled: await deps.getReportDispatchHitl() });
   }
@@ -491,7 +502,10 @@ function runConfirmationToItem(row: {
       return Response.json({ error: "enabled (boolean) is required." }, { status: 400 });
     }
     if (!deps.setReportDispatchHitl) {
-      return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
+      return Response.json(
+        { error: "Report-dispatch HITL unavailable: no HITL store is bound." },
+        { status: 503 },
+      );
     }
     await deps.setReportDispatchHitl(body.enabled);
     deps.audit("report_dispatch_hitl.changed", "orchestrator", { enabled: body.enabled });
@@ -518,14 +532,17 @@ function runConfirmationToItem(row: {
   // default, preserved — not an owner-approved default).
   if (path.endsWith("/tenant/settings/auto-refresh")) {
     try {
-      const adapter = deps.env
-        ? createCommercialAdapter(deps.env as { AGENT_DB?: unknown })
-        : null;
+      const adapter = deps.env ? createCommercialAdapter(deps.env as { AGENT_DB?: unknown }) : null;
       if (!adapter) {
-        return Response.json({ error: "Tenant store unavailable: AGENT_DB is not bound." }, { status: 503 });
+        return Response.json(
+          { error: "Tenant store unavailable: AGENT_DB is not bound." },
+          { status: 503 },
+        );
       }
       await ensureCommercialSchema(adapter.db);
-      const tenantId = resolveIaaaTenant(deps.env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const tenantId = resolveIaaaTenant(
+        deps.env as { IAAA_TENANT_ID?: string } | null | undefined,
+      );
       if (request.method === "GET") {
         const current = await adapter.getTenantAutoRefresh(tenantId);
         return Response.json({ tenantId, enabled: current.enabled, intervalS: current.intervalS });
@@ -553,7 +570,9 @@ function runConfirmationToItem(row: {
           : POLLING_CONFIG_DEFAULTS;
         const storedIntervalS = (await adapter.getTenantAutoRefresh(tenantId)).intervalS;
         const requestedIntervalS =
-          typeof body.intervalS === "number" && Number.isFinite(body.intervalS) && body.intervalS > 0
+          typeof body.intervalS === "number" &&
+          Number.isFinite(body.intervalS) &&
+          body.intervalS > 0
             ? Math.floor(body.intervalS)
             : storedIntervalS;
         const intervalS = clampAutoRefreshIntervalS(requestedIntervalS, polling);
@@ -576,7 +595,9 @@ function runConfirmationToItem(row: {
       return Response.json({ error: "Method not allowed" }, { status: 405 });
     } catch (err) {
       return Response.json(
-        { error: err instanceof Error ? err.message : "Failed to load tenant auto-refresh setting" },
+        {
+          error: err instanceof Error ? err.message : "Failed to load tenant auto-refresh setting",
+        },
         { status: 500 },
       );
     }
@@ -592,14 +613,17 @@ function runConfirmationToItem(row: {
   // This route does not touch the auto-refresh handler above.
   if (path.endsWith("/tenant/settings/providers")) {
     try {
-      const adapter = deps.env
-        ? createCommercialAdapter(deps.env as { AGENT_DB?: unknown })
-        : null;
+      const adapter = deps.env ? createCommercialAdapter(deps.env as { AGENT_DB?: unknown }) : null;
       if (!adapter) {
-        return Response.json({ error: "Tenant store unavailable: AGENT_DB is not bound." }, { status: 503 });
+        return Response.json(
+          { error: "Tenant store unavailable: AGENT_DB is not bound." },
+          { status: 503 },
+        );
       }
       await ensureCommercialSchema(adapter.db);
-      const tenantId = resolveIaaaTenant(deps.env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const tenantId = resolveIaaaTenant(
+        deps.env as { IAAA_TENANT_ID?: string } | null | undefined,
+      );
       if (request.method === "GET") {
         const current = await adapter.getTenantProviders(tenantId);
         // Issue #3751: the resolved provider identity rides the
@@ -609,7 +633,8 @@ function runConfirmationToItem(row: {
         // adapter has already applied the platform defaults per
         // field, so an absent row serves the default identities;
         // the fellBack flags carry the context's resolution state.
-        const { resolveTenantProviderContext } = await import("../../../services/optionsProviderContext");
+        const { resolveTenantProviderContext } =
+          await import("../../../services/optionsProviderContext");
         const providerContext = resolveTenantProviderContext(current);
         return Response.json({
           tenantId,
@@ -631,7 +656,10 @@ function runConfirmationToItem(row: {
         const { normalizeTenantProviders } = await import("../../../services/tenantProviders");
         const normalized = body ? normalizeTenantProviders(body) : null;
         if (!normalized) {
-          return Response.json({ error: "dataProviderId and brokerId are required and must be known ids." }, { status: 400 });
+          return Response.json(
+            { error: "dataProviderId and brokerId are required and must be known ids." },
+            { status: 400 },
+          );
         }
         const record = await adapter.setTenantProviders(tenantId, normalized);
         deps.audit("tenant_providers.changed", "orchestrator", {
@@ -707,13 +735,19 @@ function runConfirmationToItem(row: {
       !deps.reportConfirmationTtlMs
     ) {
       return Response.json(
-        { error: "Report confirmation unavailable: the confirmation store is not reachable from this path." },
+        {
+          error:
+            "Report confirmation unavailable: the confirmation store is not reachable from this path.",
+        },
         { status: 503 },
       );
     }
     const getConfirmationRow = (id: string) => confirmationStore!.getById(id);
-    const decideConfirmation = (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-      confirmationStore!.decide(id, status, new Date().toISOString(), by);
+    const decideConfirmation = (
+      id: string,
+      status: "approved" | "rejected" | "expired",
+      by: string | null,
+    ) => confirmationStore!.decide(id, status, new Date().toISOString(), by);
     const row = await getConfirmationRow(confirmationId);
     if (!row) {
       return Response.json({ error: "Report confirmation not found." }, { status: 404 });
@@ -736,15 +770,18 @@ function runConfirmationToItem(row: {
         deps.audit("research_report.confirmation_denied", "trading", { confirmationId });
         return Response.json(
           { error: "Forbidden: this confirmation belongs to another user." },
-          { status: 403 }
+          { status: 403 },
         );
       }
     } else if (row.report_id) {
       if (!(await isCanonicalReportOwnedBy(deps.env ?? {}, String(row.report_id), callerLogin))) {
         deps.audit("research_report.confirmation_denied", "trading", { confirmationId });
         return Response.json(
-          { error: "Forbidden: this confirmation's report belongs to another user or is no longer available; re-submit the delivery." },
-          { status: 403 }
+          {
+            error:
+              "Forbidden: this confirmation's report belongs to another user or is no longer available; re-submit the delivery.",
+          },
+          { status: 403 },
         );
       }
     }
@@ -752,14 +789,17 @@ function runConfirmationToItem(row: {
     if (row.status !== "pending") {
       return Response.json(
         { error: `Report confirmation already ${row.status}.`, confirmationId },
-        { status: 409 }
+        { status: 409 },
       );
     }
     const ageMs = Date.now() - new Date(String(row.created_at)).getTime();
     if (!Number.isFinite(ageMs) || ageMs > (await deps.reportConfirmationTtlMs())) {
       await decideConfirmation(confirmationId, "expired", null);
       deps.audit("research_report.confirmation_expired", "trading", { confirmationId });
-      return Response.json({ error: "Report confirmation expired.", confirmationId }, { status: 410 });
+      return Response.json(
+        { error: "Report confirmation expired.", confirmationId },
+        { status: 410 },
+      );
     }
     const userLogin = callerLogin;
     if (decision === "approved") {
@@ -768,23 +808,33 @@ function runConfirmationToItem(row: {
       // executor sends it; the spec rides the confirmation payload.
       if (row.kind === "screener") {
         if (!deps.submitFollowupDelivery) {
-          return Response.json({ error: "Screener delivery release is unavailable in this host." }, { status: 500 });
+          return Response.json(
+            { error: "Screener delivery release is unavailable in this host." },
+            { status: 500 },
+          );
         }
         let delivery: Parameters<NonNullable<typeof deps.submitFollowupDelivery>>[0] | undefined;
         try {
-          delivery = (JSON.parse(String(row.payload_json)) as { delivery?: typeof delivery })?.delivery;
+          delivery = (JSON.parse(String(row.payload_json)) as { delivery?: typeof delivery })
+            ?.delivery;
         } catch {
           delivery = undefined;
         }
         if (!delivery || typeof delivery !== "object") {
-          return Response.json({ error: "The confirmation has no delivery payload." }, { status: 500 });
+          return Response.json(
+            { error: "The confirmation has no delivery payload." },
+            { status: 500 },
+          );
         }
         const submitted = await deps.submitFollowupDelivery(delivery, confirmationId);
         if (!submitted) {
           return Response.json({ error: "Could not resubmit the held delivery." }, { status: 500 });
         }
         await decideConfirmation(confirmationId, "approved", userLogin);
-        deps.audit("screener.followup_delivery_released", "orchestrator", { confirmationId, channel: delivery.channel });
+        deps.audit("screener.followup_delivery_released", "orchestrator", {
+          confirmationId,
+          channel: delivery.channel,
+        });
         return Response.json({ success: true, status: "dispatched", confirmationId });
       }
       // Issue #308: deliver the STORED canonical copy. New rows
@@ -796,14 +846,23 @@ function runConfirmationToItem(row: {
         if (row.kind === "email") {
           const recipient = meta.recipient || "";
           if (!recipient) {
-            return Response.json({ error: "The confirmation has no delivery recipient." }, { status: 500 });
+            return Response.json(
+              { error: "The confirmation has no delivery recipient." },
+              { status: 500 },
+            );
           }
           const outcome = await deps.deliverStoredReportEmail(reportId, recipient, userLogin);
           if (outcome === "missing") {
-            return Response.json({ error: "The stored report is no longer available." }, { status: 500 });
+            return Response.json(
+              { error: "The stored report is no longer available." },
+              { status: 500 },
+            );
           }
           if (outcome !== "sent") {
-            return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
+            return Response.json(
+              { error: "Email delivery is unavailable; check the configured email binding." },
+              { status: 503 },
+            );
           }
           await decideConfirmation(confirmationId, "approved", userLogin);
           deps.audit("research_report.emailed", "trading", {
@@ -816,12 +875,18 @@ function runConfirmationToItem(row: {
         }
         const delivered = await deps.deliverStoredReportWebhook(reportId, userLogin);
         if (delivered.outcome === "missing") {
-          return Response.json({ error: "The stored report is no longer available." }, { status: 500 });
+          return Response.json(
+            { error: "The stored report is no longer available." },
+            { status: 500 },
+          );
         }
         const result = delivered.result!;
         if (!result.success) {
           const status = result.notConfigured ? 503 : 502;
-          return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
+          return Response.json(
+            { error: result.error || `Webhook returned HTTP ${result.status}.` },
+            { status },
+          );
         }
         await decideConfirmation(confirmationId, "approved", userLogin);
         deps.audit("research_report.webhook_dispatched", "trading", {
@@ -839,10 +904,13 @@ function runConfirmationToItem(row: {
           String(payload.title),
           String(payload.fileName),
           String(payload.attachmentBase64),
-          userLogin
+          userLogin,
         );
         if (!sent) {
-          return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
+          return Response.json(
+            { error: "Email delivery is unavailable; check the configured email binding." },
+            { status: 503 },
+          );
         }
         await decideConfirmation(confirmationId, "approved", userLogin);
         deps.audit("research_report.emailed", "trading", {
@@ -857,11 +925,14 @@ function runConfirmationToItem(row: {
         String(payload.title),
         String(payload.query || ""),
         payload.sheets,
-        userLogin
+        userLogin,
       );
       if (!result.success) {
         const status = result.notConfigured ? 503 : 502;
-        return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
+        return Response.json(
+          { error: result.error || `Webhook returned HTTP ${result.status}.` },
+          { status },
+        );
       }
       await decideConfirmation(confirmationId, "approved", userLogin);
       deps.audit("research_report.webhook_dispatched", "trading", {
@@ -878,33 +949,54 @@ function runConfirmationToItem(row: {
   }
 
   if (path.endsWith("/trading/reports/email") && request.method === "POST") {
-    const body = await request.json().catch(() => null) as {
+    const body = (await request.json().catch(() => null)) as {
       to?: string;
       fileName?: string;
       attachmentBase64?: string;
       title?: string;
     } | null;
     const recipient = typeof body?.to === "string" ? body.to.trim() : "";
-    const fileName = typeof body?.fileName === "string" ? body.fileName.replace(/[^a-zA-Z0-9._-]/g, "_") : "";
-    const attachmentBase64 = typeof body?.attachmentBase64 === "string" ? body.attachmentBase64 : "";
+    const fileName =
+      typeof body?.fileName === "string" ? body.fileName.replace(/[^a-zA-Z0-9._-]/g, "_") : "";
+    const attachmentBase64 =
+      typeof body?.attachmentBase64 === "string" ? body.attachmentBase64 : "";
     if (!body || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(recipient)) {
       return Response.json({ error: "A valid email recipient is required." }, { status: 400 });
     }
-    if (!fileName.toLowerCase().endsWith(".xlsx") || !/^[A-Za-z0-9+/]+={0,2}$/.test(attachmentBase64) || attachmentBase64.length > 7_000_000) {
-      return Response.json({ error: "A valid .xlsx workbook under 5 MB is required." }, { status: 400 });
+    if (
+      !fileName.toLowerCase().endsWith(".xlsx") ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(attachmentBase64) ||
+      attachmentBase64.length > 7_000_000
+    ) {
+      return Response.json(
+        { error: "A valid .xlsx workbook under 5 MB is required." },
+        { status: 400 },
+      );
     }
     let workbookBytes: Uint8Array;
     try {
       const binary = atob(attachmentBase64);
       workbookBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     } catch {
-      return Response.json({ error: "The workbook attachment is not valid base64." }, { status: 400 });
+      return Response.json(
+        { error: "The workbook attachment is not valid base64." },
+        { status: 400 },
+      );
     }
-    if (workbookBytes.length > 5 * 1024 * 1024 || workbookBytes[0] !== 0x50 || workbookBytes[1] !== 0x4b) {
-      return Response.json({ error: "The attachment must be a valid .xlsx workbook under 5 MB." }, { status: 400 });
+    if (
+      workbookBytes.length > 5 * 1024 * 1024 ||
+      workbookBytes[0] !== 0x50 ||
+      workbookBytes[1] !== 0x4b
+    ) {
+      return Response.json(
+        { error: "The attachment must be a valid .xlsx workbook under 5 MB." },
+        { status: 400 },
+      );
     }
     const userLogin = request.headers.get("x-user-login") || sessionId;
-    const title = (typeof body.title === "string" ? body.title : "Research report").replace(/[\r\n]/g, " ").slice(0, 120);
+    const title = (typeof body.title === "string" ? body.title : "Research report")
+      .replace(/[\r\n]/g, " ")
+      .slice(0, 120);
     // Issue #308: store the canonical copy FIRST — every channel
     // delivers the stored report, never the request in memory.
     const reportBodyJson = canonicalResearchEmailBody({ title, fileName, attachmentBase64 });
@@ -917,7 +1009,10 @@ function runConfirmationToItem(row: {
       !deps.deliverStoredReportEmail
     ) {
       return Response.json(
-        { error: "Report email dispatch unavailable: the report store is not reachable from this path." },
+        {
+          error:
+            "Report email dispatch unavailable: the report store is not reachable from this path.",
+        },
         { status: 503 },
       );
     }
@@ -927,7 +1022,10 @@ function runConfirmationToItem(row: {
       userLogin,
     });
     if (!stored) {
-      return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
+      return Response.json(
+        { error: "The report could not be stored; dispatch aborted." },
+        { status: 500 },
+      );
     }
     if (await deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of sending.
@@ -937,33 +1035,60 @@ function runConfirmationToItem(row: {
         "email",
         JSON.stringify({ recipient, title, fileName }),
         stored.reportId,
-        userLogin
+        userLogin,
       );
-      deps.audit("research_report.pending_confirmation", "trading", { confirmationId, recipient, fileName, reportId: stored.reportId });
+      deps.audit("research_report.pending_confirmation", "trading", {
+        confirmationId,
+        recipient,
+        fileName,
+        reportId: stored.reportId,
+      });
       return Response.json({ success: true, status: "pending_confirmation", confirmationId });
     }
     const outcome = await deps.deliverStoredReportEmail(stored.reportId, recipient, userLogin);
     if (outcome === "missing") {
-      return Response.json({ error: "The stored report is unavailable; dispatch aborted." }, { status: 500 });
+      return Response.json(
+        { error: "The stored report is unavailable; dispatch aborted." },
+        { status: 500 },
+      );
     }
-    if (outcome !== "sent") return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
-    deps.audit("research_report.emailed", "trading", { recipient, fileName, reportId: stored.reportId });
+    if (outcome !== "sent")
+      return Response.json(
+        { error: "Email delivery is unavailable; check the configured email binding." },
+        { status: 503 },
+      );
+    deps.audit("research_report.emailed", "trading", {
+      recipient,
+      fileName,
+      reportId: stored.reportId,
+    });
     return Response.json({ success: true });
   }
 
   if (path.endsWith("/trading/reports/webhook") && request.method === "POST") {
-    const body = await request.json().catch(() => null) as {
+    const body = (await request.json().catch(() => null)) as {
       title?: string;
       query?: string;
       sheets?: Array<{ name: string; rows: Array<Record<string, unknown>> }>;
     } | null;
-    if (!body || !Array.isArray(body.sheets) || body.sheets.length === 0 ||
-      body.sheets.some((sheet) => !sheet || typeof sheet.name !== "string" || !Array.isArray(sheet.rows))) {
-      return Response.json({ error: "A research report with named data sheets is required." }, { status: 400 });
+    if (
+      !body ||
+      !Array.isArray(body.sheets) ||
+      body.sheets.length === 0 ||
+      body.sheets.some(
+        (sheet) => !sheet || typeof sheet.name !== "string" || !Array.isArray(sheet.rows),
+      )
+    ) {
+      return Response.json(
+        { error: "A research report with named data sheets is required." },
+        { status: 400 },
+      );
     }
     // Issue #308: store the canonical copy FIRST — every channel
     // delivers the stored report, never the request in memory.
-    const wtitle = (typeof body.title === "string" ? body.title : "Research report").replace(/[\r\n]/g, " ").slice(0, 120);
+    const wtitle = (typeof body.title === "string" ? body.title : "Research report")
+      .replace(/[\r\n]/g, " ")
+      .slice(0, 120);
     const wuserLogin = request.headers.get("x-user-login") || sessionId;
     const reportBodyJson = canonicalResearchWebhookBody({
       title: wtitle,
@@ -979,7 +1104,10 @@ function runConfirmationToItem(row: {
       !deps.deliverStoredReportWebhook
     ) {
       return Response.json(
-        { error: "Report webhook dispatch unavailable: the report store is not reachable from this path." },
+        {
+          error:
+            "Report webhook dispatch unavailable: the report store is not reachable from this path.",
+        },
         { status: 503 },
       );
     }
@@ -989,7 +1117,10 @@ function runConfirmationToItem(row: {
       userLogin: wuserLogin,
     });
     if (!stored) {
-      return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
+      return Response.json(
+        { error: "The report could not be stored; dispatch aborted." },
+        { status: 500 },
+      );
     }
     if (await deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of dispatching.
@@ -997,9 +1128,13 @@ function runConfirmationToItem(row: {
       // payload_json carries delivery metadata only (no report bytes).
       const confirmationId = await deps.createReportConfirmation(
         "webhook",
-        JSON.stringify({ title: wtitle, query: typeof body.query === "string" ? body.query : "", sheetCount: body.sheets.length }),
+        JSON.stringify({
+          title: wtitle,
+          query: typeof body.query === "string" ? body.query : "",
+          sheetCount: body.sheets.length,
+        }),
         stored.reportId,
-        wuserLogin
+        wuserLogin,
       );
       deps.audit("research_report.pending_confirmation", "trading", {
         confirmationId,
@@ -1011,14 +1146,24 @@ function runConfirmationToItem(row: {
     const userLogin = request.headers.get("x-user-login") || sessionId;
     const delivered = await deps.deliverStoredReportWebhook(stored.reportId, userLogin);
     if (delivered.outcome === "missing") {
-      return Response.json({ error: "The stored report is unavailable; dispatch aborted." }, { status: 500 });
+      return Response.json(
+        { error: "The stored report is unavailable; dispatch aborted." },
+        { status: 500 },
+      );
     }
     const result = delivered.result!;
     if (!result.success) {
       const status = result.notConfigured ? 503 : 502;
-      return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
+      return Response.json(
+        { error: result.error || `Webhook returned HTTP ${result.status}.` },
+        { status },
+      );
     }
-    deps.audit("research_report.webhook_dispatched", "trading", { status: result.status, sheets: body.sheets.length, reportId: stored.reportId });
+    deps.audit("research_report.webhook_dispatched", "trading", {
+      status: result.status,
+      sheets: body.sheets.length,
+      reportId: stored.reportId,
+    });
     return Response.json({ success: true, status: result.status });
   }
 
@@ -1050,19 +1195,18 @@ function runConfirmationToItem(row: {
       // AGENT_DB it answers 503 instead of a TypeError.
       if (!resolveAgentDbBinding(deps.env)) {
         return Response.json(
-          { error: "Index backfill unavailable: the report store is not reachable from this path." },
+          {
+            error: "Index backfill unavailable: the report store is not reachable from this path.",
+          },
           { status: 503 },
         );
       }
-      const page = await runCanonicalIndexBackfillPage(
-        deps.env,
-        { limit, offset }
-      );
+      const page = await runCanonicalIndexBackfillPage(deps.env, { limit, offset });
       return Response.json(page);
     } catch (err) {
       return Response.json(
         { error: `Index backfill failed: ${err instanceof Error ? err.message : String(err)}` },
-        { status: 500 }
+        { status: 500 },
       );
     }
   }
@@ -1090,11 +1234,9 @@ function runConfirmationToItem(row: {
     // fired, guard-skipped, or failed — records its outcome in
     // the system sink; only an actual run adds a #1333 run row.
     // Recording never changes the responses below.
-    const traceId =
-      parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
-    const { latestSuccessfulBackfillRunAt } = await import(
-      "../../../supra/supraflo/core/discreteJobExecutors"
-    );
+    const traceId = parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
+    const { latestSuccessfulBackfillRunAt } =
+      await import("../../../supra/supraflo/core/discreteJobExecutors");
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
       await latestSuccessfulBackfillRunAt(deps.env as Env),
@@ -1124,13 +1266,13 @@ function runConfirmationToItem(row: {
       const trigger =
         resolveActorAttribution(
           request.headers,
-          getServiceUserLogin((deps.env ?? {}) as unknown as Parameters<typeof getServiceUserLogin>[0]),
+          getServiceUserLogin(
+            (deps.env ?? {}) as unknown as Parameters<typeof getServiceUserLogin>[0],
+          ),
         ).actorKind === "background"
           ? "scheduled"
           : "manual";
-      const { startDiscreteJob } = await import(
-        "../../../supra/supraflo/core/discreteJobDispatch"
-      );
+      const { startDiscreteJob } = await import("../../../supra/supraflo/core/discreteJobDispatch");
       const { instanceId } = await startDiscreteJob(deps.env as Env, "reports-index-backfill", {
         trigger,
       });
@@ -1140,19 +1282,18 @@ function runConfirmationToItem(row: {
       });
       return Response.json({ success: true, queued: true, workflowInstanceId: instanceId, ranAt });
     } catch (err) {
-      const fromErr = sanitizeScheduledJobErrorCode(
-        (err as { code?: unknown } | null)?.code
-      );
-      const errorCode =
-        fromErr !== "unknown" ? fromErr : REPORTS_BACKFILL_FAILED_CODE;
+      const fromErr = sanitizeScheduledJobErrorCode((err as { code?: unknown } | null)?.code);
+      const errorCode = fromErr !== "unknown" ? fromErr : REPORTS_BACKFILL_FAILED_CODE;
       await recordReportsBackfillOutcome(deps, sessionId, {
         outcome: "failed",
         traceId,
         errorCode,
       });
       return Response.json(
-        { error: `Index backfill sweep failed: ${err instanceof Error ? err.message : String(err)}` },
-        { status: 500 }
+        {
+          error: `Index backfill sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+        },
+        { status: 500 },
       );
     }
   }
@@ -1164,7 +1305,8 @@ function runConfirmationToItem(row: {
   if (path.endsWith("/reports/research/browse") && request.method === "GET") {
     try {
       const { listScheduledReports } = await import("../../../services/scheduledReports");
-      const { extractResearchBrowseEntries, researchBrowseGates } = await import("../../../services/researchBrowse");
+      const { extractResearchBrowseEntries, researchBrowseGates } =
+        await import("../../../services/researchBrowse");
       const headerLogin = request.headers.get("x-user-login");
       const userLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
       const reports = await listScheduledReports(deps.env ?? {}, {
@@ -1219,7 +1361,9 @@ function runConfirmationToItem(row: {
       const bodies = new Map<string, unknown>();
       let links: Array<{ reportId: string; jobRunId: string }> = [];
       {
-        const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+        const tenantId = resolveIaaaTenant(
+          (deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined,
+        );
         const projected = await listProjectedReportSummaries((deps as any).env || {}, {
           tenantId,
           userLogin: reportLogin,
@@ -1233,7 +1377,8 @@ function runConfirmationToItem(row: {
       // detail lookup. Best-effort like scan/discovery above — the
       // list surface names an unreadable D1 ledger in storeErrors.
       try {
-        const { listD1JobRunRecords } = await import("../../../supra/supraflo/core/jobRunRecordReads");
+        const { listD1JobRunRecords } =
+          await import("../../../supra/supraflo/core/jobRunRecordReads");
         const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
         const records = deps.jobRunRecordReader
           ? await deps.jobRunRecordReader(100)
@@ -1251,7 +1396,9 @@ function runConfirmationToItem(row: {
       // by the old scan id matches the row's scanRunId and resolves
       // to the ledger-backed detail (lineage.captureIds carries the
       // scan id, formats carry the scan's documents).
-      let summary = merged.find((r) => r.runId === wanted || r.id === wanted || r.scanRunId === wanted);
+      let summary = merged.find(
+        (r) => r.runId === wanted || r.id === wanted || r.scanRunId === wanted,
+      );
       if (!summary) {
         // Issue #6372 (D1, #6103) — the Docs panel fetches this
         // endpoint by the canonical row's REPORT id, and the lists
@@ -1270,7 +1417,9 @@ function runConfirmationToItem(row: {
           const { projectedReportHit } = await import("../../../services/runLedgerReads");
           const { resolveCanonicalReportBody } = await import("../../../services/scheduledReports");
           const { runSummaryFromReport } = await import("../../../services/runSummaries");
-          const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+          const tenantId = resolveIaaaTenant(
+            (deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined,
+          );
           const rows = await readReports((deps as any).env || {}, tenantId, wanted);
           const direct = rows?.[0] ?? null;
           if (direct && (!reportLogin || direct.userLogin === reportLogin)) {
@@ -1292,7 +1441,8 @@ function runConfirmationToItem(row: {
         // report's detail — the twin is absorbed into it in
         // D1-only mode, so the run is still found by its old id.
         const link = links.find((l) => l.jobRunId === wanted);
-        if (link) summary = merged.find((r) => r.reportId === link.reportId || r.id === link.reportId);
+        if (link)
+          summary = merged.find((r) => r.reportId === link.reportId || r.id === link.reportId);
       }
       // The 404 carries no read mode — there is one mode now. A live
       // 404 for a row the panel just listed is a projection vs. read
@@ -1302,7 +1452,10 @@ function runConfirmationToItem(row: {
       const body = summary.reportId ? bodies.get(summary.reportId) : undefined;
       return Response.json({ detail: buildRunDetail({ ...summary, body }) });
     } catch (err: any) {
-      return Response.json({ error: err?.message || "Failed to load run details" }, { status: 500 });
+      return Response.json(
+        { error: err?.message || "Failed to load run details" },
+        { status: 500 },
+      );
     }
   }
 
@@ -1311,9 +1464,15 @@ function runConfirmationToItem(row: {
     try {
       const headerLogin = request.headers.get("x-user-login")?.trim() || "";
       if (!headerLogin) {
-        return Response.json({ error: "x-user-login is required to replay a report" }, { status: 401 });
+        return Response.json(
+          { error: "x-user-login is required to replay a report" },
+          { status: 401 },
+        );
       }
-      const body = (await request.json().catch(() => ({}))) as { sourceRunId?: string; replayRunId?: string };
+      const body = (await request.json().catch(() => ({}))) as {
+        sourceRunId?: string;
+        replayRunId?: string;
+      };
       const sourceRunId = typeof body?.sourceRunId === "string" ? body.sourceRunId.trim() : "";
       if (!sourceRunId) {
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
@@ -1328,13 +1487,18 @@ function runConfirmationToItem(row: {
       }
       const { listScheduledReports } = await import("../../../services/scheduledReports");
       const { replayOptionsReport } = await import("../../../services/optionsReportReplay");
-      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const tenantId = resolveIaaaTenant(
+        (deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined,
+      );
       const result = await replayOptionsReport(
         {
           orm: (deps.getOrm?.() ?? null) as any,
           env: ((deps as any).env ?? {}) as Record<string, unknown>,
           findSourceReport: async (wanted, owner) => {
-            const hits = await listScheduledReports(deps.env ?? {}, { userLogin: owner, limit: 100 });
+            const hits = await listScheduledReports(deps.env ?? {}, {
+              userLogin: owner,
+              limit: 100,
+            });
             return hits.find((h) => h.runId === wanted || h.id === wanted) ?? null;
           },
         },
@@ -1362,14 +1526,23 @@ function runConfirmationToItem(row: {
       if (!headerLogin) {
         return Response.json({ error: "x-user-login is required" }, { status: 401 });
       }
-      const { listRecommendationSnapshots } = await import("../../../services/recommendationPortfolios");
-      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
-      const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 200));
+      const { listRecommendationSnapshots } =
+        await import("../../../services/recommendationPortfolios");
+      const tenantId = resolveIaaaTenant(
+        (deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined,
+      );
+      const limit = Math.max(
+        1,
+        Math.min(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 200),
+      );
       return Response.json({
         snapshots: await listRecommendationSnapshots(deps.env ?? {}, tenantId, headerLogin, limit),
       });
     } catch (err: any) {
-      return Response.json({ error: err?.message || "Failed to list recommendation snapshots" }, { status: 500 });
+      return Response.json(
+        { error: err?.message || "Failed to list recommendation snapshots" },
+        { status: 500 },
+      );
     }
   }
 
@@ -1385,11 +1558,17 @@ function runConfirmationToItem(row: {
         sourceSnapshotIds?: string[];
         thesis?: string | null;
       };
-      const { constructPortfolioFromSnapshots } = await import("../../../services/recommendationPortfolios");
-      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const { constructPortfolioFromSnapshots } =
+        await import("../../../services/recommendationPortfolios");
+      const tenantId = resolveIaaaTenant(
+        (deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined,
+      );
       const result = await constructPortfolioFromSnapshots(deps.env ?? {}, {
         snapshotId: body.snapshotId,
-        runId: typeof body.runId === "string" && body.runId.trim() ? body.runId.trim() : `portfolio-run:${crypto.randomUUID()}`,
+        runId:
+          typeof body.runId === "string" && body.runId.trim()
+            ? body.runId.trim()
+            : `portfolio-run:${crypto.randomUUID()}`,
         userLogin: headerLogin,
         tenantId,
         sourceSnapshotIds: Array.isArray(body.sourceSnapshotIds) ? body.sourceSnapshotIds : [],
@@ -1400,7 +1579,10 @@ function runConfirmationToItem(row: {
       }
       return Response.json(result, { status: 201 });
     } catch (err: any) {
-      return Response.json({ error: err?.message || "Failed to construct portfolio" }, { status: 500 });
+      return Response.json(
+        { error: err?.message || "Failed to construct portfolio" },
+        { status: 500 },
+      );
     }
   }
 
@@ -1426,15 +1608,17 @@ function runConfirmationToItem(row: {
         return Response.json({ error: kindResult.error, runs: [] }, { status: 400 });
       }
       const kind = kindResult.value;
-      const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 100));
+      const limit = Math.max(
+        1,
+        Math.min(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 100),
+      );
       // Issue #5102 (F5 of #5094): the optional binding filter —
       // broker / mode / account-type / accountId / binding-scope —
       // validated against the registry; an invalid value is a 400,
       // never a silent empty page. Applied after the merge (so the
       // ledger-twin inheritance has run) and before the response.
-      const { parseBindingFilter, isEmptyBindingFilter, matchesBindingFilter } = await import(
-        "../../../services/bindingFilter"
-      );
+      const { parseBindingFilter, isEmptyBindingFilter, matchesBindingFilter } =
+        await import("../../../services/bindingFilter");
       const bindingResult = parseBindingFilter(url.searchParams);
       if (!bindingResult.ok) {
         return Response.json({ error: bindingResult.error, runs: [] }, { status: 400 });
@@ -1448,7 +1632,9 @@ function runConfirmationToItem(row: {
       // (no DO read in the path, no mode switch).
       const { listProjectedReportSummaries, dropLinkedJobRunRecords } =
         await import("../../../services/runLedgerReads");
-      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const tenantId = resolveIaaaTenant(
+        (deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined,
+      );
       let linkedJobRunIds = new Set<string>();
       const readStore = async (name: string, read: () => Promise<RunSummary[]>) => {
         try {
@@ -1473,19 +1659,22 @@ function runConfirmationToItem(row: {
         // Issue #6103 — options scans are not projected (their
         // locations map via #4069, not built here): the list is
         // empty, named here, never silent.
-        storeErrors["scans"] = "not projected: options scans are not part of the D1 run ledger (see #4069)";
+        storeErrors["scans"] =
+          "not projected: options scans are not part of the D1 run ledger (see #4069)";
       }
       if (kind === "all" || kind === "discovery") {
         // Issue #6103 — discovery runs are not projected: the
         // list is empty, named here, never silent.
-        storeErrors["discovery"] = "not projected: discovery runs are not part of the D1 run ledger";
+        storeErrors["discovery"] =
+          "not projected: discovery runs are not part of the D1 run ledger";
       }
       if (kind === "all" || kind === "screener") {
         // Issue #6103 — the screener feed is in-memory, not a DO
         // ledger, so it is not projected: the list is empty,
         // named here, never silent. Canonical screener rows still
         // arrive via the reports store above.
-        storeErrors["screener"] = "not projected: the screener feed is in-memory, not a DO ledger, so it has no D1 projection";
+        storeErrors["screener"] =
+          "not projected: the screener feed is in-memory, not a DO ledger, so it has no D1 projection";
       }
       // Issue #3946: the engine's D1 run records join the merge
       // under kind=all only — their kind is "report", which no
@@ -1494,9 +1683,8 @@ function runConfirmationToItem(row: {
       // storeErrors by readStore, never silently empty.
       if (kind === "all") {
         await readStore("jobRunRecords", async () => {
-          const { listD1JobRunRecordSummaries, runSummaryFromJobRunRecord } = await import(
-            "../../../services/runSummaries"
-          );
+          const { listD1JobRunRecordSummaries, runSummaryFromJobRunRecord } =
+            await import("../../../services/runSummaries");
           const { isInnerShardScanJobId } = await import("../../../workflows/optionsScreenEngine");
           let rows: RunSummary[];
           if (deps.jobRunRecordReader) {
@@ -1528,7 +1716,10 @@ function runConfirmationToItem(row: {
         timestamp: new Date().toISOString(),
       });
     } catch (err: any) {
-      return Response.json({ error: err.message || "Failed to list runs", runs: [] }, { status: 500 });
+      return Response.json(
+        { error: err.message || "Failed to list runs", runs: [] },
+        { status: 500 },
+      );
     }
   }
 
@@ -1543,10 +1734,18 @@ function runConfirmationToItem(row: {
   // semantic-search branch below never runs.
   if (reportDetailMatch && reportDetailMatch[1] !== "semantic-search" && request.method === "GET") {
     try {
-      const { getScheduledReportById, scheduledReportPdfUrl, resolveCanonicalReportBodyWithBackfill } = await import("../../../services/scheduledReports");
+      const {
+        getScheduledReportById,
+        scheduledReportPdfUrl,
+        resolveCanonicalReportBodyWithBackfill,
+      } = await import("../../../services/scheduledReports");
       const headerLogin = request.headers.get("x-user-login");
       const userLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
-      const hit = await getScheduledReportById(deps.env ?? {}, decodeURIComponent(reportDetailMatch[1]), { userLogin });
+      const hit = await getScheduledReportById(
+        deps.env ?? {},
+        decodeURIComponent(reportDetailMatch[1]),
+        { userLogin },
+      );
       if (!hit) {
         return Response.json({ error: "Report not found" }, { status: 404 });
       }
@@ -1560,7 +1759,12 @@ function runConfirmationToItem(row: {
       let hasAttachment = false;
       try {
         const parsed = JSON.parse(bodyText);
-        if (parsed && typeof parsed === "object" && typeof (parsed as any).attachmentBase64 === "string" && (parsed as any).attachmentBase64) {
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          typeof (parsed as any).attachmentBase64 === "string" &&
+          (parsed as any).attachmentBase64
+        ) {
           hasAttachment = true;
           body = { ...(parsed as Record<string, unknown>), attachmentBase64: "" };
         } else {
@@ -1587,9 +1791,13 @@ function runConfirmationToItem(row: {
 
   // List persisted reports (issue #309). Queries mas_reports (populated by #278, #308).
   // Supports ?q=search query and ?source=screener|options_scanner|iv_collection
-  if ((path.endsWith("/reports") || path === "/reports" || path === "/api/reports") && request.method === "GET") {
+  if (
+    (path.endsWith("/reports") || path === "/reports" || path === "/api/reports") &&
+    request.method === "GET"
+  ) {
     try {
-      const { searchScheduledReports, listScheduledReports, scheduledReportPdfUrl } = await import("../../../services/scheduledReports");
+      const { searchScheduledReports, listScheduledReports, scheduledReportPdfUrl } =
+        await import("../../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       const sourceFilter = url.searchParams.get("source") || undefined;
       const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10), 100));
@@ -1633,7 +1841,10 @@ function runConfirmationToItem(row: {
         timestamp: new Date().toISOString(),
       });
     } catch (err: any) {
-      return Response.json({ error: err.message || "Failed to list reports", reports: [] }, { status: 500 });
+      return Response.json(
+        { error: err.message || "Failed to list reports", reports: [] },
+        { status: 500 },
+      );
     }
   }
 
@@ -1701,7 +1912,10 @@ function runConfirmationToItem(row: {
           if (!rowBody) continue;
           try {
             const parsed = JSON.parse(rowBody) as { symbol?: unknown };
-            if (typeof parsed.symbol === "string" && parsed.symbol.toLowerCase() === symbol.toLowerCase()) {
+            if (
+              typeof parsed.symbol === "string" &&
+              parsed.symbol.toLowerCase() === symbol.toLowerCase()
+            ) {
               hit = row;
               break;
             }
@@ -1718,10 +1932,7 @@ function runConfirmationToItem(row: {
       }
       const bodyJson = await resolveCanonicalReportBody(deps.env ?? {}, hit);
       if (!bodyJson) {
-        return Response.json(
-          { error: "Persisted report body is unavailable." },
-          { status: 500 },
-        );
+        return Response.json({ error: "Persisted report body is unavailable." }, { status: 500 });
       }
       let parsedBody: unknown;
       try {
@@ -1778,7 +1989,9 @@ function runConfirmationToItem(row: {
       const env = deps.env || {};
       const semantic = await semanticSearchReports(env, query, 8);
       // Merge with lexical for the hybrid ranking.
-      const lexical = (await searchScheduledReports(deps.env ?? {}, query, 20)).map((r: any) => String(r.id));
+      const lexical = (await searchScheduledReports(deps.env ?? {}, query, 20)).map((r: any) =>
+        String(r.id),
+      );
       const merged = mergeSearchHits(lexical, semantic);
       return Response.json({
         hits: merged,
@@ -1786,7 +1999,10 @@ function runConfirmationToItem(row: {
         timestamp: new Date().toISOString(),
       });
     } catch (err: any) {
-      return Response.json({ error: err.message || "Semantic search failed", hits: [] }, { status: 500 });
+      return Response.json(
+        { error: err.message || "Semantic search failed", hits: [] },
+        { status: 500 },
+      );
     }
   }
 

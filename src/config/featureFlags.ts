@@ -41,7 +41,7 @@ export { InMemoryFeatureFlagAdapter } from "../features/inMemoryFeatureFlagAdapt
 export async function isFeatureEnabled(
   env: Env | Partial<Env> | Record<string, unknown> | undefined | null,
   flag: string,
-  context?: FeatureEvaluationContext
+  context?: FeatureEvaluationContext,
 ): Promise<boolean> {
   const port = createFeatureFlagPort(env);
   return port.isEnabled(flag, context);
@@ -52,7 +52,7 @@ export async function isFeatureEnabled(
  */
 export async function getAllFeatureFlags(
   env: Env | Partial<Env> | Record<string, unknown> | undefined | null,
-  context?: FeatureEvaluationContext
+  context?: FeatureEvaluationContext,
 ): Promise<Record<FeatureFlag, boolean>> {
   const port = createFeatureFlagPort(env);
   return port.getAllFlags(context);
@@ -63,7 +63,7 @@ export async function getAllFeatureFlags(
  */
 export function createFeatureDisabledResponse(
   feature: FeatureFlag | string,
-  status = 404
+  status = 404,
 ): Response {
   return Response.json(
     {
@@ -76,7 +76,7 @@ export function createFeatureDisabledResponse(
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 }
 
@@ -216,11 +216,7 @@ export function matchFeatureForRoute(pathname: string): FeatureFlag | null {
   }
 
   // Natural Language Queries (NLQ)
-  if (
-    p.startsWith("/api/trading/nlq") ||
-    p.startsWith("/api/nlq") ||
-    p.startsWith("/nlq")
-  ) {
+  if (p.startsWith("/api/trading/nlq") || p.startsWith("/api/nlq") || p.startsWith("/nlq")) {
     return "nlq";
   }
 

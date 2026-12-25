@@ -64,8 +64,7 @@ export function operationSchemas(
     return isRecord(resolved) ? resolved : null;
   };
   const responses = isRecord(operation.responses) ? operation.responses : {};
-  const success =
-    responses["200"] ?? responses["201"] ?? responses["202"] ?? responses.default;
+  const success = responses["200"] ?? responses["201"] ?? responses["202"] ?? responses.default;
   return {
     request: jsonSchemaOf(operation.requestBody),
     response: jsonSchemaOf(success),
@@ -113,8 +112,10 @@ export function rowSchemaOf(response: JsonSchema | null, property: string): Json
   // Coded-result doors publish success|failure unions (anyOf/oneOf):
   // the row schema lives in the branch carrying the named array.
   if (!isRecord(response.properties)) {
-    const branches = [...(Array.isArray(response.anyOf) ? response.anyOf : []),
-      ...(Array.isArray(response.oneOf) ? response.oneOf : [])];
+    const branches = [
+      ...(Array.isArray(response.anyOf) ? response.anyOf : []),
+      ...(Array.isArray(response.oneOf) ? response.oneOf : []),
+    ];
     for (const branch of branches) {
       const found = isRecord(branch) ? rowSchemaOf(branch, property) : null;
       if (found) return found;
@@ -180,9 +181,7 @@ export function deriveColumns(
       key,
       title:
         presentationByKey.get(key) ??
-        (isRecord(property) && typeof property.title === "string"
-          ? property.title
-          : humanize(key)),
+        (isRecord(property) && typeof property.title === "string" ? property.title : humanize(key)),
     }));
     if (schemaColumns.length > 0) return schemaColumns;
   }

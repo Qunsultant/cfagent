@@ -38,7 +38,10 @@
  * service.
  */
 
-import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../../services/marketDataResearch";
+import {
+  MarketDataResearchService,
+  marketDataResearchBarsSourceLabel,
+} from "../../../services/marketDataResearch";
 import {
   MARKET_DATA_BARS_MODE_SWITCH,
   MARKET_DATA_FUNDAMENTALS_MODE_SWITCH,
@@ -74,7 +77,7 @@ export interface MarketDataResearchRouteDeps {
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): void;
   /**
    * Issue #3922: optional per-login settings reader (owner:
@@ -239,10 +242,22 @@ export async function handleMarketDataQuoteResearchRoutes(
   // rest legacy). mcp mode = the MCP command's contract (symbol
   // required, 400 when missing, market_data.quote.fetched audit); rest
   // mode = this route's legacy (NVDA default, no audit).
-  if ((path.endsWith("/market-data/quote") || path.endsWith("/foss/quote")) && request.method === "GET") {
+  if (
+    (path.endsWith("/market-data/quote") || path.endsWith("/foss/quote")) &&
+    request.method === "GET"
+  ) {
     try {
-      const quoteMode = marketDataModeFromSection(universal, deps, "quote", url.searchParams.get("mode"), "rest");
-      const symbol = quoteMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
+      const quoteMode = marketDataModeFromSection(
+        universal,
+        deps,
+        "quote",
+        url.searchParams.get("mode"),
+        "rest",
+      );
+      const symbol =
+        quoteMode === "mcp"
+          ? url.searchParams.get("symbol") || ""
+          : url.searchParams.get("symbol") || "NVDA";
       if (quoteMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
@@ -250,10 +265,19 @@ export async function handleMarketDataQuoteResearchRoutes(
       const marketDataResearch = new MarketDataResearchService(deps.env);
       const quote = await marketDataResearch.getQuote(symbol, provider);
       const event = marketDataQuoteAuditEvent(quoteMode);
-      if (event) deps.audit(event, "research", { symbol, provider: quote.provider, price: quote.price, provenance: quote.provenance });
+      if (event)
+        deps.audit(event, "research", {
+          symbol,
+          provider: quote.provider,
+          price: quote.price,
+          provenance: quote.provenance,
+        });
       return Response.json(quote);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch market-data quote" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to fetch market-data quote" },
+        { status: 500 },
+      );
     }
   }
 
@@ -261,20 +285,41 @@ export async function handleMarketDataQuoteResearchRoutes(
   // #1727 F01: fundamentals mode, same shape as quote (mcp =
   // required + market_data.fundamentals.fetched audit; rest = NVDA
   // default, no audit).
-  if ((path.endsWith("/market-data/fundamentals") || path.endsWith("/foss/fundamentals")) && request.method === "GET") {
+  if (
+    (path.endsWith("/market-data/fundamentals") || path.endsWith("/foss/fundamentals")) &&
+    request.method === "GET"
+  ) {
     try {
-      const fundamentalsMode = marketDataModeFromSection(universal, deps, "fundamentals", url.searchParams.get("mode"), "rest");
-      const symbol = fundamentalsMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
+      const fundamentalsMode = marketDataModeFromSection(
+        universal,
+        deps,
+        "fundamentals",
+        url.searchParams.get("mode"),
+        "rest",
+      );
+      const symbol =
+        fundamentalsMode === "mcp"
+          ? url.searchParams.get("symbol") || ""
+          : url.searchParams.get("symbol") || "NVDA";
       if (fundamentalsMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
       const marketDataResearch = new MarketDataResearchService(deps.env);
       const fundamentals = await marketDataResearch.getFundamentals(symbol);
       const event = marketDataFundamentalsAuditEvent(fundamentalsMode);
-      if (event) deps.audit(event, "research", { symbol, marketCap: fundamentals.marketCap, pe: fundamentals.peTrailing, provenance: fundamentals.provenance });
+      if (event)
+        deps.audit(event, "research", {
+          symbol,
+          marketCap: fundamentals.marketCap,
+          pe: fundamentals.peTrailing,
+          provenance: fundamentals.provenance,
+        });
       return Response.json(fundamentals);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch fundamentals" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to fetch fundamentals" },
+        { status: 500 },
+      );
     }
   }
 
@@ -286,10 +331,22 @@ export async function handleMarketDataQuoteResearchRoutes(
   // Issue #1888: the bars route's canonical path is now
   // /market-data/bars; the legacy /market-data/bars path is retained as a
   // backwards-compatible alias (same handler, same response).
-  if ((path.endsWith("/market-data/bars") || path.endsWith("/foss/bars")) && request.method === "GET") {
+  if (
+    (path.endsWith("/market-data/bars") || path.endsWith("/foss/bars")) &&
+    request.method === "GET"
+  ) {
     try {
-      const barsMode = marketDataModeFromSection(universal, deps, "bars", url.searchParams.get("mode"), "rest");
-      const symbol = barsMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
+      const barsMode = marketDataModeFromSection(
+        universal,
+        deps,
+        "bars",
+        url.searchParams.get("mode"),
+        "rest",
+      );
+      const symbol =
+        barsMode === "mcp"
+          ? url.searchParams.get("symbol") || ""
+          : url.searchParams.get("symbol") || "NVDA";
       if (barsMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
@@ -301,9 +358,15 @@ export async function handleMarketDataQuoteResearchRoutes(
         const provenance = bars[0]?.provenance ?? "generated";
         const event = marketDataBarsAuditEvent("mcp");
         if (event) deps.audit(event, "research", { symbol, count: bars.length, provenance });
-        return Response.json({ symbol: symbol.toUpperCase(), count: bars.length, provenance, bars });
+        return Response.json({
+          symbol: symbol.toUpperCase(),
+          count: bars.length,
+          provenance,
+          bars,
+        });
       }
-      const provider = (url.searchParams.get("provider") || "yfinance") as "yfinance" | "alpaca" | "hybrid";
+      const provider = (url.searchParams.get("provider") || "yfinance") as
+        "yfinance" | "alpaca" | "hybrid";
       const bars = await marketDataResearch.getHistoricalBars(symbol, timeframe, limit, provider);
       // Issue #117: `source` is stamped from the bars' actual provenance —
       // a provider API name only when the bars were really fetched live;
@@ -321,7 +384,10 @@ export async function handleMarketDataQuoteResearchRoutes(
         timestamp: new Date().toISOString(),
       });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch historical bars" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to fetch historical bars" },
+        { status: 500 },
+      );
     }
   }
 
@@ -330,19 +396,39 @@ export async function handleMarketDataQuoteResearchRoutes(
   // + required symbol; rest = market_data.research_generated audit (the
   // canonical spelling, see src/config/marketDataModes.ts) + NVDA
   // default. The payload shape is identical in both modes.
-  if ((path.endsWith("/market-data/research") || path.endsWith("/foss/research")) && request.method === "GET") {
+  if (
+    (path.endsWith("/market-data/research") || path.endsWith("/foss/research")) &&
+    request.method === "GET"
+  ) {
     try {
-      const researchMode = marketDataModeFromSection(universal, deps, "research", url.searchParams.get("mode"), "rest");
-      const symbol = researchMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
+      const researchMode = marketDataModeFromSection(
+        universal,
+        deps,
+        "research",
+        url.searchParams.get("mode"),
+        "rest",
+      );
+      const symbol =
+        researchMode === "mcp"
+          ? url.searchParams.get("symbol") || ""
+          : url.searchParams.get("symbol") || "NVDA";
       if (researchMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
       const marketDataResearch = new MarketDataResearchService(deps.env);
       const report = await marketDataResearch.generateResearchReport(symbol);
-      deps.audit(marketDataResearchAuditEvent(researchMode), "research", { symbol, rating: report.analystRating, did: report.agentAttestation.did, provenance: report.provenance });
+      deps.audit(marketDataResearchAuditEvent(researchMode), "research", {
+        symbol,
+        rating: report.analystRating,
+        did: report.agentAttestation.did,
+        provenance: report.provenance,
+      });
       return Response.json(report);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to generate research report" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to generate research report" },
+        { status: 500 },
+      );
     }
   }
 
@@ -368,7 +454,10 @@ export async function handleMarketDataCompareScreenRoutes(
 ): Promise<Response | null> {
   void execution;
   // Multi-ticker valuation comparison
-  if ((path.endsWith("/market-data/compare") || path.endsWith("/foss/compare")) && (request.method === "POST" || request.method === "GET")) {
+  if (
+    (path.endsWith("/market-data/compare") || path.endsWith("/foss/compare")) &&
+    (request.method === "POST" || request.method === "GET")
+  ) {
     try {
       let symbols = ["NVDA", "AAPL", "MSFT"];
       if (request.method === "POST") {
@@ -378,24 +467,33 @@ export async function handleMarketDataCompareScreenRoutes(
         }
       } else {
         const symParam = url.searchParams.get("symbols");
-        if (symParam) symbols = symParam.split(",").map(s => s.trim());
+        if (symParam) symbols = symParam.split(",").map((s) => s.trim());
       }
       const marketDataResearch = new MarketDataResearchService(deps.env);
       const comparison = await marketDataResearch.compareStocks(symbols);
       return Response.json({ count: comparison.length, comparison });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to compare stocks" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to compare stocks" },
+        { status: 500 },
+      );
     }
   }
 
   // market-data provider statuses (Yahoo Finance + Alpaca)
-  if ((path.endsWith("/market-data/providers") || path.endsWith("/foss/providers")) && request.method === "GET") {
+  if (
+    (path.endsWith("/market-data/providers") || path.endsWith("/foss/providers")) &&
+    request.method === "GET"
+  ) {
     try {
       const marketDataResearch = new MarketDataResearchService(deps.env);
       const statuses = marketDataResearch.getProviderStatuses();
       return Response.json({ providers: statuses });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch market-data providers" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to fetch market-data providers" },
+        { status: 500 },
+      );
     }
   }
   // Issue #7949: the screener screen door (POST|GET

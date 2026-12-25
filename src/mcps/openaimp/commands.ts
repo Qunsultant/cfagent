@@ -140,11 +140,7 @@ import {
   AISearchAgentSearchCommand,
   DurableTWAPOrderCommand,
 } from "./cloudflareAgentCommands";
-import {
-  ChainRunCommand,
-  GoalCompileCommand,
-  GoalScheduleCommand,
-} from "./goalChainCommands";
+import { ChainRunCommand, GoalCompileCommand, GoalScheduleCommand } from "./goalChainCommands";
 import { WebFetchCommand } from "./webFetchCommands";
 import {
   AgentDbAuditHistoryCommand,
@@ -278,11 +274,16 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 function resolveCommandMode(
   context: McpToolContext,
   domain: AdsRevenueDomain,
-  run: unknown
+  run: unknown,
 ): AdsRevenueMode {
   const switchName = ADS_REVENUE_SWITCHES[domain];
   const resolved = resolveAdsRevenueMode(
-    levelsForDomain(context.scopedModes, domain, run, (context.env as unknown as Record<string, unknown> | undefined)?.[switchName])
+    levelsForDomain(
+      context.scopedModes,
+      domain,
+      run,
+      (context.env as unknown as Record<string, unknown> | undefined)?.[switchName],
+    ),
   );
   if (resolved.invalid) {
     structuredLog.error(adsRevenueConfigErrorEvent(domain), {
@@ -313,14 +314,14 @@ function resolvePaymentsCommandMode(
   context: McpToolContext,
   key: keyof PaymentsModeValues,
   run: unknown,
-  legacy: PaymentsSurfaceMode
+  legacy: PaymentsSurfaceMode,
 ): PaymentsSurfaceMode {
   const { resolved, switchName } = resolvePaymentsSwitchByKey(
     context.scopedPaymentsModes,
     key,
     run,
     (context.env as unknown as Record<string, unknown> | undefined)?.[PAYMENTS_SWITCH_NAMES[key]],
-    legacy
+    legacy,
   );
   if (resolved.invalid) {
     structuredLog.error(paymentsConfigErrorEvent(), {
@@ -359,15 +360,15 @@ const PAYMENTS_SWITCH_NAMES: Record<keyof PaymentsModeValues, string> = {
 function resolveKnowledgeForTool(
   context: McpToolContext,
   run: unknown,
-  legacy: KnowledgeMode
+  legacy: KnowledgeMode,
 ): KnowledgeMode {
   const resolved = resolveKnowledgeMode(
     levelsForKnowledge(
       context.scopedKnowledgeModes,
       run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[KNOWLEDGE_MODE_SWITCH]
+      (context.env as unknown as Record<string, unknown> | undefined)?.[KNOWLEDGE_MODE_SWITCH],
     ),
-    legacy
+    legacy,
   );
   if (resolved.invalid) {
     structuredLog.error(knowledgeConfigErrorEvent(), {
@@ -395,15 +396,15 @@ function resolveKnowledgeForTool(
 function resolveMemoryReadForList(
   context: McpToolContext,
   run: unknown,
-  legacy: MemoryReadMode
+  legacy: MemoryReadMode,
 ): MemoryReadMode {
   const resolved = resolveMemoryReadMode(
     levelsForMemory(
       context.scopedMemoryModes,
       run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[MEMORY_READ_MODE_SWITCH]
+      (context.env as unknown as Record<string, unknown> | undefined)?.[MEMORY_READ_MODE_SWITCH],
     ),
-    legacy
+    legacy,
   );
   if (resolved.invalid) {
     structuredLog.error(memoryConfigErrorEvent(), {
@@ -432,15 +433,15 @@ function resolveMemoryReadForList(
 function resolveJobListEnvelopeForTool(
   context: McpToolContext,
   run: unknown,
-  legacy: JobListEnvelope
+  legacy: JobListEnvelope,
 ): JobListEnvelope {
   const resolved = resolveJobListEnvelope(
     levelsForJobListEnvelope(
       context.scopedJobListModes,
       run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH]
+      (context.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH],
     ),
-    legacy
+    legacy,
   );
   if (resolved.invalid) {
     structuredLog.error(jobsConfigErrorEvent(), {
@@ -477,7 +478,10 @@ function platformResultToChunks(result: ReturnType<typeof searchPlatformKnowledg
  * "search"; `toolName` is the invoked tool, for audit attribution.
  */
 async function runSearchContract(query: string, context: McpToolContext, toolName: string) {
-  const isPlatformQuery = /\b(platform|capability|capabilities|workflow|workflows|screener|screening|options\s*flow|builder|payoff|hitl|guardrail|etrade|did|schedule|cron|nlq|how\s+to|pickbesttrades|faq)\b/i.test(query);
+  const isPlatformQuery =
+    /\b(platform|capability|capabilities|workflow|workflows|screener|screening|options\s*flow|builder|payoff|hitl|guardrail|etrade|did|schedule|cron|nlq|how\s+to|pickbesttrades|faq)\b/i.test(
+      query,
+    );
 
   try {
     // Issue #3342: the AI-search attempt used to POST to the public
@@ -507,7 +511,12 @@ async function runSearchContract(query: string, context: McpToolContext, toolNam
     if (chunks.length === 0 || isPlatformQuery) {
       const platformResult = searchPlatformKnowledge(query, { maxResults: 3 });
       if (platformResult.count > 0) {
-        context.audit("mcp.tool_called", "orchestrator", { tool: toolName, query, count: platformResult.count, source: "platform_knowledge" });
+        context.audit("mcp.tool_called", "orchestrator", {
+          tool: toolName,
+          query,
+          count: platformResult.count,
+          source: "platform_knowledge",
+        });
         return {
           query,
           count: platformResult.count,
@@ -518,14 +527,19 @@ async function runSearchContract(query: string, context: McpToolContext, toolNam
       }
     }
 
-    context.audit("mcp.tool_called", "orchestrator", { tool: toolName, query, count: chunks.length });
+    context.audit("mcp.tool_called", "orchestrator", {
+      tool: toolName,
+      query,
+      count: chunks.length,
+    });
     return {
       query,
       count: chunks.length,
       chunks: chunks.slice(0, 5),
-      message: chunks.length > 0
-        ? `Retrieved ${chunks.length} factual documents from Cloudflare AI Search.`
-        : "No custom indexed documents found in the Cloudflare AI Search knowledge base. Synthesize a helpful, authoritative response from general knowledge, clearly informing the user that no specific internal documents were indexed.",
+      message:
+        chunks.length > 0
+          ? `Retrieved ${chunks.length} factual documents from Cloudflare AI Search.`
+          : "No custom indexed documents found in the Cloudflare AI Search knowledge base. Synthesize a helpful, authoritative response from general knowledge, clearly informing the user that no specific internal documents were indexed.",
     };
   } catch (err: any) {
     const platformResult = searchPlatformKnowledge(query, { maxResults: 3 });
@@ -551,7 +565,7 @@ function runPlatformContract(
   query: string,
   category: string | undefined,
   context: McpToolContext,
-  toolName: string
+  toolName: string,
 ) {
   const result = searchPlatformKnowledge(query, { category, maxResults: 5 });
   context.audit("mcp.tool_called", "orchestrator", { tool: toolName, query, count: result.count });
@@ -566,16 +580,24 @@ function runPlatformContract(
 /**
  * 1. Knowledge Search Command (RAG Vectorize & Cloudflare AI Search)
  */
-export class KnowledgeSearchCommand implements IMcpToolCommand<{ query: string; mode?: string; category?: string }> {
+export class KnowledgeSearchCommand implements IMcpToolCommand<{
+  query: string;
+  mode?: string;
+  category?: string;
+}> {
   readonly name = "knowledge_search";
-  readonly description = "Search the organization's enterprise knowledge base using Cloudflare AI Search RAG with Vectorize index retrieval, with automatic fallback to platform capabilities and workflows.";
+  readonly description =
+    "Search the organization's enterprise knowledge base using Cloudflare AI Search RAG with Vectorize index retrieval, with automatic fallback to platform capabilities and workflows.";
   readonly zodSchema = z.object({
     query: z.string().min(1).describe("Search query or natural language inquiry"),
     mode: z.string().optional().describe("KNOWLEDGE_MODE run override"),
     category: z.string().optional().describe("Category filter, honored only in platform mode"),
   });
 
-  async execute(input: { query: string; mode?: string; category?: string }, context: McpToolContext) {
+  async execute(
+    input: { query: string; mode?: string; category?: string },
+    context: McpToolContext,
+  ) {
     const query = String(input.query || "").trim();
     if (!query) throw new Error("query is required");
 
@@ -593,16 +615,27 @@ export class KnowledgeSearchCommand implements IMcpToolCommand<{ query: string; 
 /**
  * 1b. Query Platform Knowledge & Capabilities Command
  */
-export class QueryPlatformKnowledgeCommand implements IMcpToolCommand<{ query: string; category?: string; mode?: string }> {
+export class QueryPlatformKnowledgeCommand implements IMcpToolCommand<{
+  query: string;
+  category?: string;
+  mode?: string;
+}> {
   readonly name = "query_platform_knowledge";
-  readonly description = "Retrieve authoritative information on platform capabilities, 8 core workflows, 8 quantitative FAQs/playbooks, 6 decisioning & logic engines (including PickBestTrades and screeners), and step-by-step instructions on how to use them through chat or UI tabs.";
+  readonly description =
+    "Retrieve authoritative information on platform capabilities, 8 core workflows, 8 quantitative FAQs/playbooks, 6 decisioning & logic engines (including PickBestTrades and screeners), and step-by-step instructions on how to use them through chat or UI tabs.";
   readonly zodSchema = z.object({
-    query: z.string().min(1).describe("Question or topic regarding platform capabilities, workflows, or usage"),
+    query: z
+      .string()
+      .min(1)
+      .describe("Question or topic regarding platform capabilities, workflows, or usage"),
     category: z.string().optional().describe("Optional category filter"),
     mode: z.string().optional().describe("KNOWLEDGE_MODE run override"),
   });
 
-  async execute(input: { query: string; category?: string; mode?: string }, context: McpToolContext) {
+  async execute(
+    input: { query: string; category?: string; mode?: string },
+    context: McpToolContext,
+  ) {
     const query = String(input.query || "").trim();
     if (!query) throw new Error("query is required");
 
@@ -632,15 +665,25 @@ export class DraftPaymentCommand implements IMcpToolCommand<{
   mode?: string;
 }> {
   readonly name = "draft_payment";
-  readonly description = "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.";
+  readonly description =
+    "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.";
   readonly zodSchema = z.object({
     amount: z.number().positive().describe("Payment amount in dollars (e.g. 25.00)"),
     currency: z.string().default("USD").describe("Currency code (default: USD)"),
     customer: z.string().min(1).describe("Customer name or organization"),
-    gateway: z.enum(["stripe", "paypal", "lemonsqueezy", "sandbox"]).default("stripe").describe("Payment gateway processor"),
-    action: z.enum(["charge", "refund", "invoice"]).default("charge").describe("Payment action type"),
+    gateway: z
+      .enum(["stripe", "paypal", "lemonsqueezy", "sandbox"])
+      .default("stripe")
+      .describe("Payment gateway processor"),
+    action: z
+      .enum(["charge", "refund", "invoice"])
+      .default("charge")
+      .describe("Payment action type"),
     description: z.string().optional().describe("Order description or note"),
-    mode: z.string().optional().describe("#1728 run-level PAYMENTS_CREATE_MODE override (mcp | rest)"),
+    mode: z
+      .string()
+      .optional()
+      .describe("#1728 run-level PAYMENTS_CREATE_MODE override (mcp | rest)"),
   });
 
   async execute(input: any, context: McpToolContext) {
@@ -658,15 +701,22 @@ export class ConfirmPaymentDraftCommand implements IMcpToolCommand<{
   mode?: string;
 }> {
   readonly name = "confirm_payment_draft";
-  readonly description = "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.";
+  readonly description =
+    "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.";
   readonly zodSchema = z.object({
     draftId: z.string().describe("The unique payment draft identifier (e.g. pay_12345)"),
     decision: z.enum(["approved", "rejected"]).describe("Human authorization decision"),
     note: z.string().optional().describe("Optional review note or justification"),
-    mode: z.string().optional().describe("#1728 run-level PAYMENTS_CONFIRM_MODE override (mcp | rest)"),
+    mode: z
+      .string()
+      .optional()
+      .describe("#1728 run-level PAYMENTS_CONFIRM_MODE override (mcp | rest)"),
   });
 
-  async execute(input: { draftId: string; decision: "approved" | "rejected"; note?: string; mode?: string }, context: McpToolContext) {
+  async execute(
+    input: { draftId: string; decision: "approved" | "rejected"; note?: string; mode?: string },
+    context: McpToolContext,
+  ) {
     return executeConfirmPaymentDraft(input, context);
   }
 }
@@ -676,7 +726,8 @@ export class ConfirmPaymentDraftCommand implements IMcpToolCommand<{
  */
 export class GetPaymentGatewaysCommand implements IMcpToolCommand<{}> {
   readonly name = "get_payment_gateways";
-  readonly description = "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.";
+  readonly description =
+    "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.";
   readonly zodSchema = z.object({});
 
   async execute(_input: any, context: McpToolContext) {
@@ -687,16 +738,30 @@ export class GetPaymentGatewaysCommand implements IMcpToolCommand<{}> {
 /**
  * 5. Get Transactions Command
  */
-export class GetTransactionsCommand implements IMcpToolCommand<{ limit?: number; status?: string; mode?: string }> {
+export class GetTransactionsCommand implements IMcpToolCommand<{
+  limit?: number;
+  status?: string;
+  mode?: string;
+}> {
   readonly name = "get_transactions";
-  readonly description = "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.";
+  readonly description =
+    "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.";
   readonly zodSchema = z.object({
     limit: z.number().optional().default(50).describe("Maximum number of transactions to return"),
-    status: z.string().optional().describe("Filter by status: completed, awaiting_confirmation, rejected"),
-    mode: z.string().optional().describe("#1728 run-level PAYMENTS_TRANSACTIONS_MODE override (mcp | rest)"),
+    status: z
+      .string()
+      .optional()
+      .describe("Filter by status: completed, awaiting_confirmation, rejected"),
+    mode: z
+      .string()
+      .optional()
+      .describe("#1728 run-level PAYMENTS_TRANSACTIONS_MODE override (mcp | rest)"),
   });
 
-  async execute(input: { limit?: number; status?: string; mode?: string }, context: McpToolContext) {
+  async execute(
+    input: { limit?: number; status?: string; mode?: string },
+    context: McpToolContext,
+  ) {
     return executeGetTransactions(input, context);
   }
 }
@@ -710,10 +775,14 @@ export class GetTransactionsCommand implements IMcpToolCommand<{ limit?: number;
  */
 function resolveNlqCommandMode(
   context: McpToolContext,
-  run: unknown
+  run: unknown,
 ): import("../../config/nlqModes").NlqMode {
   const resolved = resolveNlqMode(
-    levelsForNlq(context.scopedNlqModes, run, (context.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH])
+    levelsForNlq(
+      context.scopedNlqModes,
+      run,
+      (context.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH],
+    ),
   );
   if (resolved.invalid) {
     structuredLog.error(nlqConfigErrorEvent(), {
@@ -736,7 +805,8 @@ function resolveNlqCommandMode(
  */
 export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?: unknown }> {
   readonly name = "execute_nlq";
-  readonly description = "Submit a natural-language database, market-data, or options-strategy query as an asynchronous job.";
+  readonly description =
+    "Submit a natural-language database, market-data, or options-strategy query as an asynchronous job.";
   readonly zodSchema = z.object({
     query: z.string().min(1).describe("Natural language query to execute over SQLite database"),
     mode: z.string().optional().describe("NLQ port contract for this call: 'rest' or 'mcp'"),
@@ -768,14 +838,20 @@ export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?
       context.env,
       context.sessionId,
     );
-    context.audit("nlq.executed", "nlq", { query, domain: result.domain, operation: plan.operation, count: result.count });
+    context.audit("nlq.executed", "nlq", {
+      query,
+      domain: result.domain,
+      operation: plan.operation,
+      count: result.count,
+    });
     return result;
   }
 }
 
 export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
   readonly name = "get_async_job";
-  readonly description = "Get status and completed result for an asynchronous platform job by its job ID.";
+  readonly description =
+    "Get status and completed result for an asynchronous platform job by its job ID.";
   // Issue #5175 slice 3: async-job ids mint as `job:<uuid>` through
   // the one leaf minter, so the read path accepts the canonical form
   // AND the legacy bare UUID (rows minted before the migration keep
@@ -790,7 +866,8 @@ export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
           return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body);
         },
         { message: "jobId must be a UUID or a job:<uuid> id" },
-      ).describe("Async job ID returned when work was submitted"),
+      )
+      .describe("Async job ID returned when work was submitted"),
   });
 
   async execute(input: { jobId: string }, context: McpToolContext) {
@@ -812,15 +889,24 @@ export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
 // exactly like the other storage-needing doors.
 export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
   readonly name = "resolve_id";
-  readonly description = "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.";
+  readonly description =
+    "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.";
   readonly zodSchema = z.object({
-    id: z.string().min(1, "id must not be empty").describe("Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)"),
+    id: z
+      .string()
+      .min(1, "id must not be empty")
+      .describe(
+        "Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)",
+      ),
   });
 
   async execute(input: { id: string }, context: McpToolContext) {
     // #7530 DO-exit: run registry D1 only, fail-closed unbound.
     const db = resolveAgentDbBinding(context.env as { AGENT_DB?: unknown } | undefined);
-    if (!db) throw new BusinessError("Run registry is unavailable in this MCP context (AGENT_DB unbound, #7530).");
+    if (!db)
+      throw new BusinessError(
+        "Run registry is unavailable in this MCP context (AGENT_DB unbound, #7530).",
+      );
     const resolve = createD1RunRegistryPorts(db).resolve;
     return toIdResolution(input.id, await resolve.resolveId(input.id));
   }
@@ -853,7 +939,8 @@ export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string
  */
 export class ListDatabaseTablesCommand implements IMcpToolCommand<{}> {
   readonly name = "list_database_tables";
-  readonly description = "Introspect relational SQLite database schema, table definitions, row counts, and column metadata via DatabaseORM.";
+  readonly description =
+    "Introspect relational SQLite database schema, table definitions, row counts, and column metadata via DatabaseORM.";
   readonly zodSchema = z.object({});
 
   async execute(_input: any, context: McpToolContext) {
@@ -873,7 +960,8 @@ export class QueryTableDataCommand implements IMcpToolCommand<{
   offset?: number;
 }> {
   readonly name = "query_table_data";
-  readonly description = "Query rows from allow-listed SQLite tables (mas_categories, mas_referrals, mas_ads, mas_external_ads, mas_reports, mas_watchlists, mas_learnings, mas_jobs, mas_async_jobs, mas_job_outcomes) with optional filtering and pagination via ORM.";
+  readonly description =
+    "Query rows from allow-listed SQLite tables (mas_categories, mas_referrals, mas_ads, mas_external_ads, mas_reports, mas_watchlists, mas_learnings, mas_jobs, mas_async_jobs, mas_job_outcomes) with optional filtering and pagination via ORM.";
   readonly zodSchema = z.object({
     tableName: z.string().min(1).describe("Table name to query (e.g. mas_categories)"),
     search: z.string().optional().describe("Optional search keyword"),
@@ -881,7 +969,10 @@ export class QueryTableDataCommand implements IMcpToolCommand<{
     offset: z.number().optional().default(0).describe("Offset for pagination"),
   });
 
-  async execute(input: { tableName: string; search?: string; limit?: number; offset?: number }, context: McpToolContext) {
+  async execute(
+    input: { tableName: string; search?: string; limit?: number; offset?: number },
+    context: McpToolContext,
+  ) {
     return executeQueryTableData(input, context);
   }
 }
@@ -907,7 +998,8 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
   mode?: string;
 }> {
   readonly name = "manage_categories";
-  readonly description = "Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM.";
+  readonly description =
+    "Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM.";
   readonly zodSchema = z.object({
     action: z.enum(["list", "create", "update", "delete"]).describe("Category operation"),
     id: z.string().optional().describe("Category ID"),
@@ -962,7 +1054,7 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
         : categoryUpdatePatch(
             { name: "", slug: "", description: "", icon: "", isActive: true, sortOrder: 0 },
             input,
-            mode
+            mode,
           );
       const updated = await categoriesRepo.update(input.id, {
         ...patch,
@@ -1009,7 +1101,8 @@ export class ManageReferralsCommand implements IMcpToolCommand<{
   mode?: string;
 }> {
   readonly name = "manage_referrals";
-  readonly description = "Manage developer referral links and track click attribution in mas_referrals via DatabaseORM.";
+  readonly description =
+    "Manage developer referral links and track click attribution in mas_referrals via DatabaseORM.";
   readonly zodSchema = z.object({
     action: z.enum(["list", "create", "track_click", "delete"]).describe("Referrals operation"),
     id: z.string().optional().describe("Referral ID"),
@@ -1112,14 +1205,21 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
   mode?: string;
 }> {
   readonly name = "manage_external_ads";
-  readonly description = "Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization.";
+  readonly description =
+    "Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization.";
   readonly zodSchema = z.object({
     action: z.enum(["list", "create", "update", "impression", "click"]).describe("Ad operation"),
     id: z.string().optional().describe("Ad placement ID"),
     title: z.string().optional().describe("Campaign title"),
     name: z.string().optional().describe("Placement name"),
-    network: z.enum(["ethicalads", "carbon", "adsense", "direct", "google", "amazon"]).optional().describe("Ad network partner"),
-    placement: z.enum(["header_leaderboard", "in_stream", "footer_deck", "sidebar"]).optional().describe("Placement slot"),
+    network: z
+      .enum(["ethicalads", "carbon", "adsense", "direct", "google", "amazon"])
+      .optional()
+      .describe("Ad network partner"),
+    placement: z
+      .enum(["header_leaderboard", "in_stream", "footer_deck", "sidebar"])
+      .optional()
+      .describe("Placement slot"),
     tagline: z.string().optional().describe("Promotional copy"),
     targetUrl: z.string().optional().describe("Destination URL"),
     ctaText: z.string().optional().describe("Button text"),
@@ -1143,7 +1243,8 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
     if (action === "create") {
       const title = String(input.title || "").trim();
       const targetUrl = String(input.targetUrl || "").trim();
-      if (!title || !targetUrl) throw new Error("title and targetUrl are required for external ad creation");
+      if (!title || !targetUrl)
+        throw new Error("title and targetUrl are required for external ad creation");
 
       const values = externalAdCreateValues(title, input, mode);
       const ad = await externalAdsRepo.create({
@@ -1164,9 +1265,15 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
       if (!input.id) throw new Error("Ad id is required for update");
       const existing = await externalAdsRepo.findById(input.id);
       if (!existing) throw new Error(`Ad ${input.id} not found`);
-      const updated = await externalAdsRepo.update(input.id, externalAdUpdatePatch(existing, input));
+      const updated = await externalAdsRepo.update(
+        input.id,
+        externalAdUpdatePatch(existing, input),
+      );
       if (updated) {
-        context.audit("external_ad.updated", "orchestrator", { id: updated.id, title: updated.title });
+        context.audit("external_ad.updated", "orchestrator", {
+          id: updated.id,
+          title: updated.title,
+        });
       }
       return { success: true, updated: true, ad: updated };
     }
@@ -1207,7 +1314,11 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
         earnings: externalAdClickEarnings(ad.earnings || 0, ad.cpcRate, mode),
       });
       if (updated) {
-        context.audit("external_ad.clicked", "orchestrator", { id: input.id, clicks: updated.clicks, earnings: updated.earnings });
+        context.audit("external_ad.clicked", "orchestrator", {
+          id: input.id,
+          clicks: updated.clicks,
+          earnings: updated.earnings,
+        });
       }
       return { success: true, clicks: updated?.clicks, earnings: updated?.earnings };
     }
@@ -1221,7 +1332,8 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
  */
 export class GetRevenueSummaryCommand implements IMcpToolCommand<{}> {
   readonly name = "get_revenue_summary";
-  readonly description = "Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit.";
+  readonly description =
+    "Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit.";
   readonly zodSchema = z.object({});
 
   async execute(_input: any, context: McpToolContext) {
@@ -1239,7 +1351,8 @@ export class ManageSessionMemoryCommand implements IMcpToolCommand<{
   mode?: string;
 }> {
   readonly name = "manage_session_memory";
-  readonly description = "Read, persist, or clear persistent grounding session facts stored in mas_memory SQLite key-value store.";
+  readonly description =
+    "Read, persist, or clear persistent grounding session facts stored in mas_memory SQLite key-value store.";
   readonly zodSchema = z.object({
     action: z.enum(["list", "remember", "delete", "clear"]).describe("Memory action"),
     key: z.string().optional().describe("Memory key"),
@@ -1255,9 +1368,16 @@ export class ManageSessionMemoryCommand implements IMcpToolCommand<{
 /**
  * 14. Get Audit Events Command
  */
-export class GetAuditEventsCommand implements IMcpToolCommand<{ limit?: number; type?: string; agent?: string; before?: string; after?: string }> {
+export class GetAuditEventsCommand implements IMcpToolCommand<{
+  limit?: number;
+  type?: string;
+  agent?: string;
+  before?: string;
+  after?: string;
+}> {
   readonly name = "get_audit_events";
-  readonly description = "Query real-time observability events stream (routing decisions, judge evaluations, payment lifecycle, errors) from mas_events.";
+  readonly description =
+    "Query real-time observability events stream (routing decisions, judge evaluations, payment lifecycle, errors) from mas_events.";
   readonly zodSchema = z.object({
     limit: z.number().optional().default(50).describe("Maximum events to return"),
     type: z.string().optional().describe("Exact event type to match"),
@@ -1266,7 +1386,10 @@ export class GetAuditEventsCommand implements IMcpToolCommand<{ limit?: number; 
     after: z.string().optional().describe("Exclusive lower bound (ISO timestamp)"),
   });
 
-  async execute(input: { limit?: number; type?: string; agent?: string; before?: string; after?: string }, context: McpToolContext) {
+  async execute(
+    input: { limit?: number; type?: string; agent?: string; before?: string; after?: string },
+    context: McpToolContext,
+  ) {
     return executeGetAuditEvents(input, context);
   }
 }
@@ -1412,14 +1535,24 @@ export const McpToolFactory = PlatformCommandRegistry;
     // Same commands, legacy names; use canonical tool names instead.
     // Removal is a follow-up slice.
     self.registerTool(new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()));
+    self.registerTool(
+      new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()),
+    );
+    self.registerTool(
+      new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()),
+    );
+    self.registerTool(
+      new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()),
+    );
     self.registerTool(new DeprecatedToolAlias("foss_alpaca_snapshot", new AlpacaSnapshotCommand()));
     self.registerTool(new DeprecatedToolAlias("foss_alpaca_account", new AlpacaAccountCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()));
+    self.registerTool(
+      new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()),
+    );
     self.registerTool(new DeprecatedToolAlias("foss_alpaca_orders", new AlpacaOrdersCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()));
+    self.registerTool(
+      new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()),
+    );
 
     // Cloudflare Agentic Payments (x402 & MPP paidTool patterns)
     self.registerTool(new PaidOptionsScreenerCommand());

@@ -41,9 +41,7 @@ export function orchestratorAgentBinding<T>(env: unknown): T {
 /** Public app base URL; recorded production fallback when unset. */
 export function appBaseUrl(env: unknown): string {
   const value = binding(env, "APP_BASE_URL");
-  return typeof value === "string" && value
-    ? value
-    : "https://agent.openaimp.com";
+  return typeof value === "string" && value ? value : "https://agent.openaimp.com";
 }
 
 /** Raw configured app base URL (undefined when unset). */

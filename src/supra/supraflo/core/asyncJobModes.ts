@@ -98,10 +98,7 @@ import {
   type ScopeLevels,
   type ScopedModes,
 } from "../../../config/modeSwitch";
-import {
-  SCREENER_OPERATION_NAMES,
-  screenerMcpToolName,
-} from "../../suprares/doors/screenerNames";
+import { SCREENER_OPERATION_NAMES, screenerMcpToolName } from "../../suprares/doors/screenerNames";
 
 /** The two HTTP/MCP delivery variants behind the switch. */
 export type HttpDeliveryMode = "sync" | "queued";
@@ -124,29 +121,23 @@ export function jobsConfigErrorEvent(): string {
 /** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
 export type HttpDeliveryScopeLevels = ScopeLevels;
 
-
 /** Session/user carriers for the delivery switch, as carried by an execution context. */
 /** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
 export type HttpDeliveryScopedModes = ScopedModes<unknown>;
-
 
 /** One level of the envelope resolution order. Blank/unset falls through. */
 /** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
 export type JobListScopeLevels = ScopeLevels;
 
-
 /** Session/user carriers for the envelope switch, as carried by an execution context. */
 /** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
 export type JobListScopedModes = ScopedModes<unknown>;
 
-
 /** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
 export type ResolvedHttpDeliveryMode = ResolvedSwitch<HttpDeliveryMode>;
 
-
 /** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
 export type ResolvedJobListEnvelope = ResolvedSwitch<JobListEnvelope>;
-
 
 /**
  * Phase 5 (#6983) — the private normalizer copy is retired: the one
@@ -173,7 +164,7 @@ function normalizeJobListEnvelopeValue(raw: unknown): JobListEnvelope | "invalid
  */
 export function resolveHttpDeliveryMode(
   levels: HttpDeliveryScopeLevels,
-  legacy: HttpDeliveryMode
+  legacy: HttpDeliveryMode,
 ): ResolvedHttpDeliveryMode {
   return resolveSwitchWalk(levels, normalizeHttpDeliveryValue, legacy);
 }
@@ -182,7 +173,7 @@ export function resolveHttpDeliveryMode(
 export function levelsForHttpDelivery(
   scoped: HttpDeliveryScopedModes | undefined,
   run: unknown,
-  envValue: unknown
+  envValue: unknown,
 ): HttpDeliveryScopeLevels {
   return { run, session: scoped?.session, user: scoped?.user, env: envValue };
 }
@@ -196,7 +187,7 @@ export function levelsForHttpDelivery(
  */
 export function resolveJobListEnvelope(
   levels: JobListScopeLevels,
-  legacy: JobListEnvelope
+  legacy: JobListEnvelope,
 ): ResolvedJobListEnvelope {
   return resolveSwitchWalk(levels, normalizeJobListEnvelopeValue, legacy);
 }
@@ -205,13 +196,16 @@ export function resolveJobListEnvelope(
 export function levelsForJobListEnvelope(
   scoped: JobListScopedModes | undefined,
   run: unknown,
-  envValue: unknown
+  envValue: unknown,
 ): JobListScopeLevels {
   return { run, session: scoped?.session, user: scoped?.user, env: envValue };
 }
 
 /** Applies a resolved list envelope to an already-stripped job list. */
-export function applyJobListEnvelope<T>(jobs: T[], mode: JobListEnvelope): { jobs: T[]; count?: number } {
+export function applyJobListEnvelope<T>(
+  jobs: T[],
+  mode: JobListEnvelope,
+): { jobs: T[]; count?: number } {
   return mode === "count" ? { count: jobs.length, jobs } : { jobs };
 }
 
@@ -395,9 +389,9 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // #7949: generated screener doors answer in the turn (reads,
   // preset writes, report regeneration/downloads); only
   // mcp_screener_screen_run queues (durable workflow).
-  ...SCREENER_OPERATION_NAMES.filter(
-    (name) => name !== "screener_screen_run",
-  ).map((name) => screenerMcpToolName(name)),
+  ...SCREENER_OPERATION_NAMES.filter((name) => name !== "screener_screen_run").map((name) =>
+    screenerMcpToolName(name),
+  ),
 ]);
 
 const LEGACY_BROKER_TOOL_PREFIX = ["et", "ra", "de_"].join("");
@@ -405,4 +399,3 @@ const LEGACY_BROKER_TOOL_PREFIX = ["et", "ra", "de_"].join("");
 export function isSynchronousMcpTool(name: string): boolean {
   return SYNCHRONOUS_MCP_TOOLS.has(name) || name.startsWith(LEGACY_BROKER_TOOL_PREFIX);
 }
-

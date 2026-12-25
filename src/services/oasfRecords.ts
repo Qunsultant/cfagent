@@ -111,36 +111,99 @@ const MCP_MODULE: { name: string; id: number } = {
 // ---------------------------------------------------------------------------
 
 const SK = {
-  multiAgentCoordination: { id: 70901, name: "ai_ml_engineering/agent_orchestration/multi_agent_coordination" },
-  taskDecomposition: { id: 70902, name: "ai_ml_engineering/agent_orchestration/task_decomposition" },
-  multiAgentPlanning: { id: 70904, name: "ai_ml_engineering/agent_orchestration/multi_agent_planning" },
-  agenticWorkflowOrchestration: { id: 70906, name: "ai_ml_engineering/agent_orchestration/agentic_workflow_orchestration" },
-  ragDocumentOrDatabaseQa: { id: 70604, name: "ai_ml_engineering/retrieval_augmented_generation/document_or_database_question_answering" },
+  multiAgentCoordination: {
+    id: 70901,
+    name: "ai_ml_engineering/agent_orchestration/multi_agent_coordination",
+  },
+  taskDecomposition: {
+    id: 70902,
+    name: "ai_ml_engineering/agent_orchestration/task_decomposition",
+  },
+  multiAgentPlanning: {
+    id: 70904,
+    name: "ai_ml_engineering/agent_orchestration/multi_agent_planning",
+  },
+  agenticWorkflowOrchestration: {
+    id: 70906,
+    name: "ai_ml_engineering/agent_orchestration/agentic_workflow_orchestration",
+  },
+  ragDocumentOrDatabaseQa: {
+    id: 70604,
+    name: "ai_ml_engineering/retrieval_augmented_generation/document_or_database_question_answering",
+  },
   vectorSearch: { id: 70702, name: "ai_ml_engineering/embeddings_vector_search/vector_search" },
   agentEvaluation: { id: 71002, name: "ai_ml_engineering/model_evaluation/agent_evaluation" },
-  semanticUnderstanding: { id: 10102, name: "language_processing/language_understanding/semantic_understanding" },
-  bookkeepingInvoicing: { id: 120201, name: "business_professional/finance_accounting/bookkeeping_invoicing" },
-  financialReporting: { id: 120203, name: "business_professional/finance_accounting/financial_reporting" },
-  financialPlanning: { id: 120206, name: "business_professional/finance_accounting/financial_planning" },
+  semanticUnderstanding: {
+    id: 10102,
+    name: "language_processing/language_understanding/semantic_understanding",
+  },
+  bookkeepingInvoicing: {
+    id: 120201,
+    name: "business_professional/finance_accounting/bookkeeping_invoicing",
+  },
+  financialReporting: {
+    id: 120203,
+    name: "business_professional/finance_accounting/financial_reporting",
+  },
+  financialPlanning: {
+    id: 120206,
+    name: "business_professional/finance_accounting/financial_planning",
+  },
   equityResearch: { id: 120301, name: "business_professional/investment_trading/equity_research" },
-  tradingStrategy: { id: 120302, name: "business_professional/investment_trading/trading_strategy" },
-  portfolioManagement: { id: 120303, name: "business_professional/investment_trading/portfolio_management" },
-  paymentsIntegration: { id: 120304, name: "business_professional/investment_trading/payments_integration" },
-  regulatedFinanceOperations: { id: 120305, name: "business_professional/investment_trading/regulated_finance_operations" },
+  tradingStrategy: {
+    id: 120302,
+    name: "business_professional/investment_trading/trading_strategy",
+  },
+  portfolioManagement: {
+    id: 120303,
+    name: "business_professional/investment_trading/portfolio_management",
+  },
+  paymentsIntegration: {
+    id: 120304,
+    name: "business_professional/investment_trading/payments_integration",
+  },
+  regulatedFinanceOperations: {
+    id: 120305,
+    name: "business_professional/investment_trading/regulated_finance_operations",
+  },
   webSearch: { id: 1302, name: "research_knowledge_productivity/web_search" },
-  marketResearch: { id: 130301, name: "research_knowledge_productivity/market_intelligence/market_research" },
-  knowledgeBaseManagement: { id: 130402, name: "research_knowledge_productivity/knowledge_management/knowledge_base_management" },
-  documentConversion: { id: 130502, name: "research_knowledge_productivity/document_processing/document_conversion" },
-  pdfManipulation: { id: 130503, name: "research_knowledge_productivity/document_processing/pdf_manipulation" },
-  teamMessaging: { id: 130701, name: "research_knowledge_productivity/collaboration/team_messaging" },
-  taskManagement: { id: 130802, name: "research_knowledge_productivity/project_task_management/task_management" },
-  researchIdeation: { id: 130106, name: "research_knowledge_productivity/research/research_ideation" },
+  marketResearch: {
+    id: 130301,
+    name: "research_knowledge_productivity/market_intelligence/market_research",
+  },
+  knowledgeBaseManagement: {
+    id: 130402,
+    name: "research_knowledge_productivity/knowledge_management/knowledge_base_management",
+  },
+  documentConversion: {
+    id: 130502,
+    name: "research_knowledge_productivity/document_processing/document_conversion",
+  },
+  pdfManipulation: {
+    id: 130503,
+    name: "research_knowledge_productivity/document_processing/pdf_manipulation",
+  },
+  teamMessaging: {
+    id: 130701,
+    name: "research_knowledge_productivity/collaboration/team_messaging",
+  },
+  taskManagement: {
+    id: 130802,
+    name: "research_knowledge_productivity/project_task_management/task_management",
+  },
+  researchIdeation: {
+    id: 130106,
+    name: "research_knowledge_productivity/research/research_ideation",
+  },
   deepResearch: { id: 130107, name: "research_knowledge_productivity/research/deep_research" },
   strategicPlanning: { id: 1504, name: "reasoning_planning/strategic_planning" },
   scriptIntegration: { id: 1703, name: "tool_use_automation/script_integration" },
   workflowAutomation: { id: 1704, name: "tool_use_automation/workflow_automation" },
   browserAutomation: { id: 1705, name: "tool_use_automation/browser_automation" },
-  queryGeneration: { id: 80301, name: "data_engineering_analytics/query_engineering/query_generation" },
+  queryGeneration: {
+    id: 80301,
+    name: "data_engineering_analytics/query_engineering/query_generation",
+  },
   webScraping: { id: 81001, name: "data_engineering_analytics/web_data_acquisition/web_scraping" },
   monitoringAlerting: { id: 90801, name: "devops_cloud_infra/observability/monitoring_alerting" },
   distributedTracing: { id: 90802, name: "devops_cloud_infra/observability/distributed_tracing" },
@@ -214,13 +277,21 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
   // SupraExe trading doors (propose/approve/execute): regulated trading.
-  "supraexe-trading-doors": [SK.tradingStrategy, SK.regulatedFinanceOperations, SK.portfolioManagement],
+  "supraexe-trading-doors": [
+    SK.tradingStrategy,
+    SK.regulatedFinanceOperations,
+    SK.portfolioManagement,
+  ],
   // SupraDoc report doors (list/get/generate report assets).
   "supradoc-report-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
   // #7466: SupraSoc BizCopilot direct doors (account/channel admin).
   "suprasoc-bizcopilot-doors": [SK.taskManagement, SK.teamMessaging, SK.paymentsIntegration],
   // #8127: SupraRes Options Copilot direct doors (screen + stage control).
-  "suprares-options-copilot-doors": [SK.financialReporting, SK.regulatedFinanceOperations, SK.tradingStrategy],
+  "suprares-options-copilot-doors": [
+    SK.financialReporting,
+    SK.regulatedFinanceOperations,
+    SK.tradingStrategy,
+  ],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,
@@ -236,21 +307,9 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.regulatedFinanceOperations,
     SK.ragDocumentOrDatabaseQa,
   ],
-  "etrade-mcp-commands": [
-    SK.equityResearch,
-    SK.tradingStrategy,
-    SK.portfolioManagement,
-  ],
-  "agentic-payment-mcp-commands": [
-    SK.paymentsIntegration,
-    SK.equityResearch,
-    SK.marketResearch,
-  ],
-  "goal-chain-mcp-commands": [
-    SK.taskDecomposition,
-    SK.strategicPlanning,
-    SK.workflowAutomation,
-  ],
+  "etrade-mcp-commands": [SK.equityResearch, SK.tradingStrategy, SK.portfolioManagement],
+  "agentic-payment-mcp-commands": [SK.paymentsIntegration, SK.equityResearch, SK.marketResearch],
+  "goal-chain-mcp-commands": [SK.taskDecomposition, SK.strategicPlanning, SK.workflowAutomation],
   "market-data-mcp-commands": [
     SK.marketResearch,
     SK.equityResearch,
@@ -278,11 +337,7 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.portfolioManagement,
     SK.financialReporting,
   ],
-  "agentdb-read-mcp-commands": [
-    SK.queryGeneration,
-    SK.logManagement,
-    SK.distributedTracing,
-  ],
+  "agentdb-read-mcp-commands": [SK.queryGeneration, SK.logManagement, SK.distributedTracing],
   "mesh-door-mcp-commands": [
     SK.multiAgentCoordination,
     SK.workflowAutomation,
@@ -379,14 +434,11 @@ export interface OasfGenerationOptions {
   createdAt: string;
 }
 
-const RFC3339_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const RFC3339_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
 function assertCreatedAt(createdAt: string): void {
   if (!RFC3339_RE.test(createdAt)) {
-    throw new Error(
-      `oasf: createdAt must be an RFC3339 timestamp, got "${createdAt}"`,
-    );
+    throw new Error(`oasf: createdAt must be an RFC3339 timestamp, got "${createdAt}"`);
   }
 }
 
@@ -404,16 +456,11 @@ function dedupeSortSkills(skills: OasfSkillRef[]): OasfSkillRef[] {
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-export function buildAgentOasfRecord(
-  card: AgentCard,
-  opts: OasfGenerationOptions,
-): OasfRecord {
+export function buildAgentOasfRecord(card: AgentCard, opts: OasfGenerationOptions): OasfRecord {
   assertCreatedAt(opts.createdAt);
   const surface = MESH_SURFACES.find((s) => s.name === card.name);
   if (!surface || !surface.card) {
-    throw new Error(
-      `oasf: no card-carrying registry surface for agent card "${card.name}"`,
-    );
+    throw new Error(`oasf: no card-carrying registry surface for agent card "${card.name}"`);
   }
   const domain = CARD_OASF_DOMAINS[card.name];
   if (!domain) {
@@ -446,17 +493,13 @@ export function buildAgentOasfRecord(
         ],
       },
     ],
-    skills: dedupeSortSkills(
-      card.capabilities.flatMap((c) => oasfSkillsForCapability(c)),
-    ),
+    skills: dedupeSortSkills(card.capabilities.flatMap((c) => oasfSkillsForCapability(c))),
     domains: [domain],
     annotations,
   };
 }
 
-export function buildMcpServerOasfRecord(
-  opts: OasfGenerationOptions,
-): OasfRecord {
+export function buildMcpServerOasfRecord(opts: OasfGenerationOptions): OasfRecord {
   assertCreatedAt(opts.createdAt);
   const tools = [...MCP_TOOLS]
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
@@ -468,12 +511,8 @@ export function buildMcpServerOasfRecord(
     description: MCP_SERVER_INFO.description,
     authors: [...OASF_RECORD_AUTHORS],
     created_at: opts.createdAt,
-    locators: [
-      { type: "url", urls: [`${OASF_PUBLIC_BASE_URL}/mcp`] },
-    ],
-    skills: dedupeSortSkills(
-      MCP_TOOLS.flatMap((t) => oasfSkillsForMcpTool(t.name)),
-    ),
+    locators: [{ type: "url", urls: [`${OASF_PUBLIC_BASE_URL}/mcp`] }],
+    skills: dedupeSortSkills(MCP_TOOLS.flatMap((t) => oasfSkillsForMcpTool(t.name))),
     domains: [...SERVER_OASF_DOMAINS],
     modules: [
       {
@@ -504,9 +543,7 @@ export interface OasfRecordSet {
   server: OasfRecord;
 }
 
-export function generateOasfRecords(
-  opts: OasfGenerationOptions,
-): OasfRecordSet {
+export function generateOasfRecords(opts: OasfGenerationOptions): OasfRecordSet {
   assertCreatedAt(opts.createdAt);
   return {
     agents: AGENT_CARDS.map((card) => buildAgentOasfRecord(card, opts)),
@@ -526,9 +563,7 @@ const KNOWN_SKILL_REFS = new Set(
 );
 
 const KNOWN_DOMAIN_REFS = new Set(
-  [...Object.values(CARD_OASF_DOMAINS), ...SERVER_OASF_DOMAINS].map(
-    (d) => `${d.id}:${d.name}`,
-  ),
+  [...Object.values(CARD_OASF_DOMAINS), ...SERVER_OASF_DOMAINS].map((d) => `${d.id}:${d.name}`),
 );
 
 /**
@@ -547,9 +582,7 @@ export function validateOasfRecord(record: OasfRecord): string[] {
   if (!record.version) fail("version is required");
   if (!record.schema_version) fail("schema_version is required");
   else if (record.schema_version !== OASF_SCHEMA_VERSION) {
-    fail(
-      `schema_version must be the pinned ${OASF_SCHEMA_VERSION}, got ${record.schema_version}`,
-    );
+    fail(`schema_version must be the pinned ${OASF_SCHEMA_VERSION}, got ${record.schema_version}`);
   }
   if (!record.description) fail("description is required");
   if (!Array.isArray(record.authors) || record.authors.length === 0) {
@@ -570,9 +603,7 @@ export function validateOasfRecord(record: OasfRecord): string[] {
       }
       if (!skill.name) fail("skill name is required");
       else if (!KNOWN_SKILL_REFS.has(`${skill.id}:${skill.name}`)) {
-        fail(
-          `skill ${skill.id}:${skill.name} is not in the pinned OASF v1.1.0 mapping tables`,
-        );
+        fail(`skill ${skill.id}:${skill.name} is not in the pinned OASF v1.1.0 mapping tables`);
       }
     }
   }
@@ -595,9 +626,7 @@ export function validateOasfRecord(record: OasfRecord): string[] {
         if (!locator.type) fail("locator type is required");
         if (!Array.isArray(locator.urls) || locator.urls.length === 0) {
           fail("locator urls must be a non-empty array");
-        } else if (
-          locator.urls.some((u) => !/^https?:\/\//.test(u))
-        ) {
+        } else if (locator.urls.some((u) => !/^https?:\/\//.test(u))) {
           fail(`locator urls must be absolute http(s) URLs: ${locator.urls}`);
         }
       }

@@ -60,16 +60,8 @@ import {
   executeStockCopilotTool,
   isStockCopilotTool,
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
-import {
-  TRADING_OPERATIONS,
-  executeTradingTool,
-  isTradingTool,
-} from "@supra/exe";
-import {
-  SUPRADOC_MCP_OPERATIONS,
-  executeSupraDocTool,
-  isSupraDocTool,
-} from "@supra/doc";
+import { TRADING_OPERATIONS, executeTradingTool, isTradingTool } from "@supra/exe";
+import { SUPRADOC_MCP_OPERATIONS, executeSupraDocTool, isSupraDocTool } from "@supra/doc";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
   SUPRARSI_BROWSER_OPERATIONS,
@@ -150,7 +142,8 @@ export const MCP_SERVER_INFO = {
   name: OPENAIMP_MCP_SERVER_NAME,
   title: "Multi-Agent Studio Enterprise MCP Server",
   version: "1.0.0",
-  description: "Exposes asynchronous agent capabilities, SQLite ORM, HITL payments with DIDs, NLQ, trading, and platform operations via MCP. Tool calls return job IDs; use get_async_job or list_async_jobs to retrieve results.",
+  description:
+    "Exposes asynchronous agent capabilities, SQLite ORM, HITL payments with DIDs, NLQ, trading, and platform operations via MCP. Tool calls return job IDs; use get_async_job or list_async_jobs to retrieve results.",
   protocolVersion: "2024-11-05",
 };
 
@@ -174,7 +167,7 @@ for (const op of SCREENER_OPERATIONS) {
 export const GENERATED_SCREENER_TOOLS: MCPToolDefinition[] = SCREENER_OPERATIONS.map((op) => ({
   name: op.mcpTool,
   description: op.summary,
-  inputSchema: (op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams
+  inputSchema: ((op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams)
     ? zodSchemaToJsonSchema(
         (op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams) as never,
       )
@@ -196,14 +189,13 @@ export function isGeneratedScreenerTool(name: string): boolean {
  * Scope stays the static mcp:admin declaration in SupraSec.
  */
 export { isSupraSocBizCopilotTool };
-export const GENERATED_SUPRASOC_TOOLS: MCPToolDefinition[] =
-  SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) => ({
+export const GENERATED_SUPRASOC_TOOLS: MCPToolDefinition[] = SUPRASOC_BIZCOPILOT_OPERATIONS.map(
+  (op) => ({
     name: op.name,
     description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
+    inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+  }),
+);
 
 /**
  * #8127: the Options Copilot tools join the openaimp catalog from
@@ -214,14 +206,13 @@ export const GENERATED_SUPRASOC_TOOLS: MCPToolDefinition[] =
  * Scope stays the static mcp:write declaration in SupraSec.
  */
 export { isOptionsCopilotTool };
-export const GENERATED_OPTIONS_COPILOT_TOOLS: MCPToolDefinition[] =
-  OPTIONS_COPILOT_OPERATIONS.map((op) => ({
+export const GENERATED_OPTIONS_COPILOT_TOOLS: MCPToolDefinition[] = OPTIONS_COPILOT_OPERATIONS.map(
+  (op) => ({
     name: op.name,
     description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
+    inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+  }),
+);
 
 /**
  * #8129 (6d-1): the Stock Copilot tools join the openaimp catalog
@@ -234,14 +225,13 @@ export const GENERATED_OPTIONS_COPILOT_TOOLS: MCPToolDefinition[] =
  * synchronous execution (#3624) is preserved.
  */
 export { isStockCopilotTool };
-export const GENERATED_STOCK_COPILOT_TOOLS: MCPToolDefinition[] =
-  STOCK_COPILOT_OPERATIONS.map((op) => ({
+export const GENERATED_STOCK_COPILOT_TOOLS: MCPToolDefinition[] = STOCK_COPILOT_OPERATIONS.map(
+  (op) => ({
     name: op.name,
     description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
+    inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+  }),
+);
 
 /**
  * Trading tools join the catalog from SupraExe Declared Doors —
@@ -249,14 +239,11 @@ export const GENERATED_STOCK_COPILOT_TOOLS: MCPToolDefinition[] =
  * Scopes stay static SupraSec mcp:trade / mcp:read.
  */
 export { isTradingTool };
-export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] =
-  TRADING_OPERATIONS.map((op) => ({
-    name: op.name,
-    description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
+export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] = TRADING_OPERATIONS.map((op) => ({
+  name: op.name,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
 
 /**
  * Report tools join the catalog from SupraDoc Declared Doors —
@@ -264,14 +251,11 @@ export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] =
  * Scopes stay static SupraSec mcp:read / mcp:write.
  */
 export { isSupraDocTool };
-export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] =
-  SUPRADOC_MCP_OPERATIONS.map((op) => ({
-    name: op.name,
-    description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
+export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] = SUPRADOC_MCP_OPERATIONS.map((op) => ({
+  name: op.name,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
 
 /**
  * Browser snap/capture/scrape join the catalog from SupraRSI
@@ -289,18 +273,15 @@ export const GENERATED_SUPRARSI_BROWSER_TOOLS: MCPToolDefinition[] =
   SUPRARSI_BROWSER_OPERATIONS.map((op) => ({
     name: op.name,
     description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
+    inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
   }));
-export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] =
-  SUPRAPUB_DOOR_OPERATIONS.filter((op) => op.name === "pub_slack_transaction_snap").map((op) => ({
-    name: op.name,
-    description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
+export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] = SUPRAPUB_DOOR_OPERATIONS.filter(
+  (op) => op.name === "pub_slack_transaction_snap",
+).map((op) => ({
+  name: op.name,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
 
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
@@ -321,13 +302,15 @@ export const MCP_RESOURCES: MCPResourceDefinition[] = [
   {
     uri: "sqlite://schema/tables",
     name: "Database Tables & Schema",
-    description: "Comprehensive schema definitions and row counts for all SQLite tables in Multi-Agent Studio.",
+    description:
+      "Comprehensive schema definitions and row counts for all SQLite tables in Multi-Agent Studio.",
     mimeType: "application/json",
   },
   {
     uri: "sqlite://revenue/summary",
     name: "Platform Revenue Summary",
-    description: "Real-time financial summary of gross revenue, ad earnings, transaction fees, and net profit.",
+    description:
+      "Real-time financial summary of gross revenue, ad earnings, transaction fees, and net profit.",
     mimeType: "application/json",
   },
   {
@@ -357,13 +340,15 @@ export const MCP_RESOURCES: MCPResourceDefinition[] = [
   {
     uri: "sqlite://trading/orders",
     name: "E*TRADE Order Ledger",
-    description: "Historical equity orders, execution statuses, and cryptographic Agent DID stamps.",
+    description:
+      "Historical equity orders, execution statuses, and cryptographic Agent DID stamps.",
     mimeType: "application/json",
   },
   {
     uri: "etrade://portfolio/positions",
     name: "E*TRADE Account Positions & Holdings",
-    description: "Active equity portfolio holdings, cost basis, and unrealized market gains/losses.",
+    description:
+      "Active equity portfolio holdings, cost basis, and unrealized market gains/losses.",
     mimeType: "application/json",
   },
   {
@@ -375,13 +360,15 @@ export const MCP_RESOURCES: MCPResourceDefinition[] = [
   {
     uri: "market-data://research/fundamentals/NVDA",
     name: "Market Data Company Fundamentals & Valuations",
-    description: "Institutional P/E, PEG, price targets, and balance sheet metrics from Yahoo Finance.",
+    description:
+      "Institutional P/E, PEG, price targets, and balance sheet metrics from Yahoo Finance.",
     mimeType: "application/json",
   },
   {
     uri: "market-data://providers/status",
     name: "Market Data Providers Health",
-    description: "Connection status, rate limits, and capabilities of Yahoo Finance and Alpaca integrations.",
+    description:
+      "Connection status, rate limits, and capabilities of Yahoo Finance and Alpaca integrations.",
     mimeType: "application/json",
   },
   // #1906: deprecated aliases for the market-data resources above.
@@ -390,19 +377,22 @@ export const MCP_RESOURCES: MCPResourceDefinition[] = [
   {
     uri: "foss://market/quote/NVDA",
     name: "Market Data Quote (Yahoo Finance & Alpaca)",
-    description: "Deprecated alias for market-data://market/quote/NVDA; use market-data://market/quote/NVDA instead.",
+    description:
+      "Deprecated alias for market-data://market/quote/NVDA; use market-data://market/quote/NVDA instead.",
     mimeType: "application/json",
   },
   {
     uri: "foss://research/fundamentals/NVDA",
     name: "Market Data Company Fundamentals & Valuations",
-    description: "Deprecated alias for market-data://research/fundamentals/NVDA; use market-data://research/fundamentals/NVDA instead.",
+    description:
+      "Deprecated alias for market-data://research/fundamentals/NVDA; use market-data://research/fundamentals/NVDA instead.",
     mimeType: "application/json",
   },
   {
     uri: "foss://providers/status",
     name: "Market Data Providers Health",
-    description: "Deprecated alias for market-data://providers/status; use market-data://providers/status instead.",
+    description:
+      "Deprecated alias for market-data://providers/status; use market-data://providers/status instead.",
     mimeType: "application/json",
   },
 ];
@@ -413,26 +403,32 @@ export const MCP_RESOURCES: MCPResourceDefinition[] = [
 export const MCP_PROMPTS: MCPPromptDefinition[] = [
   {
     name: "audit_security_review",
-    description: "Security and compliance review of pending financial drafts and cryptographic DID proof signatures.",
-    arguments: [
-      { name: "draftId", description: "Draft payment ID to inspect", required: true },
-    ],
+    description:
+      "Security and compliance review of pending financial drafts and cryptographic DID proof signatures.",
+    arguments: [{ name: "draftId", description: "Draft payment ID to inspect", required: true }],
   },
   {
     name: "revenue_performance_analysis",
-    description: "Analyze monetization efficiency across external ad networks (CPM/CPC) and recommend inventory optimizations.",
+    description:
+      "Analyze monetization efficiency across external ad networks (CPM/CPC) and recommend inventory optimizations.",
     arguments: [],
   },
   {
     name: "nlq_schema_exploration",
-    description: "Formulate optimal natural language queries to explore data and relationships across SQLite tables.",
+    description:
+      "Formulate optimal natural language queries to explore data and relationships across SQLite tables.",
     arguments: [],
   },
   {
     name: "market_data_equity_research_report",
-    description: "Generate comprehensive equity research report synthesizing fundamentals, technical indicators, and analyst price targets via Yahoo Finance and Alpaca.",
+    description:
+      "Generate comprehensive equity research report synthesizing fundamentals, technical indicators, and analyst price targets via Yahoo Finance and Alpaca.",
     arguments: [
-      { name: "symbol", description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT)", required: true },
+      {
+        name: "symbol",
+        description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT)",
+        required: true,
+      },
     ],
   },
   // #1906: deprecated alias for the renamed prompt above. prompts/get
@@ -440,9 +436,14 @@ export const MCP_PROMPTS: MCPPromptDefinition[] = [
   // needed. Removal is a follow-up slice.
   {
     name: "foss_equity_research_report",
-    description: "Deprecated alias for market_data_equity_research_report; use market_data_equity_research_report instead.",
+    description:
+      "Deprecated alias for market_data_equity_research_report; use market_data_equity_research_report instead.",
     arguments: [
-      { name: "symbol", description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT)", required: true },
+      {
+        name: "symbol",
+        description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT)",
+        required: true,
+      },
     ],
   },
 ];
@@ -492,7 +493,7 @@ export async function executeMCPTool(
     }>;
     getJob?: (jobId: string) => unknown | Promise<unknown>;
     listJobs?: () => unknown[] | Promise<unknown[]>;
-  }
+  },
 ): Promise<any> {
   const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpTool === toolName);
   if (screenerOp) {
@@ -543,7 +544,9 @@ export async function executeMCPTool(
       if (code) err.code = code;
       throw err;
     }
-    return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
+    return screenerOp.binary
+      ? { httpStatus: res.status, contentType: res.headers.get("content-type") }
+      : body;
   }
   if (isSupraSocBizCopilotTool(toolName)) {
     // Direct consumption (#7466): caller -> SupraSoc door -> executor,
@@ -640,7 +643,11 @@ export async function executeMCPTool(
     const actingLogin = context.actingLogin?.();
     const input = op.inputSchema.parse(args ?? {});
     const output = op.outputSchema.parse(
-      await op.handler(context.env, input, actingLogin ? { userLogin: actingLogin, principalKind: principal.kind } : null),
+      await op.handler(
+        context.env,
+        input,
+        actingLogin ? { userLogin: actingLogin, principalKind: principal.kind } : null,
+      ),
     );
     context.audit?.(toolName, "mcp", { actingLogin: actingLogin ?? null });
     return output;
@@ -674,7 +681,7 @@ export async function readMCPResource(
     env?: Env;
     /** #1723: optional audit channel for memory.config_error on an invalid env value. */
     audit?: (type: string, agent: any, payload: Record<string, unknown>) => void;
-  }
+  },
 ): Promise<{ uri: string; mimeType: string; text: string }> {
   const { orm, sessionId } = context;
 
@@ -749,8 +756,12 @@ export async function readMCPResource(
       // value fails closed to uncapped, is logged, and is audited
       // when the caller supplied an audit channel.
       const resolved = resolveMemoryReadMode(
-        { env: (context.env as unknown as Record<string, unknown> | undefined)?.[MEMORY_READ_MODE_SWITCH] },
-        "uncapped"
+        {
+          env: (context.env as unknown as Record<string, unknown> | undefined)?.[
+            MEMORY_READ_MODE_SWITCH
+          ],
+        },
+        "uncapped",
       );
       if (resolved.invalid) {
         structuredLog.error(memoryConfigErrorEvent(), {
@@ -767,7 +778,7 @@ export async function readMCPResource(
       }
       const memories = applyMemoryReadCap(
         await resolvedOrm.memory.findMany({ orderBy: "updated_at DESC" }),
-        resolved.mode
+        resolved.mode,
       );
       return {
         uri,
@@ -778,9 +789,7 @@ export async function readMCPResource(
     case "sqlite://audit/recent": {
       // #6102: the event log lives in D1 now; without a bound
       // AGENT_DB the resource reads empty (never the frozen DO rows).
-      const port = await auditEventPort(
-        context.env as unknown as { AGENT_DB?: unknown },
-      );
+      const port = await auditEventPort(context.env as unknown as { AGENT_DB?: unknown });
       const events = port
         ? await port.findMany({ where: { sessionId }, orderBy: "created_at DESC", limit: 30 })
         : [];

@@ -17,10 +17,7 @@ import {
 import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
 import type { GeneratedSectionDescriptor } from "../../surface";
 
-type SectionWiring = Omit<
-  GeneratedSectionDescriptor,
-  "id" | "area" | "title" | "kind"
->;
+type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",

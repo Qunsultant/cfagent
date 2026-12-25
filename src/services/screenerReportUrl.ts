@@ -10,10 +10,7 @@
  */
 export const FALLBACK_APP_BASE_URL = "https://agent.openaimp.com";
 
-export function absoluteReportUrl(
-  appBaseUrl: string | undefined,
-  path: string,
-): string {
+export function absoluteReportUrl(appBaseUrl: string | undefined, path: string): string {
   if (/^https?:\/\//.test(path)) return path;
   const base = (appBaseUrl ?? "").replace(/\/+$/, "") || FALLBACK_APP_BASE_URL;
   // #7838: carried legacy screener report paths normalize to the
@@ -22,31 +19,19 @@ export function absoluteReportUrl(
   return `${base}${normalized.startsWith("/") ? normalized : `/${normalized}`}`;
 }
 
-export function screenerReportUrl(
-  appBaseUrl: string | undefined,
-  pdfKey: string,
-): string {
+export function screenerReportUrl(appBaseUrl: string | undefined, pdfKey: string): string {
   return absoluteReportUrl(
     appBaseUrl,
     `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
   );
 }
 
-export function optionsReportUrl(
-  appBaseUrl: string | undefined,
-  pdfKey: string,
-): string {
-  return absoluteReportUrl(
-    appBaseUrl,
-    `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`,
-  );
+export function optionsReportUrl(appBaseUrl: string | undefined, pdfKey: string): string {
+  return absoluteReportUrl(appBaseUrl, `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`);
 }
 
 /** Issue 6403: the Opportunity Hunt report PDF download URL. */
-export function opportunityHuntReportUrl(
-  appBaseUrl: string | undefined,
-  pdfKey: string,
-): string {
+export function opportunityHuntReportUrl(appBaseUrl: string | undefined, pdfKey: string): string {
   return absoluteReportUrl(
     appBaseUrl,
     `/api/opportunity-hunt/report.pdf?key=${encodeURIComponent(pdfKey)}`,
