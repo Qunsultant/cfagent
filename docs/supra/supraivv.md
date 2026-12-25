@@ -93,6 +93,53 @@ no-legacy-command, no-direct-provider; gate diffs exact (rule, from, to) violati
 and fails only on violations the change introduces — no count baseline
 pin to go stale or flip.
 
+## Generated mirrored tests, manual retirement per PR (#8621)
+
+Owner direction 2026-12-25: with every PR the manual tests go away,
+generated tests come into play, and the test folder structure maps to
+the capability folder structure. Mechanically enforced by Policy Gate
+check (r) in the one gate (`scripts/ci/policy_gate.py`), diff-derived
+only, no hand pin/list: no new flat manual test files (added tests
+under `tests/supra/<capability>/`, generated tests classified mirrored per QA standard (#8187)
+`tests/supra/<capability>/<level>/<subject>.<type>.<size>.<integrity>.test.ts`;
+flat `tests/generated/` fails);
+touching `src/supra/<capability>/**` requires a generated mirrored
+test delta for that capability from the one CTO generation pipeline
+(#8163/#8116, generated component #8612); a capability-code PR retires
+at least one flat manual test (rename/move into the mirrored suite
+preserving titles per check (i), or delete on named
+generated-equivalence) until none remain. SupraIVV owns the
+standard/verdict, CTO owns generation, SupraOps owns CI execution;
+check (q) (#8610) carries the `Generation:` declaration, check (r)
+proves the delta. Manual tests retire only on generated equivalence —
+the IVV verdict, never the builder's assertion.
+
+## Generated operation-contract tests (#8612)
+
+The one generation component for tests lives in the SupraOps
+generation pipeline home `src/supra/supraops/generation/`
+(pipeline #8163, CTO-mbshr single owner #8116, CDO-mha7
+pipeline collaborator): one `Generator` contract, one
+`GeneratorRegistry`, one `GenerationRunner`; `gen:all`
+regenerates, `gen:check` is the CI drift gate, and the
+SupraOps QA runner executes it automatically for every lane.
+From the one operation definition (#8578: operation, field-level
+zod schema, permission, service) it generates deterministic
+seeded contract cases (valid/invalid), definition invariants,
+REST/MCP alias parity, catalogue parity, and the permission
+matrix (anonymous/wrong-scope/exact-scope/wrong-tenant/
+expired-credential, default deny). No second test schema, no
+hand list, no manual pins where generation covers; generated
+artifacts are never hand-edited (drift fails CI); manual tests
+retire only on equivalence proof. Every lane consumes and
+optimizes/enhances this same component in place — a second
+generator is drift even when it works. First consumer:
+SupraTap on the gateway registrar (#8599, PR #8601).
+Partial, named: persona/audience, tenant binding, HITL,
+audit, and immutable operationId wait for the #8578 definition
+fields; `missingSecurityMetadata` names them and strict mode
+fails closed until they land.
+
 ## Automated Docker live proof (#8614)
 
 Merged is not live, and live proof is not a manual chat checklist.

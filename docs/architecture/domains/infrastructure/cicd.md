@@ -411,4 +411,31 @@ Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRo
 
 Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
 
+Generated mirrored tests (#8621): Policy Gate check (r) mechanically
+enforces owner direction 2026-12-25 — no new flat manual tests,
+generated classified tests mirrored by level, generated
+delta per touched capability, at least one flat manual test retired
+per capability-code PR until none remain. One gate, CTO generation
+pipeline, CISO SupraIVV verdict; see `docs/supra/supraivv.md`.
+
+Generated operation-contract tests (#8612): `npm run gen:check`
+is the CI drift gate for the one generation component
+(`src/supra/supraops/generation/`, pipeline #8163);
+`npm run gen:all` regenerates. The SupraOps QA runner
+(`scripts/supraops/run-all.mjs`) includes the generated-tests
+step, so every PR runs it automatically — no lane-local
+generator or manual pin where generation covers.
+
+## Derived zero-DO invariant (#8477)
+
+Policy Gate check (s) ratchets Durable Objects derived from
+`wrangler.jsonc`: binding names and class_names at head must be
+subsets of base, and no new migration tag may add
+`new_sqlite_classes`/`new_classes`. Shrinking always passes; growth
+requires editing the trusted gate itself. The mirrored generated
+contract `tests/supra/supraops/component/do-exit-derived.generated.contract.small.i2.test.ts`
+derives bound classes == migration arithmetic == Env
+`DurableObjectNamespace` fields == registry bindings (all zero after
+#8485). No hand-maintained pin/list.
+
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
