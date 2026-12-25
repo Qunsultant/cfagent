@@ -235,7 +235,7 @@ import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec";
 import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import {
-  resolvePlatformId,
+  resolvePlatformIdFromEnv,
   type AttributionEnvelopeOverride,
 } from "@supra/sec/audit/attributionEnvelope";
 import {
@@ -2634,7 +2634,7 @@ export class OrchestratorAgent extends PortThink {
       await ledgerStore.foldJobOutcome(
         input,
         resolveIaaaTenant(this.env),
-        resolvePlatformId(this.env.PLATFORM_ID),
+        resolvePlatformIdFromEnv(this.env),
         Date.now(),
       );
     } catch (err) {
