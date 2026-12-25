@@ -28,7 +28,8 @@ naming, homes, and the PR update matrix in
 [../agents/document-index.md](../agents/document-index.md); lifecycle and
 consolidation in [process.md](process.md); notation and mandatory
 artifacts in [standards.md](standards.md); same-day promotion and the
-three-document sync in
+doc-sync SupraWay (minimum four documents — capability, SupraWay, plan,
+solution — plus every other relevant document, #8685) in
 [../agents/documentation-promotion.md](../agents/documentation-promotion.md);
 the documentation standard in
 [../architecture/standards/documentation-standard.md](../architecture/standards/documentation-standard.md);
