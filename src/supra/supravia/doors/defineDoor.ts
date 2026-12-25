@@ -105,10 +105,10 @@ export class DoorDeclarationError extends Error {
   }
 }
 
-const SLUG = /^[a-z][a-z0-9]*$/;
-const OPERATION = /^[a-z][a-z0-9_]*$/;
-const HITL: readonly DoorHitl[] = ["none", "confirm", "approval"];
-const EXECUTION: readonly DoorExecution[] = ["sync", "supraflo"];
+// Validation patterns live inside defineDoor, not module scope:
+// bundlers may evaluate a door declaration through an import cycle
+// before this module's top-level constants initialize (TDZ), and a
+// declaration must validate identically under every import order.
 
 /**
  * Declare one door. Shape validation lives here once, mirroring
@@ -120,10 +120,10 @@ export function defineDoor<I, O>(
   declaration: DoorDeclaration<I, O>,
 ): Readonly<DoorDeclaration<I, O>> {
   const where = declaration.source || declaration.mcpName || "<unnamed door>";
-  if (!SLUG.test(declaration.slug)) {
+  if (!/^[a-z][a-z0-9]*$/.test(declaration.slug)) {
     throw new DoorDeclarationError(`door declaration: bad slug "${declaration.slug}" (${where})`);
   }
-  if (!OPERATION.test(declaration.operation)) {
+  if (!/^[a-z][a-z0-9_]*$/.test(declaration.operation)) {
     throw new DoorDeclarationError(
       `door declaration: bad operation "${declaration.operation}" (${where})`,
     );
@@ -157,14 +157,14 @@ export function defineDoor<I, O>(
   } else if (!declaration.auth.scope) {
     throw new DoorDeclarationError(`door declaration: auth.scope is required (${where})`);
   }
-  if (!HITL.includes(declaration.hitl)) {
+  if (!["none", "confirm", "approval"].includes(declaration.hitl)) {
     throw new DoorDeclarationError(
-      `door declaration: hitl must be one of ${HITL.join("/")} (${where})`,
+      `door declaration: hitl must be one of none/confirm/approval (${where})`,
     );
   }
-  if (!EXECUTION.includes(declaration.execution)) {
+  if (!["sync", "supraflo"].includes(declaration.execution)) {
     throw new DoorDeclarationError(
-      `door declaration: execution must be one of ${EXECUTION.join("/")} (${where})`,
+      `door declaration: execution must be one of sync/supraflo (${where})`,
     );
   }
   if (!declaration.audit?.event?.trim()) {

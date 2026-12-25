@@ -94,6 +94,8 @@ export interface TestTimeouts {
   marketDataResearchReportMs: number;
   /** omnichannel_trading.test.ts — "handles portfolio balance inquiries via email". */
   omnichannelTradingPortfolioBalanceMs: number;
+  /** operation_generation_7793.test.ts — "generator reads definitions directly and is wired into build/gen:check/pins" (spawns the full generator --check subprocess). */
+  operationGenerationGenCheckMs: number;
   /** options_flow_925.test.ts — "GET /live with all sources failing returns empty flows + dataUnavailable". */
   optionsFlow925LiveMs: number;
   /** options_flow_925.test.ts — "GET /summary with all sources failing returns zero totals + dataUnavailable". */
@@ -137,6 +139,10 @@ export interface TestTimeouts {
   universalContextCensusMs: number;
   /** one_way_census_7048.test.ts — "capability descriptors validate against the one SupraReg Zod schema". Full-shard coverage contention inflates intrinsic cost ~5x (measured 2026-12-21, #8023 shard 2/4 main-level break); 120_000 restores headroom without touching assertions. */
   oneWayCapabilityDescriptorsMs: number;
+  /** supratap_alpaca_provider_8043.test.ts — "barrel exposes the data surface" (120s literal on main, catalogued #7800 recomposition). */
+  supratapAlpacaBarrelMs: number;
+  /** supratap_providers_ynp_8046.test.ts — "strategy registry is keyed by seed adapterKind with precedence" (120s literal on main, catalogued #7800 recomposition). */
+  supratapProvidersRegistryMs: number;
 }
 
 /**
@@ -168,6 +174,7 @@ export const TEST_TIMEOUT_DEFAULTS: TestTimeouts = {
   iaaaDoExitSameValueTrapMs: 30_000,
   marketDataResearchReportMs: 15_000,
   omnichannelTradingPortfolioBalanceMs: 25_000,
+  operationGenerationGenCheckMs: 180_000,
   optionsFlow925LiveMs: 30_000,
   optionsFlow925SummaryMs: 30_000,
   optionsFlowProvenanceLiveMs: 30_000,
@@ -189,6 +196,8 @@ export const TEST_TIMEOUT_DEFAULTS: TestTimeouts = {
   orchestratorActorCutoverRouteParityMs: 120_000,
   universalContextCensusMs: 120_000,
   oneWayCapabilityDescriptorsMs: 120_000,
+  supratapAlpacaBarrelMs: 120_000,
+  supratapProvidersRegistryMs: 120_000,
 };
 
 /**
@@ -217,6 +226,7 @@ export const TEST_TIMEOUT_KNOBS: Record<keyof TestTimeouts, string> = {
   iaaaDoExitSameValueTrapMs: "TEST_TIMEOUT_IAAA_DO_EXIT_SAME_VALUE_TRAP_MS",
   marketDataResearchReportMs: "TEST_TIMEOUT_MARKET_DATA_RESEARCH_REPORT_MS",
   omnichannelTradingPortfolioBalanceMs: "TEST_TIMEOUT_OMNICHANNEL_TRADING_PORTFOLIO_BALANCE_MS",
+  operationGenerationGenCheckMs: "TEST_TIMEOUT_OPERATION_GENERATION_GEN_CHECK_MS",
   optionsFlow925LiveMs: "TEST_TIMEOUT_OPTIONS_FLOW_925_LIVE_MS",
   optionsFlow925SummaryMs: "TEST_TIMEOUT_OPTIONS_FLOW_925_SUMMARY_MS",
   optionsFlowProvenanceLiveMs: "TEST_TIMEOUT_OPTIONS_FLOW_PROVENANCE_LIVE_MS",
@@ -238,6 +248,8 @@ export const TEST_TIMEOUT_KNOBS: Record<keyof TestTimeouts, string> = {
   orchestratorActorCutoverRouteParityMs: "TEST_TIMEOUT_ORCHESTRATOR_ACTOR_CUTOVER_ROUTE_PARITY_MS",
   universalContextCensusMs: "TEST_TIMEOUT_UNIVERSAL_CONTEXT_CENSUS_MS",
   oneWayCapabilityDescriptorsMs: "TEST_TIMEOUT_ONE_WAY_CAPABILITY_DESCRIPTORS_MS",
+  supratapAlpacaBarrelMs: "TEST_TIMEOUT_SUPRATAP_ALPACA_BARREL_MS",
+  supratapProvidersRegistryMs: "TEST_TIMEOUT_SUPRATAP_PROVIDERS_REGISTRY_MS",
 };
 
 /**

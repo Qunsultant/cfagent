@@ -32,7 +32,7 @@
  * owner discipline enforced in the seam (reportOwnerOf
  * refuses owner-less writes); D1 agent_reports remains the
  * projection. This module carries types + interfaces ONLY.
- * Adapters: src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts +
+ * Adapters: src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts +
  * src/supra/supralin/adapters/d1UsageEventAdapter.ts (production),
  * inMemoryCanonicalReportStoreAdapters.ts (test doubles).
  *

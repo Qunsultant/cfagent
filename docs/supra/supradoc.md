@@ -348,6 +348,20 @@ in `src/data/auditReport*`) and the scheduled-report fanout seam
 (`src/services/scheduledReports.ts`) are not storage modules and remain
 named follow-on extractions, not silently claimed here.
 
+Live generation (#7800, 2026-12-21): every advertised format renders
+from the canonical payload (markdown included, all types); generation
+stamps its own timestamp when the payload carries none; failures return
+coded per-format outcomes; existing platform data generates by
+runId/reportId reference resolved owner-scoped from the canonical row.
+Proof: `tests/supradoc_live_generation_7800.test.ts` (generate → store →
+list → retrieve, exact live payload).
+
+Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS
+carries the uniform definition fields; `scripts/generate-operations.mjs`
+reads it directly (no catalogue intermediate) and generates the doors
+manifest + SupraReg seed rows, typed client and OpenAPI types with
+parity census. The MCP catalogue endpoint serves one generated shape
+(server/tools/resources/prompts); legacy per-surface fields are retired.
 ## Workflow-class consumer path (#7948 slice 4)
 
 The `generateJobs`/`canonicalReportLeg` live-consumer notes name
@@ -363,4 +377,7 @@ Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report
 
 Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
 
+## Residency slice 1 (#7800)
+
+V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, dedicated `@supra/doc/reports-surface` entry so React/Fluent stays out of the worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

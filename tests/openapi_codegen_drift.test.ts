@@ -144,7 +144,8 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
       claims: { scopes: ["mcp:read", "mcp:write", "api:read", "api:write"] },
     });
 
-    // 1. Unified catalog returns native v2 tools + legacy platformTools + scannerTools.
+    // 1. Unified catalog serves ONE generated shape (server/tools/
+    // resources/prompts); legacy per-surface fields are retired.
     const catRes = await worker.fetch(
       new Request("https://example.test/api/v2/mcp/catalog", {
         headers: { Authorization: `Bearer ${token}` },
@@ -152,16 +153,20 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
       env,
     );
     expect(catRes.status).toBe(200);
-    const catJson = (await catRes.json()) as {
-      v2Tools: Array<{ name: string }>;
-      platformTools: Array<{ name: string }>;
-      scannerTools: Array<{ name: string }>;
-      totalTools: number;
+    const catJson = (await catRes.json()) as Record<string, unknown> & {
+      server: { name: string };
+      tools: Array<{ name: string }>;
+      resources: unknown[];
+      prompts: unknown[];
     };
-    expect(catJson.v2Tools.some((t) => t.name === "v2_submit_job")).toBe(true);
-    expect(catJson.platformTools.some((t) => t.name === "run_research_job")).toBe(true);
-    expect(catJson.scannerTools.some((t) => t.name === "screen_options")).toBe(true);
-    expect(catJson.totalTools).toBeGreaterThan(150);
+    expect(catJson.server.name).toBeTruthy();
+    expect(catJson.tools.some((t) => t.name === "v2_submit_job")).toBe(true);
+    expect(catJson.tools.some((t) => t.name === "run_research_job")).toBe(true);
+    expect(catJson.tools.some((t) => t.name === "screen_options")).toBe(true);
+    expect(catJson.tools.length).toBeGreaterThan(150);
+    for (const legacy of ["endpoints", "v2Tools", "platformTools", "scannerTools", "totalTools"]) {
+      expect(catJson, `legacy catalogue field ${legacy} retired`).not.toHaveProperty(legacy);
+    }
 
     // 2. Live /mcp/v2 tools/list serves BOTH native v2_* tools and legacy McpToolFactory tools!
     const mcpRes = await worker.fetch(

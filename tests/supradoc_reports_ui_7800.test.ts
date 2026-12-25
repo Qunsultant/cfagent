@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { existingRunPayload, generateFromExistingRun, generateSupraDocAsset, listExistingRuns, listSupraDocAssets, operationSchemas, rowSchemaOf, serveSupraDocAsset } from "@supra/exp";
+import { operationSchemas, rowSchemaOf } from "@supra/exp";
+import { existingRunPayload, generateFromExistingRun, generateSupraDocAsset, listExistingRuns, listSupraDocAssets, serveSupraDocAsset } from "@supra/doc/reports-surface";
 
-const surface = readFileSync("src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface.tsx", "utf8");
+const surface = readFileSync("src/supra/supradoc/client/SupraDocReportsSurface.tsx", "utf8");
 
 describe("SupraDoc reports UI (#7800) — SupraExp composed model", () => {
   it("schema-generated: derives form/table from published operation schema, no hardcoded lists", () => {

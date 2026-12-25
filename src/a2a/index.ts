@@ -10,7 +10,7 @@ import { authenticateA2A } from "@supra/sec";
 import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
-} from "./reportAssetDispatch";
+} from "@supra/doc";
 import { createSupraDocReportAssetExecutor } from "@supra/doc";
 import { ScreenerAgent } from "../agents/screenerAgent";
 import { handleBrowserA2A } from "../agents/browserA2aDispatch";

@@ -60,6 +60,7 @@ import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
 import {
   defineOperation,
   type OperationDeclaration,
+  type OperationScope,
 } from "./operations";
 
 export type { OperationDeclaration } from "./operations";
@@ -93,8 +94,10 @@ const tikOperations = (): OperationDeclaration[] =>
 const tapOperations = (): OperationDeclaration[] =>
   SUPRATAP_DOOR_OPERATIONS.map((op) =>
     defineOperation({
-      capability: "supratap",
-      slug: "tap",
+      // Uniform fields live on the one definition in the door home
+      // (#7793); this catalogue reads them, never restates them.
+      capability: op.capability,
+      slug: op.slug,
       operation: op.operation,
       apiName: op.apiName,
       mcpName: op.mcpName,
@@ -104,7 +107,7 @@ const tapOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
+      source: op.source,
     }),
   );
 
@@ -116,7 +119,9 @@ const pubOperations = (): OperationDeclaration[] =>
       operation: op.operation,
       apiName: op.apiName,
       mcpName: op.mcpName,
-      scope: op.scope === "mcp:read" ? "read" : "write",
+      // Preserve served scope semantics: mcp:trade stays trade,
+      // never downgraded to write/read.
+      scope: op.scope.replace(/^mcp:/, "") as OperationScope,
       method: op.method,
       path: op.path,
       description: op.description,
@@ -166,20 +171,22 @@ const screenerOperations = (): OperationDeclaration[] =>
   );
 
 const docOperations = (): OperationDeclaration[] =>
-  Object.entries(SUPRADOC_OPERATIONS).map(([operation, op]) =>
+  // Uniform fields live on the one definition in the door home
+  // (#7800); this catalogue reads them, never restates them.
+  Object.values(SUPRADOC_OPERATIONS).map((op) =>
     defineOperation({
-      capability: "supradoc",
-      slug: "doc",
-      operation,
-      apiName: operation,
-      mcpName: operation,
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
       scope: op.scope,
       method: op.method,
       path: op.path,
       description: op.description,
-      inputSchema: op.input,
-      outputSchema: op.output,
-      source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
     }),
   );
 
@@ -286,7 +293,9 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
       operation: op.name,
       apiName: op.name,
       mcpName: op.name,
-      scope: op.scope === "mcp:read" ? "read" : "write",
+      // Preserve served scope semantics: mcp:trade stays trade,
+      // never downgraded to write/read.
+      scope: op.scope.replace(/^mcp:/, "") as OperationScope,
       method: "post",
       path: `/api/v2/rsi/browser/${op.name}`,
       description: op.description,

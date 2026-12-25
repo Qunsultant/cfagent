@@ -95,6 +95,14 @@ async function execute(env: Env, input: IndexListRefreshInput): Promise<IndexLis
 }
 
 export interface TapDoorOperation {
+  // Uniform operation-definition fields (#7793): declared once here
+  // in the capability door home so scripts/generate-operations.mjs
+  // reads this definition directly and generates API/MCP/OpenAPI/
+  // client/SupraReg registration with parity — a new operation is
+  // never indexed into the shrink-only legacy census.
+  capability: string;
+  slug: string;
+  source: string;
   operation: string;
   apiName: string;
   mcpName: string;
@@ -109,6 +117,9 @@ export interface TapDoorOperation {
 
 export const SUPRATAP_DOOR_OPERATIONS: TapDoorOperation[] = [
   {
+    capability: "supratap",
+    slug: SUPRATAP_SLUG,
+    source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
     operation: "index_list_refresh",
     apiName: tapApiNameFor("index_list_refresh"),
     mcpName: tapMcpNameFor("index_list_refresh"),
