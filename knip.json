@@ -1,0 +1,5 @@
+{
+  "entry": ["src/server.ts", "src/client/main.tsx"],
+  "project": ["src/**/*.ts", "src/**/*.tsx"],
+  "ignore": ["src/**/*.test.ts"]
+}
