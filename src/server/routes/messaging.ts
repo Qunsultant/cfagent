@@ -19,7 +19,7 @@ import { unauthorizedJson } from "./apiRefusals";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { routeAgentRequest } from "agents";
 import { handleBrowserHttpRequest } from "../../agents/browserA2aDispatch";
-import { handleSlackHttpRequest, handleSlackTradingIngress } from "../../supra/suprapub/doors/slackA2aDispatch";
+import { handleSlackHttpRequest, handleSlackTradingIngress } from "@supra/pub";
 import { handleSandboxHttpRequest } from "../../agents/sandboxA2aDispatch";
 import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute } from "../../config/featureFlags";
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";

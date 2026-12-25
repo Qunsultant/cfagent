@@ -335,3 +335,4 @@ export {
 export { createD1DeliveryClaims } from "./adapters/d1DeliveryClaimsAdapter";
 export { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "./adapters/d1DeliveryDatasetAdapter";
 export { createSocialBriefStoreFromEnv, createSocialStoresFromEnv, createSocialPipelineStoresFromEnv } from "./adapters/d1SocialAdapter";
+export { handleSlackA2A, handleSlackHttpRequest, handleSlackTradingIngress, createSlackWorkerExecutor } from "./doors/slackA2aDispatch";
