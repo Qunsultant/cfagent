@@ -48,7 +48,11 @@
 import type { UsageEventRow } from "@supra/doc/storage";
 import type { AuditEvent } from "../../../../types";
 
-export { DEFAULT_PLATFORM_ID, resolvePlatformId } from "../../../../config/platformId";
+export {
+  DEFAULT_PLATFORM_ID,
+  resolvePlatformId,
+  resolvePlatformIdFromEnv,
+} from "../../../../config/platformId";
 import { DEFAULT_PLATFORM_ID } from "../../../../config/platformId";
 
 /**
