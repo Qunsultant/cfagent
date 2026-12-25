@@ -45,3 +45,11 @@ preflight, and daily duty.
 - **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/auto-merge.json` `requiredChecks` via the one verdict mechanism `scripts/ci/enrollment-verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).
 
 Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice — generated property tests and AST checks replace manual pins; see docs/supra/supraivv.md.
+
+- **Automated live proof (#8614):** deterministic harness
+  `scripts/ci/live-proof.mjs` over generated surfaces only (catalogue,
+  OpenAPI/Scalar, MCP listing); advertised == callable set equality,
+  counts derived from the running system, auth fail-closed, JSON
+  evidence + issue-ready failure summary for the CI failure loop.
+  Workflow wiring rides SupraOps Docker CI (#8548/#8549); no second
+  gate, generator, or hand-maintained endpoint list.

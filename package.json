@@ -48,7 +48,8 @@
     "qa:format": "node scripts/supraops/format-check.mjs",
     "qa:knip": "node scripts/supraops/knip-report.mjs",
     "qa:architecture": "node scripts/supraops/architecture-check.mjs",
-    "qa:supraops": "node scripts/supraops/run-all.mjs"
+    "qa:supraops": "node scripts/supraops/run-all.mjs",
+    "proof:live": "node scripts/ci/live-proof.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",

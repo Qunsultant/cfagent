@@ -25,3 +25,9 @@ claims never substitute for IVV evidence.
 Rendered-page tracking consumes the same one-mechanism rule: the Playwright route universe is generated from the one nav catalogue (every route dispositioned template/hub/shell/exception), selection and duration budget are config-externalized, nightly runs all configured routes and PRs run related + critical smoke, advisory separate from blocking screener tests (#8168), and advisory at enrollment: the queue verdict is required-checks-by-name from externalized config, advisory excluded, missing required fails closed — one verdict mechanism, no whole-rollup veto. See `docs/architecture/domains/infrastructure/cicd.md`.
 
 Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice — generated property tests and AST checks replace manual pins; see docs/supra/supraivv.md.
+
+Automated live proof (#8614): every merge is proved against the rebuilt
+Docker system by the one harness (`npm run proof:live`), evidence is
+machine-readable, failures become owned issues automatically, and a
+failure closes only on a passing re-proof — recursive self-improvement
+is mechanical, not chat verification.
