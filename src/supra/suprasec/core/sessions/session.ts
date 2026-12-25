@@ -1,6 +1,6 @@
 import type { Env, SessionData } from "../../../../types";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
-import { validateReturnTarget } from "../identity/returnTarget";
+import { validateReturnTarget } from "@supra/exp/doors";
 import { type KvLike } from "../../ports/kvResilience";
 import { createD1SessionFamilyPorts, type D1SessionFamilyAdapter, type UserLoginCounts } from "../../adapters/d1SessionAdapter";
 import { createD1MembershipDb, D1MembershipStore } from "../../adapters/d1MembershipAdapter";
