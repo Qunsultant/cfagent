@@ -39,6 +39,10 @@
  *   PR body must carry the §9 "Reuse class:" line naming one of reuse /
  *   enhancement / new, and the §9 "Dependencies:" line, presence only;
  *   "None" is a valid Dependencies value)
+ * - (q) fleet routines (owner 2026-12-25, issue #8610: "Generation:"
+ *   line naming generated/behavior/not-applicable + no-new-manual-
+ *   pin/census declaration; "Decision documentation:" line naming a
+ *   document in the same diff or none-with-reason)
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -66,7 +70,7 @@ function runGit(repoDir: string, args: string[]): string {
 function runPolicyGate(
   env: Record<string, string>,
   args: string[] = ["--base", "main", "--head", "HEAD"],
-  cwd: string = tempRepoDir
+  cwd: string = tempRepoDir,
 ): { stdout: string; status: number } {
   try {
     const stdout = execFileSync(PYTHON_BIN, [SCRIPT_PATH, ...args], {
@@ -95,12 +99,12 @@ describe("Policy Gate Guards (#1684)", () => {
 
     fs.writeFileSync(
       path.join(tempRepoDir, "CHANGELOG.md"),
-      "# Changelog\n\n## [Unreleased]\n\n- Base initial unreleased change\n"
+      "# Changelog\n\n## [Unreleased]\n\n- Base initial unreleased change\n",
     );
     fs.writeFileSync(path.join(tempRepoDir, "src", "index.ts"), "export const a = 1;\n");
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "unit.test.ts"),
-      "test('truthy', () => {});\n"
+      "test('truthy', () => {});\n",
     );
     // Tiny base file for the exact-title move fixture (issue #1917).
     fs.writeFileSync(
@@ -108,7 +112,7 @@ describe("Policy Gate Guards (#1684)", () => {
       `import { it, expect } from "vitest";
 it("tiny alpha", () => { expect(1).toBe(1); });
 it("tiny beta", () => { expect(2).toBe(2); });
-`
+`,
     );
     // Base file for the rename-allowance fixtures (issue #1917): a test
     // file whose titles embed a vocabulary token, renamed throughout
@@ -152,27 +156,27 @@ describe("REST foss routes", () => {
     expect(levelsForFossSwitch("user")).toEqual(["user"]);
   });
 });
-`
+`,
     );
 
     fs.mkdirSync(path.join(tempRepoDir, "docs", "plans"), { recursive: true });
     for (let i = 1; i <= 7; i++) {
       fs.writeFileSync(
         path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
-        `# Report ${i}\n\ncompletion record ${i}\n`
+        `# Report ${i}\n\ncompletion record ${i}\n`,
       );
     }
     // Identical duplicate already in its home folder on main (#8051).
     fs.mkdirSync(path.join(tempRepoDir, "docs", "plans", "domain"), { recursive: true });
     fs.copyFileSync(
       path.join(tempRepoDir, "docs", "plans", "report-1.md"),
-      path.join(tempRepoDir, "docs", "plans", "domain", "report-1.md")
+      path.join(tempRepoDir, "docs", "plans", "domain", "report-1.md"),
     );
     // Already-archived copy on main (#8051): live stub remains.
     fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
     fs.copyFileSync(
       path.join(tempRepoDir, "docs", "plans", "report-2.md"),
-      path.join(tempRepoDir, "archive", "docs", "plans", "report-2.deprecated.md")
+      path.join(tempRepoDir, "archive", "docs", "plans", "report-2.deprecated.md"),
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "chore: initial commit"]);
@@ -195,17 +199,19 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-stale-reversion"]);
     // Advance main with a newly added file the branch never sees
     runGit(tempRepoDir, ["checkout", "main"]);
-    fs.writeFileSync(path.join(tempRepoDir, "src", "new_feature.ts"), "export const newF = true;\n");
+    fs.writeFileSync(
+      path.join(tempRepoDir, "src", "new_feature.ts"),
+      "export const newF = true;\n",
+    );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: new feature on main"]);
-
 
     // Branch 4: fully valid compliant feature branch
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-compliant"]);
     fs.writeFileSync(
       path.join(tempRepoDir, "CHANGELOG.md"),
-      "# Changelog\n\n## [Unreleased]\n\n- **Awesome feature (#1684):** compliant change #CTO-mbshr\n- Base initial unreleased change\n"
+      "# Changelog\n\n## [Unreleased]\n\n- **Awesome feature (#1684):** compliant change #CTO-mbshr\n- Base initial unreleased change\n",
     );
     fs.writeFileSync(path.join(tempRepoDir, "src", "feature.ts"), "export const feat = 1;\n");
     runGit(tempRepoDir, ["add", "-A"]);
@@ -217,7 +223,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1684-feature.md"),
-      "### Added\n\n- **Fragment feature (#1684):** changelog.d entry\n"
+      "### Added\n\n- **Fragment feature (#1684):** changelog.d entry\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: fragment-only change"]);
@@ -244,7 +250,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1894-src-del.md"),
-      "### Added\n\n- **Src deletion fixture (#1894):** no-deletion test\n"
+      "### Added\n\n- **Src deletion fixture (#1894):** no-deletion test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: delete src file"]);
@@ -257,12 +263,12 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "archive", "src"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "archive", "src", "index.deprecated.ts"),
-      "/** @deprecated emptied by extraction; superseded by src/feature.ts. Proof ledger only. */\nexport {};\n"
+      "/** @deprecated emptied by extraction; superseded by src/feature.ts. Proof ledger only. */\nexport {};\n",
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "5828-archive-move.md"),
-      "### Added\n\n- **Archive move fixture (#5828):** archive lifecycle test\n"
+      "### Added\n\n- **Archive move fixture (#5828):** archive lifecycle test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: archive emptied src file"]);
@@ -276,13 +282,13 @@ describe("REST foss routes", () => {
     for (let i = 1; i <= 7; i++) {
       fs.copyFileSync(
         path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
-        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`)
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`),
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "7808-archive-paired.md"),
-      "### Added\n\n- **Archive paired fixture (#7808):** batched-rename guard test\n"
+      "### Added\n\n- **Archive paired fixture (#7808):** batched-rename guard test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: add archive copies"]);
@@ -300,13 +306,13 @@ describe("REST foss routes", () => {
     for (let i = 1; i <= 7; i++) {
       fs.writeFileSync(
         path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`),
-        `# Report ${i}\n\nedited summary only\n`
+        `# Report ${i}\n\nedited summary only\n`,
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "7808-archive-edited.md"),
-      "### Added\n\n- **Archive edited fixture (#7808):** batched-rename guard test\n"
+      "### Added\n\n- **Archive edited fixture (#7808):** batched-rename guard test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: add edited archive copies"]);
@@ -324,17 +330,17 @@ describe("REST foss routes", () => {
     for (let i = 1; i <= 7; i++) {
       const original = fs.readFileSync(
         path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
-        "utf8"
+        "utf8",
       );
       fs.writeFileSync(
         path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.deprecated.md`),
-        `/** @deprecated Superseded by successor. Archived path-mirrored. */\n${original}`
+        `/** @deprecated Superseded by successor. Archived path-mirrored. */\n${original}`,
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "7847-archive-header.md"),
-      "### Added\n\n- **Archive header fixture (#7847):** batched-rename guard test\n"
+      "### Added\n\n- **Archive header fixture (#7847):** batched-rename guard test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: add header archive copies"]);
@@ -355,13 +361,13 @@ describe("REST foss routes", () => {
     for (let i = 1; i <= 7; i++) {
       fs.copyFileSync(
         path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
-        path.join(tempRepoDir, "docs", "plans", "domain", `report-${i}.md`)
+        path.join(tempRepoDir, "docs", "plans", "domain", `report-${i}.md`),
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "8051-live-successor.md"),
-      "### Added\n\n- **Live successor fixture (#8051):** batched-rename guard test\n"
+      "### Added\n\n- **Live successor fixture (#8051):** batched-rename guard test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "docs: add live successor copies"]);
@@ -380,7 +386,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "8051-duplicate.md"),
-      "### Changed\n\n- **Duplicate fixture (#8051):** identical duplicate removal\n"
+      "### Changed\n\n- **Duplicate fixture (#8051):** identical duplicate removal\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "docs: remove identical duplicate report"]);
@@ -393,7 +399,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "8051-archived.md"),
-      "### Changed\n\n- **Archived fixture (#8051):** already-archived stub removal\n"
+      "### Changed\n\n- **Archived fixture (#8051):** already-archived stub removal\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "docs: remove already-archived stub"]);
@@ -403,12 +409,12 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-deprecation-good"]);
     fs.appendFileSync(
       path.join(tempRepoDir, "src", "index.ts"),
-      "/**\n * @deprecated Do not use. Superseded by src/feature.ts - use feature instead.\n */\nexport const oldApi = 1;\n"
+      "/**\n * @deprecated Do not use. Superseded by src/feature.ts - use feature instead.\n */\nexport const oldApi = 1;\n",
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1894-dep-good.md"),
-      "### Added\n\n- **Deprecation fixture (#1894):** complete deprecation\n"
+      "### Added\n\n- **Deprecation fixture (#1894):** complete deprecation\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: deprecate old API"]);
@@ -418,12 +424,12 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-deprecation-bad"]);
     fs.appendFileSync(
       path.join(tempRepoDir, "src", "index.ts"),
-      "// @deprecated Do not use this anymore.\nexport const oldApi2 = 1;\n"
+      "// @deprecated Do not use this anymore.\nexport const oldApi2 = 1;\n",
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1894-dep-bad.md"),
-      "### Added\n\n- **Deprecation fixture (#1894):** incomplete deprecation\n"
+      "### Added\n\n- **Deprecation fixture (#1894):** incomplete deprecation\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: deprecate without successor"]);
@@ -434,12 +440,12 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-deprecation-prose"]);
     fs.appendFileSync(
       path.join(tempRepoDir, "src", "index.ts"),
-      "// Fallback handler for deprecated endpoints from legacy callers.\nexport const handleLegacy = 2;\n"
+      "// Fallback handler for deprecated endpoints from legacy callers.\nexport const handleLegacy = 2;\n",
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "3504-dep-prose.md"),
-      "### Added\n\n- **Deprecation prose fixture (#3504):** conversational prose test\n"
+      "### Added\n\n- **Deprecation prose fixture (#3504):** conversational prose test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: fallback for deprecated endpoint"]);
@@ -452,10 +458,16 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1894-attr.md"),
-      "### Added\n\n- **Attribution fixture (#1894):** commit-only attribution\n"
+      "### Added\n\n- **Attribution fixture (#1894):** commit-only attribution\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
-    runGit(tempRepoDir, ["commit", "-m", "feat: commit attribution", "-m", "Fixes #1684 #CISO-bhdm"]);
+    runGit(tempRepoDir, [
+      "commit",
+      "-m",
+      "feat: commit attribution",
+      "-m",
+      "Fixes #1684 #CISO-bhdm",
+    ]);
 
     // Branch 12: heavily-edited test rename (issue #1917) — titles and
     // identifiers renamed throughout, two tests added. Similarity must
@@ -515,12 +527,12 @@ describe("REST market-data routes", () => {
     expect(resolveMarketDataSwitch("nope")).toBe("rest");
   });
 });
-`
+`,
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1917-rename-ok.md"),
-      "### Added\n\n- **Rename fixture (#1917):** allowed test rename\n"
+      "### Added\n\n- **Rename fixture (#1917):** allowed test rename\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: rename test file with edits"]);
@@ -569,12 +581,12 @@ describe("REST market-data routes", () => {
     expect(levelsForMarketDataSwitch("user")).toEqual(["user"]);
   });
 });
-`
+`,
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1917-rename-drop.md"),
-      "### Added\n\n- **Rename fixture (#1917):** rename that drops a test\n"
+      "### Added\n\n- **Rename fixture (#1917):** rename that drops a test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: rename test file dropping one test"]);
@@ -595,12 +607,12 @@ describe("arithmetic", () => {
     expect(2 * 3).toBe(6);
   });
 });
-`
+`,
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1917-unrelated-add.md"),
-      "### Added\n\n- **Rename fixture (#1917):** deletion plus unrelated file\n"
+      "### Added\n\n- **Rename fixture (#1917):** deletion plus unrelated file\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: delete test file, add unrelated file"]);
@@ -615,12 +627,12 @@ describe("arithmetic", () => {
 export function renamedHelper(): number {
   return 42;
 }
-`
+`,
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1917-src-rename.md"),
-      "### Added\n\n- **Rename fixture (#1917):** heavily-edited src rename\n"
+      "### Added\n\n- **Rename fixture (#1917):** heavily-edited src rename\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: rename src file with heavy edits"]);
@@ -647,12 +659,12 @@ describe("rewritten wrapper", () => {
     expect(other).toBeDefined();
   });
 });
-`
+`,
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1917-exact-move.md"),
-      "### Added\n\n- **Rename fixture (#1917):** verbatim-title move\n"
+      "### Added\n\n- **Rename fixture (#1917):** verbatim-title move\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: move test file keeping titles"]);
@@ -682,7 +694,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate({
       PR_TITLE: "feat: admin provisioning UI",
       PR_BODY:
-        "Related: Qunsultant/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        "Related: Qunsultant/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
       PR_LABELS: "lane:ceo-aimp",
     });
     expect(res.stdout).not.toContain("(a) linked issue");
@@ -692,7 +704,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate({
       PR_TITLE: "feat: admin provisioning UI",
       PR_BODY:
-        "Related: OpenAIMP/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        "Related: OpenAIMP/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
       PR_LABELS: "lane:ceo-aimp",
     });
     expect(res.stdout).not.toContain("(a) linked issue");
@@ -702,7 +714,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate({
       PR_TITLE: "feat: admin provisioning UI",
       PR_BODY:
-        "No linked issue here.\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        "No linked issue here.\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
       PR_LABELS: "lane:ceo-aimp",
     });
     expect(res.stdout).toContain("(a) linked issue");
@@ -735,7 +747,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-docs-scope-violation"]
+      ["--base", "main", "--head", "branch-docs-scope-violation"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(e) docs scope");
@@ -748,7 +760,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-test-deletion"]
+      ["--base", "main", "--head", "branch-test-deletion"],
     );
     expect(resWithoutLabel.status).toBe(1);
     expect(resWithoutLabel.stdout).toContain("(i) no deletion");
@@ -761,7 +773,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr",
         PR_LABELS: "lane:cto-mbshr allow-test-deletion",
       },
-      ["--base", "main", "--head", "branch-test-deletion"]
+      ["--base", "main", "--head", "branch-test-deletion"],
     );
     expect(resWithLabel.status).toBe(1);
     expect(resWithLabel.stdout).toContain("(i) no deletion");
@@ -771,10 +783,11 @@ describe("rewritten wrapper", () => {
     const resStale = runPolicyGate(
       {
         PR_TITLE: "feat: stale branch work (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-stale-reversion"]
+      ["--base", "main", "--head", "branch-stale-reversion"],
     );
     expect(resStale.stdout).toContain("(f) advisory");
     expect(resStale.stdout).not.toContain("(f) stale base reversion");
@@ -787,22 +800,32 @@ describe("rewritten wrapper", () => {
     // under (i) — the rule that owns deletion — not under a staleness check.
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "fixture-base-3917"]);
-    fs.writeFileSync(path.join(tempRepoDir, "src", "late_file_3917.ts"), "export const late = 1;\n");
+    fs.writeFileSync(
+      path.join(tempRepoDir, "src", "late_file_3917.ts"),
+      "export const late = 1;\n",
+    );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: another lane lands a file"]);
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-real-revert-3917"]);
-    runGit(tempRepoDir, ["merge", "fixture-base-3917", "--no-ff", "-m", "bring the branch up to date"]);
+    runGit(tempRepoDir, [
+      "merge",
+      "fixture-base-3917",
+      "--no-ff",
+      "-m",
+      "bring the branch up to date",
+    ]);
     fs.unlinkSync(path.join(tempRepoDir, "src", "late_file_3917.ts"));
     runGit(tempRepoDir, ["commit", "-am", "feat: drop the file the base just added"]);
     try {
       const resRevert = runPolicyGate(
         {
           PR_TITLE: "feat: revert someone else's file (#1684) #CTO-mbshr",
-          PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          PR_BODY:
+            "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
           PR_LABELS: "lane:cto-mbshr",
         },
-        ["--base", "fixture-base-3917", "--head", "branch-real-revert-3917"]
+        ["--base", "fixture-base-3917", "--head", "branch-real-revert-3917"],
       );
       expect(resRevert.status).toBe(1);
       expect(resRevert.stdout).toContain("(i) no deletion");
@@ -817,10 +840,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -831,10 +855,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: fragment-only change (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-fragment"]
+      ["--base", "main", "--head", "branch-fragment"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -848,7 +873,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-fragment-empty"]
+      ["--base", "main", "--head", "branch-fragment-empty"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(d) CHANGELOG");
@@ -862,7 +887,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(h) process documentation");
@@ -874,10 +899,10 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -889,10 +914,10 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(k) out of scope");
@@ -904,10 +929,10 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: [Out-of-Scope] rollout runbook — see #4099\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: [Out-of-Scope] rollout runbook — see #4099\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -919,10 +944,10 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(l) reuse class");
@@ -934,10 +959,10 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: something\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: something\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(l) reuse class");
@@ -952,7 +977,7 @@ describe("rewritten wrapper", () => {
           "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — extends the existing gate",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(l) dependencies");
@@ -964,10 +989,111 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: new — new watchdog handler\n\nDependencies: #4050 (open) — parent epic\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: new — new watchdog handler\n\nDependencies: #4050 (open) — parent epic\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-compliant"]
+      ["--base", "main", "--head", "branch-compliant"],
+    );
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
+
+  const routineBody = (generation: string, decision: string) =>
+    "Fixes #8610\n\n## Agent\n#CBO-mlops\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\n" +
+    generation +
+    "\n\n" +
+    decision +
+    "\n\nADD.md conformance: fixture — Policy Gate check (m)";
+
+  it("rejects a PR missing the generation line (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody("", "Decision documentation: none — no decision made here"),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"],
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) generation");
+  });
+
+  it("rejects a generation line without the no-new-manual-pin/census declaration (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: generated — from the one definition",
+          "Decision documentation: none — no decision made here",
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"],
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) generation");
+    expect(res.stdout).toContain("no new manual pin/census");
+  });
+
+  it("rejects a PR missing the decision-documentation line (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody("Generation: behavior — gate fixtures; no new manual pin/census", ""),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"],
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) decision documentation");
+  });
+
+  it("rejects a decision document named but not in the diff, and bare none (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const named = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: behavior — gate fixtures; no new manual pin/census",
+          "Decision documentation: docs/agents/documentation-promotion.md updated",
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"],
+    );
+    expect(named.status).toBe(1);
+    expect(named.stdout).toContain("(q) decision documentation");
+    expect(named.stdout).toContain("not in this PR's diff");
+    const bare = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: behavior — gate fixtures; no new manual pin/census",
+          "Decision documentation: none",
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"],
+    );
+    expect(bare.status).toBe(1);
+    expect(bare.stdout).toContain("(q) decision documentation");
+  });
+
+  it("passes Policy Gate (q) with both routine lines in valid form (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: generated — derived from the one definition; no new manual pin/census",
+          "Decision documentation: none — no decision made in this change",
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -981,7 +1107,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-no-changelog"]
+      ["--base", "main", "--head", "branch-no-changelog"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(d) CHANGELOG");
@@ -991,10 +1117,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: delete src file (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-src-deletion"]
+      ["--base", "main", "--head", "branch-src-deletion"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(i) no deletion");
@@ -1005,10 +1132,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive emptied src file (#5828) #ceo-aimp",
-        PR_BODY: "Fixes #5828\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #5828\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-archive-move"]
+      ["--base", "main", "--head", "branch-archive-move"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
     expect(res.status).toBe(0);
@@ -1018,10 +1146,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive plans reports (#7808) #ceo-aimp",
-        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-archive-paired"]
+      ["--base", "main", "--head", "branch-archive-paired"],
     );
     expect(res.stdout).not.toContain("batched-rename guard");
     expect(res.status).toBe(0);
@@ -1031,10 +1160,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive edited plans reports (#7808) #ceo-aimp",
-        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-archive-edited"]
+      ["--base", "main", "--head", "branch-archive-edited"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("batched-rename guard");
@@ -1044,10 +1174,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive header plans reports (#7847) #coo-spr9",
-        PR_BODY: "Fixes #7846\n\n## Agent\n#coo-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #7846\n\n## Agent\n#coo-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:coo-spr9",
       },
-      ["--base", "main", "--head", "branch-archive-header"]
+      ["--base", "main", "--head", "branch-archive-header"],
     );
     expect(res.stdout).not.toContain("batched-rename guard");
     expect(res.status).toBe(0);
@@ -1057,10 +1188,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "docs: move reports to domain folder (#8051) #ceo-aimp",
-        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-live-successor-paired"]
+      ["--base", "main", "--head", "branch-live-successor-paired"],
     );
     expect(res.stdout).not.toContain("batched-rename guard");
     expect(res.status).toBe(0);
@@ -1070,10 +1202,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "docs: remove identical duplicate report (#8051) #ceo-aimp",
-        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-identical-duplicate"]
+      ["--base", "main", "--head", "branch-identical-duplicate"],
     );
     expect(res.stdout).not.toContain("no deletion");
     expect(res.status).toBe(0);
@@ -1083,10 +1216,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "docs: remove already-archived stub (#8051) #ceo-aimp",
-        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-already-archived"]
+      ["--base", "main", "--head", "branch-already-archived"],
     );
     expect(res.stdout).not.toContain("no deletion");
     expect(res.status).toBe(0);
@@ -1097,10 +1231,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: deprecate old API (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-deprecation-good"]
+      ["--base", "main", "--head", "branch-deprecation-good"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1111,10 +1246,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: deprecate without successor (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", "main", "--head", "branch-deprecation-bad"]
+      ["--base", "main", "--head", "branch-deprecation-bad"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(j) deprecation");
@@ -1125,10 +1261,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: fallback for deprecated endpoint (#3504) #ceo-aimp",
-        PR_BODY: "Fixes #3504\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #3504\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
-      ["--base", "main", "--head", "branch-deprecation-prose"]
+      ["--base", "main", "--head", "branch-deprecation-prose"],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1141,7 +1278,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "No refs here",
         PR_LABELS: "unrelated-label",
       },
-      ["--base", "main", "--head", "branch-commit-attribution"]
+      ["--base", "main", "--head", "branch-commit-attribution"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(a) linked issue");
@@ -1153,10 +1290,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: rename test file with edits (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
-      ["--base", "main", "--head", "branch-test-rename-allowed"]
+      ["--base", "main", "--head", "branch-test-rename-allowed"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
     expect(res.stdout).toContain("(i) allowed rename: tests/old_modes.test.ts -> tests/supra/supraivv/component/new-modes.functional.small.i1.test.ts");
@@ -1168,10 +1306,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: rename test file dropping one test (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
-      ["--base", "main", "--head", "branch-test-rename-drops-test"]
+      ["--base", "main", "--head", "branch-test-rename-drops-test"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(i) no deletion");
@@ -1182,10 +1321,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: delete test file, add unrelated file (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
-      ["--base", "main", "--head", "branch-test-deletion-unrelated-add"]
+      ["--base", "main", "--head", "branch-test-deletion-unrelated-add"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(i) no deletion");
@@ -1196,10 +1336,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: rename src file with heavy edits (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
-      ["--base", "main", "--head", "branch-src-rename-heavy-edit"]
+      ["--base", "main", "--head", "branch-src-rename-heavy-edit"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(i) no deletion");
@@ -1211,10 +1352,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: move test file keeping titles (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
-      ["--base", "main", "--head", "branch-test-move-exact-titles"]
+      ["--base", "main", "--head", "branch-test-move-exact-titles"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
     expect(res.stdout).toContain("(i) allowed rename: tests/tiny.test.ts -> tests/supra/supraivv/component/tiny.functional.small.i1.test.ts");
@@ -1229,14 +1371,14 @@ describe("rewritten wrapper", () => {
       {
         number: 101,
         title: "feat: first PR missing changelog (#1684)",
-        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cto-mbshr"],
         head: "branch-no-changelog",
       },
       {
         number: 102,
         title: "feat: second PR with fragment (#1684)",
-        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cto-mbshr"],
         head: "branch-fragment",
       },
@@ -1246,7 +1388,7 @@ describe("rewritten wrapper", () => {
         GITHUB_EVENT_NAME: "merge_group",
         MERGE_GROUP_PRS_JSON: stackedBad,
       },
-      ["--base", "main", "--head", "branch-fragment"]
+      ["--base", "main", "--head", "branch-fragment"],
     );
     expect(resMasked.status).toBe(1);
     expect(resMasked.stdout).toContain("[PR #101] (d) CHANGELOG");
@@ -1256,7 +1398,7 @@ describe("rewritten wrapper", () => {
       {
         number: 102,
         title: "feat: second PR with fragment (#1684)",
-        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cto-mbshr"],
         head: "branch-fragment",
       },
@@ -1266,7 +1408,7 @@ describe("rewritten wrapper", () => {
         GITHUB_EVENT_NAME: "merge_group",
         MERGE_GROUP_PRS_JSON: stackedGood,
       },
-      ["--base", "main", "--head", "branch-fragment"]
+      ["--base", "main", "--head", "branch-fragment"],
     );
     expect(resGood.status).toBe(0);
     expect(resGood.stdout).toContain("Policy gate passed");
@@ -1280,13 +1422,13 @@ describe("rewritten wrapper", () => {
           {
             number: 103,
             title: "refactor: delete src file (#1684)",
-            body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+            body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
             labels: ["lane:cto-mbshr"],
             head: "branch-src-deletion",
           },
         ]),
       },
-      ["--base", "main", "--head", "branch-src-deletion"]
+      ["--base", "main", "--head", "branch-src-deletion"],
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("[PR #103] (i) no deletion");
@@ -1309,7 +1451,7 @@ describe("rewritten wrapper", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "1894-sim.md"),
-      "### Added\n\n- **Sim fragment (#1894):** merge-head test\n"
+      "### Added\n\n- **Sim fragment (#1894):** merge-head test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: sim fragment"]);
@@ -1319,10 +1461,11 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: sim fragment (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
-      ["--base", mainWithFresh, "--head", mergeHead]
+      ["--base", mainWithFresh, "--head", mergeHead],
     );
     // #3917: this branch never deleted main's file — it predates it, and the
     // queue merges it — so (f) reports the advisory, and resolving HEAD to the
@@ -1360,14 +1503,11 @@ describe("rewritten wrapper", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-mq-no-false-positive", mainBeforeFresh]);
 
     // Add a compliant src file and changelog fragment on this branch
-    fs.writeFileSync(
-      path.join(tempRepoDir, "src", "mq_fix.ts"),
-      "export const mqFix = true;\n"
-    );
+    fs.writeFileSync(path.join(tempRepoDir, "src", "mq_fix.ts"), "export const mqFix = true;\n");
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "2519-mq-fix.md"),
-      "### Fixed\n\n- **MQ deadlock fix (#2519):** per-PR merge-base diff\n"
+      "### Fixed\n\n- **MQ deadlock fix (#2519):** per-PR merge-base diff\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "fix: mq false positive regression (#2519) #CFO-qunso"]);
@@ -1379,15 +1519,20 @@ describe("rewritten wrapper", () => {
     // only additions, never deletions.
     const currentMain = runGit(tempRepoDir, ["rev-parse", "main"]);
     runGit(tempRepoDir, ["checkout", "main"]);
-    runGit(tempRepoDir, ["merge", "branch-mq-no-false-positive", "--no-ff", "-m",
-      "ci(merge_group): merge branch-mq-no-false-positive into main"]);
+    runGit(tempRepoDir, [
+      "merge",
+      "branch-mq-no-false-positive",
+      "--no-ff",
+      "-m",
+      "ci(merge_group): merge branch-mq-no-false-positive into main",
+    ]);
     const mergeCommit = runGit(tempRepoDir, ["rev-parse", "HEAD"]);
 
     const prJson = JSON.stringify([
       {
         number: 200,
         title: "fix: mq false positive regression (#2519) #CFO-qunso",
-        body: "Fixes #2519\n\n## Agent\n#CFO-qunso\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #2519\n\n## Agent\n#CFO-qunso\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cfo-qunso"],
         // prHead is cut from main~1, so it lacks fresh.ts.
         // The per-PR merge-base fix should diff it against main~1 only.
@@ -1404,7 +1549,7 @@ describe("rewritten wrapper", () => {
         GITHUB_EVENT_NAME: "merge_group",
         MERGE_GROUP_PRS_JSON: prJson,
       },
-      ["--base", currentMain, "--head", mergeCommit]
+      ["--base", currentMain, "--head", mergeCommit],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1421,19 +1566,26 @@ describe("rewritten wrapper", () => {
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "2546-sim.md"),
-      "### Added\n\n- **Sim fragment (#2546):** merge main into branch test\n"
+      "### Added\n\n- **Sim fragment (#2546):** merge main into branch test\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: branch commit with changelog"]);
-    runGit(tempRepoDir, ["merge", "main", "--no-ff", "-m", "Merge branch 'main' into branch-merge-main"]);
+    runGit(tempRepoDir, [
+      "merge",
+      "main",
+      "--no-ff",
+      "-m",
+      "Merge branch 'main' into branch-merge-main",
+    ]);
     const branchHead = runGit(tempRepoDir, ["rev-parse", "HEAD"]);
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: branch with merged main (#2546) #COO-spr9",
-        PR_BODY: "Fixes #2546\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY:
+          "Fixes #2546\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:coo-spr9",
       },
-      ["--base", "main", "--head", branchHead]
+      ["--base", "main", "--head", branchHead],
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1448,7 +1600,7 @@ describe("rewritten wrapper", () => {
     fs.mkdirSync(path.join(tempRepoDir, "docs", "agentic-org"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "docs", "agentic-org", "platforms.md"),
-      "# Platforms\n\nDocs content update without code or ceremony.\n"
+      "# Platforms\n\nDocs content update without code or ceremony.\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "docs: update platforms documentation"]);
@@ -1460,7 +1612,7 @@ describe("rewritten wrapper", () => {
         PR_BODY: "Adding platforms documentation.",
         PR_LABELS: "",
       },
-      ["--base", "main", "--head", docsHead]
+      ["--base", "main", "--head", docsHead],
     );
 
     expect(res.status).toBe(0);
@@ -1482,7 +1634,13 @@ describe("rewritten wrapper", () => {
     const currentMain = runGit(tempRepoDir, ["rev-parse", "main"]);
 
     runGit(tempRepoDir, ["checkout", "branch-pure-docs"]);
-    runGit(tempRepoDir, ["merge", "main", "--no-ff", "-m", "Merge branch 'main' into branch-pure-docs"]);
+    runGit(tempRepoDir, [
+      "merge",
+      "main",
+      "--no-ff",
+      "-m",
+      "Merge branch 'main' into branch-pure-docs",
+    ]);
     const docsHead = runGit(tempRepoDir, ["rev-parse", "HEAD"]);
 
     const prJson = JSON.stringify([
@@ -1500,7 +1658,7 @@ describe("rewritten wrapper", () => {
         GITHUB_EVENT_NAME: "merge_group",
         MERGE_GROUP_PRS_JSON: prJson,
       },
-      ["--base", currentMain, "--head", docsHead]
+      ["--base", currentMain, "--head", docsHead],
     );
 
     expect(res.status).toBe(0);
@@ -1513,7 +1671,10 @@ describe("rewritten wrapper", () => {
     // from older main lack commits added to main. The aggregate check validates
     // the queue-rebased tree, so per-PR check must not false-fail (f).
     runGit(tempRepoDir, ["checkout", "main"]);
-    fs.writeFileSync(path.join(tempRepoDir, "src", "main_new_file_2571.ts"), "export const newFile = true;\n");
+    fs.writeFileSync(
+      path.join(tempRepoDir, "src", "main_new_file_2571.ts"),
+      "export const newFile = true;\n",
+    );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: new file on main (#2571)"]);
     const currentMain = runGit(tempRepoDir, ["rev-parse", "HEAD"]);
@@ -1521,11 +1682,14 @@ describe("rewritten wrapper", () => {
     // Create PR branch from commit before the new file
     const oldBase = runGit(tempRepoDir, ["rev-parse", "HEAD~1"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-old-base-2571", oldBase]);
-    fs.writeFileSync(path.join(tempRepoDir, "src", "pr_file_2571.ts"), "export const prFile = true;\n");
+    fs.writeFileSync(
+      path.join(tempRepoDir, "src", "pr_file_2571.ts"),
+      "export const prFile = true;\n",
+    );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "2571-test.md"),
-      "### Fixed\n\n- **CI/CD merge queue fix (#2571):** skip stale base on per-PR check\n"
+      "### Fixed\n\n- **CI/CD merge queue fix (#2571):** skip stale base on per-PR check\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "fix: pr commit (#2571) #COO-spr9"]);
@@ -1533,14 +1697,20 @@ describe("rewritten wrapper", () => {
 
     // Merge PR into main to form the merge_group tree (has both files)
     runGit(tempRepoDir, ["checkout", "main"]);
-    runGit(tempRepoDir, ["merge", "branch-old-base-2571", "--no-ff", "-m", "ci(merge_group): rebased queue tree"]);
+    runGit(tempRepoDir, [
+      "merge",
+      "branch-old-base-2571",
+      "--no-ff",
+      "-m",
+      "ci(merge_group): rebased queue tree",
+    ]);
     const queueTreeHead = runGit(tempRepoDir, ["rev-parse", "HEAD"]);
 
     const prJson = JSON.stringify([
       {
         number: 2571,
         title: "fix: pr test (#2571) #COO-spr9",
-        body: "Fixes #2571\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #2571\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:coo-spr9"],
         head: prHead,
       },
@@ -1551,7 +1721,7 @@ describe("rewritten wrapper", () => {
         GITHUB_EVENT_NAME: "merge_group",
         MERGE_GROUP_PRS_JSON: prJson,
       },
-      ["--base", currentMain, "--head", queueTreeHead]
+      ["--base", currentMain, "--head", queueTreeHead],
     );
 
     expect(res.status).toBe(0);
@@ -1568,7 +1738,10 @@ describe("rewritten wrapper", () => {
       runGit(dir, ["config", "user.name", "Test Runner"]);
       fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
       fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(
+        path.join(dir, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n- base\n",
+      );
       fs.writeFileSync(path.join(dir, "tests", "unit.test.ts"), "test('truthy', () => {});\n");
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "chore: base"]);
@@ -1577,17 +1750,21 @@ describe("rewritten wrapper", () => {
       for (const [name, content] of Object.entries(files)) {
         fs.writeFileSync(path.join(dir, "tests", "supra", "supraivv", "static", name), content);
       }
-      fs.writeFileSync(path.join(dir, "changelog.d", "7800-pin.md"), "### Added\n\n- pin discipline fixture\n");
+      fs.writeFileSync(
+        path.join(dir, "changelog.d", "7800-pin.md"),
+        "### Added\n\n- pin discipline fixture\n",
+      );
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "test: pin fixture"]);
       return runPolicyGate(
         {
           PR_TITLE: "test(pin): fixture",
-          PR_BODY: "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_BODY:
+            "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
           PR_LABELS: "lane:clo-arsi",
         },
         ["--base", "main", "--head", "HEAD"],
-        dir
+        dir,
       );
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1644,23 +1821,30 @@ describe("rewritten wrapper", () => {
       runGit(dir, ["config", "user.name", "Test Runner"]);
       fs.mkdirSync(path.join(dir, "src", "client"), { recursive: true });
       fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(
+        path.join(dir, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n- base\n",
+      );
       fs.writeFileSync(path.join(dir, "src", "client", "main.tsx"), "export const a = 1;\n");
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "chore: base"]);
       runGit(dir, ["checkout", "-b", "branch-client"]);
       fs.writeFileSync(path.join(dir, "src", "client", "main.tsx"), content);
-      fs.writeFileSync(path.join(dir, "changelog.d", "8518-client.md"), "### Added\n\n- client boundary fixture\n");
+      fs.writeFileSync(
+        path.join(dir, "changelog.d", "8518-client.md"),
+        "### Added\n\n- client boundary fixture\n",
+      );
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "feat: client fixture"]);
       return runPolicyGate(
         {
           PR_TITLE: "feat(client): fixture",
-          PR_BODY: "Qunsultant/cfagent#8518\n#COO-spr9\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_BODY:
+            "Qunsultant/cfagent#8518\n#COO-spr9\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
           PR_LABELS: "lane:coo-spr9",
         },
         ["--base", "main", "--head", "HEAD"],
-        dir
+        dir,
       );
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1668,7 +1852,9 @@ describe("rewritten wrapper", () => {
   }
 
   it("(p) rejects client value import of a server capability barrel (#8518)", () => {
-    const res = clientFixture('import { APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = APPROVED_FREE_QUOTA_FAMILIES;\n');
+    const res = clientFixture(
+      'import { APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = APPROVED_FREE_QUOTA_FAMILIES;\n',
+    );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(p) client bundle boundary");
     expect(res.stdout).toContain("@supra/sec");
@@ -1682,7 +1868,7 @@ describe("rewritten wrapper", () => {
 
   it("(p) passes /client entry, @supra/exp, and type-only imports (#8518)", () => {
     const res = clientFixture(
-      'import { AUTH_OUTCOME_PARAM } from "@supra/sec/client";\nimport { navConfigData } from "@supra/exp";\nimport type { UnifiedScheduleRecord } from "@supra/tik";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord;\n'
+      'import { AUTH_OUTCOME_PARAM } from "@supra/sec/client";\nimport { navConfigData } from "@supra/exp";\nimport type { UnifiedScheduleRecord } from "@supra/tik";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord;\n',
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1690,7 +1876,7 @@ describe("rewritten wrapper", () => {
 
   it("(p) passes multiline/inline type-only and relative client/SupraExp imports (#8518)", () => {
     const res = clientFixture(
-      'import type {\n  UnifiedScheduleRecord,\n  ScheduleRunRecord,\n} from "@supra/tik";\nimport { type QuotaFamily } from "@supra/sec";\nimport { AUTH_OUTCOME_PARAM } from "../supra/suprasec/client";\nimport { navConfigData } from "../supra/supraexp/index";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord | ScheduleRunRecord | QuotaFamily;\n'
+      'import type {\n  UnifiedScheduleRecord,\n  ScheduleRunRecord,\n} from "@supra/tik";\nimport { type QuotaFamily } from "@supra/sec";\nimport { AUTH_OUTCOME_PARAM } from "../supra/suprasec/client";\nimport { navConfigData } from "../supra/supraexp/index";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord | ScheduleRunRecord | QuotaFamily;\n',
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1698,7 +1884,7 @@ describe("rewritten wrapper", () => {
 
   it("(p) rejects relative server-barrel/components and mixed type+value imports (#8518)", () => {
     const res = clientFixture(
-      'import { x } from "../supra/suprasec/index";\nimport { Panel } from "../supra/suprares/components/ScreenerCriteriaPanel";\nimport { type QuotaFamily, APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = [x, Panel, APPROVED_FREE_QUOTA_FAMILIES];\nexport type Q = QuotaFamily;\n'
+      'import { x } from "../supra/suprasec/index";\nimport { Panel } from "../supra/suprares/components/ScreenerCriteriaPanel";\nimport { type QuotaFamily, APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = [x, Panel, APPROVED_FREE_QUOTA_FAMILIES];\nexport type Q = QuotaFamily;\n',
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("../supra/suprasec/index");
