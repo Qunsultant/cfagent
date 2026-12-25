@@ -215,3 +215,9 @@ origin/tracking/retry) as a tracked remainder, never fake it.
 Capture blobs belong in R2, tenant reads take explicit login, and
 a route RPC to a nonexistent class method is a regression fixed
 first by rewiring to the D1 service that already owns the data.
+
+SupraWay (#8484 pipeline doors): when a DO stub RPC already has
+an env-only D1/R2 successor running in another residency, cut
+the remaining callers to that one service in the same PR and
+delete the stub wiring — never build a second door or gateway
+beside it; name any binding that stays (Think chat) separately.

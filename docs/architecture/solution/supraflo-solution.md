@@ -61,3 +61,12 @@ TradingAgent only; Scheduled stays bound (#7605 alarm plane).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+Pipeline doors design (#8484): GoF Facade + Adapter, SOLID —
+`createPipelineDoDoors` has one responsibility (composition),
+adapting existing env-only SupraPub services
+(`buildWorkflowStoreService`/`buildWorkflowDeliverService`,
+`recordPipelineGenerateReportFromEnv`,
+`persistOptionsServeReportFromEnv`,
+`createWorkflowScreenDeliverService`) to the `PipelineDoDoors`
+port. No hand-built door, no parallel gateway, no DO stub;
+behaviour stays in SupraPub, stage wiring in SupraFlo adapters.

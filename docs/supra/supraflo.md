@@ -408,3 +408,14 @@ SDK alarms are the only live clock (#7605).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Pipeline doors Worker-resident (#8484): `createPipelineDoDoors`
+(`src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts`) is a
+Facade composing the one env-only SupraPub store/deliver services
+(workflowScreenDelivery over D1/R2) and env-only report persists
+behind the `PipelineDoDoors` port. The six former Orchestrator
+stub RPCs (workflow/goal screen store + deliver, pipeline
+generate report, options serve summary) no longer read any DO
+namespace in this file; Worker, workflow, and ScheduledAgent
+hosts run the same D1/R2 path. OrchestratorAgent binding itself
+stays for Think chat (#7456) — this slice exits only the
+pipeline-door callers.
