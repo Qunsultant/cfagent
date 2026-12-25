@@ -75,6 +75,7 @@ under sp500; russell3000 union leaf). Door: one Zod schema in
 are definitions/data only; SupraFlo executes. Retry/breaker/floor
 stay where they already live (Nasdaq breaker, producer floor) — no
 new decorator layer.
+- #8547 seed enablement: configured + adapter providers seed enabled (lifecycle + flag) so fresh-DB registry resolution needs no manual lifecycle act (owner ruling 2026-12-24); descriptor-only rows stay registered + disabled; existing rows untouched by insert-missing-only seeding.
 - #8059 design note, corrected 2026-12-22: provider and broker seed lists belong with their one SupraTap homes (`adapters/providers/`, `adapters/brokers/`) and SupraReg catalogue metadata; the current seed placement predates the decision and its correction is a code slice.
 ## Provider/broker homes and data modes (owner decision 2026-12-22)
 
