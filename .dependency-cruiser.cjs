@@ -7,4 +7,6 @@ module.exports={forbidden:[
 {name:"no-doors",severity:"error",from:{},to:{path:"/doors/",pathNot:"^src/supra/supravia/doors/index\\.ts$"}},
 {name:"no-legacy-command",severity:"error",from:{},to:{path:"commandLayer|legacy.*command"}},
 {name:"no-direct-provider",severity:"error",from:{path:"^src/(?!supra/supratap|data)"},to:{path:"(alpaca|etrade|polygon)Client"}},
+{name:"data-dialect-seam",severity:"warn",from:{path:"^src/(?!supra/supratap|data|supra/[^/]+/adapters/|supra/[^/]+/store/|retrieval/|telemetry/|supra/supratik/core/)"},to:{path:"drizzle-orm/(d1|sqlite-core)"}},
+{name:"no-do-binding",severity:"error",from:{},to:{path:"cloudflareActorGateway"}},
 ],options:{doNotFollow:{path:"node_modules"},tsPreCompilationDeps:true,enhancedResolveOptions:{exportsFields:["exports"]}}};

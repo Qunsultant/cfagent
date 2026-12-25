@@ -59,10 +59,32 @@ derives bound classes == migration arithmetic == Env
   generated families retire equivalent manual tests same PR,
   net manual growth fails CI.
 
-- **Docker workerd optional dependency (#8679):** build stage
-  `npm ci --include=optional`, runtime
-  `npm ci --omit=dev --include=optional` plus arch-aware presence
-  check (`workerd-linux-64` x64 / `workerd-linux-arm64` arm64)
-  failing the image build closed. Mirrored generated contract
-  `tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`
-  derives cases from every root `Dockerfile*`.
+## Architectural conformance automation (#8163)
+
+System and documentation stay in sync in the same PR: every
+code change updates the capability, solution, and SupraWay
+documents it touches (doc-sync Policy Gate (o)), or declares
+no process-documentation impact with reason.
+
+Conformance is mechanical, framework packages only, one owner
+per rule family, running in existing CI on every PR:
+dependency-cruiser (import graph, data-dialect-seam),
+eslint-plugin-boundaries + import-x (per-file layers),
+ast-grep (no raw prepare outside seam), knip (dead code),
+jscpd (duplication), Spectral (OpenAPI), syncpack (one
+version), size-limit (budget), axe-playwright
+(accessibility), CodeQL/gitleaks/dependabot (security).
+ArchUnit rejected: dependency-cruiser owns graph rules.
+Config externalized; SupraOps QA run-all executes gates
+automatically — nobody runs them manually.
+
+## Architectural conformance automation (#8163)
+
+System and documentation stay in sync in the same PR.
+Conformance is mechanical, framework packages only, one owner
+per rule family, existing CI: dependency-cruiser (graph,
+data-dialect-seam), eslint boundaries/import-x, ast-grep
+(no raw prepare), knip, jscpd, Spectral, syncpack,
+size-limit, axe-playwright, CodeQL/gitleaks/dependabot.
+ArchUnit rejected. Config externalized; SupraOps QA
+run-all executes gates automatically.
