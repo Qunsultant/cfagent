@@ -79,9 +79,9 @@ export class D1BillingPolicyAdapter implements BillingPolicyStore {
     const statements: unknown[] = [
       this.db.insert(agentBillingPolicy).values(policyRow(policy, now))
         .onConflictDoUpdate({ target: agentBillingPolicy.id, set: policyRow(policy, now) }),
-      this.db.delete(agentBillingPolicyPeriods),
-      this.db.delete(agentBillingPolicyDunning),
-      this.db.delete(agentBillingPolicyStripePrices),
+      this.db.delete(agentBillingPolicyPeriods).where(sql`1 = 1`),
+      this.db.delete(agentBillingPolicyDunning).where(sql`1 = 1`),
+      this.db.delete(agentBillingPolicyStripePrices).where(sql`1 = 1`),
     ];
     for (const period of policy.billingPeriodsAllowed) {
       statements.push(this.db.insert(agentBillingPolicyPeriods).values({ period }));
