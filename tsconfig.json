@@ -25,6 +25,9 @@
       "@supra/via": [
         "./src/supra/supravia/index.ts"
       ],
+      "@supra/via/doors": [
+        "./src/supra/supravia/doors/index.ts"
+      ],
       "@supra/via/door-identity": [
         "./src/supra/supravia/core/doorIdentity.ts"
       ],
@@ -235,6 +238,7 @@
       "@supra/sec/adapters/d1CredentialAdapter": ["./src/supra/suprasec/adapters/d1CredentialAdapter.ts"],
       "@supra/sec/adapters/d1SlackLinkAdapter": ["./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"],
       "@supra/sec/ports/slackLinkPorts": ["./src/supra/suprasec/ports/slackLinkPorts.ts"],
+      "@supra/sec/client": ["./src/supra/suprasec/client.ts"],
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],
