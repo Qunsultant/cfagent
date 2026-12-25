@@ -183,6 +183,30 @@ SupraOne today from mechanically generated evidence, not prose:
    proof generated is a failed duty day; silence is a named failure, not
    a pass.
 
+5. Decisions vs documentation: every owner decision/discussion outcome
+   from yesterday and today, each with its same-day documentation update
+   in its one home (listed only from `docs/index.md`), or named as the
+   failure class "unpromoted decision" with root cause and mechanism fix
+   made or filed the same day (standing instruction, owner 2026-12-25,
+   #8604). Decision recorded only in chat, Slack, or an issue comment is
+   not documented.
+
+### Decision register (owner decisions, 2026-12-25, #8604)
+
+Every discussion/decision is documented, relevant docs updated, decision
+recorded here and in its one home (ADR per domain where cross-cutting):
+
+| Decision | Owner / collaborators | Home |
+|---|---|---|
+| Generation: one definition per capability, capability owner authors, CTO single accountable owner/shape, CDO pipeline, CISO security proof, CBO gateway slice, CAIO Copilot MCP-client; #8152 module in one SupraOps pipeline; #8116/#8117 | CTO / CDO, CISO, CBO, CAIO | `docs/supra/supraway.md`, #8163 |
+| Single owner, single implementation, multiple collaborators; slices collaboration not ownership | CTO platform-wide | this document §1/§5 |
+| Decision → documentation standing rule; unpromoted decision failure class | every lane | `AGENTS.md`, this section |
+| One-language TypeScript convergence on-touch: new scripts TypeScript only, gate rejects new shell/Python, census trend to zero | SupraOps/CTO | `docs/supra/supraway.md` |
+| Providers seeded enabled all the time | SupraTap | seeding docs, #8552 merged |
+| SupraExp is client, SupraSec is server, doors/API between, no server barrel in client graph | CPO/CAIO, CISO proof | capability-residency guideline |
+| Drizzle table → drizzle-zod → API/MCP/UI derived; profile first proof | SupraSec | standards, #8457 merged |
+| Gateway/edge: doors/NLQ retired, one Hono gateway, generated definitions; edge functions gateway-configured (API Shield), never built; auth middleware duplicates SupraSec | CTO/SupraVia, CISO verdict | `docs/supra/supravia.md`, #8523 |
+
 ### How the duty is defined
 
 - **Rotation kept.** The existing 11-lane lead → co-lead 1 → co-lead 2
