@@ -12,6 +12,10 @@
  * its path, auth refusal, and envelope; the derived invariant
  * proves the route module no longer hand-rolls auth/parse/error
  * logic (it only supplies the registry plus its ports).
+ * #8599 adds the SupraTap consumer parity case (second family on
+ * the same registrar): exact 401 and invalid_json bodies, the
+ * unbound-executor envelope through parsed dispatch, and the
+ * same derived no-hand-block invariant for supratapRoutes.ts.
  */
 import { readFileSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -22,6 +26,7 @@ import {
   type GatewayOperation,
 } from "@supra/via/doors";
 import { readDoorInput } from "../src/api/v2/routes/doorInput";
+import { registerV2SupraTapRoutes } from "../src/api/v2/routes/supratapRoutes";
 import { registerV2SupraTikRoutes } from "../src/api/v2/routes/supratikRoutes";
 import type { V2HonoEnv } from "../src/supra/suprasec/doors/callerMiddleware";
 
@@ -210,6 +215,93 @@ describe("SupraTik consumer parity (#8575)", () => {
     const source = readFileSync("src/api/v2/routes/supratikRoutes.ts", "utf8");
     expect(source).toContain("registerGatewayOperations");
     expect(source).toContain("SUPRATIK_DOOR_OPERATIONS");
+    expect(source).not.toContain("unauthenticated");
+    expect(source).not.toContain("invalid_json");
+    expect(source).not.toContain("inputSchema.parse");
+    expect(source).not.toContain("outputSchema.parse");
+    expect(source).not.toContain("createRoute");
+  });
+});
+describe("SupraTap consumer parity (#8599)", () => {
+  function tapApp() {
+    const app = new OpenAPIHono<V2HonoEnv>();
+    app.use("*", async (c, next) => {
+      c.set(
+        "caller",
+        c.req.header("x-caller") ? ({ login: "operator" } as never) : null,
+      );
+      await next();
+    });
+    registerV2SupraTapRoutes(app);
+    return app;
+  }
+
+  it("refuses an unauthenticated caller with the exact 401 body", async () => {
+    const app = tapApp();
+    const res = await app.request(
+      "/api/v2/tap/api_tap_index_list_refresh",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ operation: "index.refresh_wikipedia" }),
+      },
+      {} as never,
+    );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({
+      ok: false,
+      code: "unauthenticated",
+      error: "Authentication required.",
+    });
+  });
+
+  it("shapes invalid JSON as the exact 400 invalid_json body", async () => {
+    const app = tapApp();
+    const res = await app.request(
+      "/api/v2/tap/api_tap_index_list_refresh",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-caller": "1" },
+        body: "{not json",
+      },
+      {} as never,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      ok: false,
+      code: "invalid_json",
+      error: "Request body is not valid JSON.",
+    });
+  });
+
+  it("dispatches parsed input and returns the parsed envelope (executor unbound in tests)", async () => {
+    const app = tapApp();
+    const res = await app.request(
+      "/api/v2/tap/api_tap_index_list_refresh",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-caller": "1" },
+        body: JSON.stringify({ operation: "index.refresh_wikipedia" }),
+      },
+      {} as never,
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      operation: string;
+      apiName: string;
+      mcpName: string;
+      data: { error: string };
+    };
+    expect(body.operation).toBe("index_list_refresh");
+    expect(body.apiName).toBe("api_tap_index_list_refresh");
+    expect(body.mcpName).toBe("mcp_tap_index_list_refresh");
+    expect(body.data.error).toBe("FAILURE_INDEX_LIST_EXECUTOR_UNBOUND");
+  });
+
+  it("route module supplies only the registry plus ports — no hand auth/parse/error", () => {
+    const source = readFileSync("src/api/v2/routes/supratapRoutes.ts", "utf8");
+    expect(source).toContain("registerGatewayOperations");
+    expect(source).toContain("SUPRATAP_DOOR_OPERATIONS");
     expect(source).not.toContain("unauthenticated");
     expect(source).not.toContain("invalid_json");
     expect(source).not.toContain("inputSchema.parse");

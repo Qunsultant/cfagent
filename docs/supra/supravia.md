@@ -344,3 +344,41 @@ hand-built doors, and archive only after zero callers are proven
 both ways. Coordination: CTO (SupraVia owner) brief 2026-12-25;
 CISO #8116 generation seam preserved (no hand catalogue added);
 CFO #8529 plan slice 1.
+
+Gateway second consumer (#8599, under #7677): SupraTap
+registers through the same one gateway registrar.
+`registerV2SupraTapRoutes` is one `registerGatewayOperations`
+call over `SUPRATAP_DOOR_OPERATIONS` (tags `SupraTap`,
+`V2ErrorSchema` and `readDoorInput` injected as ports); its
+hand-repeated route/auth/parse/error block — identical to the
+block SupraTik had before #8575 — is deleted, behavior
+unchanged (same operation, path, method, OpenAPI shape, exact
+401 `unauthenticated` and 400 `invalid_json` bodies, parsed
+handler input/output). The registry handler is typed by its
+own input schema, so the consumer adapts it at the gateway
+boundary; the registrar has already parsed the input with that
+same schema before dispatch. The registrar itself is unchanged
+— no new features. Remaining families whose shapes are not
+identical (SupraSet params/503/refusal, SupraLin hand routes,
+SupraDoc own codes/status) migrate only after the definition
+extensions in #8578, sequenced with their owning lanes; no new
+hand-built doors, archive zero-caller only.
+
+The one-schema rule (owner direction 2026-12-25, recorded
+#8599): the field-level Zod schema in the capability core is
+the ONE schema for an operation — never two schemas. Where the
+operation touches a table, drizzle-zod CREATES/derives that
+schema from the Drizzle table (the table is the single source
+of truth), using pick/omit/extend when the operation shape
+differs from the DB row; raw row fields never go on the wire.
+`@hono/zod-openapi` (hono-zod) CONSUMES that same schema object
+at the gateway for request validation and OpenAPI generation,
+and the MCP tool derives from the same object, so API and MCP
+cannot drift. Non-table operations use a plain strict zod
+schema in the capability core, consumed the same way. Honest
+current state: drizzle-zod is adopted in only 3 modules today
+(#8578 census, CTO-owned one-definition work) and generated
+catalogue/census CI (#8116, CISO) is not yet proven — families
+migrating onto the registrar consume their existing registry
+shape until that generation lands; no parallel definition or
+hand catalogue is added in between.
