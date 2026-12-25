@@ -18,7 +18,18 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Checkbox, EmptyState, Flex, Notice, Select, Spinner, Stack, TextInput } from "../../../../../client/components/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  Flex,
+  Notice,
+  Select,
+  Spinner,
+  Stack,
+  TextInput,
+} from "../../../../../client/components/ui";
 import { formatIdentityText, Identity } from "../../../../../client/identityDisplay";
 import {
   fetchServiceTokens,
