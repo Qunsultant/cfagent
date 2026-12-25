@@ -16,11 +16,7 @@
  */
 import type { Env } from "../../../types";
 import { createScreenerDoors, type ScreenerDoors } from "../doors/screenerDoors";
-import {
-  latestScreenerRunsFromD1,
-  reportBlobFromR2,
-  type D1ScreenRun,
-} from "./screenerCollation";
+import { latestScreenerRunsFromD1, reportBlobFromR2, type D1ScreenRun } from "./screenerCollation";
 import {
   createScreenerPresetService,
   type PresetCreateInput,
@@ -40,11 +36,7 @@ export type {
   ScreenerPreset,
   ScreenerPresetStore,
 } from "./screenerPresetService";
-export type {
-  ScreenReadInput,
-  ScreenRunInput,
-  ScreenRunOutcome,
-} from "./screenerScreenService";
+export type { ScreenReadInput, ScreenRunInput, ScreenRunOutcome } from "./screenerScreenService";
 export type { D1ScreenRun } from "./screenerCollation";
 
 export interface ScreenerServiceDeps extends ScreenerScreenServiceDeps {
@@ -79,8 +71,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
     deps.presetStore,
   );
   const screen = createScreenerScreenService(env, deps, presets);
-  const doors = (): ScreenerDoors =>
-    deps.doors ?? createScreenerDoors(env as never, {});
+  const doors = (): ScreenerDoors => deps.doors ?? createScreenerDoors(env as never, {});
   const latestRuns = (userLogin: string, limit?: number) =>
     deps.latestRuns
       ? deps.latestRuns(userLogin, limit)
@@ -118,16 +109,16 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       : null;
     if (!blob) {
       const label = format === "pdf" ? "report" : `${format.toUpperCase()} report`;
-      throw new ScreenerServiceError(404, `No screener ${label} available yet`, { code: "FAILURE_REPORT_ARTIFACT_MISSING" });
+      throw new ScreenerServiceError(404, `No screener ${label} available yet`, {
+        code: "FAILURE_REPORT_ARTIFACT_MISSING",
+      });
     }
     return { ...blob, contentType: DOWNLOAD_CONTENT_TYPES[format] };
   }
 
   return {
-    screenRun: (input: ScreenRunInput, userLogin: string) =>
-      screen.screenRun(input, userLogin),
-    screenRead: (input: ScreenReadInput, userLogin: string) =>
-      screen.screenRead(input, userLogin),
+    screenRun: (input: ScreenRunInput, userLogin: string) => screen.screenRun(input, userLogin),
+    screenRead: (input: ScreenReadInput, userLogin: string) => screen.screenRead(input, userLogin),
     presetsList: (input: Record<string, never>, userLogin: string) =>
       presets.presetsList(input, userLogin),
     presetsCreate: (input: PresetCreateInput, userLogin: string) =>
@@ -166,11 +157,9 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
         );
       }
       if (!out.timestamp) {
-        throw new ScreenerServiceError(
-          404,
-          out.pdfError || "No screener run to regenerate",
-          { code: "FAILURE_REPORT_ARTIFACT_MISSING" },
-        );
+        throw new ScreenerServiceError(404, out.pdfError || "No screener run to regenerate", {
+          code: "FAILURE_REPORT_ARTIFACT_MISSING",
+        });
       }
       return {
         status: out.pdfStatus === "generated" ? 200 : 502,
@@ -194,19 +183,13 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       reportDownload("csv", input, userLogin),
 
     /** Latest run: the collation's head, or null. One envelope at the door. */
-    async latest(
-      _input: Record<string, never>,
-      userLogin: string,
-    ): Promise<D1ScreenRun | null> {
+    async latest(_input: Record<string, never>, userLogin: string): Promise<D1ScreenRun | null> {
       const runs = await collation(userLogin, 1);
       return runs[0] ?? null;
     },
 
     /** Run history: the same collation, limit-clamped by config. */
-    async history(
-      input: { limit?: number },
-      userLogin: string,
-    ): Promise<D1ScreenRun[]> {
+    async history(input: { limit?: number }, userLogin: string): Promise<D1ScreenRun[]> {
       return collation(userLogin, input.limit);
     },
 
@@ -251,8 +234,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       const wantedTimestamp =
         task?.runTimestamp ??
         (runId.startsWith("screener:") ? runId.slice("screener:".length) : runId);
-      const results =
-        runs.find((run) => run.timestamp === wantedTimestamp) ?? null;
+      const results = runs.find((run) => run.timestamp === wantedTimestamp) ?? null;
       if (!task && !results) throw notFound();
       if (task) {
         return {
@@ -286,9 +268,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       return {
         runId,
         status: run.success ? "completed" : "failed",
-        stages: [
-          { status: run.success ? "completed" : "failed", at: run.timestamp },
-        ],
+        stages: [{ status: run.success ? "completed" : "failed", at: run.timestamp }],
         error: run.error ?? null,
         ...(run.universe ? { universe: run.universe } : {}),
         sector: run.sector,

@@ -66,12 +66,7 @@ async function makeEnv() {
   return { env: env as Env, d1 };
 }
 
-async function seedWired(
-  d1: MockD1Database,
-  id: string,
-  login: string,
-  internalUserId: string,
-) {
+async function seedWired(d1: MockD1Database, id: string, login: string, internalUserId: string) {
   const now = NOW();
   await seedD1Session(d1 as unknown as D1Database, id, {
     githubLogin: login,

@@ -56,7 +56,10 @@ import {
   type JobRunOutcome,
   type JobStageView,
 } from "../supra/supraflo/core/jobPipelineEngine";
-import { SCREENER_NODE_KINDS, screenerDefinitionJobId } from "../supra/supraflo/adapters/screenerPipelineJobs";
+import {
+  SCREENER_NODE_KINDS,
+  screenerDefinitionJobId,
+} from "../supra/supraflo/adapters/screenerPipelineJobs";
 import { screenerDefaultExecutionMode } from "../supra/supraflo/core/screenerExecutionMode";
 import type { ResolvedRunContext } from "../services/scheduledReports";
 import {
@@ -218,18 +221,14 @@ export function collateShards(
     ...(lifecycle === "Failed"
       ? {
           error:
-            outcomes.map((o) => o.error).find((e) => typeof e === "string") ??
-            "All shards failed.",
+            outcomes.map((o) => o.error).find((e) => typeof e === "string") ?? "All shards failed.",
         }
       : {}),
   };
 }
 
 /** Stage transitions for one shard outcome (see the honesty note in the flow header). */
-export function stageTransitionsForShard(
-  outcome: ShardOutcome,
-  atMs: number,
-): StageTransition[] {
+export function stageTransitionsForShard(outcome: ShardOutcome, atMs: number): StageTransition[] {
   if (outcome.status === "completed") {
     return [
       { stage: "feed", outcome: "completed", atMs },
@@ -321,7 +320,11 @@ export function asShardScreenResult(value: unknown): ShardScreenResult | null {
  * must leave a worker-log trace naming the chain, the stage, and
  * the cause — the silent no-op is what made vanished runs
  * untraceable from the panel's empty history. */
-function warnUnprojected(chainId: string, stage: string, result: { projected: boolean; error?: string }): void {
+function warnUnprojected(
+  chainId: string,
+  stage: string,
+  result: { projected: boolean; error?: string },
+): void {
   if (!result.projected) {
     structuredLog.warn("screener projection failed", {
       chainId,
@@ -391,10 +394,7 @@ export function screenerStageOutputKey(nodePath: string): string {
 function screenerNodeShapes(
   definition: JobDefinition,
 ): Map<ScreenerNodeKind, JobDefinition["config"]["executionMode"]["shape"]> {
-  const shapes = new Map<
-    ScreenerNodeKind,
-    JobDefinition["config"]["executionMode"]["shape"]
-  >();
+  const shapes = new Map<ScreenerNodeKind, JobDefinition["config"]["executionMode"]["shape"]>();
   const walk = (node: JobDefinition["root"]): void => {
     shapes.set(
       node.kind as ScreenerNodeKind,
@@ -447,8 +447,8 @@ function shardStatusFromLedger(status: LedgerEntry["status"]): "failed" | "timed
 
 /** The worst ledger status for a shard: timed_out > failed > completed. */
 function worstLedgerStatus(entries: LedgerEntry[]): LedgerEntry | null {
-  const failed = entries.find((e) => e.status === "timed_out") ??
-    entries.find((e) => e.status === "failed");
+  const failed =
+    entries.find((e) => e.status === "timed_out") ?? entries.find((e) => e.status === "failed");
   if (failed) return failed;
   return entries.find((e) => e.status === "completed") ?? entries[0] ?? null;
 }
@@ -481,7 +481,9 @@ function formatKey(
   const topLevel = output?.[`${format}Key`];
   if (typeof topLevel === "string" && topLevel.length > 0) return topLevel;
   const served = output?.servedReport as Record<string, unknown> | undefined;
-  const formats = Array.isArray(served?.formats) ? (served.formats as Record<string, unknown>[]) : [];
+  const formats = Array.isArray(served?.formats)
+    ? (served.formats as Record<string, unknown>[])
+    : [];
   const servedKey = formats.find((f) => f.format === format)?.key;
   if (typeof servedKey === "string" && servedKey.length > 0) return servedKey;
   const result = output?.result as Record<string, unknown> | undefined;
@@ -530,23 +532,17 @@ export function linkageFromStageOutputs(
   const provider = stringField(feed, "sourceId") ?? stringField(deepest, "sourceId");
   // Issue #6762: feed lineage rides the feed output; the
   // deepest output's input refs are the fallback join.
-  const connector =
-    stringField(feed, "connector") ?? provider;
+  const connector = stringField(feed, "connector") ?? provider;
   const connectorVersion = stringField(feed, "connectorVersion");
   const snapshotId =
     stringField(feed, "snapshotId") ??
     stringField(feed, "artifactId") ??
     stringField(deepest, "inputArtifactId");
-  const freshness =
-    stringField(feed, "freshness") ?? stringField(deepest, "inputAsOf");
-  const requestedCount =
-    typeof feed?.requested === "number" ? feed.requested : undefined;
-  const receivedCount =
-    typeof feed?.received === "number" ? feed.received : undefined;
+  const freshness = stringField(feed, "freshness") ?? stringField(deepest, "inputAsOf");
+  const requestedCount = typeof feed?.requested === "number" ? feed.requested : undefined;
+  const receivedCount = typeof feed?.received === "number" ? feed.received : undefined;
   const requestedSymbols = Array.isArray(feed?.requestedSymbols)
-    ? feed.requestedSymbols.filter(
-        (s): s is string => typeof s === "string" && s.length > 0,
-      )
+    ? feed.requestedSymbols.filter((s): s is string => typeof s === "string" && s.length > 0)
     : [];
   return {
     ...(ids.length > 0 ? { captureIds: [...new Set(ids)] } : {}),
@@ -617,21 +613,32 @@ export function shardOutcomeFromStageOutputs(
     const kind = typeof goal.goalKind === "string" ? goal.goalKind : "goal";
     const outlook = typeof goal.outlook === "string" ? goal.outlook : "unknown";
     const message = typeof goal.message === "string" ? `: ${goal.message}` : ".";
-    return { ...base, status: "failed", error: `Goal screen failed (${kind}/${outlook})${message}` };
+    return {
+      ...base,
+      status: "failed",
+      error: `Goal screen failed (${kind}/${outlook})${message}`,
+    };
   }
   const screenResult = deepest?.screenResult as Record<string, unknown> | undefined;
-  const hasAnalysis =
-    (screenResult !== undefined && screenResult !== null) || hasPayload;
+  const hasAnalysis = (screenResult !== undefined && screenResult !== null) || hasPayload;
   const started = deepest !== null || ledgerEntries.length > 0;
   if (!started) {
-    return { ...base, status: "failed", error: "Shard never ran: no stage output and no ledger entry for this shard." };
+    return {
+      ...base,
+      status: "failed",
+      error: "Shard never ran: no stage output and no ledger entry for this shard.",
+    };
   }
   if (!hasAnalysis) {
     // The shard started but its screen never executed: either
     // a ledger failure names the cause, or the run failed
     // before the shard reached analysis.
     if (worst && worst.status !== "completed") {
-      return { ...base, status: shardStatusFromLedger(worst.status), error: worst.error ?? `Shard failed at ${worst.stage}.` };
+      return {
+        ...base,
+        status: shardStatusFromLedger(worst.status),
+        error: worst.error ?? `Shard failed at ${worst.stage}.`,
+      };
     }
     // Issue #5922: the generate node ran but produced no
     // screener payload — the screen's output is malformed,
@@ -641,7 +648,8 @@ export function shardOutcomeFromStageOutputs(
       return {
         ...base,
         status: "failed",
-        error: "Shard stage output malformed: generate output carries no screener delivery payload.",
+        error:
+          "Shard stage output malformed: generate output carries no screener delivery payload.",
       };
     }
     return {
@@ -654,13 +662,21 @@ export function shardOutcomeFromStageOutputs(
   // read deepest), but TS cannot narrow through the aliased
   // boolean — the guard below is the explicit proof.
   if (deepest === null) {
-    return { ...base, status: "failed", error: "Shard never ran: no stage output and no ledger entry for this shard." };
+    return {
+      ...base,
+      status: "failed",
+      error: "Shard never ran: no stage output and no ledger entry for this shard.",
+    };
   }
   // The screen ran: map its flags. A ledger failure AFTER
   // analysis (store/serve/deliver) still fails the shard —
   // the screen's flags are not the run's verdict.
   if (worst && worst.status !== "completed") {
-    return { ...base, status: shardStatusFromLedger(worst.status), error: worst.error ?? `Shard failed at ${worst.stage}.` };
+    return {
+      ...base,
+      status: shardStatusFromLedger(worst.status),
+      error: worst.error ?? `Shard failed at ${worst.stage}.`,
+    };
   }
   // Issue #5922: the counts rule is shape-aware. Bespoke
   // outputs carry all three counts; generic outputs carry
@@ -673,12 +689,13 @@ export function shardOutcomeFromStageOutputs(
   // malformed — fail the shard loudly, never complete it
   // with coerced zeros (the retired flow validated the child
   // output with asShardScreenResult the same way).
-  const totalScanned = screenResult?.totalScanned ?? (hasPayload ? payload.totalScanned : undefined);
+  const totalScanned =
+    screenResult?.totalScanned ?? (hasPayload ? payload.totalScanned : undefined);
   const matchedCount = screenResult?.matchedCount;
   const expectedCount =
     typeof deepest.expectedCount === "number"
       ? deepest.expectedCount
-      : expectedCountFromCommand ?? linkage.requestedCount;
+      : (expectedCountFromCommand ?? linkage.requestedCount);
   if (screenResult !== undefined && screenResult !== null) {
     if (
       typeof totalScanned !== "number" ||
@@ -711,15 +728,22 @@ export function shardOutcomeFromStageOutputs(
   // detail. A bespoke `stored` boolean still wins.
   const canonical = deepest.canonical as Record<string, unknown> | undefined;
   const canonicalStatus =
-    typeof canonical?.["screener-report"] === "string" ? (canonical["screener-report"] as string) : undefined;
+    typeof canonical?.["screener-report"] === "string"
+      ? (canonical["screener-report"] as string)
+      : undefined;
   const canonicalStored = canonicalStatus === "stored" || canonicalStatus === "deduped";
   // A bespoke `stored` boolean still wins; otherwise the
   // canonical leg is the evidence (a generic deepest with no
   // canonical map carries no store evidence at all, and the
   // field stays omitted as before).
-  const hasCanonical = canonical !== undefined && canonical !== null && typeof canonical === "object";
+  const hasCanonical =
+    canonical !== undefined && canonical !== null && typeof canonical === "object";
   const stored =
-    typeof deepest.stored === "boolean" ? deepest.stored : hasCanonical ? canonicalStored : undefined;
+    typeof deepest.stored === "boolean"
+      ? deepest.stored
+      : hasCanonical
+        ? canonicalStored
+        : undefined;
   const storeError =
     typeof deepest.storeError === "string"
       ? deepest.storeError
@@ -729,7 +753,8 @@ export function shardOutcomeFromStageOutputs(
   const formatsGenerated = Array.isArray(deepest.formatsGenerated)
     ? deepest.formatsGenerated.filter((f): f is string => typeof f === "string" && f.length > 0)
     : [];
-  const opportunities = hasPayload && Array.isArray(payload.opportunities) ? payload.opportunities : null;
+  const opportunities =
+    hasPayload && Array.isArray(payload.opportunities) ? payload.opportunities : null;
   return {
     shardId,
     status: "completed",
@@ -740,11 +765,15 @@ export function shardOutcomeFromStageOutputs(
     ...(linkage.connectorVersion ? { connectorVersion: linkage.connectorVersion } : {}),
     ...(linkage.snapshotId ? { snapshotId: linkage.snapshotId } : {}),
     ...(linkage.freshness ? { freshness: linkage.freshness } : {}),
-    ...(stringField(deepest, "artifactId") ? { generatedArtifactId: stringField(deepest, "artifactId") } : {}),
+    ...(stringField(deepest, "artifactId")
+      ? { generatedArtifactId: stringField(deepest, "artifactId") }
+      : {}),
     ...(canonicalStatus ? { canonicalStatus } : {}),
     ...(formatsGenerated.length > 0 ? { formatsGenerated } : {}),
     ...(opportunities ? { opportunityCount: opportunities.length } : {}),
-    ...(stringField(payload ?? null, "universe") ? { universe: stringField(payload ?? null, "universe") } : {}),
+    ...(stringField(payload ?? null, "universe")
+      ? { universe: stringField(payload ?? null, "universe") }
+      : {}),
     totalScanned: totalScanned as number,
     ...(typeof expectedCount === "number" ? { expectedCount } : {}),
     ...(typeof matchedCount === "number" ? { matchedCount } : {}),
@@ -768,10 +797,10 @@ export function shardOutcomeFromStageOutputs(
       : {}),
     ...(storeError ? { storeError } : {}),
     ...(typeof deepest.deliverError === "string" ? { deliverError: deepest.deliverError } : {}),
-    ...(stringField(deepest, "reportId") ??
-      stringField(result ?? null, "reportId") ??
-      stringField(goal ?? null, "reportId") ??
-      stringField(payload ?? null, "canonicalReportId")
+    ...((stringField(deepest, "reportId") ??
+    stringField(result ?? null, "reportId") ??
+    stringField(goal ?? null, "reportId") ??
+    stringField(payload ?? null, "canonicalReportId"))
       ? {
           reportId:
             stringField(deepest, "reportId") ??
@@ -1095,9 +1124,7 @@ export function shardCommandFor(
 }
 
 /** Issue #1996 — the goal-screen request one shard executes. */
-export function goalShardRequest(
-  command: WorkflowJobCommand,
-): GoalShardRequest {
+export function goalShardRequest(command: WorkflowJobCommand): GoalShardRequest {
   const g = command.goalScreen;
   if (!g) {
     throw new Error("goalShardRequest called for a command without a goalScreen descriptor.");
@@ -1139,8 +1166,7 @@ export function goalResultToShardResult(input: {
   yahooDataMode?: import("./stockScreenPlanner").YahooDataMode;
 }): ShardScreenResult {
   const { result } = input;
-  const totalScanned =
-    result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned;
+  const totalScanned = result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned;
   return {
     success: result.status !== "failed",
     timestamp: result.completedAt,
@@ -1166,9 +1192,7 @@ export function goalResultToShardResult(input: {
 }
 
 /** The screen request one shard executes. */
-export function shardScreenRequest(
-  command: WorkflowJobCommand,
-): ShardScreenRequest {
+export function shardScreenRequest(command: WorkflowJobCommand): ShardScreenRequest {
   const shard = command.shard;
   return {
     trigger: command.trigger,
@@ -1201,9 +1225,7 @@ export async function composeScreenerCollation(
   // id), not an engine job — it has no definition.
   const view = await deps.control.getJob(screenerDefinitionJobId(command));
   const paths = screenerNodePaths(view.definition);
-  const startedAtMs = view.instance?.runStartedAt
-    ? Date.parse(view.instance.runStartedAt)
-    : nowMs;
+  const startedAtMs = view.instance?.runStartedAt ? Date.parse(view.instance.runStartedAt) : nowMs;
   // Read each node's composed stage-output artifact; a read
   // failure is treated as absent for that node (the ledger
   // still names the failure) and recorded on the shard.
@@ -1247,8 +1269,7 @@ export async function composeScreenerCollation(
   for (const stage of view.stages) {
     for (const unit of stage.units) unitIds.add(unit.unitId);
   }
-  const monolithUnitId =
-    command.shards.length === 1 && unitIds.size === 1 ? [...unitIds][0] : null;
+  const monolithUnitId = command.shards.length === 1 && unitIds.size === 1 ? [...unitIds][0] : null;
   const outputFor = (kind: ScreenerNodeKind, lookupKey: string): Record<string, unknown> | null => {
     const flatEntry = flat.get(kind);
     if (flatEntry) return flatEntry;
@@ -1280,7 +1301,10 @@ export async function composeScreenerCollation(
       // An artifact read failed and the shard has no other
       // signal: name the read failure, never a silent gap.
       const first = [...readErrors.values()][0];
-      outcomes.push({ ...shardOutcome, error: `${shardOutcome.error ?? "Shard failed."} (stage-output read failed: ${first})` });
+      outcomes.push({
+        ...shardOutcome,
+        error: `${shardOutcome.error ?? "Shard failed."} (stage-output read failed: ${first})`,
+      });
     } else {
       outcomes.push(shardOutcome);
     }
@@ -1351,7 +1375,7 @@ export function resolvedRunContextForParent(
             typeof v === "string"
               ? v
               : typeof (v as { symbol?: unknown })?.symbol === "string"
-                ? ((v as { symbol: string }).symbol)
+                ? (v as { symbol: string }).symbol
                 : null,
           )
           .filter((v): v is string => v !== null),
@@ -1360,11 +1384,9 @@ export function resolvedRunContextForParent(
     ]),
   ];
   const universe =
-    command.shards.find((s) => s.universe)?.universe ??
-    outcomes.find((o) => o.universe)?.universe;
+    command.shards.find((s) => s.universe)?.universe ?? outcomes.find((o) => o.universe)?.universe;
   const requestedMode = command.executionMode;
-  const shape =
-    requestedMode?.shape ?? (command.shards.length > 1 ? "sharded" : "monolith");
+  const shape = requestedMode?.shape ?? (command.shards.length > 1 ? "sharded" : "monolith");
   const defaultsApplied: Array<{ field: string; value: unknown }> = [];
   if (!requestedMode) {
     defaultsApplied.push({
@@ -1379,9 +1401,7 @@ export function resolvedRunContextForParent(
     defaultsApplied.push({ field: "screenMode", value: "deterministic" });
   }
   const lineageShard = outcomes.find((o) => o.connector || o.snapshotId);
-  const captureIds = [
-    ...new Set(outcomes.flatMap((o) => o.captureIds ?? [])),
-  ];
+  const captureIds = [...new Set(outcomes.flatMap((o) => o.captureIds ?? []))];
   return {
     input: {
       ...(symbols.length > 0 ? { symbols } : {}),
@@ -1389,9 +1409,7 @@ export function resolvedRunContextForParent(
       ...(command.sector ? { sector: command.sector } : {}),
       ...(command.filters ? { filters: command.filters } : {}),
       ...(command.maxItems !== undefined ? { maxItems: command.maxItems } : {}),
-      ...(command.maxSymbols !== undefined
-        ? { maxSymbols: command.maxSymbols }
-        : {}),
+      ...(command.maxSymbols !== undefined ? { maxSymbols: command.maxSymbols } : {}),
     },
     defaultsApplied,
     provenance: {
@@ -1401,9 +1419,7 @@ export function resolvedRunContextForParent(
       parallelism: shape,
       parallelCount: outcomes.length,
       submittedVia: command.source,
-      ...(collation.deliveredShards.length > 0
-        ? { deliveredVia: "deliver-stage" }
-        : {}),
+      ...(collation.deliveredShards.length > 0 ? { deliveredVia: "deliver-stage" } : {}),
       ...(command.scheduleId ? { scheduleId: command.scheduleId } : {}),
       ...(command.goalId ? { goalId: command.goalId } : {}),
       jobType: command.goalScreen ? "goalScreen" : "screener",
@@ -1414,7 +1430,7 @@ export function resolvedRunContextForParent(
       workflowType: command.goalScreen ? "goalScreen" : "screener",
     },
     lineage: {
-      ...(lineageShard?.connector ?? command.provider
+      ...((lineageShard?.connector ?? command.provider)
         ? { connector: lineageShard?.connector ?? command.provider }
         : {}),
       ...(lineageShard?.connectorVersion
@@ -1626,7 +1642,7 @@ export async function finalizeScreenerCollation(
                       typeof v === "string"
                         ? v
                         : typeof (v as { symbol?: unknown })?.symbol === "string"
-                          ? ((v as { symbol: string }).symbol)
+                          ? (v as { symbol: string }).symbol
                           : null,
                     )
                     .filter((v): v is string => v !== null),

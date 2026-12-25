@@ -81,17 +81,11 @@ import { aggregateStageStatus } from "../adapters/chainPipelineJobs";
 // the same function the executor dispatches it under.
 import { shardScanJobId } from "../../../workflows/optionsScreenEngine";
 
-export type WorkflowRunTrigger = "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "webhook" | "agent" | "unknown";
+export type WorkflowRunTrigger =
+  "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "webhook" | "agent" | "unknown";
 
 export type WorkflowRunStatus =
-  | "queued"
-  | "running"
-  | "completed"
-  | "partial"
-  | "failed"
-  | "skipped"
-  | "awaiting"
-  | "unknown";
+  "queued" | "running" | "completed" | "partial" | "failed" | "skipped" | "awaiting" | "unknown";
 
 export type WorkflowRunFamily =
   | "stock"
@@ -549,7 +543,8 @@ export interface BuildWorkflowRunsInput {
   limit?: number;
 }
 
-const SECRET_KEY = /(secret|token|password|passwd|authorization|cookie|api[-_]?key|private[-_]?key|credential|session[-_]?key)/i;
+const SECRET_KEY =
+  /(secret|token|password|passwd|authorization|cookie|api[-_]?key|private[-_]?key|credential|session[-_]?key)/i;
 const MAX_STRING = 240;
 /**
  * Issue #4422 — the per-symbol evidence bounds. A shard records one matrix row
@@ -608,7 +603,9 @@ function parseObject(text: unknown): Record<string, any> | null {
   if (typeof text !== "string" || !text) return null;
   try {
     const parsed = JSON.parse(text);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, any>) : null;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, any>)
+      : null;
   } catch {
     return null;
   }
@@ -664,7 +661,10 @@ export function compactJsonValue(value: unknown, depth = 0): unknown {
   return out;
 }
 
-function compactRecord(obj: Record<string, any> | null, keys?: readonly string[]): Record<string, unknown> {
+function compactRecord(
+  obj: Record<string, any> | null,
+  keys?: readonly string[],
+): Record<string, unknown> {
   if (!obj) return {};
   const out: Record<string, unknown> = {};
   for (const key of keys ?? Object.keys(obj).sort()) {
@@ -724,7 +724,8 @@ export function stageInputSummary(job: WorkflowRunJobRow): unknown {
     }
   }
   for (const key of INPUT_KEYS) {
-    if (key === "pathAndQuery" || key === "symbols" || key === "filters" || key === "artifacts") continue;
+    if (key === "pathAndQuery" || key === "symbols" || key === "filters" || key === "artifacts")
+      continue;
     if (payload[key] !== undefined) out[key] = compactJsonValue(payload[key], 0);
   }
   if (Array.isArray(payload.symbols)) {
@@ -817,7 +818,10 @@ export function stageLabel(stage: string | null, capability: string): string {
   return capability || "Stage";
 }
 
-export function workflowFamilyForJobs(jobs: WorkflowRunJobRow[], outcome?: WorkflowRunOutcomeRow): WorkflowRunFamily {
+export function workflowFamilyForJobs(
+  jobs: WorkflowRunJobRow[],
+  outcome?: WorkflowRunOutcomeRow,
+): WorkflowRunFamily {
   if (outcome) {
     if (outcome.kind === "stock") return "stock";
     if (outcome.kind === "options") return "options";
@@ -836,7 +840,8 @@ export function workflowFamilyForJobs(jobs: WorkflowRunJobRow[], outcome?: Workf
     if (path.includes("/etrade/screen") || path.includes("/screener")) return "stock";
     if (path.toLowerCase().includes("discovery")) return "discovery";
     if (path.includes("/goal")) return "goal";
-    if (path.includes("/external-ads/impression") || path.includes("/external-ads/click")) return "ads";
+    if (path.includes("/external-ads/impression") || path.includes("/external-ads/click"))
+      return "ads";
     if (path.includes("/screener/screens") || path.includes("/foss/screen")) return "stock";
     if (path.includes("/market-data/") || path.includes("/foss/")) return "research";
   }
@@ -861,9 +866,21 @@ const FAMILY_WORKFLOW: Record<WorkflowRunFamily, string> = {
 
 /** Issue #3810: the stamped trigger domain — the run-level
  *  triggers a submission may stamp. "unknown" is never stamped. */
-const STAMPED_TRIGGERS: readonly WorkflowRunTrigger[] = ["manual", "scheduled", "triggered", "copilot", "autopilot", "webhook", "agent"];
+const STAMPED_TRIGGERS: readonly WorkflowRunTrigger[] = [
+  "manual",
+  "scheduled",
+  "triggered",
+  "copilot",
+  "autopilot",
+  "webhook",
+  "agent",
+];
 
-function triggerEvidence(job: WorkflowRunJobRow): { trigger?: string; detail?: string; actor?: string } {
+function triggerEvidence(job: WorkflowRunJobRow): {
+  trigger?: string;
+  detail?: string;
+  actor?: string;
+} {
   // Issue #3810: the stamped columns are the recorded provenance —
   // they win over every payload heuristic below. An invalid stored
   // value is ignored (never rendered); a missing one falls through
@@ -873,7 +890,8 @@ function triggerEvidence(job: WorkflowRunJobRow): { trigger?: string; detail?: s
   const storedTrigger = job.trigger === "autonomous" ? "autopilot" : job.trigger;
   const stamped = STAMPED_TRIGGERS.find((t) => t === storedTrigger);
   if (stamped) {
-    const actor = typeof job.triggered_by === "string" && job.triggered_by ? job.triggered_by : undefined;
+    const actor =
+      typeof job.triggered_by === "string" && job.triggered_by ? job.triggered_by : undefined;
     return {
       trigger: stamped,
       detail: actor
@@ -968,7 +986,10 @@ function triggerEvidence(job: WorkflowRunJobRow): { trigger?: string; detail?: s
     const pathOnly = str(payload.pathAndQuery)?.split("?")[0] ?? "";
     return {
       trigger: "unknown",
-      detail: method && pathOnly ? `Submitted as an async API request — ${method} ${pathOnly}` : "Submitted as an async API request",
+      detail:
+        method && pathOnly
+          ? `Submitted as an async API request — ${method} ${pathOnly}`
+          : "Submitted as an async API request",
     };
   }
   return {};
@@ -1003,7 +1024,9 @@ function triggerFromOutcome(outcome: WorkflowRunOutcomeRow): {
     };
   }
   if (outcome.trigger === "scheduled") {
-    const autonomousOrigin = Boolean(origin && /(discover|autopilot|goal|scheduler|tick|cron)/i.test(origin));
+    const autonomousOrigin = Boolean(
+      origin && /(discover|autopilot|goal|scheduler|tick|cron)/i.test(origin),
+    );
     return {
       trigger: "scheduled",
       detail: autonomousOrigin
@@ -1109,7 +1132,11 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.pdf"
           : "/api/v2/screener/reports.pdf";
-    artifacts.push({ kind: "pdf", label: "PDF report", url: `${base}?key=${encodeURIComponent(pdfKey)}` });
+    artifacts.push({
+      kind: "pdf",
+      label: "PDF report",
+      url: `${base}?key=${encodeURIComponent(pdfKey)}`,
+    });
   }
   const xlsxKey = str(outcome.xlsxKey);
   if (xlsxKey) {
@@ -1119,7 +1146,11 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.xlsx"
           : "/api/v2/screener/reports.xlsx";
-    artifacts.push({ kind: "xlsx", label: "XLSX workbook", url: `${base}?key=${encodeURIComponent(xlsxKey)}` });
+    artifacts.push({
+      kind: "xlsx",
+      label: "XLSX workbook",
+      url: `${base}?key=${encodeURIComponent(xlsxKey)}`,
+    });
   }
   const csvKey = str(outcome.csvKey);
   if (csvKey) {
@@ -1129,7 +1160,11 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.csv"
           : "/api/v2/screener/reports.csv";
-    artifacts.push({ kind: "csv", label: "CSV export", url: `${base}?key=${encodeURIComponent(csvKey)}` });
+    artifacts.push({
+      kind: "csv",
+      label: "CSV export",
+      url: `${base}?key=${encodeURIComponent(csvKey)}`,
+    });
   }
   return artifacts;
 }
@@ -1212,10 +1247,7 @@ function mainJobOf(jobs: WorkflowRunJobRow[]): WorkflowRunJobRow {
  * matching row in this read) render standalone, as today — a missing
  * bridge row never drops the run.
  */
-export function d1RecordLinkedToJobs(
-  record: JobRunRecord,
-  jobs: WorkflowRunJobRow[],
-): boolean {
+export function d1RecordLinkedToJobs(record: JobRunRecord, jobs: WorkflowRunJobRow[]): boolean {
   const bridgeId = record.asyncJobId;
   if (!bridgeId) return false;
   return jobs.some((j) => j.job_id === bridgeId);
@@ -1229,7 +1261,9 @@ function sortJobs(jobs: WorkflowRunJobRow[]): WorkflowRunJobRow[] {
 }
 
 /** Issue #4417: parse a row's attempt history; malformed history reads empty. */
-function attemptsForJob(job: WorkflowRunJobRow): Array<{ attempt: number; error: string; at: string }> {
+function attemptsForJob(
+  job: WorkflowRunJobRow,
+): Array<{ attempt: number; error: string; at: string }> {
   try {
     const parsed = JSON.parse(job.attempts_json ?? "[]");
     if (!Array.isArray(parsed)) return [];
@@ -1365,7 +1399,9 @@ export function shardSymbolEvidence(job: WorkflowRunJobRow): ShardSymbolEvidence
   if (!row) return null;
   const symbol = str(row.symbol);
   if (!symbol) return null;
-  const cells = Array.isArray(row.cells) ? row.cells.map((cell) => asObject(cell)).filter(Boolean) : [];
+  const cells = Array.isArray(row.cells)
+    ? row.cells.map((cell) => asObject(cell)).filter(Boolean)
+    : [];
   const strategies: ShardStrategyEvidence[] = cells
     .slice(0, MAX_EVIDENCE_STRATEGIES)
     .map((cell) => {
@@ -1402,7 +1438,9 @@ export function shardSymbolEvidence(job: WorkflowRunJobRow): ShardSymbolEvidence
     targetEmUnits: num(row.targetEmUnits),
     gateBucket: str(row.gateBucket),
     gateReasons: Array.isArray(row.gateReasons)
-      ? row.gateReasons.filter((reason: unknown): reason is string => typeof reason === "string").slice(0, MAX_EVIDENCE_REASONS)
+      ? row.gateReasons
+          .filter((reason: unknown): reason is string => typeof reason === "string")
+          .slice(0, MAX_EVIDENCE_REASONS)
       : [],
     strategies,
     strategyTypeCount: cells.length,
@@ -1422,8 +1460,12 @@ function stageRowsForGroup(
   for (const job of ordered) {
     const stageVerb = str(job.stage) ?? "";
     const matchedTransition =
-      transitions.find((t) => !usedTransitionIds.has(t.id) && t.jobId === job.job_id && (!t.stage || !stageVerb || t.stage === stageVerb)) ??
-      transitions.find((t) => !usedTransitionIds.has(t.id) && t.jobId === job.job_id);
+      transitions.find(
+        (t) =>
+          !usedTransitionIds.has(t.id) &&
+          t.jobId === job.job_id &&
+          (!t.stage || !stageVerb || t.stage === stageVerb),
+      ) ?? transitions.find((t) => !usedTransitionIds.has(t.id) && t.jobId === job.job_id);
     if (matchedTransition) usedTransitionIds.add(matchedTransition.id);
 
     const startedAt = isoOrNull(job.started_at) ?? isoOrNull(job.created_at);
@@ -1459,7 +1501,8 @@ function stageRowsForGroup(
       ...(inner ? { innerJobId: inner.jobId, innerStages: inner.stages } : {}),
       ...(evidence ? { symbolEvidence: evidence } : {}),
       detail: job.display_name || null,
-      reason: matchedTransition?.reason ?? resultReason ?? (errorCode ? codedMessage(errorCode) : null),
+      reason:
+        matchedTransition?.reason ?? resultReason ?? (errorCode ? codedMessage(errorCode) : null),
       error: codedStageError(job),
       capability: job.capability || null,
       jobKind: str(job.job_kind),
@@ -1690,7 +1733,8 @@ function researchDeliverDetail(view: JobStageView): string | null {
   }
   const channelReason = (channel: string): string => {
     const reasons = isRecord(output.reasons) ? output.reasons : null;
-    const reason = reasons && typeof reasons[channel] === "string" ? (reasons[channel] as string) : null;
+    const reason =
+      reasons && typeof reasons[channel] === "string" ? (reasons[channel] as string) : null;
     return reason ? ` (${reason})` : "";
   };
   const slack = output.slack === true ? "Slack posted" : `Slack not sent${channelReason("slack")}`;
@@ -1873,7 +1917,7 @@ export function stagesFromEngineViews(
       durationMs: view.durationMs,
       detail: isResearch
         ? (researchStageDetail(view, views) ?? (view.nodePath || null))
-        : (view.nodePath || null),
+        : view.nodePath || null,
       reason: aggregate.error,
       error: status === "failed" ? aggregate.error : null,
       capability: null,
@@ -1947,14 +1991,26 @@ export function httpRequestRunIdentity(job: WorkflowRunJobRow): { title: string 
 
   if (pathOnly.endsWith("/market-data/compare") || pathOnly.endsWith("/foss/compare")) {
     const fromBody = Array.isArray(body?.symbols)
-      ? (body.symbols as unknown[]).filter((s): s is string => typeof s === "string" && s.trim() !== "").map((s) => s.trim())
+      ? (body.symbols as unknown[])
+          .filter((s): s is string => typeof s === "string" && s.trim() !== "")
+          .map((s) => s.trim())
       : [];
     let symbols = fromBody;
     if (symbols.length === 0 && query) {
       const fromQuery = new URLSearchParams(query).get("symbols");
-      symbols = fromQuery ? fromQuery.split(",").map((s) => s.trim()).filter(Boolean) : [];
+      symbols = fromQuery
+        ? fromQuery
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
     }
-    return { title: symbols.length > 0 ? `Market data comparison — ${symbols.join(", ")}` : "Market data comparison" };
+    return {
+      title:
+        symbols.length > 0
+          ? `Market data comparison — ${symbols.join(", ")}`
+          : "Market data comparison",
+    };
   }
   if (pathOnly.includes("/external-ads/impression")) {
     const id = str(body?.id) ?? (query ? new URLSearchParams(query).get("id") : null);
@@ -1977,8 +2033,7 @@ export function httpRequestRunIdentity(job: WorkflowRunJobRow): { title: string 
   // already carry a "METHOD path" display name.
   const feedRunMatch = /^\/data-providers\/([^/]+)\/feed-run$/.exec(pathOnly);
   if (feedRunMatch && method) {
-    const jobId = buildFeedJobRegistry({})
-      .forSource(feedRunMatch[1] as DataProviderId)?.id;
+    const jobId = buildFeedJobRegistry({}).forSource(feedRunMatch[1] as DataProviderId)?.id;
     if (jobId) return { title: `${method} ${pathOnly} — ${jobId}` };
   }
   // Issue #4002 (third slice): the per-job feed-jobs action
@@ -1987,8 +2042,9 @@ export function httpRequestRunIdentity(job: WorkflowRunJobRow): { title: string 
   // / containing fallbacks are for copilot queries, not path
   // segments); pause / cancel fall through (no pipeline
   // execution to name).
-  const feedJobsMatch =
-    /^\/data-providers\/[^/]+\/feed-jobs\/([^/]+)\/(run|retry|resume)$/.exec(pathOnly);
+  const feedJobsMatch = /^\/data-providers\/[^/]+\/feed-jobs\/([^/]+)\/(run|retry|resume)$/.exec(
+    pathOnly,
+  );
   if (feedJobsMatch && method) {
     const jobId = FEED_PIPELINE_CATALOG.find((e) => e.jobId === feedJobsMatch[1])?.jobId;
     if (jobId) return { title: `${method} ${pathOnly} — ${jobId}` };
@@ -2028,19 +2084,28 @@ export function runFromJobs(
   // the fallback, never a mask over a job that recorded a real one.
   const evidences = jobs.map(triggerEvidence);
   const triggerEvidenceForRun =
-    evidences.find((t) => t.trigger && t.trigger !== "unknown") ?? evidences.find((t) => t.trigger) ?? {};
+    evidences.find((t) => t.trigger && t.trigger !== "unknown") ??
+    evidences.find((t) => t.trigger) ??
+    {};
   const outcomeTrigger = outcome ? triggerFromOutcome(outcome) : null;
   const trigger: WorkflowRunTrigger =
-    (triggerEvidenceForRun.trigger as WorkflowRunTrigger | undefined) ?? outcomeTrigger?.trigger ?? "unknown";
+    (triggerEvidenceForRun.trigger as WorkflowRunTrigger | undefined) ??
+    outcomeTrigger?.trigger ??
+    "unknown";
   const triggerDetail = triggerEvidenceForRun.detail
     ? triggerEvidenceForRun.detail
     : triggerEvidenceForRun.trigger
       ? `${triggerLabel(trigger)} — recorded on the run's job tree`
       : (outcomeTrigger?.detail ?? "Not recorded by the source");
-  const startedAt = isoOrNull(main.created_at) ?? isoOrNull(jobs[0]?.created_at) ?? new Date(0).toISOString();
+  const startedAt =
+    isoOrNull(main.created_at) ?? isoOrNull(jobs[0]?.created_at) ?? new Date(0).toISOString();
   const allTerminal = jobs.every((j) => TERMINAL_JOB_STATUSES.has(j.status));
   const finishedAt = allTerminal
-    ? jobs.map((j) => isoOrNull(j.completed_at)).filter(Boolean).sort().pop() ?? null
+    ? (jobs
+        .map((j) => isoOrNull(j.completed_at))
+        .filter(Boolean)
+        .sort()
+        .pop() ?? null)
     : null;
   const artifacts = outcome ? artifactsForOutcome(outcome) : [];
   const recordedStageStatus = runStatusFromStages(stages);
@@ -2113,7 +2178,9 @@ export function runFromJobs(
     // work it actually did (comparison + symbols, beacon + id, or
     // METHOD + path) — never a bare "Background job". A meaningful
     // display name is kept for already-specific rows.
-    title: (main.capability === "http.request" ? httpRequestRunIdentity(main)?.title : null) ?? (main.display_name || FAMILY_WORKFLOW[family]),
+    title:
+      (main.capability === "http.request" ? httpRequestRunIdentity(main)?.title : null) ??
+      (main.display_name || FAMILY_WORKFLOW[family]),
     source: "job-chain",
     trigger,
     triggerDetail,
@@ -2287,12 +2354,16 @@ export function runFromOutcome(
           ? "failed"
           : recordedStageStatus === "partial"
             ? "partial"
-            : recordedStageStatus === "running" || recordedStageStatus === "queued" || recordedStageStatus === "awaiting"
+            : recordedStageStatus === "running" ||
+                recordedStageStatus === "queued" ||
+                recordedStageStatus === "awaiting"
               ? recordedStageStatus
               : outcome.status === "completed"
                 ? "completed"
                 : "unknown";
-  const kindLabel = outcome.kind ? `${outcome.kind.charAt(0).toUpperCase()}${outcome.kind.slice(1)}` : "Workflow";
+  const kindLabel = outcome.kind
+    ? `${outcome.kind.charAt(0).toUpperCase()}${outcome.kind.slice(1)}`
+    : "Workflow";
   const feedError = unifiedStages.find((s) => s.stage === "feed")?.error ?? null;
   return {
     id: outcome.id,
@@ -2496,7 +2567,10 @@ export function runFromReportDocument(input: {
     ...(checkpointRunId ? { workflowId: checkpointRunId } : {}),
     startedAt: engineStartedAt ?? input.createdAt,
     finishedAt: engineFinishedAt ?? input.createdAt,
-    durationMs: durationBetween(engineStartedAt ?? input.createdAt, engineFinishedAt ?? input.createdAt),
+    durationMs: durationBetween(
+      engineStartedAt ?? input.createdAt,
+      engineFinishedAt ?? input.createdAt,
+    ),
     stageCount: stages.length,
     completedStages: stages.filter((s) => s.status === "completed").length,
     failedStages: stages.filter((s) => s.status === "failed").length,
@@ -2505,7 +2579,9 @@ export function runFromReportDocument(input: {
       ? {
           ...(input.engineJobId ? { engineJobId: input.engineJobId } : {}),
           ...(checkpointRunId ? { checkpointRunId } : {}),
-          ...(firstStageInput && typeof firstStageInput === "object" ? (firstStageInput as Record<string, unknown>) : {}),
+          ...(firstStageInput && typeof firstStageInput === "object"
+            ? (firstStageInput as Record<string, unknown>)
+            : {}),
         }
       : {},
     // Issue #6370 — a completed row shows its status verb, not `null`.
@@ -2569,9 +2645,7 @@ export function runFromJobRunRecord(
   // job IS a feed run: exact catalogue match (never an id pattern),
   // so the ledger's feeds filter sees feed runs recorded by the
   // engine, not only async-job trees carrying feed.snapshot.
-  const family: WorkflowRunFamily = FEED_PIPELINE_CATALOG.some(
-    (e) => e.jobId === record.jobId,
-  )
+  const family: WorkflowRunFamily = FEED_PIPELINE_CATALOG.some((e) => e.jobId === record.jobId)
     ? "feed"
     : "other";
   const startedMs = Date.parse(record.started);
@@ -2603,10 +2677,10 @@ export function runFromJobRunRecord(
     ledgerSystem: record.system ?? null,
     ledgerSummary:
       record.outcome === "failure"
-        ? record.error ?? "failed"
+        ? (record.error ?? "failed")
         : record.outcome === "skipped"
-          ? record.detail ?? "skipped"
-          : record.descriptor ?? null,
+          ? (record.detail ?? "skipped")
+          : (record.descriptor ?? null),
     ...(record.asyncJobId ? { asyncJobId: record.asyncJobId } : {}),
     ...(record.workflowId ? { workflowId: record.workflowId } : {}),
     ...(record.brokerId ? { brokerId: record.brokerId } : {}),
@@ -2632,7 +2706,7 @@ export function runFromJobRunRecord(
     outputs: { status },
     artifacts: [],
     deliveryStates: {},
-    error: record.outcome === "failure" ? record.error ?? null : null,
+    error: record.outcome === "failure" ? (record.error ?? null) : null,
     documents: null,
     fanoutCapReason: null,
     resumedSkippedUnits: [],
@@ -2706,7 +2780,9 @@ export function runFromScanRun(scan: ScanRunSummary): WorkflowRun {
       pdfUrl: scan.pdfKey ? `/api/options/report.pdf?key=${encodeURIComponent(scan.pdfKey)}` : null,
       pdfStatus: scan.pdfKey ? "generated" : null,
       pdfError: null,
-      xlsxUrl: scan.xlsxKey ? `/api/options/report.xlsx?key=${encodeURIComponent(scan.xlsxKey)}` : null,
+      xlsxUrl: scan.xlsxKey
+        ? `/api/options/report.xlsx?key=${encodeURIComponent(scan.xlsxKey)}`
+        : null,
       xlsxStatus: scan.xlsxKey ? "generated" : null,
       xlsxError: null,
       csvUrl: scan.csvKey ? `/api/options/report.csv?key=${encodeURIComponent(scan.csvKey)}` : null,
@@ -2931,8 +3007,14 @@ export function runFromSagaChain(input: SagaChainRunInput): WorkflowRun | null {
 }
 
 /** Group, attach outcomes, and merge — newest first, uncapped. The caller slices. */
-function collectWorkflowRuns(input: BuildWorkflowRunsInput, includeTraces: boolean, nowMs: number = Date.now()): WorkflowRun[] {
-  const jobs = includeTraces ? [...input.jobs] : input.jobs.filter((job) => !isStandaloneRequestTrace(job));
+function collectWorkflowRuns(
+  input: BuildWorkflowRunsInput,
+  includeTraces: boolean,
+  nowMs: number = Date.now(),
+): WorkflowRun[] {
+  const jobs = includeTraces
+    ? [...input.jobs]
+    : input.jobs.filter((job) => !isStandaloneRequestTrace(job));
   const groups = new Map<string, RunGroup>();
   for (const job of jobs) {
     const key = runGroupKey(job);
@@ -3000,7 +3082,10 @@ function collectWorkflowRuns(input: BuildWorkflowRunsInput, includeTraces: boole
     // that chain's run by the group loop above; it is a twin, not a singleton.
     const isTwin =
       runs.some((run) =>
-        run.stages.some((stage) => stage.recordedBy === "job" && outcomeMatchesGroup(outcome.id, new Set([stage.key]))),
+        run.stages.some(
+          (stage) =>
+            stage.recordedBy === "job" && outcomeMatchesGroup(outcome.id, new Set([stage.key])),
+        ),
       ) || outcomeMatchesGroup(outcome.id, new Set(groups.keys()));
     if (isTwin) continue;
     const ownTransitions = input.transitions.filter(
@@ -3092,7 +3177,8 @@ export function summarizeWorkflowRuns(runs: WorkflowRun[]): {
     if (run.status === "completed") completed += 1;
     else if (run.status === "partial") partial += 1;
     else if (run.status === "failed") failed += 1;
-    else if (run.status === "running" || run.status === "queued" || run.status === "awaiting") active += 1;
+    else if (run.status === "running" || run.status === "queued" || run.status === "awaiting")
+      active += 1;
   }
   return { total: runs.length, completed, partial, failed, active, scheduled, byTrigger };
 }
@@ -3110,7 +3196,18 @@ export function summarizeWorkflowRuns(runs: WorkflowRun[]): {
  */
 export function filterWorkflowRuns(
   runs: WorkflowRun[],
-  filters: { trigger?: string; status?: string; search?: string; reportsOnly?: boolean; lifecycle?: string; schedule?: string; family?: string; jobId?: string; scheduleId?: string; binding?: BindingFilter },
+  filters: {
+    trigger?: string;
+    status?: string;
+    search?: string;
+    reportsOnly?: boolean;
+    lifecycle?: string;
+    schedule?: string;
+    family?: string;
+    jobId?: string;
+    scheduleId?: string;
+    binding?: BindingFilter;
+  },
 ): WorkflowRun[] {
   const trigger = filters.trigger && filters.trigger !== "all" ? filters.trigger : null;
   const status = filters.status && filters.status !== "all" ? filters.status : null;
@@ -3125,7 +3222,8 @@ export function filterWorkflowRuns(
     if (trigger && run.trigger !== trigger) return false;
     if (status) {
       if (status === "active") {
-        if (run.status !== "running" && run.status !== "queued" && run.status !== "awaiting") return false;
+        if (run.status !== "running" && run.status !== "queued" && run.status !== "awaiting")
+          return false;
       } else if (run.status !== status) {
         return false;
       }
@@ -3138,8 +3236,14 @@ export function filterWorkflowRuns(
     // Issue #7523 — the folded ledger's deep links: a job's run
     // history (old run=<jobId>) and one schedule's runs
     // (schedule=<id>, which also matched the job id).
-    if (filters.jobId && run.engineJobId !== filters.jobId && run.runId !== filters.jobId) return false;
-    if (filters.scheduleId && run.scheduleId !== filters.scheduleId && run.engineJobId !== filters.scheduleId) return false;
+    if (filters.jobId && run.engineJobId !== filters.jobId && run.runId !== filters.jobId)
+      return false;
+    if (
+      filters.scheduleId &&
+      run.scheduleId !== filters.scheduleId &&
+      run.engineJobId !== filters.scheduleId
+    )
+      return false;
     // Issue #5102 (F5 of #5094): the binding filter narrows the
     // list like any other filter — before paging, so a match past
     // the page limit stays reachable. An unbound run never matches
@@ -3152,7 +3256,9 @@ export function filterWorkflowRuns(
         run.workflow,
         run.triggerDetail,
         run.error ?? "",
-        ...run.stages.map((s) => [s.label, s.detail ?? "", s.reason ?? "", s.error ?? ""].join(" ")),
+        ...run.stages.map((s) =>
+          [s.label, s.detail ?? "", s.reason ?? "", s.error ?? ""].join(" "),
+        ),
       ]
         .join(" ")
         .toLowerCase();
@@ -3230,9 +3336,11 @@ export interface WorkflowRunsPageOptions {
  * in the input window when traces are hidden (0 when shown) — the
  * toggle's visible effect, never a silent drop.
  */
-export function buildWorkflowRunsPage(
-  input: BuildWorkflowRunsInput & WorkflowRunsPageOptions,
-): { runs: WorkflowRun[]; hiddenTraceCount: number; totalMatched: number } {
+export function buildWorkflowRunsPage(input: BuildWorkflowRunsInput & WorkflowRunsPageOptions): {
+  runs: WorkflowRun[];
+  hiddenTraceCount: number;
+  totalMatched: number;
+} {
   const includeTraces = input.includeTraces === true;
   const nowMs = input.nowMs ?? Date.now();
   const all = collectWorkflowRuns(input, includeTraces, nowMs);
@@ -3267,7 +3375,9 @@ export function buildWorkflowRunsPage(
       if (!entry.engineJobId) return undefined;
       const views = input.engineStages?.get(entry.engineJobId);
       if (!views || views.length === 0) return undefined;
-      if (!views.every((view) => view.checkpointRunId !== null && view.checkpointRunId !== undefined)) {
+      if (
+        !views.every((view) => view.checkpointRunId !== null && view.checkpointRunId !== undefined)
+      ) {
         return undefined;
       }
       if (entry.workflowId && !views.every((view) => view.checkpointRunId === entry.workflowId)) {
@@ -3334,7 +3444,18 @@ export function buildWorkflowRunsPage(
   }
   all.sort(compareWorkflowRunsNewestFirst);
   const hiddenTraceCount = includeTraces ? 0 : input.jobs.filter(isStandaloneRequestTrace).length;
-  const filtered = filterWorkflowRuns(all, { trigger: input.trigger, status: input.status, search: input.search, reportsOnly: input.reportsOnly, lifecycle: input.lifecycle, schedule: input.schedule, family: input.family, jobId: input.jobId, scheduleId: input.scheduleId, binding: input.binding });
+  const filtered = filterWorkflowRuns(all, {
+    trigger: input.trigger,
+    status: input.status,
+    search: input.search,
+    reportsOnly: input.reportsOnly,
+    lifecycle: input.lifecycle,
+    schedule: input.schedule,
+    family: input.family,
+    jobId: input.jobId,
+    scheduleId: input.scheduleId,
+    binding: input.binding,
+  });
   const totalMatched = filtered.length;
   const offset = Math.max(0, Math.min(Math.floor(input.offset ?? 0) || 0, 10000));
   const limit = Math.max(1, Math.min(Math.floor(input.limit ?? 40) || 40, 100));

@@ -42,10 +42,7 @@
  * on a retired spelling in src/. No legacy names, no aliases.
  */
 
-import {
-  resourcePath,
-  type ResourceDecl,
-} from "../../supravia/doors/pathGrammar";
+import { resourcePath, type ResourceDecl } from "../../supravia/doors/pathGrammar";
 import type { PersonaId } from "../../supraset/core/personaSettings";
 
 export type { ResourceDecl };
@@ -74,10 +71,7 @@ export type ScreenerOperationName = (typeof SCREENER_OPERATION_NAMES)[number];
  * from which route path, api_/mcp_ names, OpenAPI, catalogue
  * and typed client are generated (#7925 grammar).
  */
-export const SCREENER_OPERATION_RESOURCES: Record<
-  ScreenerOperationName,
-  ResourceDecl
-> = {
+export const SCREENER_OPERATION_RESOURCES: Record<ScreenerOperationName, ResourceDecl> = {
   screener_screen_run: { collection: "screens" },
   screener_screen_read: { collection: "screens" },
   screener_presets_list: { collection: "presets" },
@@ -97,24 +91,22 @@ export const SCREENER_OPERATION_RESOURCES: Record<
 };
 
 /** HTTP method per operation — declared once, doors derive it. */
-export const SCREENER_OPERATION_METHODS: Record<
-  ScreenerOperationName,
-  "get" | "post" | "delete"
-> = {
-  screener_screen_run: "post",
-  screener_screen_read: "get",
-  screener_presets_list: "get",
-  screener_presets_create: "post",
-  screener_presets_delete: "delete",
-  screener_report_regenerate_run: "post",
-  screener_report_pdf_download: "get",
-  screener_report_xlsx_download: "get",
-  screener_report_csv_download: "get",
-  screener_latest_read: "get",
-  screener_run_read: "get",
-  screener_history_list: "get",
-  screener_tasks_list: "get",
-};
+export const SCREENER_OPERATION_METHODS: Record<ScreenerOperationName, "get" | "post" | "delete"> =
+  {
+    screener_screen_run: "post",
+    screener_screen_read: "get",
+    screener_presets_list: "get",
+    screener_presets_create: "post",
+    screener_presets_delete: "delete",
+    screener_report_regenerate_run: "post",
+    screener_report_pdf_download: "get",
+    screener_report_xlsx_download: "get",
+    screener_report_csv_download: "get",
+    screener_latest_read: "get",
+    screener_run_read: "get",
+    screener_history_list: "get",
+    screener_tasks_list: "get",
+  };
 
 /**
  * Persona/audience/scope per operation (#7949): declared in the
@@ -126,13 +118,7 @@ export const SCREENER_OPERATION_METHODS: Record<
 export interface ScreenerOperationAccess {
   /** Minimum persona (consumer < tenant < platform < admin). */
   persona: PersonaId;
-  audience: readonly (
-    | "session"
-    | "service-token"
-    | "api-key"
-    | "bearer-jwt"
-    | "system"
-  )[];
+  audience: readonly ("session" | "service-token" | "api-key" | "bearer-jwt" | "system")[];
   scope: "mcp:read" | "mcp:write";
 }
 
@@ -158,10 +144,7 @@ const TENANT_READ: ScreenerOperationAccess = {
   scope: "mcp:read",
 };
 
-export const SCREENER_OPERATION_ACCESS: Record<
-  ScreenerOperationName,
-  ScreenerOperationAccess
-> = {
+export const SCREENER_OPERATION_ACCESS: Record<ScreenerOperationName, ScreenerOperationAccess> = {
   screener_screen_run: CONSUMER_WRITE,
   screener_screen_read: CONSUMER_READ,
   screener_presets_list: CONSUMER_READ,
@@ -185,9 +168,7 @@ export function screenerApiOperationId(
 }
 
 /** MCP tool name: mcp_<remainder> — identical remainder to the API door. */
-export function screenerMcpToolName(
-  name: ScreenerOperationName,
-): `mcp_${ScreenerOperationName}` {
+export function screenerMcpToolName(name: ScreenerOperationName): `mcp_${ScreenerOperationName}` {
   return `mcp_${name}`;
 }
 
@@ -197,6 +178,4 @@ export function screenerRoutePath(name: ScreenerOperationName): string {
 }
 
 /** The one MCP-exposed screener operation's derived tool name. */
-export const SCREENER_SCREEN_RUN_MCP_TOOL = screenerMcpToolName(
-  "screener_screen_run",
-);
+export const SCREENER_SCREEN_RUN_MCP_TOOL = screenerMcpToolName("screener_screen_run");

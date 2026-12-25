@@ -1,5 +1,12 @@
 /** Screener digest/publish (split from screenerPublishers.ts, #8446). */
-import { registeredBuses, resolveAndVerifyPublisherSlackChannel, resolveAndVerifyPublisherEmailTo, resolveAndVerifyPublisherWebhookUrl, fetchScreenerPdf, type ScreenerPublisherDeps } from "./screenerPublishers";
+import {
+  registeredBuses,
+  resolveAndVerifyPublisherSlackChannel,
+  resolveAndVerifyPublisherEmailTo,
+  resolveAndVerifyPublisherWebhookUrl,
+  fetchScreenerPdf,
+  type ScreenerPublisherDeps,
+} from "./screenerPublishers";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { ETradeWebhookService } from "./tradingWebhooks";
 import { configuredAppBaseUrl } from "../../../config/envBindings";
@@ -18,10 +25,7 @@ import { getReportPdf } from "@supra/doc/storage";
 import { ETradeSlackTradingService } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../../../trading";
-import {
-  absoluteReportUrl,
-  screenerReportUrl,
-} from "../../../services/screenerReportUrl";
+import { absoluteReportUrl, screenerReportUrl } from "../../../services/screenerReportUrl";
 import { requireGatewayPorts } from "../../../gateway/createGatewayPorts";
 import { chainModels } from "../../../models/router";
 import type { Env } from "../../../types";
@@ -49,17 +53,15 @@ import type { AsyncJobChannel } from "../../../types";
 
 export function registerScreenerPublishers(
   bus: ScreenerEventBus,
-  deps: ScreenerPublisherDeps
+  deps: ScreenerPublisherDeps,
 ): void {
   if (registeredBuses.has(bus)) return;
   registeredBuses.add(bus);
 
   bus.subscribe("screener.completed", (event) =>
-    publishCompleted(deps, event as ScreenerCompletedEvent)
+    publishCompleted(deps, event as ScreenerCompletedEvent),
   );
-  bus.subscribe("screener.failed", (event) =>
-    publishFailed(deps, event as ScreenerFailedEvent)
-  );
+  bus.subscribe("screener.failed", (event) => publishFailed(deps, event as ScreenerFailedEvent));
 }
 
 /**
@@ -69,20 +71,29 @@ export function registerScreenerPublishers(
  */
 export async function generateScreenerDigest(
   env: Env,
-  event: ScreenerCompletedEvent
+  event: ScreenerCompletedEvent,
 ): Promise<string | null> {
   if (event.opportunities.length === 0) return null;
-  const summary = event.opportunities.slice(0, 5).map(
-    (o) => `${o.symbol} (${o.companyName}) — ${o.signal}, momentum ${o.momentumScore.toFixed(0)}, $${o.lastPrice.toFixed(2)} (${o.changePercent >= 0 ? "+" : ""}${o.changePercent.toFixed(2)}%)`
-  ).join("\n");
-  const prompt = `Summarize these screener results in one sentence for a trader. ` +
+  const summary = event.opportunities
+    .slice(0, 5)
+    .map(
+      (o) =>
+        `${o.symbol} (${o.companyName}) — ${o.signal}, momentum ${o.momentumScore.toFixed(0)}, $${o.lastPrice.toFixed(2)} (${o.changePercent >= 0 ? "+" : ""}${o.changePercent.toFixed(2)}%)`,
+    )
+    .join("\n");
+  const prompt =
+    `Summarize these screener results in one sentence for a trader. ` +
     `Lead with the count and the top names. Be specific, no hype.\n\n` +
     `Universe: ${event.universe || defaultUniverseId()}\n${summary}`;
   try {
     // #1741: summarize-chain failover now lives in the gateway port.
     const gateway = requireGatewayPorts(env);
     const result = (
-      await gateway.generate({ models: chainModels("summarize"), prompt, caller: "screener-digest" })
+      await gateway.generate({
+        models: chainModels("summarize"),
+        prompt,
+        caller: "screener-digest",
+      })
     ).text.trim();
     return result || null;
   } catch {
@@ -90,21 +101,20 @@ export async function generateScreenerDigest(
   }
 }
 
-function formatOpportunities(
-  event: ScreenerCompletedEvent
-): { text: string; html: string } {
+function formatOpportunities(event: ScreenerCompletedEvent): { text: string; html: string } {
   const lines = event.opportunities.map(
     (o, i) =>
       `${i + 1}. *${o.symbol}* (${o.companyName}) — ${o.signal} | ` +
       `momentum ${o.momentumScore.toFixed(0)} | $${o.lastPrice.toFixed(2)} ` +
-      `(${o.changePercent >= 0 ? "+" : ""}${o.changePercent.toFixed(2)}%)`
+      `(${o.changePercent >= 0 ? "+" : ""}${o.changePercent.toFixed(2)}%)`,
   );
   const universe = event.universe || defaultUniverseId();
   const sectorLabel = event.sector && event.sector !== "ALL" ? ` · ${event.sector}` : "";
   const triggerLabel = event.trigger === "manual" ? "Manual" : "Scheduled";
-  const scanned = event.expectedCount && event.expectedCount > event.totalScanned
-    ? `Scanned ${event.totalScanned} of ${event.expectedCount} ${universe} stocks, ${event.matchedCount} matched.`
-    : `Scanned ${event.totalScanned} ${universe} stocks, ${event.matchedCount} matched.`;
+  const scanned =
+    event.expectedCount && event.expectedCount > event.totalScanned
+      ? `Scanned ${event.totalScanned} of ${event.expectedCount} ${universe} stocks, ${event.matchedCount} matched.`
+      : `Scanned ${event.totalScanned} ${universe} stocks, ${event.matchedCount} matched.`;
   const filterLine = event.filterSummary ? `Criteria: ${event.filterSummary}` : null;
   // Issue #462: a partial quote set yields a qualified partial report — the
   // qualification rides every delivery so it never reads as a complete screen.
@@ -127,7 +137,7 @@ function formatOpportunities(
               const gate = r.reason.split(" (")[0].split(" for ")[0].trim();
               acc[gate] = (acc[gate] || 0) + 1;
               return acc;
-            }, {})
+            }, {}),
           )
             .sort((a, b) => b[1] - a[1])
             .map(([gate, n]) => `${n} ${gate}`)
@@ -135,7 +145,9 @@ function formatOpportunities(
         ]
       : []),
     ``,
-    ...(event.opportunities.length > 0 ? lines : ["No standout opportunities met the screening criteria."]),
+    ...(event.opportunities.length > 0
+      ? lines
+      : ["No standout opportunities met the screening criteria."]),
     ``,
     `_Completed ${event.timestamp}_`,
   ].join("\n");
@@ -146,7 +158,7 @@ function formatOpportunities(
         `<tr><td><b>${o.symbol}</b></td><td>${o.companyName}</td>` +
         `<td>${o.signal}</td><td>${o.momentumScore.toFixed(0)}</td>` +
         `<td>$${o.lastPrice.toFixed(2)}</td>` +
-        `<td>${o.changePercent >= 0 ? "+" : ""}${o.changePercent.toFixed(2)}%</td></tr>`
+        `<td>${o.changePercent >= 0 ? "+" : ""}${o.changePercent.toFixed(2)}%</td></tr>`,
     )
     .join("");
   const html = [
@@ -169,7 +181,7 @@ function formatOpportunities(
 
 async function publishCompleted(
   deps: ScreenerPublisherDeps,
-  event: ScreenerCompletedEvent
+  event: ScreenerCompletedEvent,
 ): Promise<void> {
   // #3515 S3 batch 9 — env-wired logger (see fetchScreenerPdf).
   const log = createStructuredLogger(createObservabilitySink(deps.env), {
@@ -186,15 +198,19 @@ async function publishCompleted(
   // notification. Sending a separate summary and then a file generated a
   // duplicate pair of Slack messages for each screen.
   const cfpay = getCfpayConfig(deps.env);
-  const { slackChannel, allowed: slackAllowed } = await resolveAndVerifyPublisherSlackChannel(deps, event);
+  const { slackChannel, allowed: slackAllowed } = await resolveAndVerifyPublisherSlackChannel(
+    deps,
+    event,
+  );
   const pdf = await fetchScreenerPdf(deps, event.pdfKey, event.pdfStatus, event.pdfError);
   const reportUrl = event.pdfKey
     ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
     : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/reports.pdf");
   const plainTextWithDigest = digest ? `💡 ${digest}\n\n${plainText}` : plainText;
-  const slackBody = pdf || cfpay
-    ? plainTextWithDigest
-    : `${plainTextWithDigest}${event.pdfKey ? `\n\n📄 PDF report: ${reportUrl}` : ""}`;
+  const slackBody =
+    pdf || cfpay
+      ? plainTextWithDigest
+      : `${plainTextWithDigest}${event.pdfKey ? `\n\n📄 PDF report: ${reportUrl}` : ""}`;
   // Issue #7165 (SupraPub): one delivery invocation per run per channel.
   // The bus publisher and the followup chain both deliver this run; the
   // shared deliveryKey (the event's deliveryId) makes the second
@@ -228,9 +244,7 @@ async function publishCompleted(
     }
     return suprapubSuppressor;
   };
-  const deliveryKey =
-    event.deliveryId ??
-    `screener:${event.timestamp}:${event.universe ?? "ALL"}`;
+  const deliveryKey = event.deliveryId ?? `screener:${event.timestamp}:${event.universe ?? "ALL"}`;
   const tenantId = event.tenantId ?? null;
   if (slackAllowed) {
     const slackDelivery = await deliverOnce(getSupraPubSuppressor(), {
@@ -297,16 +311,27 @@ async function publishCompleted(
             let r;
             if (pdf) {
               let binary = "";
-              for (let i = 0; i < pdf.bytes.length; i += 8192) binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
+              for (let i = 0; i < pdf.bytes.length; i += 8192)
+                binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
               r = await cfpaySendEmailWithAttachments(cfpay, {
                 to: emailTo,
                 subject: `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
                 body: plainText,
-                attachments: [{ filename: pdf.fileName, contentB64: btoa(binary), contentType: "application/pdf" }],
+                attachments: [
+                  {
+                    filename: pdf.fileName,
+                    contentB64: btoa(binary),
+                    contentType: "application/pdf",
+                  },
+                ],
               });
             } else {
-              r = await cfpaySendEmail(cfpay, emailTo,
-                `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`, plainText);
+              r = await cfpaySendEmail(
+                cfpay,
+                emailTo,
+                `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
+                plainText,
+              );
             }
             emailOk = r.ok;
             if (!r.ok) {
@@ -325,19 +350,28 @@ async function publishCompleted(
                 `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
                 `${html}${pdf ? `<p>Full report attached: ${pdf.fileName}</p>` : ""}`,
                 `${plainText}${reportUrl ? `\n\nPDF report: ${reportUrl}` : ""}`,
-                pdf ? (() => {
-                  let binary = "";
-                  for (let i = 0; i < pdf.bytes.length; i += 8192) binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
-                  return { fileName: pdf.fileName, contentType: "application/pdf", contentBase64: btoa(binary) };
-                })() : undefined
+                pdf
+                  ? (() => {
+                      let binary = "";
+                      for (let i = 0; i < pdf.bytes.length; i += 8192)
+                        binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
+                      return {
+                        fileName: pdf.fileName,
+                        contentType: "application/pdf",
+                        contentBase64: btoa(binary),
+                      };
+                    })()
+                  : undefined,
               );
               // Issue #1770 (slice B): the local send's false return used
               // to be dropped silently — a missing EMAIL binding looked
               // exactly like a delivered email. Name it.
               if (!sent) {
-                lastError = "Local email send failed (EMAIL binding is not configured or send failed).";
+                lastError =
+                  "Local email send failed (EMAIL binding is not configured or send failed).";
                 log.warn("screenerPublishers.local_email_send_failed", {
-                  message: "[ScreenerPublishers] Local email send failed (EMAIL binding is not configured or send failed) — email not delivered.",
+                  message:
+                    "[ScreenerPublishers] Local email send failed (EMAIL binding is not configured or send failed) — email not delivered.",
                 });
               } else {
                 emailOk = true;
@@ -371,7 +405,10 @@ async function publishCompleted(
   }
 
   // 3. Webhook — one SupraPub invocation per run (issue #7165).
-  const { webhookUrl, allowed: webhookAllowed } = await resolveAndVerifyPublisherWebhookUrl(deps, event);
+  const { webhookUrl, allowed: webhookAllowed } = await resolveAndVerifyPublisherWebhookUrl(
+    deps,
+    event,
+  );
   if (webhookAllowed && webhookUrl) {
     const webhookDelivery = await deliverOnce(getSupraPubSuppressor(), {
       deliveryKey,
@@ -390,7 +427,7 @@ async function publishCompleted(
             reportUrl: event.pdfKey ? reportUrl : undefined,
             timestamp: event.timestamp,
           },
-          webhookUrl
+          webhookUrl,
         );
         return { ok: true };
       },
@@ -412,7 +449,7 @@ async function publishCompleted(
 
 async function publishFailed(
   deps: ScreenerPublisherDeps,
-  event: ScreenerFailedEvent
+  event: ScreenerFailedEvent,
 ): Promise<void> {
   // #3515 S3 batch 9 — env-wired logger (see fetchScreenerPdf).
   const log = createStructuredLogger(createObservabilitySink(deps.env), {
@@ -471,8 +508,7 @@ async function publishFailed(
     return suprapubSuppressor;
   };
   const deliveryKey =
-    event.deliveryId ??
-    `screener-failed:${event.timestamp}:${event.universe ?? "ALL"}`;
+    event.deliveryId ?? `screener-failed:${event.timestamp}:${event.universe ?? "ALL"}`;
   const tenantId = event.tenantId ?? null;
   if (slackAllowed) {
     const result = await deliverOnce(getSupraPubSuppressor(), {
@@ -497,10 +533,11 @@ async function publishFailed(
           "[ScreenerPublishers] Slack failure-notify already delivered for this run (SupraPub) — not sent again.",
         deliveryKey,
       });
-    } else if (!result.ok) log.warn("screenerPublishers.slack_failure_notify_failed", {
-      message: "[ScreenerPublishers] Slack failure-notify failed:",
-      error: result.error,
-    });
+    } else if (!result.ok)
+      log.warn("screenerPublishers.slack_failure_notify_failed", {
+        message: "[ScreenerPublishers] Slack failure-notify failed:",
+        error: result.error,
+      });
   }
   attempted = attempted || slackConfigured;
 
@@ -525,7 +562,12 @@ async function publishFailed(
           destination: emailTo,
           tenantId,
           send: () =>
-            cfpaySendEmail(cfpay, emailTo, `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`, text),
+            cfpaySendEmail(
+              cfpay,
+              emailTo,
+              `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`,
+              text,
+            ),
         });
         if (emailDelivery.status === "already_delivered") {
           log.warn("screenerPublishers.email_failure_notify_already_delivered", {
@@ -533,10 +575,11 @@ async function publishFailed(
               "[ScreenerPublishers] Email failure-notify already delivered for this run (SupraPub) — not sent again.",
             deliveryKey,
           });
-        } else if (!emailDelivery.ok) log.warn("screenerPublishers.cfpay_email_failure_notify_failed", {
-          message: "[ScreenerPublishers] cfpay Email failure-notify failed:",
-          error: emailDelivery.error,
-        });
+        } else if (!emailDelivery.ok)
+          log.warn("screenerPublishers.cfpay_email_failure_notify_failed", {
+            message: "[ScreenerPublishers] cfpay Email failure-notify failed:",
+            error: emailDelivery.error,
+          });
       } else {
         const emailDelivery = await deliverOnce(getSupraPubSuppressor(), {
           deliveryKey,
@@ -545,10 +588,19 @@ async function publishFailed(
           tenantId,
           send: async () => {
             const email = new ETradeEmailTradingService(deps.env, deps.orm, deps.userLogin);
-            const sent = await email.sendOutboundEmail(emailTo, `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`, `<p>${text}</p>`, text);
+            const sent = await email.sendOutboundEmail(
+              emailTo,
+              `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`,
+              `<p>${text}</p>`,
+              text,
+            );
             return sent
               ? { ok: true }
-              : { ok: false, error: "Local email send failed (EMAIL binding is not configured or send failed)." };
+              : {
+                  ok: false,
+                  error:
+                    "Local email send failed (EMAIL binding is not configured or send failed).",
+                };
           },
         });
         if (emailDelivery.status === "already_delivered") {
@@ -559,7 +611,8 @@ async function publishFailed(
           });
         } else if (!emailDelivery.ok) {
           log.warn("screenerPublishers.local_email_failure_notify_failed", {
-            message: "[ScreenerPublishers] Local email failure-notify failed (EMAIL binding is not configured or send failed) — notice not delivered.",
+            message:
+              "[ScreenerPublishers] Local email failure-notify failed (EMAIL binding is not configured or send failed) — notice not delivered.",
             error: emailDelivery.error,
           });
         }
@@ -585,7 +638,7 @@ async function publishFailed(
           await webhook.dispatchOutboundWebhook(
             "screener.failed",
             { sector: event.sector, error: event.error, timestamp: event.timestamp },
-            webhookUrl
+            webhookUrl,
           );
           return { ok: true };
         },
@@ -611,7 +664,8 @@ async function publishFailed(
   if (!attempted) {
     try {
       const auditPort = await auditEventPort(deps.env as { AGENT_DB?: unknown });
-      if (!auditPort) throw new BusinessError("AGENT_DB unbound: failure-notify skip audit cannot be recorded");
+      if (!auditPort)
+        throw new BusinessError("AGENT_DB unbound: failure-notify skip audit cannot be recorded");
       await auditPort.create({
         id: crypto.randomUUID(),
         sessionId: deps.userLogin,

@@ -74,7 +74,8 @@ export interface ReportDispatchDeps {
    * ONLY store. The DO fallback is deleted: an uncomposed
    * store fails closed by name, never a DO write/read.
    */
-  reportConfirmationStore?: import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
+  reportConfirmationStore?:
+    import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
   /**
    * The two delivery legs stay class-boundary calls: the class's
    * sendReportEmail is the observed #308 delivery seam (tests spy on
@@ -83,8 +84,19 @@ export interface ReportDispatchDeps {
    * own sendReportEmail/sendReportWebhook functions below are what
    * the class wrappers delegate to.
    */
-  sendReportEmail: (recipient: string, title: string, fileName: string, attachmentBase64: string, userLogin: string) => Promise<boolean>;
-  sendReportWebhook: (title: string, query: string, sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>, userLogin: string) => Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }>;
+  sendReportEmail: (
+    recipient: string,
+    title: string,
+    fileName: string,
+    attachmentBase64: string,
+    userLogin: string,
+  ) => Promise<boolean>;
+  sendReportWebhook: (
+    title: string,
+    query: string,
+    sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
+    userLogin: string,
+  ) => Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }>;
 }
 
 /**
@@ -208,12 +220,7 @@ export async function decideReportConfirmation(
     });
   }
   try {
-    await deps.reportConfirmationStore.decide(
-      id,
-      status,
-      new Date().toISOString(),
-      decidedBy,
-    );
+    await deps.reportConfirmationStore.decide(id, status, new Date().toISOString(), decidedBy);
   } catch (err) {
     structuredLog.warn("reportDispatch.report_confirmation_decide_failed", {
       message: "[OrchestratorAgent] Failed to decide report confirmation:",
@@ -274,8 +281,7 @@ export function confirmationDeliveryMeta(row: any): { recipient?: string } {
     const payload = JSON.parse(String(row.payload_json)) as any;
     if (payload && typeof payload === "object") {
       return {
-        recipient:
-          typeof payload.recipient === "string" ? payload.recipient : undefined,
+        recipient: typeof payload.recipient === "string" ? payload.recipient : undefined,
       };
     }
   } catch {
@@ -319,7 +325,7 @@ export async function deliverStoredReportEmail(
     delivery.title,
     delivery.fileName,
     delivery.attachmentBase64,
-    userLogin
+    userLogin,
   );
   return sent ? "sent" : "failed";
 }
@@ -335,13 +341,17 @@ export async function deliverStoredReportWebhook(
   deps: ReportDispatchDeps,
   reportId: string,
   userLogin: string,
-): Promise<{ outcome: "sent" | "missing" | "failed"; result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean } }> {
+): Promise<{
+  outcome: "sent" | "missing" | "failed";
+  result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean };
+}> {
   void execution;
   void universal;
   const stored = await getCanonicalReport(deps.env, reportId);
   if (!stored) return { outcome: "missing" };
   // Issue #2664: same owner rule as the email leg (see above).
-  if (!(await isCanonicalReportOwnedBy(deps.env, reportId, userLogin))) return { outcome: "missing" };
+  if (!(await isCanonicalReportOwnedBy(deps.env, reportId, userLogin)))
+    return { outcome: "missing" };
   // Issue #338 S2+S4: resolve the body through the pointer (see email leg).
   const body = await resolveCanonicalReportBodyWithBackfill(deps.env, stored);
   if (body === null) return { outcome: "missing" };
@@ -353,7 +363,7 @@ export async function deliverStoredReportWebhook(
     delivery.title,
     delivery.query,
     delivery.sheets,
-    userLogin
+    userLogin,
   );
   return { outcome: result.success ? "sent" : "failed", result };
 }
@@ -373,60 +383,60 @@ export async function persistScreenerReportCanonical(
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   result: {
-  timestamp: string;
-  universe?: unknown;
-  sector?: unknown;
-  /** Issue #1007: data provider provenance (#5516: absent → the externalized default). */
-  provider?: unknown;
-  success: boolean;
-  totalScanned: number;
-  matchedCount: number;
-  opportunities: unknown[];
-  allStocks: unknown[];
-  /**
-   * Issue #2369: the run's narrative fields, carried so the
-   * canonical body is a complete read-back source (the chat
-   * workflow path reads its results back from this body).
-   * Additive: older readers ignore them.
-   */
-  discoveryMessage?: string;
-  filterSummary?: string;
-  rejections?: Array<{ symbol: string; reason: string }>;
-  pdfKey?: string;
-  /** Issue #2062: the workbook/CSV artifacts this run recorded. */
-  xlsxKey?: string;
-  xlsxStatus?: unknown;
-  xlsxError?: unknown;
-  csvKey?: string;
-  csvStatus?: unknown;
-  csvError?: unknown;
-  /** Issue #2062: the screener-workflow family that produced the run. */
-  runSource?: unknown;
-  error?: string;
-  trigger?: unknown;
-  userLogin?: string;
-  /** Issue #2863: replay criteria/refs — recorded in the body so future replays can show them. Additive: older readers ignore. */
-  criteria?: unknown;
-  patternRef?: unknown;
-  presetRef?: unknown;
-  /** Issue #2908 (G1): spec provenance — recorded in the body when the caller carries it. Additive: older readers ignore. */
-  scheduleId?: unknown;
-  jobId?: unknown;
-  goalId?: unknown;
-  /** Issue #2909 (G2): run qualifications for unmapped pattern guardrails — recorded in the body when the caller carries them. Additive: older readers ignore. */
-  patternQualifications?: unknown;
-  /** Issue #2773: post-screening Pareto evaluation, recorded in the body when the run computed one. Additive. */
-  pareto?: unknown;
-  /** Issue #6762: broker/mode provenance the result already carries, widened so the store seam stamps it. */
-  broker?: unknown;
-  mode?: unknown;
-  modeSource?: unknown;
-  environment?: unknown;
-  /** Issue #6762: feed capture linkage, when the caller carries it. */
-  captureIds?: unknown;
-  /** Issue #6762: caller-built resolved context; merged over the writer-built one. */
-  resolvedRunContext?: ResolvedRunContext;
-},
+    timestamp: string;
+    universe?: unknown;
+    sector?: unknown;
+    /** Issue #1007: data provider provenance (#5516: absent → the externalized default). */
+    provider?: unknown;
+    success: boolean;
+    totalScanned: number;
+    matchedCount: number;
+    opportunities: unknown[];
+    allStocks: unknown[];
+    /**
+     * Issue #2369: the run's narrative fields, carried so the
+     * canonical body is a complete read-back source (the chat
+     * workflow path reads its results back from this body).
+     * Additive: older readers ignore them.
+     */
+    discoveryMessage?: string;
+    filterSummary?: string;
+    rejections?: Array<{ symbol: string; reason: string }>;
+    pdfKey?: string;
+    /** Issue #2062: the workbook/CSV artifacts this run recorded. */
+    xlsxKey?: string;
+    xlsxStatus?: unknown;
+    xlsxError?: unknown;
+    csvKey?: string;
+    csvStatus?: unknown;
+    csvError?: unknown;
+    /** Issue #2062: the screener-workflow family that produced the run. */
+    runSource?: unknown;
+    error?: string;
+    trigger?: unknown;
+    userLogin?: string;
+    /** Issue #2863: replay criteria/refs — recorded in the body so future replays can show them. Additive: older readers ignore. */
+    criteria?: unknown;
+    patternRef?: unknown;
+    presetRef?: unknown;
+    /** Issue #2908 (G1): spec provenance — recorded in the body when the caller carries it. Additive: older readers ignore. */
+    scheduleId?: unknown;
+    jobId?: unknown;
+    goalId?: unknown;
+    /** Issue #2909 (G2): run qualifications for unmapped pattern guardrails — recorded in the body when the caller carries them. Additive: older readers ignore. */
+    patternQualifications?: unknown;
+    /** Issue #2773: post-screening Pareto evaluation, recorded in the body when the run computed one. Additive. */
+    pareto?: unknown;
+    /** Issue #6762: broker/mode provenance the result already carries, widened so the store seam stamps it. */
+    broker?: unknown;
+    mode?: unknown;
+    modeSource?: unknown;
+    environment?: unknown;
+    /** Issue #6762: feed capture linkage, when the caller carries it. */
+    captureIds?: unknown;
+    /** Issue #6762: caller-built resolved context; merged over the writer-built one. */
+    resolvedRunContext?: ResolvedRunContext;
+  },
 ): Promise<void> {
   void execution;
   void universal;
@@ -450,7 +460,7 @@ export async function persistScreenerReportCanonical(
         (result.allStocks ?? [])
           .map((s) =>
             s && typeof s === "object" && typeof (s as { symbol?: unknown }).symbol === "string"
-              ? ((s as { symbol: string }).symbol)
+              ? (s as { symbol: string }).symbol
               : null,
           )
           .filter((s): s is string => s !== null),
@@ -465,9 +475,7 @@ export async function persistScreenerReportCanonical(
         ...(typeof result.universe === "string" && result.universe
           ? { universe: result.universe }
           : {}),
-        ...(typeof result.sector === "string" && result.sector
-          ? { sector: result.sector }
-          : {}),
+        ...(typeof result.sector === "string" && result.sector ? { sector: result.sector } : {}),
       },
       defaultsApplied:
         result.provider === undefined || result.provider === null
@@ -482,16 +490,10 @@ export async function persistScreenerReportCanonical(
         ...(typeof result.scheduleId === "string" && result.scheduleId
           ? { scheduleId: result.scheduleId }
           : {}),
-        ...(typeof result.goalId === "string" && result.goalId
-          ? { goalId: result.goalId }
-          : {}),
+        ...(typeof result.goalId === "string" && result.goalId ? { goalId: result.goalId } : {}),
         jobType: "screener",
-        ...(typeof result.broker === "string" && result.broker
-          ? { brokerId: result.broker }
-          : {}),
-        ...(typeof result.mode === "string" && result.mode
-          ? { tradingMode: result.mode }
-          : {}),
+        ...(typeof result.broker === "string" && result.broker ? { brokerId: result.broker } : {}),
+        ...(typeof result.mode === "string" && result.mode ? { tradingMode: result.mode } : {}),
         ...(typeof result.modeSource === "string" && result.modeSource
           ? { bindingSource: result.modeSource }
           : {}),
@@ -565,7 +567,9 @@ export async function persistScreenerReportCanonical(
         ...(result.jobId !== undefined ? { jobId: result.jobId } : {}),
         ...(result.goalId !== undefined ? { goalId: result.goalId } : {}),
         // Issue #2909 (G2): pattern qualifications ride the body.
-        ...(result.patternQualifications !== undefined ? { patternQualifications: result.patternQualifications } : {}),
+        ...(result.patternQualifications !== undefined
+          ? { patternQualifications: result.patternQualifications }
+          : {}),
         // Issue #2773: Pareto evaluation rides the body when present.
         ...(result.pareto !== undefined ? { pareto: result.pareto } : {}),
         reportUrl: result.pdfKey
@@ -628,8 +632,7 @@ export async function persistPipelineGenerateReportCanonical(
   void universal;
   if (!input?.userLogin) {
     structuredLog.error("reportDispatch.pipeline_generate_report_store_refused", {
-      message:
-        "[reportDispatch] Pipeline generate report store refused: no owning userLogin.",
+      message: "[reportDispatch] Pipeline generate report store refused: no owning userLogin.",
     });
     return null;
   }
@@ -690,7 +693,12 @@ export async function recordPipelineGenerateReportFromEnv(
   env: Env,
   input: ScheduledReportInput,
 ): Promise<CanonicalStoreResult | null> {
-  return persistPipelineGenerateReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), input);
+  return persistPipelineGenerateReportCanonical(
+    undefined,
+    undefined,
+    envOnlyReportDispatchContext(env),
+    input,
+  );
 }
 
 /** Issue #6699 — recordWorkflowScreenReport without the door. */
@@ -698,7 +706,12 @@ export async function persistScreenerReportCanonicalFromEnv(
   env: Env,
   result: Parameters<typeof persistScreenerReportCanonical>[3],
 ): Promise<void> {
-  return persistScreenerReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), result);
+  return persistScreenerReportCanonical(
+    undefined,
+    undefined,
+    envOnlyReportDispatchContext(env),
+    result,
+  );
 }
 
 /**
@@ -834,7 +847,7 @@ export async function sendReportEmail(
       fileName,
       contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       contentBase64: attachmentBase64,
-    }
+    },
   );
 }
 
@@ -851,7 +864,11 @@ export async function sendReportWebhook(
 ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
   void execution;
   void universal;
-  const reportData = JSON.stringify({ title: title || "Research report", query: query || "", sheets });
+  const reportData = JSON.stringify({
+    title: title || "Research report",
+    query: query || "",
+    sheets,
+  });
   if (reportData.length > 512_000) {
     return { success: false, error: "The recommendation report exceeds the 512 KB webhook limit." };
   }
@@ -859,7 +876,8 @@ export async function sendReportWebhook(
     return {
       success: false,
       notConfigured: true,
-      error: "Configure OUTBOUND_WEBHOOK_URL and OUTBOUND_WEBHOOK_SECRET to publish recommendations.",
+      error:
+        "Configure OUTBOUND_WEBHOOK_URL and OUTBOUND_WEBHOOK_SECRET to publish recommendations.",
     };
   }
   const webhook = new ETradeWebhookService(deps.getOrm(), deps.env, userLogin);

@@ -235,8 +235,8 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
 ];
 
 /** Operations with every door name derived from the registry remainder. */
-export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
-  SCREENER_OPERATION_DEFS.map((def) => ({
+export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = SCREENER_OPERATION_DEFS.map(
+  (def) => ({
     ...def,
     method: SCREENER_OPERATION_METHODS[def.name],
     id: screenerApiOperationId(def.name),
@@ -244,7 +244,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
     access: SCREENER_OPERATION_ACCESS[def.name],
     path: screenerRoutePath(def.name),
     mcpTool: screenerMcpToolName(def.name),
-  }));
+  }),
+);
 
 /** The generated catalogue: a view of the definitions, never hand-kept. */
 export function screenerCatalogue() {
@@ -290,7 +291,9 @@ export function projectScreenerResponse(id: ScreenerOperationId, body: unknown):
   // Error envelope first: an all-optional success schema would
   // otherwise swallow {error, code} and strip the code.
   if (
-    body !== null && typeof body === "object" && !Array.isArray(body) &&
+    body !== null &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
     typeof (body as Record<string, unknown>).error === "string"
   ) {
     const error = ScreenerErrorResponseSchema.safeParse(body);
@@ -301,9 +304,12 @@ export function projectScreenerResponse(id: ScreenerOperationId, body: unknown):
     // A failed run's body carries its error beside the declared
     // fields (502 idiom) — the error survives projection.
     if (
-      body !== null && typeof body === "object" && !Array.isArray(body) &&
+      body !== null &&
+      typeof body === "object" &&
+      !Array.isArray(body) &&
       typeof (body as Record<string, unknown>).error === "string" &&
-      declared.data !== null && typeof declared.data === "object"
+      declared.data !== null &&
+      typeof declared.data === "object"
     ) {
       const src = body as Record<string, unknown>;
       const errorFields = ScreenerErrorResponseSchema.safeParse(src);
@@ -336,7 +342,10 @@ async function projectResponse(id: ScreenerOperationId, res: Response): Promise<
   if (op.binary) return res;
   const contentType = res.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return res;
-  const body: unknown = await res.clone().json().catch(() => undefined);
+  const body: unknown = await res
+    .clone()
+    .json()
+    .catch(() => undefined);
   if (body === undefined) return res;
   const headers = new Headers(res.headers);
   headers.delete("content-length");
@@ -350,10 +359,7 @@ export interface ScreenerDoorDeps {
   /** Test seam: the service (production builds it from env). */
   service?: ScreenerService;
   /** Test seam: persona classification. */
-  classifyCaller?: (
-    env: Env,
-    caller: ScreenerCaller,
-  ) => Promise<PersonaId | null>;
+  classifyCaller?: (env: Env, caller: ScreenerCaller) => Promise<PersonaId | null>;
 }
 
 async function readJsonBody(
@@ -439,10 +445,7 @@ export async function executeScreenerOperation(
     }
   } catch (err) {
     if (err instanceof ScreenerServiceError) {
-      return projectResponse(
-        id,
-        Response.json(err.toBody(), { status: err.status }),
-      );
+      return projectResponse(id, Response.json(err.toBody(), { status: err.status }));
     }
     throw err;
   }
@@ -551,9 +554,7 @@ export async function executeScreenerInput(
         );
         break;
       case "screener_presets_delete":
-        res = Response.json(
-          await service.presetsDelete(input as { id: string }, userLogin),
-        );
+        res = Response.json(await service.presetsDelete(input as { id: string }, userLogin));
         break;
       case "screener_report_regenerate_run": {
         const outcome = await service.reportRegenerate({}, userLogin);
@@ -636,19 +637,13 @@ export function mcpInputToScreenerInput(
         filters: input.filters as Record<string, unknown> | undefined,
         presetId: input.presetId as string | undefined,
         executionMode: input.executionMode as
-          | import("../core/screenerService").ScreenRunInput["executionMode"]
-          | undefined,
+          import("../core/screenerService").ScreenRunInput["executionMode"] | undefined,
         receiptEmail: input.receiptEmail as string | undefined,
-        screenMode: input.screenMode as
-          | "deterministic"
-          | "non-deterministic"
-          | undefined,
+        screenMode: input.screenMode as "deterministic" | "non-deterministic" | undefined,
         screenIntent: input.screenIntent as string | undefined,
       };
     case "screener_screen_read":
-      return Object.fromEntries(
-        Object.entries(input).map(([k, v]) => [k, String(v)]),
-      );
+      return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, String(v)]));
     case "screener_presets_create":
       return input;
     case "screener_presets_delete":
@@ -712,9 +707,7 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       tags: [TAG],
       summary: op.summary,
       description: op.summary,
-      ...(Object.keys(requestSection).length > 0
-        ? { request: requestSection as never }
-        : {}),
+      ...(Object.keys(requestSection).length > 0 ? { request: requestSection as never } : {}),
       responses: {
         200: success,
         ...(op.successStatus ? { [op.successStatus]: success } : {}),
@@ -723,34 +716,40 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
         403: error("Forbidden"),
       },
     });
-    app.openapi(routeDef as never, (async (c: Context<DomainHonoEnv>) => {
-      const waiter = (p: Promise<unknown>) => {
-        try {
-          c.executionCtx.waitUntil(p);
-        } catch {
-          // No ExecutionContext in direct unit tests.
-        }
-      };
-      const snapshot = c.get("rawSnapshot");
-      const req = snapshot && !snapshot.bodyUsed ? snapshot : c.req.raw;
-      const view = new URL((req as Request).url).searchParams.get("view");
-      const viewOp = SCREENER_OPERATIONS.find(
-        (o) => o.method === op.method && o.path === op.path && o.resource.view === view,
-      );
-      return dispatchScreenerOperation(
-        viewOp && view ? viewOp.id : op.id,
-        req as Request,
-        c.env,
-        waiter,
-      );
-    }) as never);
+    app.openapi(
+      routeDef as never,
+      (async (c: Context<DomainHonoEnv>) => {
+        const waiter = (p: Promise<unknown>) => {
+          try {
+            c.executionCtx.waitUntil(p);
+          } catch {
+            // No ExecutionContext in direct unit tests.
+          }
+        };
+        const snapshot = c.get("rawSnapshot");
+        const req = snapshot && !snapshot.bodyUsed ? snapshot : c.req.raw;
+        const view = new URL((req as Request).url).searchParams.get("view");
+        const viewOp = SCREENER_OPERATIONS.find(
+          (o) => o.method === op.method && o.path === op.path && o.resource.view === view,
+        );
+        return dispatchScreenerOperation(
+          viewOp && view ? viewOp.id : op.id,
+          req as Request,
+          c.env,
+          waiter,
+        );
+      }) as never,
+    );
   }
 }
 
 /** SupraReg registry entry: operations registered mechanically from this definition. */
 export const SUPRARES_SCREENER_REGISTRY_ENTRY = {
-  name: "screener", alias: "@supra/res", module: "src/supra/suprares/doors/screenerRoutes.ts",
-  surfaces: ["api", "mcp"], operations: SCREENER_OPERATIONS.map((op) => op.id),
+  name: "screener",
+  alias: "@supra/res",
+  module: "src/supra/suprares/doors/screenerRoutes.ts",
+  surfaces: ["api", "mcp"],
+  operations: SCREENER_OPERATIONS.map((op) => op.id),
 } as const;
 
 export const SCREENER_MCP_TOOL_METADATA = SCREENER_OPERATIONS.map((op) => ({
@@ -780,20 +779,30 @@ export function registerScreenerMcpTools(
       declareToolScope(op.mcpTool, op.access.scope);
     }
     const inputSchema = op.mcpInputSchema;
-    server.registerTool(op.mcpTool, { description: op.summary, inputSchema }, async (args: unknown) => {
-      const input = (inputSchema as z.ZodTypeAny).parse(args ?? {}) as Record<string, unknown>;
-      const res = await executeScreenerInput(
-        op.id,
-        mcpInputToScreenerInput(op.id, input),
-        env,
-        undefined,
-        caller,
-      );
-      const text = await res.text();
-      let body: unknown = text;
-      try { body = JSON.parse(text); } catch { /* binary downloads surface status */ }
-      const value = op.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
-      return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
-    });
+    server.registerTool(
+      op.mcpTool,
+      { description: op.summary, inputSchema },
+      async (args: unknown) => {
+        const input = (inputSchema as z.ZodTypeAny).parse(args ?? {}) as Record<string, unknown>;
+        const res = await executeScreenerInput(
+          op.id,
+          mcpInputToScreenerInput(op.id, input),
+          env,
+          undefined,
+          caller,
+        );
+        const text = await res.text();
+        let body: unknown = text;
+        try {
+          body = JSON.parse(text);
+        } catch {
+          /* binary downloads surface status */
+        }
+        const value = op.binary
+          ? { httpStatus: res.status, contentType: res.headers.get("content-type") }
+          : body;
+        return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
+      },
+    );
   }
 }

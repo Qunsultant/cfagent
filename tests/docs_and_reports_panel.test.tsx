@@ -58,7 +58,9 @@ function run(over: Partial<RunSummary> = {}): RunSummary {
 describe("document run source", () => {
   it("maps every screener-workflow kind to its family", () => {
     expect(documentRunSource({ kind: "screener", source: "screener" })).toBe("stock");
-    expect(documentRunSource({ kind: "options_scanner", source: "options_scanner" })).toBe("options");
+    expect(documentRunSource({ kind: "options_scanner", source: "options_scanner" })).toBe(
+      "options",
+    );
     expect(documentRunSource({ kind: "goal", source: "goal_screen" })).toBe("goal");
     expect(documentRunSource({ kind: "discovery", source: "discovery" })).toBe("strategy");
   });
@@ -69,14 +71,20 @@ describe("document run source", () => {
   });
 
   it("prefers the family recorded on the run over the kind derivation (#2062)", () => {
-    expect(documentRunSource({ kind: "report", source: "research_report", runSource: "goal" })).toBe("goal");
-    expect(documentRunSource({ kind: "report", source: "research_report", runSource: "unknown" })).toBeNull();
+    expect(
+      documentRunSource({ kind: "report", source: "research_report", runSource: "goal" }),
+    ).toBe("goal");
+    expect(
+      documentRunSource({ kind: "report", source: "research_report", runSource: "unknown" }),
+    ).toBeNull();
   });
 
   it("excludes non-screener products instead of relabeling them", () => {
     expect(documentRunSource({ kind: "report", source: "research_report" })).toBeNull();
     expect(documentRunSource({ kind: "report", source: "iv_collection" })).toBeNull();
-    expect(toDocumentRows([run({ kind: "report", source: "research_report", id: "r2" })])).toEqual([]);
+    expect(toDocumentRows([run({ kind: "report", source: "research_report", id: "r2" })])).toEqual(
+      [],
+    );
   });
 });
 
@@ -202,10 +210,21 @@ describe("DocsAndReportsPanel", () => {
     };
     await renderPanel();
 
-    const headers = [...container.querySelectorAll("th button > span:first-child")].map((el) => el.textContent);
+    const headers = [...container.querySelectorAll("th button > span:first-child")].map(
+      (el) => el.textContent,
+    );
     // Issue #5102 (F5 of #5094): the Account column sits after Run
     // Source, before the artifact columns.
-    expect(headers).toEqual(["Date-Time", "Run Type", "Run Source", "Account", "PDF", "XLSX", "CSV", "Run ID"]);
+    expect(headers).toEqual([
+      "Date-Time",
+      "Run Type",
+      "Run Source",
+      "Account",
+      "PDF",
+      "XLSX",
+      "CSV",
+      "Run ID",
+    ]);
 
     const rows = container.querySelectorAll("tbody tr");
     expect(rows).toHaveLength(2);

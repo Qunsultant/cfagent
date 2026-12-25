@@ -45,11 +45,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/core/startupGate",
 });
 
-export {
-  resolveStartupGateConfig,
-  startupGatePollDelayMs,
-  type StartupGateConfig,
-};
+export { resolveStartupGateConfig, startupGatePollDelayMs, type StartupGateConfig };
 
 export interface StartupStageTiming {
   stage: string;
@@ -106,7 +102,11 @@ const defaultRunner: StartupGateRunner = async (env) => {
   if (!agentDb) return { state: "skipped-unbound" };
   const cfg = resolveStartupGateConfig(env);
   const stages: StartupStageTiming[] = [];
-  const timed = async <T,>(stage: string, run: () => Promise<T>, counts: (r: T) => Record<string, number>): Promise<T> => {
+  const timed = async <T>(
+    stage: string,
+    run: () => Promise<T>,
+    counts: (r: T) => Record<string, number>,
+  ): Promise<T> => {
     const started = Date.now();
     const result = await withStageTimeout(stage, cfg.timeoutMs, run);
     const timing = { stage, durationMs: Date.now() - started, counts: counts(result) };
@@ -118,13 +118,26 @@ const defaultRunner: StartupGateRunner = async (env) => {
   const envStrings = Object.fromEntries(
     Object.entries(env).filter(([, v]) => typeof v === "string"),
   ) as Record<string, string | undefined>;
-  const seeding = await timed("seeding",
+  const seeding = await timed(
+    "seeding",
     () => runSeedingJob(seedingStepDepsForHost(env, stores.definitions, envStrings)),
-    (r) => ({ providers: r.providersTotal, routes: r.routesTotal, definitions: r.definitionsTotal, retiredDisabled: r.retiredDisabled }));
+    (r) => ({
+      providers: r.providersTotal,
+      routes: r.routesTotal,
+      definitions: r.definitionsTotal,
+      retiredDisabled: r.retiredDisabled,
+    }),
+  );
   for (const area of seeding.areas as unknown as Array<Record<string, unknown>>) {
     logStartupStage({
-      stage: `seeding:${String(area.name)}`, phase: "done", durationMs: 0,
-      counts: { expected: Number(area.expected ?? 0), inserted: Number(area.inserted ?? 0), after: Number(area.after ?? 0) },
+      stage: `seeding:${String(area.name)}`,
+      phase: "done",
+      durationMs: 0,
+      counts: {
+        expected: Number(area.expected ?? 0),
+        inserted: Number(area.inserted ?? 0),
+        after: Number(area.after ?? 0),
+      },
     });
   }
   return {
@@ -166,7 +179,9 @@ async function recordState(
       STARTUP_STATE_KEY,
       JSON.stringify(gateState),
     );
-  } catch { /* state record is best-effort; in-memory state stands */ }
+  } catch {
+    /* state record is best-effort; in-memory state stands */
+  }
 }
 
 async function readRecordedState(
@@ -175,11 +190,11 @@ async function readRecordedState(
   const { AGENT_DB: agentDb } = env;
   if (gateState.state !== "pending" || !agentDb) return gateState;
   try {
-    const raw = await createSettingsD1(
-      createSettingsD1Db(agentDb as never),
-    ).get(STARTUP_STATE_KEY);
+    const raw = await createSettingsD1(createSettingsD1Db(agentDb as never)).get(STARTUP_STATE_KEY);
     if (raw) gateState = JSON.parse(raw) as StartupGateState;
-  } catch { /* unreadable record reads as pending */ }
+  } catch {
+    /* unreadable record reads as pending */
+  }
   return gateState;
 }
 
@@ -191,10 +206,15 @@ export async function startupGateEnabled(
   const { AGENT_DB: agentDb } = env;
   if (agentDb) {
     try {
-      const value = await createSupraSetSettingsStore(agentDb as never).getSetting("global", "startupGate.enabled");
+      const value = await createSupraSetSettingsStore(agentDb as never).getSetting(
+        "global",
+        "startupGate.enabled",
+      );
       const fromSettings = parseStartupGateEnabled(value ?? undefined);
       if (fromSettings !== null) return fromSettings;
-    } catch { /* pre-DB: env/file default stands */ }
+    } catch {
+      /* pre-DB: env/file default stands */
+    }
   }
   return cfg.enabled;
 }
@@ -230,7 +250,9 @@ export function runStartupJobsOnce(
     }
   })();
   gatePromise = gate;
-  gate.catch(() => { if (gatePromise === gate) gatePromise = null; });
+  gate.catch(() => {
+    if (gatePromise === gate) gatePromise = null;
+  });
   return gate;
 }
 
@@ -293,8 +315,7 @@ export async function startupGateResponse(
   // AGENT_DB is skipped-unbound by definition — there is no
   // migration/seeding to wait for. Readiness/catalogue keep their
   // recorded-state semantics unchanged.
-  const isScreenerGatePath =
-    path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
+  const isScreenerGatePath = path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
   if (isScreenerGatePath) {
     const { AGENT_DB: agentDb } = env;
     if (!agentDb) return null;
@@ -308,7 +329,8 @@ export async function startupGateResponse(
     }
   }
   const state = await readRecordedState(env);
-  const ready = state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
+  const ready =
+    state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
   if (ready) {
     return path === cfg.readinessPath
       ? Response.json({ ok: true, ...state }, { status: 200 })
@@ -340,10 +362,17 @@ export async function startupJobsTriggerResponse(
   }
   try {
     const result = await runStartupJobsOnce(env, runGate);
-    return Response.json({ ok: true, state: result.state, definitionsTotal: result.definitionsTotal }, { status: 200 });
+    return Response.json(
+      { ok: true, state: result.state, definitionsTotal: result.definitionsTotal },
+      { status: 200 },
+    );
   } catch (err) {
     return Response.json(
-      { ok: false, code: "STARTUP_GATE_FAILED", error: err instanceof Error ? err.message : String(err) },
+      {
+        ok: false,
+        code: "STARTUP_GATE_FAILED",
+        error: err instanceof Error ? err.message : String(err),
+      },
       { status: 503 },
     );
   }

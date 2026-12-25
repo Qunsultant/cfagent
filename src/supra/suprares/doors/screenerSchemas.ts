@@ -57,12 +57,7 @@ export const ScreenerErrorResponseSchema = z.object({
  * definitions, #7949): stored run sub-shapes that span schema
  * generations are typed as JSON values, never untyped.
  */
-const ScreenerJsonScalarSchema = z.union([
-  z.string(),
-  z.number(),
-  z.boolean(),
-  z.null(),
-]);
+const ScreenerJsonScalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
 const ScreenerJsonRecordSchema = z.record(
   z.string(),
@@ -83,7 +78,6 @@ export const ScreenerJsonValueSchema = z.union([
 
 /** MCP input for operations that take no arguments. */
 export const ScreenerEmptyInputSchema = z.strictObject({});
-
 
 /* ------------------------------------------------------------------ */
 /* Screen run (POST+GET /api/v2/screener/screens)                       */
@@ -121,7 +115,9 @@ export const StockScreenRequestSchema = z
     brokerId: z.string().optional(),
     dataMode: z
       .enum(["broker-yahoo", "yahoo-only"])
-      .describe("broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.")
+      .describe(
+        "broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.",
+      )
       .optional(),
     async: z
       .boolean()
@@ -137,7 +133,9 @@ export const StockScreenRequestSchema = z
       .optional(),
     screenIntent: z
       .string()
-      .describe("Non-deterministic intent; requires SCREENER_ND_MODE open and a non-blank intent, else 400.")
+      .describe(
+        "Non-deterministic intent; requires SCREENER_ND_MODE open and a non-blank intent, else 400.",
+      )
       .optional(),
   })
   .describe(
@@ -159,40 +157,84 @@ export const MarketScreenQuerySchema = z.strictObject({
   email: z.string().optional(),
 });
 
-const gradeSchema = z.enum(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"]).nullable();
-export const ScreenedIndicatorsSchema = z.object({
-  sentiment: z.string().nullable(), dayAction: z.string(), sentimentSource: z.string().nullable(),
-  directional: z.boolean(), rangeZone: z.string(), valueZone: z.string(), screenScore: z.number(),
-  intradayPosition: z.number().nullable(), rangePosition: z.number().nullable(), summary: z.string(),
-}).meta({ id: "ScreenedIndicators" });
-export const StockTechnicalsSchema = z.object({
-  rsi14: z.number().nullable(), macdLine: z.number().nullable(), macdSignalLine: z.number().nullable(),
-  macdHistogram: z.number().nullable(), macdSignal: z.string().nullable(), atr14: z.number().nullable(),
-  gapPercent: z.number().nullable(), gapDirection: z.enum(["up", "down", "flat"]).nullable(),
-  historyBars: z.number().int(), historySource: z.string().nullable(),
-}).meta({ id: "StockTechnicals" });
-export const FactorGradesSchema = z.object({
-  value: gradeSchema, momentum: gradeSchema, growth: z.null(), profitability: z.null(), revisions: z.null(),
-  quantRating: z.enum(["Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"]).nullable(),
-  valueScore: z.number().nullable(), momentumScore: z.number().nullable(), compositeScore: z.number().nullable(),
-  gradedFactors: z.array(z.string()),
-}).meta({ id: "FactorGrades" });
+const gradeSchema = z
+  .enum(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"])
+  .nullable();
+export const ScreenedIndicatorsSchema = z
+  .object({
+    sentiment: z.string().nullable(),
+    dayAction: z.string(),
+    sentimentSource: z.string().nullable(),
+    directional: z.boolean(),
+    rangeZone: z.string(),
+    valueZone: z.string(),
+    screenScore: z.number(),
+    intradayPosition: z.number().nullable(),
+    rangePosition: z.number().nullable(),
+    summary: z.string(),
+  })
+  .meta({ id: "ScreenedIndicators" });
+export const StockTechnicalsSchema = z
+  .object({
+    rsi14: z.number().nullable(),
+    macdLine: z.number().nullable(),
+    macdSignalLine: z.number().nullable(),
+    macdHistogram: z.number().nullable(),
+    macdSignal: z.string().nullable(),
+    atr14: z.number().nullable(),
+    gapPercent: z.number().nullable(),
+    gapDirection: z.enum(["up", "down", "flat"]).nullable(),
+    historyBars: z.number().int(),
+    historySource: z.string().nullable(),
+  })
+  .meta({ id: "StockTechnicals" });
+export const FactorGradesSchema = z
+  .object({
+    value: gradeSchema,
+    momentum: gradeSchema,
+    growth: z.null(),
+    profitability: z.null(),
+    revisions: z.null(),
+    quantRating: z.enum(["Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"]).nullable(),
+    valueScore: z.number().nullable(),
+    momentumScore: z.number().nullable(),
+    compositeScore: z.number().nullable(),
+    gradedFactors: z.array(z.string()),
+  })
+  .meta({ id: "FactorGrades" });
 const stockRowFields = {
-  symbol: z.string().min(1), companyName: z.string(), signal: z.string(), momentumScore: z.number(),
-  lastPrice: z.number(), changePercent: z.number(), indicators: ScreenedIndicatorsSchema,
-  factorGrades: FactorGradesSchema, technicals: StockTechnicalsSchema,
+  symbol: z.string().min(1),
+  companyName: z.string(),
+  signal: z.string(),
+  momentumScore: z.number(),
+  lastPrice: z.number(),
+  changePercent: z.number(),
+  indicators: ScreenedIndicatorsSchema,
+  factorGrades: FactorGradesSchema,
+  technicals: StockTechnicalsSchema,
 };
-export const StockRowSchema = z.object({
-  ...stockRowFields, rsi14: z.number().nullable(), source: z.string(),
-  peRatio: z.number().nullable().optional(), sector: z.string().optional(),
-}).describe("One screened row (ScannedStock), field-level typed.").meta({ id: "StockRow" });
-export const StockStandoutSchema = z.object(stockRowFields)
-  .describe("One standout opportunity (OpportunityStock), field-level typed.").meta({ id: "StockStandout" });
+export const StockRowSchema = z
+  .object({
+    ...stockRowFields,
+    rsi14: z.number().nullable(),
+    source: z.string(),
+    peRatio: z.number().nullable().optional(),
+    sector: z.string().optional(),
+  })
+  .describe("One screened row (ScannedStock), field-level typed.")
+  .meta({ id: "StockRow" });
+export const StockStandoutSchema = z
+  .object(stockRowFields)
+  .describe("One standout opportunity (OpportunityStock), field-level typed.")
+  .meta({ id: "StockStandout" });
 
 const StockScreenUniverseResultSchema = z
   .object({
     universe: z.string(),
-    provider: z.string().meta({ examples: ["yahoo"] }).optional(),
+    provider: z
+      .string()
+      .meta({ examples: ["yahoo"] })
+      .optional(),
     totalScanned: z.number().int(),
     matchedCount: z.number().int(),
     opportunities: z.array(StockStandoutSchema).optional(),
@@ -218,7 +260,10 @@ const StockScreenUniverseResultSchema = z
 export const StockScreenResponseSchema = z
   .object({
     universe: z.string().optional(),
-    provider: z.string().meta({ examples: ["yahoo"] }).optional(),
+    provider: z
+      .string()
+      .meta({ examples: ["yahoo"] })
+      .optional(),
     dataMode: z.enum(["broker-yahoo", "yahoo-only"]).nullable().optional(),
     brokerInvolved: z.boolean().optional(),
     totalScanned: z.number().int().optional(),
@@ -233,16 +278,28 @@ export const StockScreenResponseSchema = z
     pdfKey: z.string().optional(),
     pdfStatus: z.string().optional(),
     pdfError: z.string().optional(),
-    reportUrl: z.string().describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z
+      .string()
+      .describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.")
+      .optional(),
     xlsxKey: z.string().optional(),
     xlsxStatus: z.string().optional(),
-    xlsxUrl: z.string().describe("/api/v2/screener/reports.xlsx?key=… when an XLSX exists.").optional(),
-    sharded: z.boolean().meta({ examples: [true] }).optional(),
+    xlsxUrl: z
+      .string()
+      .describe("/api/v2/screener/reports.xlsx?key=… when an XLSX exists.")
+      .optional(),
+    sharded: z
+      .boolean()
+      .meta({ examples: [true] })
+      .optional(),
     universes: z.array(StockScreenUniverseResultSchema).optional(),
     jobId: z.string().optional(),
     workflowId: z.string().optional(),
     status: z.string().optional(),
-    existing: z.boolean().describe("True when the run adopted an existing workflow instance (idempotent retry).").optional(),
+    existing: z
+      .boolean()
+      .describe("True when the run adopted an existing workflow instance (idempotent retry).")
+      .optional(),
     statusUrl: z.string().optional(),
     runRequestId: z.string().optional(),
   })
@@ -253,12 +310,19 @@ export const StockScreenResponseSchema = z
 /* ------------------------------------------------------------------ */
 
 const stockPresetCriteriaSchema = z
-  .strictObject({ ...stockScreenerFilterFields, universe: z.enum(screenerUniverseSpellings() as [string, ...string[]]).optional() })
-  .describe("Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary.");
+  .strictObject({
+    ...stockScreenerFilterFields,
+    universe: z.enum(screenerUniverseSpellings() as [string, ...string[]]).optional(),
+  })
+  .describe(
+    "Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary.",
+  );
 
 const optionsPresetCriteriaSchema = z
   .strictObject({ ...optionScreenerFilterFields })
-  .describe("Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary.");
+  .describe(
+    "Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary.",
+  );
 
 const presetRowProjection = createSelectSchema(masScreenerPresets)
   .pick({ id: true, name: true, createdAt: true, updatedAt: true, scope: true, clonedFrom: true })
@@ -312,11 +376,15 @@ export const PresetCreateRequestSchema = z
   .discriminatedUnion("assetClass", [
     presetInsertProjection.extend({
       assetClass: z.literal("stocks"),
-      criteria: stockPresetCriteriaSchema.describe("Criteria validated by the run path's strict parsers."),
+      criteria: stockPresetCriteriaSchema.describe(
+        "Criteria validated by the run path's strict parsers.",
+      ),
     }),
     presetInsertProjection.extend({
       assetClass: z.literal("options"),
-      criteria: optionsPresetCriteriaSchema.describe("Criteria validated by the run path's strict parsers."),
+      criteria: optionsPresetCriteriaSchema.describe(
+        "Criteria validated by the run path's strict parsers.",
+      ),
     }),
   ])
   .meta({ id: "PresetCreateRequest" });
@@ -325,9 +393,7 @@ export const PresetCreateRequestSchema = z
 export const PresetCreateRequestPartialSchema = z.strictObject({
   name: z.string().max(100).optional(),
   assetClass: z.enum(["stocks", "options"]).optional(),
-  criteria: z
-    .union([stockPresetCriteriaSchema, optionsPresetCriteriaSchema])
-    .optional(),
+  criteria: z.union([stockPresetCriteriaSchema, optionsPresetCriteriaSchema]).optional(),
 });
 
 export const PresetCreateResponseSchema = z
@@ -350,7 +416,10 @@ export const RegenerateReportResponseSchema = z
     pdfKey: z.string().optional(),
     pdfError: z.string().optional(),
     timestamp: z.string().datetime().describe("The regenerated run's timestamp.").optional(),
-    reportUrl: z.string().describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z
+      .string()
+      .describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.")
+      .optional(),
   })
   .meta({ id: "RegenerateReportResponse" });
 
@@ -463,9 +532,7 @@ export const ScreenerTaskSchema = z.object({
       checks: z.array(z.object({ name: z.string(), ok: z.boolean(), detail: z.string() })),
     })
     .optional(),
-  history: z.array(
-    z.object({ status: z.string(), at: z.string(), note: z.string().optional() }),
-  ),
+  history: z.array(z.object({ status: z.string(), at: z.string(), note: z.string().optional() })),
 });
 
 export const ScreenerLatestResponseSchema = z.object({
@@ -567,7 +634,9 @@ export const ScreenerScreenRunInputSchema = z.object({
       shape: z.enum(["monolith", "sharded"]).optional(),
     })
     .optional()
-    .describe("Issue #4363 — the run's execution mode; online+sync is refused. Issue #5921 — delivery async returns promptly with the run id and status link"),
+    .describe(
+      "Issue #4363 — the run's execution mode; online+sync is refused. Issue #5921 — delivery async returns promptly with the run id and status link",
+    ),
   presetId: z
     .string()
     .min(1)
