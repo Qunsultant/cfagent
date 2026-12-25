@@ -41,11 +41,7 @@ import type { Context } from "hono";
 import type { Env } from "../../../types";
 import type { DomainHonoEnv } from "../../../api/v2/routes/domainBridge";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
-import {
-  defineDoor,
-  type DoorDeclaration,
-  type DoorSchema,
-} from "@supra/via/doors";
+import { defineDoor, type DoorDeclaration, type DoorSchema } from "@supra/via/doors";
 import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
@@ -240,8 +236,7 @@ export const SCREENER_DOOR_DEFINITIONS: readonly ScreenerDoorDefinition[] = [
     "List saved screener presets",
     { input: {}, output: asSchema(PresetsListResponseSchema) },
     "screenerService.presetsList",
-    async (service, _input, userLogin) =>
-      Response.json(await service.presetsList({}, userLogin)),
+    async (service, _input, userLogin) => Response.json(await service.presetsList({}, userLogin)),
   ),
   screenerDoor(
     "screener_presets_create",
@@ -401,8 +396,8 @@ export interface ScreenerOperation {
   definition: ScreenerDoorDefinition;
 }
 
-export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
-  SCREENER_DOOR_DEFINITIONS.map((definition) => {
+export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = SCREENER_DOOR_DEFINITIONS.map(
+  (definition) => {
     const name = `screener_${definition.operation}` as ScreenerOperationName;
     const access = SCREENER_OPERATION_ACCESS[name];
     return {
@@ -412,15 +407,9 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
       path: definition.path,
       resource: definition.resource as ResourceDecl,
       summary: definition.description,
-      ...(definition.schema.input.params
-        ? { requestParams: definition.schema.input.params }
-        : {}),
-      ...(definition.schema.input.query
-        ? { requestQuery: definition.schema.input.query }
-        : {}),
-      ...(definition.schema.input.body
-        ? { requestBody: definition.schema.input.body }
-        : {}),
+      ...(definition.schema.input.params ? { requestParams: definition.schema.input.params } : {}),
+      ...(definition.schema.input.query ? { requestQuery: definition.schema.input.query } : {}),
+      ...(definition.schema.input.body ? { requestBody: definition.schema.input.body } : {}),
       responseSchema: definition.schema.output as z.ZodTypeAny,
       ...(definition.schema.successStatus
         ? { successStatus: definition.schema.successStatus }
@@ -431,7 +420,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
       ...(definition.schema.binary ? { binary: true } : {}),
       definition,
     };
-  });
+  },
+);
 
 /** The generated catalogue: a view of the definitions, never hand-kept. */
 export function screenerCatalogue() {
@@ -555,8 +545,6 @@ async function readJsonBody(
   }
   return (body ?? {}) as Record<string, unknown>;
 }
-
-
 
 /**
  * The screener door: feature gate, authenticate once, then

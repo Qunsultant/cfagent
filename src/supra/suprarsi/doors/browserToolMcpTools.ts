@@ -14,10 +14,7 @@ import type { z } from "zod";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import { defineDoor, doorMcpToolMetadata } from "@supra/via/define-door";
-import {
-  registerDoors,
-  type AnyDoorDeclaration,
-} from "@supra/via";
+import { registerDoors, type AnyDoorDeclaration } from "@supra/via";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import {
@@ -66,18 +63,21 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: BrowserSnapTransactionInputSchema } },
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     audit: { event: "browser_snap_transaction" },
-    service: { name: "suprarsi.browser_snap_transaction", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "browser_snap_transaction");
-      const result = await sendTransactionSnapViaDoor(context.env, actingLogin, input);
-      context.audit("browser_snap_transaction", "mcp", {
-        actingLogin: actingLogin ?? null,
-        transactionId: input.transaction.transactionId,
-        symbol: input.transaction.symbol,
-        success: result.success,
-      });
-      return result;
-    } },
+    service: {
+      name: "suprarsi.browser_snap_transaction",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "browser_snap_transaction");
+        const result = await sendTransactionSnapViaDoor(context.env, actingLogin, input);
+        context.audit("browser_snap_transaction", "mcp", {
+          actingLogin: actingLogin ?? null,
+          transactionId: input.transaction.transactionId,
+          symbol: input.transaction.symbol,
+          success: result.success,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -91,17 +91,20 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: BrowserCapturePageInputSchema } },
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     audit: { event: "browser_capture_page" },
-    service: { name: "suprarsi.browser_capture_page", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "browser_capture_page");
-      const result = await capturePageSnapshotViaDoor(context.env, actingLogin, input);
-      context.audit("browser_capture_page", "mcp", {
-        actingLogin: actingLogin ?? null,
-        url: input.url,
-        success: result.success,
-      });
-      return result;
-    } },
+    service: {
+      name: "suprarsi.browser_capture_page",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "browser_capture_page");
+        const result = await capturePageSnapshotViaDoor(context.env, actingLogin, input);
+        context.audit("browser_capture_page", "mcp", {
+          actingLogin: actingLogin ?? null,
+          url: input.url,
+          success: result.success,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -115,19 +118,22 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: BrowserScrapeTablesInputSchema } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "browser_scrape_tables" },
-    service: { name: "suprarsi.browser_scrape_tables", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "browser_scrape_tables");
-      const result = await scrapePageTablesViaDoor(context.env, actingLogin, input.url);
-      context.audit("browser_scrape_tables", "mcp", {
-        actingLogin: actingLogin ?? null,
-        url: input.url,
-        success: result.success,
-        screenshotKind: result.screenshotKind ?? null,
-        tables: result.tables?.length ?? 0,
-      });
-      return result;
-    } },
+    service: {
+      name: "suprarsi.browser_scrape_tables",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "browser_scrape_tables");
+        const result = await scrapePageTablesViaDoor(context.env, actingLogin, input.url);
+        context.audit("browser_scrape_tables", "mcp", {
+          actingLogin: actingLogin ?? null,
+          url: input.url,
+          success: result.success,
+          screenshotKind: result.screenshotKind ?? null,
+          tables: result.tables?.length ?? 0,
+        });
+        return result;
+      },
+    },
   }),
 ];
 
@@ -144,15 +150,16 @@ export const SUPRARSI_BROWSER_OPERATIONS: readonly SupraRsiBrowserOperation[] =
   SUPRARSI_BROWSER_DOORS.map((door) => ({
     name: door.mcpName,
     description: door.description,
-    scope: ("scope" in door.auth ? door.auth.scope : "mcp:read") as SupraRsiBrowserOperation["scope"],
+    scope: ("scope" in door.auth
+      ? door.auth.scope
+      : "mcp:read") as SupraRsiBrowserOperation["scope"],
     executionMode: "sync" as const,
     inputSchema: door.inputSchema as unknown as z.ZodType,
     execute: (input: unknown, context: McpToolContext) =>
       door.handler(door.inputSchema.parse(input ?? {}) as never, context),
   }));
 
-export const SUPRARSI_BROWSER_MCP_TOOL_METADATA =
-  doorMcpToolMetadata(SUPRARSI_BROWSER_DOORS);
+export const SUPRARSI_BROWSER_MCP_TOOL_METADATA = doorMcpToolMetadata(SUPRARSI_BROWSER_DOORS);
 
 export function isSupraRsiBrowserTool(name: string): boolean {
   return SUPRARSI_BROWSER_DOORS.some((door) => door.mcpName === name);

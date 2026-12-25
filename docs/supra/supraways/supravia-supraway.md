@@ -467,7 +467,7 @@ Auth declared fail-closed (no default; public needs a reason),
 HITL and execution mode copied verbatim, credentials stay
 SupraSec, audit forwarded exactly once, one OTEL span per call.
 The same declaration feeds the SupraReg generated catalogue.
-Enforcement: `tests/framework_door_middleware_8167.test.ts`
+Enforcement: `tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts`
 (derived invariant — `registerTool` outside the wrapper only
 shrinks; end state zero).
 

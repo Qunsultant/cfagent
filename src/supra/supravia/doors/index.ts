@@ -42,8 +42,4 @@ export {
   type GatewayOperation,
   type GatewayRegistrarDeps,
 } from "./gatewayRegistrar";
-export const SUPRAVIA_DOORS = [
-  "defineDoor",
-  "registerDoors",
-  "registerGatewayOperations",
-] as const;
+export const SUPRAVIA_DOORS = ["defineDoor", "registerDoors", "registerGatewayOperations"] as const;

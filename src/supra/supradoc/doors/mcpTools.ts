@@ -22,16 +22,9 @@ import {
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { supraDocMcpDoor } from "./index";
-import {
-  SupraDocGenerateMcpInput,
-  SupraDocGetInput,
-  SupraDocListInput,
-} from "./schema";
+import { SupraDocGenerateMcpInput, SupraDocGetInput, SupraDocListInput } from "./schema";
 
-async function recordDoorHop(
-  context: McpToolContext,
-  toolName: string,
-): Promise<void> {
+async function recordDoorHop(context: McpToolContext, toolName: string): Promise<void> {
   const child = childContextOfTraceparent(context.traceparent?.());
   if (!child) return;
   await recordTraceHopBestEffort(context.env, {
@@ -74,8 +67,7 @@ export const SUPRADOC_DOORS: readonly AnyDoorDeclaration[] = [
     mcpName: "list_report_assets",
     method: "get",
     path: "/api/v2/supradoc/assets",
-    description:
-      "List acting user's SupraDoc report assets, owner-scoped. Direct in-process.",
+    description: "List acting user's SupraDoc report assets, owner-scoped. Direct in-process.",
     schema: { input: { tool: SupraDocListInput } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "list_report_assets" },
@@ -88,8 +80,7 @@ export const SUPRADOC_DOORS: readonly AnyDoorDeclaration[] = [
     mcpName: "get_report_asset",
     method: "get",
     path: "/api/v2/supradoc/assets/{key}",
-    description:
-      "Get one SupraDoc report asset by key, owner-scoped. Direct in-process.",
+    description: "Get one SupraDoc report asset by key, owner-scoped. Direct in-process.",
     schema: { input: { tool: SupraDocGetInput } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "get_report_asset" },
@@ -107,7 +98,10 @@ export const SUPRADOC_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: SupraDocGenerateMcpInput } },
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     audit: { event: "generate_report_asset" },
-    service: { name: "supradoc.generate_report_asset", execute: handlerFor("generate_report_asset") },
+    service: {
+      name: "supradoc.generate_report_asset",
+      execute: handlerFor("generate_report_asset"),
+    },
   }),
 ];
 
@@ -120,8 +114,8 @@ export interface SupraDocMcpOperation {
   execute: (input: unknown, context: McpToolContext) => Promise<unknown>;
 }
 
-export const SUPRADOC_MCP_OPERATIONS: readonly SupraDocMcpOperation[] =
-  SUPRADOC_DOORS.map((door) => ({
+export const SUPRADOC_MCP_OPERATIONS: readonly SupraDocMcpOperation[] = SUPRADOC_DOORS.map(
+  (door) => ({
     name: door.mcpName,
     description: door.description,
     scope: ("scope" in door.auth ? door.auth.scope : "mcp:read") as SupraDocMcpOperation["scope"],
@@ -129,15 +123,15 @@ export const SUPRADOC_MCP_OPERATIONS: readonly SupraDocMcpOperation[] =
     inputSchema: door.inputSchema as unknown as z.ZodType,
     execute: (input: unknown, context: McpToolContext) =>
       door.handler(door.inputSchema.parse(input ?? {}) as never, context),
-  }));
+  }),
+);
 
 /** Back-compat name for existing consumers/tests; same operations. */
 export const supraDocMcpTools = SUPRADOC_MCP_OPERATIONS.map((op) => ({
   name: op.name,
   description: op.description,
   zodSchema: op.inputSchema,
-  execute: (input: Record<string, unknown>, context: McpToolContext) =>
-    op.execute(input, context),
+  execute: (input: Record<string, unknown>, context: McpToolContext) => op.execute(input, context),
 }));
 
 export const SUPRADOC_MCP_TOOL_METADATA = doorMcpToolMetadata(SUPRADOC_DOORS);

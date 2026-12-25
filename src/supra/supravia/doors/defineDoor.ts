@@ -97,8 +97,7 @@ export interface DoorSchema<I = unknown, O = unknown> {
  * admitted — declared here once, enforced at both doors.
  */
 export type DoorPermission = (
-  | { scope: McpScope; mode: "session" }
-  | { public: true; reason: string }
+  { scope: McpScope; mode: "session" } | { public: true; reason: string }
 ) & {
   hitl: DoorHitl;
   persona?: string;
@@ -107,9 +106,7 @@ export type DoorPermission = (
 };
 
 /** Back-compat name for the permission's auth axis (derived). */
-export type DoorAuth =
-  | { scope: McpScope; mode: "session" }
-  | { public: true; reason: string };
+export type DoorAuth = { scope: McpScope; mode: "session" } | { public: true; reason: string };
 
 /** Named service entry the gateway dispatches to. */
 export interface DoorService<I = unknown, O = unknown, C = McpToolContext> {
@@ -153,8 +150,11 @@ export interface DoorDefinitionInput<I = unknown, O = unknown, C = McpToolContex
  * outputSchema/handler are computed by defineDoor from the
  * declaration — consumers read them, nobody writes them.
  */
-export interface DoorDeclaration<I = unknown, O = unknown, C = McpToolContext>
-  extends DoorDefinitionInput<I, O, C> {
+export interface DoorDeclaration<
+  I = unknown,
+  O = unknown,
+  C = McpToolContext,
+> extends DoorDefinitionInput<I, O, C> {
   /** Immutable generated identity: api_<slug>_<operation>. */
   readonly operationId: string;
   readonly apiName: string;
@@ -172,11 +172,10 @@ export interface DoorDeclaration<I = unknown, O = unknown, C = McpToolContext>
 }
 
 /** Erased existential for heterogeneous door lists (no any/never). */
-export interface AnyDoorDeclaration
-  extends Omit<
-    DoorDeclaration<unknown, unknown, McpToolContext>,
-    "schema" | "service" | "handler" | "inputSchema" | "outputSchema"
-  > {
+export interface AnyDoorDeclaration extends Omit<
+  DoorDeclaration<unknown, unknown, McpToolContext>,
+  "schema" | "service" | "handler" | "inputSchema" | "outputSchema"
+> {
   schema: DoorSchema;
   service: DoorService<never, unknown, McpToolContext>;
   inputSchema: z.ZodTypeAny;
@@ -281,10 +280,8 @@ export function defineDoor<I, O, C = McpToolContext>(
     throw new DoorDeclarationError(`door declaration: audit.event is required (${where})`);
   }
 
-  const apiName =
-    declaration.apiName ?? `api_${declaration.slug}_${declaration.operation}`;
-  const mcpName =
-    declaration.mcpName ?? `mcp_${declaration.slug}_${declaration.operation}`;
+  const apiName = declaration.apiName ?? `api_${declaration.slug}_${declaration.operation}`;
+  const mcpName = declaration.mcpName ?? `mcp_${declaration.slug}_${declaration.operation}`;
   const permission = declaration.permission;
   const auth: DoorAuth =
     "public" in permission
@@ -293,8 +290,7 @@ export function defineDoor<I, O, C = McpToolContext>(
   const scope: DoorCatalogueScope =
     "public" in permission || permission.scope === "mcp:read" ? "read" : "write";
   const input = declaration.schema.input;
-  const inputSchema =
-    input.tool ?? input.body ?? input.query ?? input.params ?? z.strictObject({});
+  const inputSchema = input.tool ?? input.body ?? input.query ?? input.params ?? z.strictObject({});
 
   const definition: DoorDeclaration<I, O, C> = {
     ...declaration,
@@ -354,7 +350,12 @@ export function doorOperationDeclaration(door: AnyDoorDeclaration) {
  */
 export function doorMcpToolMetadata(
   doors: readonly AnyDoorDeclaration[],
-): { name: string; scope: "mcp:read" | "mcp:write"; executionMode: DoorExecution; description: string }[] {
+): {
+  name: string;
+  scope: "mcp:read" | "mcp:write";
+  executionMode: DoorExecution;
+  description: string;
+}[] {
   return doors.map((door) => ({
     name: door.mcpName,
     scope: door.scope === "read" ? ("mcp:read" as const) : ("mcp:write" as const),

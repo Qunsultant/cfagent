@@ -19,10 +19,7 @@ import type { z } from "zod";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import { defineDoor, doorMcpToolMetadata } from "@supra/via/define-door";
-import {
-  registerDoors,
-  type AnyDoorDeclaration,
-} from "@supra/via/doors";
+import { registerDoors, type AnyDoorDeclaration } from "@supra/via/doors";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { resolveTenantBrokerSelection } from "../../../services/tenantProviders";
@@ -99,25 +96,28 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: ProposeStockTradeInputSchema } },
     permission: { scope: "mcp:trade", mode: "session", hitl: "none" },
     audit: { event: "propose_stock_trade" },
-    service: { name: "supraexe.propose_stock_trade", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "propose_stock_trade");
-      const provider = await providerFor(context, input.provider);
-      const result = await proposeStockTradeViaDoor(
-        context.env,
-        actingLogin,
-        provider ? { ...input, provider } : input,
-      );
-      context.audit("propose_stock_trade", "mcp", {
-        actingLogin: actingLogin ?? null,
-        symbol: input.symbol,
-        action: input.action,
-        quantity: input.quantity,
-        status: result.status,
-        orderId: result.proposal?.orderId ?? null,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.propose_stock_trade",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "propose_stock_trade");
+        const provider = await providerFor(context, input.provider);
+        const result = await proposeStockTradeViaDoor(
+          context.env,
+          actingLogin,
+          provider ? { ...input, provider } : input,
+        );
+        context.audit("propose_stock_trade", "mcp", {
+          actingLogin: actingLogin ?? null,
+          symbol: input.symbol,
+          action: input.action,
+          quantity: input.quantity,
+          status: result.status,
+          orderId: result.proposal?.orderId ?? null,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -131,26 +131,29 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: ProposeOptionsTradeInputSchema } },
     permission: { scope: "mcp:trade", mode: "session", hitl: "none" },
     audit: { event: "propose_options_trade" },
-    service: { name: "supraexe.propose_options_trade", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "propose_options_trade");
-      const provider = await providerFor(context, input.provider);
-      const result = await proposeOptionsTradeViaDoor(
-        context.env,
-        actingLogin,
-        provider ? { ...input, provider } : input,
-      );
-      context.audit("propose_options_trade", "mcp", {
-        actingLogin: actingLogin ?? null,
-        symbol: input.symbol,
-        action: input.action,
-        quantity: input.quantity,
-        legs: input.optionLegs.length,
-        status: result.status,
-        orderId: result.proposal?.orderId ?? null,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.propose_options_trade",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "propose_options_trade");
+        const provider = await providerFor(context, input.provider);
+        const result = await proposeOptionsTradeViaDoor(
+          context.env,
+          actingLogin,
+          provider ? { ...input, provider } : input,
+        );
+        context.audit("propose_options_trade", "mcp", {
+          actingLogin: actingLogin ?? null,
+          symbol: input.symbol,
+          action: input.action,
+          quantity: input.quantity,
+          legs: input.optionLegs.length,
+          status: result.status,
+          orderId: result.proposal?.orderId ?? null,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -165,17 +168,20 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: GetTradingAccountsInputSchema } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "get_trading_accounts" },
-    service: { name: "supraexe.get_trading_accounts", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "get_trading_accounts");
-      const provider = await providerFor(context, input.provider);
-      const result = await getTradingAccountsViaDoor(context.env, actingLogin, provider);
-      context.audit("get_trading_accounts", "mcp", {
-        actingLogin: actingLogin ?? null,
-        provider: provider ?? null,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.get_trading_accounts",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "get_trading_accounts");
+        const provider = await providerFor(context, input.provider);
+        const result = await getTradingAccountsViaDoor(context.env, actingLogin, provider);
+        context.audit("get_trading_accounts", "mcp", {
+          actingLogin: actingLogin ?? null,
+          provider: provider ?? null,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -190,22 +196,25 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: GetTradingPositionsInputSchema } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "get_trading_positions" },
-    service: { name: "supraexe.get_trading_positions", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "get_trading_positions");
-      const provider = await providerFor(context, input.provider);
-      const result = await getTradingPositionsViaDoor(
-        context.env,
-        actingLogin,
-        provider ? { ...input, provider } : input,
-      );
-      context.audit("get_trading_positions", "mcp", {
-        actingLogin: actingLogin ?? null,
-        accountKey: input.accountKey ?? null,
-        provider: provider ?? null,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.get_trading_positions",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "get_trading_positions");
+        const provider = await providerFor(context, input.provider);
+        const result = await getTradingPositionsViaDoor(
+          context.env,
+          actingLogin,
+          provider ? { ...input, provider } : input,
+        );
+        context.audit("get_trading_positions", "mcp", {
+          actingLogin: actingLogin ?? null,
+          accountKey: input.accountKey ?? null,
+          provider: provider ?? null,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -220,22 +229,25 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: GetTradingQuoteInputSchema } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "get_trading_quote" },
-    service: { name: "supraexe.get_trading_quote", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "get_trading_quote");
-      const provider = await providerFor(context, input.provider);
-      const result = await getTradingQuoteViaDoor(
-        context.env,
-        actingLogin,
-        provider ? { ...input, provider } : input,
-      );
-      context.audit("get_trading_quote", "mcp", {
-        actingLogin: actingLogin ?? null,
-        symbol: input.symbol,
-        provider: provider ?? null,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.get_trading_quote",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "get_trading_quote");
+        const provider = await providerFor(context, input.provider);
+        const result = await getTradingQuoteViaDoor(
+          context.env,
+          actingLogin,
+          provider ? { ...input, provider } : input,
+        );
+        context.audit("get_trading_quote", "mcp", {
+          actingLogin: actingLogin ?? null,
+          symbol: input.symbol,
+          provider: provider ?? null,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -249,23 +261,26 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: StartTradeApprovalInputSchema } },
     permission: { scope: "mcp:trade", mode: "session", hitl: "approval" },
     audit: { event: "start_trade_approval" },
-    service: { name: "supraexe.start_trade_approval", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "start_trade_approval");
-      const result = await startTradeApprovalViaDoor(
-        context.env,
-        actingLogin,
-        input,
-        context.traceparent?.(),
-      );
-      context.audit("start_trade_approval", "mcp", {
-        actingLogin: actingLogin ?? null,
-        orderId: input.orderId,
-        workflowId: result.workflowId,
-        status: result.status,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.start_trade_approval",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "start_trade_approval");
+        const result = await startTradeApprovalViaDoor(
+          context.env,
+          actingLogin,
+          input,
+          context.traceparent?.(),
+        );
+        context.audit("start_trade_approval", "mcp", {
+          actingLogin: actingLogin ?? null,
+          orderId: input.orderId,
+          workflowId: result.workflowId,
+          status: result.status,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -279,18 +294,21 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: DecideTradeApprovalInputSchema } },
     permission: { scope: "mcp:trade", mode: "session", hitl: "approval" },
     audit: { event: "decide_trade_approval" },
-    service: { name: "supraexe.decide_trade_approval", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "decide_trade_approval");
-      const result = await decideTradeApprovalViaDoor(context.env, actingLogin, input);
-      context.audit("decide_trade_approval", "mcp", {
-        actingLogin: actingLogin ?? null,
-        workflowId: input.workflowId,
-        decision: input.decision,
-        delivered: result.delivered,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.decide_trade_approval",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "decide_trade_approval");
+        const result = await decideTradeApprovalViaDoor(context.env, actingLogin, input);
+        context.audit("decide_trade_approval", "mcp", {
+          actingLogin: actingLogin ?? null,
+          workflowId: input.workflowId,
+          decision: input.decision,
+          delivered: result.delivered,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -305,17 +323,20 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: GetTradeApprovalStatusInputSchema } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
     audit: { event: "get_trade_approval_status" },
-    service: { name: "supraexe.get_trade_approval_status", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "get_trade_approval_status");
-      const result = await getTradeApprovalStatusViaDoor(context.env, actingLogin, input);
-      context.audit("get_trade_approval_status", "mcp", {
-        actingLogin: actingLogin ?? null,
-        workflowId: input.workflowId,
-        status: result.status,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.get_trade_approval_status",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "get_trade_approval_status");
+        const result = await getTradeApprovalStatusViaDoor(context.env, actingLogin, input);
+        context.audit("get_trade_approval_status", "mcp", {
+          actingLogin: actingLogin ?? null,
+          workflowId: input.workflowId,
+          status: result.status,
+        });
+        return result;
+      },
+    },
   }),
   defineDoor({
     ...base,
@@ -329,18 +350,21 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
     schema: { input: { tool: SlackSendPreTradeApprovalInputSchema } },
     permission: { scope: "mcp:trade", mode: "session", hitl: "approval" },
     audit: { event: "slack_send_pre_trade_approval" },
-    service: { name: "supraexe.slack_send_pre_trade_approval", execute: async (input, context) => {
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "slack_send_pre_trade_approval", "SlackAgent");
-      const result = await sendPreTradeApprovalTicketViaDoor(context.env, actingLogin, input);
-      context.audit("slack_send_pre_trade_approval", "mcp", {
-        actingLogin: actingLogin ?? null,
-        orderId: result.orderId,
-        symbol: input.draft.symbol,
-        success: result.success,
-      });
-      return result;
-    } },
+    service: {
+      name: "supraexe.slack_send_pre_trade_approval",
+      execute: async (input, context) => {
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "slack_send_pre_trade_approval", "SlackAgent");
+        const result = await sendPreTradeApprovalTicketViaDoor(context.env, actingLogin, input);
+        context.audit("slack_send_pre_trade_approval", "mcp", {
+          actingLogin: actingLogin ?? null,
+          orderId: result.orderId,
+          symbol: input.draft.symbol,
+          success: result.success,
+        });
+        return result;
+      },
+    },
   }),
 ];
 
@@ -353,17 +377,15 @@ export interface TradingOperation {
   execute: (input: unknown, context: McpToolContext) => Promise<unknown>;
 }
 
-export const TRADING_OPERATIONS: readonly TradingOperation[] = TRADING_DOORS.map(
-  (door) => ({
-    name: door.mcpName,
-    description: door.description,
-    scope: ("scope" in door.auth ? door.auth.scope : "mcp:read") as TradingOperation["scope"],
-    executionMode: door.execution,
-    inputSchema: door.inputSchema as unknown as z.ZodType,
-    execute: (input: unknown, context: McpToolContext) =>
-      door.handler(door.inputSchema.parse(input ?? {}) as never, context),
-  }),
-);
+export const TRADING_OPERATIONS: readonly TradingOperation[] = TRADING_DOORS.map((door) => ({
+  name: door.mcpName,
+  description: door.description,
+  scope: ("scope" in door.auth ? door.auth.scope : "mcp:read") as TradingOperation["scope"],
+  executionMode: door.execution,
+  inputSchema: door.inputSchema as unknown as z.ZodType,
+  execute: (input: unknown, context: McpToolContext) =>
+    door.handler(door.inputSchema.parse(input ?? {}) as never, context),
+}));
 
 export const TRADING_MCP_TOOL_METADATA = doorMcpToolMetadata(TRADING_DOORS);
 

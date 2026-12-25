@@ -498,7 +498,7 @@ Options Copilot doors declare with `defineDoor` and register
 through SupraVia `registerDoors` — no hand-rolled wrapper in the
 SupraRes home, gate/HITL/execution preserved verbatim, metadata
 and catalogue view derived from the declaration. Enforcement:
-`tests/framework_door_middleware_8167.test.ts`.
+`tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts`.
 
 ### Research executor way (#8468)
 
