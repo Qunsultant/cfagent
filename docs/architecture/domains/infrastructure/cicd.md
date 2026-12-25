@@ -409,7 +409,7 @@ green, and a missing required check fails closed (#8168).
 
 Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.
 
-Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
+Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `config/rules/qa/`), `npm run qa:mutation` (Stryker, `config/stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
 
 Generated mirrored tests (#8621): Policy Gate check (r) mechanically
 enforces owner direction 2026-12-25 — no new flat manual tests,
@@ -470,5 +470,17 @@ into `tests/supra/<capability>/<level>/` under check (r) / CISO
 #7772; root counts only shrink. No script is deprecated/archived
 without a proven better/faster successor — `reset-pristine` and
 `new-page` moved, not retired.
+
+Root folders/files (#8698): `.backstage/`, `infra/`, `policy/`,
+`rules/` and movable tool configs live under `config/`;
+`generated/` and the knip report under `src/generated/`;
+evaluation datasets under `src/data/evaluations/`, injection
+fixtures under `tests/evaluations/`; `specs/` under `docs/specs/`.
+`config/root-layout.json` is the externalized allowlist/residual
+registry; check (t) reads it from the trusted base, rejects new
+root files/top-level folders outside it, and residual root files
+move on touch. Residuals: `changelog.d/` + `e2e/` real-git
+renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
+eslint/playwright) via workflow GUI under CTO #8516.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
