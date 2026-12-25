@@ -379,5 +379,5 @@ Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report
 
 ## Residency slice 1 (#7800)
 
-V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, dedicated `@supra/doc/reports-surface` entry so React/Fluent stays out of the worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
+V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, `@supra/doc/client` entry per client-bundle boundary #8518, React/Fluent out of worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
