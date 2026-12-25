@@ -16,6 +16,7 @@
  * function (pinned by tests/research-boundary.test.ts). Research only.
  */
 
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { PortThink } from "../actors/thinkAdapter";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
 import {
@@ -33,17 +34,16 @@ import { isBrokerId, isTradingType } from "../trading";
 import { resolveResearchJobConfig } from "../config/researchJobConfig";
 import { createResearchStorePorts } from "../data/createResearchStorePorts";
 import { createResearchStorePortsFromD1 } from "../data/createResearchStoreD1Ports";
-import { createResearchTaskLedgerFromD1 } from "../data/createResearchTaskLedger";
+import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
-import type { ResearchStorePorts } from "../data/researchStorePorts";
+import type { ResearchSettingsPortAsync, ResearchStorePortsAsync } from "../data/researchStoreD1Ports";
 import {
   RESEARCH_CONFIG_DEFAULTS,
   loadResearchConfig,
   saveResearchConfig,
   type ResearchConfig,
-  type ResearchSettingsStore,
 } from "../services/researchConfig";
 import {
   runResearchPipeline,
@@ -75,6 +75,7 @@ import {
   researchTickDateKey,
 } from "../services/researchScheduleGuard";
 import {
+  DEFAULT_STALE_AFTER_MS,
   ResearchTaskLedger,
   type ResearchTask,
   type ResearchTaskEvaluation,
@@ -82,11 +83,11 @@ import {
 } from "../services/researchTaskLedger";
 import { currentResearchRunId } from "../services/researchTriggers";
 import {
-  DoSqliteUsageEventStore,
-  USAGE_EVENTS_RETENTION_MAX_AGE_DAYS,
-} from "../data/doSqliteUsageEventAdapter";
+  createUsageEventMirrorAdapter,
+  ensureUsageEventMirrorTables,
+} from "../data/createUsageEventMirrorPorts";
 import {
-  reconcileUsageEventsProjection,
+  reconcileUsageEventsFromD1Source,
   type ReconcileUsageEventsResult,
 } from "@supra/lin";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -125,10 +126,10 @@ function explicitResearchLogin(value: string | undefined | null): string | null 
 const RESEARCH_IDENTITY_REQUIRED =
   "Research run requires an explicit userLogin — runs are never attributed to a default identity (issue #2327).";
 
-const LATEST_KEY = "research:latest";
 const RESEARCH_PDF_KEY_PREFIX = "research:pdf:";
 const RESEARCH_PDF_LATEST_KEY = "research:pdf:latest";
-const HISTORY_KEY = "research:history";
+// Issue #8389: latest/history live in D1 research_runs (one home);
+// the DO KV copies (research:latest / research:history) are retired.
 const MAX_HISTORY = 20;
 
 export interface ResearchRunRequest {
@@ -201,6 +202,51 @@ export interface ResearchRunSummary {
   watchlist: number;
   rejected: number;
   summary: string;
+}
+
+/**
+ * Issue #8389 — tenant login encoded in the instance name
+ * (`research:<login>`), or null for run facets / retired default.
+ * Latest/history read D1 by this login; no identity, no rows.
+ */
+export function researchInstanceUserLogin(
+  name: string | undefined | null,
+): string | null {
+  if (typeof name !== "string" || !name.startsWith("research:")) return null;
+  return explicitResearchLogin(name.slice("research:".length));
+}
+
+/** Parse a D1 research_runs.report_json cell (string or object). */
+export function parseResearchReportJson(value: unknown): ResearchReport | null {
+  try {
+    const parsed =
+      typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    if (!parsed || typeof parsed !== "object") return null;
+    const report = parsed as ResearchReport;
+    return typeof report.runId === "string" && report.runId.length > 0
+      ? report
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** History summary derived from the stored report — the exact shape
+ *  the retired DO KV history copy carried. */
+export function researchRunSummaryFromReport(
+  report: ResearchReport,
+): ResearchRunSummary {
+  return {
+    runId: report.runId,
+    trigger: report.trigger,
+    userLogin: report.userLogin,
+    createdAt: report.createdAt,
+    rulesVersion: report.rulesVersion,
+    ideas: report.ideas?.length ?? 0,
+    watchlist: report.watchlist?.length ?? 0,
+    rejected: report.rejected?.length ?? 0,
+    summary: report.summary,
+  };
 }
 
 export class ResearchAgent extends PortThink {
@@ -302,7 +348,7 @@ export class ResearchAgent extends PortThink {
     };
   }
 
-  private researchPortsCache: ResearchStorePorts | null = null;
+  private researchPortsCache: ResearchStorePortsAsync | null = null;
 
   /**
    * Issue #2361 (#1976 step 4e): this agent's private tables behind
@@ -314,15 +360,16 @@ export class ResearchAgent extends PortThink {
    * touched from this class (the step-3a R-7 invariant, preserved
    * by construction and pinned in the 4e conformance suite).
    */
-  private researchPorts(): ResearchStorePorts {
+  private researchPorts(): ResearchStorePortsAsync {
     if (!this.researchPortsCache) {
-      this.researchPortsCache = createResearchStorePorts(this.ctx.storage.sql);
+      // #7530 DO-exit: D1 (AGENT_DB) only, fail-closed.
+      this.researchPortsCache = createResearchStorePorts(resolveAgentDbBinding(this.env));
     }
     return this.researchPortsCache;
   }
 
-  private ensureTables(): void {
-    this.researchPorts().ensureSchema();
+  private async ensureTables(): Promise<void> {
+    await this.researchPorts().ensureSchema();
   }
 
   /**
@@ -334,7 +381,7 @@ export class ResearchAgent extends PortThink {
    * (follow-up — scheduling state belongs to SupraTik, never to
    * a generic settings table or a DO).
    */
-  private discoveryMarkerStore(): ResearchSettingsStore {
+  private discoveryMarkerStore(): ResearchSettingsPortAsync {
     return this.researchPorts().settings;
   }
 
@@ -369,54 +416,67 @@ export class ResearchAgent extends PortThink {
     return saveResearchConfig(ports.settings, patch);
   }
 
-  /**
-   * Issue #7895 — the task ledger lives in D1 (`research_tasks`,
-   * SupraRec run-ledger contract). This agent delegates to the
-   * D1-backed ledger service; it owns no ledger state. AGENT_DB
-   * unbound fails closed with a named error — never a silent
-   * route back to the deprecated DO store.
-   */
-  private taskLedger(): ResearchTaskLedger {
-    const ledger = createResearchTaskLedgerFromD1(this.env);
-    if (!ledger) {
-      throw new BusinessError("research_task_ledger_d1_unbound", {
-        operation: "taskLedger",
-        detail:
-          "the research task ledger cannot run — the D1 ledger is unbound (no AGENT_DB binding); refusing rather than falling back to the DO store superseded by src/data/d1ResearchTaskLedgerAdapter.ts (#7895)",
-      });
-    }
-    return ledger;
+  /** Issue #577: ledger store over this agent's research_task_store table. */
+  private async taskLedger(): Promise<ResearchTaskLedger> {
+    await this.ensureTables();
+    // #7530: tasks port is async D1; ResearchTaskLedger (outside
+    // this set) still expects a sync store — async adaptation owed there.
+    return new ResearchTaskLedger(this.researchPorts().tasks as never);
   }
 
-  // Issue #7895 — no onStart override: nothing in onStart, any
-  // agent (owner direction 2026-12-17). Interrupted-task
-  // recovery is the bounded service sweep
-  // (researchTaskRecoverySweep.ts) on the SupraTik maintenance
-  // dispatch, never wake-triggered.
+  /**
+   * Cloudflare Agents lifecycle: reconcile durable work left by a
+   * prior incarnation (issue #2761, tracker #2708 A10). A fresh
+   * incarnation has executed nothing, so every active task-ledger
+   * record found at start belongs to a dead incarnation — that
+   * incarnation's runs were interrupted mid-flight and their
+   * records are recovered (marked interrupted) here, at first
+   * touch, instead of waiting for the orchestrator's #618 stale
+   * sweep to reach this instance. Recovery failure must never
+   * break agent start — a throw out of onStart is terminal for
+   * the instance — so it is logged, not propagated; the #618 sweep
+   * remains the backstop for anything this pass misses.
+   */
+  override async onStart(): Promise<void> {
+    try {
+      const recovered = await this.recoverInterruptedResearchTasks();
+      if (recovered.length > 0) {
+        structuredLog.warn("researchAgent.on_start_recovery_interrupted", {
+          message: `[ResearchAgent] Start-up recovery marked ${recovered.length} interrupted research task(s) as failed → escalated.`,
+          recoveredCount: recovered.length,
+        });
+      }
+    } catch (error) {
+      structuredLog.error("researchAgent.on_start_recovery_failed", {
+        message: "[ResearchAgent][onStart] Interrupted-run recovery failed:",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 
   /**
    * Issue #577 — durable task record for a delegated research run.
    * The orchestrator creates + begins a task before dispatch and
-   * completes/fails it afterwards; the record lives in D1.
+   * completes/fails it afterwards; the record lives with the work.
    */
   async createResearchTask(input: {
     trigger: "manual" | "scheduled";
     userLogin: string;
     idempotencyKey: string;
   }): Promise<{ task: ResearchTask; created: boolean }> {
-    return this.taskLedger().create(input);
+    return (await this.taskLedger()).create(input);
   }
 
   /** Claim + start a queued task (the coordinator begins the work). */
   async beginResearchTask(id: string): Promise<ResearchTask> {
-    const ledger = this.taskLedger();
-    await ledger.claim(id);
+    const ledger = await this.taskLedger();
+    ledger.claim(id);
     return ledger.start(id);
   }
 
   /** Issue #624: refresh a task's heartbeat during a long run. */
   async heartbeatResearchTask(id: string): Promise<ResearchTask> {
-    return this.taskLedger().heartbeat(id);
+    return (await this.taskLedger()).heartbeat(id);
   }
 
   async completeResearchTask(
@@ -427,7 +487,7 @@ export class ResearchAgent extends PortThink {
       evaluation: ResearchTaskEvaluation;
     }
   ): Promise<ResearchTask> {
-    return this.taskLedger().complete(id, outcome);
+    return (await this.taskLedger()).complete(id, outcome);
   }
 
   /** Fail a task; escalate=true leaves it in `escalated` for a human. */
@@ -436,75 +496,113 @@ export class ResearchAgent extends PortThink {
     error: string,
     escalate: boolean
   ): Promise<ResearchTask> {
-    const ledger = this.taskLedger();
-    const failed = await ledger.fail(id, error);
+    const ledger = await this.taskLedger();
+    const failed = ledger.fail(id, error);
     return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
   }
 
   async getResearchTask(id: string): Promise<ResearchTask | null> {
-    return this.taskLedger().get(id);
+    return (await this.taskLedger()).get(id);
   }
 
   async listResearchTasks(limit = 50): Promise<ResearchTask[]> {
-    return this.taskLedger().list(limit);
+    return (await this.taskLedger()).list(limit);
+  }
+
+  /** Issue #615 (R4): active research tasks whose heartbeat aged out. */
+  async findStaleResearchTasks(
+    staleAfterMs: number = DEFAULT_STALE_AFTER_MS
+  ): Promise<ResearchTask[]> {
+    return (await this.taskLedger()).findStale(staleAfterMs);
+  }
+
+  /** Issue #615 (R4): close stale research tasks as failed → escalated. */
+  async sweepStaleResearchTasks(
+    staleAfterMs: number = DEFAULT_STALE_AFTER_MS
+  ): Promise<ResearchTask[]> {
+    return (await this.taskLedger()).sweepStale(staleAfterMs);
   }
 
   /**
-   * Issue #3185 (bridge slice) — the retention prune's DO door
-   * for THIS (ResearchAgent) instance: deletes usage_events rows
-   * older than 365d. Driven by the OrchestratorAgent maintenance
-   * path, beside the research task-ledger sweep (#7895). Returns the deleted
-   * count. The D1 mirror prunes in the orchestrator's own leg.
+   * Issue #2761 (tracker #2708 A10): close every active research
+   * task as interrupted (failed → escalated, the interruption
+   * recorded in the task's history). Invoked by onStart, where an
+   * active record is orphaned by construction (see onStart); also
+   * callable directly. Never auto-reruns a run — the run may have
+   * partially happened, and persistRun may already have published
+   * its report before the orchestrator could complete the task,
+   * so re-dispatch would publish a second, divergent report for
+   * one delegated run (#615 doctrine); retry as a NEW run belongs
+   * to the caller/workflow layer. The ledger's idempotency slot
+   * is deliberately respected in both directions: an active
+   * record still dedupes a duplicate create, and once the record
+   * is terminal a later create under the same key starts fresh —
+   * recovery itself writes only through the ledger's guarded
+   * transitions.
    */
+  async recoverInterruptedResearchTasks(): Promise<ResearchTask[]> {
+    return (await this.taskLedger()).recoverInterrupted(
+      "interrupted: agent restarted before the run completed (start-up recovery)"
+    );
+  }
+
+  /** Issue #635: delete terminal task records past the retention tiers. */
+  async pruneExpiredResearchTasks(): Promise<string[]> {
+    return (await this.taskLedger()).pruneExpired();
+  }
+
+  /**
+   * #7530 DO-exit: usage-events doors read/write the one D1 store
+   * (agent_usage_events), fail-closed without AGENT_DB. There is
+   * no per-instance DO usage_events table and no fan-out twin.
+   */
+  private usageEventsStore() {
+    const adapter = createUsageEventMirrorAdapter(this.env);
+    if (!adapter) {
+      throw new BusinessError(
+        "Usage-events store unavailable: AGENT_DB is not bound (#7530)",
+      );
+    }
+    return adapter;
+  }
+
+  /** Retention prune: deletes D1 usage_events rows older than 365d. */
   async pruneUsageEvents(args?: { nowMs?: number }): Promise<number> {
     const nowMs = args?.nowMs ?? Date.now();
     const cutoffIso = new Date(
-      nowMs - USAGE_EVENTS_RETENTION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000,
+      nowMs - 365 * 24 * 60 * 60 * 1000,
     ).toISOString();
-    const store = new DoSqliteUsageEventStore(this.ctx.storage.sql as never);
-    return store.pruneBefore(cutoffIso);
+    const adapter = this.usageEventsStore();
+    await ensureUsageEventMirrorTables(adapter);
+    return adapter.pruneBefore(cutoffIso);
   }
 
-  /**
-   * Issue #3185 (bridge slice) — the DSAR erasure door for THIS
-   * (ResearchAgent) instance's usage_events rows. Called by the
-   * OrchestratorAgent's fan-out; the mirror is the
-   * orchestrator's leg, never this instance's.
-   */
+  /** DSAR erasure door for this login's D1 usage_events rows. */
   async eraseUsageEventsData(
     userLogin: string,
   ): Promise<{ deleted: number; residual: number }> {
-    const store = new DoSqliteUsageEventStore(this.ctx.storage.sql as never);
-    const deleted = store.deleteByUser(userLogin);
-    return { deleted, residual: store.countByUser(userLogin) };
+    const adapter = this.usageEventsStore();
+    await ensureUsageEventMirrorTables(adapter);
+    const deleted = await adapter.deleteByUser(userLogin);
+    return { deleted, residual: await adapter.countByUser(userLogin) };
   }
 
-  /** Issue #3185 (bridge slice) — the DSAR count door for this instance. */
+  /** DSAR count door for this login's D1 usage_events rows. */
   async countUsageEventsData(userLogin: string): Promise<number> {
-    const store = new DoSqliteUsageEventStore(this.ctx.storage.sql as never);
-    return store.countByUser(userLogin);
+    const adapter = this.usageEventsStore();
+    await ensureUsageEventMirrorTables(adapter);
+    return adapter.countByUser(userLogin);
   }
 
-  /**
-   * Issue #3185 (bridge slice) — the sweep carrier's DO door for
-   * THIS (ResearchAgent) instance's usage_events rows. Called by
-   * the OrchestratorAgent's reconcile fan-out; the mirror prune
-   * is the orchestrator leg's (pruneMirror:false), never this
-   * instance's. Returns this instance's counts only — the
-   * orchestrator merges them.
-   */
+  /** Reconcile sweep over the D1 store (stamp repair + prune). */
   async reconcileUsageEventsProjection(args: {
     limit?: number;
-    /** The mirror provenance label — the orchestrator fan-out passes research:<login>. */
     sourceInstance: string;
   }): Promise<ReconcileUsageEventsResult> {
-    return reconcileUsageEventsProjection({
-      env: this.env,
-      sql: this.ctx.storage.sql as never,
-      sourceInstance: args.sourceInstance,
+    void args.sourceInstance;
+    return reconcileUsageEventsFromD1Source(this.env, {
       limit: args?.limit,
       nowMs: Date.now(),
-      pruneMirror: false,
     });
   }
 
@@ -554,7 +652,8 @@ export class ResearchAgent extends PortThink {
     req: ResearchRunRequest,
     config: ResearchConfig,
   ) {      const historyDeps = await resolveYahooHistoryDeps({
-        sql: this.ctx.storage.sql,
+        configPort: (await buildDataProviderPorts(this.env)).config,
+        capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin,
         blobStorage: this.ctx.storage,
@@ -569,7 +668,8 @@ export class ResearchAgent extends PortThink {
       let universeDeps: NasdaqUniverseDeps | undefined;
       try {
         const universeBundle = await nasdaqUniverseRouteBundle({
-          sql: this.ctx.storage.sql,
+          configPort: (await buildDataProviderPorts(this.env)).config,
+          capturePort: (await buildDataProviderPorts(this.env)).captures,
           storage: this.ctx.storage,
           env: this.env,
           userLogin: userLogin,
@@ -611,7 +711,7 @@ export class ResearchAgent extends PortThink {
   async runFeedStage(req: ResearchRunRequest): Promise<ResearchFeedStageOutput> {
     const userLogin = explicitResearchLogin(req.userLogin);
     if (!userLogin) throw new Error(RESEARCH_IDENTITY_REQUIRED);
-    this.ensureTables();
+    await this.ensureTables();
     const config = await this.loadResearchConfigAsync();
     const provider = await this.buildProvider(userLogin, req, config);
     return runFeedStagePipeline({ provider }, config, {
@@ -630,7 +730,7 @@ export class ResearchAgent extends PortThink {
   ): Promise<ResearchEnrichStageOutput> {
     const userLogin = explicitResearchLogin(req.userLogin);
     if (!userLogin) throw new Error(RESEARCH_IDENTITY_REQUIRED);
-    this.ensureTables();
+    await this.ensureTables();
     const config = await this.loadResearchConfigAsync();
     const provider = await this.buildProvider(userLogin, req, config);
     return runEnrichStagePipeline({ provider }, config, feed, {
@@ -713,7 +813,7 @@ export class ResearchAgent extends PortThink {
       return { success: false, report: null, error: RESEARCH_IDENTITY_REQUIRED };
     }
     try {
-      this.ensureTables();
+      await this.ensureTables();
       let config = await this.loadResearchConfigAsync();
       if (req.configOverride) {
         const merged = await this.saveResearchConfigAsync(req.configOverride);
@@ -819,12 +919,13 @@ export class ResearchAgent extends PortThink {
       };
     }
     try {
-      this.ensureTables();
+      await this.ensureTables();
       // Issue #1331: history resolution degrades to undefined deps
       // (honestly-null technicals) instead of failing the run — the
       // old yahooHistory contract. See resolveYahooHistoryDeps.
       const historyDeps = await resolveYahooHistoryDeps({
-        sql: this.ctx.storage.sql,
+        configPort: (await buildDataProviderPorts(this.env)).config,
+        capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin,
         blobStorage: this.ctx.storage,
@@ -839,7 +940,8 @@ export class ResearchAgent extends PortThink {
       let universeDeps: NasdaqUniverseDeps | undefined;
       try {
         const universeBundle = await nasdaqUniverseRouteBundle({
-          sql: this.ctx.storage.sql,
+          configPort: (await buildDataProviderPorts(this.env)).config,
+          capturePort: (await buildDataProviderPorts(this.env)).captures,
           storage: this.ctx.storage,
           env: this.env,
           userLogin: userLogin,
@@ -870,8 +972,8 @@ export class ResearchAgent extends PortThink {
         ivRank: req.ivRank ?? null,
         eventsBySymbol: req.eventsBySymbol,
       });
-      const created = persistDiscoveredGoals(
-        this.ctx.storage.sql,
+      const created = await persistDiscoveredGoals(
+        this.env,
         userLogin,
         out.proposals
       );
@@ -909,20 +1011,28 @@ export class ResearchAgent extends PortThink {
     const store = this.discoveryMarkerStore();
     const decision = shouldFireResearchTick(
       now,
-      store.get(RESEARCH_DISCOVERY_LAST_RUN_KEY),
+      await store.get(RESEARCH_DISCOVERY_LAST_RUN_KEY),
       resolveResearchJobConfig(this.env)
     );
     if (!decision.fire) return { fired: false, dateKey: decision.dateKey };
     const result = await this.runDiscovery({ ...req, trigger: "scheduled" });
     if (result.success) {
-      store.set(RESEARCH_DISCOVERY_LAST_RUN_KEY, researchTickDateKey(now));
+      await store.set(RESEARCH_DISCOVERY_LAST_RUN_KEY, researchTickDateKey(now));
     }
     return { fired: true, dateKey: decision.dateKey, result };
   }
 
-  async getLatest(): Promise<ResearchReport | null> {
+  async getLatest(userLogin?: string): Promise<ResearchReport | null> {
     try {
-      return (await this.ctx.storage.get<ResearchReport>(LATEST_KEY)) ?? null;
+      const login =
+        explicitResearchLogin(userLogin) ??
+        researchInstanceUserLogin(this.name);
+      if (!login) return null;
+      const values = await this.researchPorts().runs.listReportJsonValuesForUser(
+        login,
+        1,
+      );
+      return values.length === 0 ? null : parseResearchReportJson(values[0]);
     } catch {
       return null;
     }
@@ -941,8 +1051,8 @@ export class ResearchAgent extends PortThink {
     try {
       const { putReportPdf } = await import("@supra/doc/storage");
       const perRunKey = `${RESEARCH_PDF_KEY_PREFIX}${fileName}`;
-      await putReportPdf(this.env, this.ctx.storage, perRunKey, fileName, bytes);
-      await putReportPdf(this.env, this.ctx.storage, RESEARCH_PDF_LATEST_KEY, fileName, bytes);
+      await putReportPdf(this.env, perRunKey, fileName, bytes);
+      await putReportPdf(this.env, RESEARCH_PDF_LATEST_KEY, fileName, bytes);
       return perRunKey;
     } catch (err) {
       structuredLog.warn("researchAgent.store_research_pdf_failed", {
@@ -963,7 +1073,7 @@ export class ResearchAgent extends PortThink {
     try {
       const { getReportPdf } = await import("@supra/doc/storage");
       const key = pdfKey === "latest" ? RESEARCH_PDF_LATEST_KEY : pdfKey;
-      return await getReportPdf(this.env, this.ctx.storage, key);
+      return await getReportPdf(this.env, key);
     } catch {
       return null;
     }
@@ -1008,7 +1118,6 @@ export class ResearchAgent extends PortThink {
         () =>
           putReportPdf(
             this.env,
-            this.ctx.storage,
             key,
             researchReportFileName(report, "xlsx"),
             bytes,
@@ -1034,7 +1143,6 @@ export class ResearchAgent extends PortThink {
         () =>
           putReportPdf(
             this.env,
-            this.ctx.storage,
             key,
             researchReportFileName(report, "csv"),
             bytes,
@@ -1067,7 +1175,7 @@ export class ResearchAgent extends PortThink {
     try {
       const { fetchSupraDocArtifact } = await import("@supra/doc");
       const found = await fetchSupraDocArtifact(
-        { env: this.env, storage: this.ctx.storage },
+        { env: this.env },
         key,
       );
       return found ? { bytes: found.bytes, fileName: found.fileName } : null;
@@ -1087,7 +1195,7 @@ export class ResearchAgent extends PortThink {
     try {
       const { fetchSupraDocArtifact } = await import("@supra/doc");
       const found = await fetchSupraDocArtifact(
-        { env: this.env, storage: this.ctx.storage },
+        { env: this.env },
         key,
       );
       return found ? { bytes: found.bytes, fileName: found.fileName } : null;
@@ -1132,7 +1240,8 @@ export class ResearchAgent extends PortThink {
       // must never zero the quote flags this method exists to raise.
       // See resolveYahooHistoryDeps.
       const historyDeps = await resolveYahooHistoryDeps({
-        sql: this.ctx.storage.sql,
+        configPort: (await buildDataProviderPorts(this.env)).config,
+        capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin: login,
         blobStorage: this.ctx.storage,
@@ -1147,7 +1256,8 @@ export class ResearchAgent extends PortThink {
       let universeDeps: NasdaqUniverseDeps | undefined;
       try {
         const universeBundle = await nasdaqUniverseRouteBundle({
-          sql: this.ctx.storage.sql,
+          configPort: (await buildDataProviderPorts(this.env)).config,
+          capturePort: (await buildDataProviderPorts(this.env)).captures,
           storage: this.ctx.storage,
           env: this.env,
           userLogin: login,
@@ -1207,9 +1317,20 @@ export class ResearchAgent extends PortThink {
     return flags;
   }
 
-  async getHistory(): Promise<ResearchRunSummary[]> {
+  async getHistory(userLogin?: string): Promise<ResearchRunSummary[]> {
     try {
-      return (await this.ctx.storage.get<ResearchRunSummary[]>(HISTORY_KEY)) ?? [];
+      const login =
+        explicitResearchLogin(userLogin) ??
+        researchInstanceUserLogin(this.name);
+      if (!login) return [];
+      const values = await this.researchPorts().runs.listReportJsonValuesForUser(
+        login,
+        MAX_HISTORY,
+      );
+      return values
+        .map(parseResearchReportJson)
+        .filter((r): r is ResearchReport => r !== null)
+        .map(researchRunSummaryFromReport);
     } catch {
       return [];
     }
@@ -1223,7 +1344,7 @@ export class ResearchAgent extends PortThink {
   async getTrackRecord(): Promise<import("../services/researchTrackRecord").TrackRecord> {
     const { buildTrackRecord } = await import("../services/researchTrackRecord");
     try {
-      this.ensureTables();
+      await this.ensureTables();
       const ports = this.researchPorts();
       const parse = (v: unknown): unknown => {
         if (typeof v !== "string") return null;
@@ -1234,8 +1355,8 @@ export class ResearchAgent extends PortThink {
         }
       };
       return buildTrackRecord(
-        ports.runs.listReportJsonValues().map(parse),
-        ports.evaluations.listEvaluationJsonValues().map(parse)
+        (await ports.runs.listReportJsonValues()).map(parse),
+        (await ports.evaluations.listEvaluationJsonValues()).map(parse)
       );
     } catch {
       return buildTrackRecord([], []);
@@ -1249,8 +1370,8 @@ export class ResearchAgent extends PortThink {
    */
   async evaluateRun(runId: string, userLogin?: string): Promise<ResearchEvaluation | null> {
     try {
-      this.ensureTables();
-      const raw = this.researchPorts().runs.getReportJsonValue(runId);
+      await this.ensureTables();
+      const raw = await this.researchPorts().runs.getReportJsonValue(runId);
       if (typeof raw !== "string") return null;
       const report = JSON.parse(raw) as ResearchReport;
       // Issue #2327: the evaluation is attributed to the caller when
@@ -1278,7 +1399,8 @@ export class ResearchAgent extends PortThink {
       // (honestly-null technicals) instead of failing the run — the
       // old yahooHistory contract. See resolveYahooHistoryDeps.
       const historyDeps = await resolveYahooHistoryDeps({
-        sql: this.ctx.storage.sql,
+        configPort: (await buildDataProviderPorts(this.env)).config,
+        capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin: login,
         blobStorage: this.ctx.storage,
@@ -1293,7 +1415,8 @@ export class ResearchAgent extends PortThink {
       let universeDeps: NasdaqUniverseDeps | undefined;
       try {
         const universeBundle = await nasdaqUniverseRouteBundle({
-          sql: this.ctx.storage.sql,
+          configPort: (await buildDataProviderPorts(this.env)).config,
+          capturePort: (await buildDataProviderPorts(this.env)).captures,
           storage: this.ctx.storage,
           env: this.env,
           userLogin: login,
@@ -1325,7 +1448,7 @@ export class ResearchAgent extends PortThink {
         config
       );
       const id = `eval_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      this.researchPorts().evaluations.insertEvaluation({
+      await this.researchPorts().evaluations.insertEvaluation({
         id,
         runId,
         evaluatedAt: evaluation.evaluatedAt,
@@ -1347,7 +1470,7 @@ export class ResearchAgent extends PortThink {
         // Issue #6935 (slice 6, D9) — pass env so the D1 post runs
         // first (the row is the record), and the source instance
         // so the mirror row names its origin.
-        await recordUsageEvent(this.ctx.storage.sql, {
+        await recordUsageEvent({
           userLogin: login,
           runId,
           category: "research_evaluation",
@@ -1437,12 +1560,11 @@ export class ResearchAgent extends PortThink {
     const evaluated: string[] = [];
     const failed: string[] = [];
     try {
-      this.ensureTables();
+      await this.ensureTables();
       const ports = this.researchPorts();
-      const runs = ports.runs.listRunRefs();
+      const runs = await ports.runs.listRunRefs();
       const evaluatedIds = new Set(
-        ports.evaluations
-          .listEvaluatedRunIds()
+        (await ports.evaluations.listEvaluatedRunIds())
           .filter((id): id is string => typeof id === "string")
       );
       const { selectRunsDueForEvaluation } = await import(
@@ -1472,22 +1594,9 @@ export class ResearchAgent extends PortThink {
 
   private async persistRun(report: ResearchReport): Promise<void> {
     try {
-      await this.ctx.storage.put(LATEST_KEY, report);
-      const history = await this.getHistory();
-      history.unshift({
-        runId: report.runId,
-        trigger: report.trigger,
-        userLogin: report.userLogin,
-        createdAt: report.createdAt,
-        rulesVersion: report.rulesVersion,
-        ideas: report.ideas.length,
-        watchlist: report.watchlist.length,
-        rejected: report.rejected.length,
-        summary: report.summary,
-      });
-      await this.ctx.storage.put(HISTORY_KEY, history.slice(0, MAX_HISTORY));
-
-      this.researchPorts().runs.replaceRun({
+      // Issue #8389: D1 research_runs is the one home for latest +
+      // history (derived on read); no DO KV copy is written.
+      await this.researchPorts().runs.replaceRun({
         runId: report.runId,
         trigger: report.trigger,
         userLogin: report.userLogin,

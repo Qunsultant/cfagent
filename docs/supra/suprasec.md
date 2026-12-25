@@ -23,7 +23,7 @@ decision travels in.
 |---|---|
 | Permission decisions, identity/access policy, credential references and custody | Adapters, data, execution context carriage |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Trust contract
 
@@ -106,19 +106,31 @@ declared. Threat detection and containment are incomplete.
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
   `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
-  platform-wide naming mechanism is #7843 / SupraVia #7845
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone service mode (#7781, extraction PR 3): the same doors
-  served alone by a dedicated service entry (own D1 with the security
-  tables, zero DO bindings, profile-gated compose service). SupraHub
-  consumes it behind a mode switch (`in-process` default; `standalone`
-  proxies security paths via the client port, fail-closed 503, plus
+- Standalone SecHub service (#7781, extraction PR 3): the same doors
+  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
+  own D1 `sechubdb` with the security tables, zero DO bindings,
+  `sechub` compose service). SupraHub consumes it behind the
+  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
+  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
+  Session resolution follows the same switch (#8463):
+  `authenticateRequest` in standalone mode resolves through the
+  existing `sessionRemoteVerdict` door (login created the session in
+  `sechubdb`, so the local store can never read it), fail-closed
+  named on transport failure, verdict mapped to `SessionData`
+  verbatim; a request already carrying the valid internal token is
+  on the authority side and resolves locally (no recursion). The
+  root `session_unreadable` redirect logs `core.session_unreadable`
+  with candidate count + reason class, and login verifies read-back
+  of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (caller resolution, execution context, MCP, PDP checks).
+  in-process (execution context, MCP, PDP checks);
+  see `docs/supra/hubs/sechub.md`.
 
 **Open:**
 
@@ -180,4 +192,15 @@ none is adopted by this record:
 - **Authentication**: Zitadel candidate; oauth4webapi + jose stay.
 
 
-SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+
+## SupraPub one-job wiring (#7884)
+
+Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_transaction_snap`) removed from `MCP_TOOL_SCOPES`; the operations live as SupraPub registry doors `pub_slack_*` under registry authz (#7884). Served MCP total 170.
+
+CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
+Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
+and slack_send_pre_trade_approval mcp:trade declared in
+mcpPermissionPorts for chat authorization and catalogue grouping.

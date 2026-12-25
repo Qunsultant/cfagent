@@ -86,15 +86,16 @@ import {
   UNIFIED_SCHEDULE_STATES,
   type UnifiedScheduleKind,
   type UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
-import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdapter";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
+import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   recordLedgerRun,
   mergeLedgerRuns,
 } from "../src/services/unifiedLedger";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   goalToRecord,
   recordToGoal,
@@ -250,7 +251,7 @@ describe("3123-P01 one ScheduleStore port (kinds/states census)", () => {
       "deleted",
     ]);
     expect(UNIFIED_SCHEDULES_TABLE).toBe("unified_schedules");
-    const port = source("src/data/unifiedSchedulePorts.ts");
+    const port = source("src/supra/supratik/ports/unifiedSchedulePorts.ts");
     for (const kind of UNIFIED_SCHEDULE_KINDS as readonly string[]) {
       expect(port.split(`"${kind}"`).length - 1).toBe(1);
     }
@@ -260,7 +261,7 @@ describe("3123-P01 one ScheduleStore port (kinds/states census)", () => {
   });
 });
 
-describe("3123-P02 store round-trip (in-memory + DO SQLite)", () => {
+describe("3123-P02 store round-trip (in-memory + D1)", () => {
   it("round-trips every kind through both adapters with kind/state reads", async () => {
     for (const makeStore of [
       () => new InMemoryUnifiedScheduleStore(),
@@ -283,15 +284,16 @@ describe("3123-P02 store round-trip (in-memory + DO SQLite)", () => {
       expect(await store.remove("sched-2")).toBe(true);
       expect(await store.remove("sched-2")).toBe(false);
     }
-    const sql = new SqliteTestStorage();
-    const store = new SqlUnifiedScheduleStore(sql as never);
-    store.save(screenRecord());
-    store.save(goalRecord());
-    store.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
-    expect(store.get("sched-1")?.state).toBe("active");
-    expect(store.listByKind("goal").map((r) => r.id)).toEqual(["goal-1"]);
-    expect(store.listByState("paused").map((r) => r.id)).toEqual(["sched-2"]);
-    expect(store.list().map((r) => r.id).sort()).toEqual(["goal-1", "sched-1", "sched-2"]);
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const store = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await store.save(screenRecord());
+    await store.save(goalRecord());
+    await store.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
+    expect((await store.get("sched-1"))?.state).toBe("active");
+    expect((await store.listByKind("goal")).map((r) => r.id)).toEqual(["goal-1"]);
+    expect((await store.listByState("paused")).map((r) => r.id)).toEqual(["sched-2"]);
+    expect((await store.list()).map((r) => r.id).sort()).toEqual(["goal-1", "sched-1", "sched-2"]);
   });
 
   it("clearPaused deletes paused rows only — live definitions survive", async () => {
@@ -301,12 +303,13 @@ describe("3123-P02 store round-trip (in-memory + DO SQLite)", () => {
     await store.save(goalRecord());
     expect(await store.clearPaused()).toBe(1);
     expect((await store.list()).map((r) => r.id).sort()).toEqual(["goal-1", "sched-1"]);
-    const sql = new SqliteTestStorage();
-    const sqlStore = new SqlUnifiedScheduleStore(sql as never);
-    sqlStore.save(screenRecord());
-    sqlStore.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
-    expect(sqlStore.clearPaused()).toBe(1);
-    expect(sqlStore.list().map((r) => r.id)).toEqual(["sched-1"]);
+    const db = new FakeD1Database();
+    db.sqlite.exec("DELETE FROM unified_schedules");
+    const sqlStore = new D1UnifiedScheduleAdapter(createD1UnifiedScheduleDb(db as never));
+    await sqlStore.save(screenRecord());
+    await sqlStore.save(screenRecord({ id: "sched-2", state: "paused", pausedAt: isoNow() }));
+    expect(await sqlStore.clearPaused()).toBe(1);
+    expect((await sqlStore.list()).map((r) => r.id)).toEqual(["sched-1"]);
   });
 });
 
@@ -359,7 +362,7 @@ describe("3123-P03 pause is record state", () => {
     // home for unified_schedules, see 3123-P10). No other live
     // file may name the table.
     expect(liveSrcContaining("paused_schedules")).toEqual([
-      "src/data/schema/opshub/supratik.ts",
+      "src/data/drizzleSchema.ts",
       "src/privacy/privacyDsar.ts",
     ]);
   });
@@ -503,9 +506,9 @@ describe("3123-P05 one ledger write entry", () => {
     // the one entry; no `store.record(` on a JobRunRecordStore
     // survives outside unifiedLedger.ts itself.
     for (const file of [
-      "src/agents/orchestrator/scheduleCallbackRunRecords.ts",
-      "src/agents/orchestrator/scheduleWatchdog.ts",
-      "src/services/jobPipelineEngine.ts",
+      "src/supra/supratik/core/scheduleCallbackRunRecords.ts",
+      "src/supra/supratik/core/scheduleWatchdog.ts",
+      "src/supra/supraflo/core/jobPipelineEngine.ts",
     ]) {
       const body = source(file);
       expect(body).toContain("recordLedgerRun");
@@ -548,8 +551,10 @@ describe("3123-P06 one merged read", () => {
   });
 
   it("the panels use the one merged read and nothing else for run history", () => {
+    // #8371: the retired Schedules ledger is archived; its successor
+    // WorkflowRunsPanel reads the canonical /api/workflow-runs, and
+    // the remaining listAllRuns panels are these two.
     for (const panel of [
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/JobsPanel.tsx",
       "src/client/ScheduledGoalsPanel.tsx",
     ]) {
@@ -563,9 +568,9 @@ describe("3123-P06 one merged read", () => {
 
 describe("3123-P07 one management path", () => {
   it("both route families delegate to the unified service", () => {
-    expect(source("src/server/routes/handlers/schedules.ts")).toContain("unifiedScheduleManagement");
-    expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedStore()");
-    expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedRecordToListItem");
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).toContain("unifiedScheduleManagement");
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).not.toContain("pausedStore()");
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).not.toContain("pausedRecordToListItem");
     expect(source("src/supra/supratik/core/serviceTriggers.ts")).toContain("unifiedScheduleManagement");
   });
 
@@ -666,7 +671,7 @@ describe("3123-P10 before/after counts", () => {
     // the D1 move: migration 0092's DDL lives in the D1 catalogue
     // (src/data/schemaComponent/d1Catalogue.ts, table + index
     // entries), and the Drizzle mapping names the table
-    // (src/data/schema/opshub/supratik.ts, sqliteTable("unified_schedules")).
+    // (src/data/drizzleSchema.ts, sqliteTable("unified_schedules")).
     // 8 → 10.
     const literalHomes = liveSrcFiles()
       .filter((f) =>
@@ -677,13 +682,13 @@ describe("3123-P10 before/after counts", () => {
       "src/client/AdminQueueWipePanel.tsx",
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
-      "src/data/schema/opshub/supratik.ts",
-      "src/data/unifiedSchedulePorts.ts",
+      "src/data/drizzleSchema.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
     ]);
-    expect(source("src/data/doSqliteUnifiedScheduleAdapter.ts")).toContain(
+    expect(source("src/supra/supratik/ports/unifiedSchedulePorts.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",
     );
     // Zero live paused_schedules references outside the retention
@@ -692,11 +697,11 @@ describe("3123-P10 before/after counts", () => {
     // exists in deployed instances; the catalogue is the statement's
     // home since #4282 P2b.
     expect(liveSrcContaining("paused_schedules")).toEqual([
-      "src/data/schema/opshub/supratik.ts",
+      "src/data/drizzleSchema.ts",
       "src/privacy/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record")).toEqual([
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "src/services/unifiedLedger.ts",
     ]);
   });
@@ -704,7 +709,7 @@ describe("3123-P10 before/after counts", () => {
 
 describe("3123-P11 §9 map", () => {
   function section9(): string {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     return doc.slice(doc.indexOf("## 9. Capability-coverage map"));
   }
 
@@ -739,8 +744,8 @@ describe("3123-P12 scoping preserved", () => {
     for (const file of [
       "src/services/unifiedLedger.ts",
       "src/services/unifiedScheduleManagement.ts",
-      "src/data/unifiedSchedulePorts.ts",
-      "src/data/doSqliteUnifiedScheduleAdapter.ts",
+      "src/supra/supratik/ports/unifiedSchedulePorts.ts",
+      "src/supra/supratik/adapters/d1UnifiedScheduleAdapter.ts",
     ]) {
       const body = source(file);
       for (const table of ["mas_async_jobs", "mas_job_outcomes"]) {
@@ -752,7 +757,7 @@ describe("3123-P12 scoping preserved", () => {
       // ledger service and the port), not silently dropped.
       if (
         file === "src/services/unifiedLedger.ts" ||
-        file === "src/data/unifiedSchedulePorts.ts"
+        file === "src/supra/supratik/ports/unifiedSchedulePorts.ts"
       ) {
         expect(body).toContain("mas_async_jobs");
         expect(body).toContain("mas_job_outcomes");
@@ -761,10 +766,10 @@ describe("3123-P12 scoping preserved", () => {
   });
 
   it("the D1 chain projection is untouched (still the projection, not the store)", () => {
-    const body = source("src/data/d1ChainScheduleAdapter.ts");
+    const body = source("src/supra/supratik/adapters/d1ChainScheduleAdapter.ts");
     expect(body).toContain("D1ChainScheduleAdapter");
     expect(liveSrcContaining("unified_schedules")).not.toContain(
-      "src/data/d1ChainScheduleAdapter.ts",
+      "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts",
     );
   });
 

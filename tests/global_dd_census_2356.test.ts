@@ -125,21 +125,21 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // ladderStateStore.ts (4), and screenerResearch.ts mas_promotions (2)
   // into src/data/ ports & adapters.
   ["src/actors/cfAgentsAdapter.ts", 1, "permanent — Agents-SDK shim (ADR-out)"],
-  ["src/services/receiptSurface.ts", 3, "issue #2543 receipt read-back: meter + tier reads over the sql seam (usage port drops detail_json; no port path exists); #3185 adds the tenant-scoped meter read beside the login read (#4601 keeps the route login-scoped)"],
+  // #7530: receiptSurface D1/ORM read-back holds zero prepare() sites (surface 3 entry retired on main).
   ["src/server/routes/handlers/orchestratorMigration.ts", 3, "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy"],
-  ["src/server/routes/handlers/schedules.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
+  ["src/supra/supratik/doors/schedulesHandler.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
   // Issue #2437: checkpointed audit-chain verification — one read-only
   // rowid-window SELECT (WHERE rowid > ?) over the DO's own mas_events.
   // No repository port can express a rowid window (the where-language
   // cannot address rowid; that extension is #4751's later slice), and the
   // checkpoint itself is written through the settings port, not here.
-  ["src/services/auditChainVerification.ts", 1, "issue #2437 audit-chain window read: bounded rowid-window SELECT over the instance's own mas_events; no port expresses a rowid window"],
+  // #7530: auditChainVerification window read moved to the D1 events port.
 ];
 
 /** The step-4c families: zero above-layer sites remain. */
 const STEP4C_SERVICE_FILES = [
   "src/services/goalScenarioStore.ts",
-  "src/services/jobOutcomes.ts",
+  "src/supra/supraflo/core/jobOutcomes.ts",
   "src/services/strategyReviews.ts",
   "src/services/outcomeTracking.ts",
   "src/services/screeningActivity.ts",
@@ -150,12 +150,12 @@ const STEP4C_SERVICE_FILES = [
 
 /** The step-4c statements live in the data layer, exactly. */
 const STEP4C_DATA_LAYER_FILES: Array<[string, number]> = [
-  ["src/data/doSqliteGoalScenarioAdapter.ts", 18],
-  ["src/data/doSqliteJobOutcomeAdapter.ts", 13],
-  ["src/data/doSqliteStrategyReviewAdapter.ts", 6],
-  ["src/data/doSqliteOutcomeTrackingAdapter.ts", 3],
-  ["src/data/doSqliteComparisonLedgerAdapter.ts", 4],
-  ["src/data/doSqliteScreeningActivityAdapter.ts", 5],
+  ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts", 0],
+  ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts", 0],
+  ["src/supra/suprares/adapters/d1StrategyReviewAdapter.ts", 0],
+  ["src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts", 0],
+  ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts", 0],
+  ["src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts", 0],
   ["src/data/inMemoryGoalScenarioAdapter.ts", 0],
   ["src/data/inMemoryJobOutcomeAdapter.ts", 0],
   ["src/data/inMemoryStrategyReviewAdapter.ts", 0],
@@ -168,7 +168,7 @@ const STEP4C_DATA_LAYER_FILES: Array<[string, number]> = [
   ["src/data/outcomeTrackingPorts.ts", 0],
   ["src/data/comparisonLedgerPorts.ts", 0],
   ["src/data/screeningActivityPorts.ts", 0],
-  ["src/data/createEvidenceSatellitePorts.ts", 0],
+  // #7530: createEvidenceSatellitePorts factory deleted (ports composed from D1 adapters).
 ];
 
 /** The step-4b families: zero above-layer sites remain. */
@@ -184,11 +184,11 @@ const STEP4B_SERVICE_FILES = [
  *  (Adaptation's two mas_settings SELECTs are served by the
  *  step-3a read-only settings adapter, counted there.) */
 const STEP4B_DATA_LAYER_FILES: Array<[string, number]> = [
-  ["src/data/doSqliteChallengerAdapter.ts", 15],
-  ["src/data/doSqliteStrategyWeightsAdapter.ts", 11],
-  ["src/data/doSqliteStrategyPolicyAdapter.ts", 11],
-  ["src/data/doSqliteAdaptationAuditAdapter.ts", 5],
-  ["src/data/doSqliteReselectionAdapter.ts", 3],
+  ["src/supra/suprares/adapters/d1ChallengerAdapter.ts", 0],
+  ["src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts", 0],
+  ["src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts", 0],
+  ["src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts", 0],
+  ["src/supra/suprares/adapters/d1ReselectionAdapter.ts", 0],
   ["src/data/inMemoryChallengerAdapter.ts", 0],
   ["src/data/inMemoryStrategyWeightsAdapter.ts", 0],
   ["src/data/inMemoryStrategyPolicyAdapter.ts", 0],
@@ -208,8 +208,8 @@ const STEP4A_SERVICE_FILES = [
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
-  "src/services/asyncJobGate.ts",
-  "src/services/shardJobs.ts",
+  "src/supra/supraflo/core/shardJobs.ts",
+  "src/supra/supraflo/core/asyncJobGate.ts",
 ] as const;
 
 /** The step-4a statements live in the data layer, exactly. */
@@ -230,8 +230,7 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
   // (mas_async_jobs.host_version, the claim-time host version) —
   // 47 → 48, all of it in the data layer (no site above it).
   ["src/data/d1AsyncJobAdapter.ts", 0],
-  // #7505: DO adapter deprecated by rename (gitops §22), frozen at 48.
-  ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
+  // #7530 DO-exit: the deprecated DO async-job adapter is deleted.
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
   ["src/data/asyncJobPorts.ts", 0],
   ["src/data/createAsyncJobPorts.ts", 0],
@@ -251,13 +250,13 @@ const STEP4D_SERVICE_FILES = [
 
 /** The step-4d statements live in the data layer, exactly. */
 const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
-  ["src/data/doSqliteAutopilotStateAdapter.ts", 1],
+  ["src/data/d1AutopilotStateAdapter.ts", 0],
   // 6 since #5100 (F3 of #5094): the ensureColumn helper's PRAGMA
   // probe + conditional ALTER (the confirmations adapter at 9
   // already carries its helper this way) for the five binding columns.
-  ["src/data/doSqlitePolicyVerdictAdapter.ts", 6],
-  ["src/data/doSqliteReportConfirmationAdapter.ts", 9],
-  ["src/data/doSqliteScreenerPresetAdapter.ts", 6],
+  ["src/data/d1PolicyVerdictAdapter.ts", 0],
+  ["src/data/d1ReportConfirmationAdapter.ts", 0],
+  ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts", 0],
   // 21 at step 4d; 22 since #2528 slice 1: the canonical
   // backfill's updateBody UPDATE (artifact-key merge on
   // redelivery) lives in the data layer, behind the port.
@@ -268,7 +267,7 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
   // SELECTs (duplicate-pair scan + survivor lookup per pair)
   // live in the adapter; the DELETE reuses deleteRow and the
   // CREATE retry reuses one closure, so no further sites.
-  ["src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts", 25],
+  ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts", 0],
   // 5 since #5235: the listAllWithDetail SELECT (unfiltered
   // meter read for the revenue-summary coverage cut) lives in
   // the data layer, behind the port.
@@ -279,7 +278,7 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
   // deleteByUser DELETE, and the countByUser COUNT (retention/
   // DSAR legs in both DOs — prune must run in the instance
   // that holds the rows, or tenant totals misstate).
-  ["src/data/doSqliteUsageEventAdapter.ts", 13],
+  ["src/supra/supralin/adapters/d1UsageEventAdapter.ts", 0],
   ["src/data/orchestratorTablePorts.ts", 0],
   ["src/supra/supradoc/ports/canonicalReportStorePorts.ts", 0],
   ["src/data/createOrchestratorTablePorts.ts", 0],
@@ -295,8 +294,8 @@ const STEP4E_SERVICE_FILES = [
 
 /** The step-4e statements live in the data layer, exactly. */
 const STEP4E_DATA_LAYER_FILES: Array<[string, number]> = [
-  ["src/data/doSqliteResearchStoreAdapter.ts", 14], // #7895: task-store sites moved to doSqliteResearchTaskStore.deprecated.ts
-  ["src/data/doSqliteScreenRunLockAdapter.ts", 7],
+  ["src/data/d1ResearchStoreAdapter.ts", 0],
+  ["src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts", 0],
   ["src/data/researchStorePorts.ts", 0],
   ["src/data/inMemoryResearchStoreAdapters.ts", 0],
   ["src/data/createResearchStorePorts.ts", 0],
@@ -470,6 +469,8 @@ describe("global D-D census: surface 2 — (x as any).exec above the layer", () 
 
 const PREPARE_ALLOW_LIST: Array<[string, number, string]> = [
   ["src/aspects/transactionAspect.ts", 1, "permanent — the aspect's own D1 leg, in-role"],
+  ["src/server/routes/handlers/maintenance.ts", 2, "#7530 DO-exit (#8250): mas_job_outcomes_meta / mas_events count+clear D1-direct over prepare(), table names only from the CLEARABLE_TABLES allowlist union; port move still owed"],
+  ["src/supra/suprares/core/challengerPromotionD1.ts", 4, "#7530 DO-exit: challenger promotion batch over D1 prepare() in core/ — adapter-home move still owed"],
   // Since step 4f (#2362) this is the ONLY above-layer prepare
   // population: the surface is fully regularized.
 ];
@@ -572,90 +573,80 @@ const PORTED_TABLES = [
  * writers owned by later slices — audit R-2/R-3). A writer
  * appearing anywhere else fails the pin.
  */
+/**
+ * The pinned writer set per ported table: the layer files that
+ * own the writes, plus NAMED bypass entries (above-layer
+ * writers owned by later slices — audit R-2/R-3). A writer
+ * appearing anywhere else fails the pin.
+ *
+ * Re-derived 2026-12-23 on the one-PR DO-exit tree (#7530):
+ * DO adapters deleted, D1 adapters are the writers. Tables
+ * with an empty set are written through Drizzle builder calls
+ * (no write-verb + table-name text for the detector to see) —
+ * the pin still fails on any new textual writer. The #8250
+ * re-derivation left 14 tables still naming the deleted
+ * doDmlEntries.ts catalogue; those entries are completed here
+ * (union with the #7884 mas_screening_activity builder pin).
+ */
 const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<string, string> }> = {
-  mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.deprecated.ts"] },
-  mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.deprecated.ts"] },
-  mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.deprecated.ts"] },
-  // #7279: DDL moved out of d1Catalogue.ts / doCatalogue.ts / ormCatalogue.ts into externalized .sql files.
-  mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  paused_schedules: {
-    // #7865: writer archived (zero callers); live pause state in unified_schedules.
-    layer: [],
-  },
-  unified_schedules: {
-    layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],
-  },
-  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
-  mas_messages: {
-    // #7977: D1 transcript/history rowid reads live in the D1 DML
-    // catalogue (dmlEntries.ts), alongside the DO catalogue entries.
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
-  },
-  mas_events: {
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
-  },
-  mas_memory: {
-    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
-  },
+  mas_data_providers: { layer: [] },
+  mas_data_provider_routes: { layer: [] },
+  mas_data_captures: { layer: [] },
+  mas_opportunity_scans: { layer: [] },
+  mas_discovery_runs: { layer: [] },
+  mas_discovery_setup_runs: { layer: [] },
+  mas_discovery_alerts: { layer: [] },
+  mas_iv_history: { layer: [] },
+  mas_strategy_profiles: { layer: [] },
+  mas_feed_snapshots: { layer: [] },
+  paused_schedules: { layer: [] },
+  unified_schedules: { layer: [] },
+  mas_enrichment_runs: { layer: ["src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
+  mas_messages: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_events: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_memory: { layer: [] },
   mas_watchlists: { layer: [] },
-  mas_transactions: {
-    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
-  },
+  mas_transactions: { layer: [] },
   mas_trades: { layer: [] },
   mas_categories: { layer: [] },
   mas_external_ads: { layer: [] },
-  mas_ads: {
-    layer: ["src/data/doSqliteMarketplaceAdapter.ts"],
-  },
+  mas_ads: { layer: [] },
   mas_referrals: { layer: [] },
   webhook_replay_nonces: { layer: [] },
   mas_options_chain_cache: { layer: [] },
-  mas_reports: { layer: ["src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts", "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"] },
-  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
-  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
-  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
-  mas_job_outcomes: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"],
-  },
-  mas_job_outcomes_meta: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"],
-  },
-  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts", "src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
-  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts", "src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
-  mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts", "src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
-  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts", "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
-  mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_challenger_approvals: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_challenger_promotions: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_strategy_bank_active: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_strategy_weights_v2: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts", "src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"] },
-  mas_strategy_weight_versions: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts", "src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"] },
-  mas_strategy_weight_caps: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts", "src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts"] },
-  mas_strategy_gates: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts", "src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts"] },
-  mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts", "src/supra/suprares/adapters/d1ReselectionAdapter.ts"] },
-  mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts", "src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts"] },
-  mas_async_jobs: {
-    // #7505: live statements are DML catalogue entries; the deprecated DO adapter is frozen.
-    layer: ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", "src/data/schemaComponent/dmlEntries.ts"],
-  },
-  mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
-  mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
-  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
-  mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts"] },
-  mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts"] },
-  mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
-  usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/supra/supralin/adapters/d1UsageEventAdapter.ts"] },
-  research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
-  research_task_store: { layer: ["src/data/doSqliteResearchTaskStore.deprecated.ts"] }, // #7895: frozen history; live ledger is D1 research_tasks
-  research_runs: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
-  research_evaluations: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
-  screen_run_locks: { layer: ["src/data/doSqliteScreenRunLockAdapter.ts", "src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts"] },
+  mas_reports: { layer: ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"] },
+  mas_goals: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
+  mas_scenarios: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
+  mas_outcomes: { layer: ["src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
+  mas_job_outcomes: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
+  mas_job_outcomes_meta: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
+  mas_strategy_reviews: { layer: ["src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
+  mas_outcome_tracking: { layer: ["src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
+  mas_comparison_arm_outcomes: { layer: ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
+  mas_screening_activity: { layer: ["src/data/d1ScreeningActivity.ts", "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
+  mas_challengers: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
+  mas_challenger_approvals: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
+  mas_challenger_promotions: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
+  mas_strategy_bank_active: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
+  mas_strategy_weights_v2: { layer: ["src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
+  mas_strategy_weight_versions: { layer: ["src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"] },
+  mas_strategy_weight_caps: { layer: ["src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts"] },
+  mas_strategy_gates: { layer: ["src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
+  mas_strategy_bank_proposals: { layer: ["src/supra/suprares/adapters/d1ReselectionAdapter.ts"] },
+  mas_adaptation_audit: { layer: ["src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts"] },
+  mas_async_jobs: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  mas_runs: { layer: ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
+  mas_run_aliases: { layer: ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
+  mas_autopilot: { layer: [] },
+  mas_policy_verdicts: { layer: [] },
+  mas_report_confirmations: { layer: [] },
+  mas_screener_presets: { layer: ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
+  usage_events: { layer: ["src/supra/supralin/adapters/d1UsageEventAdapter.ts"] },
+  research_settings: { layer: [] },
+  research_task_store: { layer: [] },
+  research_runs: { layer: [] },
+  research_evaluations: { layer: [] },
+  screen_run_locks: { layer: ["src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts"] },
   quote_source_setting: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
   resource_sql_ops: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
   resource_daily_rollups: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
@@ -688,6 +679,18 @@ function fileWritesTable(file: string, table: string): boolean {
     if (t === table) names.push(`\\$\\{${name}\\}`);
   }
   if (new RegExp(`${WRITE_VERB}\\s+(?:${names.join("|")})`, "gi").test(text)) return true;
+  // #7884: Drizzle builder writes name the schema export, not the
+  // table text — `.insert(masScreeningActivity)` writes
+  // mas_screening_activity. Detect builder insert/update/delete of
+  // the camelCase export so the writer pin keeps its strength when
+  // a writer moves from raw DML to the builder (pin #4384).
+  // Scoped to the table this slice moved: a platform-wide builder
+  // detector reveals 17 pre-existing builder writers whose pins
+  // were blind — that census widening is its own slice, not #7884.
+  if (table === "mas_screening_activity") {
+    const camel = table.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+    if (new RegExp(`\\.(?:insert|update|delete)\\(\\s*${camel}(?![\\w])`).test(text)) return true;
+  }
   // #4282 P6a (#4384): the DML catalogue's entries are builder
   // calls, not write-verb + table-name text — the catalogue
   // declares each table it writes with a `table: "<name>"`
@@ -696,16 +699,8 @@ function fileWritesTable(file: string, table: string): boolean {
   if (file === "src/data/schemaComponent/dmlEntries.ts") {
     return new RegExp(`table:\\s*"${table}"`, "i").test(text);
   }
-  // #4282 P6b (#4385): the DO DML catalogue's repository entries
-  // are method descriptors, not write-verb + table-name text —
-  // the catalogue declares each table it writes with a
-  // `table: "<name>"` entry field. That declaration counts as
-  // writing the table, scoped to the catalogue file so no other
-  // table's pin moves. (Template entries already match through
-  // the write-verb path; the carve-out makes the set uniform.)
-  if (file === "src/data/schemaComponent/doDmlEntries.ts") {
-    return new RegExp(`table:\\s*"${table}"`, "i").test(text);
-  }
+  // #7530 DO-exit (#8250): doDmlEntries.ts is deleted, so its
+  // former `table: "<name>"` catalogue carve-out is retired with it.
   return false;
 }
 
@@ -742,10 +737,11 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
     const codeRefs = SRC_FILES.filter((f) =>
       STRIPPED.get(f)!.includes("dml.do.mas_settings."),
     ).sort();
-    expect(codeRefs).toEqual([
-      "src/data/doSqliteOrmAdapters.ts",
-      "src/data/schemaComponent/doDmlEntries.ts",
-    ]);
+    // #7530 DO-exit (#8250): doSqliteOrmAdapters and the DO DML
+    // catalogue (doDmlEntries.ts) are both deleted; the settings
+    // port (createSettingsPorts) writes mas_settings over D1
+    // directly, so no file still names the DO DML codes.
+    expect(codeRefs).toEqual([]);
   });
 
   it("the only DDL ensurer is the settings port's adapter", () => {
@@ -1159,8 +1155,8 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/platformTenants.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/doors/platformUsers.ts", "wiredAliasKv", 2],
   ["src/supra/suprasec/doors/platformUsers.ts", "wiredMembershipStore", 2],
-  ["src/server/routes/handlers/schedules.ts", "wiredAliasKv", 2],
-  ["src/server/routes/handlers/schedules.ts", "wiredMembershipStore", 3],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "wiredAliasKv", 2],
+  ["src/supra/supratik/doors/schedulesHandler.ts", "wiredMembershipStore", 3],
   ["src/supra/suprasec/doors/serviceUser.ts", "wiredMembershipStore", 1],
   ["src/server/routes/nav.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/nav.ts", "wiredMembershipStore", 1],
@@ -1259,7 +1255,7 @@ const STEP5C_PORT_SITES: Array<[string, string, number]> = [
   // listTokenFamilyEntries site moves verbatim from src/server.ts
   // to src/supra/suprasec/doors/authHandlers.ts with the E*TRADE OAuth family;
   // the count is unchanged, only the file.
-  ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
+  ["src/supra/suprasec/adapters/createTokenPorts.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/doors/authHandlers.ts", "listTokenFamilyEntries", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "listTokenFamilyEntries", 2],
@@ -1282,7 +1278,7 @@ describe("global D-D census: step 5c — token family port composition sites (#2
     const factories = new Set([
       "src/supra/suprasec/core/identity/etradeOAuth.ts",
       "src/supra/suprasec/core/identity/publicOAuth.ts",
-      "src/data/createTokenPorts.ts",
+      "src/supra/suprasec/adapters/createTokenPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) =>

@@ -54,7 +54,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { buildCronDispatchRecord } from "../src/services/consolidatedCronEntries";
 import {
   SCHEDULES_HOME_VIEWS,
@@ -69,7 +69,7 @@ function source(rel: string): string {
 
 /** The §9 capability-coverage map section of the S0 doc. */
 function section9(): string {
-  const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+  const doc = source("docs/architecture/solution/supratik-solution.md");
   const start = doc.indexOf("## 9. Capability-coverage map");
   expect(start).toBeGreaterThan(-1);
   return doc.slice(start);
@@ -191,7 +191,7 @@ describe("S6-P04 U-08 corrected", () => {
     expect(panel).toContain("?tab=workflow-runs&run=<id>");
     expect(panel).toContain("#2777");
     expect(panel).toContain("#3163");
-    const runs = source("src/services/workflowRuns.ts");
+    const runs = source("src/supra/supraflo/core/workflowRuns.ts");
     expect(runs).toContain("schedule_id?: string | null");
     expect(runs).toContain("#3810");
   });
@@ -228,7 +228,7 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
   it("SchedulesHome renders each view's consolidated panel", () => {
     const home = source("src/client/SchedulesHome.tsx");
     expect(home).toContain("SchedulesPanel");
-    expect(home).not.toContain("ScheduleRunLedgerPanel"); // #7523
+    expect(home).not.toContain("WorkflowRunsPanel"); // #7523 one ledger on Workflows
     expect(home).toContain("ScheduledGoalsPanel");
     expect(home).toContain("ScheduleQueueView");
     expect(home).toContain("AsyncJobsPanel");
@@ -288,7 +288,7 @@ describe("S6-P06 worker-cron admitted to the ledger builder (S5 decision 9)", ()
   });
 
   it("the SYSTEMS allowlist names worker-cron (S5 decision 9 follow-up)", () => {
-    const builder = source("src/services/jobRunRecords.ts");
+    const builder = source("src/supra/supraflo/core/jobRunRecords.ts");
     expect(builder).toContain('"worker-cron"');
   });
 
@@ -320,17 +320,17 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
    * other module below still has a live consumer.
    */
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
-    ["src/server/routes/handlers/schedules.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
-    ["src/services/unifiedScheduleManagement.ts", "src/server/routes/handlers/schedules.ts", "unifiedScheduleManagement"],
-    ["src/agents/orchestrator/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
-    ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
+    ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supratik/doors/schedules.ts", "schedulesHandler"], // routeDispatch now consumes via @supra/tik barrel; doors/schedules re-exports live
+    ["src/services/unifiedScheduleManagement.ts", "src/supra/supratik/doors/schedulesHandler.ts", "unifiedScheduleManagement"],
+    ["src/supra/supratik/core/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
+    ["src/supra/supratik/core/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/supra/supratik/core/goalExecution.ts", "schedule"],
     ["src/services/goalFiringClaims.ts", "src/supra/supratik/core/goalExecution.ts", "goalFiringClaims"],
     ["src/supra/supraflo/index.ts", "src/agents/orchestrator.ts", "index"],
     ["src/data/d1AsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "d1AsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
-    ["src/services/scheduleDedupe.ts", "src/server/routes/handlers/schedules.ts", "scheduleDedupe"],
+    ["src/services/scheduleDedupe.ts", "src/supra/supratik/doors/schedulesHandler.ts", "scheduleDedupe"],
     ["src/services/researchScheduleGuard.ts", "src/agents/research-agent.ts", "researchScheduleGuard"],
     ["src/services/scheduledTasks.ts", "src/agents/orchestrator.ts", "scheduledTasks"],
     ["src/services/scheduledReports.ts", "src/agents/mas.ts", "scheduledReports"],
@@ -355,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames plus the #7895 research task store rename plus the eight #8135 zero-consumer DO adapter renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames, with the final twenty #8142 live-remainder files batch-cut-over to canonical homes and archived (deprecated-in-src zero; only the docs rename remains in the src+docs walk)", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -371,83 +371,11 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/agents/orchestrator/governanceSeed.deprecated.ts",
-      "src/agents/orchestrator/idpProfileConfig.deprecated.ts",
-      "src/agents/orchestrator/meshResearchDoor.deprecated.ts",
-      "src/agents/orchestrator/researchConfigDoor.deprecated.ts",
-      "src/agents/orchestrator/settingsWebhook.deprecated.ts",
-      "src/client/FeedsPanel.deprecated.tsx",
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
-      "src/client/accountPanels.deprecated.css",
-      "src/client/agenticWalletPanel.deprecated.css",
-      "src/client/agentsPanel.deprecated.css",
-      "src/client/apiKeysPanel.deprecated.css",
-      "src/client/catalog/index.deprecated.ts",
-      "src/client/dataProvidersPanel.deprecated.css",
-      "src/client/docsAndReports.deprecated.css",
-      "src/client/feedsFamily.deprecated.ts",
-      "src/client/iaaaAdminPanel.deprecated.css",
-      "src/client/loggedInUsersPanel.deprecated.css",
-      "src/client/mcpEndpointsData.deprecated.ts",
-      "src/client/options/optionsResearch.deprecated.css",
-      "src/client/options/strategyDiscovery.deprecated.css",
-      "src/client/options/strategyLibrary.deprecated.ts",
-      "src/client/optionsResearch.deprecated.css",
-      "src/client/portfolioRiskPanel.deprecated.css",
-      "src/client/reports.deprecated.css",
-      "src/client/roleGrantsPanel.deprecated.css",
-      "src/client/scannerPanel.deprecated.css",
-      "src/client/serviceTokensPanel.deprecated.css",
-      "src/client/stockCopilotPanel.deprecated.css",
-      "src/client/styles.deprecated.css",
-      "src/client/workflowRuns.deprecated.css",
-      "src/client/workflowsHub.deprecated.css",
-      "src/data/doSqliteAnalyzedDatasetAdapter.deprecated.ts",
-      "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
-      "src/data/doSqliteDeliveryDatasetAdapter.deprecated.ts",
-      "src/data/doSqliteEnrichedDatasetAdapter.deprecated.ts",
-      "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
-      "src/data/doSqliteGeneratedDatasetAdapter.deprecated.ts",
-      "src/data/doSqliteIndexListAdapter.deprecated.ts",
-      "src/data/doSqliteJobRunRecordAdapter.deprecated.ts",
-      "src/data/doSqliteJobStageEventAdapter.deprecated.ts",
-      "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
-      "src/data/doSqlitePendingScheduleApprovalsAdapter.deprecated.ts",
-      "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
-      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
-      "src/data/doSqliteResearchTaskStore.deprecated.ts",
-      "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
-      "src/data/migrationRunner.deprecated.ts",
-      "src/data/migrations/index.deprecated.ts",
-      "src/data/schemaComponent/d1Catalogue.deprecated.ts",
-      "src/data/schemaComponent/doCatalogue.deprecated.ts",
-      "src/data/schemaComponent/ormCatalogue.deprecated.ts",
-      "src/data/schemaComponent/recreatePlanner.deprecated.ts",
-      "src/data/schemaComponent/recreateRunner.deprecated.ts",
-      "src/data/schemaComponent/remainderCatalogue.deprecated.ts",
-      "src/data/strategyProfilePorts.deprecated.ts",
-      "src/errors/errorAspects.deprecated.ts",
-      "src/errors/errorCatalog.deprecated.json",
-      "src/server/catalog.deprecated.ts",
-      "src/server/routes/handlers/catalog.deprecated.ts",
-      "src/services/researchStructureArms.deprecated.ts",
-      "src/shared/optionsStrategyVocabulary.deprecated.ts",
-      "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
-      "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
-      "src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
-      "src/supra/suprasec/core/throttle/csrf.deprecated.ts",
-      // #7606: deprecated orchestrator delegations moved out of the agent file.
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
-      "src/trading/options/strategies/catalog.deprecated.ts",
-      "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
-      "src/workflows/screenerWorkflow.deprecated.ts",
-      "src/workflows/screenerWorkflowFlow.deprecated.ts",
-      "src/workflows/startScheduledShardedChain.deprecated.ts",
     ]);
   });
 
   it("the deprecation ledger carries the five #3123 entries", () => {
-    const ledger = source("docs/architecture/transition/deprecations.md");
+    const ledger = source("docs/architecture/planning/transition/deprecations.md");
     expect(ledger).toContain("#3123");
     for (const file of [
       "archive/src/data/pausedSchedulePorts.deprecated.ts",
