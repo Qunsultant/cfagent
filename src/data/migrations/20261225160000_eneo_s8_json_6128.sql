@@ -80,4 +80,3 @@ CREATE TABLE "agent_subscription_plan_features" (`plan_id` text NOT NULL, `posit
 INSERT INTO "agent_subscription_plan_features" SELECT p.id, je.key, je.value FROM agent_subscription_plans p, json_each(p.features_json) je WHERE p.features_json IS NOT NULL AND json_valid(p.features_json);
 --> statement-breakpoint
 ALTER TABLE "agent_subscription_plans" DROP COLUMN "features_json";
---> statement-breakpoint

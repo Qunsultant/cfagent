@@ -128,7 +128,7 @@ export const selectsClientGraphGate = (changed) =>
 // an S6 migration whose header comment was its own chunk and
 // Docker migrate died on every volume. Selected on any migration,
 // drizzle config, or entrypoint change.
-export const MIGRATION_REGISTRY_GATE = "tests/migration_registry.test.ts";
+export const MIGRATION_REGISTRY_GATE = "tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts";
 export const selectsMigrationRegistryGate = (changed) =>
   changed.some(
     (p) =>

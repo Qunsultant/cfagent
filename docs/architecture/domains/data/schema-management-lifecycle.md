@@ -2,6 +2,7 @@
 One schema. One framework tool. One deliberate action. Nothing in application code.
 
 > **Update 2026-12-23 (owner-directed):** the custom planner is deleted. Drizzle Kit generates (`drizzle-kit generate`) and applies (`drizzle-kit migrate`); the target is configuration in `drizzle.config.ts` (`DATABASE_URL` for any SQLite/libSQL file, D1-over-HTTP adapter credentials for Cloudflare) — vendor-agnostic per SW-19 residency-agnostic and the ADD technology/cloud/vendor-agnostic principle. Marker table is Drizzle's own `__drizzle_migrations`. Seeds run through the SupraFlo seeding job; clean/reseed is S7 (#6125/#6897). Sections below describing the custom script are historical.
+> **Update 2026-12-25 (#8691):** a trailing `--> statement-breakpoint` is an empty chunk and libsql batch rejects it, rolling back the whole migrate (Docker fatal on every volume, S8 #8680; same class as S6 #8536). Migration files must not end with a breakpoint; the generated mirrored registry gate `tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts` enforces no empty/comment-only chunk and is selected on any migration/config/entrypoint change.
 9 December 2026
 > **Governing rule:** the schema is defined once, changed only by a human edit in a pull request, generated into one versioned SQL file per change, and applied only by one script in pre-deploy or on demand by an operator. The application uses the schema; it never creates, changes, generates, records, or rolls back schema. No push. No runtime migrator.
 

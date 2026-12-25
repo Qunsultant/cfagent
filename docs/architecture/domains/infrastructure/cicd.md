@@ -346,7 +346,7 @@ inline `type` specifiers included, read as whole statements — pass;
 a mixed type+value clause fails. Third named exception: any
 `src/data/migrations/` change (or `drizzle.config.ts` /
 `scripts/docker/docker-entrypoint.mjs`) selects
-`tests/migration_registry.test.ts` — journal covers every migration
+`tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts` — journal covers every migration
 file exactly once and no breakpoint chunk is empty/comment-only,
 which drizzle-kit/libsql batch rejects with the whole migrate
 rolling back (Docker fatal, #8536).

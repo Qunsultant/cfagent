@@ -7,7 +7,7 @@
 # from the diff, and their count grows with every slice.
 #
 # The fix is ownership, not vigilance: the registry's "latest" is owned
-# by exactly one test, tests/migration_registry.test.ts, which asserts
+# by exactly one test, tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts, which asserts
 # only derived structural invariants (no hardcoded latest version).
 # No other test may assert on ALL_MIGRATIONS[last] or the max version.
 # Per-feature migration tests assert only their own migration's
@@ -21,7 +21,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/../.."
 
-CANONICAL="tests/migration_registry.test.ts"
+CANONICAL="tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts"
 
 if [ ! -f "$CANONICAL" ]; then
   echo "MIGRATION LATEST-PIN LINT FAILED: canonical owner $CANONICAL is missing." >&2
