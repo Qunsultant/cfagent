@@ -46,17 +46,18 @@ import {
 } from "../src/data/d1AuditReportAdapter";
 import type { CanonicalReportRow } from "../src/data/auditReportPorts";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
-import { getScreenerConfig } from "../src/trading";
+import { doorScreener } from "./screenerDoorTestHelper";
 
-/** #7838: legacy screener paths serve through the SupraRes service. */
+/** #7838/#7949: screener runs/reports serve through the generated door. */
 const legacyScreener = (ctx: ScreenerResearchRouteDeps, request: Request, path: string, userLogin: string) =>
-  handleLegacyScreenerServicePath(
+  doorScreener(
     createScreenerService(ctx.env as never, { audit: () => {} }),
+    path.includes("/runs")
+      ? "api_screener_history_list"
+      : "api_screener_report_pdf_download",
     request,
-    path,
     userLogin,
-    getScreenerConfig(ctx.env).acquisition.historyLimit,
+    ctx.env,
   );
 
 /** Issue #7131 — the D1 ledger tenant the rewritten read tests seed. */
@@ -67,7 +68,7 @@ const D1_TENANT = "tenant-7131";
  * (the SupraRec ledger the read surface serves from now), ready
  * for the handler's `env`. The body is a ScreenerRunResult: the
  * timestamp + universe are what screenerRunResultFromReportBody
- * requires; the pdfKey is what /screener/report.pdf serves from R2.
+ * requires; the pdfKey is what /screener/reports.pdf serves from R2.
  */
 function screenerRow(overrides: Partial<CanonicalReportRow> = {}): CanonicalReportRow {
   return {
@@ -215,8 +216,7 @@ describe("screener + research route inventory (extraction #378)", () => {
     expect(dispatchSrc).toContain("handleScreenerResearchRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
-      'path.endsWith("/screener/latest")',
-      'path.endsWith("/screener/report.pdf")',
+      'path.endsWith("/screener/reports.pdf")',
       'path.endsWith("/options/report.pdf")',
       'path.endsWith("/research/run")',
       'path.endsWith("/research/scheduled-tick")',
@@ -261,7 +261,7 @@ describe("screener + research behavior (extraction #378)", () => {
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
-  it("GET /screener/latest returns history from the D1 ledger (#7131)", async () => {
+  it("GET /api/v2/screener/runs returns history from the D1 ledger (#7131)", async () => {
     // Issue #7131 — the read surface serves the SupraRec D1
     // canonical rows (source "screener") now, never the
     // ScreenerAgent DO history (frozen and unread). The owner
@@ -274,24 +274,23 @@ describe("screener + research behavior (extraction #378)", () => {
         SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
       },
     });
-    const res = await legacyScreener(ctx, req("GET", "/screener/latest"), "/screener/latest", "s1");
+    const res = await legacyScreener(ctx, req("GET", "/api/v2/screener/runs"), "/api/v2/screener/runs", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
-    expect(body.count).toBe(1);
-    expect(body.historyLimit).toBe(7);
-    expect(body.runs).toHaveLength(1);
-    expect(body.latest.timestamp).toBe("2026-12-03T00:00:00.000Z");
-    expect(body.latest.universe).toBe("nasdaq100");
+    expect(body.ok).toBe(true);
+    expect(body.result).toHaveLength(1);
+    expect(body.result[0].timestamp).toBe("2026-12-03T00:00:00.000Z");
+    expect(body.result[0].universe).toBe("nasdaq100");
   });
 
-  it("GET /screener/report.pdf returns 404 when no report exists, 200 PDF bytes when it does (#7131)", async () => {
+  it("GET /api/v2/screener/reports.pdf returns 404 when no report exists, 200 PDF bytes when it does (#7131)", async () => {
     // Issue #7131 — the missing case is an empty D1 ledger (no
     // run, so no pdfKey) -> 404; the found case is a D1 row
     // carrying a pdfKey + the bytes in R2 under that key
     // (r2KeyForStorageKey("screener:r1") = "stocks/r1").
     const emptyMock = await seededD1([]);
     const missing = baseCtx({ env: { AGENT_DB: emptyMock, IAAA_TENANT_ID: D1_TENANT } });
-    const res404 = await legacyScreener(missing, req("GET", "/screener/report.pdf"), "/screener/report.pdf", "s1");
+    const res404 = await legacyScreener(missing, req("GET", "/api/v2/screener/reports.pdf"), "/api/v2/screener/reports.pdf", "s1");
     expect((res404 as Response).status).toBe(404);
     const pdfBytes = new Uint8Array([37, 80, 68, 70]);
     const mock = await seededD1([screenerRow()]);
@@ -301,7 +300,7 @@ describe("screener + research behavior (extraction #378)", () => {
     const found = baseCtx({
       env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT, REPORTS_BUCKET: bucket },
     });
-    const res200 = await legacyScreener(found, req("GET", "/screener/report.pdf"), "/screener/report.pdf", "s1");
+    const res200 = await legacyScreener(found, req("GET", "/api/v2/screener/reports.pdf"), "/api/v2/screener/reports.pdf", "s1");
     expect((res200 as Response).status).toBe(200);
     expect((res200 as Response).headers.get("content-type")).toBe("application/pdf");
     expect((res200 as Response).headers.get("content-disposition")).toContain("screener.pdf");
@@ -405,17 +404,17 @@ describe("screener + research behavior (extraction #378)", () => {
     expect(evaluateRun).toHaveBeenCalledWith("r1", "s1");
   });
 
-  it("forwards ctx.getOrm() to research dispatch and stage control (#5273)", async () => {
+  it("research dispatch and stage control run without ctx.getOrm() (DO-exit D1)", async () => {
     const getOrm = vi.fn(() => undefined as any);
     const runResearchAndPublish = vi.fn(async () => ({ success: true }));
     const ctx = baseCtx({ getOrm, runResearchAndPublish: runResearchAndPublish as any });
 
     const runRes = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run"), urlOf("/research/run"), "/research/run", "sess-sql");
     expect((runRes as Response).status).toBe(200);
-    expect(getOrm).toHaveBeenCalledTimes(1);
+    expect(getOrm).not.toHaveBeenCalled();
 
     const stageRes = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/runs/r-sql-1/stages/analyze", { op: "status" }), urlOf("/research/runs/r-sql-1/stages/analyze"), "/research/runs/r-sql-1/stages/analyze", "sess-sql");
     expect((stageRes as Response).status).toBe(200);
-    expect(getOrm).toHaveBeenCalledTimes(2);
+    expect(getOrm).not.toHaveBeenCalled();
   });
 });

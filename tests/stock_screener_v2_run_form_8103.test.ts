@@ -172,7 +172,7 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildStockScreenRunPayload(PAGE_SELECTION)),
     });
-    const res = await executeScreenerOperation("screen_run", req, {} as never, undefined, caller, {
+    const res = await executeScreenerOperation("api_screener_screen_run", req, {} as never, undefined, caller, {
       service,
       classifyCaller: async () => "consumer" as const,
     });
@@ -183,7 +183,7 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
     expect(spec.delivery.generatePdf).toBe(PAGE_SELECTION.generatePdf);
 
     const history = await executeScreenerOperation(
-      "history",
+      "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
       {} as never, undefined, caller,
       { service, classifyCaller: async () => "consumer" as const },

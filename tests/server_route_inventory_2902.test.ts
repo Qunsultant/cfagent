@@ -515,6 +515,10 @@ const EXPECTED_ROUTES: string[] = [
   "POST /nlq/webhook",
   "POST /api/trading/nlq/webhook",
   "POST /api/nlq/webhook",
+  // #8479/#8487 Slack ingress agents route landed on main without
+  // this inventory row (main-baseline pin fix in #7949 successor;
+  // generated-inventory conversion is the fleet manual-pin gap).
+  "ANY REGEX /^\\/agents\\/(browser-agent|slack-agent|sandbox-agent)\\//",
   "ANY /health",
   "ANY /api/health",
   "POST /api/qa/investigate",
@@ -1000,7 +1004,7 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["POST", "/api/telemetry/decisions/abc/decide", 503],
       ["POST", "/api/retrieval/populate-market-graph", 503],
       ["GET", "/mcp/v2", 401],
-      ["GET", "/api/v2/mcp/catalog", 401],
+      ["GET", "/api/v2/mcp/catalogs", 401],
       ["OPTIONS", "/mcp/v2", 204],
       ["GET", "/mcp/scanner", 200],
       ["OPTIONS", "/mcp/scanner", 200],
