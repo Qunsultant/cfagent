@@ -32,7 +32,7 @@ global `fetch`; the wrapper validates payload shape before the
 panel sees it. **Enforcement:** pin tests fail the build on direct
 `fetch(` in a panel, `apiFetch` outside the legacy allow-list
 (deprecated #7390), an MCP client in the browser, or an unvalidated
-payload. Steward: API programme (#6439).
+payload. Steward: API programme (#6439), CTO lane.
 
 ### Screener surface way (supraexp-SW-3)
 
@@ -132,3 +132,5 @@ baselines. **Enforcement:** One-Way Register census
 (`tests/one_way_census_7048.test.ts`, #7610) fails when a route or
 primitive exists unregistered; a new surface registers in the PR
 that introduces it.
+
+- #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns

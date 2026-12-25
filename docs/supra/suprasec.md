@@ -106,16 +106,17 @@ declared. Threat detection and containment are incomplete.
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
   `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
-  platform-wide naming mechanism is #7843 / SupraVia #7845
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone service mode (#7781, extraction PR 3): the same doors
-  served alone by a dedicated service entry (own D1 with the security
-  tables, zero DO bindings, profile-gated compose service). SupraHub
-  consumes it behind a mode switch (`in-process` default; `standalone`
-  proxies security paths via the client port, fail-closed 503, plus
+- Standalone SecHub service (#7781, extraction PR 3): the same doors
+  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
+  own D1 `sechubdb` with the security tables, zero DO bindings,
+  `sechub` compose service). SupraHub consumes it behind the
+  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
+  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
   Session resolution follows the same switch (#8463):
   `authenticateRequest` in standalone mode resolves through the
@@ -128,7 +129,8 @@ declared. Threat detection and containment are incomplete.
   with candidate count + reason class, and login verifies read-back
   of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (execution context, MCP, PDP checks).
+  in-process (execution context, MCP, PDP checks);
+  see `docs/supra/hubs/sechub.md`.
 
 **Open:**
 
@@ -202,21 +204,17 @@ CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`
 Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
 and slack_send_pre_trade_approval mcp:trade declared in
 mcpPermissionPorts for chat authorization and catalogue grouping.
-## Browser-safe client entry (@supra/sec/client)
+## Experience boundary — SupraExp owns sign-in experience (#8514)
 
-The @supra/sec barrel is the server surface (doors, MCP tools,
-adapters) and reaches `node:async_hooks` through the transaction
-aspect; importing it from client code crashes the browser at import
-time (`AsyncLocalStorage is not a constructor`, blank page after
-sign-in — #8328 defect class, regressed via the barrel in #8382).
-Client-reachable code imports pure vocabulary only from
-`@supra/sec/client` (`src/supra/suprasec/client.ts`:
-APPROVED_FREE_QUOTA_FAMILIES, auth-outcome and return-target
-helpers), the same mechanism as @supra/pub/client and
-@supra/set/client (#8335). Mechanical gate:
-`tests/client_graph_no_node_8328.test.ts` walks the value-import
-graph from `src/client/main.tsx` and is selected on every `src/`
-change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+SupraExp owns every experience; SupraSec is server-only and has no
+client entry. Sign-in outcome and return-target vocabulary live in
+SupraExp doors (`src/supra/supraexp/doors/`, `@supra/exp/doors`);
+browser code and SupraSec both consume that door. Quota families
+reach the browser through the approved-free-quota API door response,
+never a SupraSec import. The client-graph gate
+(`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
+change) fails by name on any `node:` specifier or `@supra/sec*`
+import reachable from `src/client/main.tsx`. #CAIO-quns
 ## IdP profile config D1 fix (#8471)
 
 `/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
