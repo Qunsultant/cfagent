@@ -180,14 +180,14 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "TradingAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["TRADING_AGENT"],
+    bindings: [],
     sourceFile: "src/agents/trading-agent.ts",
-    role: "E*TRADE trading agent: quotes, previews, and the human approval door; starts TradingTradeWorkflow for approved executions.",
-    status: "live",
+    role: "E*TRADE trading competency: quotes, previews, and the human approval door; starts TradingTradeWorkflow for approved executions.",
+    status: "retired",
     statusReason:
-      "Bound on TRADING_AGENT; proposals and the approval door are live (executions stay behind the human approval door by design, S9).",
+      "Retired in #8470 (binding removed; wrangler v22 deleted_classes). Successor: Worker free-function executor in src/agents/trading-agent.ts (env, explicit login) over D1 mas_trades/mas_events + TRADE_WORKFLOW approval; proposals and approval door live in Worker (executions behind human approval, S9).",
     notes:
-      "Chat reaches the proposal side through the G1 door (#2349, src/agents/orchestrator/meshDoors.ts), addressed to the acting user's own instance (trading:<login>): trade proposals via the preview-only stock_trading/options_trading services plus the accounts/positions/quote reads. Since S9/G4 (#2375) the chat turn also reaches the approval door through the same door: startTradeApproval starts the TradingTradeWorkflow run for a proposal and decideTradeApproval delivers the human's decision (authorizer DID derived server-side from the acting login), and the workflow's settle step calls executeApprovedOrder — which remains the one approval-door method with no direct chat caller.",
+      "#8470 Worker executor: chat door calls free functions directly with explicit acting login (proposals preview-only, accounts/positions/quote reads, approval start/decide via TRADE_WORKFLOW); workflow settle calls executeApprovedOrder, no direct chat caller.",
   },
   {
     className: "PaymentsAgent",
@@ -395,7 +395,7 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     className: "TradingAgent",
     did: "did:agent:openaimp:trading",
     identitySource:
-      "Name-derived acting identity: instanceUserLogin() inverts tradingAgentName(login); approval decisions require an authorizer DID derived server-side from the acting login (S9), and anonymous authorizers are refused.",
+      "#8470 explicit-login Worker executor; approval decisions require an authorizer DID derived server-side from the acting login (S9), anonymous authorizers refused. Instance-name identity archived.",
     a2aSurfaces: ["trading"],
     meshCredentials: ["A2A_TOKEN_TRADING"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
@@ -858,9 +858,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -995,6 +992,26 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
     notes:
       "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+  },
+  {
+    id: "suprapub-snap-doors",
+    name: "SupraPub Dispatch door",
+    source: "src/supra/suprapub/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["pub_slack_transaction_snap"],
+    notes:
+      "SupraPub registry operation (#7884 survivor, #8388): Slack dispatch alone is SupraPub (Mars correction: snap/capture/scrape are SupraRSI Browser Declared Doors), executing through doors/snapDoor.ts Worker executor, no meshDoors/DO; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
+  },
+  {
+    id: "suprarsi-browser-tools",
+    name: "SupraRSI Browser tools",
+    source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "mas-tools",
@@ -1287,7 +1304,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     className: "TradingTradeWorkflow",
     binding: "TRADE_WORKFLOW",
     sourceFile: "src/agents/trading-trade-workflow.ts",
-    starters: ["TradingAgent (SDK runWorkflow, after the approval door)"],
+    starters: ["Worker trading executor (TRADE_WORKFLOW binding via workflowInstanceSeam, after the approval door)"],
     role: "Approved trade execution with durable approval waits.",
   },
   {
@@ -1504,7 +1521,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "get_trade_approval_status",
     ],
     gate: "Acting-login carrier required (fail-closed without one). Proposals are preview-only; execution runs only through the approval door's TradingTradeWorkflow (#2375) — the synchronous settle (executeApprovedOrder) is never a door operation.",
-    notes: "Addressed to the acting user's own instance via tradingAgentName (src/agents/orchestrator/meshDoors.ts).",
+    notes: "#8470 direct Worker door calls with explicit acting login; no instance addressing.",
   },
   {
     className: "TradingAgent",
@@ -1828,9 +1845,9 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SlackAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"],
+    operations: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
     gate: "Acting-login carrier required (fail-closed without one). The approval-ticket operation posts the HITL gate — it approves and executes nothing. No caller-supplied webhookUrl.",
-    notes: "Addressed to the fixed instance \"slack\"; only the class's two outbound helpers are on this door (#2351), exposed as SupraPub registry operations since #7884.",
+    notes: "Worker executor (#8143, SlackAgent DO retired); approval ticket is a SupraExe Declared Door and dispatch a SupraPub registry operation (#8388 corrected homes).",
   },
   {
     className: "SlackAgent",

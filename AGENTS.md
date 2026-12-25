@@ -94,6 +94,16 @@ deployment improvement is a slice of each capability program.
   both ways, evidence record, deprecate in place, move to repo-root
   `archive/` path-mirrored). Deterministic work never runs in an agent or
   Durable Object; agents call capability services over protocol doors.
+- **Doors and NLQ deprecated (owner direction 2026-12-24, #8523):** hand-built
+  doors are deprecated/archived, replaced by one Hono middleware gateway built
+  once, lossless/additive. Generated definitions (operation, schema,
+  permission, service) generate API+MCP; middleware does validation,
+  user/tenant/broker checks, limits, rate limit, audit, and error format once.
+  No new hand-built doors. NLQ is deprecated/archived, replaced by Copilot+MCP
+  through the Hono gateway, no direct service calls. Copilot must use MCP
+  client -> MCP server over MCP protocol only, never in-process communication.
+  Fleet work: batch writes, one agent for single/simple tasks, no census or
+  analysis loops in place of tracing code and fixing.
 - **Documentation promotion:** any documentation created is promoted to
   GitHub the same day — filed as an issue or riding the next code PR as a
   committed file (`docs/agents/documentation-promotion.md`). A local-only

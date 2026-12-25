@@ -899,3 +899,5 @@ refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
 silently redirected. Server doors enforce the same minimum
 persona (`personaDoorRefusal` / screener doors,
 `SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
+
+NLQ is deprecated/archived (#8523); Copilot surface uses MCP client -> MCP server over MCP protocol only, never in-process, through the Hono gateway.

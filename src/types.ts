@@ -1078,7 +1078,6 @@ export interface Env {
   // #6720 unread (kept for reference): MEMORY_AGENT?: DurableObjectNamespace;
   RESEARCH_AGENT?: DurableObjectNamespace;
   REPORT_ASSET_AGENT?: DurableObjectNamespace;
-  TRADING_AGENT?: DurableObjectNamespace;
   /** Bearer token required on A2A dispatch POSTs (#291 A5). Unset = dispatch disabled (fail closed). Since S16 (#2426) this is the TRANSITIONAL shared fallback: it authenticates only surfaces whose per-agent credential (below) is unset, and is removed once every surface carries its own. */
   // #6720 unread (kept for reference): A2A_API_TOKEN?: string;
   /** Outbound cfpay A2A bearer token (#2053): cfagent as A2A client to
@@ -1948,7 +1947,6 @@ export interface OptionsChainCacheRecord {
   chainsJson: string; // JSON string of ETradeOptionChain[]
   fetchedAt: number; // timestamp in ms
   expiresAt: number; // timestamp in ms
-  contractCount: number;
 }
 
 /**

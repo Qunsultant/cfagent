@@ -103,3 +103,5 @@ export function createApprovalWorkflow(
 ): ApprovalWorkflow {
   return new CloudflareApprovalWorkflow(host, bindingName);
 }
+
+// @deprecated #8470 superseded by src/supra/supraflo/adapters/workflowInstanceSeam.ts (TRADE_WORKFLOW binding start/sendEvent); zero prod callers both ways.

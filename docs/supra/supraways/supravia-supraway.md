@@ -383,7 +383,12 @@ generated from the declarations, carrying only what MCP
 `tools/list` cannot say (owning capability, scope, HITL, the
 matching REST operation); it is never a second hand-kept list of
 names, and if it merely repeats `tools/list` it is a duplicate
-and retires under SupraOne.
+and retires under SupraOne. Declaration consumers import
+`defineDoor`/`registerDoors` via the narrow `@supra/via/doors`
+entrypoint, never the whole `@supra/via` barrel (#8421): the
+barrel re-exports route dispatch first, whose graph reaches door
+modules, and top-level declarations must not depend on barrel
+initialization order.
 
 **Generation vs judgment.** Generated/mechanical from the
 declaration: MCP registration (direct `server.registerTool`),
@@ -464,3 +469,5 @@ Owned by: TekHub (SupraVia); CBO builds the wrapper slice.
 Slack ingress way (#8479): signature gate (SupraSec) at the Worker
 route, then the one shared channel handler Worker-side over D1 —
 never a DO forwarder hop for deterministic ingress.
+
+**Deprecated doors (#8523):** do not build hand-built doors. Define the operation once (schema, permission, service); the Hono middleware gateway generates API+MCP and applies validation, user/tenant/broker checks, limits, rate limit, audit, and error format. Copilot uses MCP client -> MCP server over MCP protocol only, never in-process.

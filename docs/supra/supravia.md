@@ -20,6 +20,15 @@ carries who the caller is; SupraFlo executes after dispatch; SupraTik decides
 scheduled firing; SupraQue carries signals after ingress; SupraExp renders the
 human surface that may call a door.
 
+**Deprecated (owner direction 2026-12-24, #8523):** hand-built doors are
+deprecated/archived. Ingress is one Hono middleware gateway built once,
+lossless/additive: generated definitions (operation, schema, permission,
+service) generate API+MCP, and middleware does validation,
+user/tenant/broker checks, limits, rate limit, audit, and error format once.
+No new hand-built doors. Copilot reaches MCP only as MCP client -> MCP server
+over MCP protocol, never in-process. NLQ is deprecated/archived; Copilot+MCP
+through this gateway replaces it, no direct service calls.
+
 ## 1. Ingress contract
 
 1. **Every API call is explicit.** An API request is served only by an
@@ -270,6 +279,8 @@ parallel registry, no platform commands. PR1 migrates the
 SupraRes Options Copilot doors; the remaining hand-rolled door
 modules migrate in follow-up slices until `registerTool` outside
 the wrapper is zero.
+
+Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
 
 SupraTik move slice C (#8303): `routeDispatch` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
