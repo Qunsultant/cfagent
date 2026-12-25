@@ -51,3 +51,10 @@ contract `tests/supra/supraops/component/do-exit-derived.generated.contract.smal
 derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
+
+## Manual census consumption (#8643)
+
+The SupraOps QA generated-tests step executes generated suites
+(drift-checked); Policy Gate check (r) consumes the derived
+manual census and family pairing verdict in CI. One pipeline,
+one gate — no lane-local census, runner, or registry.

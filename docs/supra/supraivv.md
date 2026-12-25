@@ -139,3 +139,27 @@ Partial, named: persona/audience, tenant binding, HITL,
 audit, and immutable operationId wait for the #8578 definition
 fields; `missingSecurityMetadata` names them and strict mode
 fails closed until they land.
+
+## Manual census ratchet (#8643)
+
+Owner direction 2026-12-25, documented and mechanically
+implemented in the same PR: a generated family retires its
+equivalent manual test in the same PR, the manual census goes
+down, and net manual growth fails. Census definition: a manual
+test is a live test file whose name carries no `generated`
+marker and which does not live under a `generated/` directory;
+generated suites/artifacts are reproducible from the one
+definition and drift-checked in SupraOps QA; authored inputs
+are neither. The census is derived from the tree at base and
+head by Policy Gate check (r) — no stored baseline or hand pin
+(the stated 2779 flat manual tests at #8621 is history, not a
+constant). Per-family manual counts never increase; total must
+strictly decrease on code/generated PRs while manual tests
+remain; docs-only PRs are exempt. Equivalence bar: per-test
+mapping (operation/invariant/generated IDs, titles preserved),
+assertion superset across principals/doors/verdicts/side
+effects, permission matrix, HITL and audit where the definition
+carries those fields, API/MCP parity; missing definition fields
+(#8578) are named exceptions, never silently claimed. Rename
+to a mirrored manual suite is not retirement; deletion/archive
+on generated equivalence is.

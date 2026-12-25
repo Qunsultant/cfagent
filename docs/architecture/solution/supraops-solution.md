@@ -56,3 +56,8 @@ contract `tests/supra/supraops/component/do-exit-derived.generated.contract.smal
 derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
+
+- **Manual census ratchet (#8643):** generation pipeline output
+  is consumed by Policy Gate check (r) census/pairing verdict;
+  generated families retire equivalent manual tests same PR,
+  net manual growth fails CI.
