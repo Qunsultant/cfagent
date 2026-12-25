@@ -25,3 +25,8 @@ export {
   type GenerationContext,
   type Generator,
 } from "./generator";
+export {
+  OPERATION_CONTRACT_DEFINITIONS,
+  OPERATION_CONTRACT_OPTIONS,
+  operationContractArtifacts,
+} from "./operationContractDefinitions";

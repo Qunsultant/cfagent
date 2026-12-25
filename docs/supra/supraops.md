@@ -20,8 +20,15 @@ hand-edited and drift fails CI.
 
 `src/supra/supraops/generation/` is the pipeline module home:
 one `Generator` contract, one `GeneratorRegistry`, one
-`GenerationRunner`. `gen:all` regenerates, `gen:check` is the
-CI drift gate, and the SupraOps QA runner executes the
+`GenerationRunner`. Since #8645, `npm run gen:all` regenerates
+and `npm run gen:check` checks exactly the same generator set
+(operations manifest/seed with REST+MCP parity, typed client,
+OpenAPI, REST catalogue, deep-link catalogue, seed index,
+Ctrl+K/nav catalogue, generated operation-contract artifact in
+`generated/`), and the required CI Fast-gates build runs
+`gen:check` before bundling — drift fails the required check
+by name instead of being regenerated and discarded in the CI
+workspace. The SupraOps QA runner executes the
 generated-tests step automatically for every lane. The
 operation-contract test generator derives deterministic seeded
 contract cases, invariants, REST/MCP + catalogue parity, and

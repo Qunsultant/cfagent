@@ -418,10 +418,17 @@ delta per touched capability, at least one flat manual test retired
 per capability-code PR until none remain. One gate, CTO generation
 pipeline, CISO SupraIVV verdict; see `docs/supra/supraivv.md`.
 
-Generated operation-contract tests (#8612): `npm run gen:check`
-is the CI drift gate for the one generation component
-(`src/supra/supraops/generation/`, pipeline #8163);
-`npm run gen:all` regenerates. The SupraOps QA runner
+Generated operation-contract tests (#8612): since #8645
+`npm run gen:check` is the CI drift gate for the one generation
+component (`src/supra/supraops/generation/`, pipeline #8163) —
+`gen:all` and `gen:check` name exactly the same generators
+(operations/REST+MCP parity, client, OpenAPI, REST + deep-link
++ Ctrl+K catalogues, seed index, operation-contract artifact),
+and Fast gates' `npm run build` runs `gen:check` before
+bundling, so drift fails the required check. A dedicated
+`gen:check` step in ci.yml is the explicit form (workflow files
+arrive via web UI only). `npm run gen:all` regenerates. The
+SupraOps QA runner
 (`scripts/supraops/run-all.mjs`) includes the generated-tests
 step, so every PR runs it automatically — no lane-local
 generator or manual pin where generation covers.
