@@ -39,4 +39,4 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Run SupraOps QA
-        run: npm run supraops:qa
+        run: npm run qa:supraops
