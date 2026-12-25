@@ -27,6 +27,7 @@
     "GET /api/catalog/entries",
     "GET /api/catalog/entries/{id}",
     "GET /api/categories",
+    "GET /api/chat/history",
     "GET /api/data-providers",
     "GET /api/data-providers/feed-jobs/config",
     "GET /api/data-providers/{id}/feed-artifact",
