@@ -81,11 +81,15 @@ export {
   createFailClosedTickDispatchPort,
 } from "./adapters/do";
 export {
-  installScheduledAgentDelegates,
-  scheduledAgentRuntime,
+  createScheduledServiceRuntime,
   scheduledAgentService,
   SCHEDULED_AGENT_SERVICE_METHODS,
-} from "./adapters/doHost";
+} from "./adapters/serviceRuntime";
+export {
+  createWorkerScheduledRuntime,
+  createWorkerScheduledHostPort,
+  WORKER_SCHEDULED_HOST_SESSION_ID,
+} from "./adapters/workerHost";
 export { scheduledAgentBudgetService } from "./adapters/budget";
 export {
   scheduledAgentDeprecatedDelegationService,
@@ -164,7 +168,6 @@ export {
   type AsyncJobAlarmRetirementHost,
   type AsyncJobAlarmRetirementOnStartHost,
 } from "./core/asyncJobAlarmRetirement";
-export { createLazyScheduledAgentStub } from "./doors/scheduledAgentDoor";
 export {
   SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS,
   SupraTikAsyncJobAlarmCatalogueSchema,

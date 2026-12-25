@@ -479,7 +479,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
   ["src/supra/supratik/core/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"], // #7406 moved verbatim into the SupraTik home, same question/count
-  ["src/agents/orchestrator/scheduledCallbacks.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/core/callbackDispatch.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
   ["src/supra/supralin/core/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/adminTenantQueues.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveAdsViewer", "standalone", 1, "CANONICAL"],
