@@ -61,3 +61,14 @@ TradingAgent only; Scheduled stays bound (#7605 alarm plane).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+Payments leg design (#8482): one handler, two transports retired —
+clients build the same internal Request the stub carried (service
+login header, context header) and invoke handleAgenticPaymentsRoutes
+in-process via paymentsLedgerDispatch (dynamic import breaks the
+builder cycle); AGENT_DB unbound fails loud before dispatch so the
+handler's empty-ORM stub can never absorb a payment. Saga/cfpay
+audit uses recordSupraLinAudit directly (saga blocking, cfpay
+best-effort at its call site); meter uses handleMeterRoutes
+in-process behind the service-identity check. Budget-state reads
+getWorkerSafeOrm (D1) like sibling ledger routes — deps.getOrm is
+absent under Worker invocation and derived empty state.

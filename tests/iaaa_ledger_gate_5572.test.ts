@@ -6,10 +6,12 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import type { DatabaseORM } from "../src/orm";
 import { recordLedgerPayment } from "../src/payments/ledger";
 import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";
 import type { Env, TransactionRecord } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
+import { DatabaseORM } from "../src/orm";
 
 /**
  * Ledger gate (#5572, hardening slice 1 — G-1; CISO coordination
@@ -708,62 +710,28 @@ describe("ledger-write handlers — the enforced gate", () => {
 
 describe("legitimate fetchers end-to-end through the real handler", () => {
   /**
-   * The production shape, in miniature: the fetchers' DO stub.fetch
-   * routes to the real handler with the gate's store, and the
-   * handler reads the same SERVICE_USER_LOGIN the fetchers forward
-   * under. A null handler result falls through as 404, as the
-   * sequential dispatcher would continue matching.
+   * The production shape, in miniature (#8482): the fetchers
+   * dispatch in-process to the real handler over AGENT_DB, and
+   * the gate reads the service binding seeded on that D1 (or
+   * not seeded, for the unprovisioned case). Rows are read back
+   * from the same D1 the handler wrote.
    */
-  function routedEnv(
-    store: MembershipStore,
-    audits: Array<{ type: string; payload: Record<string, unknown> }>,
-    rows: TransactionRecord[],
-  ): Env {
-    const orm = {
-      transactions: {
-        findMany: () => [...rows],
-        create: (tx: TransactionRecord) => {
-          rows.push(tx);
-          return tx;
-        },
-      },
-    } as unknown as DatabaseORM;
+  function routedEnv(provisioned: boolean): { env: Env; rowCount: () => Promise<number> } {
+    const db = new MockD1Database();
+    if (provisioned) seedLedgerGateMembership(db, SERVICE_LOGIN, TENANT);
     const env = {
       SERVICE_USER_LOGIN: SERVICE_LOGIN,
+      AGENT_DB: db,
     } as unknown as Env;
-    const ctx = {
+    return {
       env,
-      getOrm: () => orm,
-      audit: (
-        type: string,
-        _agent: unknown,
-        payload: Record<string, unknown>,
-      ) => {
-        audits.push({ type, payload });
-      },
-      executionContextMembershipStore: store,
-    } as unknown as AgenticPaymentsRouteDeps;
-    const stub = {
-      fetch: async (req: Request) => {
-        const url = new URL(req.url);
-        const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1");
-        return res ?? Response.json({ error: "no route" }, { status: 404 });
-      },
+      rowCount: async () =>
+        (await new DatabaseORM(db as never).transactions.findMany()).length,
     };
-    (env as unknown as Record<string, unknown>)["ORCHESTRATOR_AGENT"] = {
-      idFromName: (name: string) => name,
-      get: () => stub,
-    };
-    return env;
   }
 
   it("recordLedgerPayment succeeds through the IAAA path, and replays dedupe", async () => {
-    const store = createMemoryMembershipStore();
-    await seedAdmin(store);
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
-    const rows: TransactionRecord[] = [];
-    const env = routedEnv(store, audits, rows);
+    const { env, rowCount } = routedEnv(true);
     const input = {
       agentId: "agent-1",
       operation: "spend",
@@ -772,19 +740,16 @@ describe("legitimate fetchers end-to-end through the real handler", () => {
     };
     const first = await recordLedgerPayment(env, input);
     expect(first.duplicate).toBe(false);
-    expect(rows).toHaveLength(1);
+    expect(await rowCount()).toBe(1);
     const replay = await recordLedgerPayment(env, input);
     expect(replay.duplicate).toBe(true);
-    expect(rows).toHaveLength(1);
+    expect(await rowCount()).toBe(1);
   });
 
   it("recordCfpayLedgerRow succeeds through the IAAA path, and replays dedupe", async () => {
     const store = createMemoryMembershipStore();
     await seedAdmin(store);
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
-    const rows: TransactionRecord[] = [];
-    const env = routedEnv(store, audits, rows);
+    const { env, rowCount } = routedEnv(true);
     const input = {
       runRequestId: RUN,
       userId: "user-1",
@@ -798,13 +763,13 @@ describe("legitimate fetchers end-to-end through the real handler", () => {
       nowMs: Date.now(),
     });
     expect(first.duplicate).toBe(false);
-    expect(rows).toHaveLength(1);
+    expect(await rowCount()).toBe(1);
     const replay = await recordCfpayLedgerRow(env, "charge", input, {
       membershipStore: store,
       nowMs: Date.now(),
     });
     expect(replay.duplicate).toBe(true);
-    expect(rows).toHaveLength(1);
+    expect(await rowCount()).toBe(1);
   });
 
   it("an unprovisioned binding makes both fetchers throw loud — a failed write is never reported as success", async () => {
@@ -812,10 +777,7 @@ describe("legitimate fetchers end-to-end through the real handler", () => {
     // success when the ledger write fails, and the fetchers'
     // fail-loud throw is the surface that carries the failure.
     const store = createMemoryMembershipStore();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
-    const rows: TransactionRecord[] = [];
-    const env = routedEnv(store, audits, rows);
+    const { env, rowCount } = routedEnv(false);
     await expect(
       recordLedgerPayment(env, {
         agentId: "agent-1",
@@ -839,6 +801,6 @@ describe("legitimate fetchers end-to-end through the real handler", () => {
         { membershipStore: store, nowMs: Date.now() },
       ),
     ).rejects.toThrow("cfpay ledger record failed: HTTP 403");
-    expect(rows).toHaveLength(0);
+    expect(await rowCount()).toBe(0);
   });
 });
