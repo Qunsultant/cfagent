@@ -93,6 +93,11 @@ messages are not fallback context.
     remain — manual count never increases. CISO SupraIVV owns the
     verdict (#7770/#7772); check (q) (#8610) carries the
     Generation: declaration, (r) proves the delta mechanically.
+(s) Durable Object growth ratchet (#8477): derived from wrangler.jsonc
+    at base and head — binding names and class_names at head must be
+    subsets of base, and no new migration tag may add
+    new_sqlite_classes/new_classes. Shrinking always passes; growth
+    requires editing this trusted gate itself. No hand pin/list.
 """
 
 import argparse
@@ -281,6 +286,73 @@ def _generated_capability(path: str, head: str) -> Optional[str]:
     if "@generated" in content or "generated from" in content.lower():
         return match.group("cap")
     return None
+
+
+def _wrangler_do_surface(ref: str) -> Optional[Dict[str, Any]]:
+    """Parse wrangler.jsonc at ref: DO bindings + migration classes."""
+    try:
+        text = subprocess.run(
+            ["git", "show", f"{ref}:wrangler.jsonc"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout
+    except Exception:
+        return None
+    # Strip JSONC comments (line + block), preserving strings.
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"(?m)^\s*//.*$", "", text)
+    text = re.sub(r"(?m)([\[\{\,])\s*//.*$", r"\1", text)
+    try:
+        config = json.loads(re.sub(r",\s*([\]\}])", r"\1", text))
+    except Exception:
+        return None
+    bindings = (config.get("durable_objects") or {}).get("bindings") or []
+    migrations = config.get("migrations") or []
+    return {
+        "names": {b.get("name") for b in bindings if isinstance(b, dict)},
+        "classes": {b.get("class_name") for b in bindings if isinstance(b, dict)},
+        "tags": {m.get("tag") for m in migrations if isinstance(m, dict)},
+        "new_classes": {
+            cls
+            for m in migrations if isinstance(m, dict)
+            for cls in (m.get("new_sqlite_classes") or []) + (m.get("new_classes") or [])
+        },
+        "migrations": migrations,
+    }
+
+
+def _do_growth_failures(merge_base: str, head: str) -> List[str]:
+    """Check (s): DO bindings/classes only ever shrink (#8477)."""
+    base = _wrangler_do_surface(merge_base)
+    current = _wrangler_do_surface(head)
+    if base is None or current is None:
+        return []  # wrangler absent/unparseable: other checks own it
+    failures: List[str] = []
+    for name in sorted(current["names"] - base["names"]):
+        failures.append(
+            f"(s) DO growth ratchet: new Durable Object binding {name} "
+            "— DO bindings only shrink (#8477); use Worker/D1/R2"
+        )
+    for cls in sorted(current["classes"] - base["classes"]):
+        failures.append(
+            f"(s) DO growth ratchet: new Durable Object class {cls} "
+            "bound in wrangler.jsonc — DO classes only shrink (#8477)"
+        )
+    for migration in current["migrations"]:
+        if not isinstance(migration, dict):
+            continue
+        if migration.get("tag") in base["tags"]:
+            continue
+        added = (migration.get("new_sqlite_classes") or []) + (
+            migration.get("new_classes") or []
+        )
+        for cls in added:
+            failures.append(
+                f"(s) DO growth ratchet: migration {migration.get('tag')} "
+                f"adds new DO class {cls} — new_sqlite_classes/new_classes "
+                "are closed (#8477)"
+            )
+    return failures
 
 
 def _test_structure_failures(
@@ -1611,6 +1683,13 @@ def evaluate_policy(
             )
         except Exception as e:
             failures.append(f"(r) generated mirrored tests verification error: {e}")
+
+    # (s) Durable Object growth ratchet (#8477).
+    if not is_pure_docs:
+        try:
+            failures.extend(_do_growth_failures(merge_base, head))
+        except Exception as e:
+            failures.append(f"(s) DO growth ratchet verification error: {e}")
 
     return failures
 
