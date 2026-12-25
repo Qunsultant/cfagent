@@ -23,6 +23,7 @@ home move (#7771) and mirrored-suite reorganization (#7772) are named
 slices, not claimed done.
 
 ## 1. What SupraIVV owns
+
 - **Test selection** — affected-test classification per PR (import graph,
   textual references, pin registry), fail-safe full fallback for
   cross-cutting diffs, threshold in config.
@@ -38,6 +39,7 @@ slices, not claimed done.
   mechanism, not asserted by the builder.
 
 ## 2. Boundaries
+
 - **vs SupraAud:** SupraAud judges performance/alpha-decay and keeps audit
   verdict records; SupraIVV verifies change correctness before merge.
   IVV verdicts record through SupraRec/SupraAud ports (#7774).
@@ -50,6 +52,7 @@ slices, not claimed done.
   **Not used:** SupraFlo execution, SupraPay, SupraExp surfaces.
 
 ## 3. Slices
+
 Definition/docs/mappings (#7770, this PR) → home move by rename (#7771) →
 mirrored capability suites + routing proof (#7772) → selective-CI
 hardening + metrics (#7773) → evidence doors only with a real consumer
@@ -57,15 +60,56 @@ hardening + metrics (#7773) → evidence doors only with a real consumer
 consumer exists.
 
 ## Platform qualities, products, and features
-| Product | Features | Evidence |
-|---|---|---|
-| Selective CI | Affected classification, pin triggers, full fallback, nightly full | #7761 on main |
-| Preflight | Stale-base, pin-impact, local CI replication | #7761 on main |
-| Capability suites | Mirrored tests per capability, routing proof | Design; #7772 |
-| IVV verdicts | Nightly/first-attempt metrics in daily duty | Design; #7773/#7774 |
-| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory — including at enrollment: verdict is required-checks-by-name, advisory shards excluded, missing required fails closed | #8168; cicd.md |
 
+| Product                | Features                                                                                                                                                                                                          | Evidence            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Selective CI           | Affected classification, pin triggers, full fallback, nightly full                                                                                                                                                | #7761 on main       |
+| Preflight              | Stale-base, pin-impact, local CI replication                                                                                                                                                                      | #7761 on main       |
+| Capability suites      | Mirrored tests per capability, routing proof                                                                                                                                                                      | Design; #7772       |
+| IVV verdicts           | Nightly/first-attempt metrics in daily duty                                                                                                                                                                       | Design; #7773/#7774 |
+| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory — including at enrollment: verdict is required-checks-by-name, advisory shards excluded, missing required fails closed | #8168; cicd.md      |
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
 
 No manual pins (#8523): generated QA and generated contract tests from operation definitions replace hand-maintained pins.
+
+## Generated QA tools (#8526)
+
+ts-morph, ast-grep, fast-check and Stryker are the generated-QA toolset:
+property tests generated from definitions (fast-check), AST/codemod
+checks generated from the source tree (ts-morph, ast-grep rules in
+`rules/qa/`), and mutation testing config (`stryker.config.json`).
+Generated invariants replace manual pins; a missing verdict is
+pending/fail-closed, never a weakened check. SupraIVV owns the QA
+standard/selection/verdict, capabilities own their classified tests,
+SupraOps owns CI execution; this composes with generator #8116.
+
+Formatter (Prettier, changed files), Knip unused-code report artifact, and
+dependency-cruiser architecture rules run mechanically via modular
+`scripts/supraops/` invoked by `.github/workflows/supraops-qa.yml`
+(existing CI untouched). Rules: client-no-server, capability barrel-only,
+agent-no-deterministic-internal, no-circular, no-NLQ, no-doors,
+no-legacy-command, no-direct-provider; gate diffs exact (rule, from, to) violation tuples against the base ref
+and fails only on violations the change introduces — no count baseline
+pin to go stale or flip.
+
+## Generated mirrored tests, manual retirement per PR (#8621)
+
+Owner direction 2026-12-25: with every PR the manual tests go away,
+generated tests come into play, and the test folder structure maps to
+the capability folder structure. Mechanically enforced by Policy Gate
+check (r) in the one gate (`scripts/ci/policy_gate.py`), diff-derived
+only, no hand pin/list: no new flat manual test files (added tests
+under `tests/supra/<capability>/`, generated tests classified mirrored per QA standard (#8187)
+`tests/supra/<capability>/<level>/<subject>.<type>.<size>.<integrity>.test.ts`;
+flat `tests/generated/` fails);
+touching `src/supra/<capability>/**` requires a generated mirrored
+test delta for that capability from the one CTO generation pipeline
+(#8163/#8116, generated component #8612); a capability-code PR retires
+at least one flat manual test (rename/move into the mirrored suite
+preserving titles per check (i), or delete on named
+generated-equivalence) until none remain. SupraIVV owns the
+standard/verdict, CTO owns generation, SupraOps owns CI execution;
+check (q) (#8610) carries the `Generation:` declaration, check (r)
+proves the delta. Manual tests retire only on generated equivalence —
+the IVV verdict, never the builder's assertion.

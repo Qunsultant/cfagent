@@ -1,0 +1,2 @@
+### Changed
+- SupraVia gateway proving slice (#8575): one generic generated Hono gateway registrar (`registerGatewayOperations`, evolution of Declared Doors) in the SupraVia doors home owns OpenAPI route construction, caller-presence authentication refusal, door-input reading, error shaping, and zod input/output parsing once. SupraTik REST routes register through it from the existing generated operations registry; the hand-repeated auth/parse/error block in `supratikRoutes.ts` is deleted. Behaviour unchanged: same operations, paths, methods, OpenAPI shapes, and error bodies.

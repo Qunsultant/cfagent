@@ -4,7 +4,7 @@
  * Generates a screening report PDF with pdf-lib (pure JS, Workers-compatible —
  * no headless browser). Used by:
  *   - the scheduled tick → Slack file upload + email attachment
- *   - the manual run → downloadable via GET /api/v2/screener/report.pdf
+ *   - the manual run → downloadable via GET /api/v2/screener/reports.pdf
  *
  * Issue #2088: the whole document is Letter landscape (792 x 612,
  * 720pt content width) — no mixed orientations. Every section is
@@ -122,8 +122,7 @@ export function screenerProvenanceLines(result: {
         : yahoo
           ? {
               quotesLine: "Quotes: Yahoo Finance quotes (delayed)",
-              methodologyQuotes:
-                "Quotes: Yahoo Finance (delayed) — the quote source for this run.",
+              methodologyQuotes: "Quotes: Yahoo Finance (delayed) — the quote source for this run.",
             }
           : {
               // Issue #3331: the broker the run recorded, not a hardcoded one.
@@ -141,7 +140,7 @@ export function screenerProvenanceLines(result: {
 
 export async function generateScreenerPdf(
   result: ScreenerRunResult,
-  options?: ScreenerPdfOptions
+  options?: ScreenerPdfOptions,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -154,13 +153,19 @@ export async function generateScreenerPdf(
   // Header
   const universeLabel = (result.universe || defaultUniverseId()).replace(/_/g, " ");
   text(ctx, `Stock Screener Report — ${universeLabel}`, { size: 16, bold: true });
-  const sectorSegment = result.sector && result.sector !== "ALL" ? `  •  ${result.sector} sector` : "  •  All Sectors";
+  const sectorSegment =
+    result.sector && result.sector !== "ALL" ? `  •  ${result.sector} sector` : "  •  All Sectors";
   text(ctx, `${triggerLabel}${sectorSegment}`, { size: 10, color: PDF_PRINT_MUTED });
-  text(ctx, `Generated: ${formatReportTimestamp(result.timestamp)}`, { size: 9, color: PDF_PRINT_MUTED });
+  text(ctx, `Generated: ${formatReportTimestamp(result.timestamp)}`, {
+    size: 9,
+    color: PDF_PRINT_MUTED,
+  });
 
   // Active Screening Criteria
   ensureSpace(ctx, 16);
-  const activeCriteria = result.filterSummary || "Default criteria (Positive Day Change, Momentum Score >= 60, Quant Buy/Strong Buy)";
+  const activeCriteria =
+    result.filterSummary ||
+    "Default criteria (Positive Day Change, Momentum Score >= 60, Quant Buy/Strong Buy)";
   text(ctx, `Active Criteria: ${activeCriteria}`, { size: 9, bold: true, color: PDF_PRINT_INK });
   rule(ctx);
 
@@ -177,16 +182,26 @@ export async function generateScreenerPdf(
       .map(([reason, count]) => `${reason}=${count}`)
       .join(", ");
     text(ctx, "PARTIAL SCREEN — QUALIFIED RESULTS", { size: 12, bold: true, color: PRINT_WARNING });
-    text(ctx, `${result.partial.quotedCount} of ${result.partial.requestedCount} symbols quoted; ${failed.length} unavailable (${failed.slice(0, 8).join(", ")}${failed.length > 8 ? ", ..." : ""}).`, { size: 9 });
+    text(
+      ctx,
+      `${result.partial.quotedCount} of ${result.partial.requestedCount} symbols quoted; ${failed.length} unavailable (${failed.slice(0, 8).join(", ")}${failed.length > 8 ? ", ..." : ""}).`,
+      { size: 9 },
+    );
     if (reasonSummary) text(ctx, `Failure reasons: ${reasonSummary}.`, { size: 9 });
-    text(ctx, "Results below cover the quoted subset only; no fallback data substituted.", { size: 9 });
+    text(ctx, "Results below cover the quoted subset only; no fallback data substituted.", {
+      size: 9,
+    });
     rule(ctx);
   }
 
   // Summary
   text(ctx, "Summary", { size: 12, bold: true });
-  text(ctx, `Scanned: ${result.totalScanned}   Matched: ${result.matchedCount}   Standout Opportunities: ${result.opportunities.length}`);
-  if (result.discoveryMessage) text(ctx, result.discoveryMessage, { size: 8, color: PDF_PRINT_MUTED });
+  text(
+    ctx,
+    `Scanned: ${result.totalScanned}   Matched: ${result.matchedCount}   Standout Opportunities: ${result.opportunities.length}`,
+  );
+  if (result.discoveryMessage)
+    text(ctx, result.discoveryMessage, { size: 8, color: PDF_PRINT_MUTED });
   if (result.rejections && result.rejections.length > 0) {
     const counts: Record<string, number> = {};
     for (const r of result.rejections) {
@@ -204,21 +219,27 @@ export async function generateScreenerPdf(
   // Sections (#2088): one template, one sort, filter + limit each.
   const sections = buildScreenerPdfSections(
     result as any,
-    options?.sections ?? DEFAULT_SCREENER_PDF_SECTION_CONFIG
+    options?.sections ?? DEFAULT_SCREENER_PDF_SECTION_CONFIG,
   );
   const gapUp = sections.find((s) => s.key === "gapUp")!;
   const gapDown = sections.find((s) => s.key === "gapDown")!;
   const standouts = sections.find((s) => s.key === "standouts")!;
   const allSymbols = sections.find((s) => s.key === "allSymbols")!;
 
-  text(ctx, `${prov.quotesLine}  |  Technicals (RSI, MACD, Gap%): Yahoo Finance daily history`, { size: 8, color: PDF_PRINT_MUTED });
+  text(ctx, `${prov.quotesLine}  |  Technicals (RSI, MACD, Gap%): Yahoo Finance daily history`, {
+    size: 8,
+    color: PDF_PRINT_MUTED,
+  });
   ctx.y -= 4;
 
   renderTable(ctx, sectionTitle(gapUp), SCREENER_PDF_COLUMNS, gapUp.rows);
   renderTable(ctx, sectionTitle(gapDown), SCREENER_PDF_COLUMNS, gapDown.rows);
   if (standouts.rows.length === 0) {
     text(ctx, "Standout Opportunities", { size: 12, bold: true });
-    text(ctx, "No standout opportunities met all criteria in this run.", { size: 9, color: PDF_PRINT_MUTED });
+    text(ctx, "No standout opportunities met all criteria in this run.", {
+      size: 9,
+      color: PDF_PRINT_MUTED,
+    });
     rule(ctx);
   } else {
     renderTable(ctx, sectionTitle(standouts), SCREENER_PDF_COLUMNS, standouts.rows);
@@ -242,7 +263,7 @@ export async function generateScreenerPdf(
       total: SCREENER_FORMULA_DOCUMENTATION.length,
     }),
     appendixCols,
-    projectFormulaAppendixRows(SCREENER_FORMULA_DOCUMENTATION as any)
+    projectFormulaAppendixRows(SCREENER_FORMULA_DOCUMENTATION as any),
   );
 
   // Methodology footer

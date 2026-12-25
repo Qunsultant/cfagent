@@ -1,0 +1,2 @@
+### Changed
+- Chat terminus is Worker-resident (#8480): POST /api/chat, GET /api/chat/history, WS /api/chat/ws, NLQ webhook, and clear/reset run over the D1 transcript keyed by login with the shared ChatTurnContext hooks and AgentChatTurnRunner; Agents SDK useAgent/useAgentChat and the core duplicate chat dispatch are removed. Durable Think submission is lost (disclosed); DO-id-keyed history is orphaned with no migration.

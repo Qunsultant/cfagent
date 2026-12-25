@@ -12,11 +12,16 @@
  * DB-first with file fallback to this list (read-only in-memory
  * composition, never a DB write).
  *
- * Lifecycle states reflect reality at seed time: the four existing
- * providers are "configured"; "public" is a descriptor only —
- * "registered", no adapter until its integration slice. NOTHING is
- * seeded "enabled": enablement is a deliberate lifecycle act (P4),
- * never a seed default.
+ * Lifecycle states reflect reality at seed time (#8547, owner
+ * ruling 2026-12-24: providers enabled all the time, the platform
+ * must work on a fresh DB): configured providers with credentials
+ * or public endpoints AND an existing adapter (alpaca, etrade,
+ * yahoo, nasdaq; ishares/wikipedia rows) seed "enabled" with the
+ * enabled flag on, so the registry gate (lifecycle enabled + flag
+ * + registered adapter + capability) resolves immediately after
+ * seeding. Descriptor-only rows with no data adapter yet (public,
+ * tastytrade, ibkr) stay "registered" + disabled and never
+ * resolve until their integration slice enables them.
  *
  * Moved verbatim from `src/data/providerConfigPorts.ts` (#7523):
  * the canonical definition lives here now; that module re-exports
@@ -41,8 +46,8 @@ const SELECTABLE_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   {
     id: "etrade",
     adapterKind: "etrade-service",
-    lifecycleState: "configured",
-    enabled: false,
+    lifecycleState: "enabled",
+    enabled: true,
     datasets: ["quotes", "optionsChains"],
     precedence: 2,
     // Per-user OAuth tokens live in the SessionStore "etrade" namespace
@@ -63,8 +68,8 @@ const SELECTABLE_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   {
     id: "yahoo",
     adapterKind: "yahoo-finance",
-    lifecycleState: "configured",
-    enabled: false,
+    lifecycleState: "enabled",
+    enabled: true,
     datasets: ["historicalBars", "fundamentals", "news"],
     precedence: 4,
     credentialRef: null, // public endpoints + crumb session; no credentials
@@ -73,8 +78,8 @@ const SELECTABLE_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   {
     id: "nasdaq",
     adapterKind: "nasdaq-listings",
-    lifecycleState: "configured",
-    enabled: false,
+    lifecycleState: "enabled",
+    enabled: true,
     datasets: ["screenUniverse", "listings"],
     precedence: 5,
     credentialRef: null, // public listings feed; no credentials
@@ -83,8 +88,8 @@ const SELECTABLE_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   {
     id: "alpaca",
     adapterKind: "alpaca-market-data",
-    lifecycleState: "configured",
-    enabled: false,
+    lifecycleState: "enabled",
+    enabled: true,
     datasets: ["quotes", "optionsChains", "historicalBars"],
     precedence: 1, // Alpaca paper precedence (owner 2026-12-14, #7743)
     // Deploy-time Worker env keys (marketDataResearch.ts reads ALPACA_API_KEY
@@ -96,19 +101,20 @@ const SELECTABLE_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
 
 /**
  * #8059 — rows added so catalogue/picker/precedence see every provider.
- * enabled=false and lifecycle honest: ishares/wikipedia are configured
- * index-list sources (datasets scoped, never quote providers);
- * tastytrade/ibkr are registered descriptors until their data adapters
- * land in supratap. D1 seeding still writes only the selectable five
- * (DEFAULT_PROVIDER_SEEDS) — widening DataProviderId is its own slice.
+ * Lifecycle honest (#8547): ishares/wikipedia are enabled index-list
+ * sources (public endpoints, fetchers exist; datasets scoped, never
+ * quote providers); tastytrade/ibkr are registered + disabled
+ * descriptors until their data adapters land in supratap. D1 seeding
+ * still writes only the selectable five (DEFAULT_PROVIDER_SEEDS) —
+ * widening DataProviderId is its own slice.
  */
 export const ALL_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   ...SELECTABLE_PROVIDER_SEEDS,
   {
     id: "ishares",
     adapterKind: "ishares-holdings",
-    lifecycleState: "configured",
-    enabled: false,
+    lifecycleState: "enabled",
+    enabled: true,
     datasets: ["holdings", "screenUniverse"],
     precedence: 6,
     credentialRef: null, // public ETF holdings files; no credentials
@@ -117,8 +123,8 @@ export const ALL_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
   {
     id: "wikipedia",
     adapterKind: "wikipedia-index-tables",
-    lifecycleState: "configured",
-    enabled: false,
+    lifecycleState: "enabled",
+    enabled: true,
     datasets: ["reference", "screenUniverse"],
     precedence: 7,
     credentialRef: null, // public reference tables; no credentials

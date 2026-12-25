@@ -6,7 +6,7 @@
  * tenant's platform-genesis status, and recent tenant audit events
  * from GET /api/v2/sec/iaaa/overview. v2 adds a tabbed endpoint/event
  * explorer on top of the same gate: the API route table from
- * server.ts, the served MCP catalogue (GET /api/mcp/catalog, #6438),
+ * server.ts, the served MCP catalogue (GET /api/v2/mcp/catalogs, #6438),
  * the IAAA audit-event taxonomy, and the mapping tables between them.
  * The explorer tabs are static code knowledge (no user data) — except
  * the MCP tab, which reads the served catalogue — and render only
@@ -31,7 +31,24 @@
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Badge, Button, Card, CardHeader, EmptyState, Flex, Modal, Notice, PageSection, Select, Skeleton, Stack, Table, Tabs, TabPanel, TextInput } from "./components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Flex,
+  Modal,
+  Notice,
+  PageSection,
+  Select,
+  Skeleton,
+  Stack,
+  Table,
+  Tabs,
+  TabPanel,
+  TextInput,
+} from "./components/ui";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { formatIdentityText, Identity, isInternalUserId } from "./identityDisplay";
 import {
@@ -98,11 +115,7 @@ function Principal({
   login: string | null | undefined;
   principal: string;
 }): ReactNode {
-  return isInternalUserId(principal) ? (
-    <Identity login={login} id={principal} />
-  ) : (
-    <>{principal}</>
-  );
+  return isInternalUserId(principal) ? <Identity login={login} id={principal} /> : <>{principal}</>;
 }
 
 const IAAA_ADMIN_TABS = [
@@ -119,7 +132,15 @@ const IAAA_ADMIN_TABS = [
   // redirects there (schedulesHome.ts `legacySchedulesRedirect`).
 ] as const;
 
-const MEMBER_ROLES = ["member", "approver", "auditor", "workspace-admin", "store-operator", "tenant-admin", "platform-admin"] as const;
+const MEMBER_ROLES = [
+  "member",
+  "approver",
+  "auditor",
+  "workspace-admin",
+  "store-operator",
+  "tenant-admin",
+  "platform-admin",
+] as const;
 const MEMBER_SCOPES = ["tenant", "workspace", "platform"] as const;
 
 export function IaaaAdminPanel() {
@@ -174,8 +195,7 @@ export function IaaaAdminPanel() {
   // admin section, hence a distinct inner param.
   const { activeTab: tab, handleTabChange: setTab } = useUrlSyncedTabs<IaaaAdminTab>({
     param: "iaaaTab",
-    isValid: (v): v is IaaaAdminTab =>
-      IAAA_ADMIN_TABS.some((t) => t.id === v),
+    isValid: (v): v is IaaaAdminTab => IAAA_ADMIN_TABS.some((t) => t.id === v),
     defaultTab: "overview",
   });
   // #4821: the Overview tab's stacked sections are sub-tabs of their
@@ -184,12 +204,11 @@ export function IaaaAdminPanel() {
   // the legacy `?iaaaTab=` values are untouched.
   const { activeTab: section, handleTabChange: setSection } = useUrlSyncedTabs<IaaaAdminSection>({
     param: "iaaaSection",
-    isValid: (v): v is IaaaAdminSection =>
-      IAAA_ADMIN_SECTIONS.some((s) => s === v),
+    isValid: (v): v is IaaaAdminSection => IAAA_ADMIN_SECTIONS.some((s) => s === v),
     defaultTab: "summary",
   });
   // Served MCP catalogue (#6438): the MCP and Correlations tabs read
-  // GET /api/mcp/catalog instead of a hand-maintained client file.
+  // GET /api/v2/mcp/catalogs instead of a hand-maintained client file.
   // Fetched once the overview gate has passed, so a non-admin never
   // fires it. A failed fetch renders an error in the MCP tab, never a
   // stale list; the Correlations tab falls back to the static rows.
@@ -276,13 +295,7 @@ export function IaaaAdminPanel() {
   // #4821: access requests belong to their own sub-tab, so they load
   // only when it is visited — not on every Overview visit.
   useEffect(() => {
-    if (
-      !loading &&
-      !notAdmin &&
-      !error &&
-      tab === "overview" &&
-      section === "access-requests"
-    ) {
+    if (!loading && !notAdmin && !error && tab === "overview" && section === "access-requests") {
       void loadAccessRequests();
     }
   }, [loading, notAdmin, error, tab, section, loadAccessRequests]);
@@ -396,29 +409,26 @@ export function IaaaAdminPanel() {
     }
   }, [deactivateArmed]);
 
-  const decide = useCallback(
-    async (requestId: string, decision: "approve" | "deny") => {
-      setDecidingId(requestId);
-      setAccessError("");
-      setAccessNotice("");
-      try {
-        const updated = await decideAccessRequest(requestId, decision);
-        setAccessRequests((prev) => prev.map((r) => (r.requestId === requestId ? updated : r)));
-        // Issue #3155 (Q9): a first approval leaves the request
-        // pending — say so plainly, or the click looks like a no-op.
-        if (decision === "approve" && updated.status === "pending") {
-          setAccessNotice(
-            "Approval recorded — a second, distinct admin must approve before the grant mints.",
-          );
-        }
-      } catch (err: any) {
-        setAccessError(err?.message || "Failed to decide the access request.");
-      } finally {
-        setDecidingId(null);
+  const decide = useCallback(async (requestId: string, decision: "approve" | "deny") => {
+    setDecidingId(requestId);
+    setAccessError("");
+    setAccessNotice("");
+    try {
+      const updated = await decideAccessRequest(requestId, decision);
+      setAccessRequests((prev) => prev.map((r) => (r.requestId === requestId ? updated : r)));
+      // Issue #3155 (Q9): a first approval leaves the request
+      // pending — say so plainly, or the click looks like a no-op.
+      if (decision === "approve" && updated.status === "pending") {
+        setAccessNotice(
+          "Approval recorded — a second, distinct admin must approve before the grant mints.",
+        );
       }
-    },
-    [],
-  );
+    } catch (err: any) {
+      setAccessError(err?.message || "Failed to decide the access request.");
+    } finally {
+      setDecidingId(null);
+    }
+  }, []);
 
   useEffect(() => {
     void load();
@@ -447,8 +457,8 @@ export function IaaaAdminPanel() {
       return (
         <PageSection>
           <p>
-            You are a tenant admin, not a platform admin. Only your own tenant&apos;s
-            sections are available here; the rest of IAAA Admin requires platform-admin.
+            You are a tenant admin, not a platform admin. Only your own tenant&apos;s sections are
+            available here; the rest of IAAA Admin requires platform-admin.
           </p>
           {roleGrantsAllowed && (
             <>
@@ -473,7 +483,8 @@ export function IaaaAdminPanel() {
     );
   }
   if (error) return <Notice tone="danger">{error}</Notice>;
-  if (!overview) return <EmptyState title="No IAAA data" description="The overview came back empty." />;
+  if (!overview)
+    return <EmptyState title="No IAAA data" description="The overview came back empty." />;
 
   // #6164 (F1) — "Your roles" lists LIVE roles only: a revoked
   // membership, or one whose bindings all expired, grants nothing.
@@ -494,9 +505,9 @@ export function IaaaAdminPanel() {
       forbids new bespoke class tokens. */}
       <CardHeader title="IAAA Admin" />
       <Notice tone="info">
-        Identity and access administration for this platform: memberships, admin roles,
-        service identities, and the audit trail. Platform admins see every section;
-        tenant admins see only their own tenant&apos;s role grants and logged-in users.
+        Identity and access administration for this platform: memberships, admin roles, service
+        identities, and the audit trail. Platform admins see every section; tenant admins see only
+        their own tenant&apos;s role grants and logged-in users.
       </Notice>
       <Modal
         open={revokeTarget !== null}
@@ -521,9 +532,7 @@ export function IaaaAdminPanel() {
           </>
         }
       >
-        <p>
-          Revoke membership for {revokeTarget?.label}? The member loses access immediately.
-        </p>
+        <p>Revoke membership for {revokeTarget?.label}? The member loses access immediately.</p>
       </Modal>
       <Tabs
         tabs={[...IAAA_ADMIN_TABS]}
@@ -550,291 +559,341 @@ export function IaaaAdminPanel() {
         />
 
         <TabPanel idBase="iaaa-admin-overview" tabId="summary" active={section === "summary"}>
-        {/* Issue #4839 G2: the Summary section has a heading like every other section. */}
-        <CardHeader title="Summary" />
-        <Flex gap="6" wrap>
-          <Stack gap="1">
-            <span className="ui-label">Tenant</span>
-            <strong>{overview.tenantId}</strong>
-          </Stack>
-          <Stack gap="1">
-            <span className="ui-label">Your roles</span>
-            <strong>{roles.length > 0 ? roles.join(", ") : "None"}</strong>
-          </Stack>
-          <Stack gap="1">
-            <span className="ui-label">Membership status</span>
-            <strong>
-              {nonLiveMemberships.length === 0
-                ? "All active"
-                : nonLiveMemberships
-                    .map((m) => formatMembershipStatus(membershipStatus(m, nowMs)))
-                    .join("; ")}
-            </strong>
-          </Stack>
-          <Stack gap="1">
-            <span className="ui-label">Platform genesis</span>
-            <strong>
-              {overview.genesis.platformGenesisOccurred ? "Completed" : "Not yet occurred"}
-            </strong>
-          </Stack>
-        </Flex>
-        {/* Issue #4839 G3: dead ends get a way forward — verified against
+          {/* Issue #4839 G2: the Summary section has a heading like every other section. */}
+          <CardHeader title="Summary" />
+          <Flex gap="6" wrap>
+            <Stack gap="1">
+              <span className="ui-label">Tenant</span>
+              <strong>{overview.tenantId}</strong>
+            </Stack>
+            <Stack gap="1">
+              <span className="ui-label">Your roles</span>
+              <strong>{roles.length > 0 ? roles.join(", ") : "None"}</strong>
+            </Stack>
+            <Stack gap="1">
+              <span className="ui-label">Membership status</span>
+              <strong>
+                {nonLiveMemberships.length === 0
+                  ? "All active"
+                  : nonLiveMemberships
+                      .map((m) => formatMembershipStatus(membershipStatus(m, nowMs)))
+                      .join("; ")}
+              </strong>
+            </Stack>
+            <Stack gap="1">
+              <span className="ui-label">Platform genesis</span>
+              <strong>
+                {overview.genesis.platformGenesisOccurred ? "Completed" : "Not yet occurred"}
+              </strong>
+            </Stack>
+          </Flex>
+          {/* Issue #4839 G3: dead ends get a way forward — verified against
         docs/architecture/solution/sechub-solution.md: genesis is the
         one-shot first platform: grant from the bootstrap list, and a role comes
         from a platform admin's grant, not from signing in. Notices, not new
         bespoke note paragraphs (interior ceiling, see G1). */}
-        {!overview.genesis.platformGenesisOccurred && (
-          <Notice tone="info">
-            Platform genesis has not yet occurred — no platform admin exists yet. The first
-            platform admin comes from the bootstrap list (IAAA_BOOTSTRAP_ADMINS): each
-            platform: entry gains platform-admin on that identity&apos;s next fresh sign-in.
-            See Bootstrap proposals.
-          </Notice>
-        )}
-        {roles.length === 0 && (
-          <Notice tone="info">
-            You hold no roles — ask a platform admin to grant you a role from the Members tab.
-          </Notice>
-        )}
+          {!overview.genesis.platformGenesisOccurred && (
+            <Notice tone="info">
+              Platform genesis has not yet occurred — no platform admin exists yet. The first
+              platform admin comes from the bootstrap list (IAAA_BOOTSTRAP_ADMINS): each platform:
+              entry gains platform-admin on that identity&apos;s next fresh sign-in. See Bootstrap
+              proposals.
+            </Notice>
+          )}
+          {roles.length === 0 && (
+            <Notice tone="info">
+              You hold no roles — ask a platform admin to grant you a role from the Members tab.
+            </Notice>
+          )}
 
-        {overview.adminCounts && (
-          <>
-            <CardHeader title="Admin counts" />
-            <Flex gap="6" wrap>
-              <Stack gap="1">
-                <span className="ui-label">Platform admins</span>
-                <strong>{overview.adminCounts.platformAdmins}</strong>
-              </Stack>
-              <Stack gap="1">
-                <span className="ui-label">Tenant admins (all tenants)</span>
-                <strong>{overview.adminCounts.tenantAdminsTotal}</strong>
-              </Stack>
-            </Flex>
-            {overview.adminCounts.tenantAdminsByTenant.length === 0 ? (
-              <EmptyState
-                title="No tenant admins"
-                description="No tenant-admin memberships recorded yet."
-              />
-            ) : (
-              <Table
-                columns={[
-                  {
-                    key: "tenant",
-                    header: "Tenant",
-                    render: (row) => <code>{row.tenantId}</code>,
-                  },
-                  {
-                    key: "count",
-                    header: "Tenant admins",
-                    render: (row) => String(row.count),
-                  },
-                ]}
-                rows={overview.adminCounts.tenantAdminsByTenant}
-                rowKey={(row) => row.tenantId}
-              />
-            )}
-          </>
-        )}
+          {overview.adminCounts && (
+            <>
+              <CardHeader title="Admin counts" />
+              <Flex gap="6" wrap>
+                <Stack gap="1">
+                  <span className="ui-label">Platform admins</span>
+                  <strong>{overview.adminCounts.platformAdmins}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-label">Tenant admins (all tenants)</span>
+                  <strong>{overview.adminCounts.tenantAdminsTotal}</strong>
+                </Stack>
+              </Flex>
+              {overview.adminCounts.tenantAdminsByTenant.length === 0 ? (
+                <EmptyState
+                  title="No tenant admins"
+                  description="No tenant-admin memberships recorded yet."
+                />
+              ) : (
+                <Table
+                  columns={[
+                    {
+                      key: "tenant",
+                      header: "Tenant",
+                      render: (row) => <code>{row.tenantId}</code>,
+                    },
+                    {
+                      key: "count",
+                      header: "Tenant admins",
+                      render: (row) => String(row.count),
+                    },
+                  ]}
+                  rows={overview.adminCounts.tenantAdminsByTenant}
+                  rowKey={(row) => row.tenantId}
+                />
+              )}
+            </>
+          )}
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="service-user" active={section === "service-user"}>
-        {/* Issue #2501: service-user provisioning lives on Overview,
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="service-user"
+          active={section === "service-user"}
+        >
+          {/* Issue #2501: service-user provisioning lives on Overview,
         not a new tab (tab indices unchanged) and not duplicated in
         the Queue tab: like admin counts and genesis, it is platform
         state. */}
-        <CardHeader title="Service user" />
-        <ServiceUserSection />
+          <CardHeader title="Service user" />
+          <ServiceUserSection />
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="service-tokens" active={section === "service-tokens"}>
-        {/* Issue #2681: service tokens live on Overview beside the
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="service-tokens"
+          active={section === "service-tokens"}
+        >
+          {/* Issue #2681: service tokens live on Overview beside the
         service-user section, not a new tab (tab indices unchanged)
         and not duplicated elsewhere: like the service-user tiers,
         they are platform state. */}
-        <CardHeader title="Service tokens" />
-        <ServiceTokensPanel />
+          <CardHeader title="Service tokens" />
+          <ServiceTokensPanel />
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="role-grants" active={section === "role-grants"}>
-        {/* Issue #2688: human role grants live on Overview beside
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="role-grants"
+          active={section === "role-grants"}
+        >
+          {/* Issue #2688: human role grants live on Overview beside
         the service-user and service-token sections, not a new tab
         (tab indices unchanged) and not duplicated elsewhere: like
         them, admin grants are platform state. Tenant-admins reach
         this same section through the limited view above. */}
-        <CardHeader title="Role grants" />
-        <RoleGrantsPanel />
+          <CardHeader title="Role grants" />
+          <RoleGrantsPanel />
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="bootstrap-proposals" active={section === "bootstrap-proposals"}>
-        {/* Issue #3077 (#945 Q3): bootstrap proposals live on Overview beside
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="bootstrap-proposals"
+          active={section === "bootstrap-proposals"}
+        >
+          {/* Issue #3077 (#945 Q3): bootstrap proposals live on Overview beside
         the role-grants section, not a new tab (tab indices
         unchanged) and not duplicated elsewhere: like them, bootstrap
         administration is platform state. Tenant-admins never see
         this section (the limited view above returns early). */}
-        <CardHeader title="Bootstrap proposals" />
-        <BootstrapProposalsPanel />
+          <CardHeader title="Bootstrap proposals" />
+          <BootstrapProposalsPanel />
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="logged-in-users" active={section === "logged-in-users"}>
-        {/* Issue #2836: logged-in users live on Overview beside
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="logged-in-users"
+          active={section === "logged-in-users"}
+        >
+          {/* Issue #2836: logged-in users live on Overview beside
         the role-grants section, not a new tab (tab indices
         unchanged) and not duplicated elsewhere. Unlike policy
         proposals, tenant-admins DO reach this section through
         the limited view above — server-scoped to their tenant. */}
-        <CardHeader title="Logged-in users" />
-        <LoggedInUsersPanel />
+          <CardHeader title="Logged-in users" />
+          <LoggedInUsersPanel />
         </TabPanel>
 
         <TabPanel idBase="iaaa-admin-overview" tabId="deactivate" active={section === "deactivate"}>
-        <CardHeader title="Deactivate my account" />
-        <p>
-          Deactivation revokes your sessions, memberships, API keys, and broker tokens,
-          suppresses mail, and verifies the result. It cannot be undone from this panel.
-          Click once to arm, again to confirm. If you deactivate by mistake, sign in
-          again — deactivation does not block sign-in — then ask a platform admin to
-          re-grant your roles from the Members tab. If your identity is still on the
-          bootstrap list, a fresh sign-in restores tenant-admin automatically;
-          platform-admin can only be re-granted by another platform admin.
-        </p>
-        {deactivateResult && (
-          <Notice tone={deactivateVerified ? "success" : "danger"}>{deactivateResult}</Notice>
-        )}
-        <Button type="button" onClick={() => void deactivate()}>
-          {deactivateArmed ? "Confirm deactivation" : "Deactivate my account"}
-        </Button>
+          <CardHeader title="Deactivate my account" />
+          <p>
+            Deactivation revokes your sessions, memberships, API keys, and broker tokens, suppresses
+            mail, and verifies the result. It cannot be undone from this panel. Click once to arm,
+            again to confirm. If you deactivate by mistake, sign in again — deactivation does not
+            block sign-in — then ask a platform admin to re-grant your roles from the Members tab.
+            If your identity is still on the bootstrap list, a fresh sign-in restores tenant-admin
+            automatically; platform-admin can only be re-granted by another platform admin.
+          </p>
+          {deactivateResult && (
+            <Notice tone={deactivateVerified ? "success" : "danger"}>{deactivateResult}</Notice>
+          )}
+          <Button type="button" onClick={() => void deactivate()}>
+            {deactivateArmed ? "Confirm deactivation" : "Deactivate my account"}
+          </Button>
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="access-requests" active={section === "access-requests"}>
-        {/* Issue #4839 G9: the intro states the Q9 two-admin rule — a first
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="access-requests"
+          active={section === "access-requests"}
+        >
+          {/* Issue #4839 G9: the intro states the Q9 two-admin rule — a first
         approval only records; the grant mints after a second, distinct admin
         approves (the post-approval notice already says this). The "Audit events
         are read-only" sentence moved to the Audit events sub-tab, where it belongs. */}
-        <p>
-          Pending access requests below can be approved or denied here. A first approval
-          only records the approval — the grant mints after a second, distinct admin
-          approves. Membership grant, revoke, and edit live on the Members tab.
-        </p>
+          <p>
+            Pending access requests below can be approved or denied here. A first approval only
+            records the approval — the grant mints after a second, distinct admin approves.
+            Membership grant, revoke, and edit live on the Members tab.
+          </p>
 
-        <CardHeader title="Access requests" />
-        {accessError && <Notice tone="danger">{accessError}</Notice>}
-        {accessNotice && <Notice>{accessNotice}</Notice>}
-        {accessRequests.length === 0 ? (
-          <EmptyState title="No access requests" description="No elevation requests recorded for this tenant yet." />
-        ) : (
-          <Table
-            columns={[
-              { key: "requested", header: "Requested at", render: (r) => formatEventTime(r.createdAtMs) },
-              {
-                key: "requester",
-                header: "Requester",
-                render: (r) => <Identity login={r.requesterLogin} id={r.requesterInternalUserId} />,
-              },
-              { key: "role", header: "Role", render: (r) => r.requestedRole },
-              { key: "status", header: "Status", render: (r) => r.status },
-              {
-                key: "decision",
-                header: "Decision",
-                render: (r) =>
-                  r.status === "pending" ? (
-                    <>
-                      <Button
-                        type="button"
-                        disabled={decidingId === r.requestId}
-                        onClick={() => void decide(r.requestId, "approve")}
-                      >
-                        Approve
-                      </Button>{" "}
-                      <Button
-                        type="button"
-                        disabled={decidingId === r.requestId}
-                        onClick={() => void decide(r.requestId, "deny")}
-                      >
-                        Deny
-                      </Button>
-                    </>
-                  ) : (
-                    "—"
+          <CardHeader title="Access requests" />
+          {accessError && <Notice tone="danger">{accessError}</Notice>}
+          {accessNotice && <Notice>{accessNotice}</Notice>}
+          {accessRequests.length === 0 ? (
+            <EmptyState
+              title="No access requests"
+              description="No elevation requests recorded for this tenant yet."
+            />
+          ) : (
+            <Table
+              columns={[
+                {
+                  key: "requested",
+                  header: "Requested at",
+                  render: (r) => formatEventTime(r.createdAtMs),
+                },
+                {
+                  key: "requester",
+                  header: "Requester",
+                  render: (r) => (
+                    <Identity login={r.requesterLogin} id={r.requesterInternalUserId} />
                   ),
-              },
-            ]}
-            rows={accessRequests}
-            rowKey={(r) => r.requestId}
-          />
-        )}
+                },
+                { key: "role", header: "Role", render: (r) => r.requestedRole },
+                { key: "status", header: "Status", render: (r) => r.status },
+                {
+                  key: "decision",
+                  header: "Decision",
+                  render: (r) =>
+                    r.status === "pending" ? (
+                      <>
+                        <Button
+                          type="button"
+                          disabled={decidingId === r.requestId}
+                          onClick={() => void decide(r.requestId, "approve")}
+                        >
+                          Approve
+                        </Button>{" "}
+                        <Button
+                          type="button"
+                          disabled={decidingId === r.requestId}
+                          onClick={() => void decide(r.requestId, "deny")}
+                        >
+                          Deny
+                        </Button>
+                      </>
+                    ) : (
+                      "—"
+                    ),
+                },
+              ]}
+              rows={accessRequests}
+              rowKey={(r) => r.requestId}
+            />
+          )}
         </TabPanel>
 
-        <TabPanel idBase="iaaa-admin-overview" tabId="audit-events" active={section === "audit-events"}>
-        <CardHeader title="Recent audit events" />
-        {/* Issue #4839 G12: scope, legend, and the taxonomy link. The window is
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="audit-events"
+          active={section === "audit-events"}
+        >
+          <CardHeader title="Recent audit events" />
+          {/* Issue #4839 G12: scope, legend, and the taxonomy link. The window is
         the overview cap (IAAA_ADMIN_OVERVIEW_LIMIT = 100, newest first, this
         tenant only) — verified in src/supra/suprasec/doors/iaaaAdminOverview.ts. Decision
         and Outcome values are the catalog's own (allow/deny; succeeded/failed/
         unknown). The "Audit events are read-only" sentence moved here from
         Access requests (G9). A Notice, not a new bespoke note paragraph
         (interior ceiling, see G1). */}
-        <Notice tone="info">
-          The 100 most recent audit events for this tenant, newest first. Audit events are
-          read-only. Decision is allow or deny; Outcome is whether the action succeeded,
-          failed, or is unknown.
-        </Notice>
-        <Button type="button" variant="secondary" onClick={() => setTab("iaaa")}>
-          See the IAAA tab taxonomy
-        </Button>
-        {overview.recentAuditEvents.length === 0 ? (
-          <EmptyState title="No audit events" description="No events recorded for this tenant yet." />
-        ) : (
-          <Table
-            columns={[
-              { key: "time", header: "Time", render: (event) => formatEventTime(event.timestamp) },
-              { key: "action", header: "Action", render: (event) => <code>{event.action}</code> },
-              {
-                key: "actor",
-                header: "Actor",
-                render: (event) => (
-                  <>
-                    <Principal login={event.actorLogin} principal={event.actorPrincipalId} />
-                    {event.initiatingPrincipalId &&
-                      event.initiatingPrincipalId !== event.actorPrincipalId && (
-                        <>
-                          {" "}initiated by{" "}
-                          <Principal login={event.initiatingLogin} principal={event.initiatingPrincipalId} />
-                        </>
-                      )}
-                  </>
-                ),
-              },
-              { key: "decision", header: "Decision", render: (event) => event.decision },
-              { key: "outcome", header: "Outcome", render: (event) => event.outcome },
-              {
-                key: "correlation",
-                header: "Correlation",
-                render: (event) => <code>{event.correlationId}</code>,
-              },
-            ]}
-            rows={overview.recentAuditEvents}
-            rowKey={(event) => event.id}
-          />
-        )}
+          <Notice tone="info">
+            The 100 most recent audit events for this tenant, newest first. Audit events are
+            read-only. Decision is allow or deny; Outcome is whether the action succeeded, failed,
+            or is unknown.
+          </Notice>
+          <Button type="button" variant="secondary" onClick={() => setTab("iaaa")}>
+            See the IAAA tab taxonomy
+          </Button>
+          {overview.recentAuditEvents.length === 0 ? (
+            <EmptyState
+              title="No audit events"
+              description="No events recorded for this tenant yet."
+            />
+          ) : (
+            <Table
+              columns={[
+                {
+                  key: "time",
+                  header: "Time",
+                  render: (event) => formatEventTime(event.timestamp),
+                },
+                { key: "action", header: "Action", render: (event) => <code>{event.action}</code> },
+                {
+                  key: "actor",
+                  header: "Actor",
+                  render: (event) => (
+                    <>
+                      <Principal login={event.actorLogin} principal={event.actorPrincipalId} />
+                      {event.initiatingPrincipalId &&
+                        event.initiatingPrincipalId !== event.actorPrincipalId && (
+                          <>
+                            {" "}
+                            initiated by{" "}
+                            <Principal
+                              login={event.initiatingLogin}
+                              principal={event.initiatingPrincipalId}
+                            />
+                          </>
+                        )}
+                    </>
+                  ),
+                },
+                { key: "decision", header: "Decision", render: (event) => event.decision },
+                { key: "outcome", header: "Outcome", render: (event) => event.outcome },
+                {
+                  key: "correlation",
+                  header: "Correlation",
+                  render: (event) => <code>{event.correlationId}</code>,
+                },
+              ]}
+              rows={overview.recentAuditEvents}
+              rowKey={(event) => event.id}
+            />
+          )}
         </TabPanel>
         {/* Issue #5160 — the Identity profile section: the IDP profile
             config (attribute set + retention) and the admin identity
             lookup. Platform-admin only (the panel gate + the routes). */}
-        <TabPanel idBase="iaaa-admin-overview" tabId="identity-profile" active={section === "identity-profile"}>
+        <TabPanel
+          idBase="iaaa-admin-overview"
+          tabId="identity-profile"
+          active={section === "identity-profile"}
+        >
           <IdpProfileConfigPanel />
         </TabPanel>
       </TabPanel>
 
       <TabPanel idBase="iaaa-admin" tabId="members" active={tab === "members"}>
         <p>
-          Memberships in this tenant (platform admins see all tenants&apos; memberships).
-          Granting yourself a role is refused server-side; a grant requires fresh
-          authentication for the step-up obligation, so a stale session must sign in again.
+          Memberships in this tenant (platform admins see all tenants&apos; memberships). Granting
+          yourself a role is refused server-side; a grant requires fresh authentication for the
+          step-up obligation, so a stale session must sign in again.
           {/* Issue #6165: one admin-creation path — this is the one
           grant surface. Role grants on the Overview tab is a
           read-only list that points here. */}
-          Grant membership here is the one place admin roles are granted —
-          member, approver, auditor, or an admin role — at tenant,
-          workspace, or platform scope.
+          Grant membership here is the one place admin roles are granted — member, approver,
+          auditor, or an admin role — at tenant, workspace, or platform scope.
         </p>
         {membersError && <Notice tone="danger">{membersError}</Notice>}
         {grantNotice && <Notice>{grantNotice}</Notice>}
@@ -847,22 +906,14 @@ export function IaaaAdminPanel() {
           value={grantTarget}
           onChange={(e) => setGrantTarget(e.target.value)}
         />
-        <Select
-          label="Role"
-          value={grantRole}
-          onChange={(e) => setGrantRole(e.target.value)}
-        >
+        <Select label="Role" value={grantRole} onChange={(e) => setGrantRole(e.target.value)}>
           {MEMBER_ROLES.map((role) => (
             <option key={role} value={role}>
               {role}
             </option>
           ))}
         </Select>
-        <Select
-          label="Scope"
-          value={grantScope}
-          onChange={(e) => setGrantScope(e.target.value)}
-        >
+        <Select label="Scope" value={grantScope} onChange={(e) => setGrantScope(e.target.value)}>
           {MEMBER_SCOPES.map((scope) => (
             <option key={scope} value={scope}>
               {scope}
@@ -888,16 +939,19 @@ export function IaaaAdminPanel() {
         the role catalog in src/supra/suprasec/core/authz/authorization.ts (ROLE_GRANTS).
         A Notice, not a new bespoke note paragraph (interior ceiling, see G1). */}
         <Notice tone="info">
-          Roles: member — uses the platform (tasks, artifacts, proposals, and their own
-          brokerage); approver — approves actions only; auditor — reads tasks, artifacts,
-          and the audit trail; workspace-admin — all permissions within one workspace;
-          tenant-admin — all permissions within one tenant; platform-admin — assigns admin
-          roles and reads the audit trail, platform scope only. Scopes: tenant — one
-          tenant; workspace — one workspace; platform — the whole platform.
+          Roles: member — uses the platform (tasks, artifacts, proposals, and their own brokerage);
+          approver — approves actions only; auditor — reads tasks, artifacts, and the audit trail;
+          workspace-admin — all permissions within one workspace; tenant-admin — all permissions
+          within one tenant; platform-admin — assigns admin roles and reads the audit trail,
+          platform scope only. Scopes: tenant — one tenant; workspace — one workspace; platform —
+          the whole platform.
         </Notice>
         <CardHeader title="Memberships" />
         {memberships.length === 0 ? (
-          <EmptyState title="No memberships" description="No memberships returned for this tenant yet." />
+          <EmptyState
+            title="No memberships"
+            description="No memberships returned for this tenant yet."
+          />
         ) : (
           <Table
             columns={[
@@ -915,8 +969,7 @@ export function IaaaAdminPanel() {
               {
                 key: "roles",
                 header: "Roles",
-                render: (m) =>
-                  m.roleBindings.map((b) => `${b.role} (${b.scope})`).join(", "),
+                render: (m) => m.roleBindings.map((b) => `${b.role} (${b.scope})`).join(", "),
               },
               {
                 key: "status",
@@ -988,9 +1041,9 @@ export function IaaaAdminPanel() {
 
       <TabPanel idBase="iaaa-admin" tabId="api" active={tab === "api"}>
         <p>
-          Every HTTP endpoint in the worker route table, derived from the server route
-          branches. Aliases are one endpoint, not several. The catch-all forwarder is
-          marked as such — it is not an endpoint.
+          Every HTTP endpoint in the worker route table, derived from the server route branches.
+          Aliases are one endpoint, not several. The catch-all forwarder is marked as such — it is
+          not an endpoint.
         </p>
         {/* Issue #4839 G13: an endpoint count like the MCP tab's Tools/Resources/Prompts counts. */}
         <CardHeader title={<>Endpoints ({API_ENDPOINT_CATALOG.length})</>} />
@@ -1008,9 +1061,7 @@ export function IaaaAdminPanel() {
                 <>
                   <code>{endpoint.path}</code>
                   {endpoint.aliases.length > 0 && (
-                    <div className="ui-meta">
-                      aliases: {endpoint.aliases.join(", ")}
-                    </div>
+                    <div className="ui-meta">aliases: {endpoint.aliases.join(", ")}</div>
                   )}
                 </>
               ),
@@ -1020,9 +1071,13 @@ export function IaaaAdminPanel() {
               header: "Gating",
               render: (endpoint) => (
                 <>
-                  <Badge tone="info" size="xs">{endpoint.auth}</Badge>
+                  <Badge tone="info" size="xs">
+                    {endpoint.auth}
+                  </Badge>
                   {endpoint.kind !== "http" && (
-                    <Badge tone="warning" size="xs">{endpoint.kind}</Badge>
+                    <Badge tone="warning" size="xs">
+                      {endpoint.kind}
+                    </Badge>
                   )}
                 </>
               ),
@@ -1036,9 +1091,9 @@ export function IaaaAdminPanel() {
 
       <TabPanel idBase="iaaa-admin" tabId="mcp" active={tab === "mcp"}>
         <p>
-          The MCP tools, resources, and prompts from the served catalogue (GET
-          /api/mcp/catalog) — one source of truth, not a hand-maintained copy.
-          Server capabilities the served catalogue lacks are listed below as gaps.
+          The MCP tools, resources, and prompts from the served catalogue (GET /api/v2/mcp/catalogs)
+          — one source of truth, not a hand-maintained copy. Server capabilities the served
+          catalogue lacks are listed below as gaps.
         </p>
         {catalogError && <p>{catalogError}</p>}
         {!catalog && !catalogError && <p>Loading the server catalogue…</p>}
@@ -1061,7 +1116,11 @@ export function IaaaAdminPanel() {
               render: (resource) => <code>{resource.uri}</code>,
             },
             { key: "name", header: "Name", render: (resource) => resource.name },
-            { key: "description", header: "Description", render: (resource) => resource.description },
+            {
+              key: "description",
+              header: "Description",
+              render: (resource) => resource.description,
+            },
           ]}
           rows={catalog?.resources ?? []}
           rowKey={(resource) => resource.uri}
@@ -1088,9 +1147,9 @@ export function IaaaAdminPanel() {
 
       <TabPanel idBase="iaaa-admin" tabId="iaaa" active={tab === "iaaa"}>
         <p>
-          The full IAAA audit-event taxonomy the code can emit, with the builder and the
-          live emitting site for each event. Occurrences that emit no audit event are
-          listed below as gaps — never fabricated into events.
+          The full IAAA audit-event taxonomy the code can emit, with the builder and the live
+          emitting site for each event. Occurrences that emit no audit event are listed below as
+          gaps — never fabricated into events.
         </p>
         <CardHeader title="Audit events" />
         <Table
@@ -1131,8 +1190,8 @@ export function IaaaAdminPanel() {
 
       <TabPanel idBase="iaaa-admin" tabId="correlations" active={tab === "correlations"}>
         <p>
-          Mapping tables. Rows with no counterpart are shown as UNMAPPED, not forced into
-          a match. Every row cites its source in the catalog module.
+          Mapping tables. Rows with no counterpart are shown as UNMAPPED, not forced into a match.
+          Every row cites its source in the catalog module.
         </p>
         <CardHeader title="API endpoint ↔ MCP tool" />
         <Table
@@ -1146,7 +1205,11 @@ export function IaaaAdminPanel() {
             {
               key: "relation",
               header: "Relation",
-              render: (row) => <Badge tone="info" size="xs">{row.relation}</Badge>,
+              render: (row) => (
+                <Badge tone="info" size="xs">
+                  {row.relation}
+                </Badge>
+              ),
             },
             { key: "note", header: "Note", render: (row) => row.note },
           ]}
@@ -1169,7 +1232,11 @@ export function IaaaAdminPanel() {
             {
               key: "relation",
               header: "Relation",
-              render: (row) => <Badge tone="info" size="xs">{row.relation}</Badge>,
+              render: (row) => (
+                <Badge tone="info" size="xs">
+                  {row.relation}
+                </Badge>
+              ),
             },
             { key: "note", header: "Note", render: (row) => row.note },
           ]}

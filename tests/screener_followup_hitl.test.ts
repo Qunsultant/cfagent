@@ -15,7 +15,11 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
-import { createReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import {
+  createReportConfirmation,
+  getReportConfirmation,
+  type ReportDispatchDeps,
+} from "@supra/pub/research";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { getReportDispatchHitlD1 } from "@supra/set";
@@ -24,14 +28,24 @@ import { getReportDispatchHitlD1 } from "@supra/set";
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -72,13 +86,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -92,7 +109,7 @@ const outcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 function makeCtx(
@@ -140,7 +157,10 @@ function makeCtx(
   } as unknown as AsyncJobsDeps;
 }
 
-async function submitDelivery(ctx: AsyncJobsDeps, extra?: Record<string, unknown>): Promise<string> {
+async function submitDelivery(
+  ctx: AsyncJobsDeps,
+  extra?: Record<string, unknown>,
+): Promise<string> {
   const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "followup.deliver",
     payload: {
@@ -166,7 +186,7 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const ctx = makeCtx(sql, true, sent, confirmations);
     const jobId = await submitDelivery(ctx);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    const rec = (await getAsyncJob(undefined, undefined, ctx, jobId));
+    const rec = await getAsyncJob(undefined, undefined, ctx, jobId);
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(sent).toEqual(["slack"]);
@@ -180,7 +200,10 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const ctx = makeCtx(sql, true, sent, confirmations);
     const jobId = await submitDelivery(ctx, { approvedConfirmationId: "rc_test123" });
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.result).toMatchObject({ status: "sent", channel: "slack" });
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.result).toMatchObject({
+      status: "sent",
+      channel: "slack",
+    });
     expect(sent).toEqual(["slack"]);
     expect(confirmations).toEqual([]);
   });
@@ -192,13 +215,18 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const ctx = makeCtx(sql, false, sent, confirmations);
     const jobId = await submitDelivery(ctx);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.result).toMatchObject({ status: "sent" });
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.result).toMatchObject({
+      status: "sent",
+    });
     expect(confirmations).toEqual([]);
   });
 });
 
 describe("reportDispatch screener confirmations", () => {
-  function dispatchCtx(settings: Array<{ key: string; value: string }>, inserted: unknown[][]): ReportDispatchDeps {
+  function dispatchCtx(
+    settings: Array<{ key: string; value: string }>,
+    inserted: unknown[][],
+  ): ReportDispatchDeps {
     const sql = {
       exec(query: string, ...args: unknown[]) {
         const q = query.trim().replace(/\s+/g, " ");
@@ -213,7 +241,8 @@ describe("reportDispatch screener confirmations", () => {
           const row = settings.find((s) => s.key === args[0]);
           return Object.assign(row ? [{ key: row.key, value: row.value }] : [], { rowsWritten: 0 });
         }
-        if (/^DELETE FROM mas_report_confirmations/i.test(q)) return Object.assign([], { rowsWritten: 0 });
+        if (/^DELETE FROM mas_report_confirmations/i.test(q))
+          return Object.assign([], { rowsWritten: 0 });
         if (/^INSERT INTO mas_report_confirmations/i.test(q)) {
           inserted.push(args);
           return Object.assign([], { rowsWritten: 1 });
@@ -248,17 +277,25 @@ describe("reportDispatch screener confirmations", () => {
   it("createReportConfirmation accepts the screener kind and stores the payload as pending", async () => {
     const inserted: unknown[][] = [];
     const ctx = dispatchCtx([], inserted);
-    const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
+    const id = await createReportConfirmation(
+      undefined,
+      undefined,
+      ctx,
+      24 * 60 * 60 * 1000,
+      "screener",
+      '{"delivery":{}}',
+      null,
+    );
     expect(id).toMatch(/^rc_/);
     // #7893/#7884: the row lands in the D1 confirmation store, not DO SQL.
     const row = await ctx.reportConfirmationStore!.getById(id);
     expect(row?.kind).toBe("screener");
-    expect(row?.payload_json).toBe("{\"delivery\":{}}");
+    expect(row?.payload_json).toBe('{"delivery":{}}');
     expect(row?.status).toBe("pending");
     expect(inserted).toHaveLength(0);
     const viaPort = await getReportConfirmation(undefined, undefined, ctx, id);
     expect(viaPort.kind).toBe("screener");
-    expect(viaPort.payload_json).toBe("{\"delivery\":{}}");
+    expect(viaPort.payload_json).toBe('{"delivery":{}}');
     expect(viaPort.status).toBe("pending");
   });
 });

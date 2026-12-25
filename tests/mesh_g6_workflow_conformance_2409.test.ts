@@ -124,6 +124,7 @@ import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
@@ -144,9 +145,6 @@ import {
 import {
   recordCfpayLedgerRow,
   listCfpayLedgerRows,
-  buildCfpayChargeTransaction,
-  buildCfpayCreditTransaction,
-  cfpayLedgerSessionId,
 } from "../src/services/cfpayLedger";
 import {
   startPaymentWorkflowViaBinding,
@@ -160,7 +158,7 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
+import type { Env } from "../src/types";
 
 /* ------------------------------------------------------------------ */
 /* The journaling step fake (eviction simulation)                      */
@@ -989,53 +987,21 @@ describe("G6 payment workflow — eviction/resume across both waits + status (#2
   });
 });
 
-/** The cfpay ledger endpoint fake (mirrors tests/cfpay_ledger.test.ts). */
-function fakeCfpayEnv(seen: Map<string, CfpayTxRecord>): Env {
-  const stub = {
-    fetch: async (req: Request) => {
-      const url = new URL(req.url);
-      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-      if (url.pathname.endsWith("/record-cfpay") && req.method === "POST") {
-        const kind = body["kind"] as string;
-        const runRequestId = body["runRequestId"] as string;
-        const key = `${runRequestId}:${kind}`;
-        const existing = seen.get(key);
-        if (existing) return Response.json({ duplicate: true, record: existing }, { status: 409 });
-        const tx = (
-          kind === "charge"
-            ? buildCfpayChargeTransaction(body as never)
-            : buildCfpayCreditTransaction(body as never)
-        ) as CfpayTxRecord;
-        seen.set(key, tx);
-        return Response.json({ duplicate: false, record: tx });
-      }
-      if (url.pathname.endsWith("/ledger/cfpay") && req.method === "GET") {
-        const runRequestId = url.searchParams.get("runRequestId") ?? "";
-        const rows = [...seen.values()].filter(
-          (t) => t.sessionId === cfpayLedgerSessionId(runRequestId),
-        );
-        return Response.json({ runRequestId, count: rows.length, rows });
-      }
-      if (url.pathname.endsWith("/audit/event") && req.method === "POST") {
-        return Response.json({ id: "evt-1" }, { status: 201 });
-      }
-      return Response.json({ error: "not found" }, { status: 404 });
-    },
-  };
+/** The cfpay ledger env (#8482): AGENT_DB D1 + seeded gate binding;
+ *  the client dispatches in-process to the real handler. */
+function fakeCfpayEnv(): Env {
+  const db = new MockD1Database();
+  seedLedgerGateMembership(db, "svc-test");
   return {
     SERVICE_USER_LOGIN: "svc-test",
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: () => stub,
-    },
+    AGENT_DB: db,
   } as unknown as Env;
 }
 
 describe("G6 payment workflow — no double charge under commit-window replay (#2409)", () => {
   it("record-payment executes twice across the eviction and the ledger still holds exactly ONE charge (CBO one-charge-per-run-request rule)", async () => {
     const { gate, calls } = makePaymentGate();
-    const seen = new Map<string, CfpayTxRecord>();
-    const ledgerEnv = fakeCfpayEnv(seen);
+    const ledgerEnv = fakeCfpayEnv();
     const confirmedWrites: Array<{ duplicate: boolean }> = [];
     const otherEventTypes: string[] = [];
     let screenerStarts = 0;
@@ -1102,7 +1068,7 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
       SimulatedEviction,
     );
     expect(confirmedWrites).toEqual([{ duplicate: false }]);
-    expect(seen.size).toBe(1);
+    expect(await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2")).toHaveLength(1);
 
     // Incarnation 4: record-payment is re-invoked (its memo was
     // lost) and the ledger endpoint dedupes per run+kind: the
@@ -1112,7 +1078,7 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
     const outcome = await runPaymentWorkflowFlow(params, deps, paymentStep(journal, plan));
     expect(outcome.status).toBe("started");
     expect(confirmedWrites).toEqual([{ duplicate: false }, { duplicate: true }]);
-    expect(seen.size).toBe(1);
+    expect(await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2")).toHaveLength(1);
     const rows = await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2");
     expect(rows).toHaveLength(1);
     expect(calls.check).toBe(1);

@@ -14,10 +14,14 @@
  *   act for its tenant, never as platform/admin.
  * - api-key / bearer-jwt (MCP credentials): user-scoped, no
  *   admin claim — "consumer".
- * - session without a wired internalUserId: unclassifiable
- *   (the nav endpoint's legacy-session refusal) — null, and the
- *   audience check refuses 403 by name. A classification store
- *   failure is likewise null: unknown persona never passes.
+ * - session without a wired internalUserId (legacy session): the
+ *   consumer floor — authenticated, user-scoped, no admin claim
+ *   (the nav endpoint refuses persona DISPLAY for such sessions;
+ *   operation access at the consumer minimum does not). A
+ *   classification store
+ *   failure for an identified session degrades to the consumer
+ *   floor (the admin legs are membership facts; consumer is the
+ *   minimum every authenticated caller meets) — never above it.
  *
  * Audiences nest consumer ⊆ tenant ⊆ platform ⊆ admin; an
  * operation's audience is its minimum persona.
@@ -30,11 +34,8 @@ import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
 import { PERSONA_COMPOSITIONS, type NavPersona } from "../../../client/navConfig";
-import { navConfigData } from "@supra/exp";
-import {
-  PERSONA_IDS,
-  type PersonaId,
-} from "../../supraset/core/personaSettings";
+import { navConfigData } from "@supra/exp/config";
+import { PERSONA_IDS, type PersonaId } from "../../supraset/core/personaSettings";
 
 export type ScreenerAudience = PersonaId;
 
@@ -48,12 +49,8 @@ export const SCREENER_AUDIENCE_FORBIDDEN = "SCREENER_AUDIENCE_FORBIDDEN";
 
 /** The one NavPersona → persona mapping (nav-config data). */
 export function personaForNavPersona(navPersona: NavPersona): PersonaId {
-  const mapped = (
-    navConfigData.personaDefaults as unknown as Record<string, string>
-  )[navPersona];
-  return (PERSONA_IDS as readonly string[]).includes(mapped)
-    ? (mapped as PersonaId)
-    : "consumer";
+  const mapped = (navConfigData.personaDefaults as unknown as Record<string, string>)[navPersona];
+  return (PERSONA_IDS as readonly string[]).includes(mapped) ? (mapped as PersonaId) : "consumer";
 }
 
 /**
@@ -68,10 +65,7 @@ export function personaForNavPersona(navPersona: NavPersona): PersonaId {
  * surface yields null and every caller is refused (fail closed).
  */
 export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
-  const compositions = PERSONA_COMPOSITIONS as Record<
-    string,
-    readonly string[]
-  >;
+  const compositions = PERSONA_COMPOSITIONS as Record<string, readonly string[]>;
   for (const persona of PERSONA_IDS) {
     if (compositions[persona]?.includes(surfaceId)) return persona;
   }
@@ -85,9 +79,7 @@ export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
     deepLinkSurfaces?: { surface: string; audience?: string }[];
   };
   const audienceOf = (audience?: string): PersonaId | null =>
-    (PERSONA_IDS as readonly string[]).includes(audience ?? "")
-      ? (audience as PersonaId)
-      : null;
+    (PERSONA_IDS as readonly string[]).includes(audience ?? "") ? (audience as PersonaId) : null;
   const route = data.routes?.find((r) => r.id === surfaceId);
   if (route) return audienceOf(route.audience);
   const [parent, sub] = surfaceId.split(":");
@@ -155,7 +147,7 @@ export async function classifyScreenerCaller(
     return "consumer";
   }
   const internalUserId = caller.session?.internalUserId;
-  if (!internalUserId) return null;
+  if (!internalUserId) return caller.userLogin ? "consumer" : null;
   try {
     const membershipStore = wiredMembershipStore(env);
     const tenantId = resolveIaaaTenant(env);
@@ -181,6 +173,6 @@ export async function classifyScreenerCaller(
     );
     return personaForNavPersona(navPersona);
   } catch {
-    return null;
+    return "consumer";
   }
 }

@@ -17,9 +17,14 @@ import type {
 } from "../../../agents/orchestrator/scheduledTasksCopilot";
 import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
 import {
-  ensureStrategyScanSchedule,
-  getScreenerExecutionContext,
+  getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
+} from "./scheduleMaintenance";
+// Product entry (#7406): screener context/keys/cron and the
+// broker-binding Strategy stay orchestrator-owned; its
+// ensureStrategyScanSchedule delegates to the SupraTik lifecycle.
+import {
+  ensureStrategyScanSchedule,
   SCREENER_EXECUTION_CONTEXT_KEY,
   STRATEGY_SCAN_CRON,
   type ScreenerExecutionContext,
@@ -120,6 +125,6 @@ export const scheduledAgentContextsService = {
 
   /** The screener identity a scheduled run executes as (stored per host instance). */
   async getScreenerExecutionContext(this: ScheduledAgentRuntime): Promise<ScreenerExecutionContext | undefined> {
-    return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY);
+    return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY) as Promise<ScreenerExecutionContext | undefined>;
   },
 };

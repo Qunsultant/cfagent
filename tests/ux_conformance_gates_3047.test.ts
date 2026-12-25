@@ -120,9 +120,7 @@ const TESTS_DIR = join(__dirname);
 const HUB_FILE = "src/client/TradeHub.tsx";
 
 function stripComments(text: string): string {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 /**
@@ -188,7 +186,10 @@ function countOccurrences(haystack: string, needle: string): number {
 }
 
 function toRepoRel(abs: string): string {
-  return abs.slice(HERE.length + 1).split(sep).join("/");
+  return abs
+    .slice(HERE.length + 1)
+    .split(sep)
+    .join("/");
 }
 
 function* walkTsx(dir: string): Generator<string> {
@@ -217,9 +218,7 @@ function* walkTsAll(dir: string): Generator<string> {
 function findViolations(
   entries: { id: string; shellPresent: boolean; registered: boolean }[],
 ): string[] {
-  return entries
-    .filter((e) => !e.shellPresent && !e.registered)
-    .map((e) => e.id);
+  return entries.filter((e) => !e.shellPresent && !e.registered).map((e) => e.id);
 }
 
 interface InteriorEntry {
@@ -251,9 +250,7 @@ interface ShellRegister {
 }
 
 function loadRegister(): ShellRegister {
-  return JSON.parse(
-    readFileSync(join(TESTS_DIR, "ux_shell_exceptions_3047.json"), "utf8"),
-  );
+  return JSON.parse(readFileSync(join(TESTS_DIR, "ux_shell_exceptions_3047.json"), "utf8"));
 }
 
 /** Route id -> panel file that must contain <PageShell, or <PageTemplate
@@ -350,16 +347,16 @@ const TRADING_ROUTES = [
 /** Sub-tabs already shell-conforming (flip target for migrations). */
 const CONFORMING_SUB_TABS: Record<string, string> = {
   "track-record": "src/client/TrackRecordPanel.tsx",
-  "order": "src/client/OrderTicketPanel.tsx",
-  "autopilot": "src/client/components/AutopilotControlCenter.tsx",
+  order: "src/client/OrderTicketPanel.tsx",
+  autopilot: "src/client/components/AutopilotControlCenter.tsx",
   "goal-screen": "src/client/GoalScreenPanel.tsx",
-  "ooda": "src/client/OodaResearchPage.tsx",
-  "reports": "src/client/ReportsPanel.tsx",
-  "review": "src/client/ScreeningReviewPanel.tsx",
-  "portfolio": "src/client/PortfolioPanel.tsx",
-  "ledger": "src/client/LedgerPanel.tsx",
-  "omnichannel": "src/client/OmnichannelPanel.tsx",
-  "voice": "src/client/VoicePanel.tsx",
+  ooda: "src/client/OodaResearchPage.tsx",
+  reports: "src/client/ReportsPanel.tsx",
+  review: "src/client/ScreeningReviewPanel.tsx",
+  portfolio: "src/client/PortfolioPanel.tsx",
+  ledger: "src/client/LedgerPanel.tsx",
+  omnichannel: "src/client/OmnichannelPanel.tsx",
+  voice: "src/client/VoicePanel.tsx",
 };
 
 const EXPECTED_TAB_CONTENT_KEYS = [
@@ -471,7 +468,7 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/StockCriteriaPanel.tsx",
   "src/client/OptionsHub.tsx",
   "src/client/ScreenersHub.tsx",
-  "src/client/ScreenerResultsView.tsx",
+  "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
   "src/client/ScreenerPresetManager.tsx",
   "src/client/LedgerPanel.tsx",
   "src/client/options/RawContractsScreener.tsx",
@@ -558,7 +555,7 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/AlpacaSignInCard.tsx",
   "src/client/FreeRunAllowanceSection.tsx",
   "src/client/ScheduleQueueView.tsx",
-]
+];
 
 /** Every routable surface file (measured 2026-11-10 on main 299f2aa4):
  *  route files, sub-tab files, hub files, hub-view files, admin
@@ -629,7 +626,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/options/DiscoveryRunsPanel.tsx",
   "src/client/options/RawContractsScreener.tsx",
   "src/client/options/LlmOptionsIdeasPanel.tsx",
-  "src/client/ScreenerResultsView.tsx",
+  "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
   "src/client/RunDetailView.tsx",
   "src/client/MorningDigest.tsx",
   "src/client/PatternsPanel.tsx",
@@ -677,10 +674,7 @@ function readQuoted(text: string, i: number): { lit: string; next: number } {
 
 /** Static segments of the template literal starting at text[i];
  *  ${...} interpolations are code, not classes, so they are skipped. */
-function readTemplateStatic(
-  text: string,
-  i: number,
-): { lits: string[]; next: number } {
+function readTemplateStatic(text: string, i: number): { lits: string[]; next: number } {
   let j = i + 1;
   const lits: string[] = [];
   let buf = "";
@@ -712,10 +706,7 @@ function readTemplateStatic(
 /** String literals inside the braced expression starting at text[i]
  *  (balanced braces; quoted literals whole, template literals static
  *  segments only). */
-function readBraced(
-  text: string,
-  i: number,
-): { lits: string[]; next: number } {
+function readBraced(text: string, i: number): { lits: string[]; next: number } {
   let depth = 0;
   const lits: string[] = [];
   let j = i;
@@ -791,9 +782,7 @@ function isInteriorConforming(
 ): boolean {
   if (opts?.templateRoute) {
     return (
-      sections >= 1 &&
-      bespoke === 0 &&
-      ((opts.slots ?? 0) >= 1 || (opts.compositions ?? 0) >= 1)
+      sections >= 1 && bespoke === 0 && ((opts.slots ?? 0) >= 1 || (opts.compositions ?? 0) >= 1)
     );
   }
   return sections >= 1 && bespoke === 0;
@@ -839,14 +828,10 @@ function interiorViolations(checks: InteriorCheck[]): string[] {
       continue;
     }
     if (c.bespoke > c.entry.bespokeClasses) {
-      violations.push(
-        `${c.id}: bespoke classes rose ${c.entry.bespokeClasses} -> ${c.bespoke}`,
-      );
+      violations.push(`${c.id}: bespoke classes rose ${c.entry.bespokeClasses} -> ${c.bespoke}`);
     }
     if (c.sections < c.entry.sections) {
-      violations.push(
-        `${c.id}: PageSections fell ${c.entry.sections} -> ${c.sections}`,
-      );
+      violations.push(`${c.id}: PageSections fell ${c.entry.sections} -> ${c.sections}`);
     }
     if (
       isInteriorConforming(c.sections, c.bespoke, {
@@ -871,20 +856,13 @@ describe("route shell conformance (#3047)", () => {
     const register = loadRegister();
     const chatSrc = readFileSync(join(CLIENT_DIR, "Chat.tsx"), "utf8");
     const entries = parseTabContentEntries(chatSrc);
-    expect([...entries.keys()].sort()).toEqual(
-      [...EXPECTED_TAB_CONTENT_KEYS].sort(),
-    );
+    expect([...entries.keys()].sort()).toEqual([...EXPECTED_TAB_CONTENT_KEYS].sort());
     const hubSrcRaw = readFileSync(join(HERE, HUB_FILE), "utf8");
     const hubCode = stripComments(hubSrcRaw);
 
     const violations: string[] = [];
     const seen = new Set<string>();
-    const check = (
-      id: string,
-      shellPresent: boolean,
-      registered: boolean,
-      note: string,
-    ) => {
+    const check = (id: string, shellPresent: boolean, registered: boolean, note: string) => {
       if (seen.has(id)) violations.push(`${id}: claimed by two buckets`);
       seen.add(id);
       if (!shellPresent && !registered)
@@ -893,8 +871,7 @@ describe("route shell conformance (#3047)", () => {
 
     for (const [id, file] of Object.entries(CONFORMING_ROUTES)) {
       const src = clean(readFileSync(join(HERE, file), "utf8"));
-      const shell =
-        src.includes("<PageShell") || src.includes("<PageTemplate");
+      const shell = src.includes("<PageShell") || src.includes("<PageTemplate");
       check(id, shell, false, `expected <PageShell in ${file}`);
     }
     for (const id of CHAT_INLINE_ROUTES) {
@@ -912,14 +889,10 @@ describe("route shell conformance (#3047)", () => {
     // Search branches after the shell opens: iv-history also appears
     // earlier in the shellTitle computation, which is not a branch.
     const branchIdx = EXPECTED_SUB_TABS.map((t) =>
-      openIdx === -1
-        ? -1
-        : hubCode.indexOf(`effectiveSubTab === "${t}"`, openIdx),
+      openIdx === -1 ? -1 : hubCode.indexOf(`effectiveSubTab === "${t}"`, openIdx),
     );
     const wrapperOk =
-      openIdx !== -1 &&
-      closeIdx !== -1 &&
-      branchIdx.every((i) => i > openIdx && i < closeIdx);
+      openIdx !== -1 && closeIdx !== -1 && branchIdx.every((i) => i > openIdx && i < closeIdx);
     for (const id of TRADING_ROUTES) {
       check(id, wrapperOk, false, "TradeHub wrapper shell");
     }
@@ -955,9 +928,7 @@ describe("route shell conformance (#3047)", () => {
     const navConfig = JSON.parse(
       readFileSync(join(HERE, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
     );
-    const routeIds = new Set<string>(
-      navConfig.routes.map((r: { id: string }) => r.id),
-    );
+    const routeIds = new Set<string>(navConfig.routes.map((r: { id: string }) => r.id));
     const register = loadRegister();
     const problems: string[] = [];
     for (const [id, entry] of Object.entries(register.routes)) {
@@ -972,21 +943,15 @@ describe("route shell conformance (#3047)", () => {
   });
 
   it("gate bites: an unregistered shell-less route is a violation", () => {
-    expect(
-      findViolations([
-        { id: "fake-page", shellPresent: false, registered: false },
-      ]),
-    ).toEqual(["fake-page"]);
-    expect(
-      findViolations([
-        { id: "fake-page", shellPresent: false, registered: true },
-      ]),
-    ).toEqual([]);
-    expect(
-      findViolations([
-        { id: "fake-page", shellPresent: true, registered: false },
-      ]),
-    ).toEqual([]);
+    expect(findViolations([{ id: "fake-page", shellPresent: false, registered: false }])).toEqual([
+      "fake-page",
+    ]);
+    expect(findViolations([{ id: "fake-page", shellPresent: false, registered: true }])).toEqual(
+      [],
+    );
+    expect(findViolations([{ id: "fake-page", shellPresent: true, registered: false }])).toEqual(
+      [],
+    );
   });
 });
 
@@ -1002,13 +967,10 @@ describe("trading sub-tab interiors (#3047)", () => {
       // A conforming file renders <PageShell or <PageTemplate (which
       // renders PageShell — #3131; the template carries the shell).
       const src = clean(readFileSync(join(HERE, file), "utf8"));
-      const shell =
-        src.includes("<PageShell") || src.includes("<PageTemplate");
+      const shell = src.includes("<PageShell") || src.includes("<PageTemplate");
       seen.add(id);
       if (!shell)
-        violations.push(
-          `${id}: conforming map, no <PageShell or <PageTemplate in ${file}`,
-        );
+        violations.push(`${id}: conforming map, no <PageShell or <PageTemplate in ${file}`);
     }
     for (const [id, entry] of Object.entries(register.subTabs)) {
       seen.add(id);
@@ -1024,14 +986,10 @@ describe("trading sub-tab interiors (#3047)", () => {
             violations.push(`${id}: inline migration, branch marker gone`);
         } else {
           const files = entry.files ?? (entry.file ? [entry.file] : []);
-          if (files.length === 0)
-            violations.push(`${id}: migration without a file`);
+          if (files.length === 0) violations.push(`${id}: migration without a file`);
           for (const f of files) {
-            if (!existsSync(join(HERE, f)))
-              violations.push(`${id}: migration file missing: ${f}`);
-            else if (
-              clean(readFileSync(join(HERE, f), "utf8")).includes("<PageShell")
-            )
+            if (!existsSync(join(HERE, f))) violations.push(`${id}: migration file missing: ${f}`);
+            else if (clean(readFileSync(join(HERE, f), "utf8")).includes("<PageShell"))
               violations.push(
                 `${id}: migration #${entry.slice} landed in ${f}; flip to conforming`,
               );
@@ -1077,16 +1035,11 @@ describe("bespoke-CSS freeze (#3047)", () => {
     const offenders: string[] = [];
     for (const file of walkTsAll(CLIENT_DIR)) {
       const src = stripComments(readFileSync(file, "utf8"));
-      for (const m of src.matchAll(
-        /(?:from\s+["']|import\s+["'])([^"']+\.css)["']/g,
-      )) {
-        const resolved = normalize(
-          join(dirname(toRepoRel(file)), m[1]),
-        )
+      for (const m of src.matchAll(/(?:from\s+["']|import\s+["'])([^"']+\.css)["']/g)) {
+        const resolved = normalize(join(dirname(toRepoRel(file)), m[1]))
           .split(sep)
           .join("/");
-        if (!allowed.has(resolved))
-          offenders.push(`${toRepoRel(file)} -> ${resolved}`);
+        if (!allowed.has(resolved)) offenders.push(`${toRepoRel(file)} -> ${resolved}`);
       }
     }
     expect(offenders).toEqual([]);
@@ -1096,9 +1049,7 @@ describe("bespoke-CSS freeze (#3047)", () => {
     const registry = JSON.parse(
       readFileSync(join(TESTS_DIR, "one_off_stylesheets_1337.json"), "utf8"),
     ) as { path: string }[];
-    const missing = registry
-      .map((e) => e.path)
-      .filter((p) => !existsSync(join(HERE, p)));
+    const missing = registry.map((e) => e.path).filter((p) => !existsSync(join(HERE, p)));
     expect(missing).toEqual([]);
   });
 });
@@ -1106,22 +1057,15 @@ describe("bespoke-CSS freeze (#3047)", () => {
 describe("per-file inline-style budget (#3047)", () => {
   it("no file exceeds its baseline; unlisted files have none", () => {
     const baselines = JSON.parse(
-      readFileSync(
-        join(TESTS_DIR, "ux_inline_baselines_3047.json"),
-        "utf8",
-      ),
+      readFileSync(join(TESTS_DIR, "ux_inline_baselines_3047.json"), "utf8"),
     ) as Record<string, number>;
     const violations: string[] = [];
     for (const file of walkTsx(CLIENT_DIR)) {
       const rel = toRepoRel(file);
-      const count = countOccurrences(
-        clean(readFileSync(file, "utf8")),
-        "style={{",
-      );
+      const count = countOccurrences(clean(readFileSync(file, "utf8")), "style={{");
       const baseline = baselines[rel];
       if (baseline === undefined) {
-        if (count > 0)
-          violations.push(`${rel}: ${count} inline styles, no baseline`);
+        if (count > 0) violations.push(`${rel}: ${count} inline styles, no baseline`);
       } else if (count > baseline) {
         violations.push(`${rel}: ${count} inline styles, baseline ${baseline}`);
       }
@@ -1131,14 +1075,9 @@ describe("per-file inline-style budget (#3047)", () => {
 
   it("baselines are live", () => {
     const baselines = JSON.parse(
-      readFileSync(
-        join(TESTS_DIR, "ux_inline_baselines_3047.json"),
-        "utf8",
-      ),
+      readFileSync(join(TESTS_DIR, "ux_inline_baselines_3047.json"), "utf8"),
     ) as Record<string, number>;
-    const missing = Object.keys(baselines).filter(
-      (p) => !existsSync(join(HERE, p)),
-    );
+    const missing = Object.keys(baselines).filter((p) => !existsSync(join(HERE, p)));
     expect(missing).toEqual([]);
   });
 });
@@ -1191,12 +1130,10 @@ describe("interior consistency (#3991, S-U1)", () => {
     const violations = interiorViolations(checks);
     // Completeness: registry-tied files must be in the surface set.
     for (const file of Object.values(CONFORMING_ROUTES)) {
-      if (!seen.has(file))
-        violations.push(`${file}: route file with no interior bucket`);
+      if (!seen.has(file)) violations.push(`${file}: route file with no interior bucket`);
     }
     for (const file of Object.values(CONFORMING_SUB_TABS)) {
-      if (!seen.has(file))
-        violations.push(`${file}: sub-tab file with no interior bucket`);
+      if (!seen.has(file)) violations.push(`${file}: sub-tab file with no interior bucket`);
     }
     for (const entry of Object.values(register.subTabs)) {
       if (entry.file && !seen.has(entry.file))
@@ -1214,29 +1151,22 @@ describe("interior consistency (#3991, S-U1)", () => {
     const interiors = register.interiors ?? {};
     const problems: string[] = [];
     for (const [id, entry] of Object.entries(interiors)) {
-      if (!entry.reason)
-        problems.push(`${id}: interior entry without reason`);
+      if (!entry.reason) problems.push(`${id}: interior entry without reason`);
       if (entry.kind !== "migration" && entry.kind !== "exception")
         problems.push(`${id}: bad kind ${entry.kind}`);
       if (entry.kind === "migration" && typeof entry.slice !== "number")
         problems.push(`${id}: migration without tracking slice`);
       if (typeof entry.sections !== "number" || entry.sections < 0)
         problems.push(`${id}: bad sections snapshot`);
-      if (
-        typeof entry.bespokeClasses !== "number" ||
-        entry.bespokeClasses < 0
-      )
+      if (typeof entry.bespokeClasses !== "number" || entry.bespokeClasses < 0)
         problems.push(`${id}: bad bespokeClasses snapshot`);
       if (entry.chatEntry) {
-        if (entry.chatEntry !== id)
-          problems.push(`${id}: chatEntry must name its own slice`);
+        if (entry.chatEntry !== id) problems.push(`${id}: chatEntry must name its own slice`);
       } else if (!existsSync(join(HERE, id))) {
         problems.push(`${id}: interior entry, file missing`);
       }
     }
-    const registered = new Set(
-      Object.keys(interiors).filter((k) => !interiors[k].chatEntry),
-    );
+    const registered = new Set(Object.keys(interiors).filter((k) => !interiors[k].chatEntry));
     for (const file of INTERIOR_SURFACE_FILES) {
       if (!CONFORMING_INTERIORS.includes(file) && !registered.has(file)) {
         problems.push(`${file}: surface file with no bucket`);
@@ -1396,7 +1326,7 @@ describe("interior consistency (#3991, S-U1)", () => {
  * the slice that owns the class's wave — never the entry alone.
  *
  * The scanner below is the freeze's definition: it must match the
- * extraction in docs/architecture/domains/UX/template-gate-layout-freeze-3136.md
+ * extraction in docs/architecture/UX/template-gate-layout-freeze-3136.md
  * exactly (target-based: only the last simple selector of each comma
  * part is the rule's subject — `.a .b { display: flex }` freezes `.b`,
  * not `.a`). The set-equality test cross-checks the two.
@@ -1407,15 +1337,7 @@ describe("interior consistency (#3991, S-U1)", () => {
  * repro — the freeze doc used to claim otherwise).
  */
 const LAYOUT_FREEZE_FILE = "tests/ux_layout_freeze_3136.json";
-const FREEZE_WAVES = [
-  "wave-1",
-  "S-U4",
-  "S-U5",
-  "S-U6",
-  "S-U7",
-  "S-U8",
-  "S-U9",
-];
+const FREEZE_WAVES = ["wave-1", "S-U4", "S-U5", "S-U6", "S-U7", "S-U8", "S-U9"];
 
 interface FreezeEntry {
   file: string;
@@ -1436,10 +1358,7 @@ function* walkCss(dir: string): Generator<string> {
 }
 
 function isScannedCss(rel: string): boolean {
-  return (
-    rel !== "src/client/tokens.css" &&
-    rel !== "src/client/components/ui/primitives.css"
-  );
+  return rel !== "src/client/tokens.css" && rel !== "src/client/components/ui/primitives.css";
 }
 
 /** Classes on the last simple selector of each comma part. */
@@ -1470,9 +1389,7 @@ function scanClasses(): Map<string, string[]> {
       }
     }
   }
-  return new Map(
-    [...found.entries()].map(([cls, files]) => [cls, [...files].sort()]),
-  );
+  return new Map([...found.entries()].map(([cls, files]) => [cls, [...files].sort()]));
 }
 
 /** Pure checker shared by the real gate and the synthetic test. */
@@ -1494,9 +1411,10 @@ function freezeViolations(
 }
 
 function loadFreeze(): Record<string, FreezeEntry> {
-  return JSON.parse(
-    readFileSync(join(HERE, LAYOUT_FREEZE_FILE), "utf8"),
-  ) as Record<string, FreezeEntry>;
+  return JSON.parse(readFileSync(join(HERE, LAYOUT_FREEZE_FILE), "utf8")) as Record<
+    string,
+    FreezeEntry
+  >;
 }
 
 describe("bespoke-class freeze (#3136)", () => {
@@ -1511,8 +1429,7 @@ describe("bespoke-class freeze (#3136)", () => {
     const grandfathered = loadFreeze();
     const problems: string[] = [];
     for (const [cls, entry] of Object.entries(grandfathered)) {
-      if (!FREEZE_WAVES.includes(entry.wave))
-        problems.push(`${cls}: bad wave ${entry.wave}`);
+      if (!FREEZE_WAVES.includes(entry.wave)) problems.push(`${cls}: bad wave ${entry.wave}`);
       const files = scanned.get(cls) ?? [];
       if (!files.includes(entry.file))
         problems.push(
@@ -1521,12 +1438,9 @@ describe("bespoke-class freeze (#3136)", () => {
       if (entry.files !== undefined) {
         const listed = [...entry.files].sort().join(",");
         const actual = files.join(",");
-        if (listed !== actual)
-          problems.push(`${cls}: files list ${listed} != ${actual}`);
+        if (listed !== actual) problems.push(`${cls}: files list ${listed} != ${actual}`);
       } else if (files.length !== 1) {
-        problems.push(
-          `${cls}: defined in ${files.length} files but no files list`,
-        );
+        problems.push(`${cls}: defined in ${files.length} files but no files list`);
       }
       if (!existsSync(join(HERE, entry.file)))
         problems.push(`${cls}: entry file ${entry.file} missing`);
@@ -1548,10 +1462,9 @@ describe("bespoke-class freeze (#3136)", () => {
       "gone-layout: stale freeze entry",
     ]);
     expect(
-      freezeViolations(
-        new Map([["kept-layout", ["src/client/styles.css"]]]),
-        { "kept-layout": { file: "src/client/styles.css", wave: "S-U7" } },
-      ),
+      freezeViolations(new Map([["kept-layout", ["src/client/styles.css"]]]), {
+        "kept-layout": { file: "src/client/styles.css", wave: "S-U7" },
+      }),
     ).toEqual([]);
   });
 });

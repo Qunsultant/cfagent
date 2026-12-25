@@ -36,19 +36,14 @@ const { mockSendMessage, mockChatMessages } = vi.hoisted(() => ({
   mockChatMessages: [] as any[],
 }));
 
-// Mock agent chat hooks
-vi.mock("@cloudflare/ai-chat/react", () => ({
-  useAgentChat: () => ({
+// Mock Worker chat hook (#8480)
+vi.mock("../src/client/chat/workerChatClient", () => ({
+  useWorkerChat: () => ({
     messages: mockChatMessages,
     sendMessage: mockSendMessage,
     status: "ready",
     error: null,
     connectionError: null,
-  }),
-}));
-
-vi.mock("agents/react", () => ({
-  useAgent: () => ({
     reconnect: vi.fn(),
     readyState: 1,
   }),

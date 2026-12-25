@@ -104,6 +104,14 @@ deployment improvement is a slice of each capability program.
   client -> MCP server over MCP protocol only, never in-process communication.
   Fleet work: batch writes, one agent for single/simple tasks, no census or
   analysis loops in place of tracing code and fixing.
+- **Generation routine, every PR (owner direction 2026-12-25, #8606):**
+  generation first, platform-wide. Generated tests from definitions
+  (fast-check property + generated contract tests), validated in SupraOps
+  CI (`npm run qa:supraops`, tools merged #8532: ts-morph, ast-grep,
+  fast-check, Stryker, Knip, dependency-cruiser, formatter). No manual
+  pins, no hand-written tests where generation covers it, no manual census.
+  Every PR uses/regenerates, runs SupraOps QA, fixes violations in code
+  not the gate. CTO owns the generation pipeline; each lane applies it.
 - **Documentation promotion:** any documentation created is promoted to
   GitHub the same day — filed as an issue or riding the next code PR as a
   committed file (`docs/agents/documentation-promotion.md`). A local-only

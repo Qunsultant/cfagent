@@ -61,10 +61,7 @@ import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo root).
@@ -123,7 +120,7 @@ const post = (agent: OrchestratorAgent, path: string, body: unknown) =>
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    })
+    }),
   );
 
 const get = (agent: OrchestratorAgent, path: string) =>
@@ -180,9 +177,13 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
   it("POST toggles the setting and GET reflects it (round-trip)", async () => {
     const { agent } = seedAgent(makeEnv());
     expect(((await (await setHitl(agent, true)).json()) as any).enabled).toBe(true);
-    expect(((await (await get(agent, "/trading/settings/report-dispatch-hitl")).json()) as any).enabled).toBe(true);
+    expect(
+      ((await (await get(agent, "/trading/settings/report-dispatch-hitl")).json()) as any).enabled,
+    ).toBe(true);
     expect(((await (await setHitl(agent, false)).json()) as any).enabled).toBe(false);
-    expect(((await (await get(agent, "/trading/settings/report-dispatch-hitl")).json()) as any).enabled).toBe(false);
+    expect(
+      ((await (await get(agent, "/trading/settings/report-dispatch-hitl")).json()) as any).enabled,
+    ).toBe(false);
   });
 
   it("HITL OFF: email dispatch sends immediately (opted out), no pending row", async () => {
@@ -251,8 +252,12 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     const emailSend = vi.fn(async () => true);
     const { agent, auditStore } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
-    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any).confirmationId;
-    const res = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "approved" });
+    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any)
+      .confirmationId;
+    const res = await post(agent, "/trading/reports/confirm", {
+      confirmationId: id,
+      decision: "approved",
+    });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json).toMatchObject({ success: true, status: "dispatched", confirmationId: id });
@@ -269,8 +274,12 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { agent } = seedAgent(makeEnv());
     await setHitl(agent, true);
-    const id = ((await (await post(agent, "/trading/reports/webhook", WEBHOOK_BODY)).json()) as any).confirmationId;
-    const res = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "approved" });
+    const id = ((await (await post(agent, "/trading/reports/webhook", WEBHOOK_BODY)).json()) as any)
+      .confirmationId;
+    const res = await post(agent, "/trading/reports/confirm", {
+      confirmationId: id,
+      decision: "approved",
+    });
     const json = (await res.json()) as any;
     expect(json).toMatchObject({ success: true, status: "dispatched", confirmationId: id });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -282,10 +291,19 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     const emailSend = vi.fn(async () => true);
     const { agent, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
-    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any).confirmationId;
-    const res = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "rejected", note: "nope" });
+    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any)
+      .confirmationId;
+    const res = await post(agent, "/trading/reports/confirm", {
+      confirmationId: id,
+      decision: "rejected",
+      note: "nope",
+    });
     expect(res.status).toBe(200);
-    expect((await res.json()) as any).toMatchObject({ success: true, status: "rejected", confirmationId: id });
+    expect((await res.json()) as any).toMatchObject({
+      success: true,
+      status: "rejected",
+      confirmationId: id,
+    });
     expect(emailSend).not.toHaveBeenCalled();
     expect((await rowByIdD1(env, id))?.status).toBe("rejected");
   });
@@ -294,11 +312,18 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     const emailSend = vi.fn(async () => true);
     const { agent } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
-    const missing = await post(agent, "/trading/reports/confirm", { confirmationId: "rc_missing", decision: "approved" });
+    const missing = await post(agent, "/trading/reports/confirm", {
+      confirmationId: "rc_missing",
+      decision: "approved",
+    });
     expect(missing.status).toBe(404);
-    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any).confirmationId;
+    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any)
+      .confirmationId;
     await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "rejected" });
-    const again = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "approved" });
+    const again = await post(agent, "/trading/reports/confirm", {
+      confirmationId: id,
+      decision: "approved",
+    });
     expect(again.status).toBe(409);
     expect(emailSend).not.toHaveBeenCalled();
   });
@@ -316,12 +341,19 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     await d1Confirmations(env).insertConfirmation({
       id,
       kind: "email",
-      payloadJson: JSON.stringify({ recipient: "analyst@example.com", title: "Weekly scan", fileName: "report.xlsx" }),
+      payloadJson: JSON.stringify({
+        recipient: "analyst@example.com",
+        title: "Weekly scan",
+        fileName: "report.xlsx",
+      }),
       status: "pending",
       createdAt: "2000-01-01T00:00:00.000Z",
       reportId: null,
     });
-    const res = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "approved" });
+    const res = await post(agent, "/trading/reports/confirm", {
+      confirmationId: id,
+      decision: "approved",
+    });
     expect(res.status).toBe(410);
     expect(emailSend).not.toHaveBeenCalled();
     expect((await rowByIdD1(env, id))?.status).toBe("expired");
@@ -348,7 +380,9 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     const routesSrc = () => src("server/routes/handlers/reports.ts");
     expect(routesSrc()).toContain("/trading/settings/report-dispatch-hitl");
     expect(routesSrc()).toContain("/trading/reports/confirm");
-    expect(src("supra/supravia/routeDispatch.ts")).toContain("handleReportsRoutes(execution, universal,");
+    expect(src("supra/supravia/routeDispatch.ts")).toContain(
+      "handleReportsRoutes(execution, universal,",
+    );
     // #2359 (#1976 step 4d) pin update: the confirmations DDL
     // moved behind the orchestrator-table ports — the class
     // now wires the table through the composition root
@@ -357,10 +391,16 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     // wiring alongside mas_settings) is unchanged.
     // #7893: mas_report_confirmations DO ensure deleted (D1 only);
     // the confirmations wiring lives in the D1 adapter composition.
-    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain("createOrchestratorTablePorts(");
-    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(".confirmations.ensureSchema()");
+    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(
+      "createOrchestratorTablePorts(",
+    );
+    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(
+      ".confirmations.ensureSchema()",
+    );
     expect(src("agents/orchestrator/tableSchema.ts")).toContain("mas_settings");
-    expect(src("data/createReportConfirmationPorts.ts")).toContain("createReportConfirmationAdapter(");
+    expect(src("data/createReportConfirmationPorts.ts")).toContain(
+      "createReportConfirmationAdapter(",
+    );
   });
 
   it("the Settings menu toggle writes through the real settings API", () => {
@@ -370,7 +410,7 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     expect(chat).toContain("/api/v2/set/report-dispatch/hitl");
     expect(chat).not.toContain("/api/trading/settings/report-dispatch-hitl");
     // The toggle is never backed by localStorage-only state.
-    expect(chat).not.toContain("localStorage.getItem(\"cfagent_report_dispatch_hitl");
+    expect(chat).not.toContain('localStorage.getItem("cfagent_report_dispatch_hitl');
   });
 });
 
@@ -385,7 +425,7 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
         universe: "SP100",
         matchedCount: 3,
         totalScanned: 100,
-        reportUrl: "https://agent.openaimp.com/api/screener/report.pdf?key=abc",
+        reportUrl: "https://agent.openaimp.com/api/v2/screener/reports.pdf?key=abc",
       },
       userLogin: "user1",
       channel: "slack",
@@ -426,7 +466,9 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
     expect(item).toBeDefined();
     const row = await rowByIdD1(env, id);
     expect(row).not.toBeNull();
-    const expected = new Date(new Date(String(row!.created_at)).getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const expected = new Date(
+      new Date(String(row!.created_at)).getTime() + 24 * 60 * 60 * 1000,
+    ).toISOString();
     expect(item.expiresAt).toBe(expected);
   });
 
@@ -441,7 +483,7 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
     expect(item.artifacts).toEqual(["screener-report.pdf", "screener-report.xlsx"]);
     expect(item.channel).toBe("slack");
     expect(item.displayName).toBe("SP100 screen");
-    expect(item.reportUrl).toBe("https://agent.openaimp.com/api/screener/report.pdf?key=abc");
+    expect(item.reportUrl).toBe("https://agent.openaimp.com/api/v2/screener/reports.pdf?key=abc");
   });
 
   it("email items carry their fileName as the artifact", async () => {

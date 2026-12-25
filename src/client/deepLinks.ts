@@ -22,7 +22,7 @@ import {
 import { navigateToTab } from "./router";
 import { getRoute, type RouteId } from "./routes";
 import { getRegisteredCopilots } from "./chat/copilotRegistry";
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 import {
   DEEP_LINK_ACTIONS,
   type DeepLinkActionId,
@@ -185,10 +185,7 @@ export type { DeepLinkActionId } from "./deepLinks.generated";
  * way as every surface tab's. Extra params are the destination's own
  * state (e.g. `schedule=<id>` pre-selects one schedule on trigger-now).
  */
-export function actionLink(
-  id: DeepLinkActionId,
-  extraParams?: Record<string, string>,
-): DeepLink {
+export function actionLink(id: DeepLinkActionId, extraParams?: Record<string, string>): DeepLink {
   const target: DeepLinkActionTarget = DEEP_LINK_ACTIONS[id];
   const base = deepLinkFromUrl(
     surfaceTabHref(
@@ -208,10 +205,7 @@ export function actionLink(
 }
 
 /** URL string for one generated action id, plus extra params (#7494). */
-export function actionHref(
-  id: DeepLinkActionId,
-  extraParams?: Record<string, string>,
-): string {
+export function actionHref(id: DeepLinkActionId, extraParams?: Record<string, string>): string {
   return deepLinkHref(actionLink(id, extraParams));
 }
 
@@ -236,10 +230,7 @@ type NavNodeLike = {
  *  would be a wrong link. Issue 4630: the sandbox parent is the only
  *  such node today — its bare deep-link key is gone, and its checkout
  *  sub-item (`sandbox-checkout`) is the address. */
-export function isDestinationLessMenuParent(
-  id: string,
-  hasSubItems: boolean,
-): boolean {
+export function isDestinationLessMenuParent(id: string, hasSubItems: boolean): boolean {
   return hasSubItems && getRoute(id) === undefined;
 }
 
@@ -345,11 +336,7 @@ export interface SurfaceTabEntry {
 }
 
 /** Href for one surface tab. Host-dependent surfaces need their page. */
-export function surfaceTabHref(
-  def: SurfaceTabDef,
-  value: string,
-  pageOverride?: RouteId,
-): string {
+export function surfaceTabHref(def: SurfaceTabDef, value: string, pageOverride?: RouteId): string {
   const page = pageOverride ?? def.page;
   const params = new URLSearchParams();
   if (page) params.set("tab", page);

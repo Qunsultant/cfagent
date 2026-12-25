@@ -253,6 +253,22 @@ export async function routeAgentChannelEmail<Env extends object>(
   env: Env,
   routeFn?: RouteAgentEmailFn<Env>,
 ): Promise<boolean> {
+  // Issue #8480: orchestrator-agent+<login> mail was a deliberate
+  // no-op hook on the DO (portOnEmail, #3490 — accepted, logged,
+  // no behavior). The chat terminus is Worker-resident now, so
+  // the same no-op is served here: accept + log, never dispatch
+  // to a Durable Object, never fall through to the NLQ/trade
+  // handler. Real per-copilot email behavior remains a follow-on.
+  const parsed = parseAgentEmailAddress(message?.to);
+  if (parsed?.agentName === "orchestrator-agent") {
+    structuredLog.info("portthink.email_orchestrator_noop", {
+      message:
+        "[WorkerChat] orchestrator-agent email accepted as no-op (#8480; was the DO portOnEmail stub)",
+      to: message.to,
+      from: message.from,
+    });
+    return true;
+  }
   if (!isAgentChannelEmail(message?.to, env)) return false;
   const route =
     routeFn ??

@@ -95,9 +95,10 @@ describe("OrchestratorAgent binding rename (issue #2570)", () => {
     ).toBe(false);
   });
 
-  it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, v19 last (#7153 ReportAssetAgent deleted_classes; v18 ScreenerAgent, v17 SessionStore/SessionQuota tombstone #7385)", () => {
+  it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, tags strictly increasing vN", () => {
     const tags = wrangler.migrations.map((m) => m.tag);
-    expect(tags[tags.length - 1]).toBe("v19"); // #7153 ReportAssetAgent deleted_classes, after v18 ScreenerAgent (#5828)
+    const versions = tags.map((t) => Number(t.replace(/^v/, "")));
+    expect(versions.every((v, i) => i === 0 || v > versions[i - 1])).toBe(true);
     const v1 = wrangler.migrations.find((m) => m.tag === "v1");
     expect(v1!.new_sqlite_classes ?? []).toEqual(["SearchAgent"]);
     const v14 = wrangler.migrations.find((m) => m.tag === "v14");
@@ -144,12 +145,13 @@ describe("OrchestratorAgent binding rename (issue #2570)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the chat client addresses the agent as OrchestratorAgent, which kebabs to the renamed binding's route", () => {
+  it("the chat client no longer addresses the DO binding (#8480 Worker WS); the binding route still exists for siblings", () => {
     const chatTab = readFileSync(
       resolve(root, "src/client/chat/AgentChatTabContent.tsx"),
       "utf8"
     );
-    expect(chatTab).toContain('agent: "OrchestratorAgent"');
+    expect(chatTab).not.toContain('agent: "OrchestratorAgent"');
+    expect(chatTab).toContain("useWorkerChat");
     const kebab = (name: string) =>
       name
         .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
