@@ -65,7 +65,7 @@ import {
 } from "./iaaaEndpointCatalog";
 import { fetchMcpCatalog, type ClientMcpCatalog } from "./mcpCatalog";
 import { ServiceUserSection } from "./ServiceUserSection";
-import { ServiceTokensPanel } from "./ServiceTokensPanel";
+import { ServiceTokensPanel } from "@supra/exp";
 import { RoleGrantsPanel } from "./RoleGrantsPanel";
 import { BootstrapProposalsPanel } from "./BootstrapProposalsPanel";
 import { IdpProfileConfigPanel } from "./IdpProfileConfigPanel";

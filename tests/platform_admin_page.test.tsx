@@ -25,7 +25,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-vi.mock("../src/client/ApiKeysPanel", () => ({
+vi.mock("@supra/exp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/exp")>()),
   ApiKeysPanel: () => <div data-testid="api-keys-panel">api keys content</div>,
 }));
 vi.mock("../src/client/DataProvidersPanel", () => ({

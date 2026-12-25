@@ -26,7 +26,8 @@ vi.mock("../src/client/AsyncJobsPanel", () => ({
 vi.mock("../src/client/ScheduledGoalsPanel", () => ({
   ScheduledGoalsPanel: () => <div data-testid="scheduled-goals-panel">goals</div>,
 }));
-vi.mock("../src/client/ApiKeysPanel", () => ({
+vi.mock("@supra/exp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/exp")>()),
   ApiKeysPanel: () => <div data-testid="api-keys-panel">keys</div>,
 }));
 

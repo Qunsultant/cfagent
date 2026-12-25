@@ -318,10 +318,10 @@ const clientDir = join(repoRoot, "src", "client");
  * slice 7's removals (24 direct) = 73 / 61 / 1 / 135. To be verified by
  * census on the rebased head. */
 // #7558 catalogApi typed-client migration removes 8 direct sites, 73 to 65 and 135 to 127. #7523 already in 97/159 base.
-const CEILING_DIRECT = 63; // #8371: retired ledger archived, its 2 direct apiFetch sites leave src/client (65 -> 63). // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
+const CEILING_DIRECT = 62; // #8602: apiKeysApi (1 direct apiFetch site) moves to SupraExp security home, leaving src/client (63 -> 62). // #8371: retired ledger archived, its 2 direct apiFetch sites leave src/client (65 -> 63). // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
 const CEILING_ALIASED = 61;
 const CEILING_WRAPPER = 1;
-const CEILING_TOTAL = 125; // #8371: see CEILING_DIRECT (127 -> 125). // #7543: see CEILING_DIRECT note.
+const CEILING_TOTAL = 124; // #8602: see CEILING_DIRECT (125 -> 124). // #8371: see CEILING_DIRECT (127 -> 125). // #7543: see CEILING_DIRECT note.
 /** #7523 ceilings as landed (97 / 159 on its base); slice 7  + #7558 supersede
  * them (65 / 127). Restored 2026-12-12 alongside the slice-5 pin block
  * the #7523 landing had dropped. */
@@ -835,7 +835,7 @@ describe("typed-client migration #7390 — slice 5 ops + trading", () => {
   });
 
   it("slice 5: helper-wrapped in-spec calls go through the typed client (helpers stay for out-of-spec legs)", () => {
-    const apiKeys = read("apiKeysApi.ts");
+    const apiKeys = read("..", "supra", "supraexp", "hubs", "exphub", "security", "apiKeysApi.ts"); // #8602 resident home
     // fetchApiKeys GET + mintApiKey POST no longer go through the
     // send() helper; revokeApiKey DELETE stays on it (path not declared).
     expect(apiKeys).not.toMatch(/send<[^;]*"\/api\/v2\/sec\/api-keys"/);
@@ -993,7 +993,7 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
       "policyProposalsApi.ts",
       "roleGrantsApi.ts",
       "serviceUserApi.ts",
-      "serviceTokensApi.ts",
+      "../supra/supraexp/hubs/exphub/security/serviceTokensApi.ts", // #8602 resident home
       "idpProfileAdminApi.ts",
     ]) {
       const src = read(file);
@@ -1076,16 +1076,16 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
     expect(read("serviceUserApi.ts")).toContain(
       'platformApiClient.POST("/api/v2/sec/admin/service-user/provision"',
     );
-    expect(read("serviceTokensApi.ts")).toContain(
+    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
       'platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"',
     );
-    expect(read("serviceTokensApi.ts")).toContain(
+    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
       'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens"',
     );
-    expect(read("serviceTokensApi.ts")).toContain(
+    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
       'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate"',
     );
-    expect(read("serviceTokensApi.ts")).toContain(
+    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
       'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke"',
     );
   });
