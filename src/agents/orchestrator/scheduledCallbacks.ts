@@ -9,14 +9,23 @@
  * #7406 slice C: the outcome/broker/dispatch-stub contract types
  * moved to SupraTik (`src/supra/supratik/core/scheduleCallbackTypes.ts`);
  * the callback bodies below are riders and stay with their owners.
+ *
+ * #7406 scheduledCallbacks split: the SupraTik-owned dispatch guard
+ * (GoF Chain of Responsibility) moved to
+ * `src/supra/supratik/core/callbackDispatch.ts` and the host deps
+ * contract (Hexagonal Port; SOLID Dependency Inversion) to
+ * `src/supra/supratik/ports/scheduledCallbackDeps.ts`. Product bodies
+ * below stay with their owners and delegate the dispatch decision.
+ * GRASP: Information Expert + Low Coupling — firing policy with
+ * SupraTik, product work with the product. COO owns SupraTik; CFO
+ * optimizing. Contested wiring (orchestrator.ts, supratik barrel,
+ * adapters barrel, registry, three SupraTik docs) is held for COO
+ * #8473; the type re-export below keeps existing importers unchanged.
  */
 
 import { screenerEventsQueue } from "../../config/screenerEventsQueue";
 import { appBaseUrl } from "../../config/envBindings";
 import type { TradingMode } from "../../config/modeSwitch";
-import type { AgentContext } from "agents";
-import type { DatabaseORM } from "../../orm";
-import type { Env } from "../../types";
 import {
   ScheduledTasksService,
   type AutonomousStrategyDiscoveryOptions,
@@ -28,19 +37,13 @@ import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
 import { defaultStockScreenProvider } from "../../trading";
 import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { ScheduleWatchdogSweepResult } from "../../supra/supratik/core/scheduleWatchdog";
-import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
+import { resolveScheduledLogin } from "./scheduleMaintenance";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 
 import { workflowStageId } from "../../supra/supraflo/core/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";
-import { enforceBrokerDispatch, enforceServiceDispatch, resolveDispatchCandidate, type DispatchDenialReason } from "@supra/sec/authz/serviceDispatch";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import type { MembershipStore } from "@supra/sec/authz/authorization";
-import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
-import { wiredAliasKv } from "@supra/sec";
-import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import type { JobRunOutcome, JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { EffectiveModeSource } from "../../services/scheduledEffectiveMode";
@@ -51,6 +54,12 @@ import type {
   ScheduledCallbackBroker,
   ScheduledCallbackOutcome,
 } from "../../supra/supratik/core/scheduleCallbackTypes";
+import {
+  auditCallbackDenial,
+  resolveCallbackDispatch,
+} from "../../supra/supratik/core/callbackDispatch";
+import type { ScheduledCallbacksDeps } from "../../supra/supratik/ports/scheduledCallbackDeps";
+export type { ScheduledCallbacksDeps } from "../../supra/supratik/ports/scheduledCallbackDeps";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -59,168 +68,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 type ETradeEnvironment = TradingMode;
 
-/**
- * #2331 slice 2: one dispatch decision for every schedule callback.
- * Resolution preserves each callback's existing precedence (the caller
- * passes its already-resolved login); the broker check runs before the
- * membership check, so brokerage-attached work denies as
- * BROKER_REQUIRED even for an unprovisioned service identity. A denied
- * dispatch never runs: the caller audits and returns, and the schedule
- * is preserved (unlike the unowned case, which removes the schedule),
- * so a provisioned-later retry still fires.
- */
-type CallbackDispatch =
-  | { allowed: true; kind: "owner" | "service"; login: string }
-  | { denied: true; reason: DispatchDenialReason; detail?: string };
-
-async function resolveCallbackDispatch(
-  // #6983: the composed pair leads every handler signature. This
-  // function reads no mode values and no identity, so the pair is
-  // unused here.
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: ScheduledCallbacksDeps,
-  candidate: string | undefined,
-  needsBroker: boolean,
-): Promise<CallbackDispatch> {
-  void execution;
-  void universal;
-  const serviceLogin = getServiceUserLogin(deps.env);
-  const identity = resolveDispatchCandidate(candidate, serviceLogin);
-  if ("denied" in identity) return identity;
-  const broker = enforceBrokerDispatch(identity.kind, needsBroker);
-  if ("denied" in broker) return broker;
-  if (identity.kind === "owner") {
-    // #3154 (Q6): revocation-mid-run consumer — an owner firing
-    // re-checks live membership at dispatch, mirroring the service
-    // tier's membership check. The resolver is the iaaa-alias login
-    // lookup over the D1 alias kv; an unresolvable login, a missing
-    // store, or a lookup failure preserves pre-existing behavior
-    // (allow, logged inside enforceOwnerDispatch) — see
-    // runRevocationGate.ts. A denial audits via auditCallbackDenial
-    // at the call sites and preserves the schedule.
-    const owner = await enforceOwnerDispatch({
-      store: deps.serviceMembershipStore,
-      resolveInternalUserId:
-        deps.resolveOwnerInternalUserId ??
-        ((login) => lookupInternalUserIdByLogin(wiredAliasKv(deps.env), login)),
-      login: identity.login,
-      nowMs: Date.now(),
-    });
-    if ("denied" in owner) {
-      // Issue #6160 — the reason comes from the gate: REVOKED only
-      // for a genuinely revoked record, EXPIRED for expired bindings.
-      return { denied: true, reason: owner.reason, detail: owner.detail };
-    }
-    return { allowed: true, kind: "owner", login: identity.login };
-  }
-  const store = deps.serviceMembershipStore;
-  const decision = store
-    ? await enforceServiceDispatch(store, {
-        serviceLogin: serviceLogin ?? identity.login,
-        tier: "platform",
-        nowMs: Date.now(),
-      })
-    : {
-        denied: true as const,
-        reason: "SERVICE_NOT_PROVISIONED" as const,
-        detail: "no membership store on the callback context",
-      };
-  if ("denied" in decision) return decision;
-  return { allowed: true, kind: "service", login: identity.login };
-}
-
-function auditCallbackDenial(
-  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: ScheduledCallbacksDeps,
-  callback: string,
-  decision: { reason: DispatchDenialReason; detail?: string },
-): void {
-  void execution;
-  void universal;
-  // A denial that names only its code is not diagnosable from the audit
-  // trail: the operator sees "schedule.dispatch_denied" with nothing to act
-  // on. Each reason carries the action that clears it, recorded here and
-  // rendered by the schedules audit trail.
-  const action: Record<DispatchDenialReason, string> = {
-    NO_IDENTITY:
-      "Recreate the schedule from an authenticated session so it carries a real owner login.",
-    SHARED_ADDRESS:
-      "The schedule resolved an instance address, not a user. Recreate it from an authenticated session.",
-    SERVICE_NOT_CONFIGURED:
-      "Run the schedule as its owner, or configure SERVICE_USER_LOGIN for unattended work.",
-    SERVICE_NOT_PROVISIONED:
-      "Provision the service identity with a live platform membership, or run the schedule as its owner.",
-    SERVICE_TENANT_MISMATCH:
-      "The service identity is bound to another tenant. Recreate the schedule under this tenant's identity.",
-    BROKER_REQUIRED:
-      "Attach the schedule to an owner identity: brokerage work never runs under the service identity.",
-    OWNER_MEMBERSHIP_REVOKED:
-      "The owner's membership is revoked. Restore the membership, then resume the schedule.",
-    OWNER_MEMBERSHIP_EXPIRED:
-      "The owner's membership expired (no live binding). Renew the membership, then resume the schedule.",
-    PDP_DENIED:
-      "The owner lacks task:create in this tenant. Grant the permission, then resume the schedule.",
-  };
-  deps.audit?.("schedule.dispatch_denied", "orchestrator", {
-    callback,
-    reason: decision.reason,
-    action: action[decision.reason],
-    ...(decision.detail ? { detail: decision.detail } : {}),
-  });
-}
-
-/**
- * Ports the scheduled-callback functions receive from the class. The
- * in-flight slot sets are the class's own Set instances (shared by
- * reference so the re-entrancy guards keep working); storage and
- * lifecycle ownership stay in OrchestratorAgent.
- */
-export interface ScheduledCallbacksDeps {
-  env: Env;
-  agentCtx: AgentContext;
-  /** The agent instance, for the (this as any) SDK escape hatches the bodies already used. */
-  self: unknown;
-  getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
-  removeUnownedBaselineSchedules: () => Promise<void>;
-  getOrm: () => DatabaseORM;
-  sessionKey: () => string;
-  waitUntilStable: (options: { timeout: number }) => Promise<boolean>;
-  scheduledDiscoverySlots: Set<string>;
-  /** Issue #1123 S5b: follow-up bridge for scheduled screener runs
-   *  (recorded main job + report/delivery/notification chain). */
-  scheduleScreenerFollowups?: (
-    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
-    userLogin: string,
-    chainReport?: boolean,
-  ) => Promise<void>;
-  /** #2331 slice 2: the funnel audit for dispatch decisions. Optional
-   *  so existing test contexts without it still compile; the
-   *  orchestrator builder always supplies it, and a denial without an
-   *  audit sink is still a denial (the run does not execute). */
-  audit?: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
-  /** #2331 slice 2: the membership store the dispatch guard checks
-   *  service identities against. The orchestrator builder supplies the
-   *  KV store; a context without one denies every service dispatch
-   *  (fail closed — an unverifiable service identity never runs). */
-  serviceMembershipStore?: MembershipStore;
-  /**
-   * #3154 (Q6): owner-identity resolver for the revocation-mid-run
-   *  consumer. When supplied (tests, and any future builder that
-   *  resolves identity outside the D1 alias kv), the dispatch
-   *  guard uses it instead of the default iaaa-alias lookup over
-   *  the D1 alias kv (wiredAliasKv). The default keeps production contexts
-   *  (built by the orchestrator builder, which does not set this
-   *  port) working with no builder change.
-   */
-  resolveOwnerInternalUserId?: (login: string) => Promise<string | null>;
-}
 
 /**
  * Issue #2178 (Q7 S2) — report family: make a failed canonical
