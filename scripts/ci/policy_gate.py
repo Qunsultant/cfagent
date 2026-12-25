@@ -566,6 +566,30 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
                 "(#8116/#8695, capability-definition-standard.md); "
                 "hand-maintained catalogue/registry/door files are rejected"
             )
+    def _census(ref: str) -> int:
+        listing = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", ref],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        ).stdout
+        count = 0
+        for path in listing.splitlines():
+            if not path.startswith("src/") or ".test." in path:
+                continue
+            seg = path.split("/")
+            name = seg[-1].lower()
+            if ".generated." in name or "generated" in seg or "definition" in name:
+                continue
+            if _MANUAL_SURFACE_DIRS.intersection(seg[:-1]) or _MANUAL_SURFACE_NAME.search(name):
+                count += 1
+        return count
+
+    base_count, head_count = _census(merge_base), _census(head)
+    if head_count > base_count:
+        failures.append(
+            "(u) capability definition: manual-surface census increased "
+            f"{base_count}->{head_count} — existing manual surfaces only "
+            "shrink by deprecation proof (#8695)"
+        )
     return failures
 
 

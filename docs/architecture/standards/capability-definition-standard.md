@@ -86,3 +86,16 @@ declaration only (SRP), surfaces extend by generation (OCP),
 consumers depend on generated contracts (DIP). GRASP: Information
 Expert (capability owns its definition), Creator (pipeline creates
 surfaces), Low Coupling (no cross-capability internals).
+
+## Normative form and shrink ratchet (CPO feedback 2026-12-25)
+
+The normative definition is the machine-readable authored schema
+(CTO #8578 one Zod definition); this document points at it and is
+derived from it where generation covers docs — never a second
+definition of the definition. UI fields are explicit in the
+definition: audience/persona, route/deep-link, Ctrl+K entry, and
+generated-vs-custom classification, so nav/Ctrl+K generate instead
+of surviving as hand lists (SupraExp consumption #8157). Beside
+reject-new, check (u) derives the existing manual-surface census
+at base and head (no stored baseline/pin) and fails any increase;
+retirement by deprecation proof makes it shrink until zero.
