@@ -33,6 +33,11 @@ export function scheduledAgentBinding<T>(env: unknown): T {
   return binding(env, "SCHEDULED_AGENT") as T;
 }
 
+/** Report blob bucket binding (REPORTS_BUCKET), or undefined when unbound. */
+export function reportsBucketBinding(env: unknown): unknown {
+  return binding(env, "REPORTS_BUCKET");
+}
+
 /** Orchestrator agent binding for schedule callback dispatch. */
 export function orchestratorAgentBinding<T>(env: unknown): T {
   return binding(env, "ORCHESTRATOR_AGENT") as T;
