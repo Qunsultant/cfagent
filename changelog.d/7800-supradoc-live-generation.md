@@ -5,3 +5,4 @@
 Version bump: patch
 
 - Successor reconformed onto current main after #8609/#8613/#8616; census 19 migrated, 523 API + 316 MCP legacy remainder.
+- Generated mirrored tests per touched capability and flat manual-test retirement (#8621 check (r)).
