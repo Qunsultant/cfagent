@@ -108,7 +108,7 @@ export const operationContractGenerator: Generator = {
     };
     return [
       {
-        path: "tests/generated/operation-contract-cases.generated.json",
+        path: "tests/supra/supratap/generated/operation-contract-cases.generated.json",
         content: `${JSON.stringify(record, null, 2)}\n`,
       },
     ];
