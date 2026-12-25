@@ -33,6 +33,7 @@ import {
   agentCreditRedemptions,
   agentPaidSubmissions,
   agentTenantSettings,
+  tenants,
 } from "./drizzleSchema";
 import { assertSegment, DEFAULT_SEGMENT } from "./productPorts";
 import {
@@ -53,6 +54,7 @@ import {
   type TenantSettingsRecord,
 } from "./commercialPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
+import { ensureTenantParentQuery } from "./ensureTenantParent";
 
 /** Drizzle D1 database object carrying the commercial schema. */
 export type CommercialDb = DrizzleD1Database<{
@@ -61,6 +63,7 @@ export type CommercialDb = DrizzleD1Database<{
   agentCreditClaims: typeof agentCreditClaims;
   agentCreditRedemptions: typeof agentCreditRedemptions;
   agentPaidSubmissions: typeof agentPaidSubmissions;
+  tenants: typeof tenants;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
@@ -72,6 +75,7 @@ export function createD1CommercialDb(d1: D1Database, env?: ForeignKeysEnv): Comm
       agentCreditClaims,
       agentCreditRedemptions,
       agentPaidSubmissions,
+      tenants,
     },
   }, { env });
 }
@@ -224,8 +228,17 @@ export class D1CommercialAdapter implements CommercialStore {
           updatedAtMs: record.updatedAtMs,
         },
       });
-    const { sql, params } = query.toSQL();
-    if (bufferD1Statement(sql, ...params)) return record;
+    // Issue #8541: the tenant parent must exist before the
+    // account child (S6 FK). Buffered units keep order: parent
+    // statement first, account statement second, one batch.
+    const tenantQuery = ensureTenantParentQuery(this.db, record.tenantId, record.updatedAtMs);
+    const tenantSql = tenantQuery.toSQL();
+    if (bufferD1Statement(tenantSql.sql, ...tenantSql.params)) {
+      const { sql, params } = query.toSQL();
+      bufferD1Statement(sql, ...params);
+      return record;
+    }
+    await tenantQuery;
     await query;
     return record;
   }
