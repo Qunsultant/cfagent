@@ -480,3 +480,22 @@ route, then the one shared channel handler Worker-side over D1 —
 never a DO forwarder hop for deterministic ingress.
 
 **Deprecated doors (#8523):** do not build hand-built doors. Define the operation once (schema, permission, service); the Hono middleware gateway generates API+MCP and applies validation, user/tenant/broker checks, limits, rate limit, audit, and error format. Copilot uses MCP client -> MCP server over MCP protocol only, never in-process.
+
+Gateway registrar way (#8575): a generated operations registry
+registers its REST/OpenAPI surface through the one SupraVia
+gateway registrar (`registerGatewayOperations`, `@supra/via/doors`)
+— never a hand-repeated route/auth/parse/error block per family.
+The registrar owns OpenAPI construction, caller-presence refusal,
+door-input reading (injected transport port), error shaping, and
+zod input/output parsing once, lossless; the capability module
+keeps only its registry plus ports. Duplicate method+path
+refuses at registration. SupraTik is the proving consumer;
+remaining families migrate in sequenced follow-up slices, archive
+zero-caller only. Enforcement:
+`tests/supravia_gateway_registrar_8575.test.ts` (behavior +
+derived invariant that the consumer module hand-rolls nothing).
+
+Implements: #8575 under SupraVia #7677.
+Combines: SupraVia, SupraSec (caller identity), SupraTik (first
+consumer), SupraReg (#8116 generation seam).
+Owned by: TekHub (SupraVia); CBO builds the proving slice.
