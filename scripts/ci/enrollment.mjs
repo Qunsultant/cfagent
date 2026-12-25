@@ -25,10 +25,17 @@ const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 function gh(args, input) {
   return execFileSync("gh", args, { encoding: "utf-8", input });
 }
-function graphql(query, vars = {}) {
+export function buildGraphqlArgs(query, vars = {}) {
+  // -f string fields only: -F typed conversion mangles node IDs (#8619).
   const args = ["api", "graphql", "-f", `query=${query}`];
-  for (const [k, v] of Object.entries(vars)) args.push("-F", `${k}=${v}`);
-  return JSON.parse(gh(args));
+  for (const [k, v] of Object.entries(vars)) {
+    if (v == null || v === "") throw new Error(`graphql variable ${k} missing`);
+    args.push("-f", `${k}=${v}`);
+  }
+  return args;
+}
+function graphql(query, vars = {}) {
+  return JSON.parse(gh(buildGraphqlArgs(query, vars)));
 }
 const STATE_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest {
   isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }

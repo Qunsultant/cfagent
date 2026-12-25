@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error script module has no types
-import { enrollDecision, isRetryableEnqueueError } from "../scripts/ci/enrollment.mjs";
+import {
+  buildGraphqlArgs,
+  enrollDecision,
+  isRetryableEnqueueError,
+  // @ts-expect-error script module has no types
+} from "../scripts/ci/enrollment.mjs";
 // @ts-expect-error script module has no types
 import { generateAutoMergeWorkflow } from "../scripts/ci/generate-auto-merge-workflow.mjs";
 
@@ -43,5 +48,24 @@ describe("enrollment automation (#8618)", () => {
     expect(workflow).toContain("scripts/ci/enrollment.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
+  });
+
+  it("bootstrap fetch is atomic raw content, never base64 concatenation (#8619)", () => {
+    // Regression: fetch() piped a failing default-branch contents call into
+    // base64, then appended the fallback — corrupting enrollment.mjs
+    // (base64 invalid input, GraphQL $id parse error). Raw media type +
+    // capture-then-print makes fallback atomic: exactly one source wins.
+    expect(workflow).not.toContain("base64");
+    expect(workflow).toContain("application/vnd.github.raw+json");
+    expect(workflow).toContain('if out=$(gh api');
+  });
+
+  it("graphql variables are string fields, never typed conversion", () => {
+    const args = buildGraphqlArgs("query($id: ID!) { node(id: $id) { id } }", {
+      id: "PR_kwDOexample",
+    });
+    expect(args).toContain("-f");
+    expect(args).toContain("id=PR_kwDOexample");
+    expect(args).not.toContain("-F");
   });
 });
