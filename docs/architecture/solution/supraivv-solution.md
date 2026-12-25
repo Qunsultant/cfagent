@@ -1,7 +1,7 @@
 # SupraIVV design — independent verification & validation
 
 Status: design record, 2026-12-15. Capability: [`docs/supra/supraivv.md`](../../supra/supraivv.md).
-Program #7770 (SecHub/CISO-bhdm) under #7665; SupraPod #7697 base;
+Program #7770 under #7665; SupraPod #7697 base;
 mechanism #7748/PR #7761; governing way suprahub-SW-21.
 
 ## Problem

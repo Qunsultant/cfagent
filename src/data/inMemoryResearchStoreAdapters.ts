@@ -17,7 +17,6 @@ import type {
   ResearchRunPort,
   ResearchRunRef,
   ResearchSettingsPort,
-  ResearchTaskStorePort,
 } from "./researchStorePorts";
 
 export class InMemoryResearchSettingsStore implements ResearchSettingsPort {
@@ -30,28 +29,6 @@ export class InMemoryResearchSettingsStore implements ResearchSettingsPort {
     // DELETE+INSERT: the key's scan position is its latest write.
     this.values.delete(key);
     this.values.set(key, value);
-  }
-}
-
-export class InMemoryResearchTaskStore implements ResearchTaskStorePort {
-  private readonly values = new Map<string, string>();
-  ensureSchema(): void {}
-  get(key: string): string | null {
-    return this.values.get(key) ?? null;
-  }
-  set(key: string, value: string): void {
-    this.values.delete(key);
-    this.values.set(key, value);
-  }
-  delete(key: string): void {
-    this.values.delete(key);
-  }
-  list(prefix: string): Array<{ key: string; value: string }> {
-    const out: Array<{ key: string; value: string }> = [];
-    for (const [key, value] of this.values) {
-      if (key.startsWith(prefix)) out.push({ key, value });
-    }
-    return out;
   }
 }
 

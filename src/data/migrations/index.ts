@@ -28,6 +28,7 @@ import m20261220161800 from "./20261220161800_tik_goals_7853.sql";
 import m20261223040147 from "./20261223040147_stock_copilot_activity_mode_7530.sql";
 import m20261224140000 from "./20261224140000_eneo_s5_derived_counters_6120.sql";
 import m20261224150000 from "./20261224150000_eneo_s6_tenant_fk_6122.sql";
+import m20261218001338 from "./20261218001338_research_tasks_7895.sql";
 import m20261224230000 from "./20261224230000_preset_scope_8015.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
@@ -82,6 +83,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "20261223040147_stock_copilot_activity_mode_7530": m20261223040147,
   "20261224140000_eneo_s5_derived_counters_6120": m20261224140000,
   "20261224150000_eneo_s6_tenant_fk_6122": m20261224150000,
+  "20261218001338_research_tasks_7895": m20261218001338,
   "20261224230000_preset_scope_8015": m20261224230000,
 };
 
