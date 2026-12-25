@@ -1,3 +1,6 @@
+// superseded-by: tests/superseded_successor_proof_8112.test.ts
+// (consolidated verbatim into the successor-proof suite, #8478;
+// manual census retirement, titles and assertions preserved live)
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
