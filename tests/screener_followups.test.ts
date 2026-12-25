@@ -492,7 +492,7 @@ describe("executeAsyncJob follow-up integration", () => {
 
 describe("wiring pins", () => {
   it("orchestrator wires the follow-up report port", async () => {
-    const src = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(src).toContain("followupReportPort");
     expect(src).toContain("getPdfByKey");
   });

@@ -223,7 +223,7 @@ describe("#658 R5 — step bound parity", () => {
     const ports = read("src/actors/actorPorts.ts");
     expect(ports).toMatch(/maxSteps\?:?\s*number/);
     expect(ports).toContain("TurnConfig");
-    const orch = read("src/agents/orchestrator.ts");
+    const orch = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(orch).toContain("maxSteps: number;");
   });
 });
@@ -281,7 +281,7 @@ describe("#658 R3 — session format: legacy rows transform mechanically", () =>
     expect(ports).toContain("legacyRowToSessionMessage");
     const store = read("src/actors/actorSessionStore.ts");
     expect(store).toContain("migrateLegacyRows");
-    const orch = read("src/agents/orchestrator.ts");
+    const orch = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(orch).toContain("liftLegacyChatMessages");
   });
 

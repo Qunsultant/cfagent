@@ -10,7 +10,6 @@
  */
 export {
   default,
-  OrchestratorAgent,
   TradingTradeWorkflow,
   PaymentWorkflow,
   CrossDomainSagaWorkflow,

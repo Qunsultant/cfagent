@@ -54,7 +54,7 @@ const BANNED_CALL_NAMES = new Set(["actorGateway", "idFromName", "idFromString",
 const AGENT_CLASS_MODULES = new Set([
   "src/agents/aiSearchAgent.ts",
   "src/agents/browserAgent.ts",
-  "src/agents/orchestrator.ts",
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/agents/payments-agent.ts",
   "archive/src/agents/report-asset-agent.deprecated.ts",
   "src/supra/suprares/core/researchExecutor.ts",

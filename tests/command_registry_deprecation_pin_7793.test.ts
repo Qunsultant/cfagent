@@ -96,7 +96,7 @@ const REGISTRY_CONSUMER_ALLOWLIST = [
 ];
 
 const AGENT_TURN_TOOLS_ALLOWLIST = [
-  "src/agents/orchestrator.ts",
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
 ];
 

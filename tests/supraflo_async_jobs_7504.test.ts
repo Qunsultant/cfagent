@@ -30,7 +30,7 @@ describe("supraflo async jobs (#7504)", () => {
   });
   it("old agent-folder estate file is gone, orchestrator uses barrel", () => {
     expect(existsSync("src/agents/orchestrator/asyncJobs.ts")).toBe(false);
-    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(orch).toContain('from "../supra/supraflo/index"');
     expect(orch).not.toContain("orchestrator/asyncJobs");
   });

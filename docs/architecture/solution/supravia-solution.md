@@ -486,3 +486,17 @@ Residual Orchestrator derefs (#8628): orchestrator-migration
 routes retired/archived, research gate is AGENT_DB, trading email
 Worker-terminated over D1. Binding/class deletion stays #8485.
 Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.

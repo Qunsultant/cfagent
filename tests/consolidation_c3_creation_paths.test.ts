@@ -94,7 +94,7 @@ const ARMING_PATTERN = /\.(schedule|scheduleEvery)\s*\(/;
 
 /** Post-C3 enumeration: file → number of arming call sites + role. */
 const ARMING_SITES: Record<string, { count: number; role: string }> = {
-  "src/agents/orchestrator.ts": {
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts": {
     count: 6,
     role: "context binding arrows for the remaining class-owned modules + the #6503 onStart reconcile's makeScheduleAlarmsPort binding arrows (schedule/scheduleEvery bound into the reconcile context; actual arming happens in the alarms port, not inline). #6503 retired the three inline sweep arms as arms — the stale-ledger sweep (#618, 6h), the stale-async-job sweep (#3784, 15m) and the schedule-watchdog sweep (#3788, 15m) are stored schedules now, seeded/reconciled on start by reconcileSystemScheduleRecords (all-monthly per #6489); the six dispatcher arrows moved to supra/supravia/routeDispatch.ts by #2942 (12 = 6 + 6: the move's 11 plus the #3784 arm)",
   },

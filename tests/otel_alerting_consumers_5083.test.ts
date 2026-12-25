@@ -28,7 +28,7 @@ import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 // 25s test budget (RCA #6100 — the import, not the assertions, is
 // what times out). The graph evaluates at file collection instead;
 // the test bodies themselves run in milliseconds.
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import type {

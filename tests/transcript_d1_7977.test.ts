@@ -100,7 +100,7 @@ describe("D1 actor session (#7977)", () => {
 });
 
 describe("pin: no DO transcript/session path in the Orchestrator (#7977)", () => {
-  const orchestrator = readFileSync("src/agents/orchestrator.ts", "utf8");
+  const orchestrator = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
   it("actor session composes from D1, not ctx.storage KV", () => {
     expect(orchestrator).toContain("createD1ActorSessionFromEnv(this.env, this.sessionKey())");
     expect(orchestrator).not.toContain("createCfActorSession");

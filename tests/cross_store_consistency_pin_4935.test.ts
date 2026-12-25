@@ -589,7 +589,7 @@ export const RECONCILE_NAMES = [
  */
 export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
   reconcileShardJobProjection: [
-    "src/agents/orchestrator.ts",
+    "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
     "src/supra/supralin/core/shardJobReconcile.ts",
     "src/server/routes/privacy.ts",
   ],

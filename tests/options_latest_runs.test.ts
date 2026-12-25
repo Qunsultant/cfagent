@@ -127,7 +127,7 @@ describe("options run history (#223)", () => {
   });
 
   it("is wired into the scheduled callback, not re-declared in the orchestrator", () => {
-    const src = readFileSync(new URL("../src/agents/orchestrator.ts", import.meta.url), "utf-8");
+    const src = readFileSync(new URL("../src/supra/supravia/adapters/orchestratorWorkerHost.ts", import.meta.url), "utf-8");
     // Issue #3121 (SupraTik phase 1, item 2) — the callback method is
     // a thin shim on both hosts now; the service execution + history
     // write live in the orchestrator's execute core

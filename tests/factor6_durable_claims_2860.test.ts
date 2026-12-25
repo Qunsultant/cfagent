@@ -54,7 +54,7 @@ function walkSrc(pattern: RegExp): string[] {
 
 describe("Factor 6 durable claims / checkpoints (#2860)", () => {
   it("the production async-jobs builder wires D1 delivery suppression (#7893/#7884 zero-DO)", () => {
-    const src = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     // Either D1 suppressor factory satisfies the pin: main's lazy
     // SupraPub suppressor (#7893) or the slice's D1 suppressor
     // (#7884) — both claim only in D1 mas_delivery_claims and fail

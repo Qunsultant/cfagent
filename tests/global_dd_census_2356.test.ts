@@ -1124,7 +1124,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #7215: the SupraTik direct-callbacks module builds its deps
   // through the same membership factory — same factory, no new
   // funnel, no bypass.
-  ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
+  ["src/supra/supravia/adapters/orchestratorWorkerHost.ts", "wiredMembershipStore", 2],
   ["src/supra/supratik/core/callbackDispatch.ts", "wiredAliasKv", 1],
   ["src/supra/suprasec/doors/resolveApiCaller.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/doors/authHandlers.ts", "listSessionFamilyEntries", 24],

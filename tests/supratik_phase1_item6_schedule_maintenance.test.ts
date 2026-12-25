@@ -61,7 +61,7 @@ vi.mock("agents", () => ({
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real
@@ -296,7 +296,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     // decision, but no `this.` call exists anywhere in the file.
     expect(scheduler).not.toContain("this.migrateLegacyScreenSchedules(");
     const orchestrator = readFileSync(
-      new URL("../src/agents/orchestrator.ts", import.meta.url),
+      new URL("../src/supra/supravia/adapters/orchestratorWorkerHost.ts", import.meta.url),
       "utf-8",
     );
     const start = orchestrator.indexOf("async onStart(");
@@ -308,7 +308,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
 
   it("the orchestrator's ensureStrategyScanSchedule is a forwarding shim (source pin)", () => {
     const src = readFileSync(
-      new URL("../src/agents/orchestrator.ts", import.meta.url),
+      new URL("../src/supra/supravia/adapters/orchestratorWorkerHost.ts", import.meta.url),
       "utf-8",
     );
     const at = src.indexOf("async ensureStrategyScanSchedule(");
@@ -325,7 +325,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     );
     expect(scheduler).not.toContain("this.ensureIvHistoryCollectionRecord(");
     const orchestrator = readFileSync(
-      new URL("../src/agents/orchestrator.ts", import.meta.url),
+      new URL("../src/supra/supravia/adapters/orchestratorWorkerHost.ts", import.meta.url),
       "utf-8",
     );
     const start = orchestrator.indexOf("async onStart(");

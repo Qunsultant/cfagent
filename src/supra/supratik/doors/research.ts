@@ -8,7 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../agents/orchestrator";
+import { RESEARCH_TASK_HEARTBEAT_MS } from "../../supravia/adapters/orchestratorWorkerHost";
 import {
   AUTOPILOT_STATE_KEY,
   getAutopilotState as getAutopilotStateModule,

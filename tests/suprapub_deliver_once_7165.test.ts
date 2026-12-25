@@ -243,7 +243,7 @@ describe("suprapub has no DO dependency (#7165)", () => {
 describe("the dedup guard is gone from the OrchestratorAgent (#7165)", () => {
   it("no screener:scheduled:last-slot key and no scheduledScreenerSlots in the orchestrator", () => {
     const files = listSrcFiles("src/agents/orchestrator").concat([
-      "src/agents/orchestrator.ts",
+      "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
     ]);
     for (const file of files) {
       const content = readSrcFile(file);
