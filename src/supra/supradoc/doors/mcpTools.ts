@@ -18,7 +18,7 @@ import {
   doorMcpToolMetadata,
   registerDoors,
   type AnyDoorDeclaration,
-} from "@supra/via/doors";
+} from "@supra/via";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { supraDocMcpDoor } from "./index";

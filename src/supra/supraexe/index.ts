@@ -23,4 +23,3 @@ export {
   isTradingTool,
   registerTradingMcpTools,
 } from "./doors/tradingMcpTools";
-export { sendPreTradeApprovalTicketViaDoor } from "./doors/approvalTicketDoor";

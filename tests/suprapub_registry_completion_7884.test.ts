@@ -19,6 +19,7 @@ const EXPECTED_OPS: Record<string, { method: string; path: string; scope: string
   pub_social_approvals: { method: "get", path: "/api/v2/pub/social-approvals", scope: "mcp:read" },
   pub_social_posts: { method: "get", path: "/api/v2/pub/social-posts", scope: "mcp:read" },
   pub_social_token_health: { method: "get", path: "/api/v2/pub/social-tokens/health", scope: "mcp:read" },
+  pub_slack_pre_trade_approval: { method: "post", path: "/api/v2/pub/slack-pre-trade-approvals", scope: "mcp:trade" },
   pub_slack_transaction_snap: { method: "post", path: "/api/v2/pub/slack-transaction-snaps", scope: "mcp:write" },
   pub_managed_webhook_ingress: { method: "post", path: "/api/v2/pub/webhooks/managed", scope: "mcp:write" },
   pub_schedule_webhook_followup: { method: "post", path: "/api/v2/pub/webhooks/schedule-followup", scope: "mcp:write" },
@@ -134,9 +135,7 @@ describe("suprapub registry completion (#7884)", () => {
       doors: Array<{ name: string; surface: string }>;
     };
     expect(body.doors.some((d) => d.name === "pub_social_brief_read")).toBe(true);
-    expect(body.doors.some((d) => d.name === "pub_slack_transaction_snap")).toBe(true);
-    // #8388: approval ticket moved to SupraExe, not SupraPub.
-    expect(body.doors.some((d) => d.name === "pub_slack_pre_trade_approval")).toBe(false);
+    expect(body.doors.some((d) => d.name === "pub_slack_pre_trade_approval")).toBe(true);
     // Catalogue only: other operations are not widened on tekhub.
     const send = await createTekhubApp().request("/api/v2/pub/send", {
       method: "POST",
@@ -150,21 +149,24 @@ describe("suprapub registry completion (#7884)", () => {
     for (const name of [
       "pub_social_brief_read",
       "pub_social_token_health",
+      "pub_slack_pre_trade_approval",
       "pub_slack_transaction_snap",
     ]) {
       const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === name);
       const input =
-        name === "pub_slack_transaction_snap"
-          ? {
-              transaction: {
-                transactionId: "t1",
-                symbol: "AAPL",
-                action: "BUY",
-                quantity: 1,
-                status: "executed",
-              },
-            }
-          : {};
+        name === "pub_slack_pre_trade_approval"
+          ? { draft: { orderId: "o1", symbol: "AAPL", action: "BUY", quantity: 1 } }
+          : name === "pub_slack_transaction_snap"
+            ? {
+                transaction: {
+                  transactionId: "t1",
+                  symbol: "AAPL",
+                  action: "BUY",
+                  quantity: 1,
+                  status: "executed",
+                },
+              }
+            : {};
       await expect(op?.handler({}, input, null), name).rejects.toMatchObject({
         status: 401,
         code: "unauthenticated",

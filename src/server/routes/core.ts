@@ -17,7 +17,7 @@ import type { Env } from "../../types";
 import { getAllFeatureFlags } from "../../config/featureFlags";
 import { requireAuth, authenticateRequestWithDiagnostic } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
-import { clearSessionCookie, renewSession, setSessionCookie } from "@supra/sec";
+import { renewSession, setSessionCookie } from "@supra/sec";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
@@ -508,19 +508,11 @@ export async function handleCoreLateRoutes(
             reason: authDiagnostic.reason,
             resolution: authDiagnostic.resolution,
           });
-          // #8466: a session_not_found candidate is dead (e.g.
-          // pristine reset wiped local D1, browser cookie
-          // survived) — clear it so retry does not loop on the
-          // same stale id. Other reasons keep the cookie.
-          const unreadableHeaders = new Headers({
-            Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
-          });
-          if (authDiagnostic.reason === "session_not_found") {
-            unreadableHeaders.append("Set-Cookie", clearSessionCookie());
-          }
           return new Response(null, {
             status: 302,
-            headers: unreadableHeaders,
+            headers: {
+              Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
+            },
           });
         }
         // #3015: a signed-out deep-link visit is served this page,

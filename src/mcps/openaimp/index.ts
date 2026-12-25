@@ -70,12 +70,6 @@ import {
   executeSupraDocTool,
   isSupraDocTool,
 } from "@supra/doc";
-import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
-import {
-  SUPRARSI_BROWSER_OPERATIONS,
-  executeSupraRsiBrowserTool,
-  isSupraRsiBrowserTool,
-} from "../../supra/suprarsi/doors/browserToolMcpTools";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -273,35 +267,6 @@ export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] =
     ) as MCPToolDefinition["inputSchema"],
   }));
 
-/**
- * Browser snap/capture/scrape join the catalog from SupraRSI
- * Declared Doors and Slack dispatch from the SupraPub registry
- * operation pub_slack_transaction_snap (#8388 corrected homes,
- * #7884 survivor) — NOT platform commands; executeMCPTool
- * dispatches directly. The approval ticket rides the SupraExe
- * trading doors above.
- */
-export { isSupraRsiBrowserTool };
-export function isSupraPubSnapTool(name: string): boolean {
-  return name === "pub_slack_transaction_snap";
-}
-export const GENERATED_SUPRARSI_BROWSER_TOOLS: MCPToolDefinition[] =
-  SUPRARSI_BROWSER_OPERATIONS.map((op) => ({
-    name: op.name,
-    description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
-export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] =
-  SUPRAPUB_DOOR_OPERATIONS.filter((op) => op.name === "pub_slack_transaction_snap").map((op) => ({
-    name: op.name,
-    description: op.description,
-    inputSchema: zodSchemaToJsonSchema(
-      op.inputSchema as never,
-    ) as MCPToolDefinition["inputSchema"],
-  }));
-
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
@@ -310,8 +275,6 @@ export const MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_STOCK_COPILOT_TOOLS,
   ...GENERATED_TRADING_TOOLS,
   ...GENERATED_SUPRADOC_TOOLS,
-  ...GENERATED_SUPRAPUB_SNAP_TOOLS,
-  ...GENERATED_SUPRARSI_BROWSER_TOOLS,
 ];
 
 /**
@@ -623,38 +586,6 @@ export async function executeMCPTool(
       executionContext: context.executionContext,
     });
     return executeSupraDocTool(toolName, args ?? {}, {
-      ...context,
-      audit: context.audit,
-    } as never);
-  }
-  if (isSupraPubSnapTool(toolName)) {
-    const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
-    await authorizeMcpToolCall(port, principal, toolName, {
-      sessionId: context.sessionId,
-      audit: context.audit,
-      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
-      executionContext: context.executionContext,
-    });
-    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === toolName)!;
-    const actingLogin = context.actingLogin?.();
-    const input = op.inputSchema.parse(args ?? {});
-    const output = op.outputSchema.parse(
-      await op.handler(context.env, input, actingLogin ? { userLogin: actingLogin, principalKind: principal.kind } : null),
-    );
-    context.audit?.(toolName, "mcp", { actingLogin: actingLogin ?? null });
-    return output;
-  }
-  if (isSupraRsiBrowserTool(toolName)) {
-    const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
-    await authorizeMcpToolCall(port, principal, toolName, {
-      sessionId: context.sessionId,
-      audit: context.audit,
-      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
-      executionContext: context.executionContext,
-    });
-    return executeSupraRsiBrowserTool(toolName, args ?? {}, {
       ...context,
       audit: context.audit,
     } as never);

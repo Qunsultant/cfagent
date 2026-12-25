@@ -54,7 +54,7 @@ import {
   doorMcpToolMetadata,
   registerDoors,
   type AnyDoorDeclaration,
-} from "@supra/via/doors";
+} from "@supra/via";
 import { newAsyncJobId } from "../../../services/executionTreeIds";
 import { submitSupraFloMcpJob } from "../../supraflo/doors/supraFloJobs";
 

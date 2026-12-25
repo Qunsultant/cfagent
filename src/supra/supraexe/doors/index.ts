@@ -11,4 +11,3 @@ export {
   registerTradingMcpTools,
 } from "./tradingMcpTools";
 export * from "./tradingDoor";
-export * from "./approvalTicketDoor";
