@@ -32,7 +32,10 @@ import {
   generateTextModelTurn,
   type ModelTurnFn,
 } from "../../../actors/actorTurnRunner";
-import { ChatTurnContext } from "../../../agents/orchestrator/chatTurnContext";
+import {
+  ChatTurnContext,
+  type ChatTurnContextDeps,
+} from "../../../agents/orchestrator/chatTurnContext";
 import {
   assembleGrounding,
   createTurnTools,
@@ -41,12 +44,11 @@ import {
   type ChatTurnHelpersDeps,
 } from "../../../agents/orchestrator/chatTurnHelpers";
 import {
-  nlqSchedulingPort,
   nlqSocialBriefPort,
   nlqStockScreenPort,
   type NlqPortsDeps,
-  type ScheduledAgentScheduleStub,
 } from "../../../agents/orchestrator/nlqPorts";
+import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import { resolveShadowMaxSteps } from "../../../agents/chatPrompt";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "../../../agents/chatErrorFallback";
 import type { McpChatNlqRouteDeps } from "./mcpChatNlq";
@@ -399,12 +401,21 @@ export function createWorkerChatContext(
       assembleGrounding(undefined, undefined, chatHelpersDeps, userText),
     readSettingRawD1,
     getTools: () => createTurnTools(undefined, undefined, chatHelpersDeps, crypto.randomUUID()),
-    ...(options.model !== undefined ? { getModel: () => options.model } : {}),
+    ...(options.model !== undefined
+      ? { getModel: () => options.model as ReturnType<NonNullable<ChatTurnContextDeps["getModel"]>> }
+      : {}),
   });
   const chatContext = chat;
 
   const tenantId = resolveIaaaTenant(env);
-  const runAgenticChatTurn: WorkerChatContext["runAgenticChatTurn"] = async (opts) => {
+  const runAgenticChatTurn: WorkerChatContext["runAgenticChatTurn"] = async (opts: {
+    userText: string;
+    recentTurns: Array<{ role?: string; content: string }>;
+    userLogin: string;
+    isAutoOptionsResearchRequest: boolean;
+    sourceTab?: string;
+    userMessageId?: string;
+  }) => {
     const existing = await session.getMessages();
     const tailUser = [...existing].reverse().find((m) => m?.role === "user");
     const isResend =
