@@ -1,5 +1,4 @@
 -- ENEO S6 (#6122): tenant_id foreign key to tenants(id), homogeneous family.
---> statement-breakpoint
 PRAGMA foreign_keys=OFF;
 --> statement-breakpoint
 CREATE TABLE "agent_approved_free_quota_counts__s6" (

@@ -48,5 +48,5 @@ for every user (including scheduled runs) and are not user-deletable
 (delete is scope='user' + owner-scoped). The in-memory preset
 store/port is removed; the DO-SQLite adapter was already archived
 (#7531). Schema: predeploy migration
-`20261220230000_preset_scope_8015.sql` (`scope`, `cloned_from`,
+`20261224230000_preset_scope_8015.sql` (`scope`, `cloned_from`,
 scope index). Live proof owed while deploys are paused.
