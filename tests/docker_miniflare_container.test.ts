@@ -215,7 +215,8 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
 
     // Build output and runtime scaffolding the single-stage image also had.
     expect(runtimeSources.has("dist")).toBe(true);
-    expect(runtimeStage).toContain("npm ci --omit=dev");
+    expect(runtimeStage).toContain("npm ci --omit=dev --include=optional");
+    expect(runtimeStage).toContain("workerd-linux-");
     expect(runtimeStage).toContain("mkdir -p /app/.wrangler/state");
     expect(runtimeStage).toContain("HEALTHCHECK");
     expect(runtimeStage).toContain("EXPOSE 8787");
@@ -255,7 +256,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     }
     const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
     expect(dockerfile).not.toContain("legacy-peer-deps");
-    expect(dockerfile).toContain("RUN npm ci --omit=dev");
+    expect(dockerfile).toContain("RUN npm ci --omit=dev --include=optional");
   });
 
   it("every wrangler config compose references is whitelisted and copied into runtime (#7826 tekhub ENOENT)", () => {

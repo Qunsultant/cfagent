@@ -8,7 +8,7 @@ FROM node:26.15.0-trixie-slim AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --include=optional
 
 COPY . .
 RUN npm run build
@@ -18,7 +18,12 @@ FROM node:26.15.0-trixie-slim AS runtime
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# workerd platform binary is an optional dependency
+# (@cloudflare/workerd-linux-64/-arm64): include optional deps
+# explicitly and fail the image build if it is absent, instead
+# of crash-looping the owner container at runtime (#8679).
+RUN npm ci --omit=dev --include=optional \
+ && node -e "const fs=require('fs');const p='node_modules/@cloudflare/workerd-linux-'+(process.arch==='arm64'?'arm64':'64');if(!fs.existsSync(p)){console.error('missing optional dependency '+p+' needed by workerd (#8679)');process.exit(1)}"
 
 # workerd requires system CA certificates for outbound TLS (`service internet`)
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*

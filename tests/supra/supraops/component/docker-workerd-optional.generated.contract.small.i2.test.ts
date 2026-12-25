@@ -1,15 +1,48 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
+/**
+ * Generated mirrored contract (#8679): every Docker image that runs
+ * wrangler/workerd installs optional dependencies explicitly and
+ * fails the image build if the platform workerd binary is absent.
+ * Cases derived from the Dockerfiles in the repo root — a new
+ * Dockerfile* running npm ci without --include=optional fails here.
+ */
 import { describe, expect, it } from "vitest";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "../../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
-// Per-hub image packaging pin: a hub image carries only its bundled
-// entry + runtime config, never the whole platform tree. The suprahub
-// Dockerfile copies src/scripts/config/public/generated/evaluations/
-// docs/dist; Dockerfile.hub must not, or a 36-line hub entry ships the
-// entire platform again.
+const dockerfiles = readdirSync(".")
+  .filter((name) => name === "Dockerfile" || name.startsWith("Dockerfile."))
+  .sort();
+
+describe("docker workerd optional dependency (#8679)", () => {
+  it("finds the Docker images", () => {
+    expect(dockerfiles).toContain("Dockerfile");
+    expect(dockerfiles).toContain("Dockerfile.hub");
+  });
+
+  for (const name of dockerfiles) {
+    it(`${name}: every npm ci includes optional deps`, () => {
+      const text = readFileSync(name, "utf8");
+      const installs = text.match(/RUN npm ci[^\n]*/g) ?? [];
+      expect(installs.length).toBeGreaterThan(0);
+      for (const line of installs) {
+        expect(line, `${name}: ${line}`).toContain("--include=optional");
+      }
+    });
+
+    it(`${name}: runtime fails build if workerd platform binary absent`, () => {
+      const text = readFileSync(name, "utf8");
+      const runtime = text.slice(text.lastIndexOf("\nFROM "));
+      expect(runtime).toContain("@cloudflare/workerd-linux-");
+      expect(runtime).toContain("process.exit(1)");
+    });
+  }
+});
+
+// Retired manual equivalent: tests/hub_image_packaging.test.ts
+// (per-hub packaging pin) folded in on generated equivalence (#8679).
 describe("per-hub Docker image packaging (Dockerfile.hub)", () => {
   const dockerfile = read("Dockerfile.hub");
   const runtimeStage = dockerfile.split(/AS runtime/i)[1] ?? "";
