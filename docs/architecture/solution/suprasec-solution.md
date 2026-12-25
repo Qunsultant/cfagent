@@ -83,7 +83,10 @@ with commercial and onboarding adapters via
 
 ## Profile door projection (#8556)
 
-`profileResponse` in `src/api/commercialSchemas.ts` is the one
-declared shape for accountProfile GET/POST; projection preserves
-the full view the SupraExp client parses. Pin:
+`accountProfileResponseSchema` in
+`src/supra/suprasec/doors/profileSchemas.ts`, derived from
+`agentUserProfiles` via drizzle-zod (#8457), is the one declared
+shape for accountProfile GET/POST, consumed by the commercial
+registry; projection preserves the full view the SupraExp client
+parses. Pins: `tests/profile_drizzle_zod_8456.test.ts`,
 `tests/profile_projection_8556.test.ts`.

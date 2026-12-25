@@ -74,4 +74,5 @@ change. #CAIO-quns
 - #8556: a door response schema declares every field the client
   parses; projection stripping is the enforcement, an incomplete
   declaration is a named defect class (identity #8261, profile
-  #8556). Evidence: `tests/profile_projection_8556.test.ts`.
+  #8556). Evidence: `tests/profile_drizzle_zod_8456.test.ts`,
+  `tests/profile_projection_8556.test.ts`.

@@ -38,6 +38,7 @@
  * `validateRequestShape` + documented-shape acceptance checks.
  */
 import { z } from "zod";
+import { accountProfileResponseSchema } from "../supra/suprasec/doors/profileSchemas";
 import {
   accountLookupQuerySchema,
   channelPatchBodySchema,
@@ -88,32 +89,6 @@ export const EMPTY_CBO_REQUEST_SCHEMA = empty;
 const code = z.string();
 const unknown = z.unknown();
 const unknownArray = z.array(z.unknown());
-
-/**
- * #8556: the full profile view the handler returns
- * (toUserProfileView + coded envelope). Door projection strips
- * undeclared fields, so declaring only code/message/displayName/
- * phone/email removed userLogin and the client parse failed with
- * the generic could-not-load fallback (identity #8261 precedent).
- */
-const profileResponse = z.object({
-  code,
-  message: z.string(),
-  userLogin: z.string(),
-  displayName: z.string().nullable(),
-  phone: z.string().nullable(),
-  email: z.string().nullable(),
-  updatedAtMs: z.number().nullable(),
-  tenantId: z.string().nullable(),
-  idpDisplayName: z.string().nullable(),
-  idpPhone: z.string().nullable(),
-  idpEmail: z.string().nullable(),
-  diverged: z.array(z.string()),
-  provenance: z.record(
-    z.string(),
-    z.object({ source: z.string(), updatedAtMs: z.number() }),
-  ),
-});
 
 function entry(
   request: z.ZodType,
@@ -1118,8 +1093,9 @@ Object.assign(PLATFORM_SCHEMAS, {
     ),
   },
   accountProfile: {
-    GET: entry(empty, profileResponse),
-    POST: entry(profileSaveBodySchema, profileResponse),
+    // #8456: SupraSec-owned, drizzle-zod-derived full view.
+    GET: entry(empty, accountProfileResponseSchema),
+    POST: entry(profileSaveBodySchema, accountProfileResponseSchema),
   },
   tenants: {
     GET: entry(empty, z.object({ tenants: unknownArray })),
