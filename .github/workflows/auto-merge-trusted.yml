@@ -57,7 +57,7 @@ jobs:
           FALLBACK_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          fetch() { gh api "repos/$GITHUB_REPOSITORY/contents/$1" --jq '.content' 2>/dev/null | base64 -d || gh api "repos/$GITHUB_REPOSITORY/contents/$1?ref=$FALLBACK_REF" --jq '.content' | base64 -d; }
+          fetch() { local out; if out=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1" 2>/dev/null); then printf '%s' "$out"; else gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1?ref=$FALLBACK_REF"; fi; }
           export AUTO_MERGE_CONFIG="$(fetch config/auto-merge.json)"
           mkdir -p /tmp/enroll
           fetch scripts/ci/enrollment-verdict.mjs > /tmp/enroll/enrollment-verdict.mjs
