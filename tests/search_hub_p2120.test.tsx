@@ -55,10 +55,7 @@ function text() {
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(
-    window.HTMLInputElement.prototype,
-    "value"
-  )!.set!;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
   setter.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -137,7 +134,19 @@ describe("#2120 slice 1 nav registration (source pins)", () => {
     const ids = new Set(data.routes.map((r) => r.id));
     // Issue #4575 merged audit + NLQ into the one audit-vault route; the
     // superset check keeps every other pre-hub id.
-    for (const id of ["audit-vault", "screeners", "social", "docs", "chat", "endpoints", "payments", "referrals", "research", "revenue", "workflows"]) {
+    for (const id of [
+      "audit-vault",
+      "screeners",
+      "social",
+      "docs",
+      "chat",
+      "endpoints",
+      "payments",
+      "referrals",
+      "research",
+      "revenue",
+      "workflows",
+    ]) {
       expect(ids.has(id)).toBe(true);
     }
     expect(ids.has("audit")).toBe(false);
@@ -224,7 +233,17 @@ describe("#2120 slice 1 hub chrome", () => {
     // #1169 S4-2 (disclosed §7 pin update): "MAS Search" joins the labels.
     // #1169 knowledge UI (disclosed §7 pin update): "Corpus" joins.
     // #3323 (disclosed §7 pin update): "AI Search Agent" joins.
-    for (const label of ["NLQ", "Search Agent", "AI Search Agent", "Semantic Search", "Memory", "Knowledge", "Tools", "MAS Search", "Corpus"]) {
+    for (const label of [
+      "NLQ",
+      "Search Agent",
+      "AI Search Agent",
+      "Semantic Search",
+      "Memory",
+      "Knowledge",
+      "Tools",
+      "MAS Search",
+      "Corpus",
+    ]) {
       expect(text()).toContain(label);
     }
     expect(text()).toContain("NLQ records search");
@@ -233,7 +252,9 @@ describe("#2120 slice 1 hub chrome", () => {
   it("?view=ai-search-agent lands on the AI Search Agent tab (#3323)", async () => {
     window.history.pushState(null, "", "/?tab=search&view=ai-search-agent");
     await render(<SearchHub />);
-    expect(text()).toContain("the real AiSearchAgent (a Durable Object) searches the AI Search instance");
+    expect(text()).toContain(
+      "the real AiSearchAgent (a Durable Object) searches the AI Search instance",
+    );
   });
 
   it("?view=memory lands on the memory tab", async () => {
@@ -399,7 +420,8 @@ describe("#2120 slice 1 tab backends (native shapes)", () => {
           ok: false,
           code: "not_configured",
           errorToken: "ERR_UNKNOWN_AGENT_ERROR",
-          error: "the AI_SEARCH_AGENT Durable Object binding is not configured in this environment, so the AiSearchAgent cannot be reached",
+          error:
+            "the AI_SEARCH_AGENT Durable Object binding is not configured in this environment, so the AiSearchAgent cannot be reached",
           results: [],
           correlationId: "corr-3",
         });
@@ -489,13 +511,28 @@ describe("#2120 slice 1 tab backends (native shapes)", () => {
     const calls = stubFetch(() =>
       okJson({
         tools: [
-          { name: "knowledge_search", description: "Search the knowledge base", scope: "mcp:read", inputSchema: { type: "object", properties: {}, required: [] } },
-          { name: "ai_search_financial_docs", description: "Search financial documents", scope: "mcp:read", inputSchema: { type: "object", properties: {}, required: [] } },
+          {
+            name: "knowledge_search",
+            description: "Search the knowledge base",
+            scope: "mcp:read",
+            inputSchema: { type: "object", properties: {}, required: [] },
+          },
+          {
+            name: "ai_search_financial_docs",
+            description: "Search financial documents",
+            scope: "mcp:read",
+            inputSchema: { type: "object", properties: {}, required: [] },
+          },
         ],
         resources: [],
         prompts: [],
-        server: { name: "openaimp", title: "Multi-Agent Studio Enterprise MCP Server", version: "1.0.0", protocolVersion: "2024-11-05" },
-      })
+        server: {
+          name: "openaimp",
+          title: "Multi-Agent Studio Enterprise MCP Server",
+          version: "1.0.0",
+          protocolVersion: "2024-11-05",
+        },
+      }),
     );
     await render(<ToolSearchTab />);
     // #6438: the tab reads the served catalogue (one fetch on mount).
@@ -530,12 +567,22 @@ describe("#2120 slice 1 existing surfaces still render", () => {
     stubFetch(() =>
       okJson({
         tools: [
-          { name: "knowledge_search", description: "Search the knowledge base", scope: "mcp:read", inputSchema: { type: "object", properties: {}, required: [] } },
+          {
+            name: "knowledge_search",
+            description: "Search the knowledge base",
+            scope: "mcp:read",
+            inputSchema: { type: "object", properties: {}, required: [] },
+          },
         ],
         resources: [],
         prompts: [],
-        server: { name: "openaimp", title: "Multi-Agent Studio Enterprise MCP Server", version: "1.0.0", protocolVersion: "2024-11-05" },
-      })
+        server: {
+          name: "openaimp",
+          title: "Multi-Agent Studio Enterprise MCP Server",
+          version: "1.0.0",
+          protocolVersion: "2024-11-05",
+        },
+      }),
     );
     await render(<McpApiExplorer />);
     expect(text()).toContain("MCP");

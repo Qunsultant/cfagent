@@ -44,12 +44,10 @@ const atMinimumPersona = (id: ScreenerOperationId) => async () =>
 
 function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
   const calls: Array<{ method: string; input: unknown; userLogin: string }> = [];
-  const record =
-    (method: string, result: unknown) =>
-    async (input: unknown, userLogin: string) => {
-      calls.push({ method, input, userLogin });
-      return result;
-    };
+  const record = (method: string, result: unknown) => async (input: unknown, userLogin: string) => {
+    calls.push({ method, input, userLogin });
+    return result;
+  };
   const run = {
     timestamp: "2026-12-17T00:00:00.000Z",
     sector: "ALL",
@@ -57,25 +55,77 @@ function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
     totalScanned: 10,
     matchedCount: 1,
     opportunities: [
-      { symbol: "NVDA", companyName: "NVIDIA", signal: "buy", momentumScore: 9, lastPrice: 100, changePercent: 2 },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA",
+        signal: "buy",
+        momentumScore: 9,
+        lastPrice: 100,
+        changePercent: 2,
+      },
     ],
   };
   const service = {
-    screenRun: record("screenRun", { status: 200, body: { universe: "NASDAQ100", totalScanned: 1, matchedCount: 0, opportunities: [], stocks: [] } }),
-    screenRead: record("screenRead", { status: 200, body: { universe: "NASDAQ100", totalScanned: 1, matchedCount: 0 } }),
+    screenRun: record("screenRun", {
+      status: 200,
+      body: {
+        universe: "NASDAQ100",
+        totalScanned: 1,
+        matchedCount: 0,
+        opportunities: [],
+        stocks: [],
+      },
+    }),
+    screenRead: record("screenRead", {
+      status: 200,
+      body: { universe: "NASDAQ100", totalScanned: 1, matchedCount: 0 },
+    }),
     presetsList: record("presetsList", { presets: [] }),
     presetsCreate: record("presetsCreate", {
-      preset: { id: "p1", name: "n", assetClass: "stocks", criteria: { sector: "Tech" }, createdAt: "2026-12-17T00:00:00.000Z", updatedAt: "2026-12-17T00:00:00.000Z" },
+      preset: {
+        id: "p1",
+        name: "n",
+        assetClass: "stocks",
+        criteria: { sector: "Tech" },
+        createdAt: "2026-12-17T00:00:00.000Z",
+        updatedAt: "2026-12-17T00:00:00.000Z",
+      },
     }),
     presetsDelete: record("presetsDelete", { deleted: true }),
-    reportRegenerate: record("reportRegenerate", { status: 200, body: { pdfStatus: "generated", pdfKey: "k1", timestamp: run.timestamp, reportUrl: "/api/v2/screener/reports.pdf?key=k1" } }),
-    reportPdf: record("reportPdf", { bytes: new Uint8Array([1]), fileName: "r.pdf", contentType: "application/pdf" }),
-    reportXlsx: record("reportXlsx", { bytes: new Uint8Array([2]), fileName: "r.xlsx", contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-    reportCsv: record("reportCsv", { bytes: new Uint8Array([3]), fileName: "r.csv", contentType: "text/csv" }),
+    reportRegenerate: record("reportRegenerate", {
+      status: 200,
+      body: {
+        pdfStatus: "generated",
+        pdfKey: "k1",
+        timestamp: run.timestamp,
+        reportUrl: "/api/v2/screener/reports.pdf?key=k1",
+      },
+    }),
+    reportPdf: record("reportPdf", {
+      bytes: new Uint8Array([1]),
+      fileName: "r.pdf",
+      contentType: "application/pdf",
+    }),
+    reportXlsx: record("reportXlsx", {
+      bytes: new Uint8Array([2]),
+      fileName: "r.xlsx",
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+    reportCsv: record("reportCsv", {
+      bytes: new Uint8Array([3]),
+      fileName: "r.csv",
+      contentType: "text/csv",
+    }),
     latest: record("api_screener_latest_read", run),
     history: record("api_screener_history_list", [run]),
     tasks: record("api_screener_tasks_list", []),
-    runRead: record("api_screener_run_read", { runId: "stask-1", status: "completed", stages: [{ status: "completed", at: run.timestamp }], error: null, results: run }),
+    runRead: record("api_screener_run_read", {
+      runId: "stask-1",
+      status: "completed",
+      stages: [{ status: "completed", at: run.timestamp }],
+      error: null,
+      results: run,
+    }),
     ...overrides,
   } as unknown as ScreenerService;
   return { service, calls };
@@ -88,7 +138,11 @@ describe("screener service execute-level (#7838)", () => {
       api_screener_screen_run: { filters: { sector: "Tech" } },
       api_screener_screen_read: { sector: "Tech" },
       api_screener_presets_list: {},
-      api_screener_presets_create: { name: "n", assetClass: "stocks", criteria: { sector: "Tech" } },
+      api_screener_presets_create: {
+        name: "n",
+        assetClass: "stocks",
+        criteria: { sector: "Tech" },
+      },
       api_screener_presets_delete: { id: "p1" },
       api_screener_report_regenerate_run: {},
       api_screener_report_pdf_download: { key: "k" },
@@ -116,7 +170,12 @@ describe("screener service execute-level (#7838)", () => {
 
   it("latest/history/tasks answer the one {ok:true,result} envelope", async () => {
     const { service } = fakeService();
-    for (const id of ["api_screener_latest_read", "api_screener_history_list", "api_screener_run_read", "api_screener_tasks_list"] as const) {
+    for (const id of [
+      "api_screener_latest_read",
+      "api_screener_history_list",
+      "api_screener_run_read",
+      "api_screener_tasks_list",
+    ] as const) {
       const res = await executeScreenerInput(id, {}, env, undefined, caller, {
         service,
         classifyCaller: atMinimumPersona(id),
@@ -156,10 +215,17 @@ describe("screener service execute-level (#7838)", () => {
     const req = new Request("https://platform.internal/api/v2/screener/presets", {
       headers: { "x-user-login": "mallory" },
     });
-    const res = await executeScreenerOperation("api_screener_presets_list", req, env, undefined, caller, {
-      service,
-      classifyCaller: asConsumer,
-    });
+    const res = await executeScreenerOperation(
+      "api_screener_presets_list",
+      req,
+      env,
+      undefined,
+      caller,
+      {
+        service,
+        classifyCaller: asConsumer,
+      },
+    );
     expect(res.status).toBe(200);
     expect(calls[0].userLogin).toBe("alice");
   });
@@ -187,9 +253,12 @@ describe("screener service execute-level (#7838)", () => {
 
   it("options preset projects through the options vocabulary; stocks through stock", () => {
     const options = ScreenerPresetSchema.parse({
-      id: "p2", name: "o", assetClass: "options",
+      id: "p2",
+      name: "o",
+      assetClass: "options",
       criteria: { contractType: "CALL", minDelta: 0.2, maxDte: 45 },
-      createdAt: "2026-12-17T00:00:00.000Z", updatedAt: "2026-12-17T00:00:00.000Z",
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
       userLogin: "alice",
     });
     expect(options.criteria).toEqual({ contractType: "CALL", minDelta: 0.2, maxDte: 45 });
@@ -197,11 +266,16 @@ describe("screener service execute-level (#7838)", () => {
     // A stock-only field on an options preset is stripped by the
     // discriminated projection, never passed through.
     const projected = projectScreenerResponse("api_screener_presets_list", {
-      presets: [{
-        id: "p2", name: "o", assetClass: "options",
-        criteria: { contractType: "PUT", sector: "Tech", minDelta: 0.1 },
-        createdAt: "2026-12-17T00:00:00.000Z", updatedAt: "2026-12-17T00:00:00.000Z",
-      }],
+      presets: [
+        {
+          id: "p2",
+          name: "o",
+          assetClass: "options",
+          criteria: { contractType: "PUT", sector: "Tech", minDelta: 0.1 },
+          createdAt: "2026-12-17T00:00:00.000Z",
+          updatedAt: "2026-12-17T00:00:00.000Z",
+        },
+      ],
     }) as { presets: Array<{ criteria: Record<string, unknown> }> };
     // sector exists in both vocabularies; the options fields survive.
     expect(projected.presets[0].criteria.contractType).toBe("PUT");
@@ -212,7 +286,11 @@ describe("screener service execute-level (#7838)", () => {
     const service = createScreenerService(env, { audit: () => {} });
     for (const call of [
       () => service.presetsList({}, "alice"),
-      () => service.presetsCreate({ name: "n", assetClass: "stocks", criteria: { sector: "Tech" } }, "alice"),
+      () =>
+        service.presetsCreate(
+          { name: "n", assetClass: "stocks", criteria: { sector: "Tech" } },
+          "alice",
+        ),
       () => service.presetsDelete({ id: "p1" }, "alice"),
     ]) {
       const err = await call().catch((e: unknown) => e);
@@ -251,8 +329,10 @@ describe("screener service execute-level (#7838)", () => {
 });
 
 describe("#7146 collation fixture", () => {
-  const row = (reportId: string, createdAtMs: number, body: string) =>
-    ({ row: { reportId, createdAtMs } as never, body });
+  const row = (reportId: string, createdAtMs: number, body: string) => ({
+    row: { reportId, createdAtMs } as never,
+    body,
+  });
 
   it("parent merges child opportunities; referenced shard is not a run; standalone is", async () => {
     const parentBody = JSON.stringify({
@@ -272,7 +352,14 @@ describe("#7146 collation fixture", () => {
       totalScanned: 50,
       matchedCount: 1,
       opportunities: [
-        { symbol: "NVDA", companyName: "NVIDIA", signal: "buy", momentumScore: 9, lastPrice: 100, changePercent: 2 },
+        {
+          symbol: "NVDA",
+          companyName: "NVIDIA",
+          signal: "buy",
+          momentumScore: 9,
+          lastPrice: 100,
+          changePercent: 2,
+        },
       ],
       allStocks: [],
     });
@@ -296,7 +383,14 @@ describe("#7146 collation fixture", () => {
         const ids = (JSON.parse(body) as { childReportIds: string[] }).childReportIds;
         expect(ids).toEqual(["child-1"]);
         return [
-          { symbol: "NVDA", companyName: "NVIDIA", signal: "buy", momentumScore: 9, lastPrice: 100, changePercent: 2 },
+          {
+            symbol: "NVDA",
+            companyName: "NVIDIA",
+            signal: "buy",
+            momentumScore: 9,
+            lastPrice: 100,
+            changePercent: 2,
+          },
         ];
       },
       20,

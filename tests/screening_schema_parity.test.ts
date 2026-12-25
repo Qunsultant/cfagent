@@ -72,7 +72,13 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 async function seedNlqBindings(env: any, login: string): Promise<void> {
   for (const binding of [
     { broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-900" },
-    { broker: "alpaca", mode: "paper", accountType: "options", scope: "tenant", accountId: "PA-900" },
+    {
+      broker: "alpaca",
+      mode: "paper",
+      accountType: "options",
+      scope: "tenant",
+      accountId: "PA-900",
+    },
   ] as const) {
     await upsertAccountBinding(env as never, login, binding);
   }
@@ -94,7 +100,7 @@ vi.mock("../src/trading/optionsScreener", async (importOriginal) => {
   return {
     ...actual,
     DynamicOptionsScreener: class FakeDynamicOptionsScreener {
-      constructor(_client: unknown) { }
+      constructor(_client: unknown) {}
       async fetchChains(filter: any) {
         capturedFetchChainsFilters.push(filter);
         return {
@@ -116,7 +122,7 @@ vi.mock("../src/services/etrade", () => {
   return {
     ETradeService: class FakeETradeService {
       client = {};
-      constructor(..._args: unknown[]) { }
+      constructor(..._args: unknown[]) {}
     },
   };
 });
@@ -165,11 +171,7 @@ import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1Comm
 import { handleEtradeBrokerRoutes } from "../src/server/routes/handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { DatabaseORM } from "../src/orm";
-import {
-  executeNLQQueryAsync,
-  type NLQPlan,
-  type NLQSchedulingPort,
-} from "../src/agents/nlq";
+import { executeNLQQueryAsync, type NLQPlan, type NLQSchedulingPort } from "../src/agents/nlq";
 import type { AgentScheduleItem } from "../src/types";
 
 /* ------------------------------------------------------------------ */
@@ -255,7 +257,13 @@ const MCP_FORWARDED_BODY = {
 
 // ScheduledOptionsManager market-screen filters AFTER the #959 client
 // fix (maxPe → maxPeRatio, trend → momentum with canonical values).
-const MANAGER_FILTERS_FIXED = { minPrice: 5, maxPrice: 250, minMarketCap: 1_000_000_000, maxPeRatio: 30, momentum: "bullish_breakout" };
+const MANAGER_FILTERS_FIXED = {
+  minPrice: 5,
+  maxPrice: 250,
+  minMarketCap: 1_000_000_000,
+  maxPeRatio: 30,
+  momentum: "bullish_breakout",
+};
 // â€¦and the legacy shape the manager sent before the fix: `maxPe` and
 // `trend` are NOT StockScreenerFilter fields and were silently ignored
 // by the engine (the schema now rejects them, naming the fields).
@@ -359,8 +367,34 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     const parsed = parseOptionsScreenRequest(MCP_FORWARDED_BODY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    const { underlyingSymbols, maxUnderlyings, contractType, minDelta, maxDelta, minOpenInterest, maxDte, minDte, minVolume, maxSpreadPct, maxQuoteAgeSeconds, limit } = MCP_FORWARDED_BODY;
-    expect(parsed.value.filter).toEqual({ underlyingSymbols, maxUnderlyings, contractType, minDelta, maxDelta, minOpenInterest, maxDte, minDte, minVolume, maxSpreadPct, maxQuoteAgeSeconds, limit });
+    const {
+      underlyingSymbols,
+      maxUnderlyings,
+      contractType,
+      minDelta,
+      maxDelta,
+      minOpenInterest,
+      maxDte,
+      minDte,
+      minVolume,
+      maxSpreadPct,
+      maxQuoteAgeSeconds,
+      limit,
+    } = MCP_FORWARDED_BODY;
+    expect(parsed.value.filter).toEqual({
+      underlyingSymbols,
+      maxUnderlyings,
+      contractType,
+      minDelta,
+      maxDelta,
+      minOpenInterest,
+      maxDte,
+      minDte,
+      minVolume,
+      maxSpreadPct,
+      maxQuoteAgeSeconds,
+      limit,
+    });
   });
 
   it("rejects an unknown options filter key, naming it", async () => {
@@ -379,7 +413,10 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
   });
 
   it("strategy schema rejects an unresolvable strategy name, naming allowedStrategies", async () => {
-    const parsed = parseStrategyRequest({ ...VALID_STRATEGY_REQUEST, allowedStrategies: ["not_a_strategy"] });
+    const parsed = parseStrategyRequest({
+      ...VALID_STRATEGY_REQUEST,
+      allowedStrategies: ["not_a_strategy"],
+    });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("allowedStrategies");
@@ -445,7 +482,7 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
   it("validateStrategyRequest keeps its pinned generic message via the shared schema", async () => {
     expect(validateStrategyRequest(VALID_STRATEGY_REQUEST as any)).toBeNull();
     expect(validateStrategyRequest({ ...VALID_STRATEGY_REQUEST, thesis: "sideways" } as any)).toBe(
-      "Invalid strategy request. Supply a thesis, target, date, risk cap, reward/risk minimum, and allowed strategies."
+      "Invalid strategy request. Supply a thesis, target, date, risk cap, reward/risk minimum, and allowed strategies.",
     );
   });
 });
@@ -455,13 +492,17 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
 /* ------------------------------------------------------------------ */
 
 describe("#959 schedule payload builder", () => {
-  const identity = { userLogin: "parity_user", environment: "paper", trigger: "scheduled" as const };
+  const identity = {
+    userLogin: "parity_user",
+    environment: "paper",
+    trigger: "scheduled" as const,
+  };
 
   it("market screen: criteria + identity assemble the route's payload shape", async () => {
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100", sector: "Technology", maxItems: 5 },
-      identity
+      identity,
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -479,7 +520,7 @@ describe("#959 schedule payload builder", () => {
     const built = buildSchedulePayload(
       "autonomousOptionsAnalysis",
       { symbols: ["NVDA"], thesis: "bullish" },
-      identity
+      identity,
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -510,7 +551,7 @@ describe("#959 schedule payload builder", () => {
     const built = buildSchedulePayload(
       "autonomousStrategyDiscovery",
       { requests: [VALID_STRATEGY_REQUEST] },
-      identity
+      identity,
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -527,13 +568,13 @@ describe("#959 schedule payload builder", () => {
     const noView = buildSchedulePayload(
       "autonomousStrategyDiscovery",
       { inputModel: "no-view", constraintSets: [VALID_NO_VIEW_SET] },
-      identity
+      identity,
     );
     expect(noView.ok).toBe(true);
     const derived = buildSchedulePayload(
       "autonomousStrategyDiscovery",
       { inputModel: "profile-derived", profileId: "profile-1", symbols: ["NVDA", "AAPL"] },
-      identity
+      identity,
     );
     expect(derived.ok).toBe(true);
     if (!derived.ok) return;
@@ -543,10 +584,26 @@ describe("#959 schedule payload builder", () => {
   it("reproduces the create route's exact error strings", async () => {
     const cases: Array<[string, unknown, string]> = [
       ["autonomousMarketScreen", { universe: "BOGUS" }, "Unknown screening universe 'BOGUS'."],
-      ["autonomousMarketScreen", { universe: "ALL" }, "Choose one specific universe for a scheduled screen."],
-      ["autonomousOptionsAnalysis", { symbols: ["bad symbol!"] }, "symbols must be an array of valid ticker strings."],
-      ["autonomousOptionsAnalysis", { maxItems: "five" }, "maxItems must be a whole number from 0 to 10000."],
-      ["autonomousOptionsAnalysis", { maxItems: 10001 }, "maxItems must be a whole number from 0 to 10000."],
+      [
+        "autonomousMarketScreen",
+        { universe: "ALL" },
+        "Choose one specific universe for a scheduled screen.",
+      ],
+      [
+        "autonomousOptionsAnalysis",
+        { symbols: ["bad symbol!"] },
+        "symbols must be an array of valid ticker strings.",
+      ],
+      [
+        "autonomousOptionsAnalysis",
+        { maxItems: "five" },
+        "maxItems must be a whole number from 0 to 10000.",
+      ],
+      [
+        "autonomousOptionsAnalysis",
+        { maxItems: 10001 },
+        "maxItems must be a whole number from 0 to 10000.",
+      ],
       [
         "autonomousStrategyDiscovery",
         { inputModel: "saved-request", constraintSets: [VALID_NO_VIEW_SET] },
@@ -554,7 +611,11 @@ describe("#959 schedule payload builder", () => {
       ],
       [
         "autonomousStrategyDiscovery",
-        { inputModel: "no-view", requests: [VALID_STRATEGY_REQUEST], constraintSets: [VALID_NO_VIEW_SET] },
+        {
+          inputModel: "no-view",
+          requests: [VALID_STRATEGY_REQUEST],
+          constraintSets: [VALID_NO_VIEW_SET],
+        },
         "No-view discovery schedules carry payload.constraintSets only — requests, symbols, watchlistName and profileId belong to the other discovery input models.",
       ],
       [
@@ -581,7 +642,11 @@ describe("#959 schedule payload builder", () => {
   });
 
   it("rejects unknown criteria keys, naming them (identity fields are stamped, never criteria)", async () => {
-    const built = buildSchedulePayload("autonomousOptionsAnalysis", { symbols: ["NVDA"], userLogin: "spoofed" }, identity);
+    const built = buildSchedulePayload(
+      "autonomousOptionsAnalysis",
+      { symbols: ["NVDA"], userLogin: "spoofed" },
+      identity,
+    );
     expect(built.ok).toBe(false);
     if (!built.ok) expect(built.error).toContain("userLogin");
   });
@@ -595,7 +660,12 @@ class FakeSchedulingPort implements NLQSchedulingPort {
   items: AgentScheduleItem[] = [];
   calls: Array<{ method: string; args: unknown[] }> = [];
   private seq = 0;
-  async schedule(when: Date | string | number, callback: string, payload?: unknown, options?: { idempotent?: boolean }): Promise<AgentScheduleItem> {
+  async schedule(
+    when: Date | string | number,
+    callback: string,
+    payload?: unknown,
+    options?: { idempotent?: boolean },
+  ): Promise<AgentScheduleItem> {
     this.calls.push({ method: "schedule", args: [when, callback, payload, options] });
     const item: AgentScheduleItem = {
       id: `fake-port-id-${++this.seq}`,
@@ -609,7 +679,11 @@ class FakeSchedulingPort implements NLQSchedulingPort {
     this.items.push(item);
     return item;
   }
-  async scheduleEvery(intervalSeconds: number, callback: string, payload?: unknown): Promise<AgentScheduleItem> {
+  async scheduleEvery(
+    intervalSeconds: number,
+    callback: string,
+    payload?: unknown,
+  ): Promise<AgentScheduleItem> {
     this.calls.push({ method: "scheduleEvery", args: [intervalSeconds, callback, payload] });
     const item: AgentScheduleItem = {
       id: `fake-port-id-${++this.seq}`,
@@ -696,8 +770,20 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // #6874: seed the bound E*TRADE paper account into D1 (the
     // binding read path) — the raw DO seed is gone with the DO seam.
     for (const binding of [
-      { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
-      { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
+      {
+        broker: "etrade",
+        mode: "paper",
+        accountType: "stock",
+        scope: "tenant",
+        accountId: "ET-123",
+      },
+      {
+        broker: "etrade",
+        mode: "paper",
+        accountType: "options",
+        scope: "tenant",
+        accountId: "ET-123",
+      },
     ] as const) {
       await upsertAccountBinding(agent.env, authenticatedLogin, binding);
     }
@@ -738,7 +824,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
         body: JSON.stringify(body),
-      })
+      }),
     );
     return { status: res.status, body: (await res.json()) as any };
   }
@@ -772,7 +858,16 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       // Issue #5100 (F3 of #5094) — the bound account tuple is
       // stamped server-side; options analysis resolves the options
       // account, never the stock one.
-      { userLogin: authenticatedLogin, environment: "paper", trigger: "scheduled", brokerId: "etrade", dataProviderId: "alpaca", mode: "paper", accountType: "options", accountId: "ET-123" }
+      {
+        userLogin: authenticatedLogin,
+        environment: "paper",
+        trigger: "scheduled",
+        brokerId: "etrade",
+        dataProviderId: "alpaca",
+        mode: "paper",
+        accountType: "options",
+        accountId: "ET-123",
+      },
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -814,7 +909,16 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       // this fixture, #3990).
       // Issue #5100 (F3 of #5094) — the bound account tuple is
       // stamped server-side; discovery resolves the stock account.
-      { userLogin: authenticatedLogin, environment: "paper", trigger: "scheduled", brokerId: "etrade", dataProviderId: "alpaca", mode: "paper", accountType: "stock", accountId: "ET-123" }
+      {
+        userLogin: authenticatedLogin,
+        environment: "paper",
+        trigger: "scheduled",
+        brokerId: "etrade",
+        dataProviderId: "alpaca",
+        mode: "paper",
+        accountType: "stock",
+        accountId: "ET-123",
+      },
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -870,7 +974,15 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // binding tuple (alpaca/paper, stock account) alongside the
     // #3655 broker/data-provider/mode stamps.
     const { provenance, ...identity } = port.calls[0].args[2] as Record<string, unknown>;
-    expect(identity).toEqual({ userLogin: sessionId, trigger: "scheduled", brokerId: "alpaca", dataProviderId: "alpaca", mode: "paper", accountType: "stock", accountId: "PA-900" });
+    expect(identity).toEqual({
+      userLogin: sessionId,
+      trigger: "scheduled",
+      brokerId: "alpaca",
+      dataProviderId: "alpaca",
+      mode: "paper",
+      accountType: "stock",
+      accountId: "PA-900",
+    });
     expect(provenance).toMatchObject({ agentId: "nlq", createdBy: sessionId, origin: "agent" });
     expect(typeof (provenance as Record<string, unknown>).createdAt).toBe("string");
   });
@@ -900,7 +1012,15 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       // Issue #5100 (F3 of #5094): the NLQ arm stamps the resolved
       // binding tuple (alpaca/paper, options account) — the builder's
       // identity must carry the same values for parity.
-      { userLogin: sessionId, trigger: "scheduled", brokerId: "alpaca", dataProviderId: "alpaca", mode: "paper", accountType: "options", accountId: "PA-900" }
+      {
+        userLogin: sessionId,
+        trigger: "scheduled",
+        brokerId: "alpaca",
+        dataProviderId: "alpaca",
+        mode: "paper",
+        accountType: "options",
+        accountId: "PA-900",
+      },
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -1007,10 +1127,10 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       // stays off.
       env: { MONETIZATION_ENABLED: "false" } as any,
       getOrm: () => ({}) as any,
-      audit: () => { },
+      audit: () => {},
       getScreenerDoors: () => fakeScreenerAgent,
       runStockScreenViaEngine: delegateSeamFake(fakeScreenerAgent.runScreen),
-      persistScreenerReportCanonical: () => { },
+      persistScreenerReportCanonical: () => {},
     } as any;
   }
 
@@ -1025,7 +1145,15 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify({ minPrice: "10" }),
     });
-    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(), req, new URL(req.url), "/api/etrade/screen", "sess-1");
+    const res = await handleEtradeBrokerRoutes(
+      undefined,
+      undefined,
+      brokerCtx(),
+      req,
+      new URL(req.url),
+      "/api/etrade/screen",
+      "sess-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -1039,7 +1167,15 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify(SCREENERS_HUB_BODY),
     });
-    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(), req, new URL(req.url), "/api/etrade/screen", "sess-1");
+    const res = await handleEtradeBrokerRoutes(
+      undefined,
+      undefined,
+      brokerCtx(),
+      req,
+      new URL(req.url),
+      "/api/etrade/screen",
+      "sess-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(runScreenCalls).toHaveLength(1);
@@ -1056,7 +1192,15 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       method: "GET",
       headers: { "x-user-login": authenticatedLogin },
     });
-    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(), req, url, "/api/etrade/screen", "sess-1");
+    const res = await handleEtradeBrokerRoutes(
+      undefined,
+      undefined,
+      brokerCtx(),
+      req,
+      url,
+      "/api/etrade/screen",
+      "sess-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -1073,7 +1217,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
     const store = new Map<string, unknown>();
     return {
       env: { AGENT_DB: new MockD1Database() } as any,
-      getOrm: () => ({ storeCanonicalReport: () => { } }) as any,
+      getOrm: () => ({ storeCanonicalReport: () => {} }) as any,
       agentCtx: {
         storage: {
           sql,
@@ -1084,7 +1228,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
         },
       },
       ensureTables: () => sql,
-      audit: () => { },
+      audit: () => {},
       getScreenerDoors: () => fakeScreenerAgent,
       requestedEnv: undefined,
     } as any;
@@ -1094,9 +1238,21 @@ describe("#959 REST interactive screen routes share the schemas", () => {
     const req = new Request("https://agent.test/api/trading/options/screen", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
-      body: JSON.stringify({ underlyingSymbols: ["NVDA"], sortBy: "openInterest", pushToSlack: false }),
+      body: JSON.stringify({
+        underlyingSymbols: ["NVDA"],
+        sortBy: "openInterest",
+        pushToSlack: false,
+      }),
     });
-    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/screen", "sess-1");
+    const res = await handleEtradeOptionsRoutes(
+      undefined,
+      undefined,
+      optionsCtx(),
+      req,
+      new URL(req.url),
+      "/api/trading/options/screen",
+      "sess-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -1115,7 +1271,15 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify({ ...RAW_CONTRACTS_BODY, pushToSlack: false }),
     });
-    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/screen", "sess-1");
+    const res = await handleEtradeOptionsRoutes(
+      undefined,
+      undefined,
+      optionsCtx(),
+      req,
+      new URL(req.url),
+      "/api/trading/options/screen",
+      "sess-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(capturedFetchChainsFilters).toHaveLength(1);

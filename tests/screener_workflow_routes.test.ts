@@ -42,7 +42,15 @@ async function handleMarketDataCompareScreenRoutes(
       ctx.env,
     );
   }
-  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+  return handleMarketDataCompareRoutesOnly(
+    execution,
+    universal,
+    ctx,
+    request,
+    url,
+    path,
+    sessionId,
+  );
 }
 
 import type { WorkflowInstanceStatus } from "../src/supra/supraflo/ports/workflowPorts";
@@ -230,7 +238,15 @@ describe("market-data screen async path", () => {
     );
     const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100&async=1");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      "/api/v2/screener/screens",
+      "s1",
+    );
     expect(res?.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("queued");
@@ -244,7 +260,15 @@ describe("market-data screen async path", () => {
     );
     const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      "/api/v2/screener/screens",
+      "s1",
+    );
     expect(res?.status).toBe(200);
     expect(audits.map((a) => a.type)).toContain("market_data.screener.executed");
     // Issue #4278: the SUCCESS sync result is stored by the

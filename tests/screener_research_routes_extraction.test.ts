@@ -49,12 +49,15 @@ import { createScreenerService } from "../src/supra/suprares/core/screenerServic
 import { doorScreener } from "./screenerDoorTestHelper";
 
 /** #7838/#7949: screener runs/reports serve through the generated door. */
-const legacyScreener = (ctx: ScreenerResearchRouteDeps, request: Request, path: string, userLogin: string) =>
+const legacyScreener = (
+  ctx: ScreenerResearchRouteDeps,
+  request: Request,
+  path: string,
+  userLogin: string,
+) =>
   doorScreener(
     createScreenerService(ctx.env as never, { audit: () => {} }),
-    path.includes("/runs")
-      ? "api_screener_history_list"
-      : "api_screener_report_pdf_download",
+    path.includes("/runs") ? "api_screener_history_list" : "api_screener_report_pdf_download",
     request,
     userLogin,
     ctx.env,
@@ -137,34 +140,35 @@ function fakeBucket(objects: Map<string, { bytes: Uint8Array; fileName: string }
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const baseCtx = (
-  overrides: Partial<ScreenerResearchRouteDeps> = {}
-): ScreenerResearchRouteDeps =>
+const baseCtx = (overrides: Partial<ScreenerResearchRouteDeps> = {}): ScreenerResearchRouteDeps =>
   ({
     getScreenerDoors: vi.fn(),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "test_user" })),
     // Issue #6355 - the feed/enrich stages now run for real (their steps
     // carry userLogin), so the fixture provides the agent the production
     // route always has, with an empty feed/enrich.
-    getResearchExecutor: vi.fn(() => ({
-      runFeedStage: async (input: { runId?: string }) => ({
-        runId: input.runId ?? "r1",
-        asOf: new Date().toISOString(),
-        regime: null,
-        universe: "nasdaq100",
-        universeError: null,
-        symbols: [],
-        quotes: [],
-        universeSize: 0,
-        quotesRetrieved: 0,
-      }),
-      runEnrichStage: async (feed: unknown, input: { runId?: string }) => ({
-        runId: input.runId ?? "r1",
-        asOf: new Date().toISOString(),
-        feed,
-        bySymbol: {},
-      }),
-    }) as any),
+    getResearchExecutor: vi.fn(
+      () =>
+        ({
+          runFeedStage: async (input: { runId?: string }) => ({
+            runId: input.runId ?? "r1",
+            asOf: new Date().toISOString(),
+            regime: null,
+            universe: "nasdaq100",
+            universeError: null,
+            symbols: [],
+            quotes: [],
+            universeSize: 0,
+            quotesRetrieved: 0,
+          }),
+          runEnrichStage: async (feed: unknown, input: { runId?: string }) => ({
+            runId: input.runId ?? "r1",
+            asOf: new Date().toISOString(),
+            feed,
+            bySymbol: {},
+          }),
+        }) as any,
+    ),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),
     readSettingRaw: vi.fn(() => null),
     writeSetting: vi.fn(),
@@ -235,13 +239,20 @@ describe("screener + research route inventory (extraction #378)", () => {
     expect(orchSrc).not.toContain("shouldFireResearchTick");
     // The delegation is invoked after the market-data compare/screen delegation
     // (slice #359-14's reciprocal note: anchor to the delegation call).
-    const compareScreenIdx = dispatchSrc.indexOf("handleMarketDataCompareScreenRoutes(execution, universal, ");
+    const compareScreenIdx = dispatchSrc.indexOf(
+      "handleMarketDataCompareScreenRoutes(execution, universal, ",
+    );
     const mineIdx = dispatchSrc.indexOf("handleScreenerResearchRoutes(execution, universal, ");
     expect(compareScreenIdx, "market-data screening delegation must exist").toBeGreaterThan(-1);
     expect(mineIdx, "screener/research delegation must exist").toBeGreaterThan(-1);
-    expect(mineIdx, "delegation must come after the market-data screening delegation").toBeGreaterThan(compareScreenIdx);
+    expect(
+      mineIdx,
+      "delegation must come after the market-data screening delegation",
+    ).toBeGreaterThan(compareScreenIdx);
     // Context wiring is present: orchestrator-owned helpers arrive via the object.
-    expect(dispatchSrc).toContain("getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin)");
+    expect(dispatchSrc).toContain(
+      "getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin)",
+    );
     expect(dispatchSrc).toContain("runResearchAndPublish: (trigger, userLogin, selection) =>");
     expect(dispatchSrc).toContain("deps.runResearchAndPublish(trigger, userLogin, selection)");
     expect(dispatchSrc).toContain("if (screenerResearchResponse) return screenerResearchResponse;");
@@ -255,9 +266,25 @@ describe("screener + research route inventory (extraction #378)", () => {
 
 describe("screener + research behavior (extraction #378)", () => {
   it("returns null for paths it does not own", async () => {
-    const res = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("GET", "/nope"), urlOf("/nope"), "/nope", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/nope"),
+      urlOf("/nope"),
+      "/nope",
+      "s1",
+    );
     expect(res).toBeNull();
-    const res2 = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("POST", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
+    const res2 = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("POST", "/screener/latest"),
+      urlOf("/screener/latest"),
+      "/screener/latest",
+      "s1",
+    );
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
@@ -274,7 +301,12 @@ describe("screener + research behavior (extraction #378)", () => {
         SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
       },
     });
-    const res = await legacyScreener(ctx, req("GET", "/api/v2/screener/runs"), "/api/v2/screener/runs", "s1");
+    const res = await legacyScreener(
+      ctx,
+      req("GET", "/api/v2/screener/runs"),
+      "/api/v2/screener/runs",
+      "s1",
+    );
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
     expect(body.ok).toBe(true);
@@ -290,7 +322,12 @@ describe("screener + research behavior (extraction #378)", () => {
     // (r2KeyForStorageKey("screener:r1") = "stocks/r1").
     const emptyMock = await seededD1([]);
     const missing = baseCtx({ env: { AGENT_DB: emptyMock, IAAA_TENANT_ID: D1_TENANT } });
-    const res404 = await legacyScreener(missing, req("GET", "/api/v2/screener/reports.pdf"), "/api/v2/screener/reports.pdf", "s1");
+    const res404 = await legacyScreener(
+      missing,
+      req("GET", "/api/v2/screener/reports.pdf"),
+      "/api/v2/screener/reports.pdf",
+      "s1",
+    );
     expect((res404 as Response).status).toBe(404);
     const pdfBytes = new Uint8Array([37, 80, 68, 70]);
     const mock = await seededD1([screenerRow()]);
@@ -300,7 +337,12 @@ describe("screener + research behavior (extraction #378)", () => {
     const found = baseCtx({
       env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT, REPORTS_BUCKET: bucket },
     });
-    const res200 = await legacyScreener(found, req("GET", "/api/v2/screener/reports.pdf"), "/api/v2/screener/reports.pdf", "s1");
+    const res200 = await legacyScreener(
+      found,
+      req("GET", "/api/v2/screener/reports.pdf"),
+      "/api/v2/screener/reports.pdf",
+      "s1",
+    );
     expect((res200 as Response).status).toBe(200);
     expect((res200 as Response).headers.get("content-type")).toBe("application/pdf");
     expect((res200 as Response).headers.get("content-disposition")).toContain("screener.pdf");
@@ -308,10 +350,21 @@ describe("screener + research behavior (extraction #378)", () => {
   });
 
   it("GET /options/report.pdf looks up the keyed options PDF through the ScreenerAgent", async () => {
-    const getOptionsPdfByKey = vi.fn(async (k: string) => ({ bytes: new Uint8Array([1]), fileName: `${k}.pdf` }));
-    const ctx = baseCtx({ getScreenerDoors: vi.fn(() => ({ getOptionsPdfByKey } as any)) });
+    const getOptionsPdfByKey = vi.fn(async (k: string) => ({
+      bytes: new Uint8Array([1]),
+      fileName: `${k}.pdf`,
+    }));
+    const ctx = baseCtx({ getScreenerDoors: vi.fn(() => ({ getOptionsPdfByKey }) as any) });
     const path = "/options/report.pdf?key=abc123";
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", path), urlOf(path), "/options/report.pdf", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", path),
+      urlOf(path),
+      "/options/report.pdf",
+      "s1",
+    );
     expect((res as Response).status).toBe(200);
     expect(getOptionsPdfByKey).toHaveBeenCalledWith("abc123");
   });
@@ -319,7 +372,15 @@ describe("screener + research behavior (extraction #378)", () => {
   it("POST /research/run triggers the orchestrator-owned pipeline with the manual trigger", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-1" }));
     const ctx = baseCtx({ runResearchAndPublish: runResearchAndPublish as any });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run"), urlOf("/research/run"), "/research/run", "sess-9");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/run"),
+      urlOf("/research/run"),
+      "/research/run",
+      "sess-9",
+    );
     expect((res as Response).status).toBe(200);
     // Issue #5911 — the dispatched run id is handed to the pipeline, so the
     // report cannot mint a second one.
@@ -345,7 +406,15 @@ describe("screener + research behavior (extraction #378)", () => {
   it("POST /research/run uses x-user-login when present", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true }));
     const ctx = baseCtx({ runResearchAndPublish: runResearchAndPublish as any });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run", undefined, { "x-user-login": "trader42" }), urlOf("/research/run"), "/research/run", "sess-9");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/run", undefined, { "x-user-login": "trader42" }),
+      urlOf("/research/run"),
+      "/research/run",
+      "sess-9",
+    );
     expect((res as Response).status).toBe(200);
     expect(runResearchAndPublish).toHaveBeenCalledWith("manual", "trader42", {
       runId: expect.stringMatching(/^run:[a-z0-9]+-[a-z0-9]+$/),
@@ -366,7 +435,15 @@ describe("screener + research behavior (extraction #378)", () => {
     // fired through runResearchSchedule; the tick route is gone, so
     // the handler returns null (the orchestrator keeps routing) and
     // nothing runs and no guard marker is written.
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/scheduled-tick", undefined, { "x-user-login": "cronbot" }), urlOf("/research/scheduled-tick"), "/research/scheduled-tick", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/scheduled-tick", undefined, { "x-user-login": "cronbot" }),
+      urlOf("/research/scheduled-tick"),
+      "/research/scheduled-tick",
+      "s1",
+    );
     expect(res).toBeNull();
     expect(runResearchAndPublish).not.toHaveBeenCalled();
     expect(writeSetting).not.toHaveBeenCalled();
@@ -374,21 +451,45 @@ describe("screener + research behavior (extraction #378)", () => {
 
   it("GET /research/latest returns a null latest when no agent is configured", async () => {
     const ctx = baseCtx({ getResearchExecutor: vi.fn(() => null) });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/research/latest"), urlOf("/research/latest"), "/research/latest", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/research/latest"),
+      urlOf("/research/latest"),
+      "/research/latest",
+      "s1",
+    );
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ latest: null });
   });
 
   it("GET /research/settings returns 503 when the ResearchExecutor binding is missing", async () => {
     const ctx = baseCtx({ getResearchExecutor: vi.fn(() => null) });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/research/settings"), urlOf("/research/settings"), "/research/settings", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/research/settings"),
+      urlOf("/research/settings"),
+      "/research/settings",
+      "s1",
+    );
     expect((res as Response).status).toBe(503);
   });
 
   it("POST /research/settings saves through the agent", async () => {
     const saveConfig = vi.fn(async (p: any) => ({ ok: true, saved: p }));
     const ctx = baseCtx({ getResearchExecutor: vi.fn(() => ({ saveConfig }) as any) });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/settings", { pmccEnabled: false }), urlOf("/research/settings"), "/research/settings", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/settings", { pmccEnabled: false }),
+      urlOf("/research/settings"),
+      "/research/settings",
+      "s1",
+    );
     expect((res as Response).status).toBe(200);
     expect(saveConfig).toHaveBeenCalledWith({ pmccEnabled: false });
   });
@@ -396,9 +497,25 @@ describe("screener + research behavior (extraction #378)", () => {
   it("POST /research/evaluate requires runId and otherwise returns the evaluation", async () => {
     const evaluateRun = vi.fn(async () => ({ score: 0.9 }));
     const ctx = baseCtx({ getResearchExecutor: vi.fn(() => ({ evaluateRun }) as any) });
-    const bad = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/evaluate", {}), urlOf("/research/evaluate"), "/research/evaluate", "s1");
+    const bad = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/evaluate", {}),
+      urlOf("/research/evaluate"),
+      "/research/evaluate",
+      "s1",
+    );
     expect((bad as Response).status).toBe(400);
-    const good = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/evaluate", { runId: "r1" }), urlOf("/research/evaluate"), "/research/evaluate", "s1");
+    const good = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/evaluate", { runId: "r1" }),
+      urlOf("/research/evaluate"),
+      "/research/evaluate",
+      "s1",
+    );
     expect((good as Response).status).toBe(200);
     expect(await (good as Response).json()).toEqual({ evaluation: { score: 0.9 } });
     expect(evaluateRun).toHaveBeenCalledWith("r1", "s1");
@@ -409,11 +526,27 @@ describe("screener + research behavior (extraction #378)", () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true }));
     const ctx = baseCtx({ getOrm, runResearchAndPublish: runResearchAndPublish as any });
 
-    const runRes = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run"), urlOf("/research/run"), "/research/run", "sess-sql");
+    const runRes = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/run"),
+      urlOf("/research/run"),
+      "/research/run",
+      "sess-sql",
+    );
     expect((runRes as Response).status).toBe(200);
     expect(getOrm).not.toHaveBeenCalled();
 
-    const stageRes = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/runs/r-sql-1/stages/analyze", { op: "status" }), urlOf("/research/runs/r-sql-1/stages/analyze"), "/research/runs/r-sql-1/stages/analyze", "sess-sql");
+    const stageRes = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/research/runs/r-sql-1/stages/analyze", { op: "status" }),
+      urlOf("/research/runs/r-sql-1/stages/analyze"),
+      "/research/runs/r-sql-1/stages/analyze",
+      "sess-sql",
+    );
     expect((stageRes as Response).status).toBe(200);
     expect(getOrm).not.toHaveBeenCalled();
   });

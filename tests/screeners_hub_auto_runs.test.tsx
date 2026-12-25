@@ -189,7 +189,12 @@ describe("screenRunStatus (#125)", () => {
     expect(
       screenRunStatus({
         success: true,
-        partial: { quotedCount: 47, requestedCount: 100, failedSymbols: ["XYZ"], failureReasons: { other: 53 } },
+        partial: {
+          quotedCount: 47,
+          requestedCount: 100,
+          failedSymbols: ["XYZ"],
+          failureReasons: { other: 53 },
+        },
       }),
     ).toBe("partial");
     expect(screenRunStatus({ success: false })).toBe("failed");
@@ -200,7 +205,11 @@ describe("screenRunStatus (#125)", () => {
         partial: { quotedCount: 0, requestedCount: 100, failedSymbols: [], failureReasons: {} },
       }),
     ).toBe("failed");
-    expect(SCREEN_RUN_STATUS_LABELS).toEqual({ success: "Success", partial: "Partial", failed: "Failed" });
+    expect(SCREEN_RUN_STATUS_LABELS).toEqual({
+      success: "Success",
+      partial: "Partial",
+      failed: "Failed",
+    });
   });
 });
 
@@ -278,7 +287,9 @@ describe("EquityHub autonomous run history (#125, moved by #2896)", () => {
     });
     await flush();
 
-    expect(container.textContent).toContain("Partial screen — qualified results: 47 of 100 symbols quoted");
+    expect(container.textContent).toContain(
+      "Partial screen — qualified results: 47 of 100 symbols quoted",
+    );
     expect(container.textContent).toContain("MSFT");
     expect(pdfHref()).toContain(encodeURIComponent(RUN_PARTIAL.pdfKey));
     expect(items[1].getAttribute("aria-pressed")).toBe("true");
@@ -316,7 +327,13 @@ const RUN_MANUAL_TECH = {
   success: true,
   totalScanned: 50,
   matchedCount: 50,
-  opportunities: [opp("NVDA", 91), opp("PLTR", 88), opp("MSFT", 84), opp("AAPL", 82), opp("AMD", 80)],
+  opportunities: [
+    opp("NVDA", 91),
+    opp("PLTR", 88),
+    opp("MSFT", 84),
+    opp("AAPL", 82),
+    opp("AMD", 80),
+  ],
   allStocks: [
     { ...opp("NVDA", 91), rsi14: 62, source: "E*TRADE live" },
     { ...opp("PLTR", 88), rsi14: 58, source: "E*TRADE live" },

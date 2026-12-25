@@ -12,7 +12,16 @@
  */
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
-import { formatHeldNotification, planLifecycleNotifications, resolveScreenerFollowupConfig, screenerOutcomeFromEvent, screenerOutcomeFromHttpJob, screenerOutcomeFromRunResult, type ScreenerRunOutcome, createFollowupDeliveryPort } from "@supra/pub/delivery";
+import {
+  formatHeldNotification,
+  planLifecycleNotifications,
+  resolveScreenerFollowupConfig,
+  screenerOutcomeFromEvent,
+  screenerOutcomeFromHttpJob,
+  screenerOutcomeFromRunResult,
+  type ScreenerRunOutcome,
+  createFollowupDeliveryPort,
+} from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,
@@ -64,14 +73,26 @@ describe("outcome adapters carry the XLSX artifact", () => {
 
   it("from a run result and from an http job body", async () => {
     const o = screenerOutcomeFromRunResult("stock", {
-      success: true, pdfKey: "k1", pdfStatus: "generated",
-      xlsxKey: "x1", xlsxStatus: "generated", xlsxError: undefined,
+      success: true,
+      pdfKey: "k1",
+      pdfStatus: "generated",
+      xlsxKey: "x1",
+      xlsxStatus: "generated",
+      xlsxError: undefined,
     });
     expect(o.xlsxKey).toBe("x1");
     const h = screenerOutcomeFromHttpJob(
       "/api/etrade/screen",
       200,
-      JSON.stringify({ universe: "NASDAQ100", pdfKey: "k1", pdfStatus: "generated", xlsxKey: "x1", xlsxStatus: "generated", matchedCount: 2, totalScanned: 50 }),
+      JSON.stringify({
+        universe: "NASDAQ100",
+        pdfKey: "k1",
+        pdfStatus: "generated",
+        xlsxKey: "x1",
+        xlsxStatus: "generated",
+        matchedCount: 2,
+        totalScanned: 50,
+      }),
     );
     expect(h?.xlsxKey).toBe("x1");
     expect(h?.xlsxStatus).toBe("generated");
@@ -84,7 +105,9 @@ describe("lifecycle planner honors per-task override channels", () => {
     expect(config.channels.slack.configured).toBe(false);
     expect(config.channels.email.configured).toBe(false);
     const withOverrides: ScreenerRunOutcome = {
-      ...outcome, emailTo: "owner@example.com", slackChannel: "C123",
+      ...outcome,
+      emailTo: "owner@example.com",
+      slackChannel: "C123",
     };
     const specs = planLifecycleNotifications("failed", withOverrides, config, "m", "u");
     expect(specs.map((s) => s.channel)).toEqual(["slack", "email"]);
@@ -107,14 +130,24 @@ describe("formatHeldNotification", () => {
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -155,13 +188,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -174,7 +210,11 @@ interface Harness {
   confirmations: string[];
 }
 
-function makeCtx(sql: StatefulAsyncSql, env: Record<string, unknown>, opts?: { hitl?: boolean }): Harness {
+function makeCtx(
+  sql: StatefulAsyncSql,
+  env: Record<string, unknown>,
+  opts?: { hitl?: boolean },
+): Harness {
   const notified: Harness["notified"] = [];
   const delivered: Harness["delivered"] = [];
   const confirmations: string[] = [];
@@ -199,7 +239,8 @@ function makeCtx(sql: StatefulAsyncSql, env: Record<string, unknown>, opts?: { h
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -221,7 +262,10 @@ function makeCtx(sql: StatefulAsyncSql, env: Record<string, unknown>, opts?: { h
   return { ctx, notified, delivered, confirmations };
 }
 
-const ENV = { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" };
+const ENV = {
+  SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+  SCREENER_EMAIL_TO: "ops@example.com",
+};
 
 describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
   it("the report sub-job adopts the XLSX artifact next to the PDF", async () => {
@@ -233,7 +277,10 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
       parentJobId: "main-1",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    const result = (await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result as { status: string; artifacts: Array<{ key: string; kind?: string }> };
+    const result = (await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result as {
+      status: string;
+      artifacts: Array<{ key: string; kind?: string }>;
+    };
     expect(result.status).toBe("ready");
     expect(result.artifacts).toEqual([
       { key: "k1", fileName: "screen.pdf", kind: "pdf" },
@@ -250,7 +297,9 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
       parentJobId: "main-1",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    expect((await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result).toMatchObject({ status: "skipped" });
+    expect((await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result).toMatchObject({
+      status: "skipped",
+    });
     expect(notified).toHaveLength(0);
   });
 
@@ -259,11 +308,19 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
     const { ctx, notified, delivered, confirmations } = makeCtx(sql, ENV, { hitl: true });
     const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
-      payload: { outcome, userLogin: "alice", channel: "slack", artifacts: [{ key: "k1", fileName: "screen.pdf", kind: "pdf" }] },
+      payload: {
+        outcome,
+        userLogin: "alice",
+        channel: "slack",
+        artifacts: [{ key: "k1", fileName: "screen.pdf", kind: "pdf" }],
+      },
       parentJobId: "main-1",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    expect((await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result).toMatchObject({ status: "sent", channel: "slack" });
+    expect((await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result).toMatchObject({
+      status: "sent",
+      channel: "slack",
+    });
     expect(confirmations).toHaveLength(0);
     expect(delivered).toHaveLength(1);
     expect(notified).toHaveLength(0);
@@ -282,8 +339,14 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       },
     };
     const agent = {
-      getPdfByKey: async () => ({ bytes: new TextEncoder().encode("PDFBYTES"), fileName: "screen.pdf" }),
-      getXlsxByKey: async () => ({ bytes: new TextEncoder().encode("XLSXBYTES"), fileName: "screen.xlsx" }),
+      getPdfByKey: async () => ({
+        bytes: new TextEncoder().encode("PDFBYTES"),
+        fileName: "screen.pdf",
+      }),
+      getXlsxByKey: async () => ({
+        bytes: new TextEncoder().encode("XLSXBYTES"),
+        fileName: "screen.xlsx",
+      }),
       getOptionsPdfByKey: async () => null,
     };
     const port = createFollowupDeliveryPort({
@@ -320,8 +383,14 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const agent = {
       getPdfByKey: async () => null,
       getXlsxByKey: async () => null,
-      getOptionsPdfByKey: async () => ({ bytes: new TextEncoder().encode("OPDF"), fileName: "options.pdf" }),
-      getOptionsXlsxByKey: async () => ({ bytes: new TextEncoder().encode("OXLSX"), fileName: "options.xlsx" }),
+      getOptionsPdfByKey: async () => ({
+        bytes: new TextEncoder().encode("OPDF"),
+        fileName: "options.pdf",
+      }),
+      getOptionsXlsxByKey: async () => ({
+        bytes: new TextEncoder().encode("OXLSX"),
+        fileName: "options.xlsx",
+      }),
     };
     const port = createFollowupDeliveryPort({
       env: env as never,
@@ -365,7 +434,10 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       },
     };
     const agent = {
-      getPdfByKey: async () => ({ bytes: new TextEncoder().encode("PDFBYTES"), fileName: "screen.pdf" }),
+      getPdfByKey: async () => ({
+        bytes: new TextEncoder().encode("PDFBYTES"),
+        fileName: "screen.pdf",
+      }),
       getXlsxByKey: async () => null,
       getOptionsPdfByKey: async () => null,
     };
@@ -395,7 +467,10 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
     };
     const agent = {
-      getPdfByKey: async () => ({ bytes: new TextEncoder().encode("PDFBYTES"), fileName: "screen.pdf" }),
+      getPdfByKey: async () => ({
+        bytes: new TextEncoder().encode("PDFBYTES"),
+        fileName: "screen.pdf",
+      }),
       getXlsxByKey: async () => null,
       getOptionsPdfByKey: async () => null,
     };
@@ -425,7 +500,11 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     // and never schedules a 'delivered' lifecycle notification receipt.
     const sql = new StatefulAsyncSql();
     const { ctx } = makeCtx(sql, env);
-    (ctx as unknown as { followupDeliveryPort: () => ReturnType<typeof createFollowupDeliveryPort> }).followupDeliveryPort = () => port;
+    (
+      ctx as unknown as {
+        followupDeliveryPort: () => ReturnType<typeof createFollowupDeliveryPort>;
+      }
+    ).followupDeliveryPort = () => port;
     const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
       payload: {
@@ -437,7 +516,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       parentJobId: "main-1941",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    const failedJob = (await getAsyncJob(undefined, undefined, ctx, job.jobId));
+    const failedJob = await getAsyncJob(undefined, undefined, ctx, job.jobId);
     expect(failedJob?.status).toBe("failed");
     expect(failedJob?.error).toContain("[FAILURE_DELIVERY_CHANNEL_FAILED]");
     const deliveredReceipts = sql.rows.filter((r) => {
@@ -458,7 +537,10 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       },
     };
     const agent = {
-      getPdfByKey: async () => ({ bytes: new TextEncoder().encode("PDFBYTES"), fileName: "screen.pdf" }),
+      getPdfByKey: async () => ({
+        bytes: new TextEncoder().encode("PDFBYTES"),
+        fileName: "screen.pdf",
+      }),
       getXlsxByKey: async () => null,
       getOptionsPdfByKey: async () => null,
     };
@@ -501,8 +583,14 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
         CFPAY_URL: "https://pay.openaimp.com",
       };
       const agent = {
-        getPdfByKey: async () => ({ bytes: new TextEncoder().encode("PDFBYTES"), fileName: "screen.pdf" }),
-        getXlsxByKey: async () => ({ bytes: new TextEncoder().encode("XLSXBYTES"), fileName: "screen.xlsx" }),
+        getPdfByKey: async () => ({
+          bytes: new TextEncoder().encode("PDFBYTES"),
+          fileName: "screen.pdf",
+        }),
+        getXlsxByKey: async () => ({
+          bytes: new TextEncoder().encode("XLSXBYTES"),
+          fileName: "screen.xlsx",
+        }),
         getOptionsPdfByKey: async () => null,
       };
       const port = createFollowupDeliveryPort({
@@ -522,7 +610,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       expect(res.ok).toBe(true);
       expect(fetchCalls).toHaveLength(1);
       expect(fetchCalls[0].url).toBe("https://pay.openaimp.com/a2a/email");
-      const dataPart = ((fetchCalls[0].body.params as any).message.parts[0].data) as {
+      const dataPart = (fetchCalls[0].body.params as any).message.parts[0].data as {
         operation: string;
         to: string;
         attachments: Array<{ filename: string; contentType: string }>;
@@ -538,7 +626,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       });
       expect(notifyRes.ok).toBe(true);
       expect(fetchCalls).toHaveLength(2);
-      const notifyData = ((fetchCalls[1].body.params as any).message.parts[0].data) as {
+      const notifyData = (fetchCalls[1].body.params as any).message.parts[0].data as {
         operation: string;
         to: string;
       };
@@ -555,7 +643,9 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       new Response(
         JSON.stringify({
           result: {
-            artifacts: [{ parts: [{ kind: "data", data: { ok: false, error: "cfpay unavailable" } }] }],
+            artifacts: [
+              { parts: [{ kind: "data", data: { ok: false, error: "cfpay unavailable" } }] },
+            ],
           },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
@@ -576,7 +666,10 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       expect(cfg.channels.email.to).toBe("fallback@example.com");
 
       const agent = {
-        getPdfByKey: async () => ({ bytes: new TextEncoder().encode("PDFBYTES"), fileName: "screen.pdf" }),
+        getPdfByKey: async () => ({
+          bytes: new TextEncoder().encode("PDFBYTES"),
+          fileName: "screen.pdf",
+        }),
         getXlsxByKey: async () => null,
         getOptionsPdfByKey: async () => null,
       };

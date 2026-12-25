@@ -10,24 +10,32 @@ import { doorScreener } from "./screenerDoorTestHelper";
 
 /** #7838/#7949: screener runs/reports serve through the generated door. */
 async function handleScreenerResearchRoutes(
-  execution: never, universal: never, ctx: any, request: Request, url: URL, path: string, sessionId: string,
+  execution: never,
+  universal: never,
+  ctx: any,
+  request: Request,
+  url: URL,
+  path: string,
+  sessionId: string,
 ) {
   const doorId = path.includes("/api/v2/screener/runs")
-    ? "api_screener_latest_read" as const
+    ? ("api_screener_latest_read" as const)
     : path.endsWith("/api/v2/screener/reports.pdf")
-      ? "api_screener_report_pdf_download" as const
+      ? ("api_screener_report_pdf_download" as const)
       : path.endsWith("/api/v2/screener/reports.xlsx")
-        ? "api_screener_report_xlsx_download" as const
+        ? ("api_screener_report_xlsx_download" as const)
         : path.endsWith("/api/v2/screener/reports.csv")
-          ? "api_screener_report_csv_download" as const
+          ? ("api_screener_report_csv_download" as const)
           : path.endsWith("/api/v2/screener/reports:regenerate")
-            ? "api_screener_report_regenerate_run" as const
+            ? ("api_screener_report_regenerate_run" as const)
             : null;
   if (doorId) {
     return doorScreener(
       createScreenerService(ctx.env ?? {}, { audit: () => {} }),
       doorId,
-      request, request.headers.get("x-user-login") || sessionId, ctx.env ?? {},
+      request,
+      request.headers.get("x-user-login") || sessionId,
+      ctx.env ?? {},
     );
   }
   return handleScreenerResearchRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
@@ -47,7 +55,9 @@ vi.mock("@cloudflare/think", () => ({
 }));
 
 vi.mock("../src/services/cfpayA2A", () => ({
-  getCfpayConfig: vi.fn((env: any) => (env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null)),
+  getCfpayConfig: vi.fn((env: any) =>
+    env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null,
+  ),
   cfpayPostFileToSlack: vi.fn(async (_config, params) => ({
     ok: true,
     file: { id: "F123", name: params.filename, title: params.title },
@@ -125,7 +135,10 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
     });
 
     it("optionsPdfFileName handles missing scannedAt safely", () => {
-      const nameFromTimestamp = optionsPdfFileName({ timestamp: "2026-10-21T07:00:00.000Z", universe: "nasdaq100" });
+      const nameFromTimestamp = optionsPdfFileName({
+        timestamp: "2026-10-21T07:00:00.000Z",
+        universe: "nasdaq100",
+      });
       expect(nameFromTimestamp).toContain("options-scan_nasdaq100");
       expect(nameFromTimestamp).toContain("2026-10-21T07-00-00Z");
 
@@ -133,7 +146,9 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       expect(nameFromGeneratedAt).toContain("2026-10-21T08-00-00Z");
 
       const nameEmpty = optionsPdfFileName({});
-      expect(nameEmpty).toMatch(/^options-scan_options_adhoc_\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z_adhoc\.pdf$/);
+      expect(nameEmpty).toMatch(
+        /^options-scan_options_adhoc_\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z_adhoc\.pdf$/,
+      );
     });
   });
 
@@ -216,7 +231,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
                   arrayBuffer: async () => mockBytes.buffer as ArrayBuffer,
                   customMetadata: { fileName: "test.pdf" },
                 }
-              : null
+              : null,
           ),
         },
       };
@@ -260,16 +275,27 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 
-      const req = new Request("https://agent.openaimp.com/api/v2/screener/reports.pdf?key=key-stock-1", {
-        method: "GET",
-        headers: { "x-user-login": "alice" },
-      });
+      const req = new Request(
+        "https://agent.openaimp.com/api/v2/screener/reports.pdf?key=key-stock-1",
+        {
+          method: "GET",
+          headers: { "x-user-login": "alice" },
+        },
+      );
       const url = new URL(req.url);
 
-      const res = await doorScreener(createScreenerService(ctx.env, { audit: () => {} }), "api_screener_report_pdf_download", req, "alice", ctx.env);
+      const res = await doorScreener(
+        createScreenerService(ctx.env, { audit: () => {} }),
+        "api_screener_report_pdf_download",
+        req,
+        "alice",
+        ctx.env,
+      );
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
-      expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="screener-report.pdf"');
+      expect(res.headers.get("Content-Disposition")).toContain(
+        'attachment; filename="screener-report.pdf"',
+      );
       expect(res.headers.get("Content-Length")).toBe(String(pdfBytes.length));
 
       const body = new Uint8Array(await res.arrayBuffer());
@@ -280,7 +306,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x99]);
       const mockScreenerAgent = {
         getOptionsPdfByKey: vi.fn(async (key: string) =>
-          key === "key-opt-1" ? { bytes: pdfBytes, fileName: "options-scan.pdf" } : null
+          key === "key-opt-1" ? { bytes: pdfBytes, fileName: "options-scan.pdf" } : null,
         ),
       };
 
@@ -295,10 +321,20 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/options/report.pdf", "s1")) as Response;
+      const res = (await handleScreenerResearchRoutes(
+        undefined,
+        undefined,
+        ctx,
+        req,
+        url,
+        "/api/options/report.pdf",
+        "s1",
+      )) as Response;
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
-      expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="options-scan.pdf"');
+      expect(res.headers.get("Content-Disposition")).toContain(
+        'attachment; filename="options-scan.pdf"',
+      );
       expect(res.headers.get("Content-Length")).toBe(String(pdfBytes.length));
     });
 
@@ -312,12 +348,23 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 
-      const req = new Request("https://agent.openaimp.com/api/options/report.pdf?key=non-existent", {
-        method: "GET",
-      });
+      const req = new Request(
+        "https://agent.openaimp.com/api/options/report.pdf?key=non-existent",
+        {
+          method: "GET",
+        },
+      );
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/options/report.pdf", "s1")) as Response;
+      const res = (await handleScreenerResearchRoutes(
+        undefined,
+        undefined,
+        ctx,
+        req,
+        url,
+        "/api/options/report.pdf",
+        "s1",
+      )) as Response;
       expect(res.status).toBe(404);
     });
   });
@@ -349,7 +396,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
           channel: "C123SCREENER",
           filename: "options-scan.pdf",
           title: "Options Scanner Report",
-        })
+        }),
       );
     });
   });

@@ -50,14 +50,22 @@ describe("screener reference implementation (#7835)", () => {
     expect(SCREENER_OPERATIONS.map((o) => `${o.method.toUpperCase()} ${o.path}`)).toEqual(EXPECTED);
     expect(new Set(SCREENER_OPERATIONS.map((o) => o.id)).size).toBe(13);
     expect(SCREENER_OPERATIONS.every((o) => o.mcpTool === `mcp_${o.name}`)).toBe(true);
-    expect(SCREENER_OPERATIONS.every((o) => o.access.persona && o.access.audience.length > 0 && o.access.scope)).toBe(true);
+    expect(
+      SCREENER_OPERATIONS.every(
+        (o) => o.access.persona && o.access.audience.length > 0 && o.access.scope,
+      ),
+    ).toBe(true);
   });
 
   it("generated catalogue is the definitions, nothing hand-added", () => {
     expect(screenerCatalogue().map((e) => `${e.method} ${e.path}`)).toEqual(EXPECTED);
     for (const file of ["src/client/iaaaEndpointCatalog.ts", "src/client/restEndpointOverlay.ts"]) {
       const src = readFileSync(file, "utf8");
-      for (const p of ["/api/v2/screener/screens", "/api/v2/screener/presets", "/api/v2/screener/runs"]) {
+      for (const p of [
+        "/api/v2/screener/screens",
+        "/api/v2/screener/presets",
+        "/api/v2/screener/runs",
+      ]) {
         expect(src, `${file} hand-lists ${p}`).not.toContain(`"${p}"`);
       }
     }
@@ -77,7 +85,9 @@ describe("screener reference implementation (#7835)", () => {
       expect(op.mcpTool).toBe(`mcp_${op.name}`);
       expect(op.path.startsWith("/api/v2/screener/")).toBe(true);
     }
-    expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(SCREENER_OPERATIONS.map((o) => o.mcpTool));
+    expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
+      SCREENER_OPERATIONS.map((o) => o.mcpTool),
+    );
     expect(zodSchemaToJsonSchema(ScreenerScreenRunInputSchema)).toBeDefined();
   });
 
@@ -93,9 +103,15 @@ describe("screener reference implementation (#7835)", () => {
 
   it("preset schema is a drizzle-zod projection: raw row fields never surface", () => {
     const parsed = ScreenerPresetSchema.parse({
-      id: "p1", name: "n", assetClass: "stocks", criteria: { sector: "Tech" },
-      createdAt: "2026-12-16T00:00:00.000Z", updatedAt: "2026-12-16T00:00:00.000Z",
-      userLogin: "alice", tenantId: "t1", criteriaJson: "{}",
+      id: "p1",
+      name: "n",
+      assetClass: "stocks",
+      criteria: { sector: "Tech" },
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+      userLogin: "alice",
+      tenantId: "t1",
+      criteriaJson: "{}",
     });
     expect(parsed).not.toHaveProperty("userLogin");
     expect(parsed).not.toHaveProperty("tenantId");
@@ -104,19 +120,46 @@ describe("screener reference implementation (#7835)", () => {
 
   it("response projection strips undeclared fields", () => {
     const out = projectScreenerResponse("api_screener_presets_list", {
-      presets: [{ id: "p1", name: "n", assetClass: "stocks", criteria: {}, createdAt: "2026-12-16T00:00:00.000Z", updatedAt: "2026-12-16T00:00:00.000Z", userLogin: "alice" }],
+      presets: [
+        {
+          id: "p1",
+          name: "n",
+          assetClass: "stocks",
+          criteria: {},
+          createdAt: "2026-12-16T00:00:00.000Z",
+          updatedAt: "2026-12-16T00:00:00.000Z",
+          userLogin: "alice",
+        },
+      ],
       secret: "x",
     }) as { presets: Array<Record<string, unknown>> };
     expect(out).not.toHaveProperty("secret");
     expect(out.presets[0]).not.toHaveProperty("userLogin");
-    const screen = StockScreenResponseSchema.parse({ universe: "NASDAQ100", provider: "yahoo", totalScanned: 1, matchedCount: 1, opportunities: [], stocks: [], internal: 1 });
+    const screen = StockScreenResponseSchema.parse({
+      universe: "NASDAQ100",
+      provider: "yahoo",
+      totalScanned: 1,
+      matchedCount: 1,
+      opportunities: [],
+      stocks: [],
+      internal: 1,
+    });
     expect(screen).not.toHaveProperty("internal");
   });
 
   it("no hand screener schema remains in routeSchemas/domainSchemas/marketDataRoutes", () => {
-    for (const file of ["src/api/routeSchemas.ts", "src/api/v2/domainSchemas.ts", "src/api/v2/routes/marketDataRoutes.ts"]) {
+    for (const file of [
+      "src/api/routeSchemas.ts",
+      "src/api/v2/domainSchemas.ts",
+      "src/api/v2/routes/marketDataRoutes.ts",
+    ]) {
       const src = readFileSync(file, "utf8");
-      for (const name of ["StockScreenRequestSchema", "ScreenerDoorResponseSchema", "MarketScreenQuerySchema", "wrapBrokerScreener"]) {
+      for (const name of [
+        "StockScreenRequestSchema",
+        "ScreenerDoorResponseSchema",
+        "MarketScreenQuerySchema",
+        "wrapBrokerScreener",
+      ]) {
         expect(src, `${file} still defines/uses ${name}`).not.toContain(name);
       }
     }
@@ -193,8 +236,10 @@ describe("screener operation naming convention (#7843)", () => {
     const offenders: string[] = [];
     for (const file of files) {
       const src = readFileSync(file, "utf8");
-      if (src.includes(["run","stock","screen"].join("_"))) offenders.push(`${file}: retired MCP spelling`);
-      if (src.includes("/api/market-data/screen")) offenders.push(`${file}: retired route spelling`);
+      if (src.includes(["run", "stock", "screen"].join("_")))
+        offenders.push(`${file}: retired MCP spelling`);
+      if (src.includes("/api/market-data/screen"))
+        offenders.push(`${file}: retired route spelling`);
       if (/"screener-(screen|presets|report|latest|history|tasks)-/.test(src)) {
         offenders.push(`${file}: retired kebab operation spelling`);
       }

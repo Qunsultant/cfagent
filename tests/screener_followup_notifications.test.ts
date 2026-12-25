@@ -7,7 +7,12 @@
  */
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
-import { formatLifecycleNotification, planLifecycleNotifications, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  formatLifecycleNotification,
+  planLifecycleNotifications,
+  resolveScreenerFollowupConfig,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,
@@ -50,7 +55,10 @@ describe("planLifecycleNotifications", () => {
   it("carries the delivered detail and stays silent when follow-ups are off", async () => {
     const specs = planLifecycleNotifications("delivered", outcome, config, "m", "u", "via Slack");
     expect(specs[0].payload.detail).toBe("via Slack");
-    const off = resolveScreenerFollowupConfig({ SCREENER_FOLLOWUPS: "off", SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" });
+    const off = resolveScreenerFollowupConfig({
+      SCREENER_FOLLOWUPS: "off",
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+    });
     expect(planLifecycleNotifications("started", outcome, off, "m", "u")).toEqual([]);
   });
 });
@@ -60,8 +68,14 @@ describe("formatLifecycleNotification", () => {
     expect(formatLifecycleNotification("started", outcome)).toContain("started");
     expect(formatLifecycleNotification("completed", outcome)).toContain("completed");
     expect(formatLifecycleNotification("completed", outcome)).toContain("2 matched");
-    expect(formatLifecycleNotification("delivered", outcome, "via Slack")).toContain("delivered via Slack");
-    const failed = formatLifecycleNotification("failed", { ...outcome, success: false, error: "E*TRADE unavailable" });
+    expect(formatLifecycleNotification("delivered", outcome, "via Slack")).toContain(
+      "delivered via Slack",
+    );
+    const failed = formatLifecycleNotification("failed", {
+      ...outcome,
+      success: false,
+      error: "E*TRADE unavailable",
+    });
     expect(failed).toContain("failed");
     expect(failed).toContain("E*TRADE unavailable");
   });
@@ -71,14 +85,24 @@ describe("formatLifecycleNotification", () => {
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -119,13 +143,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -170,7 +197,8 @@ function makeCtx(
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -185,7 +213,10 @@ function makeCtx(
   } as unknown as AsyncJobsDeps;
 }
 
-const ENV = { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" };
+const ENV = {
+  SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+  SCREENER_EMAIL_TO: "ops@example.com",
+};
 
 function notifyRows(sql: StatefulAsyncSql, event: string): Array<Record<string, unknown>> {
   return sql.rows.filter((r) => {
@@ -202,7 +233,12 @@ describe("lifecycle notification chaining (executor)", () => {
     const ctx = makeCtx(sql, ENV, notified);
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
 
@@ -220,7 +256,9 @@ describe("lifecycle notification chaining (executor)", () => {
 
     // Executing a notification sends text through the port.
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({ status: "notified", event: "started" });
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result,
+    ).toMatchObject({ status: "notified", event: "started" });
     expect(notified[0].channel).toBe("slack");
     expect(notified[0].text).toContain("started");
 
@@ -228,7 +266,9 @@ describe("lifecycle notification chaining (executor)", () => {
     // 'delivered' notifications parented to the MAIN job.
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
-    const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack");
+    const deliveryRow = sql.rows.find(
+      (r) => r.capability === "followup.deliver" && r.channel === "slack",
+    );
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
     const deliveredNotes = notifyRows(sql, "delivered");
     // Issue #7165 (SupraPub): the delivered channel (slack) gets NO
@@ -237,7 +277,9 @@ describe("lifecycle notification chaining (executor)", () => {
     // notice still carries detail "via Slack" (how it was delivered).
     expect(deliveredNotes.map((r) => r.channel)).toEqual(["email"]);
     expect(deliveredNotes[0].parent_job_id).toBe(main.jobId);
-    const deliveredPayload = JSON.parse(String(deliveredNotes[0].payload_json)) as { detail?: string };
+    const deliveredPayload = JSON.parse(String(deliveredNotes[0].payload_json)) as {
+      detail?: string;
+    };
     expect(deliveredPayload.detail).toBe("via Slack");
   });
 
@@ -249,7 +291,12 @@ describe("lifecycle notification chaining (executor)", () => {
     });
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     expect((await getAsyncJob(undefined, undefined, ctx, main.jobId))?.status).toBe("failed");
@@ -265,7 +312,12 @@ describe("lifecycle notification chaining (executor)", () => {
     const ctx = makeCtx(sql, ENV, notified);
     const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/quote?symbol=AAPL", method: "GET", headers: {}, body: undefined },
+      payload: {
+        pathAndQuery: "/api/etrade/quote?symbol=AAPL",
+        method: "GET",
+        headers: {},
+        body: undefined,
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
     expect(sql.rows.filter((r) => r.capability === "followup.notify")).toHaveLength(0);

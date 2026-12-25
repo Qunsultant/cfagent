@@ -105,8 +105,7 @@ describe("screener dispatch pin (#7949)", () => {
       body: { name: "RSI", assetClass: "stocks", criteria: { minRsi: 30 } },
     });
     expect(created.status).toBe(201);
-    const presetId = ((await created.json()) as { preset: { id: string } })
-      .preset.id;
+    const presetId = ((await created.json()) as { preset: { id: string } }).preset.id;
     const deleted = await call("api_screener_presets_delete", {
       path: `/api/v2/screener/presets/${presetId}`,
     });
@@ -147,23 +146,16 @@ describe("screener dispatch pin (#7949)", () => {
     // outcome (400 spec refusal / 402 paid-seam checkout / 429 /
     // 502 provider unavailable / 202 accepted / 200 result) —
     // never 401, never routing 404.
-    for (const id of [
-      "api_screener_screen_run",
-      "api_screener_screen_read",
-    ] as const) {
+    for (const id of ["api_screener_screen_run", "api_screener_screen_read"] as const) {
       const res = await call(id, id.endsWith("_run") ? { body: {} } : {});
-      expect([200, 202, 400, 402, 429, 502], `${id} -> ${res.status}`).toContain(
-        res.status,
-      );
+      expect([200, 202, 400, 402, 429, 502], `${id} -> ${res.status}`).toContain(res.status);
     }
   });
 
   it("all 13 MCP doors are generated, catalogued, and refuse without identity", async () => {
     const doors = GENERATED_SCREENER_TOOLS;
     expect(doors).toHaveLength(SCREENER_OPERATION_NAMES.length);
-    expect(doors.map((d) => d.name)).toEqual(
-      SCREENER_OPERATIONS.map((o) => o.mcpTool),
-    );
+    expect(doors.map((d) => d.name)).toEqual(SCREENER_OPERATIONS.map((o) => o.mcpTool));
     const catalog = buildMcpCatalog();
     for (const op of SCREENER_OPERATIONS) {
       const tool = catalog.tools.find((t) => t.name === op.mcpTool);
@@ -186,9 +178,7 @@ describe("screener dispatch pin (#7949)", () => {
   it("catalogue derives from SupraReg OPERATION_CATALOGUE and is served", () => {
     const registered = operationEntries("screener");
     expect(registered).toHaveLength(SCREENER_OPERATION_NAMES.length);
-    expect(registered.map((e) => e.apiName)).toEqual(
-      screenerCatalogue().map((e) => e.id),
-    );
+    expect(registered.map((e) => e.apiName)).toEqual(screenerCatalogue().map((e) => e.id));
     // SupraRes also serves the options-copilot doors (#8127);
     // this pin covers the 13 screener entries specifically.
     const served = buildMcpCatalog().operations.filter(
@@ -205,10 +195,7 @@ describe("screener dispatch pin (#7949)", () => {
   it("no hand command class, no loose/unknown schema, no legacy spelling in screener doors", () => {
     const mesh = readFileSync("src/mcps/openaimp/meshDoorCommands.ts", "utf8");
     expect(mesh).not.toContain("ScreenerScreenRunCommand");
-    const schemas = readFileSync(
-      "src/supra/suprares/doors/screenerSchemas.ts",
-      "utf8",
-    );
+    const schemas = readFileSync("src/supra/suprares/doors/screenerSchemas.ts", "utf8");
     expect(schemas).not.toContain("looseObject");
     expect(schemas).not.toContain("z.unknown");
     expect(schemas).not.toContain("z.any");

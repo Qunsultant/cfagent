@@ -9,7 +9,13 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { formatFollowupDeliveryText, planDeliveryFollowups, resolveScreenerFollowupConfig, screenerOutcomeFromHttpJob, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  formatFollowupDeliveryText,
+  planDeliveryFollowups,
+  resolveScreenerFollowupConfig,
+  screenerOutcomeFromHttpJob,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,
@@ -17,10 +23,7 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 
 /** A D1 whose every statement throws — the throwing-audit-store seam (#6102). */
 function throwingD1(message: string): unknown {
@@ -57,7 +60,13 @@ describe("planDeliveryFollowups", () => {
       SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
       SCREENER_WEBHOOK_URL: "https://example.com/hook",
     });
-    const specs = planDeliveryFollowups(outcome, config, { status: "ready", artifacts }, "main-1", "alice");
+    const specs = planDeliveryFollowups(
+      outcome,
+      config,
+      { status: "ready", artifacts },
+      "main-1",
+      "alice",
+    );
     expect(specs.map((s) => s.channel)).toEqual(["slack", "email", "webhook"]);
     for (const spec of specs) {
       expect(spec.parentJobId).toBe("main-1");
@@ -71,14 +80,27 @@ describe("planDeliveryFollowups", () => {
   });
 
   it("plans only configured channels; a skipped report marks every delivery skipped with the reason", async () => {
-    const config = resolveScreenerFollowupConfig({ SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" });
+    const config = resolveScreenerFollowupConfig({
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+    });
     const ready = planDeliveryFollowups(outcome, config, { status: "ready", artifacts }, "m", "u");
     expect(ready.map((s) => s.channel)).toEqual(["slack"]);
-    const skipped = planDeliveryFollowups(outcome, config, { status: "skipped", reason: "render blew up" }, "m", "u");
+    const skipped = planDeliveryFollowups(
+      outcome,
+      config,
+      { status: "skipped", reason: "render blew up" },
+      "m",
+      "u",
+    );
     expect(skipped).toHaveLength(1);
     expect(skipped[0].payload.skipReason).toBe("render blew up");
-    const off = resolveScreenerFollowupConfig({ SCREENER_FOLLOWUPS: "off", SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" });
-    expect(planDeliveryFollowups(outcome, off, { status: "ready", artifacts }, "m", "u")).toEqual([]);
+    const off = resolveScreenerFollowupConfig({
+      SCREENER_FOLLOWUPS: "off",
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+    });
+    expect(planDeliveryFollowups(outcome, off, { status: "ready", artifacts }, "m", "u")).toEqual(
+      [],
+    );
   });
 });
 
@@ -100,11 +122,27 @@ describe("formatFollowupDeliveryText + adapter opportunities", () => {
       matchedCount: 1,
       pdfKey: "k9",
       pdfStatus: "generated",
-      opportunities: [{ symbol: "ZZZ", companyName: "Zed", signal: "breakout", momentumScore: 88, lastPrice: 5, changePercent: 3 }],
+      opportunities: [
+        {
+          symbol: "ZZZ",
+          companyName: "Zed",
+          signal: "breakout",
+          momentumScore: 88,
+          lastPrice: 5,
+          changePercent: 3,
+        },
+      ],
     });
     const parsed = screenerOutcomeFromHttpJob("/api/etrade/screen", 200, body);
     expect(parsed?.opportunities).toEqual([
-      { symbol: "ZZZ", companyName: "Zed", signal: "breakout", momentumScore: 88, lastPrice: 5, changePercent: 3 },
+      {
+        symbol: "ZZZ",
+        companyName: "Zed",
+        signal: "breakout",
+        momentumScore: 88,
+        lastPrice: 5,
+        changePercent: 3,
+      },
     ]);
   });
 });
@@ -112,21 +150,43 @@ describe("formatFollowupDeliveryText + adapter opportunities", () => {
 /** Stateful fake (same harness as the S2 suite). */
 class StatefulAsyncSql {
   columns = [
-    "job_id", "session_id", "capability", "display_name", "status",
-    "payload_json", "result_json", "response_status", "error",
-    "created_at", "updated_at", "started_at", "completed_at",
-    "parent_job_id", "job_kind", "channel",
+    "job_id",
+    "session_id",
+    "capability",
+    "display_name",
+    "status",
+    "payload_json",
+    "result_json",
+    "response_status",
+    "error",
+    "created_at",
+    "updated_at",
+    "started_at",
+    "completed_at",
+    "parent_job_id",
+    "job_kind",
+    "channel",
   ];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -167,13 +227,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -183,7 +246,9 @@ const STOCK_BODY = JSON.stringify({
   universe: "NASDAQ100",
   totalScanned: 50,
   matchedCount: 2,
-  opportunities: [{ symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 }],
+  opportunities: [
+    { symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 },
+  ],
   stocks: [],
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
@@ -219,7 +284,8 @@ function makeCtx(
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -246,7 +312,12 @@ function auditStoreOf(ctx: AsyncJobsDeps): D1AuditEventStore {
 async function runChain(ctx: AsyncJobsDeps, sql: StatefulAsyncSql): Promise<void> {
   const main = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "http.request",
-    payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+    payload: {
+      pathAndQuery: "/api/etrade/screen",
+      method: "POST",
+      headers: { "x-user-login": "alice" },
+      body: "{}",
+    },
   });
   await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
   const reportRow = sql.rows.find((r) => r.capability === "followup.report");
@@ -258,7 +329,11 @@ describe("delivery chaining (executor)", () => {
   it("report completion spawns slack+email deliveries parented to the MAIN job; both send", async () => {
     const sql = new StatefulAsyncSql();
     const delivered: Array<{ channel: string; artifacts: unknown }> = [];
-    const ctx = makeCtx(sql, { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" }, delivered);
+    const ctx = makeCtx(
+      sql,
+      { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
+      delivered,
+    );
     await runChain(ctx, sql);
     const deliveries = sql.rows.filter((r) => r.capability === "followup.deliver");
     expect(deliveries.map((d) => d.channel)).toEqual(["slack", "email"]);
@@ -267,7 +342,7 @@ describe("delivery chaining (executor)", () => {
       expect(d.parent_job_id).toBe(mainRow?.job_id);
       expect(d.job_kind).toBe("delivery");
       await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
-      const rec = (await getAsyncJob(undefined, undefined, ctx, String(d.job_id)));
+      const rec = await getAsyncJob(undefined, undefined, ctx, String(d.job_id));
       expect(rec?.status).toBe("completed");
       expect(rec?.result).toMatchObject({ status: "sent", channel: d.channel });
     }
@@ -279,15 +354,21 @@ describe("delivery chaining (executor)", () => {
   it("email to a non-allowlisted recipient fails the delivery job and never reaches the port", async () => {
     const sql = new StatefulAsyncSql();
     const delivered: Array<{ channel: string; artifacts: unknown }> = [];
-    const ctx = makeCtx(sql, {
-      SCREENER_EMAIL_TO: "ops@example.com",
-      SCREENER_EMAIL_ALLOWLIST: "someone-else@example.com",
-    }, delivered);
+    const ctx = makeCtx(
+      sql,
+      {
+        SCREENER_EMAIL_TO: "ops@example.com",
+        SCREENER_EMAIL_ALLOWLIST: "someone-else@example.com",
+      },
+      delivered,
+    );
     await runChain(ctx, sql);
-    const emailRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "email");
+    const emailRow = sql.rows.find(
+      (r) => r.capability === "followup.deliver" && r.channel === "email",
+    );
     expect(emailRow).toBeTruthy();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(emailRow?.job_id) });
-    const rec = (await getAsyncJob(undefined, undefined, ctx, String(emailRow?.job_id)));
+    const rec = await getAsyncJob(undefined, undefined, ctx, String(emailRow?.job_id));
     expect(rec?.status).toBe("failed");
     expect(rec?.error).toContain("allowlist");
     expect(delivered.filter((d) => d.channel === "email")).toHaveLength(0);
@@ -297,17 +378,33 @@ describe("delivery chaining (executor)", () => {
     const sql = new StatefulAsyncSql();
     const delivered: Array<{ channel: string; artifacts: unknown }> = [];
     const notified: Array<{ channel: string; text: string }> = [];
-    const ctx = makeCtx(sql, { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" }, delivered, notified);
+    const ctx = makeCtx(
+      sql,
+      { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" },
+      delivered,
+      notified,
+    );
     (ctx as { routeRequest: unknown }).routeRequest = async () =>
-      new Response(JSON.stringify({ universe: "SP500", totalScanned: 5, matchedCount: 0, pdfStatus: "failed", pdfError: "render blew up" }), { status: 200 });
+      new Response(
+        JSON.stringify({
+          universe: "SP500",
+          totalScanned: 5,
+          matchedCount: 0,
+          pdfStatus: "failed",
+          pdfError: "render blew up",
+        }),
+        { status: 200 },
+      );
     await runChain(ctx, sql);
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver");
     expect(deliveryRow).toBeTruthy();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
-    const rec = (await getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id)));
+    const rec = await getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id));
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "skipped", noticeSent: true });
-    expect((rec?.result as { reason?: string }).reason).toContain("[FAILURE_REPORT_PDF_GENERATION]");
+    expect((rec?.result as { reason?: string }).reason).toContain(
+      "[FAILURE_REPORT_PDF_GENERATION]",
+    );
     expect((rec?.result as { reason?: string }).reason).toContain("render blew up");
     expect(delivered).toHaveLength(0);
     // #1228: the delivery was the completion message on this channel,
@@ -352,13 +449,17 @@ describe("delivery blocking audit (#2178 S2)", () => {
     expect(deliveries).toHaveLength(2);
     for (const d of deliveries) {
       await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
-      expect((await getAsyncJob(undefined, undefined, ctx, String(d.job_id)))?.status).toBe("completed");
+      expect((await getAsyncJob(undefined, undefined, ctx, String(d.job_id)))?.status).toBe(
+        "completed",
+      );
     }
     // #6102: the blocking claim writes to D1 now — read the rows
     // from the store (payload reads back as JSON text).
     const claims = await auditStoreOf(ctx).findMany({ where: { type: "followup.delivered" } });
     expect(claims).toHaveLength(2);
-    expect(claims.map((r) => (JSON.parse(r.payload as unknown as string) as any).channel).sort()).toEqual(["email", "slack"]);
+    expect(
+      claims.map((r) => (JSON.parse(r.payload as unknown as string) as any).channel).sort(),
+    ).toEqual(["email", "slack"]);
     expect((JSON.parse(claims[0].payload as unknown as string) as any).jobId).toBeTruthy();
     expect(claims[0].sessionId).toBeTruthy();
   });
@@ -385,6 +486,8 @@ describe("delivery blocking audit (#2178 S2)", () => {
     // The port still ran (the recipient may already have the
     // artifact) — but the job must NOT read as a successful sent.
     expect(delivered).toHaveLength(1);
-    expect((await getAsyncJob(undefined, undefined, ctx, String(delivery!.job_id)))?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, String(delivery!.job_id)))?.status).toBe(
+      "failed",
+    );
   });
 });

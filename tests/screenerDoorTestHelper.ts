@@ -38,9 +38,7 @@ export async function doorScreen(
 ): Promise<Response> {
   return doorScreener(
     service,
-    request.method === "GET"
-      ? "api_screener_screen_read"
-      : "api_screener_screen_run",
+    request.method === "GET" ? "api_screener_screen_read" : "api_screener_screen_run",
     request,
     userLogin,
     env,

@@ -12,7 +12,16 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { formatHeldNotification, formatUndeliverableNotification, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveScreenerFollowupConfig, screenerOutcomeFromHttpJob, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  formatHeldNotification,
+  formatUndeliverableNotification,
+  planInitialFollowups,
+  planLifecycleNotifications,
+  plannedDeliveryChannels,
+  resolveScreenerFollowupConfig,
+  screenerOutcomeFromHttpJob,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,
@@ -57,8 +66,20 @@ describe("screenerOutcomeFromHttpJob", () => {
     const body = JSON.stringify({
       sharded: true,
       universes: [
-        { universe: "SP500", totalScanned: 500, matchedCount: 2, reportUrl: "/api/v2/screener/reports.pdf?key=k-a", success: true },
-        { universe: "NASDAQ100", totalScanned: 100, matchedCount: 1, reportUrl: "/api/v2/screener/reports.pdf?key=k-b", success: true },
+        {
+          universe: "SP500",
+          totalScanned: 500,
+          matchedCount: 2,
+          reportUrl: "/api/v2/screener/reports.pdf?key=k-a",
+          success: true,
+        },
+        {
+          universe: "NASDAQ100",
+          totalScanned: 100,
+          matchedCount: 1,
+          reportUrl: "/api/v2/screener/reports.pdf?key=k-b",
+          success: true,
+        },
       ],
     });
     const outcome = screenerOutcomeFromHttpJob("/api/etrade/screen", 200, body);
@@ -69,7 +90,12 @@ describe("screenerOutcomeFromHttpJob", () => {
 
   it("maps an options screen response", async () => {
     const outcome = screenerOutcomeFromHttpJob("/api/trading/options/screen", 200, OPTIONS_BODY);
-    expect(outcome).toMatchObject({ kind: "options", success: true, pdfKeys: ["options-pdf-9"], matchedCount: 3 });
+    expect(outcome).toMatchObject({
+      kind: "options",
+      success: true,
+      pdfKeys: ["options-pdf-9"],
+      matchedCount: 3,
+    });
   });
 
   it("maps an options screen response carrying XLSX/CSV keys, statuses, and scanRunId", async () => {
@@ -102,7 +128,11 @@ describe("screenerOutcomeFromHttpJob", () => {
   });
 
   it("returns a failed outcome for a 502 screen response and null for unrelated paths", async () => {
-    const failed = screenerOutcomeFromHttpJob("/api/etrade/screen", 502, JSON.stringify({ error: "E*TRADE unavailable" }));
+    const failed = screenerOutcomeFromHttpJob(
+      "/api/etrade/screen",
+      502,
+      JSON.stringify({ error: "E*TRADE unavailable" }),
+    );
     expect(failed?.success).toBe(false);
     expect(screenerOutcomeFromHttpJob("/api/etrade/quote?symbol=AAPL", 200, "{}")).toBeNull();
     expect(screenerOutcomeFromHttpJob("/api/etrade/screen", 200, "not json")).toBeNull();
@@ -181,16 +211,48 @@ describe("#1228 composition truth (planner suppression + formatters)", () => {
   });
 
   it("completed notify is suppressed exactly on the suppressed channels", async () => {
-    const specs = planLifecycleNotifications("completed", outcome, config, "m", "alice", undefined, { suppressChannels: ["slack", "email"] });
+    const specs = planLifecycleNotifications(
+      "completed",
+      outcome,
+      config,
+      "m",
+      "alice",
+      undefined,
+      { suppressChannels: ["slack", "email"] },
+    );
     expect(specs).toEqual([]);
-    const partial = planLifecycleNotifications("completed", outcome, config, "m", "alice", undefined, { suppressChannels: ["slack"] });
+    const partial = planLifecycleNotifications(
+      "completed",
+      outcome,
+      config,
+      "m",
+      "alice",
+      undefined,
+      { suppressChannels: ["slack"] },
+    );
     expect(partial.map((s) => s.channel)).toEqual(["email"]);
   });
 
   it("suppression never applies to other events", async () => {
-    const failed = planLifecycleNotifications("failed", { ...outcome, success: false }, config, "m", "alice", undefined, { suppressChannels: ["slack", "email"] });
+    const failed = planLifecycleNotifications(
+      "failed",
+      { ...outcome, success: false },
+      config,
+      "m",
+      "alice",
+      undefined,
+      { suppressChannels: ["slack", "email"] },
+    );
     expect(failed.map((s) => s.channel)).toEqual(["slack", "email"]);
-    const started = planLifecycleNotifications("started", outcome, config, "m", "alice", undefined, { suppressChannels: ["slack", "email"] });
+    const started = planLifecycleNotifications(
+      "started",
+      outcome,
+      config,
+      "m",
+      "alice",
+      undefined,
+      { suppressChannels: ["slack", "email"] },
+    );
     expect(started.map((s) => s.channel)).toEqual(["slack", "email"]);
   });
 
@@ -213,21 +275,43 @@ describe("#1228 composition truth (planner suppression + formatters)", () => {
 /** Stateful fake: applies UPDATE SET assignments so job results persist. */
 class StatefulAsyncSql {
   columns = [
-    "job_id", "session_id", "capability", "display_name", "status",
-    "payload_json", "result_json", "response_status", "error",
-    "created_at", "updated_at", "started_at", "completed_at",
-    "parent_job_id", "job_kind", "channel",
+    "job_id",
+    "session_id",
+    "capability",
+    "display_name",
+    "status",
+    "payload_json",
+    "result_json",
+    "response_status",
+    "error",
+    "created_at",
+    "updated_at",
+    "started_at",
+    "completed_at",
+    "parent_job_id",
+    "job_kind",
+    "channel",
   ];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -269,19 +353,25 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
 }
 
-function makeCtx(sql: StatefulAsyncSql, pdfs: Record<string, { fileName: string } | null>): AsyncJobsDeps {
+function makeCtx(
+  sql: StatefulAsyncSql,
+  pdfs: Record<string, { fileName: string } | null>,
+): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     env: { AGENT_DB: asyncJobTestDb(sql) },
@@ -298,7 +388,10 @@ function makeCtx(sql: StatefulAsyncSql, pdfs: Record<string, { fileName: string 
       if (url.pathname.endsWith("/etrade/screen")) {
         // The replay must carry the async-job seam header (S3/S5 use it).
         expect(request.headers.get("x-async-job-id")).toBeTruthy();
-        return new Response(STOCK_BODY, { status: 200, headers: { "content-type": "application/json" } });
+        return new Response(STOCK_BODY, {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
       }
       return new Response("{}", { status: 200 });
     },
@@ -321,7 +414,12 @@ describe("executeAsyncJob follow-up integration", () => {
     const ctx = makeCtx(sql, { "screener-pdf-1": { fileName: "screen-report.pdf" } });
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
 
@@ -332,7 +430,7 @@ describe("executeAsyncJob follow-up integration", () => {
     expect(reportRow?.display_name).toBe("Generate report — Stock screen (NASDAQ100)");
 
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
-    const report = (await getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id)));
+    const report = await getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id));
     expect(report?.status).toBe("completed");
     expect(report?.result).toMatchObject({
       status: "ready",
@@ -343,21 +441,35 @@ describe("executeAsyncJob follow-up integration", () => {
   it("a run whose PDF generation failed yields a 'skipped' report result, not a failure", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql, {});
-    const body = JSON.stringify({ universe: "SP500", totalScanned: 10, matchedCount: 0, pdfStatus: "failed", pdfError: "render blew up" });
-    (ctx as { routeRequest: unknown }).routeRequest = async () => new Response(body, { status: 200 });
+    const body = JSON.stringify({
+      universe: "SP500",
+      totalScanned: 10,
+      matchedCount: 0,
+      pdfStatus: "failed",
+      pdfError: "render blew up",
+    });
+    (ctx as { routeRequest: unknown }).routeRequest = async () =>
+      new Response(body, { status: 200 });
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
     expect(reportRow).toBeTruthy();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
-    const report = (await getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id)));
+    const report = await getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id));
     expect(report?.status).toBe("completed");
     expect(report?.result).toMatchObject({ status: "skipped" });
     // #1252: the skip reason carries its catalog code (FAILURE_REPORT_PDF_GENERATION).
-    expect((report?.result as { reason?: string }).reason).toContain("[FAILURE_REPORT_PDF_GENERATION]");
+    expect((report?.result as { reason?: string }).reason).toContain(
+      "[FAILURE_REPORT_PDF_GENERATION]",
+    );
     expect((report?.result as { reason?: string }).reason).toContain("render blew up");
   });
 
@@ -366,7 +478,12 @@ describe("executeAsyncJob follow-up integration", () => {
     const ctx = makeCtx(sql, {});
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/quote?symbol=AAPL", method: "GET", headers: {}, body: "" },
+      payload: {
+        pathAndQuery: "/api/etrade/quote?symbol=AAPL",
+        method: "GET",
+        headers: {},
+        body: "",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     expect(sql.rows.filter((r) => r.capability === "followup.report")).toHaveLength(0);

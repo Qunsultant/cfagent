@@ -104,7 +104,7 @@ const req = (
   method: string,
   path: string,
   userLogin: string,
-  body?: unknown
+  body?: unknown,
 ) => {
   const id =
     method === "GET"

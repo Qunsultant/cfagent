@@ -24,7 +24,15 @@ describe("screenerOutcomeFromRunResult", () => {
       matchedCount: 2,
       pdfKey: "k1",
       pdfStatus: "generated",
-      opportunities: [{ symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 }],
+      opportunities: [
+        {
+          symbol: "AAA",
+          companyName: "Acme",
+          signal: "momentum",
+          lastPrice: 10,
+          changePercent: 1.5,
+        },
+      ],
     });
     expect(outcome).toMatchObject({
       kind: "stock",
@@ -42,7 +50,10 @@ describe("screenerOutcomeFromRunResult", () => {
   });
 
   it("maps failures and options results", () => {
-    const failed = screenerOutcomeFromRunResult("stock", { success: false, error: "E*TRADE unavailable" });
+    const failed = screenerOutcomeFromRunResult("stock", {
+      success: false,
+      error: "E*TRADE unavailable",
+    });
     expect(failed.success).toBe(false);
     expect(failed.error).toBe("E*TRADE unavailable");
     const options = screenerOutcomeFromRunResult("options", {
@@ -62,14 +73,24 @@ describe("screenerOutcomeFromRunResult", () => {
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -110,13 +131,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -125,7 +149,11 @@ class StatefulAsyncSql {
 function makeCtx(sql: StatefulAsyncSql): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
+    env: {
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+      SCREENER_EMAIL_TO: "ops@example.com",
+      AGENT_DB: asyncJobTestDb(sql),
+    },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -142,7 +170,8 @@ function makeCtx(sql: StatefulAsyncSql): AsyncJobsDeps {
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -170,7 +199,13 @@ describe("recordScreenerRunMainJob (the bridge)", () => {
   it("records a completed main job and chains report + deliveries (delivery IS the completion message, #1228)", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, bridgedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(
+      undefined,
+      undefined,
+      ctx,
+      bridgedOutcome,
+      "alice",
+    );
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId);
     expect(mainRow?.capability).toBe("screener.run");
     expect(mainRow?.status).toBe("completed");
@@ -195,8 +230,17 @@ describe("recordScreenerRunMainJob (the bridge)", () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
     const mainJobId = await recordScreenerRunMainJob(
-      undefined, undefined, ctx,
-      { kind: "options", trigger: "scheduled", success: false, pdfKeys: [], error: "chain fetch failed", thesis: "vol" },
+      undefined,
+      undefined,
+      ctx,
+      {
+        kind: "options",
+        trigger: "scheduled",
+        success: false,
+        pdfKeys: [],
+        error: "chain fetch failed",
+        thesis: "vol",
+      },
       "bob",
     );
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId);
