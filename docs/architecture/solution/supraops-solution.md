@@ -54,6 +54,13 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+- **Manual-test elimination (#8606):** definition complete ->
+  generator emits contract/property/journey -> equivalence proof
+  (planted violation caught) -> manual archives same PR.
+  `scripts/ci/manual_test_census.py` derives generated/manual/
+  mapped/unmapped per capability from the tree (no hand list);
+  census delta named every PR, manual and unmapped only shrink,
+  shrink-required per touched capability under check (r).
 - **Manual census ratchet (#8643):** generation pipeline output
   is consumed by Policy Gate check (r) census/pairing verdict;
   generated families retire equivalent manual tests same PR,
