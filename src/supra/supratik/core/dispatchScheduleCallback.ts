@@ -12,9 +12,12 @@
  * observe task only recorded occurrences on the scheduling host;
  * with no host it has no execution home yet, so dispatch refuses
  * by name (the firer isolates it) instead of fabricating a run.
- * Goal records dispatch by operation through executeScheduleCallback
- * when the operation names a callback; an operation with no
- * callback home refuses by name the same way.
+ * Goal records dispatch through the Worker SupraTik runtime
+ * (#8473): the goal tick engine and its operation branches run
+ * in the Worker against D1 — no ScheduledAgent DO RPC. Every
+ * goal operation the tick engine knows is executable there;
+ * an unknown operation records its tick error, never a silent
+ * success.
  */
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { orchestratorAgentBinding } from "../../../config/envBindings";
@@ -57,8 +60,13 @@ export function canDispatchScheduleCallbackFromWorker(
     );
   }
   if (callback === "__goal") {
-    const operation = (payload as Record<string, unknown> | null)?.operation;
-    return typeof operation === "string" && WORKER_EXECUTABLE_CALLBACKS.has(operation);
+    // #8473 — goal execution runs on the Worker SupraTik runtime;
+    // a goal record with an id and an operation is executable.
+    const goal = payload as Record<string, unknown> | null;
+    return (
+      typeof goal?.operation === "string" &&
+      (typeof goal?.scheduleId === "string" || typeof goal?.id === "string")
+    );
   }
   return WORKER_EXECUTABLE_CALLBACKS.has(callback);
 }
@@ -90,15 +98,33 @@ export async function dispatchScheduleCallbackFromWorker(
       `Declared task '${String(taskId)}' has no Worker dispatch home yet (#7838): its handler recorded occurrences on the retired scheduling host.`,
     );
   }
-  const effectiveCallback =
-    callback === "__goal"
-      ? typeof (payload as Record<string, unknown> | null)?.operation === "string"
-        ? ((payload as Record<string, unknown>).operation as string)
-        : ""
-      : callback;
-  if (!effectiveCallback) {
-    throw new BusinessError("Goal schedule has no operation to dispatch (#7838).");
+  if (callback === "__goal") {
+    const goal = payload as Record<string, unknown> | null;
+    const goalId =
+      typeof goal?.scheduleId === "string"
+        ? goal.scheduleId
+        : typeof goal?.id === "string"
+          ? goal.id
+          : "";
+    if (!goalId || typeof goal?.operation !== "string") {
+      throw new BusinessError(
+        "Goal schedule has no id/operation to dispatch (#8473).",
+      );
+    }
+    const { createWorkerScheduledRuntime } = await import(
+      "../adapters/workerHost"
+    );
+    const tick = await createWorkerScheduledRuntime(env).onCron(env, {
+      forceGoalId: goalId,
+    });
+    if (tick.errors.length > 0) {
+      throw new BusinessError(
+        `Goal ${goalId} tick failed: ${tick.errors.join("; ")}`,
+      );
+    }
+    return;
   }
+  const effectiveCallback = callback;
   const stub = actorGateway.stub<OrchestratorScheduleExecutionStub>(
     orchestratorAgentBinding(env),
     SHARED_ORCHESTRATOR_INSTANCE,
