@@ -28,8 +28,7 @@
 
 import type { Env } from "../../types";
 import { agentDbBinding, discreteJobWorkflowBinding } from "../../config/envBindings";
-import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
-import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
+import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress } from "@supra/sec/identity/serviceIdentity";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
 import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../supra/supraflo/adapters/stageQueueTransport";
 import { consumeAnalysisDoneMessage } from "../../supra/supraflo/adapters/stageReportProduction";
@@ -37,7 +36,6 @@ import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
 import { wiredMembershipStore } from "@supra/sec";
-import type { DoStubLike } from "../../services/actorGatewayPorts";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
@@ -62,7 +60,12 @@ import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
 import { resourceSlackPost } from "../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";
-import { actorGateway } from "../../services/cloudflareActorGateway";
+import { handleSchedulesRoutes } from "@supra/tik";
+import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
+import { createWorkerAuditFn } from "./workerApiDispatch";
+import { postScheduleAuditEventDirect } from "../../supra/supratik/core/audit";
+import { recordCronDispatchRun } from "../../supra/supratik/core/scheduleCallbackRunRecords";
+import { resolveLedgerAttribution } from "../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -351,6 +354,87 @@ function formatCronLogArgs(args: readonly unknown[]): Record<string, unknown> {
  * Service identity (SERVICE_USER_LOGIN) + platform-tier provisioning
  * gate (#1185, #2331) — fail closed, never a fabricated identity.
  */
+/**
+ * Issue #8559 — the cron entry points' `orchestrator.fetch` dep,
+ * in the Worker: retention runs the SupraTik schedules handler
+ * over the Worker context (D1 legs), the watchdog audit post
+ * writes D1 direct, and anything else answers a named 404
+ * instead of reaching a stub.
+ */
+function createWorkerCronFetch(env: Env, userLogin: string | null) {
+  return {
+    fetch: async (request: Request): Promise<Response> => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/audit/event") && request.method === "POST") {
+        const event = (await request.json().catch(() => null)) as {
+          type?: unknown;
+          agent?: unknown;
+          payload?: unknown;
+        } | null;
+        if (!event || typeof event.type !== "string" || typeof event.agent !== "string") {
+          return Response.json({ error: "invalid audit event" }, { status: 400 });
+        }
+        const landed = await postScheduleAuditEventDirect(
+          { env, sessionKey: () => userLogin ?? "" },
+          {
+            type: event.type,
+            agent: event.agent,
+            payload:
+              event.payload && typeof event.payload === "object"
+                ? (event.payload as Record<string, unknown>)
+                : {},
+          },
+        );
+        return landed
+          ? Response.json({ success: true })
+          : Response.json(
+              { error: "audit event not recorded (AGENT_DB unbound or write failed)" },
+              { status: 503 },
+            );
+      }
+      if (url.pathname.endsWith("/schedules/trigger-retention")) {
+        const audit = createWorkerAuditFn(env, userLogin ?? "");
+        const res = await handleSchedulesRoutes(
+          undefined,
+          undefined,
+          createWorkerSchedulesRouteContext({
+            env,
+            userLogin: userLogin ?? "",
+            audit: (type, agentName, payload) => audit(type, agentName, payload),
+          }),
+          request,
+          url,
+          url.pathname,
+          userLogin ?? "",
+        );
+        return res ?? Response.json({ error: "retention route unavailable" }, { status: 404 });
+      }
+      return Response.json(
+        { error: `no Worker cron dispatch for ${url.pathname} (#8559)` },
+        { status: 404 },
+      );
+    },
+  };
+}
+
+/**
+ * Issue #8559 — corpus-sync legacy fallthrough: throw, not a
+ * 503 response, because the tick observer records thrown rider
+ * failures only (#2037) — the blocker lands in the outcome
+ * ledger by name. Every other path rides the Worker cron
+ * dispatch.
+ */
+async function corpusSyncBlockerFetch(
+  agent: { fetch(request: Request): Promise<Response> },
+  request: Request,
+): Promise<Response> {
+  const path = new URL(request.url).pathname;
+  if (path.endsWith("/knowledge/corpus-sync")) {
+    throw new BusinessError("FAILURE_CORPUS_SYNC_NO_WORKER_HOME", { path });
+  }
+  return agent.fetch(request);
+}
+
 export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Promise<void> {
     // Phase 5 Slice 2 (#2000) — durable breaker production path (see ensureBreakerDurability).
     ensureBreakerDurability(env);
@@ -392,7 +476,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
           Date.now(),
         )
       : false;
-    const agent = actorGateway.stub<DoStubLike>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
+    const agent = createWorkerCronFetch(env, userLogin);
     // Issue #3121 S5 — the structured logger for this dispatcher's
     // own logs (unknown cron, record failures) and for the entry
     // points' logError/logInfo adapters below (#3515 S2 seam; the
@@ -412,46 +496,38 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
       });
       return;
     }
-    // Issue #3121 S5 — the ledger-row poster. Production wiring for
-    // the entry points' `recordDispatch` dep: POST the record route
-    // via the shared Orchestrator stub, under the background headers.
-    // NEVER throws — a record failure is logged and resolved, so it
-    // can never fail the dispatch it records. When no service user
-    // is configured the route answers 401 (nothing is background
-    // without one); that is expected for the renewal row in that
-    // state — the row is best-effort until the service user is
-    // configured, and lands normally once it is.
+    // Issue #8559 — the ledger-row recorder, direct: the row
+    // writes to the D1 run ledger in process
+    // (recordCronDispatchRun, the same writer the record route
+    // calls). NEVER throws — a record failure is logged and
+    // resolved, so it can never fail the dispatch it records.
+    // When no service user is configured nothing is background
+    // and the row is refused (logged), exactly as the record
+    // route's 401 behaved for the renewal row in that state.
     const recordDispatch = async (
       input: CronDispatchRecordInput,
     ): Promise<void> => {
+      if (!userLogin) {
+        structuredLog.error("scheduled.cron-dispatch-record-failed", {
+          entryPoint: input.entryPoint,
+          status: 401,
+          message:
+            "no service user configured; the dispatch stands, the row is missing",
+        });
+        return;
+      }
       try {
-        const response = (await agent.fetch(
-          new Request("https://agent.internal/schedules/record-cron-dispatch", {
-            method: "POST",
-            headers: backgroundDispatchHeaders(userLogin ?? ""),
-            body: JSON.stringify(input),
-          }),
-        )) as unknown as { status?: unknown };
-        if (
-          !response ||
-          typeof response.status !== "number" ||
-          response.status >= 400
-        ) {
-          structuredLog.error("scheduled.cron-dispatch-record-failed", {
-            entryPoint: input.entryPoint,
-            status:
-              typeof response?.status === "number"
-                ? response.status
-                : "unknown",
-            message: "the dispatch stands, the row is missing",
-          });
-        }
+        await recordCronDispatchRun(
+          createJobRunRecordAdapter(env),
+          input,
+          resolveLedgerAttribution(env),
+        );
       } catch (err) {
         structuredLog.error("scheduled.cron-dispatch-record-failed", {
           entryPoint: input.entryPoint,
           error: err instanceof Error ? err.message : String(err),
           message:
-            "record fetch failed; the dispatch stands, the row is missing",
+            "record write failed; the dispatch stands, the row is missing",
         });
       }
     };
@@ -464,18 +540,20 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
         env as unknown as Record<string, unknown>,
       ),
       orchestrator: agent,
-      // Issue #7734 — Worker-cron tick riders direct: reflection,
-      // reports-index-backfill, digest, and the outcome recorder
-      // run in process; adaptation and corpus-sync alone fall
-      // through to the Orchestrator stub (named residue in
-      // core/workerTick.ts). No service identity or no discrete-job
-      // workflow binding → no direct door (the backfill/digest legs
-      // dispatch discrete jobs; without the binding they cannot run
-      // in process and the stub path remains); the tick gate skips
-      // before any rider dispatch anyway.
+      // Issue #7734/#8559 — Worker-cron tick riders direct:
+      // reflection, adaptation, reports-index-backfill, digest,
+      // and the outcome recorder run in process. Corpus-sync
+      // alone falls through to the legacy fetch, which throws
+      // its named blocker (knowledge record store is DO blob KV
+      // with no D1 record-store adapter — core/tick.ts) instead
+      // of reaching a stub. No service identity or no
+      // discrete-job workflow binding → no direct door; the
+      // riders then ride the in-Worker cron dispatch above
+      // (named 404s), never a stub — the digest leg is
+      // unobserved and must not throw the tick.
       tickRiderFetch: userLogin && discreteJobWorkflowBinding(env)
         ? createWorkerTickFetch(env, userLogin, (request) =>
-            agent.fetch(request),
+            corpusSyncBlockerFetch(agent, request),
           )
         : undefined,
       // Issue #7838 — no ScheduledAgent RPC legs: the watchdog

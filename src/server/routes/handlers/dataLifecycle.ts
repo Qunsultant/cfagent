@@ -160,6 +160,7 @@ import {
 } from "../../../data/schemaComponent/recreateRunner";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { workerInstanceStub } from "./workerInstanceDispatch";
 
 // ---------------------------------------------------------------------------
 // Context + seams
@@ -195,7 +196,7 @@ export interface DataLifecycleRouteDeps {
   stores?: DataLifecycleKvStores;
   /** Test seam: AuditLog store (default: createWiredAuditStore(env)). */
   auditStore?: AuditStore;
-  /** Test seam: per-login instance stub (default: ORCHESTRATOR_AGENT addressing). */
+  /** Test seam: per-login instance stub (default: in-Worker dispatch, #8559). */
   fetchInstance?: (
     login: string,
   ) => { fetch(req: Request): Promise<Response> } | null;
@@ -712,18 +713,9 @@ function defaultInstanceStub(
   login: string,
 ): InstanceStub | null {
   if (deps.fetchInstance) return deps.fetchInstance(login);
-  const ns = (
-    deps.env as unknown as {
-      ORCHESTRATOR_AGENT?: {
-        idFromName(name: string): unknown;
-        get(id: unknown): InstanceStub;
-      };
-    }
-  ).ORCHESTRATOR_AGENT;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    return null;
-  }
-  return ns.get(ns.idFromName(login));
+  // #8559: production dispatch is in-Worker (D1 state); the
+  // recreate-schema DO leg answers its named blocker there.
+  return workerInstanceStub(deps.env, login);
 }
 
 async function forward(
