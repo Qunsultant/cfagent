@@ -81,6 +81,12 @@ all_merged=true
 for pr in "${SUCCESSOR_PRS[@]}"; do
   gh api "repos/$REPO/pulls/$pr" > "$workdir/pr-$pr.json"
   gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | jq -R . | jq -s . > "$workdir/pr-$pr-files.json"
+  # Rename map: fetch failure must fail closed (marker), never degrade
+  # to "no renames" and fall back to the old path in the merge tree.
+  if ! gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[] | select(.previous_filename) | {from: .previous_filename, to: .filename}' | jq -s . > "$workdir/pr-$pr-renames.json"; then
+    echo '[]' > "$workdir/pr-$pr-renames.json"
+    echo "$pr" > "$workdir/pr-$pr-renames.unknown"
+  fi
   pr_merged=$(jq -r '.merged // false' "$workdir/pr-$pr.json")
   pr_merge_commit=$(jq -r '.merge_commit_sha // ""' "$workdir/pr-$pr.json")
   if [ "$pr_merged" != "true" ] || [ -z "$pr_merge_commit" ] || [ "$pr_merge_commit" = "null" ]; then
@@ -92,9 +98,12 @@ for pr in "${SUCCESSOR_PRS[@]}"; do
     --argjson merged "$pr_merged" \
     --arg merge_commit "$pr_merge_commit" \
     --slurpfile files "$workdir/pr-$pr-files.json" \
+    --slurpfile renames "$workdir/pr-$pr-renames.json" \
+    --arg renames_unknown "$(test -f "$workdir/pr-$pr-renames.unknown" && echo true || echo false)" \
     --slurpfile raw "$workdir/pr-$pr.json" \
     '{pr: $pr, merged: $merged, merge_commit: $merge_commit,
-      files: $files[0],
+      files: $files[0], renames: $renames[0],
+      renames_unknown: ($renames_unknown == "true"),
       text: (($raw[0].title // "") + "\n" + ($raw[0].body // ""))}' \
     >> "$workdir/successors.jsonl"
 done
@@ -118,8 +127,11 @@ jq -r '[.[].text] | join("\n")' "$workdir/successors.json" > "$workdir/successor
 fetch_tree() { # <ref> <name>
   if gh api "repos/$REPO/git/trees/$1?recursive=1" > "$workdir/tree-$2.json" 2>/dev/null \
       && [ "$(jq -r '.truncated // false' "$workdir/tree-$2.json" 2>/dev/null)" != "true" ]; then
-    jq -r '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' \
-      "$workdir/tree-$2.json" > "$workdir/tree-$2.tsv" 2>/dev/null || : > "$workdir/tree-$2.tsv"
+    if ! jq -r '.tree[] | select(.type == "blob") | [.sha, .path] | @tsv' \
+      "$workdir/tree-$2.json" > "$workdir/tree-$2.tsv" 2>/dev/null; then
+      : > "$workdir/tree-$2.tsv"
+      echo "$1" > "$workdir/tree-$2.truncated"
+    fi
   else
     : > "$workdir/tree-$2.tsv"
     echo "$1" > "$workdir/tree-$2.truncated"
@@ -278,8 +290,18 @@ def tree_blob_sha(path, tree_name):
 
 
 def content_text(path, ref, tree_name):
-    """Git blob API by tree sha (no 1MB contents cap); contents fallback."""
+    """Git blob API by tree sha (no 1MB contents cap); contents fallback.
+
+    "" only when absence is proven (complete untruncated tree without
+    the path) or blob size is genuinely 0. Fetch failure, truncated/
+    unknown tree, or empty content for a non-empty blob -> None
+    (unknown); callers fail closed on None, never read it as empty.
+    """
     sha = tree_blob_sha(path, tree_name)
+    truncated = os.path.exists(os.path.join(workdir, f"tree-{tree_name}.truncated"))
+    tree_known = os.path.exists(os.path.join(workdir, f"tree-{tree_name}.tsv"))
+    if not sha and tree_known and not truncated:
+        return ""
     try:
         if sha:
             data = gh_json(f"repos/{repo}/git/blobs/{sha}")
@@ -290,7 +312,8 @@ def content_text(path, ref, tree_name):
         return None
     encoded = "".join((data.get("content") or "").split())
     if not encoded:
-        return None
+        # Empty API content is proof of empty only when size says 0.
+        return "" if data.get("size") == 0 else None
     return base64.b64decode(encoded).decode("utf-8", errors="replace")
 
 
@@ -323,12 +346,12 @@ for path in missing:
         continue
     base_text = content_text(renamed_from.get(path, path), old_base, "old-base")
     head_text = content_text(path, old_head, "old-head")
-    if base_text is None and head_text is None:
-        continue
+    if base_text is None or head_text is None:
+        continue  # unknown text is not empty: fail closed, no patch
     patches[path] = "\n".join(
         difflib.unified_diff(
-            (base_text or "").splitlines(),
-            (head_text or "").splitlines(),
+            base_text.splitlines(),
+            head_text.splitlines(),
             lineterm="",
             n=3,
         )
@@ -351,15 +374,24 @@ for path in old_files:
     merge_texts = []
     contributing = []
     for successor in successors:
-        text = content_text(
-            path, successor["merge_commit"], str(successor["pr"])
-        )
-        if text is None and renamed_from.get(path):
+        if successor.get("renames_unknown"):
+            continue  # rename map unknown: fail closed for this successor
+        rename_targets = [
+            r["to"] for r in (successor.get("renames") or [])
+            if r.get("from") == path and r.get("to")
+        ]
+        # Declared rename: read ONLY the target in merge tree. Absent
+        # target is unproven, never fall back to old path (may be a
+        # different live file).
+        candidates = rename_targets if rename_targets else [path]
+        text = None
+        for candidate in candidates:
             text = content_text(
-                renamed_from[path], successor["merge_commit"],
-                str(successor["pr"]),
+                candidate, successor["merge_commit"], str(successor["pr"])
             )
-        if text is not None:
+            if text:
+                break
+        if text:
             merge_texts.append(text)
             contributing.append(successor["pr"])
     if not merge_texts:
@@ -377,6 +409,7 @@ for path in old_files:
             {
                 "path": path,
                 "kind": outcome["kind"],
+                "absent_symbols": outcome.get("absent_symbols") or [],
                 "successor_prs": contributing,
                 "hunks_total": outcome["hunks_total"],
                 "hunks_covered": outcome["hunks_covered"],

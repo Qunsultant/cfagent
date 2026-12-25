@@ -23,10 +23,10 @@ import type {
   ScheduledCallbackOutcome,
 } from "./scheduleCallbackTypes";
 import {
-  getScreenerExecutionContext,
+  getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
   resolveScheduledLogin,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "./scheduleMaintenance";
 import { runPipelineJob } from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
 import {
